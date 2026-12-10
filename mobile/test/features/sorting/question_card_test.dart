@@ -4,6 +4,7 @@ import 'package:fincy/l10n/gen/app_localizations.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:fincy/app/providers.dart';
 import 'package:fincy/features/sorting/question_card.dart';
+import 'package:fincy/features/sorting/question_parts.dart';
 import 'package:fincy/features/transaction/txn_tile.dart';
 import 'package:fincy_engine/fincy_engine.dart';
 import 'package:flutter/material.dart';
@@ -100,6 +101,64 @@ Finder _t(String s) => find.text(s);
 void main() {
   setUp(CustomCategories.clear);
   tearDown(CustomCategories.clear);
+
+  group('front one row', () {
+    for (final w in [384.0, 360.0]) {
+      for (final payee in [true, false]) {
+        testWidgets('guess and both pills share a row at $w dp, payee $payee', (
+          t,
+        ) async {
+          await _mount(
+            t,
+            payee
+                ? question()
+                : question(rulePattern: null, counterparty: null),
+            size: Size(w, 800),
+          );
+          expect(t.takeException(), isNull);
+          final guess = t.getRect(find.byType(GuessBlock));
+          final change = t.getRect(find.byKey(const ValueKey('pill-change')));
+          final yes = t.getRect(find.byKey(const ValueKey('pill-yes')));
+          expect(change.center.dy, closeTo(guess.center.dy, 1));
+          expect(yes.center.dy, closeTo(guess.center.dy, 1));
+          expect(change.left, greaterThanOrEqualTo(guess.right));
+          expect(yes.left, greaterThanOrEqualTo(change.right));
+        });
+      }
+    }
+
+    testWidgets('a long guess wraps in its column, no overflow', (t) async {
+      await _mount(
+        t,
+        question(guess: 'personal_transfer'),
+        size: const Size(360, 800),
+      );
+      expect(t.takeException(), isNull);
+      expect(
+        t.getRect(find.byKey(const ValueKey('pill-yes'))).center.dy,
+        closeTo(t.getRect(find.byType(GuessBlock)).center.dy, 1),
+      );
+    });
+
+    testWidgets('big text stacks: guess above, pills below on the right', (
+      t,
+    ) async {
+      await _mount(t, question(), size: const Size(320, 800), textScale: 2);
+      expect(t.takeException(), isNull);
+      final guess = t.getRect(find.byType(GuessBlock));
+      final yes = t.getRect(find.byKey(const ValueKey('pill-yes')));
+      expect(yes.top, greaterThanOrEqualTo(guess.bottom));
+      expect(yes.right, greaterThan(guess.right - 40));
+    });
+
+    testWidgets('320 dp at 200% text: both faces fit', (t) async {
+      await _mount(t, question(), size: const Size(320, 800), textScale: 2);
+      expect(t.takeException(), isNull);
+      await t.tap(_t('Change'));
+      await t.pumpAndSettle();
+      expect(t.takeException(), isNull);
+    });
+  });
 
   group('front', () {
     testWidgets('shows the payment, the guess and the pills', (t) async {

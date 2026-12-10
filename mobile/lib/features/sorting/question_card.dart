@@ -61,6 +61,13 @@ class QuestionCard extends ConsumerWidget {
         ? l10n.justPaidSubLineMany(e.bank, method, when, q.count)
         : l10n.justPaidSubLine(e.bank, method, when);
     final guess = q.guess;
+    final big =
+        MediaQuery.textScalerOf(context).scale(1) >= SortingTokens.bigText;
+    final pills = AnswerPills(
+      hasGuess: guess != null,
+      onChange: () => onFlip(true),
+      onYes: () => onAnswer(guess!, always && q.rulePattern != null),
+    );
     final front = SingleChildScrollView(
       padding: FincyCard.inset,
       child: MeasureHeight(
@@ -110,20 +117,18 @@ class QuestionCard extends ConsumerWidget {
             const SizedBox(height: Space.s12),
             Divider(height: 1, thickness: 1, color: colors.line),
             const SizedBox(height: Space.s12),
-            Wrap(
-              alignment: WrapAlignment.spaceBetween,
-              crossAxisAlignment: WrapCrossAlignment.center,
-              runSpacing: Space.s8,
-              children: [
-                GuessBlock(question: q),
-                AnswerPills(
-                  hasGuess: guess != null,
-                  onChange: () => onFlip(true),
-                  onYes: () =>
-                      onAnswer(guess!, always && q.rulePattern != null),
-                ),
-              ],
-            ),
+            if (big) ...[
+              GuessBlock(question: q),
+              const SizedBox(height: Space.s8),
+              Align(alignment: AlignmentDirectional.centerEnd, child: pills),
+            ] else
+              Row(
+                children: [
+                  Expanded(child: GuessBlock(question: q)),
+                  const SizedBox(width: Space.s8),
+                  pills,
+                ],
+              ),
           ],
         ),
       ),
