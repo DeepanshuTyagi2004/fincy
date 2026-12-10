@@ -852,6 +852,10 @@ protocol FincyHostApi {
   func ledgerChangedElsewhere() throws
   /// Android: closes the payment popup. iOS: no-op.
   func closePopup() throws
+  /// Android popup: opens the app, at [route] when it is one the app accepts
+  /// (the paywall, a payment page), and closes the popup. iOS: no-op (the
+  /// popup there is inside the app).
+  func openAppAt(route: String) throws
 }
 
 /// Generated setup class from Pigeon to handle messages through the `binaryMessenger`.
@@ -1328,6 +1332,24 @@ class FincyHostApiSetup {
       }
     } else {
       closePopupChannel.setMessageHandler(nil)
+    }
+    /// Android popup: opens the app, at [route] when it is one the app accepts
+    /// (the paywall, a payment page), and closes the popup. iOS: no-op (the
+    /// popup there is inside the app).
+    let openAppAtChannel = FlutterBasicMessageChannel(name: "dev.flutter.pigeon.fincy.FincyHostApi.openAppAt\(channelSuffix)", binaryMessenger: binaryMessenger, codec: codec)
+    if let api = api {
+      openAppAtChannel.setMessageHandler { message, reply in
+        let args = message as! [Any?]
+        let routeArg = args[0] as! String
+        do {
+          try api.openAppAt(route: routeArg)
+          reply(wrapResult(nil))
+        } catch {
+          reply(wrapError(error))
+        }
+      }
+    } else {
+      openAppAtChannel.setMessageHandler(nil)
     }
   }
 }

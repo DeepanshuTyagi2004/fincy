@@ -194,6 +194,17 @@ void main() {
     await finish(tester);
   });
 
+  testWidgets('a cold start from a payment alert button opens its popup over '
+      'the first screen; Open Fincy closes it', (tester) async {
+    await run(tester, host: _denied()..launchRoute = 'fincy://popup/change/5');
+    expect(find.text('Sign in to change the category'), findsOneWidget);
+    await tester.tap(find.text('Open Fincy'));
+    await tester.pumpAndSettle();
+    expect(find.text('Sign in to change the category'), findsNothing);
+    expect(find.byType(SignInPage), findsOneWidget);
+    await finish(tester);
+  });
+
   testWidgets('the app lock covers a finished first run at a cold start', (
     tester,
   ) async {

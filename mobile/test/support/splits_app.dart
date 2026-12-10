@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:fincy/app/local_data.dart';
 import 'package:fincy/features/splits/pending_people.dart';
+import 'package:fincy/platform/contract.g.dart' show FincyHostApi;
 import 'package:fincy_engine/fincy_engine.dart' show IncomingSms;
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
@@ -27,6 +28,8 @@ Future<MemoryKeyStore> openSplits(
   List<Override> overrides = const [],
   List<IncomingSms> messages = const [],
   bool offline = false,
+  DateTime Function()? clock,
+  FincyHostApi? host,
 }) async {
   final engine = await openEngine(tester, messages: messages);
   keys ??= MemoryKeyStore();
@@ -39,6 +42,8 @@ Future<MemoryKeyStore> openSplits(
     textScale: textScale,
     size: size,
     reducedMotion: true,
+    clock: clock,
+    host: host,
     api: ApiHarness(
       api,
       session: oldSession,

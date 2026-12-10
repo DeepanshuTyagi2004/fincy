@@ -26,6 +26,8 @@ object ContractWiring {
         permissions: SmsPermissionPort = HeadlessSmsPermissions(context),
         launchRoute: LaunchRoutePort = LaunchRoutePort { null },
         leaseOwner: Any = Any(),
+        onClosePopup: () -> Unit = {},
+        onOpenApp: (String) -> Unit = {},
     ) {
         val gate = IngestGate()
         val reader = InboxReader(ContentResolverInboxSource(context.contentResolver), gate)
@@ -38,7 +40,12 @@ object ContractWiring {
                 UpiHandoff(AndroidUpiLauncher(context)),
                 launchRoute,
                 AndroidNotificationPort(context),
-                AndroidAlertPort(context, onEnabled = { AlertsSwitch.set(context, it) }),
+                AndroidAlertPort(
+                    context,
+                    onEnabled = { AlertsSwitch.set(context, it) },
+                    onClosePopup = onClosePopup,
+                    onOpenApp = onOpenApp,
+                ),
                 AndroidLeasePort(leaseOwner),
             ),
         )

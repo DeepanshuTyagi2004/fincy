@@ -922,6 +922,32 @@ final class FincyEngine {
         );
   }
 
+  /// One payment by id for the alert popup: today's list entry when it is
+  /// still there, else built from the ledger entry (handled, or from an
+  /// earlier day). Null when no such payment exists.
+  Future<TodayPayment?> paymentById(
+    int txnId, {
+    DateTime Function()? now,
+  }) async {
+    final at = (now ?? DateTime.now)();
+    final listed = (await _todayState(
+      at,
+    )).show.where((p) => p.entry.id == txnId).firstOrNull;
+    if (listed != null) return listed;
+    final rows = await _db.classifiedTransactions();
+    final custom = await _db.select(_db.customCategories).get();
+    return buildPaymentById(
+      entries: await _entriesOf(rows),
+      id: txnId,
+      payeeKeys: {
+        for (final (txn, _) in rows)
+          txn.id: ?payeeKeyOf(upiId: txn.upiId, counterparty: txn.counterparty),
+      },
+      categoryKeys: {...categoryKeys, for (final c in custom) c.id},
+      now: at,
+    );
+  }
+
   /// What the alert poster should do now: [AlertPlan.show] is the list the
   /// notifications mirror, [AlertPlan.newIds] the ones to post, and
   /// [AlertPlan.clear] the posted ones to cancel (handled, or no longer today).

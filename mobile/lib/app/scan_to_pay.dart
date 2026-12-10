@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../platform/upi_handoff.dart';
 import 'import_controller.dart' show hostApiProvider;
+import 'popup_launch.dart';
 import 'key_store.dart';
 import 'providers.dart' show keyStoreProvider;
 import 'routes.dart';
@@ -50,12 +51,21 @@ final upiHandoffProvider = Provider<UpiHandoff>(
   (ref) => UpiHandoff(ref.watch(hostApiProvider)),
 );
 
-/// The route an entry point (launcher alias, tile, shortcut, App Intent)
-/// opened the app to, once; null when there is none or the host cannot say.
-Future<String?> consumeScanLaunch(UpiHandoff handoff) async {
+final _paymentRoute = RegExp(r'^/txn/\d{1,18}$');
+
+/// The route an entry point (launcher alias, tile, shortcut, App Intent, a
+/// payment alert: its body, or its Split or Change button, or the popup's
+/// paywall button) opened the app to, once; null when there is none, it is not
+/// one the app acts on, or the host cannot say.
+Future<String?> consumeLaunch(UpiHandoff handoff) async {
   try {
     final route = await handoff.consumeLaunchRoute();
-    return route == Routes.scan ? route : null;
+    final known =
+        route == Routes.scan ||
+        route == Routes.paywall ||
+        (route != null && _paymentRoute.hasMatch(route)) ||
+        parsePopupRoute(route) != null;
+    return known ? route : null;
   } on Object {
     // No launch route is the normal start; a failed read must not stop it.
     return null;

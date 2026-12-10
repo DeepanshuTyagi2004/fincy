@@ -11,6 +11,7 @@ import 'package:go_router/go_router.dart';
 import '../l10n/gen/app_localizations.dart';
 import '../platform/contract.g.dart' show FincyHostApi;
 import '../features/auth/sign_in_service.dart';
+import '../features/alerts/payment_popup.dart';
 import '../features/lock/app_lock.dart';
 import '../features/onboarding/notification_permission.dart';
 import '../features/shell/fincy_snack.dart';
@@ -24,6 +25,7 @@ import 'import_lifecycle.dart';
 import 'key_store.dart';
 import 'providers.dart';
 import 'routes.dart';
+import 'popup_launch.dart';
 import 'scan_to_pay.dart';
 import 'router.dart';
 import 'startup_error_app.dart';
@@ -106,7 +108,7 @@ Future<Widget> _open({
   // so this is the only way a launch reaches the scan route.
   // The flag is read either way so a stale one is cleared; with scan off the
   // launch route is dropped and the app starts on Home.
-  final launch = await consumeScanLaunch(container.read(upiHandoffProvider));
+  final launch = await consumeLaunch(container.read(upiHandoffProvider));
   final scanAvailable = container.read(scanToPayAvailableProvider);
   return UncontrolledProviderScope(
     container: container,
@@ -114,8 +116,15 @@ Future<Widget> _open({
       child: LockLifecycle(
         child: FincyApp(
           startedFresh: opened.startedFresh,
+          // A payment alert's button or body, or the popup's paywall button:
+          // opened over Home once the app is up. The route may also arrive
+          // after this read (a cold launch from the tap); the resume below
+          // picks it up then.
+          initialLaunch: launch == Routes.scan ? null : launch,
           router: createRouter(
-            initialLocation: (scanAvailable ? launch : null) ?? Routes.home,
+            initialLocation:
+                (scanAvailable && launch == Routes.scan ? launch : null) ??
+                Routes.home,
             auth: AuthRouting(container),
           ),
         ),
@@ -128,11 +137,20 @@ Future<Widget> _open({
 /// [startedFresh] it shows a one-time notice that the saved data could not be
 /// opened.
 class FincyApp extends ConsumerStatefulWidget {
-  const FincyApp({super.key, this.router, this.startedFresh = false});
+  const FincyApp({
+    super.key,
+    this.router,
+    this.startedFresh = false,
+    this.initialLaunch,
+  });
 
   /// For tests that start on another route; the app owns its own otherwise.
   final GoRouter? router;
   final bool startedFresh;
+
+  /// A launch route to follow over the first screen (see [consumeLaunch]),
+  /// other than the scanner, which is the start location.
+  final String? initialLaunch;
 
   @override
   ConsumerState<FincyApp> createState() => _FincyAppState();
@@ -146,6 +164,10 @@ class _FincyAppState extends ConsumerState<FincyApp>
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    final launch = widget.initialLaunch;
+    if (launch != null) {
+      WidgetsBinding.instance.addPostFrameCallback((_) => _follow(launch));
+    }
   }
 
   @override
@@ -155,17 +177,61 @@ class _FincyAppState extends ConsumerState<FincyApp>
     super.dispose();
   }
 
-  /// A scan entry point that finds the app already running brings it
-  /// back to the front: open the scanner there. `go` leaves nothing under it.
+  /// An entry point that finds the app already running brings it back to the
+  /// front: open the scanner there (`go` leaves nothing under it), or follow
+  /// the route of a payment alert.
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.resumed) unawaited(_openScanIfLaunched());
+    if (state == AppLifecycleState.resumed) unawaited(_openLaunched());
   }
 
-  Future<void> _openScanIfLaunched() async {
-    final route = await consumeScanLaunch(ref.read(upiHandoffProvider));
-    final available = ref.read(scanToPayAvailableProvider);
-    if (available && route != null && mounted) _router.go(route);
+  Future<void> _openLaunched() async {
+    final route = await consumeLaunch(ref.read(upiHandoffProvider));
+    if (route != null && mounted) _follow(route);
+  }
+
+  void _follow(String route) {
+    final popup = parsePopupRoute(route);
+    if (popup != null) return _showPopup(popup);
+    if (route == Routes.scan) {
+      if (ref.read(scanToPayAvailableProvider)) _router.go(route);
+      return;
+    }
+    // A payment's page or the paywall, on top of where the user is.
+    unawaited(_router.push<void>(route));
+  }
+
+  bool _popupOpen = false;
+
+  /// The payment popup over whatever screen is up (the iOS action tap; Android
+  /// has its own activity). Closing, or asking for the paywall, ends it.
+  void _showPopup(PopupLaunch launch) {
+    final navigator = _router.routerDelegate.navigatorKey.currentState;
+    final context = _router.routerDelegate.navigatorKey.currentContext;
+    if (_popupOpen || !mounted || navigator == null || context == null) return;
+    _popupOpen = true;
+    late final DialogRoute<void> route;
+    void close() {
+      if (route.isActive) navigator.removeRoute(route);
+    }
+
+    route = DialogRoute<void>(
+      context: context,
+      barrierDismissible: false,
+      // The popup draws its own scrim.
+      barrierColor: Colors.transparent,
+      useSafeArea: false,
+      builder: (_) => PaymentPopup(
+        txnId: launch.txnId,
+        action: launch.action,
+        onClose: close,
+        onOpenApp: (to) {
+          // Already in the app: only the paywall is somewhere else to go.
+          if (to == Routes.paywall) _router.push(to);
+        },
+      ),
+    );
+    unawaited(navigator.push(route).whenComplete(() => _popupOpen = false));
   }
 
   @override

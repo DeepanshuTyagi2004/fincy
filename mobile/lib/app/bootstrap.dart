@@ -22,6 +22,16 @@ const keyReadRetryWaits = [
   Duration(milliseconds: 400),
 ];
 
+/// Thrown by [bootstrap] when `allowFreshStart` is false and opening would
+/// have needed a new key or a new database. Nothing was written. Never carries
+/// the cause.
+class FreshStartRefused implements Exception {
+  const FreshStartRefused();
+
+  @override
+  String toString() => 'FreshStartRefused: only the app may start a new ledger';
+}
+
 /// The key store kept throwing on read, so the keys are unknown. Not the same
 /// as a missing key: nothing was written and the database was not touched, so
 /// a later launch can still open the ledger. Never carries the cause: it could
@@ -67,6 +77,11 @@ void applyKey(CommonDatabase db, List<int> key) {
 /// temporary Keychain or Keystore failure cannot reset the ledger. With
 /// [startOver] the stored keys are not read: both are replaced, and an
 /// existing database is set aside like one whose key was lost.
+///
+/// With [allowFreshStart] false (the popup and the background read) this
+/// never creates a key and never sets a database aside: a missing or invalid
+/// key, or a file the key cannot open, throws [FreshStartRefused] before
+/// anything is written. Only the app may start over.
 Future<AppStart> bootstrap({
   required KeyStore keys,
   required Directory dataDir,
@@ -74,6 +89,7 @@ Future<AppStart> bootstrap({
   required String merchantsJson,
   required FincyHostApi host,
   bool startOver = false,
+  bool allowFreshStart = true,
   @visibleForTesting Future<void> Function(FincyEngine engine)? closeEngine,
   @visibleForTesting
   Future<void> Function(Duration) wait = Future<void>.delayed,
@@ -83,10 +99,14 @@ Future<AppStart> bootstrap({
       ? null
       : await _read(keys, _fingerprintKeyName, wait);
   // Both reads are done before any write: a failure leaves the store as it was.
+  final file = File('${dataDir.path}/$_dbFileName');
+  if (!allowFreshStart &&
+      (dbRead == null || fingerprintRead == null || !file.existsSync())) {
+    throw const FreshStartRefused();
+  }
   final dbKey = dbRead ?? await _create(keys, _dbKeyName);
   final fingerprintKey =
       fingerprintRead ?? await _create(keys, _fingerprintKeyName);
-  final file = File('${dataDir.path}/$_dbFileName');
 
   Future<FincyEngine> open() => FincyEngine.open(
     executor: NativeDatabase.createInBackground(
@@ -116,6 +136,14 @@ Future<AppStart> bootstrap({
     // errors from its background isolate.
     final cause = e is DriftRemoteException ? e.remoteCause : e;
     if (cause is! SqliteException || cause.resultCode != 26) rethrow;
+    if (!allowFreshStart) {
+      try {
+        await (closeEngine ?? (e) => e.close())(engine);
+      } on Object {
+        // Nothing was changed; the engine goes with the process.
+      }
+      throw const FreshStartRefused();
+    }
     try {
       await (closeEngine ?? (e) => e.close())(engine);
     } on Object {

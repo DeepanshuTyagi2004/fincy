@@ -267,6 +267,11 @@ abstract class FincyHostApi {
 
   /// Android: closes the payment popup. iOS: no-op.
   void closePopup();
+
+  /// Android popup: opens the app, at [route] when it is one the app accepts
+  /// (the paywall, a payment page), and closes the popup. iOS: no-op (the
+  /// popup there is inside the app).
+  void openAppAt(String route);
 }
 
 /// Signals from the platform to Dart while the app is open (#134). They carry
