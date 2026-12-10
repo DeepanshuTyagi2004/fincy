@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:fincy/app/clock.dart';
 import 'package:fincy/app/mask_amounts.dart';
 import 'package:fincy/app/providers.dart';
 import 'package:fincy/app/routes.dart';
@@ -77,6 +78,10 @@ Future<void> _mount(
       overrides: [
         engineProvider.overrideWith(
           (ref) => engine ?? (throw StateError('no engine')),
+        ),
+        // The fixtures are dated early Dec 2026: pin the Just paid window.
+        clockSourceProvider.overrideWithValue(
+          () => DateTime.utc(2026, 12, 10, 6),
         ),
         settledProvider.overrideWithValue(const AsyncData(true)),
         firstReadProvider.overrideWithValue(firstRead),

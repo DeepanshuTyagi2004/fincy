@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:fincy/app/clock.dart';
 import 'package:fincy/app/providers.dart';
 import 'package:fincy/features/sorting/sorting_providers.dart';
 import 'package:fincy_engine/fincy_engine.dart';
@@ -23,6 +24,10 @@ void main() {
     container = ProviderContainer(
       overrides: [
         engineProvider.overrideWithValue(engine),
+        // The fixtures are dated early Dec 2026: pin the Just paid window.
+        clockSourceProvider.overrideWithValue(
+          () => DateTime.utc(2026, 12, 10, 6),
+        ),
         settledProvider.overrideWith((ref) => settled.stream),
         firstReadProvider.overrideWithValue(false),
       ],
