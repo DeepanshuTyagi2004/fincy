@@ -71,6 +71,8 @@ internal class WorkPeriodicRead(private val app: Context) : PeriodicRead {
             .setConstraints(Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build())
             .addTag(Schedules.PERIODIC_TAG)
             .build()
+        // KEEP leaves an existing job as it is: if the constraints or period ever change, switch
+        // to ExistingPeriodicWorkPolicy.UPDATE.
         WorkManager.getInstance(app)
             .enqueueUniquePeriodicWork(Schedules.PERIODIC_NAME, ExistingPeriodicWorkPolicy.KEEP, request)
     }

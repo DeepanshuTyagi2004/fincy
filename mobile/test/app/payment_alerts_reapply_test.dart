@@ -2,7 +2,10 @@ import 'dart:convert';
 
 import 'package:fincy/app/auth/auth_state.dart';
 import 'package:fincy/app/gmail/gmail_state.dart';
+import 'package:fincy/app/import_controller.dart' show hostApiProvider;
+import 'package:fincy/app/providers.dart' show keyStoreProvider;
 import 'package:fincy/app/local_data.dart';
+import 'package:fincy/features/alerts/payment_alerts.dart';
 import 'package:fincy_engine/fincy_engine.dart' show HandledHow;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:fincy/features/onboarding/notification_permission.dart';
@@ -158,7 +161,7 @@ void main() {
 
     Future<MemoryKeyStore> linkedKeys() async {
       final keys = MemoryKeyStore();
-      await keys.write('gmail_email', utf8.encode('me@example.com'));
+      await keys.write('gmail_email', utf8.encode('asha@example.com'));
       return keys;
     }
 
@@ -228,17 +231,17 @@ void main() {
         tester.element(find.byType(Scaffold).first),
       );
       final before = gmail(host).length;
-      await keys.write('gmail_email', utf8.encode('me@example.com'));
+      await keys.write('gmail_email', utf8.encode('asha@example.com'));
       container
           .read(gmailStateProvider.notifier)
-          .set(const Linked('me@example.com', null));
+          .set(const Linked('asha@example.com', null));
       await _real(tester);
       expect(gmail(host).length, before + 1);
       expect(gmail(host).last, 'gmail:true');
       // A state change that keeps the account does not.
       container
           .read(gmailStateProvider.notifier)
-          .set(const Syncing('me@example.com', null, 3));
+          .set(const Syncing('asha@example.com', null, 3));
       await _real(tester);
       expect(gmail(host).length, before + 1);
       await keys.write('gmail_email', const []);
@@ -246,6 +249,48 @@ void main() {
       await _real(tester);
       expect(gmail(host).length, before + 2);
       expect(gmail(host).last, 'gmail:false');
+    });
+  });
+
+  group('Gmail background flag by link state', () {
+    test(
+      'while the link state is loading the stored address decides',
+      () async {
+        final keys = MemoryKeyStore();
+        await keys.write('payment_alerts', utf8.encode('on'));
+        await keys.write('gmail_email', utf8.encode('asha@example.com'));
+        final host = FakeHostApi(inbox: sampleInbox());
+        final container = ProviderContainer(
+          overrides: [
+            hostApiProvider.overrideWithValue(host),
+            keyStoreProvider.overrideWithValue(keys),
+            notificationPermissionProvider.overrideWithValue(
+              FakeNotifications(),
+            ),
+          ],
+        );
+        addTearDown(container.dispose);
+        await container.read(paymentAlertsProvider).applyNative();
+        expect(host.alertCalls, contains('gmail:true'));
+      },
+    );
+
+    shellTest('NeedsReconnect is not linked, Offline still is', (tester) async {
+      final keys = MemoryKeyStore();
+      await keys.write('gmail_email', utf8.encode('asha@example.com'));
+      final host = _Host();
+      await _open(tester, host, FakeNotifications(), withKeys: keys);
+      final gmail = host.alertCalls.where((c) => c.startsWith('gmail:'));
+      expect(gmail.last, 'gmail:true');
+      final notifier = ProviderScope.containerOf(
+        tester.element(find.byType(Scaffold).first),
+      ).read(gmailStateProvider.notifier);
+      notifier.set(const NeedsReconnect('asha@example.com', null));
+      await _real(tester);
+      expect(gmail.last, 'gmail:false');
+      notifier.set(const Offline('asha@example.com', null));
+      await _real(tester);
+      expect(gmail.last, 'gmail:true');
     });
   });
 
@@ -324,6 +369,7 @@ void main() {
     expect(host.alertCalls, [
       'enabled:false',
       'cancelAll',
+      'gmail:false',
       'acquire:5000',
       'release',
     ]);

@@ -63,6 +63,13 @@ final class Unreachable extends GmailAccount {
   const Unreachable(super.email, super.lastSync);
 }
 
+/// Whether Gmail may drive the background read: an account is linked and its
+/// consent still stands. [NeedsReconnect] cannot read, so it counts as not
+/// linked; [Offline] is only a passing network failure. While the store is
+/// still loading nothing is known, so this is false.
+bool gmailLinkedForBackground(GmailState s) =>
+    s is GmailAccount && s is! NeedsReconnect;
+
 const _emailKey = 'gmail_email';
 const _syncKey = 'gmail_last_sync';
 const _historyKey = 'gmail_history_id';

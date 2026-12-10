@@ -28,7 +28,9 @@ class FincyNotificationListener : NotificationListenerService() {
         // Gmail only wakes the read: its extras are never touched and nothing is queued, so a
         // bank mail is read from the mailbox (the Gmail query holds the bank filter), not here.
         if (GmailWake.contains(sbn.packageName)) {
-            if (GmailBackground.shouldWake(sbn.packageName, AlertsSwitch.mayRead(this), GmailBackground.of(this).isOn)) {
+            // The cheap flag first: the notification-manager check only when Gmail is on.
+            val gmailOn = GmailBackground.of(this).isOn
+            if (gmailOn && GmailBackground.shouldWake(sbn.packageName, AlertsSwitch.mayRead(this), true)) {
                 Schedules.kickRead(this)
             }
             return

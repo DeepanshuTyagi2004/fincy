@@ -136,7 +136,10 @@ class _ImportLifecycleState extends ConsumerState<ImportLifecycle>
     });
     // A link or unlink changes whether Gmail may wake the background read.
     ref.listen(gmailStateProvider, (prev, next) {
-      if ((prev is GmailAccount) != (next is GmailAccount)) _applyAlerts();
+      if (prev != null &&
+          gmailLinkedForBackground(prev) != gmailLinkedForBackground(next)) {
+        _applyAlerts();
+      }
     });
     ref.listen(authStateProvider, (prev, next) {
       if (next is! Ready || prev is Ready) return;
