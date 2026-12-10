@@ -312,7 +312,9 @@ class _PaymentAlertsRowState extends ConsumerState<_PaymentAlertsRow>
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed) {
-      ref.invalidate(osNotificationsGrantedProvider);
+      ref
+        ..invalidate(osNotificationsGrantedProvider)
+        ..invalidate(receiveSmsMissingProvider);
     }
   }
 
@@ -346,6 +348,7 @@ class _PaymentAlertsRowState extends ConsumerState<_PaymentAlertsRow>
       if (await prompt.needed() && mounted) {
         await prompt.discloseAndRequest(context);
       }
+      ref.invalidate(receiveSmsMissingProvider);
       await flag.set(true);
     } on Object {
       showFincySnack(messenger, l10n.profileActionFailed);
@@ -366,11 +369,14 @@ class _PaymentAlertsRowState extends ConsumerState<_PaymentAlertsRow>
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final granted = ref.watch(osNotificationsGrantedProvider).value ?? false;
+    // Off while RECEIVE_SMS is missing, so the switch can be turned on again
+    // and asks for it (the app-open prompt is asked only once).
+    final smsMissing = ref.watch(receiveSmsMissingProvider).value ?? false;
     return SwitchRow(
       icon: Icons.notifications_none,
       title: l10n.settingsPaymentAlerts,
       subtitle: l10n.settingsPaymentAlertsSub,
-      value: ref.watch(paymentAlertsEnabledProvider) && granted,
+      value: ref.watch(paymentAlertsEnabledProvider) && granted && !smsMissing,
       onChanged: (v) => unawaited(_change(v)),
     );
   }

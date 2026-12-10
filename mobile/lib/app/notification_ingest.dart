@@ -54,11 +54,14 @@ class NotificationAccess extends Notifier<bool?> {
   Future<void> openSettings() =>
       ref.read(hostApiProvider).openNotificationAccessSettings();
 
-  /// Does nothing on iPhone, while signed out or locked, or while a run is
-  /// going. A platform failure leaves the state and the queue as they were.
+  /// Does nothing on iPhone, while signed out, or while a run is going. A
+  /// locked app drains too: the background alerts need it, and the drain needs
+  /// no key the lock withholds. A platform failure leaves the state and the
+  /// queue as they were.
   Future<void> sync() async {
     final auth = ref.read(authStateProvider);
-    if (!_android || _running || !(auth is Ready || auth is Onboarding)) return;
+    final allowed = auth is Ready || auth is Locked || auth is Onboarding;
+    if (!_android || _running || !allowed) return;
     _running = true;
     final run = _drain();
     _inFlight = run;

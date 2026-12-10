@@ -65,6 +65,13 @@ final receiveSmsPromptProvider = Provider<ReceiveSmsPrompt>(
   ReceiveSmsPrompt.new,
 );
 
+/// READ_SMS is granted but RECEIVE_SMS is not: the background read is never
+/// woken by an incoming SMS, so the payment alerts do not run with the app
+/// closed. Read again (invalidate) on resume and after a prompt.
+final receiveSmsMissingProvider = FutureProvider<bool>(
+  (ref) => ref.read(receiveSmsPromptProvider).needed(),
+);
+
 /// The disclosure before the system prompt for the SMS receiver permission.
 /// True on Continue.
 Future<bool> confirmReceiveSmsDisclosure(BuildContext context) async {
