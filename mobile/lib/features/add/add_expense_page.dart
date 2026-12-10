@@ -173,17 +173,19 @@ class _AddExpensePageState extends ConsumerState<AddExpensePage> {
               ),
             ),
           ),
-          Padding(
-            padding: EdgeInsets.only(
-              left: Space.screen,
-              right: Space.screen,
-              bottom: Space.s16 + MediaQuery.paddingOf(context).bottom,
-            ),
-            child: FincyButton(
-              key: const ValueKey('add-save'),
-              label: _saving ? l10n.addSaving : l10n.addSave,
-              busy: _saving,
-              onPressed: empty || _digits == '0' ? null : _save,
+          FincyBottomBar(
+            child: Padding(
+              padding: EdgeInsets.only(
+                left: Space.screen,
+                right: Space.screen,
+                bottom: Space.s16 + MediaQuery.paddingOf(context).bottom,
+              ),
+              child: FincyButton(
+                key: const ValueKey('add-save'),
+                label: _saving ? l10n.addSaving : l10n.addSave,
+                busy: _saving,
+                onPressed: empty || _digits == '0' ? null : _save,
+              ),
             ),
           ),
         ],

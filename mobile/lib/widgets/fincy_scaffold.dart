@@ -50,6 +50,12 @@ class FincyContentInset extends InheritedWidget {
 /// [FincyContentInset] to pad the end of a scrolling [body]. [body] should
 /// scroll when it can outgrow the screen; the frame shrinks it above the
 /// keyboard. Tapping outside a text field dismisses the keyboard.
+///
+/// With a [bottomNav] the inner Scaffold gets `extendBody` and an empty
+/// stand-in nav bar so snackbars sit above the nav. Inside the body,
+/// `MediaQuery.padding.bottom` then already includes the nav height: a tab
+/// pads with [FincyContentInset] only, never with a padding-less `ListView`
+/// or `SafeArea` as well (that pads twice).
 class FincyScaffold extends StatefulWidget {
   const FincyScaffold({
     super.key,

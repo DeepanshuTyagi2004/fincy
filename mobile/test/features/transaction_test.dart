@@ -178,19 +178,23 @@ void main() {
       expect(rules.single.source, 'you');
       expect(find.text('Choose a category'), findsNothing);
       expect(find.textContaining('are now Groceries'), findsOneWidget);
-      // The confirmation floats above the pinned buttons, not over them.
-      expect(
-        tester
-            .getBottomLeft(
-              find
-                  .descendant(
-                    of: find.byType(SnackBar),
-                    matching: find.byType(Material),
-                  )
-                  .first,
+      // The pinned buttons rise above the confirmation, which never covers
+      // them.
+      final snack = tester.getRect(
+        find
+            .descendant(
+              of: find.byType(SnackBar),
+              matching: find.byType(Material),
             )
-            .dy,
-        lessThan(tester.getTopLeft(find.text('Split this')).dy),
+            .first,
+      );
+      expect(
+        tester.getRect(find.text('Change category')).bottom,
+        lessThanOrEqualTo(snack.top),
+      );
+      expect(
+        tester.getRect(find.text('Split this')).bottom,
+        lessThanOrEqualTo(snack.top),
       );
     });
 

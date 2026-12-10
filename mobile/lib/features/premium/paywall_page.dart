@@ -11,6 +11,7 @@ import '../../app/theme/tokens.dart';
 import '../../l10n/gen/app_localizations.dart';
 import '../../widgets/entrance.dart';
 import '../../widgets/fincy_button.dart';
+import '../shell/fincy_snack.dart';
 import '../../widgets/fincy_scaffold.dart';
 import '../../widgets/fincy_card.dart';
 import '../../widgets/orb.dart';
@@ -229,72 +230,75 @@ class _PaywallPageState extends ConsumerState<PaywallPage> {
               Space.screen,
               Space.s8,
             ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                if (message != null) ...[
-                  Semantics(
-                    liveRegion: true,
-                    child: Row(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        if (state.busy) ...[
-                          ExcludeSemantics(
-                            child: MediaQuery.disableAnimationsOf(context)
-                                ? Icon(
-                                    Icons.hourglass_top_rounded,
-                                    size: Sizes.tileIcon,
-                                    color: colors.accent,
-                                  )
-                                : SizedBox.square(
-                                    dimension: Sizes.tileIcon,
-                                    child: CircularProgressIndicator(
-                                      strokeWidth: PremiumTokens.spinnerStroke,
+            child: FincyBottomBar(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  if (message != null) ...[
+                    Semantics(
+                      liveRegion: true,
+                      child: Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          if (state.busy) ...[
+                            ExcludeSemantics(
+                              child: MediaQuery.disableAnimationsOf(context)
+                                  ? Icon(
+                                      Icons.hourglass_top_rounded,
+                                      size: Sizes.tileIcon,
                                       color: colors.accent,
+                                    )
+                                  : SizedBox.square(
+                                      dimension: Sizes.tileIcon,
+                                      child: CircularProgressIndicator(
+                                        strokeWidth:
+                                            PremiumTokens.spinnerStroke,
+                                        color: colors.accent,
+                                      ),
                                     ),
-                                  ),
-                          ),
-                          const SizedBox(width: Space.s12),
-                        ],
-                        Flexible(
-                          child: Text(
-                            message,
-                            key: const ValueKey('paywall-message'),
-                            textAlign: TextAlign.center,
-                            style: text.bodyMedium!.copyWith(
-                              color: failed ? colors.error : colors.accent,
+                            ),
+                            const SizedBox(width: Space.s12),
+                          ],
+                          Flexible(
+                            child: Text(
+                              message,
+                              key: const ValueKey('paywall-message'),
+                              textAlign: TextAlign.center,
+                              style: text.bodyMedium!.copyWith(
+                                color: failed ? colors.error : colors.accent,
+                              ),
                             ),
                           ),
-                        ),
-                      ],
+                        ],
+                      ),
                     ),
-                  ),
-                  const SizedBox(height: Space.s12),
+                    const SizedBox(height: Space.s12),
+                  ],
+                  if (premium)
+                    FincyButton(
+                      key: const ValueKey('paywall-done'),
+                      label: l10n.paywallDone,
+                      onPressed: () => context.canPop()
+                          ? context.pop()
+                          : context.go(Routes.home),
+                    )
+                  else ...[
+                    FincyButton(
+                      key: const ValueKey('paywall-buy'),
+                      label: state.trialOffered
+                          ? l10n.paywallStartTrial
+                          : l10n.paywallSubscribe,
+                      onPressed: state.busy ? null : controller.buy,
+                    ),
+                    FincyButton(
+                      key: const ValueKey('paywall-restore'),
+                      label: l10n.paywallRestore,
+                      kind: FincyButtonKind.text,
+                      onPressed: state.busy ? null : controller.restore,
+                    ),
+                  ],
                 ],
-                if (premium)
-                  FincyButton(
-                    key: const ValueKey('paywall-done'),
-                    label: l10n.paywallDone,
-                    onPressed: () => context.canPop()
-                        ? context.pop()
-                        : context.go(Routes.home),
-                  )
-                else ...[
-                  FincyButton(
-                    key: const ValueKey('paywall-buy'),
-                    label: state.trialOffered
-                        ? l10n.paywallStartTrial
-                        : l10n.paywallSubscribe,
-                    onPressed: state.busy ? null : controller.buy,
-                  ),
-                  FincyButton(
-                    key: const ValueKey('paywall-restore'),
-                    label: l10n.paywallRestore,
-                    kind: FincyButtonKind.text,
-                    onPressed: state.busy ? null : controller.restore,
-                  ),
-                ],
-              ],
+              ),
             ),
           ),
         ],

@@ -11,6 +11,7 @@ import '../../app/theme/fincy_colors.dart';
 import '../../app/theme/tokens.dart';
 import '../../l10n/gen/app_localizations.dart';
 import '../../widgets/fincy_button.dart';
+import '../shell/fincy_snack.dart';
 import '../../widgets/fincy_scaffold.dart';
 import '../categories/category_editor.dart';
 import 'budget_amount.dart';
@@ -213,36 +214,38 @@ class _BudgetNewPageState extends ConsumerState<BudgetNewPage> {
               Space.screen,
               Space.s24,
             ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                TextField(
-                  controller: _amount,
-                  autofocus: true,
-                  keyboardType: const TextInputType.numberWithOptions(
-                    decimal: true,
+            child: FincyBottomBar(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  TextField(
+                    controller: _amount,
+                    autofocus: true,
+                    keyboardType: const TextInputType.numberWithOptions(
+                      decimal: true,
+                    ),
+                    inputFormatters: [
+                      FilteringTextInputFormatter.allow(RegExp(r'[0-9.]')),
+                    ],
+                    style: text.headlineMedium,
+                    decoration: InputDecoration(
+                      labelText: l10n.budgetNewAmountLabel,
+                      prefixText: '₹ ',
+                      errorText: error,
+                    ),
+                    onChanged: (_) => setState(() {
+                      _invalid = false;
+                      _failed = false;
+                    }),
                   ),
-                  inputFormatters: [
-                    FilteringTextInputFormatter.allow(RegExp(r'[0-9.]')),
-                  ],
-                  style: text.headlineMedium,
-                  decoration: InputDecoration(
-                    labelText: l10n.budgetNewAmountLabel,
-                    prefixText: '₹ ',
-                    errorText: error,
+                  const SizedBox(height: Space.s16),
+                  FincyButton(
+                    label: l10n.budgetNewSave,
+                    onPressed: _save,
+                    loading: _saving,
                   ),
-                  onChanged: (_) => setState(() {
-                    _invalid = false;
-                    _failed = false;
-                  }),
-                ),
-                const SizedBox(height: Space.s16),
-                FincyButton(
-                  label: l10n.budgetNewSave,
-                  onPressed: _save,
-                  loading: _saving,
-                ),
-              ],
+                ],
+              ),
             ),
           ),
         ],

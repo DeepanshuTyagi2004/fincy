@@ -130,6 +130,69 @@ void main() {
     expect(fincySnackClearance.value, card.height + ShellTokens.snackGap);
   });
 
+  testWidgets('two equal-height snacks in a row keep the clearance', (
+    tester,
+  ) async {
+    await _showOnFrame(tester, const Size(390, 844), inset: 34);
+    final first = fincySnackClearance.value;
+    final context = tester.element(find.text('go'));
+    showFincySnack(ScaffoldMessenger.of(context), 'Saved');
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+    await tester.pump(const Duration(seconds: 1));
+    expect(first, greaterThan(ShellTokens.snackGap));
+    expect(fincySnackClearance.value, first);
+  });
+
+  testWidgets('a snack whose height changes re-publishes the clearance', (
+    tester,
+  ) async {
+    await _showOnFrame(
+      tester,
+      const Size(390, 844),
+      inset: 34,
+      message: 'One line here, wraps when narrow',
+    );
+    final before = fincySnackClearance.value;
+    tester.view.physicalSize = const Size(240, 844);
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+    final card = tester.getRect(find.byType(FincyCard));
+    expect(card.height + ShellTokens.snackGap, greaterThan(before));
+    expect(fincySnackClearance.value, card.height + ShellTokens.snackGap);
+  });
+
+  for (final reduced in [false, true]) {
+    testWidgets(
+      'a pinned bar rises by the clearance (${reduced ? 'at once' : 'eased'})',
+      (tester) async {
+        const bar = Key('bar');
+        await pumpFincy(
+          tester,
+          const Scaffold(
+            body: Column(
+              children: [
+                Spacer(),
+                FincyBottomBar(child: SizedBox(key: bar, height: 40)),
+              ],
+            ),
+          ),
+          disableAnimations: reduced,
+          settle: false,
+        );
+        final rest = tester.getRect(find.byKey(bar)).bottom;
+        fincySnackClearance.value = 60;
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 20));
+        final bottom = tester.getRect(find.byKey(bar)).bottom;
+        expect(bottom, reduced ? rest - 60 : greaterThan(rest - 60));
+        await tester.pumpAndSettle();
+        expect(tester.getRect(find.byKey(bar)).bottom, rest - 60);
+        fincySnackClearance.value = 0;
+      },
+    );
+  }
+
   for (final drag in <String, Offset>{
     'right': const Offset(400, 0),
     'left': const Offset(-400, 0),

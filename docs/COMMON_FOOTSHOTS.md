@@ -277,3 +277,20 @@ A Just paid question groups payments by payee, and its "Always" answer is a rule
 - **Symptom:** "Later" on a Just paid card did not refresh Home. A snooze or a custom-category change never re-emitted `watchCategoryQuestions`.
 - **Cause:** drift keys a `customSelect(...).watch()` stream by its SQL and variables only. Every watch used `customSelect('SELECT 1')`, so whichever subscribed first (`watchSettled`, tables `transactions` and `txn_classification`) decided which tables trigger a refresh for all of them.
 - **Fix:** every `customSelect` watch has its own SQL text (`SELECT 1 AS settled`, `... AS ledger`, `... AS category_questions`, `... AS link_suggestions`). A new watch must too. Engine test: subscribe `watchSettled` first, then write a snooze.
+
+## A replacing snack mounts before the old one disposes (2026-12-10)
+
+- **Symptom:** after two snacks in a row of equal height (Full view, answer after answer), `fincySnackClearance` stayed 0 and the next snack covered the pinned pills.
+- **Cause:** `showFincySnack` replaces the showing snack, and the new snack mounts (and publishes its height) before the old one's `dispose` releases. The release compared by value, so an equal height looked like "mine" and zeroed it.
+- **Fix:** release by ownership: the last publisher is the owner (`_clearanceOwner`) and only it may clear. The snack also re-publishes whenever its height changes (`MeasureHeight`), not once in `initState`.
+- **Rule:** any shared "current one" slot that a replacement can write before the old one disposes is released by identity, never by value.
+
+## A tab body's `MediaQuery.padding.bottom` includes the nav (2026-12-10)
+
+- **Trap:** `FincyScaffold` sets `extendBody` plus an empty `bottomNavigationBar` of the nav's size so snacks sit above the floating nav. Inside the body of a tab, `MediaQuery.padding.bottom` therefore already includes the nav height. A padding-less `ListView`, a `SafeArea` or `MediaQuery.paddingOf(context).bottom` in a tab pads for the nav a second time (the `FincyContentInset` pad is the only one wanted there).
+- **Fix:** in a tab body pad with `FincyContentInset.of(context)` only. Pushed pages have no nav, so their `padding.bottom` is the home indicator alone.
+
+## Pinned bottom bars sit in `FincyBottomBar` (2026-12-10)
+
+- **Trap:** a snack floats `snackGap` above the bottom, so it covers any pinned bottom button (Change category, Save, Club) unless the bar makes room.
+- **Fix:** wrap the pinned bar in `FincyBottomBar` (`fincy_snack.dart`); it rises by `fincySnackClearance` (animated, instant under reduced motion). Never pad by the clearance in a screen. A bar with its own surface wraps the content inside the surface.
