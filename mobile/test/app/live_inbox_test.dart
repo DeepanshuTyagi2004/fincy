@@ -78,6 +78,28 @@ void main() {
     expect((c.read(gmailSyncProvider) as _Gmail).calls, 0);
   });
 
+  test('readInBackground and ledgerChanged trigger no read yet', () async {
+    final import = _Import();
+    final access = _Access();
+    final c = ProviderContainer(
+      overrides: [
+        initialAuthStateProvider.overrideWithValue(const Ready()),
+        importControllerProvider.overrideWith(() => import),
+        notificationAccessProvider.overrideWith(() => access),
+        gmailSyncProvider.overrideWith(_Gmail.new),
+        keyStoreProvider.overrideWithValue(MemoryKeyStore()),
+        clockSourceProvider.overrideWithValue(DateTime.now),
+      ],
+    );
+    addTearDown(c.dispose);
+    final live = c.read(liveInboxProvider);
+    live.readInBackground();
+    live.ledgerChanged();
+    await Future<void>.delayed(Duration.zero);
+    expect([import.starts, access.syncs], [0, 0]);
+    expect((c.read(gmailSyncProvider) as _Gmail).calls, 0);
+  });
+
   group('ImportLifecycle', () {
     shellTest('Android: a native signal reads the inbox; unmounting '
         'unregisters', (tester) async {
