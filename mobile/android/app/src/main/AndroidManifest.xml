@@ -2,6 +2,8 @@
     xmlns:tools="http://schemas.android.com/tools">
     <!-- READ_SMS is asked for only from the disclosure screen (GOOGLE_PLAY_COMPLIANCE.md). -->
     <uses-permission android:name="android.permission.READ_SMS"/>
+    <!-- Wakes the background read when a bank SMS arrives; the text is gated in memory and dropped. -->
+    <uses-permission android:name="android.permission.RECEIVE_SMS"/>
     <!-- Notifications prompt (Android 13+) and the biometric unlock. -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
     <uses-permission android:name="android.permission.USE_BIOMETRIC"/>
@@ -18,7 +20,7 @@
         android:fullBackupContent="false"
         android:dataExtractionRules="@xml/data_extraction_rules"
         android:label="fincy"
-        android:name="${applicationName}"
+        android:name=".FincyApplication"
         android:icon="@mipmap/ic_launcher">
         <activity
             android:name=".MainActivity"
@@ -58,6 +60,26 @@
                 <action android:name="android.service.notification.NotificationListenerService"/>
             </intent-filter>
         </service>
+        <!-- Off until the payment-alerts switch is on (AlertsSwitch). Only the system may send to it. -->
+        <receiver
+            android:name=".background.SmsReceiver"
+            android:enabled="false"
+            android:exported="true"
+            android:permission="android.permission.BROADCAST_SMS">
+            <intent-filter>
+                <action android:name="android.provider.Telephony.SMS_RECEIVED"/>
+            </intent-filter>
+        </receiver>
+        <!-- Payment popup (notification buttons): not reachable from other apps. -->
+        <activity
+            android:name=".popup.PopupActivity"
+            android:theme="@style/Theme.Fincy.Popup"
+            android:excludeFromRecents="true"
+            android:taskAffinity=""
+            android:noHistory="true"
+            android:configChanges="orientation|keyboardHidden|keyboard|screenSize|smallestScreenSize|locale|layoutDirection|fontScale|screenLayout|density|uiMode"
+            android:windowSoftInputMode="adjustResize"
+            android:exported="false"/>
         <provider
             android:name="com.google.mlkit.common.internal.MlKitInitProvider"
             android:authorities="${applicationId}.mlkitinitprovider"

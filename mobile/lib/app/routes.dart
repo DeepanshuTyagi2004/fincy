@@ -18,6 +18,9 @@ abstract final class Routes {
   static const justPaid = '/just-paid';
   static String justPaidOf(String questionKey) =>
       Uri(path: justPaid, queryParameters: {'q': questionKey}).toString();
+
+  /// Today's payments, full size; `extra` is the payment id to start at.
+  static const today = '/today';
   static String txn(int id) => '/txn/$id';
 
   /// Payments Fincy thinks belong together (#105): the suggestions, and one

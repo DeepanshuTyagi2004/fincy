@@ -24,7 +24,7 @@ Bank SMS arrives
  → Shortcuts "Message" automation (Message Contains <keyword>, Run Immediately)
  → Fincy App Intent "Add Bank Message" (input: message Content), runs in the background
  → Swift gate: drop credential (OTP) shapes; keep only currency-bearing text
- → append to an encrypted on-device queue (the iOS twin of Android's PendingQueue)
+ → append to an encrypted on-device queue (Android has no such queue: it reads the SMS inbox, ARCHITECTURE.md §4)
  → next time Fincy is in the foreground: Dart drains the queue through the same engine
 ```
 

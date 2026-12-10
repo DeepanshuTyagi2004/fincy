@@ -8,6 +8,9 @@ import 'package:fincy/app/import_controller.dart';
 import 'package:fincy/app/key_store.dart';
 import 'package:fincy/app/onboarding_flag.dart';
 import 'package:fincy/app/providers.dart';
+import 'package:fincy/app/scan_to_pay.dart';
+import 'package:fincy/features/scan/scan_camera.dart';
+import 'package:fincy/features/scan/scan_page.dart';
 import 'package:fincy/features/auth/sign_in_page.dart';
 import 'package:fincy/features/home/home_page.dart';
 import 'package:fincy/features/lock/app_lock.dart';
@@ -18,9 +21,11 @@ import 'package:fincy/widgets/fincy_button.dart';
 import 'package:fincy/platform/contract.g.dart' show SmsPermissionStateMsg;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 
 import '../support/fake_host_api.dart';
+import '../support/fake_scan_camera.dart';
 import '../support/memory_key_store.dart';
 
 Future<void> _signIn(KeyStore keys) =>
@@ -57,16 +62,28 @@ void main() {
     dir = Directory.systemTemp.createTempSync('app');
     keys = MemoryKeyStore();
   });
-  tearDown(() => dir.deleteSync(recursive: true));
+  // Start fresh removes and recreates the data folder; a slow run can reach
+  // the tear-down between the two, or while it removes the folder.
+  tearDown(() {
+    try {
+      dir.deleteSync(recursive: true);
+    } on FileSystemException {
+      // Already gone (or being recreated): a temp folder, nothing to keep.
+    }
+  });
 
   Future<void> run(
     WidgetTester tester, {
     Authenticator? lock,
     FakeHostApi? host,
+    List<Override> more = const [],
   }) async {
     final app = (await tester.runAsync(
       () => startApp(
-        overrides: [settledProvider.overrideWith((ref) => Stream.value(true))],
+        overrides: [
+          settledProvider.overrideWith((ref) => Stream.value(true)),
+          ...more,
+        ],
         keys: keys,
         dataDir: () async => dir,
         bundleJson: () async => bundleJson,
@@ -85,10 +102,14 @@ void main() {
 
   /// Unmounts the app and closes its engine.
   Future<void> finish(WidgetTester tester) async {
-    final engine = ProviderScope.containerOf(
+    final container = ProviderScope.containerOf(
       tester.element(find.byType(FincyApp)),
-    ).read(engineProvider);
+    );
+    final engine = container.read(engineProvider);
     await tester.pumpWidget(const SizedBox());
+    // The app owns this container and never disposes it; dispose it here so
+    // Home's midnight timer does not outlive the test.
+    container.dispose();
     await tester.pump(const Duration(seconds: 1));
     // Drift's close waits for any query the disposed screens left on the
     // test's fake clock, which can no longer advance here; cap the wait so a
@@ -183,6 +204,34 @@ void main() {
     expect(find.byType(LockPage), findsOneWidget);
     expect(find.byType(HomePage), findsNothing);
     await _importSettles(tester);
+    await finish(tester);
+  });
+
+  testWidgets('a cold start from a scan entry opens the scanner while Scan to '
+      'pay is on', (tester) async {
+    await _signIn(keys);
+    await markOnboarded(keys);
+    await run(
+      tester,
+      host: _denied()..launchRoute = '/scan',
+      more: [
+        scanToPayAvailableProvider.overrideWithValue(true),
+        scanCameraFactoryProvider.overrideWithValue(FakeScanCamera.new),
+      ],
+    );
+    expect(find.byType(ScanPage), findsOneWidget);
+    await _importSettles(tester);
+    await finish(tester);
+  });
+
+  testWidgets('a cold start from a payment alert button opens its popup over '
+      'the first screen; Open Fincy closes it', (tester) async {
+    await run(tester, host: _denied()..launchRoute = 'fincy://popup/change/5');
+    expect(find.text('Sign in to change the category'), findsOneWidget);
+    await tester.tap(find.text('Open Fincy'));
+    await tester.pumpAndSettle();
+    expect(find.text('Sign in to change the category'), findsNothing);
+    expect(find.byType(SignInPage), findsOneWidget);
     await finish(tester);
   });
 

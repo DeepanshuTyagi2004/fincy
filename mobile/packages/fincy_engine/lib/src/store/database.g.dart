@@ -6973,6 +6973,422 @@ class QuestionSnoozesCompanion extends UpdateCompanion<QuestionSnoozeRow> {
   }
 }
 
+class $PaymentPromptsTable extends PaymentPrompts
+    with TableInfo<$PaymentPromptsTable, PaymentPromptRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $PaymentPromptsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _txnIdMeta = const VerificationMeta('txnId');
+  @override
+  late final GeneratedColumn<int> txnId = GeneratedColumn<int>(
+    'txn_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _notifiedAtMeta = const VerificationMeta(
+    'notifiedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> notifiedAt = GeneratedColumn<DateTime>(
+    'notified_at',
+    aliasedName,
+    true,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _clearedAtMeta = const VerificationMeta(
+    'clearedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> clearedAt = GeneratedColumn<DateTime>(
+    'cleared_at',
+    aliasedName,
+    true,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _handledAtMeta = const VerificationMeta(
+    'handledAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> handledAt = GeneratedColumn<DateTime>(
+    'handled_at',
+    aliasedName,
+    true,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _handledHowMeta = const VerificationMeta(
+    'handledHow',
+  );
+  @override
+  late final GeneratedColumn<String> handledHow = GeneratedColumn<String>(
+    'handled_how',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _snoozedAtMeta = const VerificationMeta(
+    'snoozedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> snoozedAt = GeneratedColumn<DateTime>(
+    'snoozed_at',
+    aliasedName,
+    true,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    txnId,
+    notifiedAt,
+    clearedAt,
+    handledAt,
+    handledHow,
+    snoozedAt,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'payment_prompts';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<PaymentPromptRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('txn_id')) {
+      context.handle(
+        _txnIdMeta,
+        txnId.isAcceptableOrUnknown(data['txn_id']!, _txnIdMeta),
+      );
+    }
+    if (data.containsKey('notified_at')) {
+      context.handle(
+        _notifiedAtMeta,
+        notifiedAt.isAcceptableOrUnknown(data['notified_at']!, _notifiedAtMeta),
+      );
+    }
+    if (data.containsKey('cleared_at')) {
+      context.handle(
+        _clearedAtMeta,
+        clearedAt.isAcceptableOrUnknown(data['cleared_at']!, _clearedAtMeta),
+      );
+    }
+    if (data.containsKey('handled_at')) {
+      context.handle(
+        _handledAtMeta,
+        handledAt.isAcceptableOrUnknown(data['handled_at']!, _handledAtMeta),
+      );
+    }
+    if (data.containsKey('handled_how')) {
+      context.handle(
+        _handledHowMeta,
+        handledHow.isAcceptableOrUnknown(data['handled_how']!, _handledHowMeta),
+      );
+    }
+    if (data.containsKey('snoozed_at')) {
+      context.handle(
+        _snoozedAtMeta,
+        snoozedAt.isAcceptableOrUnknown(data['snoozed_at']!, _snoozedAtMeta),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {txnId};
+  @override
+  PaymentPromptRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return PaymentPromptRow(
+      txnId: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}txn_id'],
+      )!,
+      notifiedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}notified_at'],
+      ),
+      clearedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}cleared_at'],
+      ),
+      handledAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}handled_at'],
+      ),
+      handledHow: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}handled_how'],
+      ),
+      snoozedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}snoozed_at'],
+      ),
+    );
+  }
+
+  @override
+  $PaymentPromptsTable createAlias(String alias) {
+    return $PaymentPromptsTable(attachedDatabase, alias);
+  }
+}
+
+class PaymentPromptRow extends DataClass
+    implements Insertable<PaymentPromptRow> {
+  final int txnId;
+  final DateTime? notifiedAt;
+  final DateTime? clearedAt;
+  final DateTime? handledAt;
+  final String? handledHow;
+  final DateTime? snoozedAt;
+  const PaymentPromptRow({
+    required this.txnId,
+    this.notifiedAt,
+    this.clearedAt,
+    this.handledAt,
+    this.handledHow,
+    this.snoozedAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['txn_id'] = Variable<int>(txnId);
+    if (!nullToAbsent || notifiedAt != null) {
+      map['notified_at'] = Variable<DateTime>(notifiedAt);
+    }
+    if (!nullToAbsent || clearedAt != null) {
+      map['cleared_at'] = Variable<DateTime>(clearedAt);
+    }
+    if (!nullToAbsent || handledAt != null) {
+      map['handled_at'] = Variable<DateTime>(handledAt);
+    }
+    if (!nullToAbsent || handledHow != null) {
+      map['handled_how'] = Variable<String>(handledHow);
+    }
+    if (!nullToAbsent || snoozedAt != null) {
+      map['snoozed_at'] = Variable<DateTime>(snoozedAt);
+    }
+    return map;
+  }
+
+  PaymentPromptsCompanion toCompanion(bool nullToAbsent) {
+    return PaymentPromptsCompanion(
+      txnId: Value(txnId),
+      notifiedAt: notifiedAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(notifiedAt),
+      clearedAt: clearedAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(clearedAt),
+      handledAt: handledAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(handledAt),
+      handledHow: handledHow == null && nullToAbsent
+          ? const Value.absent()
+          : Value(handledHow),
+      snoozedAt: snoozedAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(snoozedAt),
+    );
+  }
+
+  factory PaymentPromptRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return PaymentPromptRow(
+      txnId: serializer.fromJson<int>(json['txnId']),
+      notifiedAt: serializer.fromJson<DateTime?>(json['notifiedAt']),
+      clearedAt: serializer.fromJson<DateTime?>(json['clearedAt']),
+      handledAt: serializer.fromJson<DateTime?>(json['handledAt']),
+      handledHow: serializer.fromJson<String?>(json['handledHow']),
+      snoozedAt: serializer.fromJson<DateTime?>(json['snoozedAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'txnId': serializer.toJson<int>(txnId),
+      'notifiedAt': serializer.toJson<DateTime?>(notifiedAt),
+      'clearedAt': serializer.toJson<DateTime?>(clearedAt),
+      'handledAt': serializer.toJson<DateTime?>(handledAt),
+      'handledHow': serializer.toJson<String?>(handledHow),
+      'snoozedAt': serializer.toJson<DateTime?>(snoozedAt),
+    };
+  }
+
+  PaymentPromptRow copyWith({
+    int? txnId,
+    Value<DateTime?> notifiedAt = const Value.absent(),
+    Value<DateTime?> clearedAt = const Value.absent(),
+    Value<DateTime?> handledAt = const Value.absent(),
+    Value<String?> handledHow = const Value.absent(),
+    Value<DateTime?> snoozedAt = const Value.absent(),
+  }) => PaymentPromptRow(
+    txnId: txnId ?? this.txnId,
+    notifiedAt: notifiedAt.present ? notifiedAt.value : this.notifiedAt,
+    clearedAt: clearedAt.present ? clearedAt.value : this.clearedAt,
+    handledAt: handledAt.present ? handledAt.value : this.handledAt,
+    handledHow: handledHow.present ? handledHow.value : this.handledHow,
+    snoozedAt: snoozedAt.present ? snoozedAt.value : this.snoozedAt,
+  );
+  PaymentPromptRow copyWithCompanion(PaymentPromptsCompanion data) {
+    return PaymentPromptRow(
+      txnId: data.txnId.present ? data.txnId.value : this.txnId,
+      notifiedAt: data.notifiedAt.present
+          ? data.notifiedAt.value
+          : this.notifiedAt,
+      clearedAt: data.clearedAt.present ? data.clearedAt.value : this.clearedAt,
+      handledAt: data.handledAt.present ? data.handledAt.value : this.handledAt,
+      handledHow: data.handledHow.present
+          ? data.handledHow.value
+          : this.handledHow,
+      snoozedAt: data.snoozedAt.present ? data.snoozedAt.value : this.snoozedAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('PaymentPromptRow(')
+          ..write('txnId: $txnId, ')
+          ..write('notifiedAt: $notifiedAt, ')
+          ..write('clearedAt: $clearedAt, ')
+          ..write('handledAt: $handledAt, ')
+          ..write('handledHow: $handledHow, ')
+          ..write('snoozedAt: $snoozedAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    txnId,
+    notifiedAt,
+    clearedAt,
+    handledAt,
+    handledHow,
+    snoozedAt,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is PaymentPromptRow &&
+          other.txnId == this.txnId &&
+          other.notifiedAt == this.notifiedAt &&
+          other.clearedAt == this.clearedAt &&
+          other.handledAt == this.handledAt &&
+          other.handledHow == this.handledHow &&
+          other.snoozedAt == this.snoozedAt);
+}
+
+class PaymentPromptsCompanion extends UpdateCompanion<PaymentPromptRow> {
+  final Value<int> txnId;
+  final Value<DateTime?> notifiedAt;
+  final Value<DateTime?> clearedAt;
+  final Value<DateTime?> handledAt;
+  final Value<String?> handledHow;
+  final Value<DateTime?> snoozedAt;
+  const PaymentPromptsCompanion({
+    this.txnId = const Value.absent(),
+    this.notifiedAt = const Value.absent(),
+    this.clearedAt = const Value.absent(),
+    this.handledAt = const Value.absent(),
+    this.handledHow = const Value.absent(),
+    this.snoozedAt = const Value.absent(),
+  });
+  PaymentPromptsCompanion.insert({
+    this.txnId = const Value.absent(),
+    this.notifiedAt = const Value.absent(),
+    this.clearedAt = const Value.absent(),
+    this.handledAt = const Value.absent(),
+    this.handledHow = const Value.absent(),
+    this.snoozedAt = const Value.absent(),
+  });
+  static Insertable<PaymentPromptRow> custom({
+    Expression<int>? txnId,
+    Expression<DateTime>? notifiedAt,
+    Expression<DateTime>? clearedAt,
+    Expression<DateTime>? handledAt,
+    Expression<String>? handledHow,
+    Expression<DateTime>? snoozedAt,
+  }) {
+    return RawValuesInsertable({
+      if (txnId != null) 'txn_id': txnId,
+      if (notifiedAt != null) 'notified_at': notifiedAt,
+      if (clearedAt != null) 'cleared_at': clearedAt,
+      if (handledAt != null) 'handled_at': handledAt,
+      if (handledHow != null) 'handled_how': handledHow,
+      if (snoozedAt != null) 'snoozed_at': snoozedAt,
+    });
+  }
+
+  PaymentPromptsCompanion copyWith({
+    Value<int>? txnId,
+    Value<DateTime?>? notifiedAt,
+    Value<DateTime?>? clearedAt,
+    Value<DateTime?>? handledAt,
+    Value<String?>? handledHow,
+    Value<DateTime?>? snoozedAt,
+  }) {
+    return PaymentPromptsCompanion(
+      txnId: txnId ?? this.txnId,
+      notifiedAt: notifiedAt ?? this.notifiedAt,
+      clearedAt: clearedAt ?? this.clearedAt,
+      handledAt: handledAt ?? this.handledAt,
+      handledHow: handledHow ?? this.handledHow,
+      snoozedAt: snoozedAt ?? this.snoozedAt,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (txnId.present) {
+      map['txn_id'] = Variable<int>(txnId.value);
+    }
+    if (notifiedAt.present) {
+      map['notified_at'] = Variable<DateTime>(notifiedAt.value);
+    }
+    if (clearedAt.present) {
+      map['cleared_at'] = Variable<DateTime>(clearedAt.value);
+    }
+    if (handledAt.present) {
+      map['handled_at'] = Variable<DateTime>(handledAt.value);
+    }
+    if (handledHow.present) {
+      map['handled_how'] = Variable<String>(handledHow.value);
+    }
+    if (snoozedAt.present) {
+      map['snoozed_at'] = Variable<DateTime>(snoozedAt.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('PaymentPromptsCompanion(')
+          ..write('txnId: $txnId, ')
+          ..write('notifiedAt: $notifiedAt, ')
+          ..write('clearedAt: $clearedAt, ')
+          ..write('handledAt: $handledAt, ')
+          ..write('handledHow: $handledHow, ')
+          ..write('snoozedAt: $snoozedAt')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$FincyDatabase extends GeneratedDatabase {
   _$FincyDatabase(QueryExecutor e) : super(e);
   $FincyDatabaseManager get managers => $FincyDatabaseManager(this);
@@ -7002,6 +7418,7 @@ abstract class _$FincyDatabase extends GeneratedDatabase {
   late final $QuestionSnoozesTable questionSnoozes = $QuestionSnoozesTable(
     this,
   );
+  late final $PaymentPromptsTable paymentPrompts = $PaymentPromptsTable(this);
   late final Index sourceEventsInboxId = Index(
     'source_events_inbox_id',
     'CREATE INDEX source_events_inbox_id ON source_events (inbox_id)',
@@ -7049,6 +7466,7 @@ abstract class _$FincyDatabase extends GeneratedDatabase {
     customCategories,
     seenEmails,
     questionSnoozes,
+    paymentPrompts,
     sourceEventsInboxId,
     sourceEventsFingerprint,
     sourceEventsReference,
@@ -11018,6 +11436,238 @@ typedef $$QuestionSnoozesTableProcessedTableManager =
       QuestionSnoozeRow,
       PrefetchHooks Function()
     >;
+typedef $$PaymentPromptsTableCreateCompanionBuilder =
+    PaymentPromptsCompanion Function({
+      Value<int> txnId,
+      Value<DateTime?> notifiedAt,
+      Value<DateTime?> clearedAt,
+      Value<DateTime?> handledAt,
+      Value<String?> handledHow,
+      Value<DateTime?> snoozedAt,
+    });
+typedef $$PaymentPromptsTableUpdateCompanionBuilder =
+    PaymentPromptsCompanion Function({
+      Value<int> txnId,
+      Value<DateTime?> notifiedAt,
+      Value<DateTime?> clearedAt,
+      Value<DateTime?> handledAt,
+      Value<String?> handledHow,
+      Value<DateTime?> snoozedAt,
+    });
+
+class $$PaymentPromptsTableFilterComposer
+    extends Composer<_$FincyDatabase, $PaymentPromptsTable> {
+  $$PaymentPromptsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<int> get txnId => $composableBuilder(
+    column: $table.txnId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get notifiedAt => $composableBuilder(
+    column: $table.notifiedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get clearedAt => $composableBuilder(
+    column: $table.clearedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get handledAt => $composableBuilder(
+    column: $table.handledAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get handledHow => $composableBuilder(
+    column: $table.handledHow,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get snoozedAt => $composableBuilder(
+    column: $table.snoozedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$PaymentPromptsTableOrderingComposer
+    extends Composer<_$FincyDatabase, $PaymentPromptsTable> {
+  $$PaymentPromptsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<int> get txnId => $composableBuilder(
+    column: $table.txnId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get notifiedAt => $composableBuilder(
+    column: $table.notifiedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get clearedAt => $composableBuilder(
+    column: $table.clearedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get handledAt => $composableBuilder(
+    column: $table.handledAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get handledHow => $composableBuilder(
+    column: $table.handledHow,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get snoozedAt => $composableBuilder(
+    column: $table.snoozedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$PaymentPromptsTableAnnotationComposer
+    extends Composer<_$FincyDatabase, $PaymentPromptsTable> {
+  $$PaymentPromptsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<int> get txnId =>
+      $composableBuilder(column: $table.txnId, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get notifiedAt => $composableBuilder(
+    column: $table.notifiedAt,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<DateTime> get clearedAt =>
+      $composableBuilder(column: $table.clearedAt, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get handledAt =>
+      $composableBuilder(column: $table.handledAt, builder: (column) => column);
+
+  GeneratedColumn<String> get handledHow => $composableBuilder(
+    column: $table.handledHow,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<DateTime> get snoozedAt =>
+      $composableBuilder(column: $table.snoozedAt, builder: (column) => column);
+}
+
+class $$PaymentPromptsTableTableManager
+    extends
+        RootTableManager<
+          _$FincyDatabase,
+          $PaymentPromptsTable,
+          PaymentPromptRow,
+          $$PaymentPromptsTableFilterComposer,
+          $$PaymentPromptsTableOrderingComposer,
+          $$PaymentPromptsTableAnnotationComposer,
+          $$PaymentPromptsTableCreateCompanionBuilder,
+          $$PaymentPromptsTableUpdateCompanionBuilder,
+          (
+            PaymentPromptRow,
+            BaseReferences<
+              _$FincyDatabase,
+              $PaymentPromptsTable,
+              PaymentPromptRow
+            >,
+          ),
+          PaymentPromptRow,
+          PrefetchHooks Function()
+        > {
+  $$PaymentPromptsTableTableManager(
+    _$FincyDatabase db,
+    $PaymentPromptsTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$PaymentPromptsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$PaymentPromptsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$PaymentPromptsTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<int> txnId = const Value.absent(),
+                Value<DateTime?> notifiedAt = const Value.absent(),
+                Value<DateTime?> clearedAt = const Value.absent(),
+                Value<DateTime?> handledAt = const Value.absent(),
+                Value<String?> handledHow = const Value.absent(),
+                Value<DateTime?> snoozedAt = const Value.absent(),
+              }) => PaymentPromptsCompanion(
+                txnId: txnId,
+                notifiedAt: notifiedAt,
+                clearedAt: clearedAt,
+                handledAt: handledAt,
+                handledHow: handledHow,
+                snoozedAt: snoozedAt,
+              ),
+          createCompanionCallback:
+              ({
+                Value<int> txnId = const Value.absent(),
+                Value<DateTime?> notifiedAt = const Value.absent(),
+                Value<DateTime?> clearedAt = const Value.absent(),
+                Value<DateTime?> handledAt = const Value.absent(),
+                Value<String?> handledHow = const Value.absent(),
+                Value<DateTime?> snoozedAt = const Value.absent(),
+              }) => PaymentPromptsCompanion.insert(
+                txnId: txnId,
+                notifiedAt: notifiedAt,
+                clearedAt: clearedAt,
+                handledAt: handledAt,
+                handledHow: handledHow,
+                snoozedAt: snoozedAt,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$PaymentPromptsTable, PaymentPromptRow>(table),
+                  BaseReferences<
+                    _$FincyDatabase,
+                    $PaymentPromptsTable,
+                    PaymentPromptRow
+                  >(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$PaymentPromptsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$FincyDatabase,
+      $PaymentPromptsTable,
+      PaymentPromptRow,
+      $$PaymentPromptsTableFilterComposer,
+      $$PaymentPromptsTableOrderingComposer,
+      $$PaymentPromptsTableAnnotationComposer,
+      $$PaymentPromptsTableCreateCompanionBuilder,
+      $$PaymentPromptsTableUpdateCompanionBuilder,
+      (
+        PaymentPromptRow,
+        BaseReferences<_$FincyDatabase, $PaymentPromptsTable, PaymentPromptRow>,
+      ),
+      PaymentPromptRow,
+      PrefetchHooks Function()
+    >;
 
 class $FincyDatabaseManager {
   final _$FincyDatabase _db;
@@ -11058,4 +11708,6 @@ class $FincyDatabaseManager {
       $$SeenEmailsTableTableManager(_db, _db.seenEmails);
   $$QuestionSnoozesTableTableManager get questionSnoozes =>
       $$QuestionSnoozesTableTableManager(_db, _db.questionSnoozes);
+  $$PaymentPromptsTableTableManager get paymentPrompts =>
+      $$PaymentPromptsTableTableManager(_db, _db.paymentPrompts);
 }

@@ -33,8 +33,11 @@ class QuestionCard extends ConsumerWidget {
     required this.always,
     required this.onScope,
     required this.onAnswer,
+    this.onSplit,
     this.onMeasured,
     this.onOpen,
+    this.sortedCategory,
+    this.sortedByYou = false,
   });
 
   final CategoryQuestion question;
@@ -43,6 +46,14 @@ class QuestionCard extends ConsumerWidget {
   final bool always;
   final ValueChanged<bool> onScope;
   final void Function(String category, bool always) onAnswer;
+
+  /// Taps **Split this**: starts a split of the payment shown.
+  final VoidCallback? onSplit;
+
+  /// A payment that is already sorted (Today's transactions): the card shows
+  /// this category as sorted, and Yes confirms it ("Looks right").
+  final String? sortedCategory;
+  final bool sortedByYou;
 
   /// Reports the natural height of the face on show (`back` says which), so
   /// the parent can size the card to it.
@@ -64,12 +75,19 @@ class QuestionCard extends ConsumerWidget {
     final sub = q.count > 1
         ? l10n.justPaidSubLineMany(e.bank, method, when, q.count)
         : l10n.justPaidSubLine(e.bank, method, when);
-    final guess = q.guess;
+    final guess = sortedCategory ?? q.guess;
     final scale = MediaQuery.textScalerOf(context).scale(1);
     final pills = AnswerPills(
       hasGuess: guess != null,
+      sorted: sortedCategory != null,
       onChange: () => onFlip(true),
       onYes: () => onAnswer(guess!, always && q.rulePattern != null),
+      onSplit: onSplit,
+    );
+    final guessBlock = GuessBlock(
+      question: q,
+      sortedCategory: sortedCategory,
+      sortedByYou: sortedByYou,
     );
     final front = SingleChildScrollView(
       padding: FincyCard.inset,
@@ -124,9 +142,11 @@ class QuestionCard extends ConsumerWidget {
             // pills drop under it (large text, or a narrow card).
             LayoutBuilder(
               builder: (context, box) {
+                // The pill tokens measure two pills; Split adds a third.
                 final pillsWidth =
-                    SortingTokens.pillsFixed +
-                    SortingTokens.pillsPerScale * scale;
+                    (SortingTokens.pillsFixed +
+                        SortingTokens.pillsPerScale * scale) *
+                    (onSplit == null ? 1 : SortingTokens.threePillShare);
                 final stacked =
                     scale >= SortingTokens.bigText ||
                     box.maxWidth - pillsWidth - Space.s8 <
@@ -135,7 +155,7 @@ class QuestionCard extends ConsumerWidget {
                     ? Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
-                          GuessBlock(question: q),
+                          guessBlock,
                           const SizedBox(height: Space.s8),
                           Align(
                             alignment: AlignmentDirectional.centerEnd,
@@ -145,7 +165,7 @@ class QuestionCard extends ConsumerWidget {
                       )
                     : Row(
                         children: [
-                          Expanded(child: GuessBlock(question: q)),
+                          Expanded(child: guessBlock),
                           const SizedBox(width: Space.s8),
                           pills,
                         ],

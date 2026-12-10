@@ -647,6 +647,10 @@
   "@disclosureLeaves": {
     "description": "Fourth point of the SMS disclosure: what can leave the phone."
   },
+  "disclosureAlerts": "While payment alerts are on, Fincy reads new bank SMS in the background to notify you, and the messages never leave your phone.",
+  "@disclosureAlerts": {
+    "description": "Fifth point of the SMS disclosure: the background read for payment alerts."
+  },
   "disclosureAllow": "Allow SMS access",
   "@disclosureAllow": {
     "description": "The button that starts the system SMS permission prompt."
@@ -2566,6 +2570,10 @@
   "splitsLimitWait": "2 after a wait",
   "@splitsLimitWait": {
     "description": "Splits: 2 after a wait"
+  },
+  "splitsSeePremium": "See Premium",
+  "@splitsSeePremium": {
+    "description": "Splits: Button in the split popup when the free splits are used up; opens Premium in the app"
   },
   "splitsNotNow": "Not now",
   "@splitsNotNow": {
@@ -6052,6 +6060,14 @@
   "@justPaidChange": {
     "description": "Just paid card: flips the card to pick another category."
   },
+  "justPaidSplit": "Split",
+  "@justPaidSplit": {
+    "description": "Just paid card, Full view: opens a split of this payment with friends."
+  },
+  "justPaidSplitThis": "Split this",
+  "@justPaidSplitThis": {
+    "description": "Just paid card, Home: screen-reader label of the icon-only split pill."
+  },
   "justPaidPick": "Pick a category",
   "@justPaidPick": {
     "description": "Just paid card: flips the card when there is no guess."
@@ -6227,5 +6243,152 @@
   "justPaidYesterday": "Yesterday",
   "@justPaidYesterday": {
     "description": "Just paid card: the day word for a payment made yesterday, before the time."
+  },
+  "alertChannelName": "Payment alerts",
+  "@alertChannelName": {
+    "description": "Payment alerts: the name of the notification channel the system settings list."
+  },
+  "alertSummaryTitle": "{count, plural, =1{1 payment today · {amount}} other{{count} payments today · {amount}}}",
+  "@alertSummaryTitle": {
+    "description": "Payment alerts: the group summary notification title. The amount is the day's total, or the hidden-amount mask.",
+    "placeholders": {
+      "count": {"type": "int"},
+      "amount": {"type": "String"}
+    }
+  },
+  "alertPublicText": "New payment",
+  "@alertPublicText": {
+    "description": "Payment alerts: what a notification shows on the lock screen, with no amount or payee."
+  },
+  "alertNotSorted": "Not sorted yet",
+  "@alertNotSorted": {
+    "description": "Payment alerts: the notification body start when the payment has no category yet. A time follows."
+  },
+  "alertSplit": "Split",
+  "@alertSplit": {
+    "description": "Payment alerts: notification action that splits the payment."
+  },
+  "alertChangeCategory": "Change category",
+  "@alertChangeCategory": {
+    "description": "Payment alerts: notification action that changes the payment's category."
+  },
+  "todayTitle": "Today's transactions",
+  "@todayTitle": {
+    "description": "Home section and Full view: title of today's payments."
+  },
+  "todayCount": "{n} · {amount}",
+  "@todayCount": {
+    "description": "Today's transactions header: how many payments today and their total.",
+    "placeholders": {
+      "n": {
+        "type": "int"
+      },
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "todaySortedByFincy": "{category} · sorted by Fincy",
+  "@todaySortedByFincy": {
+    "description": "Today's card: a payment Fincy already sorted.",
+    "placeholders": {
+      "category": {
+        "type": "String"
+      }
+    }
+  },
+  "todaySortedByYou": "{category} · sorted by you",
+  "@todaySortedByYou": {
+    "description": "Today's card: a payment the user already sorted.",
+    "placeholders": {
+      "category": {
+        "type": "String"
+      }
+    }
+  },
+  "todayLooksRight": "Looks right",
+  "@todayLooksRight": {
+    "description": "Today's card: pill that confirms the category a payment is already sorted into."
+  },
+  "todayAnsweredYes": "{payee} is {category}.",
+  "@todayAnsweredYes": {
+    "description": "Snackbar after confirming a sorted payment.",
+    "placeholders": {
+      "payee": {
+        "type": "String"
+      },
+      "category": {
+        "type": "String"
+      }
+    }
+  },
+  "todayAllCaughtUp": "All caught up for today",
+  "@todayAllCaughtUp": {
+    "description": "Today's Full view: title when no payment of today is left."
+  },
+  "todayAllCaughtUpBody": "{n, plural, =0{Nothing left from today. New payments show up here.} =1{1 payment dealt with today. New payments show up here.} other{{n} payments dealt with today. New payments show up here.}}",
+  "@todayAllCaughtUpBody": {
+    "description": "Today's Full view: text under the all caught up title; n is how many payments were answered on this page.",
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "todayCloseLabel": "Close Today's transactions",
+  "@todayCloseLabel": {
+    "description": "Today's Full view: screen-reader label of the close button."
+  },
+  "settingsPaymentAlerts": "Payment alerts",
+  "@settingsPaymentAlerts": {
+    "description": "Settings switch title: a notification for each payment."
+  },
+  "settingsPaymentAlertsSub": "A notification for each payment, with Split and Change",
+  "@settingsPaymentAlertsSub": {
+    "description": "Settings: subtitle of the Payment alerts switch."
+  },
+  "settingsPaymentAlertsDenied": "Allow notifications in Settings",
+  "@settingsPaymentAlertsDenied": {
+    "description": "Snackbar when the system notification permission was refused while turning Payment alerts on."
+  },
+  "settingsPaymentAlertsOpen": "Open settings",
+  "@settingsPaymentAlertsOpen": {
+    "description": "Snackbar action that opens the app's system settings."
+  },
+  "settingsPaymentAlertsSmsTitle": "Read new bank SMS for alerts",
+  "@settingsPaymentAlertsSmsTitle": {
+    "description": "Title of the short disclosure shown before the SMS receiver permission prompt, when turning Payment alerts on."
+  },
+  "settingsPaymentAlertsContinue": "Continue",
+  "@settingsPaymentAlertsContinue": {
+    "description": "Button that continues to the system SMS permission prompt."
+  },
+  "popupUnlockReason": "Unlock to continue",
+  "@popupUnlockReason": {
+    "description": "Payment popup: the reason the phone's unlock prompt shows before the popup works on a payment (app lock is on)."
+  },
+  "popupSignInToSplit": "Sign in to split",
+  "@popupSignInToSplit": {
+    "description": "Payment popup: shown instead of the split form when nobody is signed in. A button to open Fincy follows."
+  },
+  "popupSignInToChange": "Sign in to change the category",
+  "@popupSignInToChange": {
+    "description": "Payment popup: shown instead of the category picker when nobody is signed in. A button to open Fincy follows."
+  },
+  "popupOpenFincy": "Open Fincy",
+  "@popupOpenFincy": {
+    "description": "Payment popup: button that opens the app on the sign-in screen."
+  },
+  "popupSaveFailed": "Could not save. Try again.",
+  "@popupSaveFailed": {
+    "description": "Payment popup: a category answer could not be written."
+  },
+  "popupDone": "Done",
+  "@popupDone": {
+    "description": "Payment popup: screen-reader label of the check mark shown after the payment was saved."
+  },
+  "popupClose": "Close",
+  "@popupClose": {
+    "description": "Payment popup: screen-reader label of the area outside the popup, which closes it."
   }
 }

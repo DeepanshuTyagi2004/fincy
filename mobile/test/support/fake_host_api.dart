@@ -126,6 +126,16 @@ class FakeHostApi extends FincyHostApi {
     return requestResult;
   }
 
+  /// Times RECEIVE_SMS was asked for; a request grants it.
+  int receiveRequests = 0;
+
+  @override
+  Future<bool> requestReceiveSms() async {
+    receiveRequests++;
+    receiveSms = true;
+    return true;
+  }
+
   @override
   Future<void> openAppSettings() async => settingsOpened++;
 
@@ -213,6 +223,59 @@ class FakeHostApi extends FincyHostApi {
     ackedKeys.addAll(keys);
     notificationQueue.removeWhere((m) => keys.contains(m.key));
   }
+
+  /// Payment-alert calls, in call order, as short strings.
+  final alertCalls = <String>[];
+  final postedBatches = <AlertBatchMsg>[];
+  bool receiveSms = false;
+
+  /// What [acquireIngestLease] answers.
+  bool leaseGranted = true;
+
+  @override
+  Future<void> postPaymentAlerts(AlertBatchMsg batch) async {
+    alertCalls.add('post');
+    postedBatches.add(batch);
+  }
+
+  @override
+  Future<void> cancelPaymentAlerts(List<int> txnIds) async =>
+      alertCalls.add('cancel:${txnIds.join(',')}');
+
+  @override
+  Future<void> cancelAllPaymentAlerts() async => alertCalls.add('cancelAll');
+
+  @override
+  Future<void> setPaymentAlerts(bool enabled) async =>
+      alertCalls.add('enabled:$enabled');
+
+  @override
+  Future<bool> receiveSmsGranted() async => receiveSms;
+
+  @override
+  Future<bool> acquireIngestLease(int timeoutMs) async {
+    alertCalls.add('acquire:$timeoutMs');
+    return leaseGranted;
+  }
+
+  @override
+  Future<void> releaseIngestLease() async => alertCalls.add('release');
+
+  @override
+  Future<void> backgroundReadDone() async => alertCalls.add('bgDone');
+
+  @override
+  Future<void> ledgerChangedElsewhere() async =>
+      alertCalls.add('ledgerChanged');
+
+  @override
+  Future<void> closePopup() async => alertCalls.add('closePopup');
+
+  /// Routes the popup asked the app to open at, in call order.
+  final openedAt = <String>[];
+
+  @override
+  Future<void> openAppAt(String route) async => openedAt.add(route);
 
   @override
   Future<String?> consumeLaunchRoute() async {

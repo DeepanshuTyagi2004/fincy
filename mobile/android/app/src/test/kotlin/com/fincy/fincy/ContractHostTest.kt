@@ -1,8 +1,12 @@
 package com.fincy.fincy
 
+import com.fincy.fincy.alerts.AlertPort
+import com.fincy.fincy.alerts.LeasePort
+import com.fincy.fincy.contract.AlertBatchMsg
 import com.fincy.fincy.contract.ContractHost
 import com.fincy.fincy.contract.FlutterError
 import com.fincy.fincy.contract.OpenUpiResultMsg
+import com.fincy.fincy.contract.PaymentAlertMsg
 import com.fincy.fincy.gate.IngestGate
 import com.fincy.fincy.inbox.InboxReader
 import com.fincy.fincy.inbox.InboxRows
@@ -44,6 +48,7 @@ class ContractHostTest {
     private val permissions = object : SmsPermissionPort {
         override fun state() = PermissionState.GRANTED
         override fun request(done: (PermissionState) -> Unit) = done(PermissionState.GRANTED)
+        override fun requestReceiveSms(done: (Boolean) -> Unit) = done(true)
         override fun openAppSettings() {}
     }
 
@@ -63,6 +68,92 @@ class ContractHostTest {
         }
         fail("expected a FlutterError")
         return ""
+    }
+
+    @Test
+    fun `lease and alert calls reach their ports`() {
+        val calls = mutableListOf<String>()
+        val alerts = object : AlertPort {
+            override fun post(batch: AlertBatchMsg) { calls += "post:${batch.alerts.size}:${batch.groupKey}" }
+            override fun cancel(txnIds: List<Long>) { calls += "cancel:$txnIds" }
+            override fun cancelAll() { calls += "cancelAll" }
+            override fun setEnabled(enabled: Boolean) { calls += "enabled:$enabled" }
+            override fun receiveSmsGranted() = true
+            override fun closePopup() { calls += "closePopup" }
+            override fun openAppAt(route: String) { calls += "open:$route" }
+        }
+        val lease = object : LeasePort {
+            override fun acquire(timeoutMs: Long): Boolean { calls += "acquire:$timeoutMs"; return false }
+            override fun release() { calls += "release" }
+            override fun backgroundReadDone() { calls += "bgDone" }
+            override fun ledgerChangedElsewhere() { calls += "ledgerChanged" }
+        }
+        val host = ContractHost(IngestGate(), InboxReader(source, IngestGate()), permissions, upi, route, alerts = alerts, lease = lease)
+        val alert = PaymentAlertMsg(txnId = 7, title = "t", body = "b", splitLabel = "s", changeLabel = "c")
+        host.postPaymentAlerts(AlertBatchMsg(listOf(alert), "g", "st", listOf("l"), "pub", "ch", 5L))
+        host.cancelPaymentAlerts(listOf(7L))
+        host.cancelAllPaymentAlerts()
+        host.setPaymentAlerts(true)
+        assertEquals(true, host.receiveSmsGranted())
+        var granted: Boolean? = null
+        host.acquireIngestLease(250L) { granted = it.getOrNull() }
+        host.releaseIngestLease()
+        host.backgroundReadDone()
+        host.ledgerChangedElsewhere()
+        host.closePopup()
+        host.openAppAt("/paywall")
+        assertEquals(false, granted)
+        assertEquals(
+            listOf(
+                "post:1:g", "cancel:[7]", "cancelAll", "enabled:true", "acquire:250",
+                "release", "bgDone", "ledgerChanged", "closePopup", "open:/paywall",
+            ),
+            calls,
+        )
+    }
+
+    @Test
+    fun `a waiting lease acquire does not block the caller and a release from another thread frees it`() {
+        val lease = com.fincy.fincy.background.AndroidLeasePort(Any())
+        val holder = com.fincy.fincy.background.AndroidLeasePort(Any())
+        val pool = java.util.concurrent.Executors.newCachedThreadPool()
+        val answered = java.util.concurrent.CountDownLatch(1)
+        var granted: Boolean? = null
+        val host = ContractHost(
+            IngestGate(), InboxReader(source, IngestGate()), permissions, upi, route,
+            lease = lease, background = pool, mainThread = { it.run() },
+        )
+        try {
+            assertEquals(true, holder.acquire(50L))
+            val t0 = System.nanoTime()
+            host.acquireIngestLease(5_000L) { granted = it.getOrNull(); answered.countDown() }
+            assertEquals("returns at once", true, (System.nanoTime() - t0) / 1_000_000 < 500)
+            assertNull(granted)
+            Thread { holder.release() }.apply { start(); join() }
+            assertEquals(true, answered.await(2, java.util.concurrent.TimeUnit.SECONDS))
+            assertEquals(true, granted)
+        } finally {
+            lease.release()
+            holder.release()
+            pool.shutdownNow()
+        }
+    }
+
+    @Test
+    fun `requestReceiveSms answers with what the permission port reports`() {
+        val host = ContractHost(IngestGate(), InboxReader(source, IngestGate()), permissions, upi, route)
+        var granted: Boolean? = null
+        host.requestReceiveSms { granted = it.getOrNull() }
+        assertEquals(true, granted)
+    }
+
+    @Test
+    fun `the no-op ports grant the lease and report no receive permission`() {
+        val host = ContractHost(IngestGate(), InboxReader(source, IngestGate()), permissions, upi, route)
+        var granted: Boolean? = null
+        host.acquireIngestLease(1L) { granted = it.getOrNull() }
+        assertEquals(true, granted)
+        assertEquals(false, host.receiveSmsGranted())
     }
 
     @Test

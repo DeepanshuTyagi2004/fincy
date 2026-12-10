@@ -9,6 +9,7 @@ import 'package:fincy/features/sorting/question_parts.dart';
 import 'package:fincy/widgets/fincy_card.dart';
 import 'package:fincy/features/sorting/full_question_card.dart';
 import 'package:fincy/features/sorting/sorting_providers.dart';
+import 'package:fincy/features/splits/new_split_page.dart';
 import 'package:fincy/widgets/fincy_button.dart';
 import 'package:fincy/widgets/states.dart';
 import 'package:fincy_engine/fincy_engine.dart';
@@ -845,6 +846,23 @@ void main() {
     });
   });
 
+  shellTest('Full view shows three equal pills; Split opens the split page', (
+    tester,
+  ) async {
+    await _open(tester, _feed([_q(1), _q(2)]));
+    final change = tester.getSize(find.byKey(const ValueKey('pill-change')));
+    final yes = tester.getSize(find.byKey(const ValueKey('pill-yes')));
+    final split = tester.getSize(find.byKey(const ValueKey('pill-split')));
+    expect(change, yes);
+    expect(yes, split);
+    expect(_text('Split'), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('pill-split')));
+    await tester.pumpAndSettle();
+    final page = tester.widget<NewSplitPage>(find.byType(NewSplitPage));
+    expect(page.args.txnId, 1);
+    expect(page.args.note, 'Payee1');
+  });
+
   for (final dark in [true, false]) {
     shellTest('fits 320 dp at 200% text (dark $dark)', (tester) async {
       final q = question(
@@ -861,6 +879,7 @@ void main() {
         size: smallPhone,
       );
       expect(tester.takeException(), isNull);
+      expect(find.byKey(const ValueKey('pill-split')), findsOneWidget);
       await tester.tap(find.byKey(const ValueKey('pill-change')));
       await tester.pumpAndSettle();
       expect(tester.takeException(), isNull);

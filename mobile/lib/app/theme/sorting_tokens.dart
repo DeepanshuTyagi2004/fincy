@@ -52,6 +52,9 @@ abstract final class SortingTokens {
   /// guess beside them needs at least [guessMinWidth], or the pills drop
   /// under it.
   static const double pillsFixed = 79;
+
+  /// Width of three compact pills (with Split) over two.
+  static const threePillShare = 1.5;
   static const double pillsPerScale = 135;
   static const double guessMinWidth = 96;
 

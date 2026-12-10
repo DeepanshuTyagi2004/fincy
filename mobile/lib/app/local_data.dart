@@ -1,5 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../features/alerts/alerts_providers.dart';
+import '../features/alerts/receive_sms.dart';
 import '../features/splits/pending_people.dart';
 import 'gmail/gmail_link.dart';
 import 'import_controller.dart';
@@ -19,11 +21,59 @@ class LocalWipeFailed implements Exception {
 
 /// Erases what this phone keeps for the signed-in user: the ledger, budgets
 /// and rules (the engine), pending split people, the entitlement cache, the
-/// first-run flag, the Gmail link and the notification queue. A running
-/// import is stopped first, or it would insert again after the wipe. Throws
-/// [LocalWipeFailed] when the engine fails.
+/// first-run flag, the Gmail link, the notification queue and the payment
+/// alerts (switched off and cancelled, their flags cleared). A running
+/// import is stopped first, or it would insert again after the wipe; the
+/// ingest lease is held across the wipe when it can be had, so a background
+/// read does not write into the fresh database. Throws [LocalWipeFailed]
+/// when the engine fails.
 Future<void> wipeLocalData(Ref ref) async {
+  await _stopAlerts(ref);
   await ref.read(importControllerProvider.notifier).stop();
+  final leased = await _acquireLease(ref);
+  try {
+    await _wipe(ref);
+  } finally {
+    if (leased) await _releaseLease(ref);
+  }
+}
+
+/// Best effort: a host that cannot answer must not fail the wipe.
+Future<bool> _acquireLease(Ref ref) async {
+  try {
+    return await ref
+        .read(hostApiProvider)
+        .acquireIngestLease(ref.read(wipeStepTimeoutProvider).inMilliseconds);
+  } on Object {
+    return false;
+  }
+}
+
+Future<void> _releaseLease(Ref ref) async {
+  try {
+    await ref.read(hostApiProvider).releaseIngestLease();
+  } on Object {
+    // The lease is released when the engine goes.
+  }
+}
+
+/// Switches the payment alerts off natively, cancels every posted one and
+/// forgets the flags, so a background read cannot post the wiped account's
+/// payments. Best effort: the engine wipe below clears the ledger anyway.
+Future<void> _stopAlerts(Ref ref) async {
+  try {
+    await ref.read(paymentAlertsEnabledProvider.notifier).set(false);
+    final keys = ref.read(keyStoreProvider);
+    // The store cannot delete a key; empty counts as never chosen.
+    await keys.write(paymentAlertsKey, const []);
+    await keys.write(receiveSmsAskedKey, const []);
+    ref.invalidate(paymentAlertsEnabledProvider);
+  } on Object {
+    // Never logged: nothing here carries text.
+  }
+}
+
+Future<void> _wipe(Ref ref) async {
   // Gmail and the notification queue end before the ledger is wiped: a
   // resume in between would read them into the fresh database.
   final gmail = await _detachGmail(ref);

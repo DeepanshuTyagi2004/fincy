@@ -12,6 +12,10 @@ final class ContractHost: FincyHostApi {
     completion(.success(.unsupported))
   }
 
+  func requestReceiveSms(completion: @escaping (Result<Bool, Error>) -> Void) {
+    completion(.success(false))
+  }
+
   func openAppSettings() throws {}
 
   /// Keeps the ledger out of iCloud and iTunes backups. A missing file is fine
@@ -50,7 +54,24 @@ final class ContractHost: FincyHostApi {
   func ackNotifications(keys: [String]) throws {}
   func clearNotifications() throws {}
 
-  func consumeLaunchRoute() throws -> String? { ScanLaunchFlag.consume() }
+  // Payment alerts post local notifications. iOS has no SMS inbox, popup or
+  // ingest lease: those calls are no-ops. summaryTitle, summaryLines,
+  // channelName and clearAtMillis are Android concepts and are ignored.
+  func postPaymentAlerts(batch: AlertBatchMsg) throws { PaymentAlerts.post(batch) }
+  func cancelPaymentAlerts(txnIds: [Int64]) throws { PaymentAlerts.cancel(txnIds: txnIds) }
+  func cancelAllPaymentAlerts() throws { PaymentAlerts.cancelAll() }
+  func setPaymentAlerts(enabled: Bool) throws { if !enabled { PaymentAlerts.cancelAll() } }
+  func receiveSmsGranted() throws -> Bool { false }
+  func acquireIngestLease(timeoutMs: Int64, completion: @escaping (Result<Bool, Error>) -> Void) {
+    completion(.success(true))
+  }
+  func releaseIngestLease() throws {}
+  func backgroundReadDone() throws {}
+  func ledgerChangedElsewhere() throws {}
+  func closePopup() throws {}
+  func openAppAt(route: String) throws {}
+
+  func consumeLaunchRoute() throws -> String? { ScanLaunchFlag.consume() ?? PaymentAlerts.consumeRoute() }
 
   /// There is no inbox to read on iOS.
   func readSmsBody(inboxId: Int64, receivedAtMillis: Int64) throws -> SmsBodyMsg {

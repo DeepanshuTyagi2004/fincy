@@ -65,13 +65,14 @@ int effectiveAmountOf(TxnRow row, ClassRow? cls) =>
     CustomCategories,
     SeenEmails,
     QuestionSnoozes,
+    PaymentPrompts,
   ],
 )
 class FincyDatabase extends _$FincyDatabase {
   FincyDatabase(super.e);
 
   @override
-  int get schemaVersion => 11;
+  int get schemaVersion => 12;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -124,6 +125,7 @@ class FincyDatabase extends _$FincyDatabase {
       if (from < 9 && to >= 9) await m.createTable(customCategories);
       if (from < 10 && to >= 10) await m.createTable(seenEmails);
       if (from < 11 && to >= 11) await m.createTable(questionSnoozes);
+      if (from < 12 && to >= 12) await m.createTable(paymentPrompts);
     },
   );
 
@@ -347,6 +349,7 @@ class FincyDatabase extends _$FincyDatabase {
     await (delete(txnEvents)..where((e) => e.txnId.isIn(ids))).go();
     await (delete(txnClassification)..where((c) => c.txnId.isIn(ids))).go();
     await (delete(userDecisions)..where((d) => d.txnId.isIn(ids))).go();
+    await (delete(paymentPrompts)..where((p) => p.txnId.isIn(ids))).go();
     final groupIds = await (select(
       txnGroupMembers,
     )..where((m) => m.txnId.isIn(ids))).map((m) => m.groupId).get();
@@ -420,6 +423,14 @@ class FincyDatabase extends _$FincyDatabase {
       ..addColumns([sourceEvents.sender]);
     return query.map((row) => row.read(sourceEvents.sender)!).get();
   }
+
+  /// Sets only the columns [changes] names on the prompt row of [txnId],
+  /// creating it when absent.
+  Future<void> savePrompt(int txnId, PaymentPromptsCompanion changes) =>
+      into(paymentPrompts).insert(
+        changes.copyWith(txnId: Value(txnId)),
+        onConflict: DoUpdate((_) => changes),
+      );
 
   Future<void> countNonFinancial(String kind) => _bump(kind);
 

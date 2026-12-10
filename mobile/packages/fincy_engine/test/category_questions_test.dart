@@ -537,7 +537,7 @@ void main() {
           e(3, payee: 'Old Tie A', paise: 500, at: daysAgo(25)),
           e(4, payee: 'Old Tie B', paise: 500, at: daysAgo(15)),
           e(5, payee: 'Recent Old', paise: 5, at: daysAgo(6)),
-          e(6, payee: 'Recent New', paise: 5, at: daysAgo(0, 5)),
+          e(6, payee: 'Recent New', paise: 5, at: daysAgo(1, 5)),
           e(7, payee: 'Eight Days', paise: 1, at: daysAgo(8)),
           e(8, payee: 'Snooze Late', at: daysAgo(2)),
           e(9, payee: 'Snooze Early', at: daysAgo(3)),
@@ -564,7 +564,7 @@ void main() {
     test('a snooze older than the newest payment no longer counts', () {
       final qs = build(
         [
-          e(1, payee: 'Back', at: daysAgo(0, 5)),
+          e(1, payee: 'Back', at: daysAgo(1, 8)),
           e(2, payee: 'Back', at: daysAgo(4)),
           e(3, payee: 'Still', at: daysAgo(2)),
         ],
@@ -578,6 +578,31 @@ void main() {
   group('watchCategoryQuestions', () {
     Future<List<CategoryQuestion>> questions() =>
         engine.watchCategoryQuestions(now: () => fixedNow).first;
+
+    test('today payments are not questions', () async {
+      // 2026-12-10 10:00 IST is today at fixedNow (11:30 IST).
+      final today = await db
+          .into(db.transactions)
+          .insert(
+            TransactionsCompanion.insert(
+              amountPaise: 30000,
+              direction: Direction.debit.name,
+              ledgerClass: LedgerClass.spend.name,
+              occurredAt: DateTime.utc(2026, 12, 10, 4, 30),
+              bank: 'HDFC',
+              counterparty: const Value('Today Shop'),
+              method: PaymentMethod.upi.name,
+            ),
+          );
+      await addSpend('Old Shop');
+      expect((await questions()).map((q) => q.key), ['old shop']);
+
+      // After IST midnight the same payment belongs to Just paid.
+      final nextDay = await engine
+          .watchCategoryQuestions(now: () => DateTime.utc(2026, 12, 10, 19))
+          .first;
+      expect(nextDay.map((q) => q.txnIds).expand((i) => i), contains(today));
+    });
 
     test('answering removes, undoing restores', () async {
       final a = await addSpend('Kiran Store');

@@ -119,6 +119,16 @@ void main() {
     host: host,
   );
 
+  test('bootstrap sets WAL and busy timeout', () async {
+    final started = await start();
+    addTearDown(started.engine.close);
+    final db = started.engine.database;
+    final mode = await db.customSelect('PRAGMA journal_mode').getSingle();
+    final timeout = await db.customSelect('PRAGMA busy_timeout').getSingle();
+    expect(mode.data.values.single, 'wal');
+    expect(timeout.data.values.single, 5000);
+  });
+
   test('database file is encrypted on disk', () async {
     final first = await start();
     expect(first.startedFresh, isFalse);
@@ -206,6 +216,76 @@ void main() {
     final second = await start();
     addTearDown(second.engine.close);
     expect(second.startedFresh, isTrue);
+  });
+
+  group('allowFreshStart: false (popup, background read)', () {
+    Future<AppStart> secondary() => bootstrap(
+      keys: keys,
+      dataDir: dir,
+      bundleJson: bundleJson,
+      merchantsJson: merchantsJson,
+      host: host,
+      allowFreshStart: false,
+    );
+
+    /// Keys, file names and the database bytes: all must stay as they were.
+    Map<String, Object?> snapshot() => {
+      'keys': {
+        for (final e in keys.values.entries) e.key: [...e.value],
+      },
+      'files': dir.listSync().map((e) => e.uri.pathSegments.last).toList()
+        ..sort(),
+      'db': File('${dir.path}/fincy.db').readAsBytesSync(),
+    };
+
+    Future<void> seeded() async {
+      final first = await start();
+      await first.engine.ingest([_sms('hdfc_upi_sent')]);
+      await first.engine.close();
+    }
+
+    for (final name in ['ledger_db_key', 'fingerprint_key']) {
+      test('a missing $name throws and writes nothing', () async {
+        await seeded();
+        keys.values.remove(name);
+        final before = snapshot();
+        await expectLater(secondary(), throwsA(isA<FreshStartRefused>()));
+        expect(snapshot(), before);
+      });
+    }
+
+    test('a wrong key throws and leaves the database where it was', () async {
+      await seeded();
+      keys.values['ledger_db_key'] = List<int>.filled(32, 7);
+      final before = snapshot();
+      await expectLater(secondary(), throwsA(isA<FreshStartRefused>()));
+      expect(snapshot(), before);
+    });
+
+    test('no database file throws and creates none', () async {
+      await seeded();
+      File('${dir.path}/fincy.db').deleteSync();
+      for (final f in dir.listSync()) {
+        f.deleteSync();
+      }
+      await expectLater(secondary(), throwsA(isA<FreshStartRefused>()));
+      expect(dir.listSync(), isEmpty);
+    });
+
+    test('with the keys and the file it opens the ledger', () async {
+      await seeded();
+      final second = await secondary();
+      addTearDown(second.engine.close);
+      expect(second.startedFresh, isFalse);
+      expect(await second.engine.watchLedger().first, hasLength(1));
+    });
+
+    test('the refusal text carries nothing', () {
+      expect(
+        const FreshStartRefused().toString(),
+        'FreshStartRefused: only the app may start a new ledger',
+      );
+    });
   });
 
   test('other open failures are rethrown, not treated as a lost key', () async {

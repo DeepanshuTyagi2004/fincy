@@ -9,9 +9,14 @@ import 'catch_up.dart';
 import 'engine_user_name.dart';
 import 'gmail/gmail_live.dart';
 import 'format.dart';
+import '../features/alerts/payment_alerts.dart';
+import '../features/today/today_providers.dart';
 import 'import_controller.dart';
 import 'live_inbox.dart';
 import 'providers.dart';
+
+/// How long the alerts wait after the Today list changes before they sync.
+const alertsSyncDebounce = Duration(milliseconds: 500);
 
 /// Starts the message reads ([CatchUp]) when the app opens and on resume
 /// (#115): the SMS import or catch-up, the payment-app notification drain and,
@@ -41,6 +46,7 @@ class ImportLifecycle extends ConsumerStatefulWidget {
 class _ImportLifecycleState extends ConsumerState<ImportLifecycle>
     with WidgetsBindingObserver {
   Timer? _midnight;
+  Timer? _alertsDebounce;
   bool _listening = false;
   late final GmailLive _gmailLive;
 
@@ -58,6 +64,7 @@ class _ImportLifecycleState extends ConsumerState<ImportLifecycle>
       _scheduleMidnight();
       _gmailLive.setResumed(true);
       _auto();
+      _applyAlerts();
     });
   }
 
@@ -65,6 +72,7 @@ class _ImportLifecycleState extends ConsumerState<ImportLifecycle>
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     _midnight?.cancel();
+    _alertsDebounce?.cancel();
     _gmailLive.stop();
     if (_listening) FincyEventsApi.setUp(null);
     super.dispose();
@@ -76,6 +84,12 @@ class _ImportLifecycleState extends ConsumerState<ImportLifecycle>
     if (state != AppLifecycleState.resumed) return;
     _refreshClock();
     _auto();
+    _applyAlerts();
+    // The double-start guard may skip the catch-up, and a payment handled
+    // elsewhere (the notification's own buttons) must clear at once.
+    if (ref.read(authStateProvider) is Ready) {
+      unawaited(ref.read(paymentAlertsProvider).sync());
+    }
   }
 
   void _refreshClock() {
@@ -89,6 +103,24 @@ class _ImportLifecycleState extends ConsumerState<ImportLifecycle>
     _midnight = Timer(nextIstMidnightUtc(now).difference(now), _refreshClock);
   }
 
+  /// Re-applies the native alerts state, off the UI path. Only for a ready
+  /// user, like the reads; a failure leaves the last state in place.
+  void _applyAlerts() {
+    if (ref.read(authStateProvider) is! Ready) return;
+    unawaited(ref.read(paymentAlertsProvider).applyNative().catchError((_) {}));
+  }
+
+  /// A payment handled inside the app (an answer, a split, an Undo) changes
+  /// Home's Today list: the alerts follow it a moment later, one sync for a
+  /// burst of changes.
+  void _syncAlertsSoon() {
+    _alertsDebounce?.cancel();
+    _alertsDebounce = Timer(alertsSyncDebounce, () {
+      if (ref.read(authStateProvider) is! Ready) return;
+      unawaited(ref.read(paymentAlertsProvider).sync().catchError((_) {}));
+    });
+  }
+
   void _auto() => unawaited(ref.read(catchUpProvider).auto());
 
   @override
@@ -97,8 +129,13 @@ class _ImportLifecycleState extends ConsumerState<ImportLifecycle>
     // A start while signed out or locked does nothing, so the moment the
     // user is ready starts the reads: at once after sign-in or setup, and
     // after an unlock only when the last catch-up is old enough.
+    // The first value is the list as it is on open, which open already syncs.
+    ref.listen(todayPaymentsProvider, (prev, next) {
+      if (prev?.hasValue ?? false) _syncAlertsSoon();
+    });
     ref.listen(authStateProvider, (prev, next) {
       if (next is! Ready || prev is Ready) return;
+      _applyAlerts();
       if (prev is Locked) {
         _auto();
       } else {

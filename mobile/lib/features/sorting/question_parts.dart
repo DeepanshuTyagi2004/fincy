@@ -12,22 +12,39 @@ import 'answer_question.dart';
 /// The guess on a Just paid card: a lit accent circle with the category icon,
 /// a small tag ("Fincy's guess · {why}", or "No guess yet") and the question
 /// ("{Category}?", or "What was it?"). [large] is the Full view size.
+///
+/// A payment that is already sorted (Today's transactions) passes its
+/// [sortedCategory]: the block then says "{Category} · sorted by Fincy" (or
+/// "by you" with [sortedByYou]) and has no guess tag.
 class GuessBlock extends StatelessWidget {
-  const GuessBlock({super.key, required this.question, this.large = false});
+  const GuessBlock({
+    super.key,
+    required this.question,
+    this.large = false,
+    this.sortedCategory,
+    this.sortedByYou = false,
+  });
 
   final CategoryQuestion question;
   final bool large;
+  final String? sortedCategory;
+  final bool sortedByYou;
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final colors = context.fincyColors;
     final text = Theme.of(context).textTheme;
-    final guess = question.guess;
+    final sorted = sortedCategory;
+    final guess = sorted ?? question.guess;
     final tag = guess == null
         ? l10n.justPaidNoGuess
         : l10n.justPaidGuessTag(guessWhy(l10n, question));
-    final title = guess == null
+    final title = sorted != null
+        ? (sortedByYou ? l10n.todaySortedByYou : l10n.todaySortedByFincy)(
+            categoryLabel(l10n, sorted),
+          )
+        : guess == null
         ? l10n.justPaidWhatWasIt
         : l10n.justPaidCategoryQuestion(categoryLabel(l10n, guess));
     final circle = large
@@ -35,7 +52,7 @@ class GuessBlock extends StatelessWidget {
         : SortingTokens.guessCircle;
     return Semantics(
       container: true,
-      label: '$tag. $title',
+      label: sorted != null ? title : '$tag. $title',
       child: ExcludeSemantics(
         child: Row(
           mainAxisSize: MainAxisSize.min,
@@ -69,13 +86,14 @@ class GuessBlock extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(
-                    tag.toUpperCase(),
-                    style: text.labelSmall!.copyWith(
-                      color: colors.text3,
-                      letterSpacing: SortingTokens.tagSpacing,
+                  if (sorted == null)
+                    Text(
+                      tag.toUpperCase(),
+                      style: text.labelSmall!.copyWith(
+                        color: colors.text3,
+                        letterSpacing: SortingTokens.tagSpacing,
+                      ),
                     ),
-                  ),
                   Text(
                     title,
                     style: large ? text.headlineMedium : text.headlineSmall,
@@ -90,22 +108,32 @@ class GuessBlock extends StatelessWidget {
   }
 }
 
-/// **Change** (lit) and **✓ Yes** (accent outline). 36 dp tall inside a 48 dp
-/// target; [large] makes two equal 48 dp pills, centred. With no guess only
-/// "Pick a category" shows, and it calls [onChange].
+/// **Change** (lit), **✓ Yes** (accent outline) and **Split**. 36 dp tall
+/// inside a 48 dp target; [large] makes equal 48 dp pills, stacked when the
+/// text is big. With no guess "Pick a category" replaces Change and Yes
+/// (calls [onChange]).
 class AnswerPills extends StatelessWidget {
   const AnswerPills({
     super.key,
     required this.hasGuess,
     required this.onChange,
     required this.onYes,
+    this.onSplit,
     this.large = false,
+    this.sorted = false,
   });
 
   final bool hasGuess;
   final VoidCallback onChange;
   final VoidCallback onYes;
+
+  /// Shows the **Split** pill: an icon pill on the Home card, a labelled one
+  /// at [large]. Null hides it.
+  final VoidCallback? onSplit;
   final bool large;
+
+  /// The payment is already sorted: **Yes** reads "Looks right".
+  final bool sorted;
 
   @override
   Widget build(BuildContext context) {
@@ -120,20 +148,41 @@ class AnswerPills extends StatelessWidget {
     final yes = hasGuess
         ? _Pill(
             key: const ValueKey('pill-yes'),
-            label: l10n.justPaidYes,
+            label: sorted ? l10n.todayLooksRight : l10n.justPaidYes,
             icon: Icons.check_rounded,
             color: colors.accent,
             onTap: onYes,
             large: large,
           )
         : null;
+    final split = onSplit == null
+        ? null
+        : _Pill(
+            key: const ValueKey('pill-split'),
+            label: large ? l10n.justPaidSplit : l10n.justPaidSplitThis,
+            icon: Icons.call_split_rounded,
+            iconOnly: !large,
+            onTap: onSplit!,
+            large: large,
+          );
     if (large) {
+      final pills = [change, ?yes, ?split];
+      if (MediaQuery.textScalerOf(context).scale(1) >= SortingTokens.bigText) {
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            for (final (i, pill) in pills.indexed) ...[
+              if (i > 0) const SizedBox(height: SortingTokens.fullPillGap),
+              pill,
+            ],
+          ],
+        );
+      }
       return Row(
         children: [
-          Expanded(child: change),
-          if (yes != null) ...[
-            const SizedBox(width: SortingTokens.fullPillGap),
-            Expanded(child: yes),
+          for (final (i, pill) in pills.indexed) ...[
+            if (i > 0) const SizedBox(width: SortingTokens.fullPillGap),
+            Expanded(child: pill),
           ],
         ],
       );
@@ -144,7 +193,7 @@ class AnswerPills extends StatelessWidget {
       return Wrap(
         alignment: WrapAlignment.end,
         spacing: SortingTokens.pillGap,
-        children: [change, ?yes],
+        children: [change, ?yes, ?split],
       );
     }
     return Row(
@@ -152,6 +201,10 @@ class AnswerPills extends StatelessWidget {
       children: [
         change,
         if (yes != null) ...[const SizedBox(width: SortingTokens.pillGap), yes],
+        if (split != null) ...[
+          const SizedBox(width: SortingTokens.pillGap),
+          split,
+        ],
       ],
     );
   }
@@ -166,12 +219,16 @@ class _Pill extends StatelessWidget {
     required this.large,
     this.icon,
     this.color,
+    this.iconOnly = false,
   });
 
   final String label;
   final VoidCallback onTap;
   final bool large;
   final IconData? icon;
+
+  /// Shows only the [icon]; [label] is then the screen-reader label.
+  final bool iconOnly;
 
   /// Set for the accent "Yes" pill.
   final Color? color;
@@ -201,9 +258,13 @@ class _Pill extends StatelessWidget {
           minHeight: large
               ? SortingTokens.fullPillHeight
               : SortingTokens.touchHeight,
+          minWidth: iconOnly ? SortingTokens.touchHeight : 0,
         ),
         child: Center(
           heightFactor: 1,
+          // Compact pills sit side by side, so each hugs its content; large
+          // ones fill an equal share of the row or stack full width.
+          widthFactor: large ? null : 1,
           child: FincyCard(
             radius: Radii.pill,
             style: style,
@@ -211,28 +272,33 @@ class _Pill extends StatelessWidget {
             child: ConstrainedBox(
               constraints: BoxConstraints(minHeight: height),
               child: Padding(
-                padding: const EdgeInsetsDirectional.only(
-                  start: SortingTokens.pillPadStart,
-                  end: SortingTokens.pillPadEnd,
-                ),
+                padding: iconOnly
+                    ? const EdgeInsets.symmetric(
+                        horizontal: SortingTokens.pillPadStart,
+                      )
+                    : const EdgeInsetsDirectional.only(
+                        start: SortingTokens.pillPadStart,
+                        end: SortingTokens.pillPadEnd,
+                      ),
                 child: Row(
                   mainAxisSize: large ? MainAxisSize.max : MainAxisSize.min,
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
                     if (icon != null) ...[
                       Icon(icon, size: SortingTokens.pillIcon, color: color),
-                      const SizedBox(width: Space.s4),
+                      if (!iconOnly) const SizedBox(width: Space.s4),
                     ],
-                    Flexible(
-                      child: Text(
-                        label,
-                        textAlign: TextAlign.center,
-                        style: text.copyWith(
-                          color: color,
-                          fontWeight: FontWeight.w600,
+                    if (!iconOnly)
+                      Flexible(
+                        child: Text(
+                          label,
+                          textAlign: TextAlign.center,
+                          style: text.copyWith(
+                            color: color,
+                            fontWeight: FontWeight.w600,
+                          ),
                         ),
                       ),
-                    ),
                   ],
                 ),
               ),

@@ -17,10 +17,19 @@ const peekDuration = Duration(seconds: 4);
 /// The "Hide amounts on Home" preference, kept in the key store like the
 /// theme. Off until the user turns it on.
 class MaskAmountsNotifier extends Notifier<bool> {
+  Future<void> _loading = Future.value();
+
   @override
   bool build() {
-    _load();
+    _loading = _load();
     return false;
+  }
+
+  /// The stored choice, once it is read (`state` is false until then). A
+  /// caller that must not show an amount the user hides awaits this.
+  Future<bool> loaded() async {
+    await _loading;
+    return state;
   }
 
   Future<void> _load() async {
