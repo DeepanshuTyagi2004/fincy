@@ -1,6 +1,7 @@
 package com.fincy.fincy
 
 import com.fincy.fincy.background.EngineHub
+import com.fincy.fincy.background.LeaseOwnerSlot
 import com.fincy.fincy.contract.ContractWiring
 import com.fincy.fincy.permission.SmsPermissions
 import com.fincy.fincy.scan.LaunchRouteStore
@@ -22,6 +23,7 @@ import android.os.Looper
 class MainActivity : FlutterFragmentActivity() {
     private val permissions = SmsPermissions(this)
     private val launchRoute = LaunchRouteStore()
+    private val leaseOwner = LeaseOwnerSlot()
     private var watcher: InboxWatcher? = null
     private var sink: LiveSink? = null
 
@@ -51,7 +53,7 @@ class MainActivity : FlutterFragmentActivity() {
         // A second engine setup replaces the watcher and sink: release the old ones.
         sink?.let { LiveSignals.detach(it) }
         watcher?.unregister()
-        ContractWiring.attach(this, flutterEngine, permissions, launchRoute)
+        ContractWiring.attach(this, flutterEngine, permissions, launchRoute, leaseOwner.replace())
         EngineHub.registerApp(flutterEngine)
         val events = FincyEventsApi(flutterEngine.dartExecutor.binaryMessenger)
         val main = Handler(Looper.getMainLooper())
@@ -76,6 +78,7 @@ class MainActivity : FlutterFragmentActivity() {
 
     override fun cleanUpFlutterEngine(flutterEngine: FlutterEngine) {
         EngineHub.unregisterApp(flutterEngine)
+        leaseOwner.release()
         super.cleanUpFlutterEngine(flutterEngine)
     }
 
