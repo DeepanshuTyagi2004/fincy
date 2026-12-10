@@ -570,10 +570,7 @@ void main() {
       for (var i = 0; i < 40; i++) {
         await t.pump(const Duration(milliseconds: 16));
       }
-      // The write finishes and the list drops the answered card.
-      await t.runAsync(
-        () => Future<void>.delayed(const Duration(milliseconds: 300)),
-      );
+      // The save is still running when the list drops the answered card.
       ctrl.add([tall]);
       for (var i = 0; i < 10; i++) {
         await t.pump(const Duration(milliseconds: 16));
@@ -581,6 +578,39 @@ void main() {
         expect(topDx(t), 0);
       }
       await t.pumpAndSettle();
+    });
+
+    shellTest('an unanswered card returns without the deck wobbling', (
+      t,
+    ) async {
+      final ctrl = await mountTwo(t, null);
+      double target() => t
+          .widget<AnimatedContainer>(
+            find.ancestor(of: deck, matching: find.byType(AnimatedContainer)),
+          )
+          .constraints!
+          .maxHeight;
+      final targets = [target()];
+      final g = await t.startGesture(t.getCenter(_top));
+      await g.moveBy(const Offset(40, 0));
+      await g.moveBy(const Offset(210, 0));
+      await t.pump();
+      await g.up();
+      await t.pump(const Duration(milliseconds: 100));
+      // Fincy's guess changes while the card flies: nothing is answered.
+      ctrl.add([
+        question(key: 'a', rulePattern: 'a', id: 1, guess: 'travel'),
+        tall,
+      ]);
+      for (var i = 0; i < 80; i++) {
+        await t.pump(const Duration(milliseconds: 16));
+        if (target() != targets.last) targets.add(target());
+      }
+      await t.pumpAndSettle();
+      // Short, tall while it flies, short again: no second swing to the tall.
+      expect(targets.length, 3);
+      expect(targets.last, targets.first);
+      expect(t.widget<QuestionCard>(_top).question.key, 'a');
     });
 
     shellTest('a failed save brings the card and the height back', (t) async {

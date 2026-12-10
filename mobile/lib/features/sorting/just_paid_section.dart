@@ -197,12 +197,7 @@ class _JustPaidSectionState extends ConsumerState<JustPaidSection> {
     // The deck is as tall as the card on show: its measured face, the card's
     // padding and the hint slot under it; the card scrolls past the cap. The
     // card on show is the next one as soon as an answer's flight starts.
-    final topKey = questions
-        .firstWhere(
-          (q) => _keyOf(q) == _controller.shownKey,
-          orElse: () => questions.first,
-        )
-        .key;
+    final topKey = _controller.shownOf(questions, _keyOf).key;
     final onBack = _flipped[topKey] ?? false;
     final face = (onBack ? _back : _front)[topKey];
     final cap = SortingTokens.homeDeckHeight * scale;

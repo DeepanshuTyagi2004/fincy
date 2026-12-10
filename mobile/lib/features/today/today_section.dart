@@ -179,13 +179,7 @@ class _TodaySectionState extends ConsumerState<TodaySection> {
       SortingTokens.homeDeckMaxScale,
     );
     // The card on show is the next one as soon as an answer's flight starts.
-    final topKey = payments
-        .firstWhere(
-          (p) => _keyOf(p) == _controller.shownKey,
-          orElse: () => payments.first,
-        )
-        .question
-        .key;
+    final topKey = _controller.shownOf(payments, _keyOf).question.key;
     final onBack = _flipped[topKey] ?? false;
     final face = (onBack ? _back : _front)[topKey];
     final cap = SortingTokens.homeDeckHeight * scale;

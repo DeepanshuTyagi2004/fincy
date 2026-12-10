@@ -740,7 +740,7 @@ void main() {
       // rests: B at the centre, C at the behind scale.
       expect(find.text('A'), findsNothing);
       expect(tester.getCenter(find.text('B')).dx, 195);
-      expect(controller.shownKey, 'B');
+      expect(controller.leavingKey, 'A');
       items.value = ['B', 'C']; // the list drops A under the busy deck
       await tester.pump();
       expect(tester.getCenter(find.text('B')).dx, 195);
@@ -755,51 +755,82 @@ void main() {
       expect(controller.remaining, 2);
     });
 
-    testWidgets('shownKey moves to the next card when the flight starts', (
+    testWidgets(
+      'the shown card moves to the next card when the flight starts',
+      (tester) async {
+        final saved = Completer<void>();
+        final h = _Harness()..override = (i, d) => saved.future;
+        final controller = SwipeDeckController();
+        final shown = <Object?>[];
+        await pumpFincy(
+          tester,
+          Scaffold(
+            body: SwipeDeck<String>(
+              items: const ['A', 'B'],
+              itemKey: (i) => i,
+              cardBuilder: (_, i) => Text(i),
+              onSwiped: h.onSwiped,
+              leftLabel: 'L',
+              rightLabel: 'R',
+              controller: controller,
+              onShownChanged: () => shown.add(
+                controller.shownOf<String>(const ['A', 'B'], (i) => i),
+              ),
+            ),
+          ),
+        );
+        expect(controller.leavingKey, isNull);
+        unawaited(controller.swipe(SwipeDirection.right));
+        await tester.pump();
+        expect(shown, ['B']); // the flight began: B is on show
+        saved.complete();
+        await tester.pumpAndSettle();
+        expect(shown, ['B', 'B']); // the card was hidden at the flight's end
+      },
+    );
+
+    testWidgets('a list that drops the card mid flight shows the next one', (
       tester,
     ) async {
+      final items = ValueNotifier(['A', 'B', 'C']);
       final saved = Completer<void>();
       final h = _Harness()..override = (i, d) => saved.future;
       final controller = SwipeDeckController();
-      final shown = <Object?>[];
       await pumpFincy(
         tester,
-        Scaffold(
-          body: SwipeDeck<String>(
-            items: const ['A', 'B'],
-            itemKey: (i) => i,
-            cardBuilder: (_, i) => Text(i),
-            onSwiped: h.onSwiped,
-            leftLabel: 'L',
-            rightLabel: 'R',
-            controller: controller,
-            onShownChanged: () => shown.add(controller.shownKey),
-          ),
+        ValueListenableBuilder(
+          valueListenable: items,
+          builder: (_, list, _) =>
+              _deck(h, items: list, controller: controller),
         ),
       );
-      expect(controller.shownKey, 'A');
       unawaited(controller.swipe(SwipeDirection.right));
       await tester.pump();
-      expect(shown, ['B']); // the flight began: B is on show
+      expect(controller.shownOf(['A', 'B', 'C'], (i) => i), 'B');
+      items.value = ['B', 'C']; // A is gone before its flight ends
+      await tester.pump();
+      expect(controller.shownOf(['B', 'C'], (i) => i), 'B');
       saved.complete();
       await tester.pumpAndSettle();
-      expect(shown, ['B', 'B']); // the card was hidden at the flight's end
+      expect(controller.leavingKey, isNull);
+      expect(controller.remaining, 2);
     });
 
     testWidgets('the only card keeps its own key while it flies', (
       tester,
     ) async {
       final controller = SwipeDeckController();
-      expect(controller.shownKey, isNull);
+      expect(controller.leavingKey, isNull);
       await pumpFincy(
         tester,
         _deck(_Harness(), items: ['A'], controller: controller),
       );
       unawaited(controller.swipe(SwipeDirection.right));
       await tester.pump();
-      expect(controller.shownKey, 'A');
+      expect(controller.shownOf(const ['A'], (i) => i), 'A');
       await tester.pumpAndSettle();
-      expect(controller.shownKey, isNull);
+      // Still listed until the host drops it: it stays the one leaving.
+      expect(controller.leavingKey, 'A');
     });
 
     testWidgets('a failed save puts the card back on show', (tester) async {
@@ -817,7 +848,9 @@ void main() {
             leftLabel: 'L',
             rightLabel: 'R',
             controller: controller,
-            onShownChanged: () => shown.add(controller.shownKey),
+            onShownChanged: () => shown.add(
+              controller.shownOf<String>(const ['A', 'B'], (i) => i),
+            ),
           ),
         ),
       );
@@ -825,7 +858,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(tester.takeException(), isA<StateError>());
       expect(shown, ['B', 'B', 'A']);
-      expect(controller.shownKey, 'A');
+      expect(controller.leavingKey, isNull);
       expect(tester.getCenter(find.text('A')).dx, 195);
     });
   });
