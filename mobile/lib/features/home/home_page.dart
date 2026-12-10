@@ -419,18 +419,9 @@ class _HomePageState extends ConsumerState<HomePage> {
                     ),
                   ),
                 ),
-                Entrance(
-                  index: 3,
-                  child: const Column(
-                    children: [
-                      TodaySection(padding: EdgeInsets.only(top: Space.s24)),
-                      JustPaidSection(padding: EdgeInsets.only(top: Space.s24)),
-                    ],
-                  ),
-                ),
                 const SizedBox(height: Space.s24),
                 Entrance(
-                  index: 4,
+                  index: 3,
                   child: RipplePulse(
                     step: RippleStep.calendar,
                     builder: (context, lit) => AnimatedContainer(
@@ -448,6 +439,15 @@ class _HomePageState extends ConsumerState<HomePage> {
                       ),
                       child: _calendar(context, reading),
                     ),
+                  ),
+                ),
+                Entrance(
+                  index: 4,
+                  child: const Column(
+                    children: [
+                      TodaySection(padding: EdgeInsets.only(top: Space.s24)),
+                      JustPaidSection(padding: EdgeInsets.only(top: Space.s24)),
+                    ],
                   ),
                 ),
                 const LinkSuggestionSection(

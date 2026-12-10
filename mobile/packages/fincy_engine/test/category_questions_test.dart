@@ -118,6 +118,7 @@ void main() {
       Map<String, DateTime> snoozes = const {},
       Set<String>? keys,
       Map<int, String>? payeeKeys,
+      ({DateTime fromUtc, DateTime toUtc})? period,
     }) => buildCategoryQuestions(
       entries: entries,
       payeeKeys:
@@ -129,7 +130,62 @@ void main() {
       snoozes: snoozes,
       categoryKeys: keys ?? categoryKeys,
       now: now,
+      period: period,
     );
+
+    // Sep 1 to Dec 1 2026 IST: 00:00 IST is 18:30 UTC the evening before.
+    final sepToNov = (
+      fromUtc: DateTime.utc(2026, 8, 31, 18, 30),
+      toUtc: DateTime.utc(2026, 11, 30, 18, 30),
+    );
+
+    test('a period keeps from, drops to, and groups only what is inside', () {
+      final entries = [
+        e(1, payee: 'Before', at: DateTime.utc(2026, 8, 31, 18, 29)),
+        e(2, payee: 'First', at: DateTime.utc(2026, 8, 31, 18, 30)),
+        e(3, payee: 'Last', at: DateTime.utc(2026, 11, 30, 12)),
+        e(4, payee: 'End', at: DateTime.utc(2026, 11, 30, 18, 30)),
+      ];
+      expect(
+        build(entries, period: sepToNov).map((q) => q.key),
+        unorderedEquals(['first', 'last']),
+      );
+    });
+
+    test('a payee in and out of the period counts only what is inside', () {
+      final qs = build([
+        e(1, payee: 'Kiran', at: DateTime.utc(2026, 8, 20)),
+        e(2, payee: 'Kiran', at: DateTime.utc(2026, 9, 5), paise: 20000),
+        e(3, payee: 'Kiran', at: DateTime.utc(2026, 12, 2)),
+      ], period: sepToNov);
+      expect(qs, hasLength(1));
+      expect(qs.single.txnIds, [2]);
+      expect(qs.single.count, 1);
+      expect(qs.single.totalPaise, 20000);
+    });
+
+    test('no period asks about every uncategorised payment', () {
+      final entries = [
+        e(1, payee: 'Old', at: DateTime.utc(2026, 1, 5)),
+        e(2, payee: 'New', at: DateTime.utc(2026, 12, 2)),
+      ];
+      expect(build(entries).map((q) => q.key), unorderedEquals(['old', 'new']));
+    });
+
+    test('the learning still uses payments outside the period', () {
+      final qs = build([
+        e(
+          1,
+          payee: 'Kiran Cafe',
+          at: DateTime.utc(2026, 1, 5),
+          source: CategorySource.userRule,
+          category: 'food',
+        ),
+        e(2, payee: 'Kiran Cafe', at: DateTime.utc(2026, 9, 5)),
+      ], period: sepToNov);
+      expect(qs.single.txnIds, [2]);
+      expect(qs.single.guess, isNotNull);
+    });
 
     test('only source-none spend rows become questions', () {
       final qs = build([
@@ -578,6 +634,32 @@ void main() {
   group('watchCategoryQuestions', () {
     Future<List<CategoryQuestion>> questions() =>
         engine.watchCategoryQuestions(now: () => fixedNow).first;
+
+    test('a period limits the watch to the payments inside it', () async {
+      await addSpend('Kiran Store');
+      Future<List<CategoryQuestion>> within(DateTime from, DateTime to) =>
+          engine
+              .watchCategoryQuestions(
+                now: () => fixedNow,
+                period: (fromUtc: from, toUtc: to),
+              )
+              .first;
+      // The payment is dated 2026-12-05.
+      expect(
+        await within(
+          DateTime.utc(2026, 8, 31, 18, 30),
+          DateTime.utc(2026, 11, 30, 18, 30),
+        ),
+        isEmpty,
+      );
+      expect(
+        (await within(
+          DateTime.utc(2026, 11, 30, 18, 30),
+          DateTime.utc(2026, 12, 31, 18, 30),
+        )).map((q) => q.key),
+        ['kiran store'],
+      );
+    });
 
     test('today payments are not questions', () async {
       // 2026-12-10 10:00 IST is today at fixedNow (11:30 IST).
