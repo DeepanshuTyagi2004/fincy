@@ -91,7 +91,7 @@ Candidates. The order is not agreed. Confirm with the owner before starting one.
 - Push, open the PR and merge milestone 2 (owner OK needed).
 - Real-device run once the credentials below exist (spec §10): sign-in, purchases, webhooks, lock, orb visuals.
 - Deploy the backend (AWS Mumbai, #78) and add Redis only if needed.
-- Background SMS reading (`RECEIVE_SMS`, receiver, `PendingQueue`, drain workers), with payment notifications (#134: live reading while open is built); iOS App Intent.
+- Background SMS reading (`RECEIVE_SMS`, receiver, drain workers), with payment notifications (#134: live reading while open is built); iOS App Intent.
 - Push channel: delivery of security notices, budget and split alerts; persist the inbox.
 - Savings goals, invite deep links, statement import and export, a real classifier.
 - Account relink or merge path (same phone, new Firebase uid).
@@ -99,7 +99,7 @@ Candidates. The order is not agreed. Confirm with the owner before starting one.
 
 Prototype design gaps left open (also in `docs/design/fincy-theme/README.md` "Still open"): Recurring and Bank accounts empty states, OTP expired, the dot-matrix loading shimmer, a notifications empty state (unreachable in the prototype).
 
-- Background SMS: `SmsReceiver`, `PendingQueue`, drain workers and the headless engine host (ARCHITECTURE.md §4), together with payment notifications (#134).
+- Background SMS: `SmsReceiver`, drain workers and the headless engine host (ARCHITECTURE.md §4), together with payment notifications (#134).
 - iOS ingestion: Shortcuts automation plus App Intent and statement import (`IOS_INGESTION.md`).
 - Classification levels 3 and 6-8 (UPI ID mapping, global merchant intelligence, contextual, ML). The contacts picker needs the contacts compliance work first.
 - Resolve the open questions in ARCHITECTURE.md §13 that block engine work (item 6 is answered).
