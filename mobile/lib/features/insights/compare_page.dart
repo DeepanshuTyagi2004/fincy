@@ -20,6 +20,7 @@ import '../../widgets/fincy_segmented.dart';
 import '../../widgets/locked_card.dart';
 import '../../widgets/screen_header.dart';
 import '../../widgets/states.dart';
+import '../sorting/uncategorised_line.dart';
 import 'compare_periods.dart';
 import 'compare_widgets.dart';
 import 'insights_providers.dart';
@@ -182,54 +183,71 @@ class _ComparePageState extends ConsumerState<ComparePage> {
     final l10n = AppLocalizations.of(context);
     final premium = ref.watch(entitlementProvider).premium;
     final locked = _tab == _moreTab && !premium;
+    final now = ref.watch(nowProvider);
     return FincyScaffold(
-      body: SingleChildScrollView(
-        padding: EdgeInsets.only(
-          bottom: FincyContentInset.of(context) + Space.s16,
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            FincyScreenHeader(title: l10n.compareTitle),
-            const SizedBox(height: Space.s8),
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: Space.screen),
-              child: FincySegmented(
-                keyPrefix: 'compare-tab',
-                labels: [
-                  l10n.compareTabMonthSoFar,
-                  l10n.compareTabFullMonth,
-                  l10n.compareTabMore,
-                ],
-                selected: _tab,
-                onChanged: (i) => setState(() => _tab = i),
+      body: Column(
+        children: [
+          FincyScreenHeader(title: l10n.compareTitle),
+          // The past side of the tab; nothing while the locked card shows.
+          if (!locked)
+            UncategorisedLine(
+              period: pastSide(
+                compareRanges(_period, now, custom: _custom),
+                now,
               ),
             ),
-            const SizedBox(height: Space.s16),
-            if (locked)
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: Space.screen),
-                child: LockedCard(
-                  title: l10n.compareLockedTitle,
-                  benefit: l10n.compareLockedBenefit,
-                  onUnlock: () => context.push(Routes.paywall),
-                  compare: (l10n.compareChipFree, l10n.compareChipPremium),
-                ),
-              )
-            else ...[
-              if (_tab == _moreTab) ...[
-                _ChipRow(children: _periodChips(l10n)),
-                const SizedBox(height: Space.s8),
+          Expanded(child: _scroll(l10n, locked)),
+        ],
+      ),
+    );
+  }
+
+  Widget _scroll(AppLocalizations l10n, bool locked) {
+    return SingleChildScrollView(
+      padding: EdgeInsets.only(
+        bottom: FincyContentInset.of(context) + Space.s16,
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          const SizedBox(height: Space.s8),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: Space.screen),
+            child: FincySegmented(
+              keyPrefix: 'compare-tab',
+              labels: [
+                l10n.compareTabMonthSoFar,
+                l10n.compareTabFullMonth,
+                l10n.compareTabMore,
               ],
-              _ChipRow(children: _filterChips(l10n)),
-              const SizedBox(height: Space.s16),
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: Space.screen),
-                child: _result(l10n),
+              selected: _tab,
+              onChanged: (i) => setState(() => _tab = i),
+            ),
+          ),
+          const SizedBox(height: Space.s16),
+          if (locked)
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: Space.screen),
+              child: LockedCard(
+                title: l10n.compareLockedTitle,
+                benefit: l10n.compareLockedBenefit,
+                onUnlock: () => context.push(Routes.paywall),
+                compare: (l10n.compareChipFree, l10n.compareChipPremium),
               ),
+            )
+          else ...[
+            if (_tab == _moreTab) ...[
+              _ChipRow(children: _periodChips(l10n)),
+              const SizedBox(height: Space.s8),
             ],
+            _ChipRow(children: _filterChips(l10n)),
+            const SizedBox(height: Space.s16),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: Space.screen),
+              child: _result(l10n),
+            ),
           ],
-        ),
+        ],
       ),
     );
   }

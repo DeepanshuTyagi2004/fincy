@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../app/format.dart';
 import '../../app/providers.dart';
 import '../../app/theme/premium_tokens.dart';
+import '../sorting/sorting_providers.dart' show QuestionPeriod;
 
 /// One month of spending and income, from the engine.
 typedef MonthTotals = ({int year, int month, Paise spend, Paise income});
@@ -37,6 +38,20 @@ final trendsProvider = FutureProvider<List<MonthTotals>>((ref) async {
       ),
   ];
 });
+
+/// The twelve IST months [trendsProvider] covers: the first day of the
+/// eleventh month back to the first day after the current one.
+QuestionPeriod trendsRange(DateTime now) {
+  final ist = istNow(now);
+  return (
+    fromUtc: istDayStartUtc(
+      ist.year,
+      ist.month - (PremiumTokens.months - 1),
+      1,
+    ),
+    toUtc: istDayStartUtc(ist.year, ist.month + 1, 1),
+  );
+}
 
 /// The engine's recurring payments, soonest next date first. Recomputed when
 /// the settled ledger changes.

@@ -4,11 +4,13 @@ import 'package:fincy/app/routes.dart';
 import 'package:fincy/features/budgets/budget_providers.dart';
 import 'package:fincy/features/insights/insights_providers.dart';
 import 'package:fincy/features/premium/trends_data.dart';
+import 'package:fincy/features/sorting/sorting_providers.dart';
 import 'package:fincy/features/transactions/transaction_filter.dart';
 import 'package:fincy/widgets/chart_tap.dart';
 import 'package:fincy/widgets/dot_matrix.dart';
 import 'package:fincy_engine/fincy_engine.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart' show AsyncData;
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
@@ -563,6 +565,41 @@ void main() {
       expect(f.hasLinkedPart, isFalse);
       expect(f.unsureOnly, isTrue);
       expect(Routes.transactionsFiltered(), Routes.transactions);
+    });
+  });
+
+  group('Habits: not categorised line', () {
+    const line = ValueKey('uncategorised-line');
+
+    shellTest('covers the heatmap window', (tester) async {
+      final asked = <QuestionPeriod>[];
+      await _open(
+        tester,
+        Routes.insightsHabits,
+        overrides: [
+          ..._habitsOverrides(),
+          uncategorisedCountProvider.overrideWith((ref, period) {
+            asked.add(period);
+            return const AsyncData(2);
+          }),
+        ],
+      );
+      expect(find.byKey(line), findsOneWidget);
+      expect(asked.last, heatmapRange(DateTime.utc(2026, 12, 9, 6)));
+    });
+
+    shellTest('is hidden at 0', (tester) async {
+      await _open(
+        tester,
+        Routes.insightsHabits,
+        overrides: [
+          ..._habitsOverrides(),
+          uncategorisedCountProvider.overrideWith(
+            (ref, period) => const AsyncData(0),
+          ),
+        ],
+      );
+      expect(find.byKey(line), findsNothing);
     });
   });
 }
