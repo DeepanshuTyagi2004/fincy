@@ -583,6 +583,130 @@ data class InboxTopMsg (
     return "InboxTopMsg(id=$id, receivedAtMillis=$receivedAtMillis)"
   }
 }
+
+/**
+ * One payment notification. Carries text: built from the ledger on the Dart
+ * side, shown by the platform, never stored there. [txnId] is the ledger id.
+ *
+ * Generated class from Pigeon that represents data sent in messages.
+ */
+data class PaymentAlertMsg (
+  val txnId: Long,
+  val title: String,
+  val body: String,
+  val splitLabel: String,
+  val changeLabel: String
+)
+ {
+  companion object {
+    fun fromList(pigeonVar_list: List<Any?>): PaymentAlertMsg {
+      val txnId = pigeonVar_list[0] as Long
+      val title = pigeonVar_list[1] as String
+      val body = pigeonVar_list[2] as String
+      val splitLabel = pigeonVar_list[3] as String
+      val changeLabel = pigeonVar_list[4] as String
+      return PaymentAlertMsg(txnId, title, body, splitLabel, changeLabel)
+    }
+  }
+  fun toList(): List<Any?> {
+    return listOf(
+      txnId,
+      title,
+      body,
+      splitLabel,
+      changeLabel,
+    )
+  }
+  override fun equals(other: Any?): Boolean {
+    if (other == null || other.javaClass != javaClass) {
+      return false
+    }
+    if (this === other) {
+      return true
+    }
+    val other = other as PaymentAlertMsg
+    return PlatformContractPigeonUtils.deepEquals(this.txnId, other.txnId) && PlatformContractPigeonUtils.deepEquals(this.title, other.title) && PlatformContractPigeonUtils.deepEquals(this.body, other.body) && PlatformContractPigeonUtils.deepEquals(this.splitLabel, other.splitLabel) && PlatformContractPigeonUtils.deepEquals(this.changeLabel, other.changeLabel)
+  }
+
+  override fun hashCode(): Int {
+    var result = javaClass.hashCode()
+    result = 31 * result + PlatformContractPigeonUtils.deepHash(this.txnId)
+    result = 31 * result + PlatformContractPigeonUtils.deepHash(this.title)
+    result = 31 * result + PlatformContractPigeonUtils.deepHash(this.body)
+    result = 31 * result + PlatformContractPigeonUtils.deepHash(this.splitLabel)
+    result = 31 * result + PlatformContractPigeonUtils.deepHash(this.changeLabel)
+    return result
+  }
+  override fun toString(): String {
+    return "PaymentAlertMsg(txnId=$txnId, title=$title, body=$body, splitLabel=$splitLabel, changeLabel=$changeLabel)"
+  }
+}
+
+/**
+ * A batch of payment notifications under one group. Carries text.
+ * [clearAtMillis] is UTC epoch milliseconds, when the group clears itself.
+ *
+ * Generated class from Pigeon that represents data sent in messages.
+ */
+data class AlertBatchMsg (
+  val alerts: List<PaymentAlertMsg>,
+  val groupKey: String,
+  val summaryTitle: String,
+  val summaryLines: List<String>,
+  val publicText: String,
+  val channelName: String,
+  val clearAtMillis: Long
+)
+ {
+  companion object {
+    fun fromList(pigeonVar_list: List<Any?>): AlertBatchMsg {
+      val alerts = pigeonVar_list[0] as List<PaymentAlertMsg>
+      val groupKey = pigeonVar_list[1] as String
+      val summaryTitle = pigeonVar_list[2] as String
+      val summaryLines = pigeonVar_list[3] as List<String>
+      val publicText = pigeonVar_list[4] as String
+      val channelName = pigeonVar_list[5] as String
+      val clearAtMillis = pigeonVar_list[6] as Long
+      return AlertBatchMsg(alerts, groupKey, summaryTitle, summaryLines, publicText, channelName, clearAtMillis)
+    }
+  }
+  fun toList(): List<Any?> {
+    return listOf(
+      alerts,
+      groupKey,
+      summaryTitle,
+      summaryLines,
+      publicText,
+      channelName,
+      clearAtMillis,
+    )
+  }
+  override fun equals(other: Any?): Boolean {
+    if (other == null || other.javaClass != javaClass) {
+      return false
+    }
+    if (this === other) {
+      return true
+    }
+    val other = other as AlertBatchMsg
+    return PlatformContractPigeonUtils.deepEquals(this.alerts, other.alerts) && PlatformContractPigeonUtils.deepEquals(this.groupKey, other.groupKey) && PlatformContractPigeonUtils.deepEquals(this.summaryTitle, other.summaryTitle) && PlatformContractPigeonUtils.deepEquals(this.summaryLines, other.summaryLines) && PlatformContractPigeonUtils.deepEquals(this.publicText, other.publicText) && PlatformContractPigeonUtils.deepEquals(this.channelName, other.channelName) && PlatformContractPigeonUtils.deepEquals(this.clearAtMillis, other.clearAtMillis)
+  }
+
+  override fun hashCode(): Int {
+    var result = javaClass.hashCode()
+    result = 31 * result + PlatformContractPigeonUtils.deepHash(this.alerts)
+    result = 31 * result + PlatformContractPigeonUtils.deepHash(this.groupKey)
+    result = 31 * result + PlatformContractPigeonUtils.deepHash(this.summaryTitle)
+    result = 31 * result + PlatformContractPigeonUtils.deepHash(this.summaryLines)
+    result = 31 * result + PlatformContractPigeonUtils.deepHash(this.publicText)
+    result = 31 * result + PlatformContractPigeonUtils.deepHash(this.channelName)
+    result = 31 * result + PlatformContractPigeonUtils.deepHash(this.clearAtMillis)
+    return result
+  }
+  override fun toString(): String {
+    return "AlertBatchMsg(alerts=$alerts, groupKey=$groupKey, summaryTitle=$summaryTitle, summaryLines=$summaryLines, publicText=$publicText, channelName=$channelName, clearAtMillis=$clearAtMillis)"
+  }
+}
 private open class PlatformContractPigeonCodec : StandardMessageCodec() {
   override fun readValueOfType(type: Byte, buffer: ByteBuffer): Any? {
     return when (type) {
@@ -631,6 +755,16 @@ private open class PlatformContractPigeonCodec : StandardMessageCodec() {
           InboxTopMsg.fromList(it)
         }
       }
+      138.toByte() -> {
+        return (readValue(buffer) as? List<Any?>)?.let {
+          PaymentAlertMsg.fromList(it)
+        }
+      }
+      139.toByte() -> {
+        return (readValue(buffer) as? List<Any?>)?.let {
+          AlertBatchMsg.fromList(it)
+        }
+      }
       else -> super.readValueOfType(type, buffer)
     }
   }
@@ -670,6 +804,14 @@ private open class PlatformContractPigeonCodec : StandardMessageCodec() {
       }
       is InboxTopMsg -> {
         stream.write(137)
+        writeValue(stream, value.toList())
+      }
+      is PaymentAlertMsg -> {
+        stream.write(138)
+        writeValue(stream, value.toList())
+      }
+      is AlertBatchMsg -> {
+        stream.write(139)
         writeValue(stream, value.toList())
       }
       else -> super.writeValue(stream, value)
@@ -752,6 +894,41 @@ interface FincyHostApi {
    * user's data wiped). iOS: no-op.
    */
   fun clearNotifications()
+  /**
+   * Android: posts [AlertBatchMsg.alerts] as new child notifications and
+   * (re)posts the group summary. iOS: no-op.
+   */
+  fun postPaymentAlerts(batch: AlertBatchMsg)
+  /**
+   * Android: cancels the payment notifications with these ledger ids; the
+   * summary goes when the last child does. iOS: no-op.
+   */
+  fun cancelPaymentAlerts(txnIds: List<Long>)
+  /** Android: cancels every payment notification. iOS: no-op. */
+  fun cancelAllPaymentAlerts()
+  /**
+   * Android: the payment-alerts switch, so the native side knows whether to
+   * act on a received SMS while the app is closed. iOS: no-op.
+   */
+  fun setPaymentAlerts(enabled: Boolean)
+  /** Android: whether RECEIVE_SMS is granted. iOS: false. */
+  fun receiveSmsGranted(): Boolean
+  /**
+   * Android: takes the cross-process ingest lease, waiting up to [timeoutMs];
+   * false when it could not be had. iOS: true.
+   */
+  fun acquireIngestLease(timeoutMs: Long, callback: (Result<Boolean>) -> Unit)
+  /** Android: gives the ingest lease back. iOS: no-op. */
+  fun releaseIngestLease()
+  /** Android: the background read is finished. iOS: no-op. */
+  fun backgroundReadDone()
+  /**
+   * Android: tells other processes (popup, background reader) the ledger
+   * changed here. iOS: no-op.
+   */
+  fun ledgerChangedElsewhere()
+  /** Android: closes the payment popup. iOS: no-op. */
+  fun closePopup()
 
   companion object {
     /** The codec used by FincyHostApi. */
@@ -1067,6 +1244,175 @@ interface FincyHostApi {
           channel.setMessageHandler(null)
         }
       }
+      run {
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.fincy.FincyHostApi.postPaymentAlerts$separatedMessageChannelSuffix", codec)
+        if (api != null) {
+          channel.setMessageHandler { message, reply ->
+            val args = message as List<Any?>
+            val batchArg = args[0] as AlertBatchMsg
+            val wrapped: List<Any?> = try {
+              api.postPaymentAlerts(batchArg)
+              listOf(null)
+            } catch (exception: Throwable) {
+              PlatformContractPigeonUtils.wrapError(exception)
+            }
+            reply.reply(wrapped)
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
+      run {
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.fincy.FincyHostApi.cancelPaymentAlerts$separatedMessageChannelSuffix", codec)
+        if (api != null) {
+          channel.setMessageHandler { message, reply ->
+            val args = message as List<Any?>
+            val txnIdsArg = args[0] as List<Long>
+            val wrapped: List<Any?> = try {
+              api.cancelPaymentAlerts(txnIdsArg)
+              listOf(null)
+            } catch (exception: Throwable) {
+              PlatformContractPigeonUtils.wrapError(exception)
+            }
+            reply.reply(wrapped)
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
+      run {
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.fincy.FincyHostApi.cancelAllPaymentAlerts$separatedMessageChannelSuffix", codec)
+        if (api != null) {
+          channel.setMessageHandler { _, reply ->
+            val wrapped: List<Any?> = try {
+              api.cancelAllPaymentAlerts()
+              listOf(null)
+            } catch (exception: Throwable) {
+              PlatformContractPigeonUtils.wrapError(exception)
+            }
+            reply.reply(wrapped)
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
+      run {
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.fincy.FincyHostApi.setPaymentAlerts$separatedMessageChannelSuffix", codec)
+        if (api != null) {
+          channel.setMessageHandler { message, reply ->
+            val args = message as List<Any?>
+            val enabledArg = args[0] as Boolean
+            val wrapped: List<Any?> = try {
+              api.setPaymentAlerts(enabledArg)
+              listOf(null)
+            } catch (exception: Throwable) {
+              PlatformContractPigeonUtils.wrapError(exception)
+            }
+            reply.reply(wrapped)
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
+      run {
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.fincy.FincyHostApi.receiveSmsGranted$separatedMessageChannelSuffix", codec)
+        if (api != null) {
+          channel.setMessageHandler { _, reply ->
+            val wrapped: List<Any?> = try {
+              listOf(api.receiveSmsGranted())
+            } catch (exception: Throwable) {
+              PlatformContractPigeonUtils.wrapError(exception)
+            }
+            reply.reply(wrapped)
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
+      run {
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.fincy.FincyHostApi.acquireIngestLease$separatedMessageChannelSuffix", codec)
+        if (api != null) {
+          channel.setMessageHandler { message, reply ->
+            val args = message as List<Any?>
+            val timeoutMsArg = args[0] as Long
+            api.acquireIngestLease(timeoutMsArg) { result: Result<Boolean> ->
+              val error = result.exceptionOrNull()
+              if (error != null) {
+                reply.reply(PlatformContractPigeonUtils.wrapError(error))
+              } else {
+                val data = result.getOrNull()
+                reply.reply(PlatformContractPigeonUtils.wrapResult(data))
+              }
+            }
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
+      run {
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.fincy.FincyHostApi.releaseIngestLease$separatedMessageChannelSuffix", codec)
+        if (api != null) {
+          channel.setMessageHandler { _, reply ->
+            val wrapped: List<Any?> = try {
+              api.releaseIngestLease()
+              listOf(null)
+            } catch (exception: Throwable) {
+              PlatformContractPigeonUtils.wrapError(exception)
+            }
+            reply.reply(wrapped)
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
+      run {
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.fincy.FincyHostApi.backgroundReadDone$separatedMessageChannelSuffix", codec)
+        if (api != null) {
+          channel.setMessageHandler { _, reply ->
+            val wrapped: List<Any?> = try {
+              api.backgroundReadDone()
+              listOf(null)
+            } catch (exception: Throwable) {
+              PlatformContractPigeonUtils.wrapError(exception)
+            }
+            reply.reply(wrapped)
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
+      run {
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.fincy.FincyHostApi.ledgerChangedElsewhere$separatedMessageChannelSuffix", codec)
+        if (api != null) {
+          channel.setMessageHandler { _, reply ->
+            val wrapped: List<Any?> = try {
+              api.ledgerChangedElsewhere()
+              listOf(null)
+            } catch (exception: Throwable) {
+              PlatformContractPigeonUtils.wrapError(exception)
+            }
+            reply.reply(wrapped)
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
+      run {
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.fincy.FincyHostApi.closePopup$separatedMessageChannelSuffix", codec)
+        if (api != null) {
+          channel.setMessageHandler { _, reply ->
+            val wrapped: List<Any?> = try {
+              api.closePopup()
+              listOf(null)
+            } catch (exception: Throwable) {
+              PlatformContractPigeonUtils.wrapError(exception)
+            }
+            reply.reply(wrapped)
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
     }
   }
 }
@@ -1106,6 +1452,42 @@ class FincyEventsApi(private val binaryMessenger: BinaryMessenger, private val m
 {
     val separatedMessageChannelSuffix = if (messageChannelSuffix.isNotEmpty()) ".$messageChannelSuffix" else ""
     val channelName = "dev.flutter.pigeon.fincy.FincyEventsApi.notificationQueued$separatedMessageChannelSuffix"
+    val channel = BasicMessageChannel<Any?>(binaryMessenger, channelName, codec)
+    channel.send(null) {
+      if (it is List<*>) {
+        if (it.size > 1) {
+          callback(Result.failure(FlutterError(it[0] as String, it[1] as String, it[2] as String?)))
+        } else {
+          callback(Result.success(Unit))
+        }
+      } else {
+        callback(Result.failure(PlatformContractPigeonUtils.createConnectionError(channelName)))
+      } 
+    }
+  }
+  /** Android: a received SMS asks the app to read the inbox in the background. */
+  fun readInBackground(callback: (Result<Unit>) -> Unit)
+{
+    val separatedMessageChannelSuffix = if (messageChannelSuffix.isNotEmpty()) ".$messageChannelSuffix" else ""
+    val channelName = "dev.flutter.pigeon.fincy.FincyEventsApi.readInBackground$separatedMessageChannelSuffix"
+    val channel = BasicMessageChannel<Any?>(binaryMessenger, channelName, codec)
+    channel.send(null) {
+      if (it is List<*>) {
+        if (it.size > 1) {
+          callback(Result.failure(FlutterError(it[0] as String, it[1] as String, it[2] as String?)))
+        } else {
+          callback(Result.success(Unit))
+        }
+      } else {
+        callback(Result.failure(PlatformContractPigeonUtils.createConnectionError(channelName)))
+      } 
+    }
+  }
+  /** Android: another process changed the ledger; reload what is on screen. */
+  fun ledgerChanged(callback: (Result<Unit>) -> Unit)
+{
+    val separatedMessageChannelSuffix = if (messageChannelSuffix.isNotEmpty()) ".$messageChannelSuffix" else ""
+    val channelName = "dev.flutter.pigeon.fincy.FincyEventsApi.ledgerChanged$separatedMessageChannelSuffix"
     val channel = BasicMessageChannel<Any?>(binaryMessenger, channelName, codec)
     channel.send(null) {
       if (it is List<*>) {

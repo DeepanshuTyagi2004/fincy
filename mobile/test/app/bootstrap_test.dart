@@ -119,6 +119,16 @@ void main() {
     host: host,
   );
 
+  test('bootstrap sets WAL and busy timeout', () async {
+    final started = await start();
+    addTearDown(started.engine.close);
+    final db = started.engine.database;
+    final mode = await db.customSelect('PRAGMA journal_mode').getSingle();
+    final timeout = await db.customSelect('PRAGMA busy_timeout').getSingle();
+    expect(mode.data.values.single, 'wal');
+    expect(timeout.data.values.single, 5000);
+  });
+
   test('database file is encrypted on disk', () async {
     final first = await start();
     expect(first.startedFresh, isFalse);

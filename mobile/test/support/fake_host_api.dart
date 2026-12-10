@@ -214,6 +214,52 @@ class FakeHostApi extends FincyHostApi {
     notificationQueue.removeWhere((m) => keys.contains(m.key));
   }
 
+  /// Payment-alert calls, in call order, as short strings.
+  final alertCalls = <String>[];
+  final postedBatches = <AlertBatchMsg>[];
+  bool receiveSms = false;
+
+  /// What [acquireIngestLease] answers.
+  bool leaseGranted = true;
+
+  @override
+  Future<void> postPaymentAlerts(AlertBatchMsg batch) async {
+    alertCalls.add('post');
+    postedBatches.add(batch);
+  }
+
+  @override
+  Future<void> cancelPaymentAlerts(List<int> txnIds) async =>
+      alertCalls.add('cancel:${txnIds.join(',')}');
+
+  @override
+  Future<void> cancelAllPaymentAlerts() async => alertCalls.add('cancelAll');
+
+  @override
+  Future<void> setPaymentAlerts(bool enabled) async =>
+      alertCalls.add('enabled:$enabled');
+
+  @override
+  Future<bool> receiveSmsGranted() async => receiveSms;
+
+  @override
+  Future<bool> acquireIngestLease(int timeoutMs) async {
+    alertCalls.add('acquire:$timeoutMs');
+    return leaseGranted;
+  }
+
+  @override
+  Future<void> releaseIngestLease() async => alertCalls.add('release');
+
+  @override
+  Future<void> backgroundReadDone() async => alertCalls.add('bgDone');
+
+  @override
+  Future<void> ledgerChangedElsewhere() async => alertCalls.add('ledgerChanged');
+
+  @override
+  Future<void> closePopup() async => alertCalls.add('closePopup');
+
   @override
   Future<String?> consumeLaunchRoute() async {
     if (launchFails) throw PlatformException(code: 'launch-failed');

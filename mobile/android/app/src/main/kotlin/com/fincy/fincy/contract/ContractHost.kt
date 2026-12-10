@@ -1,5 +1,7 @@
 package com.fincy.fincy.contract
 
+import com.fincy.fincy.alerts.AlertPort
+import com.fincy.fincy.alerts.LeasePort
 import com.fincy.fincy.gate.IngestGate
 import com.fincy.fincy.inbox.InboxPage
 import com.fincy.fincy.inbox.InboxReader
@@ -26,6 +28,8 @@ class ContractHost(
     private val upi: UpiHandoff,
     private val launchRoute: LaunchRoutePort,
     private val notifications: NotificationPort = NotificationPort.None,
+    private val alerts: AlertPort = AlertPort.None,
+    private val lease: LeasePort = LeasePort.None,
 ) : FincyHostApi {
     override fun applyGatePolicy(policy: GatePolicyWireMsg) {
         try {
@@ -73,6 +77,29 @@ class ContractHost(
     override fun ackNotifications(keys: List<String>) = notifications.ack(keys)
 
     override fun clearNotifications() = notifications.clear()
+
+    // The batch carries text: handed to the port as is, never logged here.
+    override fun postPaymentAlerts(batch: AlertBatchMsg) = alerts.post(batch)
+
+    override fun cancelPaymentAlerts(txnIds: List<Long>) = alerts.cancel(txnIds)
+
+    override fun cancelAllPaymentAlerts() = alerts.cancelAll()
+
+    override fun setPaymentAlerts(enabled: Boolean) = alerts.setEnabled(enabled)
+
+    override fun receiveSmsGranted(): Boolean = alerts.receiveSmsGranted()
+
+    override fun acquireIngestLease(timeoutMs: Long, callback: (Result<Boolean>) -> Unit) {
+        callback(Result.success(lease.acquire(timeoutMs)))
+    }
+
+    override fun releaseIngestLease() = lease.release()
+
+    override fun backgroundReadDone() = lease.backgroundReadDone()
+
+    override fun ledgerChangedElsewhere() = lease.ledgerChangedElsewhere()
+
+    override fun closePopup() = alerts.closePopup()
 
     override fun consumeLaunchRoute(): String? = launchRoute.consume()
 

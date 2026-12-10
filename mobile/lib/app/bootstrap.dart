@@ -94,6 +94,10 @@ Future<AppStart> bootstrap({
       setup: (db) {
         checkCipher(db);
         applyKey(db, dbKey);
+        // After the key. WAL lets the background reader and the app share the
+        // file; the timeout makes the loser of a write race wait, not fail.
+        db.execute('PRAGMA journal_mode=WAL');
+        db.execute('PRAGMA busy_timeout=5000');
       },
     ),
     parserBundleJson: bundleJson,

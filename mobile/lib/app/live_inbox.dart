@@ -22,4 +22,11 @@ class LiveInbox implements FincyEventsApi {
   @override
   void notificationQueued() =>
       unawaited(_ref.read(catchUpProvider).live(LiveSource.notifications));
+
+  // Wired by a later task; the signals are ignored until then.
+  @override
+  void readInBackground() {}
+
+  @override
+  void ledgerChanged() {}
 }

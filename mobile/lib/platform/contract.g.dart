@@ -536,6 +536,150 @@ class InboxTopMsg {
   }
 }
 
+/// One payment notification. Carries text: built from the ledger on the Dart
+/// side, shown by the platform, never stored there. [txnId] is the ledger id.
+class PaymentAlertMsg {
+  PaymentAlertMsg({
+    required this.txnId,
+    required this.title,
+    required this.body,
+    required this.splitLabel,
+    required this.changeLabel,
+  });
+
+  int txnId;
+
+  String title;
+
+  String body;
+
+  String splitLabel;
+
+  String changeLabel;
+
+  List<Object?> _toList() {
+    return <Object?>[
+      txnId,
+      title,
+      body,
+      splitLabel,
+      changeLabel,
+    ];
+  }
+
+  Object encode() {
+    return _toList();  }
+
+  static PaymentAlertMsg decode(Object result) {
+    result as List<Object?>;
+    return PaymentAlertMsg(
+      txnId: result[0]! as int,
+      title: result[1]! as String,
+      body: result[2]! as String,
+      splitLabel: result[3]! as String,
+      changeLabel: result[4]! as String,
+    );
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  bool operator ==(Object other) {
+    if (other is! PaymentAlertMsg || other.runtimeType != runtimeType) {
+      return false;
+    }
+    if (identical(this, other)) {
+      return true;
+    }
+    return _deepEquals(txnId, other.txnId) && _deepEquals(title, other.title) && _deepEquals(body, other.body) && _deepEquals(splitLabel, other.splitLabel) && _deepEquals(changeLabel, other.changeLabel);
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  int get hashCode => _deepHash(<Object?>[runtimeType, ..._toList()]);
+
+  @override
+  String toString() {
+    return 'PaymentAlertMsg(txnId: $txnId, title: $title, body: $body, splitLabel: $splitLabel, changeLabel: $changeLabel)';
+  }
+}
+
+/// A batch of payment notifications under one group. Carries text.
+/// [clearAtMillis] is UTC epoch milliseconds, when the group clears itself.
+class AlertBatchMsg {
+  AlertBatchMsg({
+    required this.alerts,
+    required this.groupKey,
+    required this.summaryTitle,
+    required this.summaryLines,
+    required this.publicText,
+    required this.channelName,
+    required this.clearAtMillis,
+  });
+
+  List<PaymentAlertMsg> alerts;
+
+  String groupKey;
+
+  String summaryTitle;
+
+  List<String> summaryLines;
+
+  String publicText;
+
+  String channelName;
+
+  int clearAtMillis;
+
+  List<Object?> _toList() {
+    return <Object?>[
+      alerts,
+      groupKey,
+      summaryTitle,
+      summaryLines,
+      publicText,
+      channelName,
+      clearAtMillis,
+    ];
+  }
+
+  Object encode() {
+    return _toList();  }
+
+  static AlertBatchMsg decode(Object result) {
+    result as List<Object?>;
+    return AlertBatchMsg(
+      alerts: (result[0]! as List<Object?>).cast<PaymentAlertMsg>(),
+      groupKey: result[1]! as String,
+      summaryTitle: result[2]! as String,
+      summaryLines: (result[3]! as List<Object?>).cast<String>(),
+      publicText: result[4]! as String,
+      channelName: result[5]! as String,
+      clearAtMillis: result[6]! as int,
+    );
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  bool operator ==(Object other) {
+    if (other is! AlertBatchMsg || other.runtimeType != runtimeType) {
+      return false;
+    }
+    if (identical(this, other)) {
+      return true;
+    }
+    return _deepEquals(alerts, other.alerts) && _deepEquals(groupKey, other.groupKey) && _deepEquals(summaryTitle, other.summaryTitle) && _deepEquals(summaryLines, other.summaryLines) && _deepEquals(publicText, other.publicText) && _deepEquals(channelName, other.channelName) && _deepEquals(clearAtMillis, other.clearAtMillis);
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  int get hashCode => _deepHash(<Object?>[runtimeType, ..._toList()]);
+
+  @override
+  String toString() {
+    return 'AlertBatchMsg(alerts: $alerts, groupKey: $groupKey, summaryTitle: $summaryTitle, summaryLines: $summaryLines, publicText: $publicText, channelName: $channelName, clearAtMillis: $clearAtMillis)';
+  }
+}
+
 
 class _PigeonCodec extends StandardMessageCodec {
   const _PigeonCodec();
@@ -571,6 +715,12 @@ class _PigeonCodec extends StandardMessageCodec {
     }    else if (value is InboxTopMsg) {
       buffer.putUint8(137);
       writeValue(buffer, value.encode());
+    }    else if (value is PaymentAlertMsg) {
+      buffer.putUint8(138);
+      writeValue(buffer, value.encode());
+    }    else if (value is AlertBatchMsg) {
+      buffer.putUint8(139);
+      writeValue(buffer, value.encode());
     } else {
       super.writeValue(buffer, value);
     }
@@ -599,6 +749,10 @@ class _PigeonCodec extends StandardMessageCodec {
         return NotificationMsg.decode(readValue(buffer)!);
       case 137:
         return InboxTopMsg.decode(readValue(buffer)!);
+      case 138:
+        return PaymentAlertMsg.decode(readValue(buffer)!);
+      case 139:
+        return AlertBatchMsg.decode(readValue(buffer)!);
       default:
         return super.readValueOfType(type, buffer);
     }
@@ -985,6 +1139,203 @@ class FincyHostApi {
     )
     ;
   }
+
+  /// Android: posts [AlertBatchMsg.alerts] as new child notifications and
+  /// (re)posts the group summary. iOS: no-op.
+  Future<void> postPaymentAlerts(AlertBatchMsg batch) async {
+    final pigeonVar_channelName = 'dev.flutter.pigeon.fincy.FincyHostApi.postPaymentAlerts$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(<Object?>[batch]);
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+
+    _extractReplyValueOrThrow(
+        pigeonVar_replyList,
+        pigeonVar_channelName,
+        isNullValid: true,
+    )
+    ;
+  }
+
+  /// Android: cancels the payment notifications with these ledger ids; the
+  /// summary goes when the last child does. iOS: no-op.
+  Future<void> cancelPaymentAlerts(List<int> txnIds) async {
+    final pigeonVar_channelName = 'dev.flutter.pigeon.fincy.FincyHostApi.cancelPaymentAlerts$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(<Object?>[txnIds]);
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+
+    _extractReplyValueOrThrow(
+        pigeonVar_replyList,
+        pigeonVar_channelName,
+        isNullValid: true,
+    )
+    ;
+  }
+
+  /// Android: cancels every payment notification. iOS: no-op.
+  Future<void> cancelAllPaymentAlerts() async {
+    final pigeonVar_channelName = 'dev.flutter.pigeon.fincy.FincyHostApi.cancelAllPaymentAlerts$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(null);
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+
+    _extractReplyValueOrThrow(
+        pigeonVar_replyList,
+        pigeonVar_channelName,
+        isNullValid: true,
+    )
+    ;
+  }
+
+  /// Android: the payment-alerts switch, so the native side knows whether to
+  /// act on a received SMS while the app is closed. iOS: no-op.
+  Future<void> setPaymentAlerts(bool enabled) async {
+    final pigeonVar_channelName = 'dev.flutter.pigeon.fincy.FincyHostApi.setPaymentAlerts$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(<Object?>[enabled]);
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+
+    _extractReplyValueOrThrow(
+        pigeonVar_replyList,
+        pigeonVar_channelName,
+        isNullValid: true,
+    )
+    ;
+  }
+
+  /// Android: whether RECEIVE_SMS is granted. iOS: false.
+  Future<bool> receiveSmsGranted() async {
+    final pigeonVar_channelName = 'dev.flutter.pigeon.fincy.FincyHostApi.receiveSmsGranted$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(null);
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+
+    final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
+        pigeonVar_replyList,
+        pigeonVar_channelName,
+        isNullValid: false,
+    )
+    ;
+    return pigeonVar_replyValue! as bool;
+  }
+
+  /// Android: takes the cross-process ingest lease, waiting up to [timeoutMs];
+  /// false when it could not be had. iOS: true.
+  Future<bool> acquireIngestLease(int timeoutMs) async {
+    final pigeonVar_channelName = 'dev.flutter.pigeon.fincy.FincyHostApi.acquireIngestLease$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(<Object?>[timeoutMs]);
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+
+    final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
+        pigeonVar_replyList,
+        pigeonVar_channelName,
+        isNullValid: false,
+    )
+    ;
+    return pigeonVar_replyValue! as bool;
+  }
+
+  /// Android: gives the ingest lease back. iOS: no-op.
+  Future<void> releaseIngestLease() async {
+    final pigeonVar_channelName = 'dev.flutter.pigeon.fincy.FincyHostApi.releaseIngestLease$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(null);
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+
+    _extractReplyValueOrThrow(
+        pigeonVar_replyList,
+        pigeonVar_channelName,
+        isNullValid: true,
+    )
+    ;
+  }
+
+  /// Android: the background read is finished. iOS: no-op.
+  Future<void> backgroundReadDone() async {
+    final pigeonVar_channelName = 'dev.flutter.pigeon.fincy.FincyHostApi.backgroundReadDone$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(null);
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+
+    _extractReplyValueOrThrow(
+        pigeonVar_replyList,
+        pigeonVar_channelName,
+        isNullValid: true,
+    )
+    ;
+  }
+
+  /// Android: tells other processes (popup, background reader) the ledger
+  /// changed here. iOS: no-op.
+  Future<void> ledgerChangedElsewhere() async {
+    final pigeonVar_channelName = 'dev.flutter.pigeon.fincy.FincyHostApi.ledgerChangedElsewhere$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(null);
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+
+    _extractReplyValueOrThrow(
+        pigeonVar_replyList,
+        pigeonVar_channelName,
+        isNullValid: true,
+    )
+    ;
+  }
+
+  /// Android: closes the payment popup. iOS: no-op.
+  Future<void> closePopup() async {
+    final pigeonVar_channelName = 'dev.flutter.pigeon.fincy.FincyHostApi.closePopup$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(null);
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+
+    _extractReplyValueOrThrow(
+        pigeonVar_replyList,
+        pigeonVar_channelName,
+        isNullValid: true,
+    )
+    ;
+  }
 }
 
 /// Signals from the platform to Dart while the app is open (#134). They carry
@@ -997,6 +1348,12 @@ abstract class FincyEventsApi {
 
   /// Android: a payment-app notification was queued while the app is open.
   void notificationQueued();
+
+  /// Android: a received SMS asks the app to read the inbox in the background.
+  void readInBackground();
+
+  /// Android: another process changed the ledger; reload what is on screen.
+  void ledgerChanged();
 
   static void setUp(FincyEventsApi? api, {BinaryMessenger? binaryMessenger, String messageChannelSuffix = '',}) {
     messageChannelSuffix = messageChannelSuffix.isNotEmpty ? '.$messageChannelSuffix' : '';
@@ -1029,6 +1386,44 @@ abstract class FincyEventsApi {
         pigeonVar_channel.setMessageHandler((Object? message) async {
           try {
             api.notificationQueued();
+            return wrapResponse(empty: true);
+          } on PlatformException catch (e) {
+            return wrapResponse(error: e);
+          }          catch (e) {
+            return wrapResponse(error: PlatformException(code: 'error', message: e.toString()));
+          }
+        });
+      }
+    }
+    {
+      final pigeonVar_channel = BasicMessageChannel<Object?>(
+          'dev.flutter.pigeon.fincy.FincyEventsApi.readInBackground$messageChannelSuffix', pigeonChannelCodec,
+          binaryMessenger: binaryMessenger);
+      if (api == null) {
+        pigeonVar_channel.setMessageHandler(null);
+      } else {
+        pigeonVar_channel.setMessageHandler((Object? message) async {
+          try {
+            api.readInBackground();
+            return wrapResponse(empty: true);
+          } on PlatformException catch (e) {
+            return wrapResponse(error: e);
+          }          catch (e) {
+            return wrapResponse(error: PlatformException(code: 'error', message: e.toString()));
+          }
+        });
+      }
+    }
+    {
+      final pigeonVar_channel = BasicMessageChannel<Object?>(
+          'dev.flutter.pigeon.fincy.FincyEventsApi.ledgerChanged$messageChannelSuffix', pigeonChannelCodec,
+          binaryMessenger: binaryMessenger);
+      if (api == null) {
+        pigeonVar_channel.setMessageHandler(null);
+      } else {
+        pigeonVar_channel.setMessageHandler((Object? message) async {
+          try {
+            api.ledgerChanged();
             return wrapResponse(empty: true);
           } on PlatformException catch (e) {
             return wrapResponse(error: e);

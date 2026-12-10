@@ -50,6 +50,20 @@ final class ContractHost: FincyHostApi {
   func ackNotifications(keys: [String]) throws {}
   func clearNotifications() throws {}
 
+  // Payment alerts, the ingest lease and the popup are Android features.
+  func postPaymentAlerts(batch: AlertBatchMsg) throws {}
+  func cancelPaymentAlerts(txnIds: [Int64]) throws {}
+  func cancelAllPaymentAlerts() throws {}
+  func setPaymentAlerts(enabled: Bool) throws {}
+  func receiveSmsGranted() throws -> Bool { false }
+  func acquireIngestLease(timeoutMs: Int64, completion: @escaping (Result<Bool, Error>) -> Void) {
+    completion(.success(true))
+  }
+  func releaseIngestLease() throws {}
+  func backgroundReadDone() throws {}
+  func ledgerChangedElsewhere() throws {}
+  func closePopup() throws {}
+
   func consumeLaunchRoute() throws -> String? { ScanLaunchFlag.consume() }
 
   /// There is no inbox to read on iOS.

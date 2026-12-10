@@ -1,8 +1,12 @@
 package com.fincy.fincy
 
+import com.fincy.fincy.alerts.AlertPort
+import com.fincy.fincy.alerts.LeasePort
+import com.fincy.fincy.contract.AlertBatchMsg
 import com.fincy.fincy.contract.ContractHost
 import com.fincy.fincy.contract.FlutterError
 import com.fincy.fincy.contract.OpenUpiResultMsg
+import com.fincy.fincy.contract.PaymentAlertMsg
 import com.fincy.fincy.gate.IngestGate
 import com.fincy.fincy.inbox.InboxReader
 import com.fincy.fincy.inbox.InboxRows
@@ -63,6 +67,55 @@ class ContractHostTest {
         }
         fail("expected a FlutterError")
         return ""
+    }
+
+    @Test
+    fun `lease and alert calls reach their ports`() {
+        val calls = mutableListOf<String>()
+        val alerts = object : AlertPort {
+            override fun post(batch: AlertBatchMsg) { calls += "post:${batch.alerts.size}:${batch.groupKey}" }
+            override fun cancel(txnIds: List<Long>) { calls += "cancel:$txnIds" }
+            override fun cancelAll() { calls += "cancelAll" }
+            override fun setEnabled(enabled: Boolean) { calls += "enabled:$enabled" }
+            override fun receiveSmsGranted() = true
+            override fun closePopup() { calls += "closePopup" }
+        }
+        val lease = object : LeasePort {
+            override fun acquire(timeoutMs: Long): Boolean { calls += "acquire:$timeoutMs"; return false }
+            override fun release() { calls += "release" }
+            override fun backgroundReadDone() { calls += "bgDone" }
+            override fun ledgerChangedElsewhere() { calls += "ledgerChanged" }
+        }
+        val host = ContractHost(IngestGate(), InboxReader(source, IngestGate()), permissions, upi, route, alerts = alerts, lease = lease)
+        val alert = PaymentAlertMsg(txnId = 7, title = "t", body = "b", splitLabel = "s", changeLabel = "c")
+        host.postPaymentAlerts(AlertBatchMsg(listOf(alert), "g", "st", listOf("l"), "pub", "ch", 5L))
+        host.cancelPaymentAlerts(listOf(7L))
+        host.cancelAllPaymentAlerts()
+        host.setPaymentAlerts(true)
+        assertEquals(true, host.receiveSmsGranted())
+        var granted: Boolean? = null
+        host.acquireIngestLease(250L) { granted = it.getOrNull() }
+        host.releaseIngestLease()
+        host.backgroundReadDone()
+        host.ledgerChangedElsewhere()
+        host.closePopup()
+        assertEquals(false, granted)
+        assertEquals(
+            listOf(
+                "post:1:g", "cancel:[7]", "cancelAll", "enabled:true", "acquire:250",
+                "release", "bgDone", "ledgerChanged", "closePopup",
+            ),
+            calls,
+        )
+    }
+
+    @Test
+    fun `the no-op ports grant the lease and report no receive permission`() {
+        val host = ContractHost(IngestGate(), InboxReader(source, IngestGate()), permissions, upi, route)
+        var granted: Boolean? = null
+        host.acquireIngestLease(1L) { granted = it.getOrNull() }
+        assertEquals(true, granted)
+        assertEquals(false, host.receiveSmsGranted())
     }
 
     @Test

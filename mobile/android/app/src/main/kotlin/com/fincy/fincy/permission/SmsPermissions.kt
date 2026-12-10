@@ -43,7 +43,8 @@ class SmsPermissions(private val activity: Activity) : SmsPermissionPort {
         }
         pending = done
         prefs.edit().putBoolean(ASKED, true).apply()
-        activity.requestPermissions(arrayOf(PERMISSION), REQUEST_CODE)
+        // Both together: RECEIVE_SMS wakes the background read, READ_SMS reads the inbox.
+        activity.requestPermissions(arrayOf(PERMISSION, Manifest.permission.RECEIVE_SMS), REQUEST_CODE)
     }
 
     /** Call from `Activity.onRequestPermissionsResult`. */

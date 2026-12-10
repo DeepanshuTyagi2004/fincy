@@ -108,6 +108,46 @@ class InboxTopMsg {
   int receivedAtMillis;
 }
 
+/// One payment notification. Carries text: built from the ledger on the Dart
+/// side, shown by the platform, never stored there. [txnId] is the ledger id.
+class PaymentAlertMsg {
+  PaymentAlertMsg({
+    required this.txnId,
+    required this.title,
+    required this.body,
+    required this.splitLabel,
+    required this.changeLabel,
+  });
+
+  int txnId;
+  String title;
+  String body;
+  String splitLabel;
+  String changeLabel;
+}
+
+/// A batch of payment notifications under one group. Carries text.
+/// [clearAtMillis] is UTC epoch milliseconds, when the group clears itself.
+class AlertBatchMsg {
+  AlertBatchMsg({
+    required this.alerts,
+    required this.groupKey,
+    required this.summaryTitle,
+    required this.summaryLines,
+    required this.publicText,
+    required this.channelName,
+    required this.clearAtMillis,
+  });
+
+  List<PaymentAlertMsg> alerts;
+  String groupKey;
+  String summaryTitle;
+  List<String> summaryLines;
+  String publicText;
+  String channelName;
+  int clearAtMillis;
+}
+
 @HostApi()
 abstract class FincyHostApi {
   void applyGatePolicy(GatePolicyWireMsg policy);
@@ -191,6 +231,42 @@ abstract class FincyHostApi {
   /// user's data wiped). iOS: no-op.
   @TaskQueue(type: TaskQueueType.serialBackgroundThread)
   void clearNotifications();
+
+  /// Android: posts [AlertBatchMsg.alerts] as new child notifications and
+  /// (re)posts the group summary. iOS: no-op.
+  void postPaymentAlerts(AlertBatchMsg batch);
+
+  /// Android: cancels the payment notifications with these ledger ids; the
+  /// summary goes when the last child does. iOS: no-op.
+  void cancelPaymentAlerts(List<int> txnIds);
+
+  /// Android: cancels every payment notification. iOS: no-op.
+  void cancelAllPaymentAlerts();
+
+  /// Android: the payment-alerts switch, so the native side knows whether to
+  /// act on a received SMS while the app is closed. iOS: no-op.
+  void setPaymentAlerts(bool enabled);
+
+  /// Android: whether RECEIVE_SMS is granted. iOS: false.
+  bool receiveSmsGranted();
+
+  /// Android: takes the cross-process ingest lease, waiting up to [timeoutMs];
+  /// false when it could not be had. iOS: true.
+  @async
+  bool acquireIngestLease(int timeoutMs);
+
+  /// Android: gives the ingest lease back. iOS: no-op.
+  void releaseIngestLease();
+
+  /// Android: the background read is finished. iOS: no-op.
+  void backgroundReadDone();
+
+  /// Android: tells other processes (popup, background reader) the ledger
+  /// changed here. iOS: no-op.
+  void ledgerChangedElsewhere();
+
+  /// Android: closes the payment popup. iOS: no-op.
+  void closePopup();
 }
 
 /// Signals from the platform to Dart while the app is open (#134). They carry
@@ -202,4 +278,10 @@ abstract class FincyEventsApi {
 
   /// Android: a payment-app notification was queued while the app is open.
   void notificationQueued();
+
+  /// Android: a received SMS asks the app to read the inbox in the background.
+  void readInBackground();
+
+  /// Android: another process changed the ledger; reload what is on screen.
+  void ledgerChanged();
 }
