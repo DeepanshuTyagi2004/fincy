@@ -4814,4 +4814,40 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get alertChangeCategory => 'Change category';
+
+  @override
+  String get todayTitle => 'Today\'s transactions';
+
+  @override
+  String todayCount(int n, String amount) {
+    return '$n · $amount';
+  }
+
+  @override
+  String todaySortedByFincy(String category) {
+    return '$category · sorted by Fincy';
+  }
+
+  @override
+  String todaySortedByYou(String category) {
+    return '$category · sorted by you';
+  }
+
+  @override
+  String get todayLooksRight => 'Looks right';
+
+  @override
+  String todayAnsweredYes(String payee, String category) {
+    return '$payee is $category.';
+  }
+
+  @override
+  String get todayAllCaughtUp => 'All caught up for today';
+
+  @override
+  String get todayAllCaughtUpBody =>
+      'Nothing left from today. New payments show up here.';
+
+  @override
+  String get todayCloseLabel => 'Close Today\'s transactions';
 }

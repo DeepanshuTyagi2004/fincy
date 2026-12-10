@@ -1,0 +1,524 @@
+import 'dart:async';
+
+import 'package:fincy/app/mask_amounts.dart';
+import 'package:fincy/app/providers.dart';
+import 'package:fincy/features/sorting/just_paid_section.dart';
+import 'package:fincy/features/sorting/question_card.dart';
+import 'package:fincy/features/sorting/sorting_providers.dart';
+import 'package:fincy/features/today/today_providers.dart';
+import 'package:fincy/features/today/today_section.dart';
+import 'package:fincy_engine/fincy_engine.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter/semantics.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+import '../../support/entries.dart';
+import '../../support/questions.dart';
+import '../../support/shell_harness.dart';
+import 'today_harness.dart';
+
+Finder get _top => find.byType(QuestionCard).last;
+
+Finder _inTop(Finder f) => find.descendant(of: _top, matching: f);
+
+Future<void> _swipe(WidgetTester t, double dx) async {
+  await t.drag(_top, Offset(dx, 0));
+  await settleReal(t);
+}
+
+TodayPayment _payment(
+  int id, {
+  String? payee = 'Swiggy',
+  int paise = 48600,
+  String? guess = 'food',
+  CategorySource source = CategorySource.none,
+  String category = 'other',
+}) {
+  final e = entry(
+    id: id,
+    paise: paise,
+    counterparty: payee,
+    category: category,
+    categorySource: source,
+  );
+  return TodayPayment(
+    question: CategoryQuestion(
+      key: 'txn:$id',
+      rulePattern: payee?.toLowerCase(),
+      txnIds: [id],
+      shown: e,
+      count: 1,
+      totalPaise: paise,
+      guess: source == CategorySource.none ? guess : null,
+      guessReason: guess == null ? GuessReason.none : GuessReason.shopWord,
+      guessWord: 'cafe',
+      likely: const ['food', 'groceries', 'shopping', 'transport'],
+      snoozed: false,
+    ),
+    source: source,
+    category: category,
+    notified: false,
+    snoozed: false,
+  );
+}
+
+Future<void> _mountFixed(
+  WidgetTester t,
+  List<TodayPayment> payments, {
+  Size size = const Size(390, 1600),
+  double textScale = 1,
+  bool dark = true,
+  bool masked = false,
+}) => mountToday(
+  t,
+  const TodaySection(),
+  size: size,
+  textScale: textScale,
+  dark: dark,
+  masked: masked,
+  engine: null,
+  overrides: [
+    todayPaymentsProvider.overrideWith((ref) => Stream.value(payments)),
+  ],
+);
+
+/// Runs the screen-reader action [label] on the node that offers it.
+void _readerAct(WidgetTester t, String label) {
+  int? id;
+  final node = find.semantics.byPredicate((n) {
+    for (final i in n.getSemanticsData().customSemanticsActionIds ?? <int>[]) {
+      if (CustomSemanticsAction.getAction(i)!.label == label) {
+        id = i;
+        return true;
+      }
+    }
+    return false;
+  });
+  expect(node, findsOneWidget);
+  t.semantics.performAction(node, SemanticsAction.customAction, args: id);
+}
+
+Future<StreamController<List<TodayPayment>>> _fed(
+  WidgetTester t,
+  FincyEngine? engine,
+  List<TodayPayment> first,
+) async {
+  final ctrl = StreamController<List<TodayPayment>>();
+  addTearDown(ctrl.close);
+  await mountToday(
+    t,
+    const TodaySection(),
+    engine: engine,
+    overrides: [todayPaymentsProvider.overrideWith((ref) => ctrl.stream)],
+  );
+  ctrl.add(first);
+  await t.pumpAndSettle();
+  return ctrl;
+}
+
+void main() {
+  shellTest('hidden with no payments today', (t) async {
+    final engine = await openEngine(t);
+    await mountToday(t, const TodaySection(), engine: engine);
+    expect(find.text("Today's transactions"), findsNothing);
+  });
+
+  shellTest('hidden during the first read', (t) async {
+    final engine = await openEngine(t, messages: [guessed()]);
+    await mountToday(t, const TodaySection(), engine: engine, firstRead: true);
+    expect(find.text("Today's transactions"), findsNothing);
+  });
+
+  shellTest('header shows the count and the total, masked when hidden', (
+    t,
+  ) async {
+    await _mountFixed(t, [_payment(1), _payment(2, paise: 150000)]);
+    expect(find.text("Today's transactions"), findsOneWidget);
+    expect(find.text('2 · ₹1,986'), findsOneWidget);
+    expect(find.text('Full view'), findsOneWidget);
+  });
+
+  shellTest('masked amounts hide the total', (t) async {
+    await _mountFixed(t, [_payment(1)], masked: true);
+    expect(find.text('1 · $maskedAmount'), findsOneWidget);
+    expect(find.textContaining('486'), findsNothing);
+  });
+
+  shellTest('Yes on a guess writes a rule that marks it handled', (t) async {
+    final engine = await openEngine(t, messages: [guessed()]);
+    await mountToday(t, const TodaySection(), engine: engine);
+    final p = (await todayOf(t, engine)).single;
+    expect(p.question.guess, 'groceries');
+    await t.tap(_inTop(find.byKey(const ValueKey('pill-yes'))));
+    await settleReal(t);
+    final rules = (await t.runAsync(engine.rules))!;
+    expect(rules.single.pattern, p.question.rulePattern);
+    expect(rules.single.category, 'groceries');
+    expect(await todayOf(t, engine), isEmpty);
+    expect(find.text("Today's transactions"), findsNothing);
+  });
+
+  shellTest('Undo removes the rule and brings the card back', (t) async {
+    final engine = await openEngine(t, messages: [guessed()]);
+    await mountToday(t, const TodaySection(), engine: engine);
+    await t.tap(_inTop(find.byKey(const ValueKey('pill-yes'))));
+    await settleReal(t);
+    await t.tap(find.text('Undo'));
+    await settleReal(t);
+    expect((await t.runAsync(engine.rules))!, isEmpty);
+    expect(await todayOf(t, engine), hasLength(1));
+    expect(find.text("Today's transactions"), findsOneWidget);
+  });
+
+  shellTest('a right swipe is Yes to the guess', (t) async {
+    final engine = await openEngine(t, messages: [guessed()]);
+    await mountToday(t, const TodaySection(), engine: engine);
+    await _swipe(t, 300);
+    expect((await t.runAsync(engine.rules))!.single.category, 'groceries');
+    expect(await todayOf(t, engine), isEmpty);
+  });
+
+  shellTest('Yes on a sorted payment only marks it handled', (t) async {
+    final engine = await openEngine(t, messages: [known()]);
+    await mountToday(t, const TodaySection(), engine: engine);
+    final p = (await todayOf(t, engine)).single;
+    expect(p.sorted, isTrue);
+    expect(find.textContaining('sorted by Fincy'), findsOneWidget);
+    expect(find.text('Looks right'), findsWidgets);
+    await t.tap(_inTop(find.byKey(const ValueKey('pill-yes'))));
+    await settleReal(t);
+    expect((await t.runAsync(engine.rules))!, isEmpty);
+    expect(await todayOf(t, engine), isEmpty);
+    // Undo makes it a today payment again.
+    await t.tap(find.text('Undo'));
+    await settleReal(t);
+    expect(await todayOf(t, engine), hasLength(1));
+  });
+
+  shellTest('a sorted-by-you payment says so', (t) async {
+    final engine = await openEngine(t, messages: [noGuess()]);
+    final id = (await todayOf(t, engine)).single.entry.id;
+    await t.runAsync(() => engine.setCategory(id, 'shopping'));
+    // setCategory handles it: undo that so it is a sorted today payment.
+    await t.runAsync(() => engine.clearHandled(id));
+    await mountToday(t, const TodaySection(), engine: engine);
+    expect(find.textContaining('Shopping · sorted by you'), findsOneWidget);
+  });
+
+  shellTest('left swipe snoozes the payment', (t) async {
+    final engine = await openEngine(
+      t,
+      messages: [guessed(hour: 5), noGuess(hour: 4)],
+    );
+    await mountToday(t, const TodaySection(), engine: engine);
+    final first = t.widget<QuestionCard>(_top).question.key;
+    await _swipe(t, -300);
+    final after = await todayOf(t, engine);
+    expect(after.last.snoozed, isTrue);
+    expect('txn:${after.last.entry.id}', first);
+    expect(t.widget<QuestionCard>(_top).question.key, isNot(first));
+  });
+
+  shellTest('a right swipe without a guess says Pick a category first', (
+    t,
+  ) async {
+    final engine = await openEngine(t, messages: [noGuess()]);
+    await mountToday(t, const TodaySection(), engine: engine);
+    await t.drag(_top, const Offset(300, 0));
+    await t.pump();
+    await t.pump(const Duration(milliseconds: 100));
+    expect(find.text('Pick a category first'), findsOneWidget);
+    await t.pumpAndSettle(const Duration(seconds: 3));
+    expect(await todayOf(t, engine), hasLength(1));
+  });
+
+  shellTest('Change flips, a category answers just this payment', (t) async {
+    final engine = await openEngine(t, messages: [noGuess()]);
+    await mountToday(t, const TodaySection(), engine: engine);
+    final id = (await todayOf(t, engine)).single.entry.id;
+    await t.tap(_inTop(find.byKey(const ValueKey('pill-change'))));
+    await settleReal(t);
+    await t.tap(_inTop(find.byKey(const ValueKey('back-scope'))));
+    await t.pumpAndSettle();
+    await t.tap(_inTop(find.text('Shopping')));
+    await settleReal(t);
+    expect((await t.runAsync(engine.rules))!, isEmpty);
+    expect(await todayOf(t, engine), isEmpty);
+    // Undo clears the category and the handled mark.
+    await t.tap(find.text('Undo'));
+    await settleReal(t);
+    final back = (await todayOf(t, engine)).single;
+    expect(back.entry.id, id);
+    expect(back.sorted, isFalse);
+  });
+
+  shellTest('a category with the scope on writes a rule; Undo removes it', (
+    t,
+  ) async {
+    final engine = await openEngine(t, messages: [noGuess()]);
+    await mountToday(t, const TodaySection(), engine: engine);
+    await t.tap(_inTop(find.byKey(const ValueKey('pill-change'))));
+    await settleReal(t);
+    await t.tap(_inTop(find.text('Shopping')));
+    await settleReal(t);
+    expect((await t.runAsync(engine.rules))!.single.category, 'shopping');
+    expect(await todayOf(t, engine), isEmpty);
+    await t.tap(find.text('Undo'));
+    await settleReal(t);
+    expect((await t.runAsync(engine.rules))!, isEmpty);
+    expect(await todayOf(t, engine), hasLength(1));
+  });
+
+  shellTest('Split pushes the split page with the payment id', (t) async {
+    final engine = await openEngine(t, messages: [guessed()]);
+    Object? extra;
+    await mountToday(
+      t,
+      const TodaySection(),
+      engine: engine,
+      onSplitNew: (e) => extra = e,
+    );
+    final p = (await todayOf(t, engine)).single;
+    await t.tap(_inTop(find.byKey(const ValueKey('pill-split'))));
+    await t.pumpAndSettle();
+    expect(find.text('split page'), findsOneWidget);
+    expect(splitArgs(extra).txnId, p.entry.id);
+    expect(splitArgs(extra).paise, p.entry.amount.value);
+  });
+
+  shellTest('a tap on the card opens /today at that payment', (t) async {
+    final engine = await openEngine(t, messages: [guessed()]);
+    Object? extra;
+    await mountToday(
+      t,
+      const TodaySection(),
+      engine: engine,
+      onToday: (e) => extra = e,
+    );
+    final id = (await todayOf(t, engine)).single.entry.id;
+    await t.tapAt(t.getTopLeft(_top) + const Offset(20, 20));
+    await t.pumpAndSettle();
+    expect(find.text('today page'), findsOneWidget);
+    expect(extra, id);
+  });
+
+  shellTest('Full view opens /today', (t) async {
+    final engine = await openEngine(t, messages: [guessed()]);
+    await mountToday(t, const TodaySection(), engine: engine);
+    await t.tap(find.byKey(const ValueKey('today-full-view')));
+    await t.pumpAndSettle();
+    expect(find.text('today page'), findsOneWidget);
+  });
+
+  shellTest('an answer for a payment that is gone writes nothing', (t) async {
+    final engine = await openEngine(t);
+    final ctrl = StreamController<List<TodayPayment>>();
+    addTearDown(ctrl.close);
+    await mountToday(
+      t,
+      const TodaySection(),
+      engine: engine,
+      overrides: [todayPaymentsProvider.overrideWith((ref) => ctrl.stream)],
+    );
+    ctrl.add([_payment(1)]);
+    await t.pumpAndSettle();
+    await t.tap(_inTop(find.byKey(const ValueKey('pill-yes'))));
+    ctrl.add([]);
+    await settleReal(t);
+    expect((await t.runAsync(engine.rules))!, isEmpty);
+  });
+
+  shellTest('Today comes before Just paid on Home', (t) async {
+    final engine = await openEngine(t);
+    await mountToday(
+      t,
+      const Column(children: [TodaySection(), JustPaidSection()]),
+      engine: engine,
+      overrides: [
+        todayPaymentsProvider.overrideWith(
+          (ref) => Stream.value([_payment(1)]),
+        ),
+        categoryQuestionsProvider.overrideWith(
+          (ref) => Stream.value([question(key: 'x', id: 9)]),
+        ),
+      ],
+    );
+    expect(
+      t.getTopLeft(find.text("Today's transactions")).dy,
+      lessThan(t.getTopLeft(find.text('Just paid')).dy),
+    );
+  });
+
+  shellTest('at IST midnight an unsorted card moves to Just paid', (t) async {
+    final engine = await openEngine(t);
+    // 23:30 IST: thirty minutes to the new day.
+    final now = DateTime.utc(2026, 12, 10, 18);
+    var midnightPassed = false;
+    await mountToday(
+      t,
+      Consumer(
+        builder: (context, ref, _) {
+          ref.watch(todayRolloverProvider);
+          return const Column(children: [TodaySection(), JustPaidSection()]);
+        },
+      ),
+      engine: engine,
+      now: now,
+      overrides: [
+        todayPaymentsProvider.overrideWith(
+          (ref) => Stream.value(midnightPassed ? [] : [_payment(1)]),
+        ),
+        categoryQuestionsProvider.overrideWith(
+          (ref) => Stream.value(
+            midnightPassed ? [question(key: 'txn:1', id: 1)] : [],
+          ),
+        ),
+      ],
+    );
+    expect(find.text("Today's transactions"), findsOneWidget);
+    expect(find.text('Just paid'), findsNothing);
+    midnightPassed = true;
+    await t.pump(const Duration(minutes: 29));
+    expect(find.text("Today's transactions"), findsOneWidget);
+    await t.pump(const Duration(minutes: 2));
+    await t.pumpAndSettle();
+    expect(find.text("Today's transactions"), findsNothing);
+    expect(find.text('Just paid'), findsOneWidget);
+  });
+
+  group('layout', () {
+    shellTest('fits 320 dp at 200% text, light, with a long payee', (t) async {
+      await _mountFixed(
+        t,
+        [
+          _payment(
+            1,
+            payee: 'A very long payee name that keeps going and going on',
+            paise: 99999999900,
+          ),
+        ],
+        size: const Size(320, 1600),
+        textScale: 2,
+        dark: false,
+      );
+      expect(t.takeException(), isNull);
+      await t.tap(_inTop(find.byKey(const ValueKey('pill-change'))));
+      await settleReal(t);
+      expect(t.takeException(), isNull);
+    });
+
+    shellTest('shows ₹99,99,99,999 whole', (t) async {
+      await _mountFixed(t, [_payment(1, paise: 99999999900)]);
+      expect(
+        find.textContaining('₹99,99,99,999', findRichText: true),
+        findsWidgets,
+      );
+      expect(t.takeException(), isNull);
+    });
+  });
+
+  shellTest('Later on the only payment brings it straight back', (t) async {
+    final engine = await openEngine(t, messages: [guessed()]);
+    await mountToday(t, const TodaySection(), engine: engine);
+    await _swipe(t, -300);
+    expect(find.byType(QuestionCard), findsOneWidget);
+    expect((await todayOf(t, engine)).single.snoozed, isTrue);
+  });
+
+  shellTest('a failed Later does not remount the card later', (t) async {
+    final ctrl = await _fed(t, null, [_payment(1), _payment(2)]);
+    await _swipe(t, -300);
+    expect(t.takeException(), isNotNull);
+    ctrl.add([_payment(1), _payment(2), _payment(3)]);
+    await t.pumpAndSettle();
+    expect(t.widget<QuestionCard>(_top).question.key, 'txn:1');
+  });
+
+  shellTest('a payment that vanishes mid swipe is not answered', (t) async {
+    final engine = await openEngine(t);
+    final ctrl = await _fed(t, engine, [_payment(1), _payment(2)]);
+    await t.fling(_top, const Offset(300, 0), 2000);
+    ctrl.add([_payment(2)]);
+    await settleReal(t);
+    ctrl.add(const []);
+    await t.pumpAndSettle();
+    expect(find.text("Today's transactions"), findsNothing);
+    expect(t.takeException(), isNull);
+    expect((await t.runAsync(engine.rules))!, isEmpty);
+  });
+
+  shellTest('an answer that changed while the card flies answers nothing', (
+    t,
+  ) async {
+    final engine = await openEngine(t);
+    final ctrl = await _fed(t, engine, [_payment(1), _payment(2)]);
+    await t.fling(_top, const Offset(300, 0), 2000);
+    ctrl.add([_payment(1, guess: 'groceries'), _payment(2)]);
+    await settleReal(t);
+    expect((await t.runAsync(engine.rules))!, isEmpty);
+    expect(find.byType(QuestionCard), findsWidgets);
+  });
+
+  shellTest('a payment gone when its answer lands comes back', (t) async {
+    final engine = await openEngine(t);
+    // Not in the provider's list when the answer is written.
+    final ctrl = await _fed(t, engine, [_payment(1), _payment(2)]);
+    await t.tap(_inTop(find.byKey(const ValueKey('pill-yes'))));
+    ctrl.add([_payment(2)]);
+    await settleReal(t);
+    expect((await t.runAsync(engine.rules))!, isEmpty);
+  });
+
+  shellTest('the screen-reader yes flips a card with no guess', (t) async {
+    final handle = t.ensureSemantics();
+    final engine = await openEngine(t);
+    await _fed(t, engine, [_payment(1, guess: null)]);
+    expect(t.widget<QuestionCard>(_top).flipped, isFalse);
+    _readerAct(t, 'Pick a category');
+    await t.pumpAndSettle();
+    expect(t.widget<QuestionCard>(_top).flipped, isTrue);
+    // Turned over, Yes has nothing to say yes to: it says pick first.
+    _readerAct(t, 'Pick a category');
+    await t.pump();
+    expect(find.text('Pick a category first'), findsOneWidget);
+    await t.pumpAndSettle();
+    expect(t.widget<QuestionCard>(_top).flipped, isTrue);
+    handle.dispose();
+  });
+
+  shellTest('on a flipped card the screen-reader Later sends it back', (
+    t,
+  ) async {
+    final handle = t.ensureSemantics();
+    final engine = await openEngine(t, messages: [guessed(), noGuess(hour: 4)]);
+    await mountToday(t, const TodaySection(), engine: engine);
+    await t.tap(_inTop(find.byKey(const ValueKey('pill-change'))));
+    await t.pumpAndSettle();
+    final first = t.widget<QuestionCard>(_top).question.key;
+    _readerAct(t, 'Later');
+    await settleReal(t);
+    expect(t.widget<QuestionCard>(_top).question.key, isNot(first));
+    handle.dispose();
+  });
+
+  shellTest('the provider reads again once the ledger settles', (t) async {
+    final engine = await openEngine(t, messages: [guessed()]);
+    final settled = StreamController<bool>();
+    addTearDown(settled.close);
+    await mountToday(
+      t,
+      const TodaySection(),
+      engine: engine,
+      settled: false,
+      overrides: [settledProvider.overrideWith((ref) => settled.stream)],
+    );
+    settled.add(false);
+    await settleReal(t);
+    expect(find.text("Today's transactions"), findsNothing);
+    settled.add(true);
+    await settleReal(t);
+    await settleReal(t);
+    expect(find.text("Today's transactions"), findsOneWidget);
+  });
+}

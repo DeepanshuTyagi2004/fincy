@@ -6259,5 +6259,67 @@
   "alertChangeCategory": "Change category",
   "@alertChangeCategory": {
     "description": "Payment alerts: notification action that changes the payment's category."
+  },
+  "todayTitle": "Today's transactions",
+  "@todayTitle": {
+    "description": "Home section and Full view: title of today's payments."
+  },
+  "todayCount": "{n} · {amount}",
+  "@todayCount": {
+    "description": "Today's transactions header: how many payments today and their total.",
+    "placeholders": {
+      "n": {
+        "type": "int"
+      },
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "todaySortedByFincy": "{category} · sorted by Fincy",
+  "@todaySortedByFincy": {
+    "description": "Today's card: a payment Fincy already sorted.",
+    "placeholders": {
+      "category": {
+        "type": "String"
+      }
+    }
+  },
+  "todaySortedByYou": "{category} · sorted by you",
+  "@todaySortedByYou": {
+    "description": "Today's card: a payment the user already sorted.",
+    "placeholders": {
+      "category": {
+        "type": "String"
+      }
+    }
+  },
+  "todayLooksRight": "Looks right",
+  "@todayLooksRight": {
+    "description": "Today's card: pill that confirms the category a payment is already sorted into."
+  },
+  "todayAnsweredYes": "{payee} is {category}.",
+  "@todayAnsweredYes": {
+    "description": "Snackbar after confirming a sorted payment.",
+    "placeholders": {
+      "payee": {
+        "type": "String"
+      },
+      "category": {
+        "type": "String"
+      }
+    }
+  },
+  "todayAllCaughtUp": "All caught up for today",
+  "@todayAllCaughtUp": {
+    "description": "Today's Full view: title when no payment of today is left."
+  },
+  "todayAllCaughtUpBody": "Nothing left from today. New payments show up here.",
+  "@todayAllCaughtUpBody": {
+    "description": "Today's Full view: text under the all caught up title."
+  },
+  "todayCloseLabel": "Close Today's transactions",
+  "@todayCloseLabel": {
+    "description": "Today's Full view: screen-reader label of the close button."
   }
 }

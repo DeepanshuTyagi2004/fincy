@@ -7823,6 +7823,60 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Change category'**
   String get alertChangeCategory;
+
+  /// Home section and Full view: title of today's payments.
+  ///
+  /// In en, this message translates to:
+  /// **'Today\'s transactions'**
+  String get todayTitle;
+
+  /// Today's transactions header: how many payments today and their total.
+  ///
+  /// In en, this message translates to:
+  /// **'{n} · {amount}'**
+  String todayCount(int n, String amount);
+
+  /// Today's card: a payment Fincy already sorted.
+  ///
+  /// In en, this message translates to:
+  /// **'{category} · sorted by Fincy'**
+  String todaySortedByFincy(String category);
+
+  /// Today's card: a payment the user already sorted.
+  ///
+  /// In en, this message translates to:
+  /// **'{category} · sorted by you'**
+  String todaySortedByYou(String category);
+
+  /// Today's card: pill that confirms the category a payment is already sorted into.
+  ///
+  /// In en, this message translates to:
+  /// **'Looks right'**
+  String get todayLooksRight;
+
+  /// Snackbar after confirming a sorted payment.
+  ///
+  /// In en, this message translates to:
+  /// **'{payee} is {category}.'**
+  String todayAnsweredYes(String payee, String category);
+
+  /// Today's Full view: title when no payment of today is left.
+  ///
+  /// In en, this message translates to:
+  /// **'All caught up for today'**
+  String get todayAllCaughtUp;
+
+  /// Today's Full view: text under the all caught up title.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing left from today. New payments show up here.'**
+  String get todayAllCaughtUpBody;
+
+  /// Today's Full view: screen-reader label of the close button.
+  ///
+  /// In en, this message translates to:
+  /// **'Close Today\'s transactions'**
+  String get todayCloseLabel;
 }
 
 class _AppLocalizationsDelegate
