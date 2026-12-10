@@ -780,6 +780,10 @@ protocol FincyHostApi {
   func applyGatePolicy(policy: GatePolicyWireMsg) throws
   func smsPermissionState() throws -> SmsPermissionStateMsg
   func requestSmsPermission(completion: @escaping (Result<SmsPermissionStateMsg, Error>) -> Void)
+  /// Android: asks the system for RECEIVE_SMS alone (the payment alerts need
+  /// it; an install that already has READ_SMS never asked). True when it is
+  /// granted afterwards. iOS: false.
+  func requestReceiveSms(completion: @escaping (Result<Bool, Error>) -> Void)
   func openAppSettings() throws
   /// iOS: excludes the file at [path] from iCloud and iTunes backup. A missing
   /// file is ignored. Android: no-op (`allowBackup` is off). Errors carry a
@@ -911,6 +915,24 @@ class FincyHostApiSetup {
       }
     } else {
       requestSmsPermissionChannel.setMessageHandler(nil)
+    }
+    /// Android: asks the system for RECEIVE_SMS alone (the payment alerts need
+    /// it; an install that already has READ_SMS never asked). True when it is
+    /// granted afterwards. iOS: false.
+    let requestReceiveSmsChannel = FlutterBasicMessageChannel(name: "dev.flutter.pigeon.fincy.FincyHostApi.requestReceiveSms\(channelSuffix)", binaryMessenger: binaryMessenger, codec: codec)
+    if let api = api {
+      requestReceiveSmsChannel.setMessageHandler { _, reply in
+        api.requestReceiveSms { result in
+          switch result {
+          case .success(let res):
+            reply(wrapResult(res))
+          case .failure(let error):
+            reply(wrapError(error))
+          }
+        }
+      }
+    } else {
+      requestReceiveSmsChannel.setMessageHandler(nil)
     }
     let openAppSettingsChannel = FlutterBasicMessageChannel(name: "dev.flutter.pigeon.fincy.FincyHostApi.openAppSettings\(channelSuffix)", binaryMessenger: binaryMessenger, codec: codec)
     if let api = api {

@@ -828,6 +828,28 @@ class FincyHostApi {
     return pigeonVar_replyValue! as SmsPermissionStateMsg;
   }
 
+  /// Android: asks the system for RECEIVE_SMS alone (the payment alerts need
+  /// it; an install that already has READ_SMS never asked). True when it is
+  /// granted afterwards. iOS: false.
+  Future<bool> requestReceiveSms() async {
+    final pigeonVar_channelName = 'dev.flutter.pigeon.fincy.FincyHostApi.requestReceiveSms$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(null);
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+
+    final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
+        pigeonVar_replyList,
+        pigeonVar_channelName,
+        isNullValid: false,
+    )
+    ;
+    return pigeonVar_replyValue! as bool;
+  }
+
   Future<void> openAppSettings() async {
     final pigeonVar_channelName = 'dev.flutter.pigeon.fincy.FincyHostApi.openAppSettings$pigeonVar_messageChannelSuffix';
     final pigeonVar_channel = BasicMessageChannel<Object?>(

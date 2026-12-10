@@ -12,6 +12,7 @@ import '../../app/notification_ingest.dart';
 import '../../app/premium/purchase_controller.dart';
 import '../alerts/alerts_providers.dart';
 import '../alerts/payment_alerts.dart';
+import '../alerts/receive_sms.dart';
 import '../onboarding/notification_permission.dart';
 import '../shell/fincy_snack.dart';
 import '../../app/routes.dart';
@@ -341,13 +342,9 @@ class _PaymentAlertsRowState extends ConsumerState<_PaymentAlertsRow>
         );
         return;
       }
-      final android = ref.read(platformProvider) == TargetPlatform.android;
-      if (android &&
-          ref.read(smsPermissionGrantedProvider) == true &&
-          !await host.receiveSmsGranted() &&
-          mounted &&
-          await _confirmSmsDisclosure()) {
-        await host.requestSmsPermission();
+      final prompt = ref.read(receiveSmsPromptProvider);
+      if (await prompt.needed() && mounted) {
+        await prompt.discloseAndRequest(context);
       }
       await flag.set(true);
     } on Object {
@@ -363,53 +360,6 @@ class _PaymentAlertsRowState extends ConsumerState<_PaymentAlertsRow>
     } on Object {
       // Nothing to tell the user.
     }
-  }
-
-  /// The disclosure before the system prompt for the SMS receiver permission
-  /// (`GOOGLE_PLAY_COMPLIANCE.md` §2.3). True on Continue.
-  Future<bool> _confirmSmsDisclosure() async {
-    final l10n = AppLocalizations.of(context);
-    final ok = await showDialog<bool>(
-      context: context,
-      builder: (context) {
-        final text = Theme.of(context).textTheme;
-        return Dialog(
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.all(Space.s24),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Text(
-                  l10n.settingsPaymentAlertsSmsTitle,
-                  style: text.titleLarge,
-                ),
-                const SizedBox(height: Space.s8),
-                Text(
-                  l10n.disclosureAlerts,
-                  style: text.bodyMedium!.copyWith(
-                    color: context.fincyColors.text2,
-                  ),
-                ),
-                const SizedBox(height: Space.s24),
-                ButtonPair(
-                  secondary: FincyButton(
-                    label: l10n.disclosureNotNow,
-                    kind: FincyButtonKind.secondary,
-                    onPressed: () => Navigator.pop(context, false),
-                  ),
-                  primary: FincyButton(
-                    label: l10n.settingsPaymentAlertsContinue,
-                    onPressed: () => Navigator.pop(context, true),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        );
-      },
-    );
-    return ok ?? false;
   }
 
   @override

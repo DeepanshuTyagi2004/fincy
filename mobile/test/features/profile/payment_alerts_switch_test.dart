@@ -2,7 +2,6 @@ import 'dart:convert';
 
 import 'package:fincy/app/import_controller.dart' show platformProvider;
 import 'package:fincy/features/onboarding/notification_permission.dart';
-import 'package:fincy/platform/contract.g.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -26,9 +25,9 @@ class _Host extends FakeHostApi {
   }
 
   @override
-  Future<SmsPermissionStateMsg> requestSmsPermission() async {
+  Future<bool> requestReceiveSms() async {
     smsPrompts++;
-    return SmsPermissionStateMsg.granted;
+    return true;
   }
 }
 
@@ -62,9 +61,10 @@ Future<_Rig> _open(
   bool smsGranted = true,
   TargetPlatform platform = TargetPlatform.android,
   String? stored,
+  bool receiveSms = false,
 }) async {
   final engine = await openEngine(tester);
-  final host = _Host();
+  final host = _Host()..receiveSms = receiveSms;
   final keys = MemoryKeyStore();
   if (stored != null) await keys.write('payment_alerts', utf8.encode(stored));
   final rig = ProfileRig(FakeApi());
@@ -254,7 +254,12 @@ void main() {
   shellTest('off disables the native side and cancels the alerts', (
     tester,
   ) async {
-    final rig = await _open(tester, perm: _Perm(granted: true), stored: 'on');
+    final rig = await _open(
+      tester,
+      perm: _Perm(granted: true),
+      stored: 'on',
+      receiveSms: true,
+    );
     await _tapSwitch(tester);
     expect(tester.widget<Switch>(_alertsSwitch).value, isFalse);
     expect(rig.host.alertCalls, ['enabled:false', 'cancelAll']);

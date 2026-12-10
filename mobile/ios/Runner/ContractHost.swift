@@ -12,6 +12,10 @@ final class ContractHost: FincyHostApi {
     completion(.success(.unsupported))
   }
 
+  func requestReceiveSms(completion: @escaping (Result<Bool, Error>) -> Void) {
+    completion(.success(false))
+  }
+
   func openAppSettings() throws {}
 
   /// Keeps the ledger out of iCloud and iTunes backups. A missing file is fine

@@ -48,6 +48,7 @@ class ContractHostTest {
     private val permissions = object : SmsPermissionPort {
         override fun state() = PermissionState.GRANTED
         override fun request(done: (PermissionState) -> Unit) = done(PermissionState.GRANTED)
+        override fun requestReceiveSms(done: (Boolean) -> Unit) = done(true)
         override fun openAppSettings() {}
     }
 
@@ -136,6 +137,14 @@ class ContractHostTest {
             holder.release()
             pool.shutdownNow()
         }
+    }
+
+    @Test
+    fun `requestReceiveSms answers with what the permission port reports`() {
+        val host = ContractHost(IngestGate(), InboxReader(source, IngestGate()), permissions, upi, route)
+        var granted: Boolean? = null
+        host.requestReceiveSms { granted = it.getOrNull() }
+        assertEquals(true, granted)
     }
 
     @Test

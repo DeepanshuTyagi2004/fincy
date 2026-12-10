@@ -825,6 +825,12 @@ interface FincyHostApi {
   fun applyGatePolicy(policy: GatePolicyWireMsg)
   fun smsPermissionState(): SmsPermissionStateMsg
   fun requestSmsPermission(callback: (Result<SmsPermissionStateMsg>) -> Unit)
+  /**
+   * Android: asks the system for RECEIVE_SMS alone (the payment alerts need
+   * it; an install that already has READ_SMS never asked). True when it is
+   * granted afterwards. iOS: false.
+   */
+  fun requestReceiveSms(callback: (Result<Boolean>) -> Unit)
   fun openAppSettings()
   /**
    * iOS: excludes the file at [path] from iCloud and iTunes backup. A missing
@@ -984,6 +990,24 @@ interface FincyHostApi {
         if (api != null) {
           channel.setMessageHandler { _, reply ->
             api.requestSmsPermission{ result: Result<SmsPermissionStateMsg> ->
+              val error = result.exceptionOrNull()
+              if (error != null) {
+                reply.reply(PlatformContractPigeonUtils.wrapError(error))
+              } else {
+                val data = result.getOrNull()
+                reply.reply(PlatformContractPigeonUtils.wrapResult(data))
+              }
+            }
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
+      run {
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.fincy.FincyHostApi.requestReceiveSms$separatedMessageChannelSuffix", codec)
+        if (api != null) {
+          channel.setMessageHandler { _, reply ->
+            api.requestReceiveSms{ result: Result<Boolean> ->
               val error = result.exceptionOrNull()
               if (error != null) {
                 reply.reply(PlatformContractPigeonUtils.wrapError(error))

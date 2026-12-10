@@ -15,5 +15,8 @@ class HeadlessSmsPermissions(private val context: Context) : SmsPermissionPort {
 
     override fun request(done: (PermissionState) -> Unit) = done(state())
 
+    override fun requestReceiveSms(done: (Boolean) -> Unit) =
+        done(context.checkSelfPermission(Manifest.permission.RECEIVE_SMS) == PackageManager.PERMISSION_GRANTED)
+
     override fun openAppSettings() {}
 }

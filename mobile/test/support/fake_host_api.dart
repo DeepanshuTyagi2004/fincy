@@ -126,6 +126,16 @@ class FakeHostApi extends FincyHostApi {
     return requestResult;
   }
 
+  /// Times RECEIVE_SMS was asked for; a request grants it.
+  int receiveRequests = 0;
+
+  @override
+  Future<bool> requestReceiveSms() async {
+    receiveRequests++;
+    receiveSms = true;
+    return true;
+  }
+
   @override
   Future<void> openAppSettings() async => settingsOpened++;
 

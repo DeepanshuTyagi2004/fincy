@@ -15,6 +15,9 @@ interface SmsPermissionPort {
     /** Asks the system. [done] runs once, on the main thread, with the outcome. */
     fun request(done: (PermissionState) -> Unit)
 
+    /** Asks for RECEIVE_SMS alone. [done] runs once, on the main thread, with whether it is granted. */
+    fun requestReceiveSms(done: (Boolean) -> Unit)
+
     fun openAppSettings()
 }
 
@@ -25,6 +28,7 @@ interface SmsPermissionPort {
  */
 class SmsPermissions(private val activity: Activity) : SmsPermissionPort {
     private var pending: ((PermissionState) -> Unit)? = null
+    private var pendingReceive: ((Boolean) -> Unit)? = null
 
     private val prefs get() = activity.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
 
@@ -47,8 +51,26 @@ class SmsPermissions(private val activity: Activity) : SmsPermissionPort {
         activity.requestPermissions(arrayOf(PERMISSION, Manifest.permission.RECEIVE_SMS), REQUEST_CODE)
     }
 
+    private fun receiveGranted() =
+        activity.checkSelfPermission(Manifest.permission.RECEIVE_SMS) == PackageManager.PERMISSION_GRANTED
+
+    override fun requestReceiveSms(done: (Boolean) -> Unit) {
+        if (receiveGranted() || pendingReceive != null) {
+            done(receiveGranted())
+            return
+        }
+        pendingReceive = done
+        activity.requestPermissions(arrayOf(Manifest.permission.RECEIVE_SMS), RECEIVE_REQUEST_CODE)
+    }
+
     /** Call from `Activity.onRequestPermissionsResult`. */
     fun onResult(requestCode: Int) {
+        if (requestCode == RECEIVE_REQUEST_CODE) {
+            val done = pendingReceive ?: return
+            pendingReceive = null
+            done(receiveGranted())
+            return
+        }
         if (requestCode != REQUEST_CODE) return
         val done = pending ?: return
         pending = null
@@ -67,5 +89,6 @@ class SmsPermissions(private val activity: Activity) : SmsPermissionPort {
         const val PREFS = "fincy_permissions"
         const val ASKED = "sms_asked"
         const val REQUEST_CODE = 4101
+        const val RECEIVE_REQUEST_CODE = 4102
     }
 }

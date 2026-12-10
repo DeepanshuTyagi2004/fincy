@@ -157,6 +157,12 @@ abstract class FincyHostApi {
   @async
   SmsPermissionStateMsg requestSmsPermission();
 
+  /// Android: asks the system for RECEIVE_SMS alone (the payment alerts need
+  /// it; an install that already has READ_SMS never asked). True when it is
+  /// granted afterwards. iOS: false.
+  @async
+  bool requestReceiveSms();
+
   void openAppSettings();
 
   /// iOS: excludes the file at [path] from iCloud and iTunes backup. A missing

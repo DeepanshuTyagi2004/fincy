@@ -140,4 +140,54 @@ void main() {
     await _resume(tester);
     expect(tester.takeException(), isNull);
   });
+
+  group('RECEIVE_SMS at app open (existing installs)', () {
+    shellTest('discloses once, then asks, when alerts are on and READ_SMS '
+        'is granted', (tester) async {
+      final host = _Host();
+      await _open(tester, host, FakeNotifications());
+      expect(find.text('Read new bank SMS for alerts'), findsOneWidget);
+      expect(host.receiveRequests, 0);
+      await tester.tap(find.text('Continue'));
+      await _real(tester);
+      expect(host.receiveRequests, 1);
+      await _resume(tester);
+      expect(find.text('Read new bank SMS for alerts'), findsNothing);
+    });
+
+    shellTest('Not now is remembered: no second disclosure', (tester) async {
+      final host = _Host();
+      await _open(tester, host, FakeNotifications());
+      await tester.tap(find.text('Not now'));
+      await _real(tester);
+      expect(host.receiveRequests, 0);
+      await _resume(tester);
+      expect(find.text('Read new bank SMS for alerts'), findsNothing);
+    });
+
+    shellTest('not asked when alerts are off', (
+      tester,
+    ) async {
+      final off = _Host();
+      await _open(tester, off, FakeNotifications(), stored: 'off');
+      expect(find.text('Read new bank SMS for alerts'), findsNothing);
+    });
+
+    shellTest('not asked when RECEIVE_SMS is already granted', (tester) async {
+      final host = _Host()..receiveSms = true;
+      await _open(tester, host, FakeNotifications());
+      expect(find.text('Read new bank SMS for alerts'), findsNothing);
+    });
+
+    shellTest('never on iPhone', (tester) async {
+      final host = _Host();
+      await _open(
+        tester,
+        host,
+        FakeNotifications(),
+        platform: TargetPlatform.iOS,
+      );
+      expect(find.text('Read new bank SMS for alerts'), findsNothing);
+    });
+  });
 }

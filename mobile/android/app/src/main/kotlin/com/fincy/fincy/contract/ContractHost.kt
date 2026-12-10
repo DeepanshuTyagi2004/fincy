@@ -49,6 +49,10 @@ class ContractHost(
         permissions.request { callback(Result.success(it.toMsg())) }
     }
 
+    override fun requestReceiveSms(callback: (Result<Boolean>) -> Unit) {
+        permissions.requestReceiveSms { callback(Result.success(it)) }
+    }
+
     override fun openAppSettings() = permissions.openAppSettings()
 
     // allowBackup is off in the manifest, so there is nothing to exclude.

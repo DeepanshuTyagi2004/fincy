@@ -12,6 +12,7 @@ import '../l10n/gen/app_localizations.dart';
 import '../platform/contract.g.dart' show FincyHostApi;
 import '../features/auth/sign_in_service.dart';
 import '../features/alerts/payment_popup.dart';
+import '../features/alerts/receive_sms.dart';
 import '../features/lock/app_lock.dart';
 import '../features/onboarding/notification_permission.dart';
 import '../features/shell/fincy_snack.dart';
@@ -21,6 +22,8 @@ import 'auth/auth_redirect.dart';
 import 'bootstrap.dart' show KeyStoreUnavailable;
 import 'engine_container.dart';
 import 'catch_up.dart';
+import 'auth/auth_state.dart';
+import 'import_controller.dart' show smsPermissionGrantedProvider;
 import 'import_lifecycle.dart';
 import 'key_store.dart';
 import 'providers.dart';
@@ -168,6 +171,29 @@ class _FincyAppState extends ConsumerState<FincyApp>
     if (launch != null) {
       WidgetsBinding.instance.addPostFrameCallback((_) => _follow(launch));
     }
+    WidgetsBinding.instance.addPostFrameCallback((_) => _askReceiveSms());
+  }
+
+  bool _askingReceiveSms = false;
+
+  /// Once, for an install that had READ_SMS before the payment alerts: shows
+  /// the disclosure for RECEIVE_SMS, then asks. It runs again when Ready or
+  /// the SMS permission becomes known; the stored flag keeps it to one ask.
+  Future<void> _askReceiveSms() async {
+    if (_askingReceiveSms) return;
+    _askingReceiveSms = true;
+    try {
+      final prompt = ref.read(receiveSmsPromptProvider);
+      if (!await prompt.dueAtOpen() || !mounted) return;
+      final context = _router.routerDelegate.navigatorKey.currentContext;
+      // The navigator's own context, read after the awaits above, is live.
+      // ignore: use_build_context_synchronously
+      if (context != null) await prompt.discloseAndRequest(context);
+    } on Object {
+      // Nothing to tell the user: the switch in Settings asks again.
+    } finally {
+      _askingReceiveSms = false;
+    }
   }
 
   @override
@@ -238,6 +264,12 @@ class _FincyAppState extends ConsumerState<FincyApp>
   Widget build(BuildContext context) {
     // Keeps `CustomCategories` current, and rebuilds the app on a rename.
     ref.watch(customCategoriesProvider);
+    ref.listen(authStateProvider, (prev, next) {
+      if (next is Ready && prev is! Ready) unawaited(_askReceiveSms());
+    });
+    ref.listen(smsPermissionGrantedProvider, (prev, next) {
+      if (next == true && prev != true) unawaited(_askReceiveSms());
+    });
     return _app();
   }
 
