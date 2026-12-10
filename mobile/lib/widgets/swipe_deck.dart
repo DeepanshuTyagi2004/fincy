@@ -28,6 +28,11 @@ class SwipeDeckController extends ChangeNotifier {
   /// Cards still in the stack, the top one included.
   int get remaining => _state?.remaining ?? 0;
 
+  /// The key of the card to size the deck by: the next card from the moment
+  /// an answer's flight starts (the top one is leaving), else the top card.
+  /// Null when no card is left. Read it when [SwipeDeck.onShownChanged] fires.
+  Object? get shownKey => _state?.shownKey;
+
   void _changed() => notifyListeners();
 }
 
@@ -35,6 +40,7 @@ class SwipeDeckController extends ChangeNotifier {
 abstract interface class _DeckHandle {
   Future<void> commit(SwipeDirection dir);
   int get remaining;
+  Object? get shownKey;
 }
 
 /// A dating-app-style stack (#127, #129): drag the top card right or left,
@@ -65,6 +71,7 @@ class SwipeDeck<T> extends StatefulWidget {
     this.onBlockedAction,
     this.onEmpty,
     this.controller,
+    this.onShownChanged,
     this.rightIcon,
     this.leftIcon,
     this.rightSubLabel,
@@ -94,6 +101,12 @@ class SwipeDeck<T> extends StatefulWidget {
   /// Shown when no card is left.
   final Widget Function(BuildContext context)? onEmpty;
   final SwipeDeckController? controller;
+
+  /// Called when [SwipeDeckController.shownKey] changes because of a swipe: a
+  /// flight starts, the answered card is hidden, or a failed save brings it
+  /// back. A host that sizes the deck by the card on show rebuilds here, so
+  /// the deck resizes with the flight instead of after the write.
+  final VoidCallback? onShownChanged;
 
   /// Icons in the preview rings; default link (right) and close (left).
   final IconData? rightIcon;
@@ -285,6 +298,16 @@ class _SwipeDeckState<T> extends State<SwipeDeck<T>>
   int get remaining => _visible.length;
 
   @override
+  Object? get shownKey {
+    final visible = _visible;
+    if (visible.isEmpty) return null;
+    final shown = _flying != null && visible.length > 1
+        ? visible[1]
+        : visible.first;
+    return widget.itemKey(shown);
+  }
+
+  @override
   Future<void> commit(SwipeDirection dir) async {
     final visible = _visible;
     if (_busy || visible.isEmpty) return;
@@ -298,6 +321,7 @@ class _SwipeDeckState<T> extends State<SwipeDeck<T>>
     _crossed = 0;
     _fromRest = !_reduced() && _offset.dx.abs() < _threshold;
     setState(() => _flying = dir);
+    widget.onShownChanged?.call();
     final sign = dir == SwipeDirection.right ? 1.0 : -1.0;
     final away = _arc(sign * _width * SwipeTokens.flyShare);
     if (_reduced()) {
@@ -315,6 +339,18 @@ class _SwipeDeckState<T> extends State<SwipeDeck<T>>
           : _animateTo(away, FincyCurves.emphasized, FincyDurations.m));
     }
     if (!mounted) return;
+    // The flight is over: hide the answered card and rest the stack in this
+    // frame, so the next card never draws at the fly-away offset. The deck
+    // stays busy until the save is done.
+    final key = widget.itemKey(item);
+    final landed = _offset;
+    setState(() {
+      _done.add(key);
+      _offset = Offset.zero;
+      _flying = null;
+      _fading = false;
+    });
+    widget.onShownChanged?.call();
     try {
       await widget.onSwiped(item, dir);
     } catch (e, st) {
@@ -327,19 +363,18 @@ class _SwipeDeckState<T> extends State<SwipeDeck<T>>
         ),
       );
       if (!mounted) return;
-      _busy = false;
+      // The card comes back where it flew to and springs into place.
+      setState(() {
+        _done.remove(key);
+        _offset = landed;
+        _busy = false;
+      });
       _springBack();
+      widget.onShownChanged?.call();
       return;
     }
     if (!mounted) return;
-    final key = widget.itemKey(item);
-    setState(() {
-      if (widget.items.any((i) => widget.itemKey(i) == key)) _done.add(key);
-      _offset = Offset.zero;
-      _flying = null;
-      _fading = false;
-      _busy = false;
-    });
+    setState(() => _busy = false);
     widget.controller?._changed();
   }
 

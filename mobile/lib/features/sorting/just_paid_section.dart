@@ -195,8 +195,14 @@ class _JustPaidSectionState extends ConsumerState<JustPaidSection> {
       SortingTokens.homeDeckMaxScale,
     );
     // The deck is as tall as the card on show: its measured face, the card's
-    // padding and the hint slot under it; the card scrolls past the cap.
-    final topKey = questions.first.key;
+    // padding and the hint slot under it; the card scrolls past the cap. The
+    // card on show is the next one as soon as an answer's flight starts.
+    final topKey = questions
+        .firstWhere(
+          (q) => _keyOf(q) == _controller.shownKey,
+          orElse: () => questions.first,
+        )
+        .key;
     final onBack = _flipped[topKey] ?? false;
     final face = (onBack ? _back : _front)[topKey];
     final cap = SortingTokens.homeDeckHeight * scale;
@@ -248,6 +254,7 @@ class _JustPaidSectionState extends ConsumerState<JustPaidSection> {
               height: height,
               child: SwipeDeck<CategoryQuestion>(
                 controller: _controller,
+                onShownChanged: () => setState(() {}),
                 items: questions,
                 itemKey: _keyOf,
                 rightTone: SwipeTone.accent,

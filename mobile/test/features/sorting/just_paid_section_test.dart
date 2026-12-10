@@ -519,6 +519,88 @@ void main() {
     expect(t.getSize(deck).height, front);
   });
 
+  group('a Yes moves the deck once, with the flight', () {
+    // A long guess reason makes the front of this card much taller.
+    final tall = question(
+      key: 'b',
+      rulePattern: 'b',
+      id: 2,
+      word: List.filled(30, 'wordy').join(' '),
+    );
+    final short = question(key: 'a', rulePattern: 'a', id: 1);
+    final deck = find.byType(SwipeDeck<CategoryQuestion>);
+
+    Future<StreamController<List<CategoryQuestion>>> mountTwo(
+      WidgetTester t,
+      FincyEngine? engine,
+    ) async {
+      final ctrl = StreamController<List<CategoryQuestion>>();
+      addTearDown(ctrl.close);
+      await _mount(
+        t,
+        engine,
+        overrides: [
+          categoryQuestionsProvider.overrideWith((ref) => ctrl.stream),
+        ],
+      );
+      ctrl.add([short, tall]);
+      await t.pumpAndSettle();
+      return ctrl;
+    }
+
+    shellTest('mid flight the deck is already moving to the next card', (
+      t,
+    ) async {
+      final engine = await openEngine(t);
+      await mountTwo(t, engine);
+      final before = t.getSize(deck).height;
+      await t.tap(_inTop(find.text('Yes')));
+      await t.pump();
+      await t.pump(const Duration(milliseconds: 240)); // mid flight
+      expect(t.getSize(deck).height, greaterThan(before + 20));
+      await _settle(t);
+    });
+
+    shellTest('after the flight no frame draws the next card off place', (
+      t,
+    ) async {
+      final engine = await openEngine(t);
+      final ctrl = await mountTwo(t, engine);
+      await t.tap(_inTop(find.text('Yes')));
+      for (var i = 0; i < 40; i++) {
+        await t.pump(const Duration(milliseconds: 16));
+      }
+      // The write finishes and the list drops the answered card.
+      await t.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 300)),
+      );
+      ctrl.add([tall]);
+      for (var i = 0; i < 10; i++) {
+        await t.pump(const Duration(milliseconds: 16));
+        expect(t.widget<QuestionCard>(_top).question.key, 'b');
+        expect(topDx(t), 0);
+      }
+      await t.pumpAndSettle();
+    });
+
+    shellTest('a failed save brings the card and the height back', (t) async {
+      await mountTwo(t, null);
+      final before = t.getSize(deck).height;
+      await t.tap(_inTop(find.text('Yes')));
+      await _settle(t);
+      expect(t.takeException(), isNotNull);
+      expect(t.widget<QuestionCard>(_top).question.key, 'a');
+      expect(t.getSize(deck).height, before);
+      // Usable again: a second Yes starts a flight (and fails the same way).
+      await t.tap(_inTop(find.text('Yes')));
+      await t.pump();
+      await t.pump(const Duration(milliseconds: 300));
+      expect(topDx(t), greaterThan(0));
+      await _settle(t);
+      expect(t.takeException(), isNotNull);
+    });
+  });
+
   shellTest('reduced motion resizes at once', (t) async {
     final engine = await openEngine(t, messages: unbrandedMessages);
     await _mount(
