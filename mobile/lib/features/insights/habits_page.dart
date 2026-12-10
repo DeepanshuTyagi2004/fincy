@@ -20,6 +20,7 @@ import '../../widgets/fincy_scaffold.dart';
 import '../../widgets/screen_header.dart';
 import '../../widgets/section_header.dart';
 import '../../widgets/states.dart';
+import '../sorting/uncategorised_line.dart';
 import 'insights_providers.dart';
 import 'pattern_rows.dart';
 
@@ -38,6 +39,7 @@ class HabitsPage extends ConsumerWidget {
       body: Column(
         children: [
           FincyScreenHeader(title: l10n.habitsTitle),
+          UncategorisedLine(period: heatmapRange(ref.watch(nowProvider))),
           Expanded(
             child: habits.whenKept(
               loading: () => LoadingState(message: l10n.habitsLoading),

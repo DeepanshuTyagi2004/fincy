@@ -5,6 +5,11 @@ import 'package:fincy/app/theme/tokens.dart';
 import 'package:fincy/features/insights/entry_tiles.dart';
 import 'package:fincy/widgets/amount_text.dart';
 import 'package:fincy/features/insights/compare_page.dart';
+import 'package:fincy/app/auth/entitlement.dart';
+import 'package:fincy/app/format.dart';
+import 'package:fincy/app/routes.dart';
+import 'package:fincy/features/insights/compare_periods.dart';
+import 'package:fincy/features/sorting/sorting_providers.dart';
 import 'package:fincy/features/insights/habits_page.dart'
     show heatLevel, heatLevelColors;
 import 'package:fincy/features/insights/insights_providers.dart';
@@ -14,6 +19,7 @@ import 'package:fincy/features/transaction/txn_tile.dart';
 import 'package:fincy/features/transactions/transactions_page.dart';
 import 'package:fincy_engine/fincy_engine.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart' show AsyncData;
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 
@@ -108,6 +114,7 @@ Future<void> _open(
   List<PatternCandidate> patterns = const [],
   DateTime? now,
   List<Override> overrides = const [],
+  String location = '/insights',
   Future<CompareResult> Function()? compareRead,
   Future<List<TopSpend>> Function()? topRead,
   Future<SavingsReport> Function()? reportRead,
@@ -119,7 +126,7 @@ Future<void> _open(
   await pumpApp(
     tester,
     engine,
-    initialLocation: '/insights',
+    initialLocation: location,
     reducedMotion: true,
     textScale: textScale,
     size: size,
@@ -703,5 +710,86 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('No payments to chart yet'), findsOneWidget);
     expect(tester.takeException(), isNull);
+  });
+
+  group('Compare: not categorised line', () {
+    const line = ValueKey('uncategorised-line');
+    // 2026-12-09 11:30 IST, the harness default.
+    final now = DateTime.utc(2026, 12, 9, 6);
+
+    /// Opens Compare with [count] payments in whatever period it asks about;
+    /// [asked] collects the periods.
+    Future<void> openCompare(
+      WidgetTester tester,
+      List<QuestionPeriod> asked, {
+      int count = 3,
+      bool premium = false,
+    }) => _open(
+      tester,
+      location: Routes.insightsCompare,
+      overrides: [
+        uncategorisedCountProvider.overrideWith((ref, period) {
+          asked.add(period);
+          return AsyncData(count);
+        }),
+        if (premium)
+          entitlementProvider.overrideWithValue(
+            const Entitlement(premium: true),
+          ),
+      ],
+    );
+
+    shellTest("shows under the header for last month's same days", (
+      tester,
+    ) async {
+      final asked = <QuestionPeriod>[];
+      await openCompare(tester, asked);
+      expect(find.byKey(line), findsOneWidget);
+      expect(asked.last, sameDaysLastMonth(now));
+      // Under the header, outside the scroll view.
+      expect(
+        find.descendant(
+          of: find.byType(SingleChildScrollView),
+          matching: find.byKey(line),
+        ),
+        findsNothing,
+      );
+    });
+
+    shellTest('is hidden at 0', (tester) async {
+      await openCompare(tester, [], count: 0);
+      expect(find.byKey(line), findsNothing);
+    });
+
+    shellTest('follows the tab and the More chip', (tester) async {
+      final asked = <QuestionPeriod>[];
+      await openCompare(tester, asked, premium: true);
+      await tester.tap(find.byKey(const ValueKey('compare-tab-1')));
+      await tester.pumpAndSettle();
+      expect(asked.last, (
+        fromUtc: istDayStartUtc(2026, 11, 1),
+        toUtc: istDayStartUtc(2026, 12, 1),
+      ));
+      await tester.tap(find.byKey(const ValueKey('compare-tab-2')));
+      await tester.pumpAndSettle();
+      // The 3-month average: one span over the three same-day ranges.
+      expect(asked.last, (
+        fromUtc: istDayStartUtc(2026, 9, 1),
+        toUtc: istDayStartUtc(2026, 11, 10),
+      ));
+      final lastYear = find.byKey(const ValueKey('compare-period-lastYear'));
+      await tester.ensureVisible(lastYear);
+      await tester.pumpAndSettle();
+      await tester.tap(lastYear);
+      await tester.pumpAndSettle();
+      expect(asked.last, sameDaysMonthsBack(now, 12));
+    });
+
+    shellTest('is hidden under the locked card', (tester) async {
+      await openCompare(tester, []);
+      await tester.tap(find.byKey(const ValueKey('compare-tab-2')));
+      await tester.pumpAndSettle();
+      expect(find.byKey(line), findsNothing);
+    });
   });
 }
