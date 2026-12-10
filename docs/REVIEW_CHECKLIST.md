@@ -75,7 +75,7 @@ Scan to pay is switched off (#92, #94). Check the items below only if you turn i
 
 ## Android and platform
 - [ ] Platform channel contracts are typed and versioned, and both the Kotlin and Dart sides are updated. The contract changes only in `pigeons/platform_contract.dart`, and the generated output is regenerated (`dart run tool/gen_contract.dart --check` passes). `lib/platform/contract.g.dart` is never hand-edited or `dart format`ted.
-- [ ] The BroadcastReceiver does minimal work and hands off to WorkManager.
+- [ ] The BroadcastReceiver does minimal work and hands off to WorkManager (`SmsReceiver` only gates and kicks a read).
 - [ ] The app behaves correctly when permissions are denied, revoked or never granted.
 - [ ] No Accessibility Service misuse, hidden APIs, or permission workarounds.
 - [ ] No new manifest permissions without a stated justification (and a Play policy check for restricted ones).
@@ -118,6 +118,21 @@ Check this in every final review, not only for the screens a change touches.
 - [ ] The scope (Always or Just this payment) lives outside `QuestionCard`; a swipe, Yes and the sheet all use the same scope.
 - [ ] Home and Full view read the same list; Full view works on a snapshot.
 - [ ] No `SnackBar(` outside `fincy_snack.dart`.
+
+## Payment alerts and popups (#143-#147)
+- [ ] Alerts run only while the alerts switch is on: the SMS receiver is enabled and disabled by `AlertsSwitch`; off means no background work and a cancelled queued read (#144).
+- [ ] The SMS receiver gates in memory and stores, logs or passes on no text; no message text in WorkManager input or a `data class` outside `ContractHost.kt`.
+- [ ] Only one engine ingests at a time (the ingest lease, owner-keyed); a lease is released on every exit path, including a thrown attach and a destroyed engine.
+- [ ] A write from another engine is followed by `ledgerChangedElsewhere` and `notifyExternalWrite()`.
+- [ ] A notified payment is never posted again; a payment that is handled, or no longer dated today IST, is cancelled.
+- [ ] The lock-screen version says only "New payment" (child and summary), and hidden amounts stay masked in the full text.
+- [ ] A today payment is not in Just paid, Home and `/today` read the same list, and a body tap opens the payment it names (`/txn/<id>` only).
+- [ ] The popup asks for the app lock first and never shows payment data while locked.
+- [ ] The popup and background engines open the ledger with `allowFreshStart: false`: they never create keys, set a file aside or recreate the DB.
+- [ ] `openAppAt` and launch routes accept only `/txn/<digits>` and `/paywall` (and `/scan`, `fincy://popup/...` in Dart); one popup per notification tap.
+- [ ] Home "Today's transactions", `/today` and the notifications show the same payments and count; a card tap opens `/today` at that payment; the list rolls over at IST midnight.
+- [ ] The Settings alerts switch shows on only with the stored flag and the OS notification permission, and the SMS disclosure sentence (`disclosureAlerts`) shows before `RECEIVE_SMS` is requested.
+- [ ] Split from a payment marks it handled; a failure of that mark never fails the saved split.
 
 ## Tests
 - [ ] Tests are feature-level unit or integration tests, not bloated, and need no emulator or device (`CODING_RULES.md` §4). Coverage stays at 100%.
