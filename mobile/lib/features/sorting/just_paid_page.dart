@@ -16,6 +16,7 @@ import '../../widgets/fincy_card.dart';
 import '../../widgets/fincy_scaffold.dart';
 import '../../widgets/states.dart';
 import '../../widgets/swipe_deck.dart';
+import '../shell/fincy_snack.dart';
 import '../transaction/entry_display.dart';
 import 'answer_question.dart';
 import 'full_question_card.dart';
@@ -279,76 +280,87 @@ class _JustPaidPageState extends ConsumerState<JustPaidPage> {
         if (!_answered.contains(s.question.key)) s,
     ];
     final colors = context.fincyColors;
-    return Column(
-      children: [
-        _TopBar(answered: _answered.length, total: _total),
-        Expanded(
-          key: const ValueKey('just-paid-deck'),
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(
-              Space.screen,
-              Space.s12,
-              Space.screen,
-              Space.s12,
-            ),
-            child: SwipeDeck<_Slot>(
-              controller: _controller,
-              items: _deck,
-              itemKey: (s) => s.key,
-              rightTone: SwipeTone.accent,
-              leftLabel: l10n.justPaidLater,
-              rightLabel: l10n.justPaidYes,
-              leftSubLabel: (_) => l10n.justPaidBackOfStack,
-              leftIcon: Icons.schedule_rounded,
-              rightLabelOf: (s) {
-                final category = _choiceOf(s.question)?.category;
-                return category == null
-                    ? l10n.justPaidPick
-                    : categoryLabel(l10n, category);
-              },
-              rightIconOf: (s) {
-                final category = _choiceOf(s.question)?.category;
-                return category == null
-                    ? Icons.help_outline_rounded
-                    : categoryIcon(category);
-              },
-              rightSubLabel: (s) => _choiceOf(s.question)?.always ?? false
-                  ? l10n.justPaidEveryPayee(
-                      s.question.shown.payeeLabelText(l10n),
-                    )
-                  : l10n.txnCategoryJustThis,
-              canSwipe: _canSwipe,
-              blockedHint: (s, dir) => _blockedHint(s, dir, l10n),
-              onBlockedAction: _readerBlocked,
-              onSwiped: _onSwiped,
-              // Only the top card is built in full: the card behind it is an
-              // empty surface until it moves up.
-              cardBuilder: (context, s) => s.key == open.first.key
-                  ? _card(s.question)
-                  : const FincyCard(child: SizedBox.expand()),
-              onEmpty: (context) => EmptyState(
-                icon: Icons.check_circle_outline,
-                title: l10n.justPaidAllCaughtUp,
-                message: l10n.justPaidAllCaughtUpBody(_sorted),
-                actionLabel: l10n.justPaidBackHome,
-                onAction: () =>
-                    context.canPop() ? context.pop() : context.go(Routes.home),
+    final inset = FincyContentInset.of(context);
+    // The deck and hint end above the home indicator and, while a snack shows
+    // (Undo), above the snack: it never covers the Change / Yes pills.
+    return ValueListenableBuilder<double>(
+      valueListenable: fincySnackClearance,
+      builder: (context, clearance, column) => Padding(
+        padding: EdgeInsets.only(bottom: inset + clearance),
+        child: column,
+      ),
+      child: Column(
+        children: [
+          _TopBar(answered: _answered.length, total: _total),
+          Expanded(
+            key: const ValueKey('just-paid-deck'),
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(
+                Space.screen,
+                Space.s12,
+                Space.screen,
+                Space.s12,
+              ),
+              child: SwipeDeck<_Slot>(
+                controller: _controller,
+                items: _deck,
+                itemKey: (s) => s.key,
+                rightTone: SwipeTone.accent,
+                leftLabel: l10n.justPaidLater,
+                rightLabel: l10n.justPaidYes,
+                leftSubLabel: (_) => l10n.justPaidBackOfStack,
+                leftIcon: Icons.schedule_rounded,
+                rightLabelOf: (s) {
+                  final category = _choiceOf(s.question)?.category;
+                  return category == null
+                      ? l10n.justPaidPick
+                      : categoryLabel(l10n, category);
+                },
+                rightIconOf: (s) {
+                  final category = _choiceOf(s.question)?.category;
+                  return category == null
+                      ? Icons.help_outline_rounded
+                      : categoryIcon(category);
+                },
+                rightSubLabel: (s) => _choiceOf(s.question)?.always ?? false
+                    ? l10n.justPaidEveryPayee(
+                        s.question.shown.payeeLabelText(l10n),
+                      )
+                    : l10n.txnCategoryJustThis,
+                canSwipe: _canSwipe,
+                blockedHint: (s, dir) => _blockedHint(s, dir, l10n),
+                onBlockedAction: _readerBlocked,
+                onSwiped: _onSwiped,
+                // Only the top card is built in full: the card behind it is an
+                // empty surface until it moves up.
+                cardBuilder: (context, s) => s.key == open.first.key
+                    ? _card(s.question)
+                    : const FincyCard(child: SizedBox.expand()),
+                onEmpty: (context) => EmptyState(
+                  icon: Icons.check_circle_outline,
+                  title: l10n.justPaidAllCaughtUp,
+                  message: l10n.justPaidAllCaughtUpBody(_sorted),
+                  actionLabel: l10n.justPaidBackHome,
+                  onAction: () => context.canPop()
+                      ? context.pop()
+                      : context.go(Routes.home),
+                ),
               ),
             ),
           ),
-        ),
-        if (open.isNotEmpty)
-          Padding(
-            padding: const EdgeInsets.only(bottom: Space.s12),
-            child: Text(
-              l10n.justPaidSwipeHint,
-              textAlign: TextAlign.center,
-              style: Theme.of(
-                context,
-              ).textTheme.bodySmall!.copyWith(color: colors.text3),
+          if (open.isNotEmpty)
+            Padding(
+              padding: const EdgeInsets.only(bottom: Space.s12),
+              child: Text(
+                l10n.justPaidSwipeHint,
+                textAlign: TextAlign.center,
+                style: Theme.of(
+                  context,
+                ).textTheme.bodySmall!.copyWith(color: colors.text3),
+              ),
             ),
-          ),
-      ],
+        ],
+      ),
     );
   }
 

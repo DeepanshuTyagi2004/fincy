@@ -2,11 +2,46 @@ import 'package:fincy/app/theme/fincy_colors.dart';
 import 'package:fincy/app/theme/home_tokens.dart';
 import 'package:fincy/app/theme/tokens.dart';
 import 'package:fincy/widgets/fincy_card.dart';
+import 'package:fincy/widgets/fincy_scaffold.dart';
 import 'package:fincy/features/shell/fincy_snack.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../support/pump_fincy.dart';
+
+/// Shows a snack on a [FincyScaffold] with a bottom [inset] (the home
+/// indicator) and, when [navHeight] is set, a floating nav bar.
+Future<void> _showOnFrame(
+  WidgetTester tester,
+  Size size, {
+  required double inset,
+  double? navHeight,
+  double textScale = 1,
+  String message = 'Saved',
+}) async {
+  await pumpFincy(
+    tester,
+    FincyScaffold(
+      bottomNav: navHeight == null ? null : SizedBox(height: navHeight),
+      body: Builder(
+        builder: (context) => TextButton(
+          onPressed: () =>
+              showFincySnack(ScaffoldMessenger.of(context), message),
+          child: const Text('go'),
+        ),
+      ),
+    ),
+    size: size,
+    padding: EdgeInsets.only(top: 24, bottom: inset),
+    textScale: textScale,
+    settle: false,
+  );
+  await tester.pump(); // the nav bar's height is measured
+  await tester.pump();
+  await tester.tap(find.text('go'));
+  await tester.pump();
+  await tester.pump(const Duration(seconds: 1));
+}
 
 Future<SnackBar> _show(
   WidgetTester tester,
@@ -44,17 +79,93 @@ Future<SnackBar> _show(
 }
 
 void main() {
-  testWidgets('a tall screen lifts the note above the nav bar', (tester) async {
-    final snack = await _show(tester, const Size(390, 844));
-    expect((snack.margin! as EdgeInsets).bottom, ShellTokens.snackLift);
-  });
-
-  testWidgets('a short screen lifts it less so it stays on screen', (
+  testWidgets('without a nav bar it sits the token gap above the inset', (
     tester,
   ) async {
-    const height = 400.0;
-    final snack = await _show(tester, const Size(320, height));
-    expect((snack.margin! as EdgeInsets).bottom, height * snackMaxLiftShare);
+    const size = Size(360, 780);
+    const inset = 24.0;
+    await _showOnFrame(tester, size, inset: inset);
+    final card = tester.getRect(find.byType(FincyCard));
+    expect(card.bottom, size.height - inset - ShellTokens.snackGap);
+    expect(card.left, ShellTokens.snackGap);
+    expect(card.right, size.width - ShellTokens.snackGap);
+  });
+
+  testWidgets('with a nav bar it sits the token gap above the nav', (
+    tester,
+  ) async {
+    const size = Size(390, 844);
+    const inset = 34.0;
+    const nav = 72.0;
+    await _showOnFrame(tester, size, inset: inset, navHeight: nav);
+    final card = tester.getRect(find.byType(FincyCard));
+    expect(card.bottom, size.height - inset - nav - ShellTokens.snackGap);
+  });
+
+  testWidgets('it publishes its height plus the gap while it shows', (
+    tester,
+  ) async {
+    await _showOnFrame(tester, const Size(390, 844), inset: 34);
+    final card = tester.getRect(find.byType(FincyCard));
+    expect(fincySnackClearance.value, card.height + ShellTokens.snackGap);
+    await tester.pump(ShellTokens.snackDuration);
+    await tester.pumpAndSettle();
+    expect(fincySnackClearance.value, 0);
+  });
+
+  testWidgets('a newer snack keeps the clearance the older one gave up', (
+    tester,
+  ) async {
+    await _showOnFrame(tester, const Size(390, 844), inset: 34);
+    final context = tester.element(find.text('go'));
+    showFincySnack(
+      ScaffoldMessenger.of(context),
+      'A much longer second note that needs two lines or more on this phone '
+      'so it is taller than the first one was',
+    );
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+    await tester.pump(const Duration(seconds: 1));
+    final card = tester.getRect(find.byType(FincyCard));
+    expect(fincySnackClearance.value, card.height + ShellTokens.snackGap);
+  });
+
+  for (final drag in <String, Offset>{
+    'right': const Offset(400, 0),
+    'left': const Offset(-400, 0),
+    'down': const Offset(0, 200),
+  }.entries) {
+    testWidgets('a swipe ${drag.key} dismisses it', (tester) async {
+      await _show(tester, const Size(390, 844), actionLabel: 'Undo');
+      await tester.drag(find.byType(FincyCard), drag.value);
+      await tester.pumpAndSettle();
+      expect(find.byType(SnackBar), findsNothing);
+    });
+  }
+
+  testWidgets('a drag upward does not dismiss it', (tester) async {
+    await _show(tester, const Size(390, 844));
+    await tester.drag(find.byType(FincyCard), const Offset(0, -100));
+    await tester.pump();
+    expect(find.byType(SnackBar), findsOneWidget);
+  });
+
+  testWidgets('at large text a tall snack still sits above the nav bar', (
+    tester,
+  ) async {
+    await _showOnFrame(
+      tester,
+      const Size(360, 780),
+      inset: 24,
+      navHeight: 72,
+      textScale: 2,
+      message:
+          'A long note that wraps to several lines at large text size so '
+          'the card gets tall and must still sit above the nav bar',
+    );
+    final card = tester.getRect(find.byType(FincyCard));
+    expect(card.bottom, 780 - 24 - 72 - ShellTokens.snackGap);
+    expect(card.top, greaterThan(0));
   });
 
   testWidgets('it is a lit card with the message, on a clear snackbar', (
