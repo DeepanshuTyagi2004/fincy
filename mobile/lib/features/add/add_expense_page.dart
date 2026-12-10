@@ -73,12 +73,13 @@ class _AddExpensePageState extends ConsumerState<AddExpensePage> {
       showFincySnack(messenger, l10n.addSaveFailed);
       return;
     }
-    showFincySnack(messenger, l10n.addSaved(formatRupees(amount)));
     if (router.canPop()) {
       router.pop();
     } else {
       router.go(Routes.home);
     }
+    // After leaving: the snack lifts for the page it shows on (Home's nav).
+    showFincySnack(messenger, l10n.addSaved(formatRupees(amount)));
   }
 
   @override

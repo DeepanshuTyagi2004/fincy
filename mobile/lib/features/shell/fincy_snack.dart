@@ -84,25 +84,20 @@ void showFincySnack(
           (hasAction
               ? ShellTokens.snackActionDuration
               : ShellTokens.snackDuration),
-      margin: const EdgeInsets.only(
+      // Above the floating nav bar when the page on top has one.
+      margin: EdgeInsets.only(
         left: ShellTokens.snackGap,
         right: ShellTokens.snackGap,
-        bottom: ShellTokens.snackGap,
+        bottom: ShellTokens.snackGap + fincySnackNavLift(),
       ),
-      // Clear padding lifts the card above a floating nav bar.
-      content: Builder(
-        builder: (context) => Padding(
-          padding: EdgeInsets.only(bottom: FincySnackLift.of(context)),
-          child: _SwipeAway(
-            messenger: messenger,
-            child: _SnackCard(
-              messenger: messenger,
-              message: message,
-              actionLabel: actionLabel,
-              onAction: onAction,
-              showClose: showClose,
-            ),
-          ),
+      content: _SwipeAway(
+        messenger: messenger,
+        child: _SnackCard(
+          messenger: messenger,
+          message: message,
+          actionLabel: actionLabel,
+          onAction: onAction,
+          showClose: showClose,
         ),
       ),
     ),

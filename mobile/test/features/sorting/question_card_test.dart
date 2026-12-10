@@ -1,4 +1,5 @@
 import 'package:fincy/app/categories.dart';
+import 'package:fincy/app/category_order.dart';
 import 'package:fincy/app/theme/fincy_theme.dart';
 import 'package:fincy/l10n/gen/app_localizations.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
@@ -48,6 +49,8 @@ Future<_Log> _mount(
     ProviderScope(
       overrides: [
         nowProvider.overrideWithValue(now ?? DateTime.utc(2026, 12, 8, 17)),
+        // Default order: the ranking's engine stream is not what these test.
+        categoryRankProvider.overrideWith((ref) => Stream.value(const [])),
         ...overrides,
       ],
       child: MaterialApp(

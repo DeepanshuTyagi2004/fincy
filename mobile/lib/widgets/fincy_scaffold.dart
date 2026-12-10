@@ -41,20 +41,19 @@ class FincyContentInset extends InheritedWidget {
       bottom != old.bottom || top != old.top;
 }
 
-/// How far a snackbar lifts above the floating nav bar of the enclosing
-/// [FincyScaffold]: the nav's height (the Scaffold itself adds the home
-/// indicator); 0 without a nav. The snack reads it, not the body, so the
-/// Scaffold needs no bottom-bar stand-in (whose layout animates).
-class FincySnackLift extends InheritedWidget {
-  const FincySnackLift({super.key, required this.height, required super.child});
+/// Mounted scaffolds that have a floating nav bar, for [fincySnackNavLift].
+final _navScaffolds = <_FincyScaffoldState>{};
 
-  final double height;
-
-  static double of(BuildContext context) =>
-      context.dependOnInheritedWidgetOfExactType<FincySnackLift>()?.height ?? 0;
-
-  @override
-  bool updateShouldNotify(FincySnackLift old) => height != old.height;
+/// How far a snackbar lifts to clear the floating nav bar: the nav's height
+/// when a page with one is the page on top, else 0 (the Scaffold adds the home
+/// indicator itself). Read when the snack is shown, as its margin: lifting it
+/// with padding inside the snack would leave its invisible part over the nav,
+/// swallowing taps.
+double fincySnackNavLift() {
+  for (final s in _navScaffolds) {
+    if (s._route?.isCurrent ?? true) return s._navHeight;
+  }
+  return 0;
 }
 
 /// The screen frame: edge-to-edge background, system bar icons that follow the
@@ -67,7 +66,7 @@ class FincySnackLift extends InheritedWidget {
 /// scroll when it can outgrow the screen; the frame shrinks it above the
 /// keyboard. Tapping outside a text field dismisses the keyboard.
 ///
-/// A snackbar lifts above [bottomNav] through [FincySnackLift]; the body's
+/// A snackbar lifts above [bottomNav] through [fincySnackNavLift]; the body's
 /// `MediaQuery.padding` is untouched by it.
 class FincyScaffold extends StatefulWidget {
   const FincyScaffold({
@@ -96,6 +95,19 @@ class FincyScaffold extends StatefulWidget {
 
 class _FincyScaffoldState extends State<FincyScaffold> {
   double _navHeight = 0;
+  ModalRoute<Object?>? _route;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _route = ModalRoute.of(context);
+  }
+
+  @override
+  void dispose() {
+    _navScaffolds.remove(this);
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -108,6 +120,11 @@ class _FincyScaffoldState extends State<FincyScaffold> {
       media.padding.bottom - media.viewInsets.bottom,
     );
     final nav = widget.bottomNav;
+    if (nav == null) {
+      _navScaffolds.remove(this);
+    } else {
+      _navScaffolds.add(this);
+    }
     final covered = bottomInset + (nav == null ? 0.0 : _navHeight);
 
     Widget centred(Widget child) => Align(
@@ -178,13 +195,10 @@ class _FincyScaffoldState extends State<FincyScaffold> {
       child: GestureDetector(
         behavior: HitTestBehavior.translucent,
         onTap: () => FocusManager.instance.primaryFocus?.unfocus(),
-        child: FincySnackLift(
-          height: nav == null ? 0 : _navHeight,
-          child: Scaffold(
-            backgroundColor: colors.bg,
-            resizeToAvoidBottomInset: true,
-            body: overlay,
-          ),
+        child: Scaffold(
+          backgroundColor: colors.bg,
+          resizeToAvoidBottomInset: true,
+          body: overlay,
         ),
       ),
     );

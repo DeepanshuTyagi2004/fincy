@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../app/theme/fincy_colors.dart';
 import '../app/theme/fincy_motion.dart';
@@ -13,6 +14,11 @@ Future<T?> showFincyBottomSheet<T>(
   String? title,
 }) {
   final reduced = MediaQuery.disableAnimationsOf(context);
+  // The sheet lives on the root navigator, above a provider scope nested
+  // around the page that opened it: it gets that same scope.
+  final scope = context
+      .findAncestorWidgetOfExactType<UncontrolledProviderScope>()
+      ?.container;
   return showModalBottomSheet<T>(
     context: context,
     // Above the shell and its floating nav bar, whichever tab opened it.
@@ -30,8 +36,12 @@ Future<T?> showFincyBottomSheet<T>(
             reverseDuration: FincyDurations.sheetClose,
             reverseCurve: FincyCurves.accelerate,
           ),
-    builder: (context) =>
-        FincyBottomSheet(title: title, child: builder(context)),
+    builder: (context) {
+      final sheet = FincyBottomSheet(title: title, child: builder(context));
+      return scope == null
+          ? sheet
+          : UncontrolledProviderScope(container: scope, child: sheet);
+    },
   );
 }
 
