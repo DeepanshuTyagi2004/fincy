@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:fincy_engine/fincy_engine.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -167,9 +169,7 @@ class _CategoryEditorState extends ConsumerState<_CategoryEditor> {
         const SizedBox(height: Space.s8),
         Text(l10n.categoryIconTitle, style: text.titleSmall),
         const SizedBox(height: Space.s8),
-        Wrap(
-          spacing: Space.s8,
-          runSpacing: Space.s8,
+        _ChoiceGrid(
           children: [
             for (final key in kCategoryIcons.keys)
               _Choice(
@@ -190,9 +190,7 @@ class _CategoryEditorState extends ConsumerState<_CategoryEditor> {
         const SizedBox(height: Space.s16),
         Text(l10n.categoryColourTitle, style: text.titleSmall),
         const SizedBox(height: Space.s8),
-        Wrap(
-          spacing: Space.s8,
-          runSpacing: Space.s8,
+        _ChoiceGrid(
           children: [
             for (var i = 0; i < CategoryPalette.length; i++)
               _Choice(
@@ -247,11 +245,36 @@ class _Choice extends StatelessWidget {
       radius: Radii.pill,
       selected: selected,
       onTap: onTap,
-      child: SizedBox.square(
-        dimension: Sizes.tile,
-        child: Center(child: child),
-      ),
+      child: Center(child: child),
     ),
+  );
+}
+
+/// Square [_Choice] cells in as many columns as keep each one at least
+/// [Space.minTarget] wide. The cells share the width evenly, so the grid's
+/// edges line up with the fields around it at any screen width.
+class _ChoiceGrid extends StatelessWidget {
+  const _ChoiceGrid({required this.children});
+
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, box) {
+      final columns = math.max(
+        1,
+        ((box.maxWidth + Space.s8) / (Space.minTarget + Space.s8)).floor(),
+      );
+      return GridView.count(
+        crossAxisCount: columns,
+        mainAxisSpacing: Space.s8,
+        crossAxisSpacing: Space.s8,
+        shrinkWrap: true,
+        padding: EdgeInsets.zero,
+        physics: const NeverScrollableScrollPhysics(),
+        children: children,
+      );
+    },
   );
 }
 
