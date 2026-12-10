@@ -924,8 +924,8 @@ void main() {
       await g.up();
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 100));
-      // A quarter of the way in 100 ms: it starts fast and slows down.
-      expect(tester.getCenter(find.text('A')).dx, greaterThan(195 + 250 + 80));
+      // Let go at a stop: it eases up from the finger's speed, no jump.
+      expect(tester.getCenter(find.text('A')).dx, greaterThan(195 + 250 + 20));
       await tester.pumpAndSettle();
     });
 
@@ -1103,25 +1103,43 @@ void main() {
       expect(x(tester), 195);
     });
 
-    /// How far A moves in the first frame of a flight after a release at
-    /// [velocity] past the threshold, as a share of velocity * frame time.
-    Future<double> firstFrameShare(WidgetTester tester, double velocity) async {
+    /// The card's x after each of the first frames of a flight that follows
+    /// a release at [velocity] past the threshold; element 0 is the release.
+    Future<List<double>> flightXs(WidgetTester tester, double velocity) async {
       await pumpFincy(tester, _deck(_Harness()));
       await tester.fling(find.text('A'), const Offset(200, 0), velocity);
       await tester.pump(); // the flight starts
-      final before = x(tester);
-      await tester.pump(frame);
-      final moved = x(tester) - before;
+      final xs = [x(tester)];
+      for (var i = 0; i < 40 && find.text('A').evaluate().isNotEmpty; i++) {
+        await tester.pump(frame);
+        if (find.text('A').evaluate().isNotEmpty) xs.add(x(tester));
+      }
       await tester.pumpAndSettle();
-      return moved / (velocity * frame.inMicroseconds / 1e6);
+      return xs;
     }
 
-    for (final velocity in [200.0, 800.0, 3000.0]) {
+    for (final velocity in [200.0, 800.0, 3000.0, 6000.0]) {
       testWidgets('a flight starts at the release speed ($velocity dp/s)', (
         tester,
       ) async {
-        // No stall: it covers at least about 70% of what the finger would.
-        expect(await firstFrameShare(tester, velocity), greaterThan(.7));
+        final xs = await flightXs(tester, velocity);
+        final steps = [for (var i = 1; i < xs.length; i++) xs[i] - xs[i - 1]];
+        // The first frame covers about what the finger would: no stall, no
+        // jump. (A slow release speeds up over the frame, so it covers a
+        // little more.)
+        final finger = velocity * frame.inMicroseconds / 1e6;
+        expect(
+          steps.first,
+          closeTo(finger, finger * (velocity < 600 ? .4 : .15)),
+        );
+        // No speed-up above 1.5x from one frame to the next, at the start.
+        for (var i = 1; i < 3; i++) {
+          expect(steps[i], lessThanOrEqualTo(steps[i - 1] * 1.5));
+        }
+        // Forward all the way off screen.
+        for (final step in steps) {
+          expect(step, greaterThanOrEqualTo(0));
+        }
       });
     }
 

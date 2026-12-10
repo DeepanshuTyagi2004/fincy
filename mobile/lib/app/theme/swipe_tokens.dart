@@ -43,13 +43,14 @@ abstract final class SwipeTokens {
   static const Duration minFlight = FincyDurations.xs;
   static const Duration maxFlight = FincyDurations.l;
 
-  /// A flight that follows a release moving the same way starts at the
-  /// release speed (never below [minFlightSpeed]) and slows down: a
-  /// decelerate curve begins at [decelerateSlope] times its average speed, so
-  /// the flight lasts `decelerateSlope * distance / speed`.
-  static const Curve flightCurve = Curves.decelerate;
-  static const double decelerateSlope = 2;
-  static const double minFlightSpeed = 600;
+  /// A flight that follows a release moving the same way is a `FlightCurve`
+  /// that starts at the release speed and eases to a stop off screen. It
+  /// would last [flightSpan] times distance / speed; the flight bounds clamp
+  /// that, and the curve absorbs the clamp. Its start slope (the release
+  /// speed in units of the average speed) stays within [flightMaxSlope], the
+  /// most a monotonic curve with a zero end slope allows.
+  static const double flightSpan = 2;
+  static const double flightMaxSlope = 3;
 
   /// A card let go short of the threshold springs back from where it is,
   /// carrying the release velocity: critically damped, so it never swings

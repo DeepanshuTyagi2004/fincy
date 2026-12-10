@@ -7,6 +7,7 @@ import 'package:flutter/semantics.dart';
 import 'package:flutter/services.dart';
 
 import '../app/theme/fincy_colors.dart';
+import '../app/theme/flight_curve.dart';
 import '../app/theme/fincy_motion.dart';
 import '../app/theme/swipe_tokens.dart';
 import '../app/theme/tokens.dart';
@@ -304,22 +305,26 @@ class _SwipeDeckState<T> extends State<SwipeDeck<T>>
     );
   }
 
-  /// How long the card takes to travel from where it is to [awayDx] when it
-  /// starts at [speed] dp per second and slows down, kept within the flight
-  /// bounds.
-  Duration _flightAt(double awayDx, double speed) {
+  /// The flight to [awayDx] of a card let go at [speed] dp per second toward
+  /// it: it carries on at that speed and eases to a stop. The time is
+  /// [SwipeTokens.flightSpan] times distance / speed, kept within the flight
+  /// bounds; the curve's start slope absorbs the clamp.
+  Future<void> _carryOn(double awayDx, double speed, Offset away) {
     final travel = (awayDx - _offset.dx).abs();
-    final flight = Duration(
-      microseconds:
-          (SwipeTokens.decelerateSlope *
-                  travel /
-                  speed *
-                  Duration.microsecondsPerSecond)
-              .round(),
+    final seconds = speed <= 0
+        ? SwipeTokens.maxFlight.inMicroseconds / Duration.microsecondsPerSecond
+        : SwipeTokens.flightSpan * travel / speed;
+    var flight = Duration(
+      microseconds: (seconds * Duration.microsecondsPerSecond).round(),
     );
-    if (flight < SwipeTokens.minFlight) return SwipeTokens.minFlight;
-    if (flight > SwipeTokens.maxFlight) return SwipeTokens.maxFlight;
-    return flight;
+    if (flight < SwipeTokens.minFlight) flight = SwipeTokens.minFlight;
+    if (flight > SwipeTokens.maxFlight) flight = SwipeTokens.maxFlight;
+    final start =
+        speed *
+        flight.inMicroseconds /
+        Duration.microsecondsPerSecond /
+        math.max(travel, 1);
+    return _animateTo(away, FlightCurve(start), flight);
   }
 
   Future<void> _animateTo(Offset to, Curve curve, Duration d) {
@@ -397,12 +402,7 @@ class _SwipeDeckState<T> extends State<SwipeDeck<T>>
         );
       } else if (speed >= 0) {
         // The finger was moving the way the card goes: carry on from there.
-        final start = math.max(speed, SwipeTokens.minFlightSpeed);
-        await _animateTo(
-          away,
-          SwipeTokens.flightCurve,
-          _flightAt(away.dx, start),
-        );
+        await _carryOn(away.dx, speed, away);
       } else {
         // Let go while moving back: ease up from a stop.
         await _animateTo(
