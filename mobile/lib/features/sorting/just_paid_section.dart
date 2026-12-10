@@ -88,8 +88,8 @@ class _JustPaidSectionState extends ConsumerState<JustPaidSection> {
         rethrow;
       }
       final alone = ref.read(categoryQuestionsProvider).value?.length == 1;
-      // The deck marks the card done after this returns; a new key once it
-      // has, so the only card comes straight back.
+      // The deck already marked the card done when it flew off; a new key
+      // after the frame, so the only card comes straight back.
       if (alone) {
         WidgetsBinding.instance.addPostFrameCallback((_) {
           if (mounted) setState(() => _bump(q.key));

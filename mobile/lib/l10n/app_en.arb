@@ -6426,9 +6426,9 @@
       "period": {"type": "String"}
     }
   },
-  "uncategorisedLineMessage": "{count, plural, =1{1 payment in {period} not categorised} other{{count} payments in {period} not categorised}}",
+  "uncategorisedLineMessage": "{count} left to categorise in {period}",
   "@uncategorisedLineMessage": {
-    "description": "The slim warning line under a screen header: how many payments in the period shown have no category yet.",
+    "description": "The slim warning line under a screen header: how many cards (payees still to categorise, as in the Full view top bar) are left in the period shown.",
     "placeholders": {
       "count": {"type": "int"},
       "period": {"type": "String"}

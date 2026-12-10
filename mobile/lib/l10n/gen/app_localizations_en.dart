@@ -4937,13 +4937,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String uncategorisedLineMessage(int count, String period) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: '$count payments in $period not categorised',
-      one: '1 payment in $period not categorised',
-    );
-    return '$_temp0';
+    return '$count left to categorise in $period';
   }
 
   @override

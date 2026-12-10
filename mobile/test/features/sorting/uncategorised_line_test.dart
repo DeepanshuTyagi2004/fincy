@@ -192,21 +192,15 @@ void main() {
       expect(find.byKey(_line), findsNothing);
     });
 
-    testWidgets('singular copy at 1', (tester) async {
+    testWidgets('copy at 1', (tester) async {
       await _pump(tester, () => const AsyncData(1));
-      expect(
-        find.text('1 payment in Nov 2026 not categorised'),
-        findsOneWidget,
-      );
+      expect(find.text('1 left to categorise in Nov 2026'), findsOneWidget);
       expect(find.text('Categorise'), findsOneWidget);
     });
 
-    testWidgets('plural copy at 14', (tester) async {
+    testWidgets('copy at 14', (tester) async {
       await _pump(tester, () => const AsyncData(14));
-      expect(
-        find.text('14 payments in Nov 2026 not categorised'),
-        findsOneWidget,
-      );
+      expect(find.text('14 left to categorise in Nov 2026'), findsOneWidget);
     });
 
     testWidgets('Categorise pushes the period route', (tester) async {

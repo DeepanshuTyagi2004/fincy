@@ -88,8 +88,8 @@ void main() {
     },
   );
 
-  // Hypothesis (a): the foreground live read (InboxWatcher signal) posts too;
-  // decision #143 has no foreground exception.
+  // The foreground live read (InboxWatcher signal) posts too; decision #143
+  // has no foreground exception.
   test('a live read in the foreground posts the alert for a new SMS', () async {
     final (host, c) = await open(const Ready());
     await c.read(catchUpProvider).live(LiveSource.sms);
@@ -97,7 +97,7 @@ void main() {
     expect(host.postedBatches.single.alerts, hasLength(1));
   });
 
-  // Hypothesis (b): a kick after a finished run is read again, not dropped.
+  // A kick after a finished run is read again, not dropped.
   test('a second SMS after a finished read is read and posted', () async {
     final (host, c) = await open(const Locked());
     final catchUp = c.read(catchUpProvider);

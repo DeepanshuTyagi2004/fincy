@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../clock.dart';
 import '../providers.dart';
+import 'gmail_authorizer.dart';
 import 'gmail_client.dart';
 import 'gmail_providers.dart';
 import 'gmail_state.dart';
@@ -176,10 +177,7 @@ class GmailSync {
       final email = await store.email();
       if (email == null || generation != _generation) return;
       // A hung Google call skips the run like a missing token.
-      token = await auth.silentToken().timeout(
-        _ref.read(gmailTokenTimeoutProvider),
-        onTimeout: () => null,
-      );
+      token = await _boundedToken(auth, true);
       if (token == null || generation != _generation) return;
       final profile = await client.profile(
         token,
@@ -210,7 +208,7 @@ class GmailSync {
     } on GmailAuthError {
       _verified = null;
       try {
-        await auth.invalidate(token!);
+        await _bounded(auth.invalidate(token!), true);
       } on Object {
         // Nothing to drop; a background poll never throws.
       }
@@ -218,6 +216,24 @@ class GmailSync {
       // Offline or any other failure: the next round tries again.
     }
   }
+
+  /// A silent token. A background run holds the native ingest lease, so a hung
+  /// Google call must not hold it for ever: it answers null (skip quietly).
+  Future<String?> _boundedToken(GmailAuthorizer auth, bool background) {
+    final token = auth.silentToken();
+    return background
+        ? token.timeout(
+            _ref.read(gmailTokenTimeoutProvider),
+            onTimeout: () => null,
+          )
+        : token;
+  }
+
+  /// [call] as is for a foreground run; a background run gives up on it after
+  /// [gmailTokenTimeoutProvider] (same reason as [_boundedToken]).
+  Future<void> _bounded(Future<void> call, bool background) => background
+      ? call.timeout(_ref.read(gmailTokenTimeoutProvider), onTimeout: () {})
+      : call;
 
   /// The background run's budget is spent.
   bool get _overBudget {
@@ -295,7 +311,7 @@ class GmailSync {
       // An expired cached token: drop it; the next tick asks again.
       _verified = null;
       try {
-        await auth.invalidate(token!);
+        await _bounded(auth.invalidate(token!), true);
       } on Object {
         // Nothing to drop; a poll never throws.
       }
@@ -378,7 +394,7 @@ class GmailSync {
     set(Syncing(email, last, 0));
     try {
       for (var attempt = 0; attempt < 2; attempt++) {
-        final token = await auth.silentToken();
+        final token = await _boundedToken(auth, background);
         if (cancelled()) return;
         if (token == null) return set(NeedsReconnect(email, last));
         try {
@@ -405,7 +421,7 @@ class GmailSync {
         } on GmailAuthError {
           // An expired cached token: drop it and ask once more.
           _verified = null;
-          await auth.invalidate(token);
+          await _bounded(auth.invalidate(token), background);
         }
       }
       set(NeedsReconnect(email, last));

@@ -10,8 +10,8 @@ import '../../widgets/fincy_button.dart' show stackButtons;
 import 'period_label.dart';
 import 'sorting_providers.dart';
 
-/// The slim warning under a screen header: "N payments in Nov 2026 not
-/// categorised" and a Categorise action that opens that period's Full view
+/// The slim warning under a screen header: "N left to categorise in Nov 2026"
+/// (N cards, as the Full view counts them) and a Categorise action that opens that period's Full view
 /// (#156). It is full width and sits outside the scroll view, so it stays put.
 /// At large text the action drops under the message instead of squeezing it.
 ///

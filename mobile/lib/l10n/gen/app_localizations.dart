@@ -8010,10 +8010,10 @@ abstract class AppLocalizations {
   /// **'Categorise {period}'**
   String justPaidPeriodTitle(String period);
 
-  /// The slim warning line under a screen header: how many payments in the period shown have no category yet.
+  /// The slim warning line under a screen header: how many cards (payees still to categorise, as in the Full view top bar) are left in the period shown.
   ///
   /// In en, this message translates to:
-  /// **'{count, plural, =1{1 payment in {period} not categorised} other{{count} payments in {period} not categorised}}'**
+  /// **'{count} left to categorise in {period}'**
   String uncategorisedLineMessage(int count, String period);
 
   /// The uncategorised line: action that opens the Full view of the period's questions.
