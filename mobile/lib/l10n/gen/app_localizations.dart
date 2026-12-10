@@ -7609,6 +7609,18 @@ abstract class AppLocalizations {
   /// **'Change'**
   String get justPaidChange;
 
+  /// Just paid card, Full view: opens a split of this payment with friends.
+  ///
+  /// In en, this message translates to:
+  /// **'Split'**
+  String get justPaidSplit;
+
+  /// Just paid card, Home: screen-reader label of the icon-only split pill.
+  ///
+  /// In en, this message translates to:
+  /// **'Split this'**
+  String get justPaidSplitThis;
+
   /// Just paid card: flips the card when there is no guess.
   ///
   /// In en, this message translates to:

@@ -1,11 +1,14 @@
 import 'package:fincy_engine/fincy_engine.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../app/categories.dart';
 import '../../app/providers.dart';
+import '../../app/routes.dart';
 import '../../l10n/gen/app_localizations.dart';
 import '../shell/fincy_snack.dart';
+import '../splits/new_split_page.dart' show SplitNewArgs;
 import '../transaction/entry_display.dart';
 import 'sorting_providers.dart';
 
@@ -71,3 +74,17 @@ String guessWhy(AppLocalizations l10n, CategoryQuestion q) =>
       GuessReason.person => l10n.justPaidWhyPerson,
       GuessReason.none => '',
     };
+
+/// Opens a split of the payment [q] shows. The question stays on its card:
+/// nothing is answered.
+void splitFromQuestion(BuildContext context, CategoryQuestion q) {
+  final e = q.shown;
+  context.push(
+    Routes.splitNew,
+    extra: SplitNewArgs(
+      paise: e.amount.value,
+      note: e.payeeLabelText(AppLocalizations.of(context)),
+      txnId: e.id,
+    ),
+  );
+}

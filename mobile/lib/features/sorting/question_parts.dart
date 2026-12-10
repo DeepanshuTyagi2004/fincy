@@ -90,21 +90,27 @@ class GuessBlock extends StatelessWidget {
   }
 }
 
-/// **Change** (lit) and **✓ Yes** (accent outline). 36 dp tall inside a 48 dp
-/// target; [large] makes two equal 48 dp pills, centred. With no guess only
-/// "Pick a category" shows, and it calls [onChange].
+/// **Change** (lit), **✓ Yes** (accent outline) and **Split**. 36 dp tall
+/// inside a 48 dp target; [large] makes equal 48 dp pills, stacked when the
+/// text is big. With no guess "Pick a category" replaces Change and Yes
+/// (calls [onChange]).
 class AnswerPills extends StatelessWidget {
   const AnswerPills({
     super.key,
     required this.hasGuess,
     required this.onChange,
     required this.onYes,
+    this.onSplit,
     this.large = false,
   });
 
   final bool hasGuess;
   final VoidCallback onChange;
   final VoidCallback onYes;
+
+  /// Shows the **Split** pill: an icon pill on the Home card, a labelled one
+  /// at [large]. Null hides it.
+  final VoidCallback? onSplit;
   final bool large;
 
   @override
@@ -127,13 +133,34 @@ class AnswerPills extends StatelessWidget {
             large: large,
           )
         : null;
+    final split = onSplit == null
+        ? null
+        : _Pill(
+            key: const ValueKey('pill-split'),
+            label: large ? l10n.justPaidSplit : l10n.justPaidSplitThis,
+            icon: Icons.call_split_rounded,
+            iconOnly: !large,
+            onTap: onSplit!,
+            large: large,
+          );
     if (large) {
+      final pills = [change, ?yes, ?split];
+      if (MediaQuery.textScalerOf(context).scale(1) >= SortingTokens.bigText) {
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            for (final (i, pill) in pills.indexed) ...[
+              if (i > 0) const SizedBox(height: SortingTokens.fullPillGap),
+              pill,
+            ],
+          ],
+        );
+      }
       return Row(
         children: [
-          Expanded(child: change),
-          if (yes != null) ...[
-            const SizedBox(width: SortingTokens.fullPillGap),
-            Expanded(child: yes),
+          for (final (i, pill) in pills.indexed) ...[
+            if (i > 0) const SizedBox(width: SortingTokens.fullPillGap),
+            Expanded(child: pill),
           ],
         ],
       );
@@ -141,7 +168,7 @@ class AnswerPills extends StatelessWidget {
     return Wrap(
       alignment: WrapAlignment.end,
       spacing: SortingTokens.pillGap,
-      children: [change, ?yes],
+      children: [change, ?yes, ?split],
     );
   }
 }
@@ -155,12 +182,16 @@ class _Pill extends StatelessWidget {
     required this.large,
     this.icon,
     this.color,
+    this.iconOnly = false,
   });
 
   final String label;
   final VoidCallback onTap;
   final bool large;
   final IconData? icon;
+
+  /// Shows only the [icon]; [label] is then the screen-reader label.
+  final bool iconOnly;
 
   /// Set for the accent "Yes" pill.
   final Color? color;
@@ -190,9 +221,11 @@ class _Pill extends StatelessWidget {
           minHeight: large
               ? SortingTokens.fullPillHeight
               : SortingTokens.touchHeight,
+          minWidth: iconOnly ? SortingTokens.touchHeight : 0,
         ),
         child: Center(
           heightFactor: 1,
+          widthFactor: large ? null : 1,
           child: FincyCard(
             radius: Radii.pill,
             style: style,
@@ -200,28 +233,33 @@ class _Pill extends StatelessWidget {
             child: ConstrainedBox(
               constraints: BoxConstraints(minHeight: height),
               child: Padding(
-                padding: const EdgeInsetsDirectional.only(
-                  start: SortingTokens.pillPadStart,
-                  end: SortingTokens.pillPadEnd,
-                ),
+                padding: iconOnly
+                    ? const EdgeInsets.symmetric(
+                        horizontal: SortingTokens.pillPadStart,
+                      )
+                    : const EdgeInsetsDirectional.only(
+                        start: SortingTokens.pillPadStart,
+                        end: SortingTokens.pillPadEnd,
+                      ),
                 child: Row(
                   mainAxisSize: large ? MainAxisSize.max : MainAxisSize.min,
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
                     if (icon != null) ...[
                       Icon(icon, size: SortingTokens.pillIcon, color: color),
-                      const SizedBox(width: Space.s4),
+                      if (!iconOnly) const SizedBox(width: Space.s4),
                     ],
-                    Flexible(
-                      child: Text(
-                        label,
-                        textAlign: TextAlign.center,
-                        style: text.copyWith(
-                          color: color,
-                          fontWeight: FontWeight.w600,
+                    if (!iconOnly)
+                      Flexible(
+                        child: Text(
+                          label,
+                          textAlign: TextAlign.center,
+                          style: text.copyWith(
+                            color: color,
+                            fontWeight: FontWeight.w600,
+                          ),
                         ),
                       ),
-                    ),
                   ],
                 ),
               ),

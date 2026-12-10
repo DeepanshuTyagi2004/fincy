@@ -33,6 +33,7 @@ class QuestionCard extends ConsumerWidget {
     required this.always,
     required this.onScope,
     required this.onAnswer,
+    this.onSplit,
     this.onMeasured,
   });
 
@@ -42,6 +43,9 @@ class QuestionCard extends ConsumerWidget {
   final bool always;
   final ValueChanged<bool> onScope;
   final void Function(String category, bool always) onAnswer;
+
+  /// Taps **Split this**: starts a split of the payment shown.
+  final VoidCallback? onSplit;
 
   /// Reports the natural height of the face on show (`back` says which), so
   /// the parent can size the card to it.
@@ -121,6 +125,7 @@ class QuestionCard extends ConsumerWidget {
                   onChange: () => onFlip(true),
                   onYes: () =>
                       onAnswer(guess!, always && q.rulePattern != null),
+                  onSplit: onSplit,
                 ),
               ],
             ),
