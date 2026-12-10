@@ -52,6 +52,7 @@ The exception can be narrowed or withdrawn by a later policy update. Fincy must 
 Required by the User Data policy, and checked in the declaration video.
 
 - An **in-app disclosure screen** comes immediately before the Android SMS permission prompt. It is not enough to put this in the privacy policy or the store listing.
+- Payment alerts add one sentence to the same SMS disclosure page (`disclosureAlerts`, `mobile/lib/l10n/app_en.arb`): "While payment alerts are on, Fincy reads new bank SMS in the background to notify you, and the messages never leave your phone." The Settings "Payment alerts" switch shows a Continue / Not now dialog with that sentence before it asks for `RECEIVE_SMS`; Not now still turns alerts on, and the SMS permission prompt is skipped.
 - It says, in plain language: Fincy reads bank and payment SMS on this device to track spending; it ignores personal messages and OTPs; message text never leaves the phone; what does leave the phone (transaction data for sync and backup, and only if the user opts in, a category for a UPI ID).
 - Consent is a **distinct affirmative action** (a button such as "Allow SMS access"). Tapping away, back, home, or a timeout is not consent.
 - Notification access has its own disclosure and consent (ARCHITECTURE.md §4).
@@ -111,7 +112,7 @@ Every app on Play must complete Play Console > App content > Financial features,
 |---|---|---|
 | Read payment app notifications | `NotificationListenerService`, user-granted in system settings, allowlisted packages only | No Play declaration form found (2026-12-05). The User Data policy (disclosure and consent) applies. Android 15+ hides OTP notifications from ordinary listeners, which suits Fincy since it never wants OTPs. |
 | Open UPI apps (`DECISIONS.md` #22; settle-up no longer uses it since #93, kept for Scan to pay if it is turned on again) | `<queries>` element with a `upi://pay` intent signature | Do **not** use `QUERY_ALL_PACKAGES`. It is a high-risk permission that needs its own declaration, and Play requires the narrower `<queries>` route when it works. |
-| Popups over other apps | `SYSTEM_ALERT_WINDOW` | Deferred (`DECISIONS.md` #23). Check its policy before adopting. |
+| Popups over other apps | `SYSTEM_ALERT_WINDOW` | Deferred (`DECISIONS.md` #23). The payment popup does not use it: `PopupActivity` is an ordinary translucent Activity, started from a notification action tap (`exported="false"`, no overlay permission). |
 | Background drain | WorkManager | No special permission. Avoid foreground services unless needed; foreground service types have their own Play declarations. |
 | Accessibility services | Not used | Never use them to read other apps' screens. That is a policy violation (REVIEW_CHECKLIST.md). |
 
@@ -185,7 +186,7 @@ Before the first submission, and again before any release that changes how SMS d
 
 ## 5. Open items
 
-- **Payment alerts disclosure (2026-12-10):** word the SMS disclosure and the alerts switch for background reading, then re-submit the declaration form (section 2.3).
+- **Payment alerts disclosure (2026-12-10):** the SMS disclosure page and the alerts-switch dialog now carry the background-reading sentence (section 2.3). Owner: re-check the wording and re-submit the declaration form (section 2.2) before release.
 - **Financial features category** to declare (owner decision, `STATUS.md`).
 - **Notification listener policy:** Google's "Permissions and APIs that Access Sensitive Information" page could not be read in full on 2026-12-05. Re-check it for notification-access rules before building the listener.
 - **India-specific Play rules** for non-lending finance apps: none found on 2026-12-05. Re-check before launch.

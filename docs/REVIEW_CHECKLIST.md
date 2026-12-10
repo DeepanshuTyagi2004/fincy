@@ -127,7 +127,11 @@ Check this in every final review, not only for the screens a change touches.
 - [ ] A notified payment is never posted again; a payment that is handled, or no longer dated today IST, is cancelled.
 - [ ] The lock-screen version says only "New payment" (child and summary), and hidden amounts stay masked in the full text.
 - [ ] A today payment is not in Just paid, Home and `/today` read the same list, and a body tap opens the payment it names (`/txn/<id>` only).
-- [ ] The popup asks for the app lock first and never shows payment data while locked (in progress, Task 9).
+- [ ] The popup asks for the app lock first and never shows payment data while locked.
+- [ ] The popup and background engines open the ledger with `allowFreshStart: false`: they never create keys, set a file aside or recreate the DB.
+- [ ] `openAppAt` and launch routes accept only `/txn/<digits>` and `/paywall` (and `/scan`, `fincy://popup/...` in Dart); one popup per notification tap.
+- [ ] Home "Today's transactions", `/today` and the notifications show the same payments and count; a card tap opens `/today` at that payment; the list rolls over at IST midnight.
+- [ ] The Settings alerts switch shows on only with the stored flag and the OS notification permission, and the SMS disclosure sentence (`disclosureAlerts`) shows before `RECEIVE_SMS` is requested.
 - [ ] Split from a payment marks it handled; a failure of that mark never fails the saved split.
 
 ## Tests
