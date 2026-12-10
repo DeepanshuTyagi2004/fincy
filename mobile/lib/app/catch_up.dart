@@ -61,6 +61,10 @@ class CatchUp {
   Completer<HardRefreshResult>? _decision;
   DateTime? _lastBegan;
 
+  /// Leased catch-ups that began and have not ended (including the wait for
+  /// the lease).
+  int _leasedInFlight = 0;
+
   /// Reads run only for a signed-in user whose app is open (Ready) or
   /// finishing first-run setup.
   bool get _allowed {
@@ -78,7 +82,14 @@ class CatchUp {
     if (!_allowed) return;
     final now = _ref.read(clockSourceProvider)();
     if (_startedWithin(now, catchUpDoubleStart)) {
-      await _ref.read(importControllerProvider.notifier).recheckPermission();
+      // A leased read in flight (or waiting for the lease) already checks the
+      // permission; a recheck beside it could start an import unleased. With
+      // none in flight the recheck runs under the lease itself.
+      if (_leasedInFlight == 0) {
+        await _leased(
+          _ref.read(importControllerProvider.notifier).recheckPermission,
+        );
+      }
       return;
     }
     _begin(now);
@@ -121,20 +132,27 @@ class CatchUp {
   /// Runs [body] under the native ingest lease, then syncs the payment
   /// alerts, so two engines never read the inbox at once and every catch-up
   /// ends with the alerts equal to the ledger. A lease that is not granted
-  /// skips the whole catch-up. The lease is always released; a failing alert
-  /// sync never fails the read (the next catch-up syncs again).
-  Future<void> _leased(Future<void> Function() body) async {
+  /// skips the whole catch-up and answers false. The lease is always
+  /// released; a failing alert sync never fails the read (the next catch-up
+  /// syncs again).
+  Future<bool> _leased(Future<void> Function() body) async {
     final host = _ref.read(hostApiProvider);
-    if (!await host.acquireIngestLease(ingestLeaseWait)) return;
+    _leasedInFlight++;
     try {
-      await body();
+      if (!await host.acquireIngestLease(ingestLeaseWait)) return false;
       try {
-        await _ref.read(paymentAlertsProvider).sync();
-      } on Object {
-        // Never logged: the text may carry amounts or merchants.
+        await body();
+        try {
+          await _ref.read(paymentAlertsProvider).sync();
+        } on Object {
+          // Never logged: the text may carry amounts or merchants.
+        }
+        return true;
+      } finally {
+        await host.releaseIngestLease();
       }
     } finally {
-      await host.releaseIngestLease();
+      _leasedInFlight--;
     }
   }
 
@@ -205,22 +223,43 @@ class CatchUp {
       await pull();
       return HardRefreshResult.tooSoon;
     }
-    unawaited(_saveTime(_lastFullKey, now));
-    final runs = _leased(
-      () => Future.wait([
+    Future<void>? gmail;
+    // Only a granted lease starts the reads, saves the time and decides
+    // `started`; Gmail's network call runs beside the lease, not inside it.
+    final runs = _leased(() {
+      unawaited(_saveTime(_lastFullKey, now));
+      if (!decision.isCompleted) decision.complete(HardRefreshResult.started);
+      if (_ref.read(authStateProvider) is Ready) {
+        gmail = _ref.read(gmailSyncProvider).rescan();
+      }
+      return Future.wait([
         _ref.read(importControllerProvider.notifier).rereadAll(),
         _ref.read(notificationAccessProvider.notifier).sync(),
-        if (_ref.read(authStateProvider) is Ready)
-          _ref.read(gmailSyncProvider).rescan(),
-      ]),
-    );
-    decision.complete(HardRefreshResult.started);
+      ]);
+    });
     try {
-      await runs.then((_) => _settled()).timeout(pullRefreshCap);
+      final granted = await runs
+          .then((granted) async {
+            if (!granted) return false;
+            await gmail;
+            await _settled();
+            return true;
+          })
+          .timeout(pullRefreshCap);
+      if (!granted) return _notStarted(decision);
     } on TimeoutException {
-      // The reads go on under the progress glow; only the spinner ends.
+      // The reads go on under the progress glow; only the spinner ends. No
+      // answer yet means the lease is still awaited: nothing started.
+      if (!decision.isCompleted) return _notStarted(decision);
     }
     return HardRefreshResult.started;
+  }
+
+  /// The lease was not granted: no read ran and the time was not saved, so
+  /// the next refresh is not held off.
+  HardRefreshResult _notStarted(Completer<HardRefreshResult> decision) {
+    if (!decision.isCompleted) decision.complete(HardRefreshResult.tooSoon);
+    return HardRefreshResult.tooSoon;
   }
 
   bool _startedWithin(DateTime now, Duration span) {

@@ -108,16 +108,43 @@ class _FakeImport extends ImportController {
   @override
   Future<void> start() async {
     calls.add('start');
+    onCall?.call();
     await startHold?.future;
   }
 
+  /// Called inside `start` and `recheckPermission`, to see what was held.
+  void Function()? onCall;
+
   @override
-  Future<void> recheckPermission() async => calls.add('recheck');
+  Future<void> recheckPermission() async {
+    calls.add('recheck');
+    onCall?.call();
+  }
 
   @override
   Future<void> rereadAll() async {
     calls.add('reread');
     await hold?.future;
+  }
+}
+
+/// A host whose lease can be held back, and that knows when it is held.
+class _LeaseHost extends FakeHostApi {
+  Completer<bool>? gate;
+  bool held = false;
+
+  @override
+  Future<bool> acquireIngestLease(int timeoutMs) async {
+    await super.acquireIngestLease(timeoutMs);
+    final granted = await (gate?.future ?? Future.value(leaseGranted));
+    held = granted;
+    return granted;
+  }
+
+  @override
+  Future<void> releaseIngestLease() async {
+    held = false;
+    await super.releaseIngestLease();
   }
 }
 
@@ -169,16 +196,16 @@ class _FailingKeys implements KeyStore {
 void main() {
   group('ingest lease and alerts sync', () {
     late _FakeImport import;
-    late FakeHostApi host;
+    late _LeaseHost host;
     late List<String> log;
     late FincyEngine engine;
 
     setUp(() async => engine = await openMemoryEngine());
     tearDown(() => engine.close());
 
-    ProviderContainer open({bool throwing = false}) {
+    ProviderContainer open({bool throwing = false, KeyStore? store}) {
       import = _FakeImport();
-      host = FakeHostApi();
+      host = _LeaseHost();
       log = [];
       final c = ProviderContainer(
         overrides: [
@@ -191,7 +218,7 @@ void main() {
           paymentAlertsProvider.overrideWith(
             (ref) => _FakeAlerts(ref, log, throwing: throwing),
           ),
-          keyStoreProvider.overrideWithValue(MemoryKeyStore()),
+          keyStoreProvider.overrideWithValue(store ?? MemoryKeyStore()),
           clockSourceProvider.overrideWithValue(() => _start),
         ],
       );
@@ -231,6 +258,55 @@ void main() {
       final c = open(throwing: true);
       await c.read(catchUpProvider).live(LiveSource.sms);
       expect(host.alertCalls, ['acquire:15000', 'release']);
+    });
+
+    test('a second auto() while the first waits for the lease starts '
+        'no import outside the lease', () async {
+      final c = open();
+      final heldAt = <bool>[];
+      import.onCall = () => heldAt.add(host.held);
+      host.gate = Completer<bool>();
+      final catchUp = c.read(catchUpProvider);
+      await catchUp.auto();
+      await catchUp.auto();
+      await Future<void>.delayed(Duration.zero);
+      expect(import.calls, isEmpty, reason: 'nothing before the lease');
+      host.gate!.complete(true);
+      await Future<void>.delayed(Duration.zero);
+      expect(import.calls, ['start']);
+      expect(heldAt, [true]);
+    });
+
+    test(
+      'a re-check inside the double-start window runs under the lease',
+      () async {
+        final c = open();
+        final heldAt = <bool>[];
+        import.onCall = () => heldAt.add(host.held);
+        final catchUp = c.read(catchUpProvider);
+        await catchUp.auto();
+        await Future<void>.delayed(Duration.zero);
+        await catchUp.auto();
+        expect(import.calls, ['start', 'recheck']);
+        expect(heldAt, [true, true]);
+        expect(host.alertCalls.where((e) => e == 'release'), hasLength(2));
+      },
+    );
+
+    test('a hard refresh without the lease reads nothing, saves no time and '
+        'does not say started', () async {
+      final keys = MemoryKeyStore();
+      final c = open(store: keys);
+      host.leaseGranted = false;
+      final seen = <HardRefreshResult>[];
+      final result = await c
+          .read(catchUpProvider)
+          .hardRefresh(onDecided: seen.add);
+      await Future<void>.delayed(Duration.zero);
+      expect(result, HardRefreshResult.tooSoon);
+      expect(seen, [HardRefreshResult.tooSoon]);
+      expect(import.calls, isEmpty);
+      expect(keys.values, isNot(contains('catch_up_last_full')));
     });
 
     test('pull and auto each sync the alerts once', () async {
@@ -464,14 +540,15 @@ void main() {
       final catchUp = open().read(catchUpProvider)..now();
       await catchUp.auto();
       await flush();
-      // The second call starts nothing; it only re-checks the permission. The
-      // start waits for the lease, so it can land after the re-check.
-      expect(import.calls, unorderedEquals(['start', 'recheck']));
+      // The start waits for the lease; the second call finds it in flight and
+      // starts nothing, not even a permission re-check beside it.
+      expect(import.calls, ['start']);
     });
 
     test('auto() reads again after 5 s, with no 30 s gap', () async {
       final catchUp = open().read(catchUpProvider);
       await catchUp.auto();
+      await flush();
       now = _start.add(const Duration(seconds: 4));
       await catchUp.auto();
       expect(import.calls, ['start', 'recheck']);

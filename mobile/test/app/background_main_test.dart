@@ -1,6 +1,6 @@
-import 'package:fincy/app/auth/auth_state.dart';
 import 'dart:io';
 
+import 'package:fincy/app/auth/auth_state.dart';
 import 'package:fincy/app/background_main.dart';
 import 'package:fincy/app/clock.dart';
 import 'package:fincy/app/gmail/gmail_sync.dart';
