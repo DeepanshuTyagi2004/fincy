@@ -167,6 +167,74 @@ void main() {
     expect((await t.runAsync(engine.rules))!, isEmpty);
   });
 
+  /// The top card's horizontal offset (its Transform.translate in the deck).
+  double topDx(WidgetTester t) {
+    final tr = t.widget<Transform>(
+      find.ancestor(of: _top, matching: find.byType(Transform)).at(2),
+    );
+    return tr.transform.getTranslation().x;
+  }
+
+  Future<void> expectFliesRight(WidgetTester t) async {
+    await t.pump(const Duration(milliseconds: 20));
+    await t.pump(const Duration(milliseconds: 100));
+    expect(topDx(t), greaterThan(20));
+    final preview = t.widget<Opacity>(
+      find.byKey(const ValueKey('swipeDeckPreviewRight')),
+    );
+    expect(preview.opacity, greaterThan(0));
+    await _settle(t);
+  }
+
+  shellTest('Yes flies the card off right like a swipe', (t) async {
+    final engine = await openEngine(t, messages: unbrandedMessages);
+    await _mount(t, engine);
+    await t.tap(_inTop(find.text('Yes')));
+    await expectFliesRight(t);
+    expect((await t.runAsync(engine.rules))!, hasLength(1));
+  });
+
+  shellTest('a chip on the flipped back flies the card off right', (t) async {
+    final engine = await openEngine(t, messages: unbrandedMessages);
+    await _mount(t, engine);
+    await t.tap(_inTop(find.text('Change')));
+    await _settle(t);
+    await t.tap(_inTop(find.byKey(const ValueKey('back-chip-shopping'))));
+    await expectFliesRight(t);
+    expect((await t.runAsync(engine.rules))!, hasLength(1));
+  });
+
+  shellTest('a row in the More drawer flies the card off right', (t) async {
+    final engine = await openEngine(t, messages: unbrandedMessages);
+    await _mount(t, engine);
+    await t.tap(_inTop(find.text('Change')));
+    await _settle(t);
+    await t.tap(_inTop(find.byKey(const ValueKey('back-more'))));
+    await _settle(t);
+    await t.tap(find.byKey(const ValueKey('cat-shopping')));
+    await expectFliesRight(t);
+    expect((await t.runAsync(engine.rules))!, hasLength(1));
+  });
+
+  shellTest('reduced motion: Yes fades the card in place, once answered', (
+    t,
+  ) async {
+    final engine = await openEngine(t, messages: unbrandedMessages);
+    await _mount(t, engine, disableAnimations: true);
+    await t.tap(_inTop(find.text('Yes')));
+    await t.pump(const Duration(milliseconds: 20));
+    await t.pump(const Duration(milliseconds: 100));
+    expect(topDx(t), 0);
+    expect(find.text('4 left'), findsOneWidget);
+    final preview = t.widget<Opacity>(
+      find.byKey(const ValueKey('swipeDeckPreviewRight')),
+    );
+    expect(preview.opacity, 1);
+    await _settle(t);
+    expect(find.text('3 left'), findsOneWidget);
+    expect((await t.runAsync(engine.rules))!, hasLength(1));
+  });
+
   shellTest('left swipe snoozes: the card goes to the back', (t) async {
     final engine = await openEngine(t, messages: unbrandedMessages);
     await _mount(t, engine);

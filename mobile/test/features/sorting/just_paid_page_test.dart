@@ -41,11 +41,13 @@ Future<FincyEngine> _open(
   Size size = const Size(390, 844),
   String location = '/just-paid',
   bool settle = true,
+  bool reducedMotion = false,
 }) async {
   final engine = await openEngine(tester);
   await pumpApp(
     tester,
     engine,
+    reducedMotion: reducedMotion,
     initialLocation: location,
     settle: settle,
     textScale: textScale,
@@ -197,6 +199,59 @@ void main() {
     );
     expect(_text('1 left'), findsOneWidget);
   });
+
+  /// How far the top card has moved right of where it rests.
+  double topDx(WidgetTester t) =>
+      t.getCenter(find.byKey(const ValueKey('card-payee1'))).dx - 195;
+
+  double previewOpacity(WidgetTester t) => t
+      .widget<Opacity>(find.byKey(const ValueKey('swipeDeckPreviewRight')))
+      .opacity;
+
+  /// A few frames into the answer, the card is on its way off to the right
+  /// with the preview showing, and nothing is written yet.
+  Future<void> flyingRight(WidgetTester t) async {
+    await t.pump(const Duration(milliseconds: 20));
+    await t.pump(const Duration(milliseconds: 100));
+    expect(topDx(t), greaterThan(20));
+    expect(previewOpacity(t), greaterThan(0));
+    await settleReal(t);
+  }
+
+  /// Reduced motion: no travel, the card fades where it is, preview shown.
+  Future<void> fadingOut(WidgetTester t) async {
+    await t.pump(const Duration(milliseconds: 20));
+    await t.pump(const Duration(milliseconds: 100));
+    expect(topDx(t), 0);
+    expect(previewOpacity(t), 1);
+    expect(find.byKey(const ValueKey('card-payee1')), findsOneWidget);
+    await settleReal(t);
+  }
+
+  for (final reduced in [false, true]) {
+    final tag = reduced ? 'reduced motion' : 'motion';
+    final check = reduced ? fadingOut : flyingRight;
+
+    shellTest('Yes flies the card off ($tag)', (tester) async {
+      await _open(tester, _feed([_q(1), _q(2)]), reducedMotion: reduced);
+      await tester.tap(find.byKey(const ValueKey('pill-yes')));
+      await check(tester);
+      expect(find.byKey(const ValueKey('card-payee1')), findsNothing);
+      expect(_text('1 left'), findsOneWidget);
+    });
+
+    shellTest('a category row on the back flies the card off ($tag)', (
+      tester,
+    ) async {
+      await _open(tester, _feed([_q(1), _q(2)]), reducedMotion: reduced);
+      await tester.tap(find.byKey(const ValueKey('pill-change')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('cat-groceries')));
+      await check(tester);
+      expect(find.byKey(const ValueKey('card-payee1')), findsNothing);
+      expect(_text('1 left'), findsOneWidget);
+    });
+  }
 
   shellTest('flip to the full back and answer from the list', (tester) async {
     await _open(tester, _feed([_q(1), _q(2)]));
