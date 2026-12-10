@@ -32,6 +32,8 @@ class _Access extends NotificationAccess {
 
   @override
   Future<void> sync() async {}
+
+  void set(bool? on) => state = on;
 }
 
 /// A key store whose read fails.
@@ -40,6 +42,15 @@ class _BrokenKeys extends MemoryKeyStore {
   Future<List<int>?> read(String name) async => name == notifNudgeDismissedKey
       ? throw StateError('locked')
       : super.read(name);
+}
+
+/// A key store whose write of the dismissal fails.
+class _NoWriteKeys extends MemoryKeyStore {
+  @override
+  Future<void> write(String name, List<int> value) async =>
+      name == notifNudgeDismissedKey
+      ? throw StateError('full')
+      : super.write(name, value);
 }
 
 final _now = DateTime.utc(2026, 12, 9, 6);
@@ -192,6 +203,44 @@ void main() {
         utf8.decode(rig.keys.values[notifNudgeDismissedKey]!),
         _now.toIso8601String(),
       );
+    });
+
+    shellTest('a failed write still hides it, with no error', (tester) async {
+      await _open(tester, keys: _NoWriteKeys());
+      await tester.tap(_dismiss);
+      await settleReal(tester);
+      expect(_nudge, findsNothing);
+      expect(tester.takeException(), isNull);
+    });
+
+    shellTest('access on forgets the dismissal; off again shows it at once', (
+      tester,
+    ) async {
+      final rig = await _open(tester);
+      await tester.tap(_dismiss);
+      await settleReal(tester);
+      expect(_nudge, findsNothing);
+      rig.access.set(true);
+      await settleReal(tester);
+      expect(rig.keys.values[notifNudgeDismissedKey], isEmpty);
+      rig.access.set(false);
+      await settleReal(tester);
+      expect(_nudge, findsOneWidget);
+    });
+
+    shellTest('a dismissal left over from before access came on is dropped', (
+      tester,
+    ) async {
+      final rig = await _open(
+        tester,
+        access: true,
+        dismissedAt: _now.subtract(const Duration(days: 1)),
+      );
+      expect(_nudge, findsNothing);
+      expect(rig.keys.values[notifNudgeDismissedKey], isEmpty);
+      rig.access.set(false);
+      await settleReal(tester);
+      expect(_nudge, findsOneWidget);
     });
 
     shellTest('a dismissal 6 days ago still hides it', (tester) async {

@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
@@ -26,15 +27,42 @@ const notifNudgeSnooze = Duration(days: 7);
 class NotifNudgeDismissed extends AsyncNotifier<DateTime?> {
   @override
   Future<DateTime?> build() async {
+    // Access on forgets the dismissal, so switching it off again shows the
+    // nudge at once.
+    ref.listen(notificationAccessProvider, (_, on) {
+      if (on == true) unawaited(_forget());
+    });
+    DateTime? at;
     try {
       final stored = await ref
           .read(keyStoreProvider)
           .read(notifNudgeDismissedKey);
-      if (stored == null || stored.isEmpty) return null;
-      return DateTime.tryParse(utf8.decode(stored));
+      if (stored != null && stored.isNotEmpty) {
+        at = DateTime.tryParse(utf8.decode(stored));
+      }
     } on Object {
       // Unreadable counts as never dismissed.
+    }
+    if (at != null && ref.read(notificationAccessProvider) == true) {
+      await _write(const []);
       return null;
+    }
+    return at;
+  }
+
+  Future<void> _forget() async {
+    if (state.value == null) return;
+    state = const AsyncData(null);
+    await _write(const []);
+  }
+
+  /// A failed write is not an error: the dismissal then lasts only for this
+  /// session.
+  Future<void> _write(List<int> bytes) async {
+    try {
+      await ref.read(keyStoreProvider).write(notifNudgeDismissedKey, bytes);
+    } on Object {
+      // Nothing to tell the user.
     }
   }
 
@@ -42,9 +70,7 @@ class NotifNudgeDismissed extends AsyncNotifier<DateTime?> {
   Future<void> dismiss() async {
     final now = ref.read(nowProvider);
     state = AsyncData(now);
-    await ref
-        .read(keyStoreProvider)
-        .write(notifNudgeDismissedKey, utf8.encode(now.toIso8601String()));
+    await _write(utf8.encode(now.toIso8601String()));
   }
 }
 
@@ -73,9 +99,10 @@ final notificationAccessNeededProvider = Provider<bool>(
 /// The Home notice: access is needed, the user is Ready and the notice was
 /// not dismissed within [notifNudgeSnooze].
 final notificationNudgeProvider = Provider<bool>((ref) {
+  // Watched first, so it also sees access come on and forgets the dismissal.
+  final dismissed = ref.watch(notifNudgeDismissedProvider);
   if (!ref.watch(notificationAccessNeededProvider)) return false;
   if (ref.watch(authStateProvider) is! Ready) return false;
-  final dismissed = ref.watch(notifNudgeDismissedProvider);
   if (!dismissed.hasValue) return false;
   final at = dismissed.value;
   final now = ref.watch(nowProvider);

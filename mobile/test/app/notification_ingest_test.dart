@@ -190,6 +190,25 @@ void main() {
     expect(host.notificationQueue, hasLength(1));
   });
 
+  shellTest('recheck does nothing while signed out', (tester) async {
+    final engine = await openEngine(tester);
+    final host = FakeHostApi(inbox: [])..notificationAccess = true;
+    await pumpApp(
+      tester,
+      engine,
+      host: host,
+      importOnOpen: true,
+      initialLocation: '/signin',
+      settle: false,
+      overrides: [
+        initialAuthStateProvider.overrideWithValue(const SignedOut()),
+      ],
+    );
+    final c = _container(tester);
+    await c.read(notificationAccessProvider.notifier).recheck();
+    expect(c.read(notificationAccessProvider), isNull);
+  });
+
   shellTest('a host failure is swallowed', (tester) async {
     final engine = await openEngine(tester);
     final host = FakeHostApi(inbox: [])

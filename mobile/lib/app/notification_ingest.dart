@@ -46,6 +46,12 @@ class NotificationAccess extends Notifier<bool?> {
 
   bool get _android => ref.read(platformProvider) == TargetPlatform.android;
 
+  /// Signed in, whatever the lock: signed out, the host is never called.
+  bool get _allowed {
+    final auth = ref.read(authStateProvider);
+    return auth is Ready || auth is Locked || auth is Onboarding;
+  }
+
   @override
   bool? build() =>
       ref.read(platformProvider) == TargetPlatform.android ? null : false;
@@ -59,7 +65,7 @@ class NotificationAccess extends Notifier<bool?> {
   /// even when the full read was skipped (#160). A platform failure leaves the
   /// state as it was.
   Future<void> recheck() async {
-    if (!_android) return;
+    if (!_android || !_allowed) return;
     try {
       final access = await ref.read(hostApiProvider).notificationAccessState();
       if (ref.mounted) state = access;
@@ -73,9 +79,7 @@ class NotificationAccess extends Notifier<bool?> {
   /// no key the lock withholds. A platform failure leaves the state and the
   /// queue as they were.
   Future<void> sync() async {
-    final auth = ref.read(authStateProvider);
-    final allowed = auth is Ready || auth is Locked || auth is Onboarding;
-    if (!_android || _running || !allowed) return;
+    if (!_android || _running || !_allowed) return;
     _running = true;
     final run = _drain();
     _inFlight = run;
