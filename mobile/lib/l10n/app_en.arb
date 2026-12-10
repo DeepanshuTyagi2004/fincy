@@ -6314,9 +6314,14 @@
   "@todayAllCaughtUp": {
     "description": "Today's Full view: title when no payment of today is left."
   },
-  "todayAllCaughtUpBody": "Nothing left from today. New payments show up here.",
+  "todayAllCaughtUpBody": "{n, plural, =0{Nothing left from today. New payments show up here.} =1{1 payment dealt with today. New payments show up here.} other{{n} payments dealt with today. New payments show up here.}}",
   "@todayAllCaughtUpBody": {
-    "description": "Today's Full view: text under the all caught up title."
+    "description": "Today's Full view: text under the all caught up title; n is how many payments were answered on this page.",
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
   },
   "todayCloseLabel": "Close Today's transactions",
   "@todayCloseLabel": {

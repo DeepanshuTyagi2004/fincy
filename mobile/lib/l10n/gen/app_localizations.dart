@@ -7866,11 +7866,11 @@ abstract class AppLocalizations {
   /// **'All caught up for today'**
   String get todayAllCaughtUp;
 
-  /// Today's Full view: text under the all caught up title.
+  /// Today's Full view: text under the all caught up title; n is how many payments were answered on this page.
   ///
   /// In en, this message translates to:
-  /// **'Nothing left from today. New payments show up here.'**
-  String get todayAllCaughtUpBody;
+  /// **'{n, plural, =0{Nothing left from today. New payments show up here.} =1{1 payment dealt with today. New payments show up here.} other{{n} payments dealt with today. New payments show up here.}}'**
+  String todayAllCaughtUpBody(int n);
 
   /// Today's Full view: screen-reader label of the close button.
   ///

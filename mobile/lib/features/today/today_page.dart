@@ -10,7 +10,6 @@ import '../../app/categories.dart';
 import '../../app/providers.dart';
 import '../../app/routes.dart';
 import '../../app/theme/fincy_colors.dart';
-import '../../app/theme/read_glow_tokens.dart';
 import '../../app/theme/tokens.dart';
 import '../../l10n/gen/app_localizations.dart';
 import '../../widgets/fincy_card.dart';
@@ -18,6 +17,7 @@ import '../../widgets/fincy_scaffold.dart';
 import '../../widgets/states.dart';
 import '../../widgets/swipe_deck.dart';
 import '../sorting/answer_question.dart' show splitFromQuestion;
+import '../sorting/deck_top_bar.dart';
 import '../sorting/full_question_card.dart';
 import '../transaction/entry_display.dart';
 import 'answer_today.dart';
@@ -61,6 +61,8 @@ class _TodayPageState extends ConsumerState<TodayPage> {
   final _answering = <String>{};
   List<_Slot> _deck = const [];
   int _total = 0;
+  // Payments answered on this page, for the done text (as Just paid's page).
+  int _sorted = 0;
   bool _seeded = false;
 
   @override
@@ -198,15 +200,17 @@ class _TodayPageState extends ConsumerState<TodayPage> {
     final asked = picked?.p ?? p;
     final choice = _choiceOf(p)!;
     final live = _live(key);
-    if (picked == null &&
-        (live == null || todayAnswerOf(live) != choice.category)) {
+    // A payment that is gone, or (for a plain yes) an answer that changed
+    // while the card flew, is not what the user answered: ask again. The
+    // check and the write below are one step, so a live payment is written.
+    if (live == null ||
+        (picked == null && todayAnswerOf(live) != choice.category)) {
       _returnCard(slot);
       return;
     }
     _answering.add(key);
-    bool applied;
     try {
-      applied = await applyToday(
+      await applyToday(
         ref,
         ScaffoldMessenger.of(context),
         asked,
@@ -220,13 +224,10 @@ class _TodayPageState extends ConsumerState<TodayPage> {
       _answering.remove(key);
     }
     if (!mounted) return;
-    if (!applied) {
-      _returnCard(slot);
-      return;
-    }
     setState(() {
       _chosen.remove(key);
       _answered.add(key);
+      _sorted++;
     });
   }
 
@@ -265,7 +266,12 @@ class _TodayPageState extends ConsumerState<TodayPage> {
     final colors = context.fincyColors;
     return Column(
       children: [
-        _TopBar(answered: _answered.length, total: _total),
+        DeckTopBar(
+          keyPrefix: 'today',
+          closeLabel: l10n.todayCloseLabel,
+          answered: _answered.length,
+          total: _total,
+        ),
         Expanded(
           key: const ValueKey('today-deck'),
           child: Padding(
@@ -319,7 +325,7 @@ class _TodayPageState extends ConsumerState<TodayPage> {
               onEmpty: (context) => EmptyState(
                 icon: Icons.check_circle_outline,
                 title: l10n.todayAllCaughtUp,
-                message: l10n.todayAllCaughtUpBody,
+                message: l10n.todayAllCaughtUpBody(_sorted),
                 actionLabel: l10n.justPaidBackHome,
                 onAction: () =>
                     context.canPop() ? context.pop() : context.go(Routes.home),
@@ -356,90 +362,6 @@ class _TodayPageState extends ConsumerState<TodayPage> {
       onScope: (always) => setState(() => _scope[key] = always),
       onAnswer: (category, always) => _answer(p, category, always),
       onSplit: () => splitFromQuestion(context, p.question),
-    );
-  }
-}
-
-/// The only chrome: a round close button, the progress line (answered of the
-/// count when the page opened) and "{n} left".
-class _TopBar extends StatelessWidget {
-  const _TopBar({required this.answered, required this.total});
-
-  final int answered;
-  final int total;
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context);
-    final colors = context.fincyColors;
-    final share = total == 0 ? 1.0 : answered / total;
-    void close() => context.canPop() ? context.pop() : context.go(Routes.home);
-    return Padding(
-      padding: const EdgeInsets.only(
-        top: Space.s8,
-        left: Space.screen,
-        right: Space.screen,
-      ),
-      child: Row(
-        children: [
-          Semantics(
-            button: true,
-            label: l10n.todayCloseLabel,
-            excludeSemantics: true,
-            onTap: close,
-            child: FincyCard(
-              key: const ValueKey('today-close'),
-              radius: Radii.pill,
-              onTap: close,
-              child: const SizedBox.square(
-                dimension: Space.minTarget,
-                child: Icon(Icons.close_rounded),
-              ),
-            ),
-          ),
-          const SizedBox(width: Space.s16),
-          Expanded(
-            child: Semantics(
-              label: l10n.justPaidProgressLabel(answered, total),
-              child: ExcludeSemantics(
-                child: Stack(
-                  children: [
-                    Container(
-                      height: ReadGlowTokens.height,
-                      color: colors.surface3,
-                    ),
-                    FractionallySizedBox(
-                      key: const ValueKey('today-progress'),
-                      widthFactor: share,
-                      child: Container(
-                        height: ReadGlowTokens.height,
-                        decoration: BoxDecoration(
-                          color: colors.accent,
-                          boxShadow: [
-                            BoxShadow(
-                              color: colors.accent.withValues(
-                                alpha: ReadGlowTokens.glowAlpha,
-                              ),
-                              blurRadius: ReadGlowTokens.glowSigma,
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          ),
-          const SizedBox(width: Space.s16),
-          Text(
-            l10n.justPaidLeft(total - answered),
-            style: Theme.of(
-              context,
-            ).textTheme.labelMedium!.copyWith(color: colors.text2),
-          ),
-        ],
-      ),
     );
   }
 }

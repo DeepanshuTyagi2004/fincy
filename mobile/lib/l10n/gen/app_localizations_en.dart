@@ -4845,8 +4845,16 @@ class AppLocalizationsEn extends AppLocalizations {
   String get todayAllCaughtUp => 'All caught up for today';
 
   @override
-  String get todayAllCaughtUpBody =>
-      'Nothing left from today. New payments show up here.';
+  String todayAllCaughtUpBody(int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$n payments dealt with today. New payments show up here.',
+      one: '1 payment dealt with today. New payments show up here.',
+      zero: 'Nothing left from today. New payments show up here.',
+    );
+    return '$_temp0';
+  }
 
   @override
   String get todayCloseLabel => 'Close Today\'s transactions';

@@ -9,7 +9,6 @@ import '../../app/async_keep.dart';
 import '../../app/categories.dart';
 import '../../app/routes.dart';
 import '../../app/theme/fincy_colors.dart';
-import '../../app/theme/read_glow_tokens.dart';
 import '../../app/theme/tokens.dart';
 import '../../l10n/gen/app_localizations.dart';
 import '../../widgets/fincy_card.dart';
@@ -18,6 +17,7 @@ import '../../widgets/states.dart';
 import '../../widgets/swipe_deck.dart';
 import '../transaction/entry_display.dart';
 import 'answer_question.dart';
+import 'deck_top_bar.dart';
 import 'full_question_card.dart';
 import 'sorting_providers.dart';
 
@@ -281,7 +281,12 @@ class _JustPaidPageState extends ConsumerState<JustPaidPage> {
     final colors = context.fincyColors;
     return Column(
       children: [
-        _TopBar(answered: _answered.length, total: _total),
+        DeckTopBar(
+          keyPrefix: 'just-paid',
+          closeLabel: l10n.justPaidCloseLabel,
+          answered: _answered.length,
+          total: _total,
+        ),
         Expanded(
           key: const ValueKey('just-paid-deck'),
           child: Padding(
@@ -363,90 +368,4 @@ class _JustPaidPageState extends ConsumerState<JustPaidPage> {
     onAnswer: (category, always) => _answer(q, category, always),
     onSplit: () => splitFromQuestion(context, q),
   );
-}
-
-/// The only chrome: a round close button, the progress line (answered of the
-/// count when the page opened) and "{n} left".
-class _TopBar extends StatelessWidget {
-  const _TopBar({required this.answered, required this.total});
-
-  final int answered;
-  final int total;
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context);
-    final colors = context.fincyColors;
-    final share = total == 0 ? 1.0 : answered / total;
-    return Padding(
-      padding: const EdgeInsets.only(
-        top: Space.s8,
-        left: Space.screen,
-        right: Space.screen,
-      ),
-      child: Row(
-        children: [
-          Semantics(
-            button: true,
-            label: l10n.justPaidCloseLabel,
-            excludeSemantics: true,
-            onTap: () => _close(context),
-            child: FincyCard(
-              key: const ValueKey('just-paid-close'),
-              radius: Radii.pill,
-              onTap: () => _close(context),
-              child: const SizedBox.square(
-                dimension: Space.minTarget,
-                child: Icon(Icons.close_rounded),
-              ),
-            ),
-          ),
-          const SizedBox(width: Space.s16),
-          Expanded(
-            child: Semantics(
-              label: l10n.justPaidProgressLabel(answered, total),
-              child: ExcludeSemantics(
-                child: Stack(
-                  children: [
-                    Container(
-                      height: ReadGlowTokens.height,
-                      color: colors.surface3,
-                    ),
-                    FractionallySizedBox(
-                      key: const ValueKey('just-paid-progress'),
-                      widthFactor: share,
-                      child: Container(
-                        height: ReadGlowTokens.height,
-                        decoration: BoxDecoration(
-                          color: colors.accent,
-                          boxShadow: [
-                            BoxShadow(
-                              color: colors.accent.withValues(
-                                alpha: ReadGlowTokens.glowAlpha,
-                              ),
-                              blurRadius: ReadGlowTokens.glowSigma,
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          ),
-          const SizedBox(width: Space.s16),
-          Text(
-            l10n.justPaidLeft(total - answered),
-            style: Theme.of(
-              context,
-            ).textTheme.labelMedium!.copyWith(color: colors.text2),
-          ),
-        ],
-      ),
-    );
-  }
-
-  void _close(BuildContext context) =>
-      context.canPop() ? context.pop() : context.go(Routes.home);
 }

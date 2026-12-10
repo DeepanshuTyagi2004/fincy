@@ -521,4 +521,18 @@ void main() {
     await settleReal(t);
     expect(find.text("Today's transactions"), findsOneWidget);
   });
+
+  shellTest('a payment that is still live is answered even if it changed', (
+    t,
+  ) async {
+    final engine = await openEngine(t);
+    final ctrl = await _fed(t, engine, [_payment(1), _payment(2)]);
+    await t.fling(_top, const Offset(300, 0), 2000);
+    // Same payment, new amount, same guess: it is live, so it is answered.
+    ctrl.add([_payment(1, paise: 99900), _payment(2)]);
+    await settleReal(t);
+    final rules = (await t.runAsync(engine.rules))!;
+    expect(rules.single.pattern, 'swiggy');
+    expect(rules.single.category, 'food');
+  });
 }

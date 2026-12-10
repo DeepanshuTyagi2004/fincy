@@ -87,6 +87,11 @@ void main() {
     expect((await t.runAsync(engine.rules))!.single.category, 'groceries');
     expect(find.text('All caught up for today'), findsOneWidget);
     expect(find.text('0 left'), findsOneWidget);
+    // The done text counts what this page answered, like Just paid's page.
+    expect(
+      find.text('1 payment dealt with today. New payments show up here.'),
+      findsOneWidget,
+    );
     await t.tap(find.text('Back to Home'));
     await t.pumpAndSettle();
     expect(find.text('home page'), findsOneWidget);
@@ -174,6 +179,10 @@ void main() {
   shellTest('nothing today shows the done state', (t) async {
     await _open(t, const []);
     expect(find.text('All caught up for today'), findsOneWidget);
+    expect(
+      find.text('Nothing left from today. New payments show up here.'),
+      findsOneWidget,
+    );
   });
 
   shellTest('fits 320 dp at 200% text in light, both faces', (t) async {
@@ -206,6 +215,55 @@ void main() {
       ],
     );
     expect(find.text('Try again'), findsOneWidget);
+  });
+
+  shellTest('two answers count in the done text and the progress', (t) async {
+    final engine = await _open(t, [guessed(hour: 5), noGuess(hour: 4)]);
+    await t.tap(_inCard(find.byKey(const ValueKey('pill-yes'))));
+    await settleReal(t);
+    expect(_labelled('1 of 2 sorted'), findsOneWidget);
+    // Let the first answer's snackbar go: it covers the pills.
+    await t.pump(const Duration(seconds: 10));
+    await t.pumpAndSettle();
+    final change = _inCard(find.byKey(const ValueKey('pill-change')));
+    await t.tap(change);
+    await settleReal(t);
+    final shopping = _inCard(find.text('Shopping'));
+    await t.tap(shopping);
+    await settleReal(t);
+    expect(
+      find.text('2 payments dealt with today. New payments show up here.'),
+      findsOneWidget,
+    );
+    expect(await todayOf(t, engine), isEmpty);
+  });
+
+  shellTest('leaving the page while an answer is written is safe', (t) async {
+    await _open(t, [guessed()]);
+    await t.tap(_inCard(find.byKey(const ValueKey('pill-yes'))));
+    // The card flies off and the write starts; no real time passes yet.
+    await t.pump(const Duration(seconds: 1));
+    await t.pump(const Duration(seconds: 1));
+    await t.pumpWidget(const SizedBox());
+    await t.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 300)),
+    );
+    expect(t.takeException(), isNull);
+  });
+
+  shellTest('leaving the page while Later is written is safe', (t) async {
+    await _open(t, [guessed(hour: 5), noGuess(hour: 4)]);
+    await t.fling(
+      find.byKey(const ValueKey('today-deck')),
+      const Offset(-300, 0),
+      2000,
+    );
+    await t.pump(const Duration(seconds: 1));
+    await t.pumpWidget(const SizedBox());
+    await t.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 300)),
+    );
+    expect(t.takeException(), isNull);
   });
 
   shellTest('Retry reads again', (t) async {
