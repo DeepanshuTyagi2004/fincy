@@ -161,9 +161,8 @@ class _Pill extends StatelessWidget {
                 Icon(
                   categoryIcon(category),
                   size: SortingTokens.chipIcon,
-                  color:
-                      categoryColor(context, category) ??
-                      (selected ? colors.accent : colors.text2),
+                  // Own categories always carry their colour.
+                  color: categoryColor(context, category) ?? colors.text2,
                 ),
                 const SizedBox(width: Space.s8),
                 Text(label, style: Theme.of(context).textTheme.labelLarge),
