@@ -12,6 +12,7 @@ import 'package:fincy/app/import_controller.dart';
 import 'package:fincy/app/notification_ingest.dart';
 import 'package:fincy/app/providers.dart';
 import 'package:fincy/app/theme/read_glow_tokens.dart';
+import 'package:fincy/features/alerts/payment_alerts.dart';
 import 'package:fincy/platform/contract.g.dart';
 import 'package:fincy/widgets/fincy_refresh.dart';
 import 'package:fincy/widgets/read_glow.dart';
@@ -88,7 +89,12 @@ Future<_Rig> _open(
     importOnOpen: true,
     settle: false,
     clock: () => rig.now,
-    overrides: [initialAuthStateProvider.overrideWithValue(auth)],
+    overrides: [
+      initialAuthStateProvider.overrideWithValue(auth),
+      // The real sync is covered in the alerts tests; here it only must not
+      // block the shell reads.
+      paymentAlertsProvider.overrideWith((ref) => _FakeAlerts(ref, [])),
+    ],
   );
   await _real(tester);
   return rig;
@@ -102,11 +108,18 @@ class _FakeImport extends ImportController {
   @override
   Future<void> start() async {
     calls.add('start');
+    onCall?.call();
     await startHold?.future;
   }
 
+  /// Called inside `start` and `recheckPermission`, to see what was held.
+  void Function()? onCall;
+
   @override
-  Future<void> recheckPermission() async => calls.add('recheck');
+  Future<void> recheckPermission() async {
+    calls.add('recheck');
+    onCall?.call();
+  }
 
   @override
   Future<void> rereadAll() async {
@@ -115,11 +128,44 @@ class _FakeImport extends ImportController {
   }
 }
 
+/// A host whose lease can be held back, and that knows when it is held.
+class _LeaseHost extends FakeHostApi {
+  Completer<bool>? gate;
+  bool held = false;
+
+  @override
+  Future<bool> acquireIngestLease(int timeoutMs) async {
+    await super.acquireIngestLease(timeoutMs);
+    final granted = await (gate?.future ?? Future.value(leaseGranted));
+    held = granted;
+    return granted;
+  }
+
+  @override
+  Future<void> releaseIngestLease() async {
+    held = false;
+    await super.releaseIngestLease();
+  }
+}
+
 class _FakeAccess extends NotificationAccess {
   int syncs = 0;
 
   @override
   Future<void> sync() async => syncs++;
+}
+
+class _FakeAlerts extends PaymentAlerts {
+  _FakeAlerts(super.ref, this.log, {this.throwing = false});
+
+  final List<String> log;
+  final bool throwing;
+
+  @override
+  Future<void> sync() async {
+    log.add('sync');
+    if (throwing) throw StateError('sync failed');
+  }
 }
 
 class _FakeGmail extends GmailSync {
@@ -148,6 +194,134 @@ class _FailingKeys implements KeyStore {
 }
 
 void main() {
+  group('ingest lease and alerts sync', () {
+    late _FakeImport import;
+    late _LeaseHost host;
+    late List<String> log;
+    late FincyEngine engine;
+
+    setUp(() async => engine = await openMemoryEngine());
+    tearDown(() => engine.close());
+
+    ProviderContainer open({bool throwing = false, KeyStore? store}) {
+      import = _FakeImport();
+      host = _LeaseHost();
+      log = [];
+      final c = ProviderContainer(
+        overrides: [
+          initialAuthStateProvider.overrideWithValue(const Ready()),
+          engineProvider.overrideWithValue(engine),
+          hostApiProvider.overrideWithValue(host),
+          importControllerProvider.overrideWith(() => import),
+          notificationAccessProvider.overrideWith(_FakeAccess.new),
+          gmailSyncProvider.overrideWith(_FakeGmail.new),
+          paymentAlertsProvider.overrideWith(
+            (ref) => _FakeAlerts(ref, log, throwing: throwing),
+          ),
+          keyStoreProvider.overrideWithValue(store ?? MemoryKeyStore()),
+          clockSourceProvider.overrideWithValue(() => _start),
+        ],
+      );
+      addTearDown(c.dispose);
+      return c;
+    }
+
+    test('a live read holds the lease around the read and the sync', () async {
+      final c = open();
+      await c.read(catchUpProvider).live(LiveSource.sms);
+      expect(host.alertCalls, ['acquire:15000', 'release']);
+      expect(import.calls, ['start']);
+      expect(log, ['sync']);
+    });
+
+    test('a lease that is not granted skips the read and the sync', () async {
+      final c = open();
+      host.leaseGranted = false;
+      await c.read(catchUpProvider).live(LiveSource.sms);
+      expect(host.alertCalls, ['acquire:15000']);
+      expect(import.calls, isEmpty);
+      expect(log, isEmpty);
+    });
+
+    test('the lease is released when the read throws', () async {
+      final c = open();
+      import.startHold = Completer<void>();
+      final read = c.read(catchUpProvider).live(LiveSource.sms);
+      final failed = expectLater(read, throwsStateError);
+      await Future<void>.delayed(Duration.zero);
+      import.startHold!.completeError(StateError('x'));
+      await failed;
+      expect(host.alertCalls, ['acquire:15000', 'release']);
+    });
+
+    test('a failing alerts sync does not fail the read', () async {
+      final c = open(throwing: true);
+      await c.read(catchUpProvider).live(LiveSource.sms);
+      expect(host.alertCalls, ['acquire:15000', 'release']);
+    });
+
+    test('a second auto() while the first waits for the lease starts '
+        'no import outside the lease', () async {
+      final c = open();
+      final heldAt = <bool>[];
+      import.onCall = () => heldAt.add(host.held);
+      host.gate = Completer<bool>();
+      final catchUp = c.read(catchUpProvider);
+      await catchUp.auto();
+      await catchUp.auto();
+      await Future<void>.delayed(Duration.zero);
+      expect(import.calls, isEmpty, reason: 'nothing before the lease');
+      host.gate!.complete(true);
+      await Future<void>.delayed(Duration.zero);
+      expect(import.calls, ['start']);
+      expect(heldAt, [true]);
+    });
+
+    test(
+      'a re-check inside the double-start window runs under the lease',
+      () async {
+        final c = open();
+        final heldAt = <bool>[];
+        import.onCall = () => heldAt.add(host.held);
+        final catchUp = c.read(catchUpProvider);
+        await catchUp.auto();
+        await Future<void>.delayed(Duration.zero);
+        await catchUp.auto();
+        expect(import.calls, ['start', 'recheck']);
+        expect(heldAt, [true, true]);
+        expect(host.alertCalls.where((e) => e == 'release'), hasLength(2));
+      },
+    );
+
+    test('a hard refresh without the lease reads nothing, saves no time and '
+        'does not say started', () async {
+      final keys = MemoryKeyStore();
+      final c = open(store: keys);
+      host.leaseGranted = false;
+      final seen = <HardRefreshResult>[];
+      final result = await c
+          .read(catchUpProvider)
+          .hardRefresh(onDecided: seen.add);
+      await Future<void>.delayed(Duration.zero);
+      expect(result, HardRefreshResult.tooSoon);
+      expect(seen, [HardRefreshResult.tooSoon]);
+      expect(import.calls, isEmpty);
+      expect(keys.values, isNot(contains('catch_up_last_full')));
+    });
+
+    test('pull and auto each sync the alerts once', () async {
+      final c = open();
+      final catchUp = c.read(catchUpProvider);
+      await catchUp.pull();
+      expect(log, ['sync']);
+      catchUp.now();
+      await Future<void>.delayed(Duration.zero);
+      await Future<void>.delayed(Duration.zero);
+      expect(log, ['sync', 'sync']);
+      expect(host.alertCalls.where((e) => e == 'release'), hasLength(2));
+    });
+  });
+
   group('hardRefresh', () {
     late _FakeImport import;
     late _FakeAccess access;
@@ -169,6 +343,7 @@ void main() {
       addTearDown(() => unawaited(settled.close()));
       final c = ProviderContainer(
         overrides: [
+          hostApiProvider.overrideWithValue(FakeHostApi()),
           initialAuthStateProvider.overrideWithValue(auth),
           engineProvider.overrideWithValue(engine),
           importControllerProvider.overrideWith(() => import),
@@ -345,6 +520,7 @@ void main() {
       now = _start;
       final c = ProviderContainer(
         overrides: [
+          hostApiProvider.overrideWithValue(FakeHostApi()),
           initialAuthStateProvider.overrideWithValue(auth),
           importControllerProvider.overrideWith(() => import),
           notificationAccessProvider.overrideWith(() => access),
@@ -363,13 +539,16 @@ void main() {
     test('now() then auto() at cold start starts the reads once', () async {
       final catchUp = open().read(catchUpProvider)..now();
       await catchUp.auto();
-      // The second call starts nothing; it only re-checks the permission.
-      expect(import.calls, ['start', 'recheck']);
+      await flush();
+      // The start waits for the lease; the second call finds it in flight and
+      // starts nothing, not even a permission re-check beside it.
+      expect(import.calls, ['start']);
     });
 
     test('auto() reads again after 5 s, with no 30 s gap', () async {
       final catchUp = open().read(catchUpProvider);
       await catchUp.auto();
+      await flush();
       now = _start.add(const Duration(seconds: 4));
       await catchUp.auto();
       expect(import.calls, ['start', 'recheck']);
@@ -428,6 +607,7 @@ void main() {
     test('a time that cannot be stored does not stop Gmail', () async {
       final c = ProviderContainer(
         overrides: [
+          hostApiProvider.overrideWithValue(FakeHostApi()),
           initialAuthStateProvider.overrideWithValue(const Ready()),
           importControllerProvider.overrideWith(_FakeImport.new),
           notificationAccessProvider.overrideWith(_FakeAccess.new),
@@ -453,6 +633,7 @@ void main() {
       access = _FakeAccess();
       final c = ProviderContainer(
         overrides: [
+          hostApiProvider.overrideWithValue(FakeHostApi()),
           initialAuthStateProvider.overrideWithValue(auth),
           importControllerProvider.overrideWith(() => import),
           notificationAccessProvider.overrideWith(() => access),
@@ -629,6 +810,7 @@ void main() {
       final gmailHold = Completer<void>();
       final c = ProviderContainer(
         overrides: [
+          hostApiProvider.overrideWithValue(FakeHostApi()),
           initialAuthStateProvider.overrideWithValue(const Ready()),
           engineProvider.overrideWithValue(engine),
           importControllerProvider.overrideWith(() => import),
@@ -663,6 +845,7 @@ void main() {
       final import = _FakeImport()..startHold = Completer<void>();
       final c = ProviderContainer(
         overrides: [
+          hostApiProvider.overrideWithValue(FakeHostApi()),
           initialAuthStateProvider.overrideWithValue(const Ready()),
           engineProvider.overrideWithValue(engine),
           importControllerProvider.overrideWith(() => import),

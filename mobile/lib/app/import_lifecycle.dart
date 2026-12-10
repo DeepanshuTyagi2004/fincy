@@ -9,6 +9,7 @@ import 'catch_up.dart';
 import 'engine_user_name.dart';
 import 'gmail/gmail_live.dart';
 import 'format.dart';
+import '../features/alerts/payment_alerts.dart';
 import 'import_controller.dart';
 import 'live_inbox.dart';
 import 'providers.dart';
@@ -76,6 +77,11 @@ class _ImportLifecycleState extends ConsumerState<ImportLifecycle>
     if (state != AppLifecycleState.resumed) return;
     _refreshClock();
     _auto();
+    // The double-start guard may skip the catch-up, and a payment handled
+    // elsewhere (the notification's own buttons) must clear at once.
+    if (ref.read(authStateProvider) is Ready) {
+      unawaited(ref.read(paymentAlertsProvider).sync());
+    }
   }
 
   void _refreshClock() {
