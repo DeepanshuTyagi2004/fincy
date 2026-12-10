@@ -58,6 +58,10 @@
                 <action android:name="android.service.notification.NotificationListenerService"/>
             </intent-filter>
         </service>
+        <!-- Payment popup (notification buttons): not reachable from other apps. -->
+        <activity
+            android:name=".popup.PopupActivity"
+            android:exported="false"/>
         <provider
             android:name="com.google.mlkit.common.internal.MlKitInitProvider"
             android:authorities="${applicationId}.mlkitinitprovider"

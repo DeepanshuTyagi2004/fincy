@@ -1,5 +1,6 @@
 package com.fincy.fincy
 
+import com.fincy.fincy.alerts.AndroidAlertPort
 import com.fincy.fincy.contract.ContractHost
 import com.fincy.fincy.contract.FincyHostApi
 import com.fincy.fincy.gate.IngestGate
@@ -48,6 +49,7 @@ class MainActivity : FlutterFragmentActivity() {
         launchRoute.capture(
             intent?.dataString,
             intent?.getBooleanExtra(ScanLaunch.EXTRA, false) == true,
+            intent?.getStringExtra(LaunchRouteStore.ROUTE_EXTRA),
         )
     }
 
@@ -60,7 +62,7 @@ class MainActivity : FlutterFragmentActivity() {
         val reader = InboxReader(ContentResolverInboxSource(contentResolver), gate)
         FincyHostApi.setUp(
             flutterEngine.dartExecutor.binaryMessenger,
-            ContractHost(gate, reader, permissions, UpiHandoff(AndroidUpiLauncher(this)), launchRoute, AndroidNotificationPort(this)),
+            ContractHost(gate, reader, permissions, UpiHandoff(AndroidUpiLauncher(this)), launchRoute, AndroidNotificationPort(this), AndroidAlertPort(this)),
         )
         val events = FincyEventsApi(flutterEngine.dartExecutor.binaryMessenger)
         val main = Handler(Looper.getMainLooper())

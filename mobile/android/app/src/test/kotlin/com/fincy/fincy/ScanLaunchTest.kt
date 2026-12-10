@@ -182,4 +182,15 @@ class ScanLaunchTest {
         assertTrue(w.pendingFlags and PendingIntent.FLAG_IMMUTABLE != 0)
         assertEquals("/scan", ScanLaunch.routeFor(null, true))
     }
+
+    @Test
+    fun routeExtraAcceptsOnlyAPaymentDetailPath() {
+        val s = LaunchRouteStore()
+        s.capture(null, false, "/txn/42")
+        assertEquals("/txn/42", s.consume())
+        s.capture(null, false, "/settings")
+        assertNull(s.consume())
+        s.capture(null, false, "/txn/42/../x")
+        assertNull(s.consume())
+    }
 }
