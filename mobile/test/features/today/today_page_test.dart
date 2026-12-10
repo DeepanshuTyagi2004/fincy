@@ -97,6 +97,20 @@ void main() {
     expect(find.text('home page'), findsOneWidget);
   });
 
+  shellTest('the next card is built in full from the first frame of the '
+      'flight on, before the answer is written', (t) async {
+    await _open(t, [guessed(hour: 5), noGuess(hour: 4)]);
+    expect(find.byType(FullQuestionCard), findsOneWidget); // none behind
+    await t.tap(_inCard(find.byKey(const ValueKey('pill-yes'))));
+    await t.pump(); // the flight starts
+    expect(find.byType(FullQuestionCard), findsNWidgets(2));
+    for (var i = 0; i < 10; i++) {
+      await t.pump(const Duration(milliseconds: 16));
+      expect(find.byType(FullQuestionCard), findsNWidgets(2));
+    }
+    await settleReal(t);
+  });
+
   shellTest('Yes on a sorted payment is Looks right', (t) async {
     final engine = await _open(t, [known()]);
     expect(find.textContaining('sorted by Fincy'), findsOneWidget);

@@ -10,6 +10,7 @@ import 'engine_user_name.dart';
 import 'gmail/gmail_live.dart';
 import 'gmail/gmail_state.dart';
 import 'format.dart';
+import '../features/alerts/alerts_providers.dart';
 import '../features/alerts/payment_alerts.dart';
 import '../features/today/today_providers.dart';
 import 'import_controller.dart';
@@ -90,6 +91,9 @@ class _ImportLifecycleState extends ConsumerState<ImportLifecycle>
     // Back from Android's Notification access screen (#160): the guard below
     // may skip the full read, so check access alone.
     unawaited(ref.read(notificationAccessProvider.notifier).recheck());
+    // The notification permission may have been revoked in system settings
+    // while away; the Home nudge and the switch follow it.
+    ref.invalidate(osNotificationsGrantedProvider);
     // The double-start guard may skip the catch-up, and a payment handled
     // elsewhere (the notification's own buttons) must clear at once.
     if (ref.read(authStateProvider) is Ready) {

@@ -163,6 +163,7 @@ class _LinkedReviewPageState extends ConsumerState<LinkedReviewPage> {
     List<LinkSuggestion> open,
   ) {
     final colors = context.fincyColors;
+    final shown = open.isEmpty ? null : _controller.shownOf(open, (s) => s.id);
     return Column(
       children: [
         if (open.isNotEmpty)
@@ -203,9 +204,13 @@ class _LinkedReviewPageState extends ConsumerState<LinkedReviewPage> {
                     _tickedOf(s).length >= linkMinChosen,
                 blockedHint: (_, _) => l10n.linkedPickTwoMore,
                 onSwiped: _onSwiped,
-                // Only the top card is built in full: the card behind it is an
-                // empty surface until it moves up.
-                cardBuilder: (context, s) => s.id == open.first.id
+                // Rebuilt when a flight starts, so the card that comes up is
+                // built in full before the answer is written.
+                onShownChanged: () => setState(() {}),
+                // The leaving card and the one on show are built in full; the
+                // card behind them is an empty surface until it moves up.
+                cardBuilder: (context, s) =>
+                    s.id == open.first.id || s.id == shown?.id
                     ? _ReviewCard(
                         suggestion: s,
                         ticks: _ticks,

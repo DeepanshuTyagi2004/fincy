@@ -263,6 +263,7 @@ class _TodayPageState extends ConsumerState<TodayPage> {
       for (final s in _deck)
         if (!_answered.contains(s.payment.question.key)) s,
     ];
+    final shown = open.isEmpty ? null : _controller.shownOf(open, (s) => s.key);
     final colors = context.fincyColors;
     return Column(
       children: [
@@ -319,7 +320,13 @@ class _TodayPageState extends ConsumerState<TodayPage> {
               blockedHint: (s, dir) => _blockedHint(s, dir, l10n),
               onBlockedAction: _readerBlocked,
               onSwiped: _onSwiped,
-              cardBuilder: (context, s) => s.key == open.first.key
+              // Rebuilt when a flight starts, so the card that comes up is
+              // built in full before the answer is written.
+              onShownChanged: () => setState(() {}),
+              // The leaving card and the one on show are built in full; the
+              // card behind them is an empty surface until it moves up.
+              cardBuilder: (context, s) =>
+                  s.key == open.first.key || s.key == shown?.key
                   ? _card(s.payment)
                   : const FincyCard(child: SizedBox.expand()),
               onEmpty: (context) => EmptyState(

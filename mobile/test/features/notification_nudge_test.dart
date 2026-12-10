@@ -1,12 +1,15 @@
 import 'dart:convert';
 
 import 'package:fincy/app/import_controller.dart' show platformProvider;
+import 'package:fincy/app/local_data.dart';
 import 'package:fincy/app/notification_ingest.dart';
 import 'package:fincy/features/alerts/notification_nudge.dart';
 import 'package:fincy/features/onboarding/notification_permission.dart';
 import 'package:fincy/widgets/fincy_button.dart';
 import 'package:fincy/widgets/list_row.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/semantics.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 
@@ -205,6 +208,83 @@ void main() {
       );
     });
 
+    shellTest('dismiss stores the live time, not the one the app opened at', (
+      tester,
+    ) async {
+      // `nowProvider` is read once and kept; the clock keeps moving.
+      var live = _now;
+      final engine = await openEngine(tester, messages: sampleMessages);
+      final keys = MemoryKeyStore();
+      await keys.write('payment_alerts', utf8.encode('on'));
+      await keys.write('receive_sms_asked', utf8.encode('yes'));
+      await pumpApp(
+        tester,
+        engine,
+        initialLocation: '/home',
+        importOnOpen: true,
+        reducedMotion: true,
+        keys: keys,
+        host: FakeHostApi(),
+        clock: () => live,
+        size: const Size(390, 844),
+        overrides: [
+          notificationPermissionProvider.overrideWithValue(FakeNotifications()),
+          platformProvider.overrideWithValue(TargetPlatform.android),
+        ],
+      );
+      live = _now.add(const Duration(days: 3, hours: 5));
+      await tester.tap(_dismiss);
+      await settleReal(tester);
+      expect(
+        utf8.decode(keys.values[notifNudgeDismissedKey]!),
+        live.toIso8601String(),
+      );
+    });
+
+    shellTest('wiping local data forgets the dismissal', (tester) async {
+      final rig = await _open(tester);
+      await tester.tap(_dismiss);
+      await settleReal(tester);
+      expect(_nudge, findsNothing);
+      final container = ProviderScope.containerOf(
+        tester.element(find.byType(Scaffold).first),
+      );
+      await tester.runAsync(
+        () => container.read(FutureProvider<void>(wipeLocalData).future),
+      );
+      await settleReal(tester);
+      expect(rig.keys.values[notifNudgeDismissedKey], isEmpty);
+      expect(container.read(notifNudgeDismissedProvider).value, isNull);
+    });
+
+    shellTest('a notification permission revoked meanwhile hides it on '
+        'resume', (tester) async {
+      final engine = await openEngine(tester, messages: sampleMessages);
+      final keys = MemoryKeyStore();
+      await keys.write('payment_alerts', utf8.encode('on'));
+      final notifications = FakeNotifications()..granted = true;
+      await pumpApp(
+        tester,
+        engine,
+        initialLocation: '/home',
+        importOnOpen: true,
+        reducedMotion: true,
+        keys: keys,
+        host: FakeHostApi(),
+        overrides: [
+          notificationPermissionProvider.overrideWithValue(notifications),
+          platformProvider.overrideWithValue(TargetPlatform.android),
+        ],
+      );
+      expect(_nudge, findsOneWidget);
+      notifications.granted = false;
+      await _resume(tester);
+      expect(_nudge, findsNothing);
+      notifications.granted = true;
+      await _resume(tester);
+      expect(_nudge, findsOneWidget);
+    });
+
     shellTest('a failed write still hides it, with no error', (tester) async {
       await _open(tester, keys: _NoWriteKeys());
       await tester.tap(_dismiss);
@@ -398,6 +478,24 @@ void main() {
       );
       await settleReal(tester);
       expect(rig.access.opened, 1);
+    });
+
+    shellTest('the Allow buttons are their own nodes, not in the switch', (
+      tester,
+    ) async {
+      final handle = tester.ensureSemantics();
+      await _open(tester, location: '/settings', receiveSms: false);
+      await see(tester, _extraAction);
+      final switchNode = tester.getSemantics(find.byType(Switch).first);
+      expect(switchNode.label, contains('Payment alerts'));
+      expect(switchNode.label, isNot(contains('Allow')));
+      for (final action in [_rowAction, _extraAction]) {
+        final node = tester.getSemantics(action);
+        expect(node.label, 'Allow');
+        expect(node.id, isNot(switchNode.id));
+        expect(node.getSemanticsData().hasAction(SemanticsAction.tap), isTrue);
+      }
+      handle.dispose();
     });
 
     shellTest('Allow on the second line opens the disclosure too', (

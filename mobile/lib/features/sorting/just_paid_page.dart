@@ -298,6 +298,7 @@ class _JustPaidPageState extends ConsumerState<JustPaidPage> {
       for (final s in _deck)
         if (!_answered.contains(s.question.key)) s,
     ];
+    final shown = open.isEmpty ? null : _controller.shownOf(open, (s) => s.key);
     final colors = context.fincyColors;
     final inset = FincyContentInset.of(context);
     // The deck and hint end above the home indicator and, while a snack shows
@@ -377,9 +378,13 @@ class _JustPaidPageState extends ConsumerState<JustPaidPage> {
                 blockedHint: (s, dir) => _blockedHint(s, dir, l10n),
                 onBlockedAction: _readerBlocked,
                 onSwiped: _onSwiped,
-                // Only the top card is built in full: the card behind it is an
-                // empty surface until it moves up.
-                cardBuilder: (context, s) => s.key == open.first.key
+                // Rebuilt when a flight starts, so the card that comes up is
+                // built in full before the answer is written.
+                onShownChanged: () => setState(() {}),
+                // The leaving card and the one on show are built in full; the
+                // card behind them is an empty surface until it moves up.
+                cardBuilder: (context, s) =>
+                    s.key == open.first.key || s.key == shown?.key
                     ? _card(s.question)
                     : const FincyCard(child: SizedBox.expand()),
                 onEmpty: (context) => EmptyState(

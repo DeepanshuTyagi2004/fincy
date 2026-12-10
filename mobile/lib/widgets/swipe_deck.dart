@@ -11,6 +11,7 @@ import '../app/theme/flight_curve.dart';
 import '../app/theme/fincy_motion.dart';
 import '../app/theme/swipe_tokens.dart';
 import '../app/theme/tokens.dart';
+import 'deck_height.dart';
 
 enum SwipeDirection { left, right }
 
@@ -147,13 +148,21 @@ class _SwipeDeckState<T> extends State<SwipeDeck<T>>
   /// moves the card every frame, and only the transforms and previews listen,
   /// so the card subtree is never rebuilt for it.
   final _pos = ValueNotifier<Offset>(Offset.zero);
-  late final Listenable _tick = Listenable.merge([_pos, _anim]);
+  late Listenable _tick;
+  DeckLag? _lag;
   Offset get _offset => _pos.value;
   set _offset(Offset v) => _pos.value = v;
   Offset _from = Offset.zero;
   Offset _to = Offset.zero;
   Curve _curve = Curves.linear;
   double _width = 0;
+
+  /// The height of the card area (the deck minus the hint slot), as laid out
+  /// last, and the height the card in flight had when its flight began. A
+  /// leaving card keeps its own size while the deck retargets (see
+  /// [DeckHeight]), so its edge does not jump to the next card's height.
+  double _area = 0;
+  double _restHeight = 0;
   int _crossed = 0;
   bool _busy = false;
 
@@ -170,18 +179,24 @@ class _SwipeDeckState<T> extends State<SwipeDeck<T>>
     // `preserve`: under reduced motion a normal controller runs 20 times
     // faster, which would swallow the fade (and a flight) that answers show.
     _anim =
-        AnimationController(
+        AnimationController.unbounded(
           vsync: this,
           animationBehavior: AnimationBehavior.preserve,
-          // A spring may pass its ends a little; a curve may not.
-          lowerBound: -1,
-          upperBound: 2,
         )..addListener(() {
+          // A spring carried away from rest by a fast release runs below 0.
           final v = _anim.value;
           final t = v < 0 || v > 1 ? v : _curve.transform(v);
           _offset = Offset.lerp(_from, _to, t)!;
         });
     widget.controller?._state = this;
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final lag = DeckHeight.lagOf(context);
+    _lag = lag;
+    _tick = Listenable.merge([_pos, _anim, if (lag != null) lag.ticks]);
   }
 
   @override
@@ -282,20 +297,25 @@ class _SwipeDeckState<T> extends State<SwipeDeck<T>>
       return;
     }
     final distance = _offset.dx.abs();
-    // The simulation runs 0 (let go) to 1 (rest), so the speed toward rest
-    // is in "whole trips" per second.
-    final tripsPerSecond = distance == 0
-        ? 0.0
-        : -velocity * _offset.dx.sign / distance;
-    _from = _offset;
-    _to = Offset.zero;
-    _curve = Curves.linear;
-    _anim.value = 0;
     final spring = SpringDescription.withDampingRatio(
       mass: 1,
       stiffness: SwipeTokens.springStiffness,
       ratio: SwipeTokens.springDamping,
     );
+    // Speed toward rest (negative: away), capped at omega times the distance:
+    // a critically damped spring let go faster than that would swing past
+    // rest and show the opposite preview and tilt.
+    final omega = math.sqrt(spring.stiffness / spring.mass);
+    final toward = distance == 0
+        ? 0.0
+        : math.min(-velocity * _offset.dx.sign, omega * distance);
+    // The simulation runs 0 (let go) to 1 (rest), so the speed is in "whole
+    // trips" per second.
+    final tripsPerSecond = distance == 0 ? 0.0 : toward / distance;
+    _from = _offset;
+    _to = Offset.zero;
+    _curve = Curves.linear;
+    _anim.value = 0;
     // A spring stops within its tolerance of rest, not exactly on it; an
     // interrupted one (a new drag) never completes, so never snaps.
     unawaited(
@@ -375,10 +395,11 @@ class _SwipeDeckState<T> extends State<SwipeDeck<T>>
     final item = visible.first;
     if (!_allowed(item, dir)) {
       _showHint(item, dir);
-      _springBack();
+      _springBack(velocity);
       return;
     }
     _busy = true;
+    _restHeight = math.max(0.0, _area + (_lag?.value ?? 0));
     leavingKey = widget.itemKey(item);
     _crossed = 0;
     final sign = dir == SwipeDirection.right ? 1.0 : -1.0;
@@ -477,6 +498,7 @@ class _SwipeDeckState<T> extends State<SwipeDeck<T>>
               child: LayoutBuilder(
                 builder: (context, box) {
                   _width = box.maxWidth;
+                  _area = box.maxHeight;
                   // Built once per rebuild, not per frame: the cards are the
                   // children of the animated transforms below.
                   final topCard = _card(context, top);
@@ -493,37 +515,52 @@ class _SwipeDeckState<T> extends State<SwipeDeck<T>>
                       Icons.link_rounded;
                   final leftSub = widget.leftSubLabel?.call(top);
                   final leftIcon = widget.leftIcon ?? Icons.close_rounded;
+                  // The previews are built once too: per frame only their
+                  // opacity (and the ring's lock scale) changes.
+                  final rightPreview = _preview(
+                    context,
+                    key: 'swipeDeckPreviewRight',
+                    label: rightLabel,
+                    sub: rightSub,
+                    icon: rightIcon,
+                    blocked: blockedRight,
+                    club: true,
+                  );
+                  final leftPreview = _preview(
+                    context,
+                    key: 'swipeDeckPreviewLeft',
+                    label: widget.leftLabel,
+                    sub: leftSub,
+                    icon: leftIcon,
+                    blocked: blockedLeft,
+                    club: false,
+                  );
                   return AnimatedBuilder(
                     animation: _tick,
                     builder: (context, _) {
                       final right = _progress(SwipeDirection.right);
                       final left = _progress(SwipeDirection.left);
                       final p = math.max(left, right);
+                      // A resting card is as tall as the box around the deck
+                      // is now; the card in flight keeps the height it had.
+                      final resting = math.max(0.0, _area + _lagNow);
                       return Stack(
                         fit: StackFit.expand,
                         clipBehavior: Clip.none,
                         children: [
                           _side(
-                            context,
                             key: 'swipeDeckPreviewRight',
                             alignment: Alignment.centerLeft,
-                            label: rightLabel,
-                            sub: rightSub,
-                            icon: rightIcon,
                             progress: right,
                             blocked: blockedRight,
-                            club: true,
+                            content: rightPreview,
                           ),
                           _side(
-                            context,
                             key: 'swipeDeckPreviewLeft',
                             alignment: Alignment.centerRight,
-                            label: widget.leftLabel,
-                            sub: leftSub,
-                            icon: leftIcon,
                             progress: left,
                             blocked: blockedLeft,
-                            club: false,
+                            content: leftPreview,
                           ),
                           if (behindCard != null)
                             _layer(
@@ -537,6 +574,7 @@ class _SwipeDeckState<T> extends State<SwipeDeck<T>>
                               scale:
                                   SwipeTokens.behindScale +
                                   (1 - SwipeTokens.behindScale) * p,
+                              height: resting,
                             ),
                           _layer(
                             top,
@@ -544,6 +582,7 @@ class _SwipeDeckState<T> extends State<SwipeDeck<T>>
                             isTop: true,
                             offset: _offset,
                             scale: 1,
+                            height: _flying == null ? resting : _restHeight,
                             actions: topActions,
                           ),
                         ],
@@ -659,23 +698,18 @@ class _SwipeDeckState<T> extends State<SwipeDeck<T>>
     );
   }
 
-  /// The preview of one swipe, in the space the card uncovers on the other
-  /// side: a ring with an icon, the label, an optional sub-label.
-  Widget _side(
-    BuildContext context, {
+  double get _lagNow => _lag?.value ?? 0;
+
+  /// The preview of one swipe: [content] in the space the card uncovers on
+  /// the other side, faded in by [progress]. Only this wrapper is rebuilt per
+  /// frame.
+  Widget _side({
     required String key,
     required Alignment alignment,
-    required String label,
-    required String? sub,
-    required IconData icon,
     required double progress,
     required bool blocked,
-    required bool club,
+    required Widget content,
   }) {
-    final colors = context.fincyColors;
-    final text = Theme.of(context).textTheme;
-    final color = club ? _rightColor(colors) : colors.text2;
-    final locked = progress >= 1 && !blocked;
     return Align(
       alignment: alignment,
       child: FractionallySizedBox(
@@ -685,87 +719,104 @@ class _SwipeDeckState<T> extends State<SwipeDeck<T>>
             child: Opacity(
               key: ValueKey(key),
               opacity: progress * (blocked ? SwipeTokens.blockedPreview : 1),
-              // Cached: the ring's glow is not repainted as the opacity moves.
-              child: RepaintBoundary(
-                child: LayoutBuilder(
-                  builder: (context, box) => FittedBox(
-                    // Large text wraps first, then the whole preview shrinks
-                    // rather than overflow a short deck.
-                    fit: BoxFit.scaleDown,
-                    child: SizedBox(
-                      width: box.maxWidth,
-                      child: Padding(
-                        padding: const EdgeInsets.all(Space.s8),
-                        child: Column(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Transform.scale(
-                              key: ValueKey('${key}Ring'),
-                              scale: locked ? SwipeTokens.lockScale : 1,
-                              child: Container(
-                                width: SwipeTokens.ringSize,
-                                height: SwipeTokens.ringSize,
-                                decoration: BoxDecoration(
-                                  shape: BoxShape.circle,
-                                  color: color.withValues(
-                                    alpha: club
-                                        ? SwipeTokens.clubFillAlpha
-                                        : SwipeTokens.keepFillAlpha,
-                                  ),
-                                  border: Border.all(
-                                    color: color.withValues(
-                                      alpha: club
-                                          ? SwipeTokens.clubLineAlpha
-                                          : SwipeTokens.keepLineAlpha,
-                                    ),
-                                    width: SwipeTokens.ringBorder,
-                                  ),
-                                  boxShadow: club
-                                      ? [
-                                          BoxShadow(
-                                            color: colors.accent.withValues(
-                                              alpha: locked
-                                                  ? SwipeTokens
-                                                        .ringGlowLockedAlpha
-                                                  : SwipeTokens.ringGlowAlpha,
-                                            ),
-                                            blurRadius: locked
-                                                ? SwipeTokens.ringGlowLockedBlur
-                                                : SwipeTokens.ringGlowBlur,
-                                          ),
-                                        ]
-                                      : null,
-                                ),
-                                child: Icon(
-                                  icon,
-                                  color: color,
-                                  size: SwipeTokens.iconSize,
-                                ),
-                              ),
-                            ),
-                            const SizedBox(height: Space.s8),
-                            Text(
-                              label,
-                              textAlign: TextAlign.center,
-                              style: text.labelLarge?.copyWith(
-                                color: color,
-                                fontWeight: FontWeight.w600,
-                              ),
-                            ),
-                            if (sub != null)
-                              Text(
-                                sub,
-                                textAlign: TextAlign.center,
-                                style: text.bodySmall?.copyWith(
-                                  color: colors.text3,
-                                ),
-                              ),
-                          ],
-                        ),
-                      ),
+              child: content,
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  /// What a preview shows: a ring with an icon, the label, an optional
+  /// sub-label. Built once per rebuild of the deck and cached as its own
+  /// layer, so the glow is not repainted, nor the text laid out, as the
+  /// opacity moves; only the ring's lock scale listens to the drag.
+  Widget _preview(
+    BuildContext context, {
+    required String key,
+    required String label,
+    required String? sub,
+    required IconData icon,
+    required bool blocked,
+    required bool club,
+  }) {
+    final colors = context.fincyColors;
+    final text = Theme.of(context).textTheme;
+    final color = club ? _rightColor(colors) : colors.text2;
+    final dir = club ? SwipeDirection.right : SwipeDirection.left;
+    Widget ring({required bool locked}) => Container(
+      width: SwipeTokens.ringSize,
+      height: SwipeTokens.ringSize,
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        color: color.withValues(
+          alpha: club ? SwipeTokens.clubFillAlpha : SwipeTokens.keepFillAlpha,
+        ),
+        border: Border.all(
+          color: color.withValues(
+            alpha: club ? SwipeTokens.clubLineAlpha : SwipeTokens.keepLineAlpha,
+          ),
+          width: SwipeTokens.ringBorder,
+        ),
+        boxShadow: club
+            ? [
+                BoxShadow(
+                  color: colors.accent.withValues(
+                    alpha: locked
+                        ? SwipeTokens.ringGlowLockedAlpha
+                        : SwipeTokens.ringGlowAlpha,
+                  ),
+                  blurRadius: locked
+                      ? SwipeTokens.ringGlowLockedBlur
+                      : SwipeTokens.ringGlowBlur,
+                ),
+              ]
+            : null,
+      ),
+      child: Icon(icon, color: color, size: SwipeTokens.iconSize),
+    );
+    final resting = ring(locked: false);
+    final lockedRing = ring(locked: true);
+    return RepaintBoundary(
+      child: LayoutBuilder(
+        builder: (context, box) => FittedBox(
+          // Large text wraps first, then the whole preview shrinks rather
+          // than overflow a short deck.
+          fit: BoxFit.scaleDown,
+          child: SizedBox(
+            width: box.maxWidth,
+            child: Padding(
+              padding: const EdgeInsets.all(Space.s8),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  AnimatedBuilder(
+                    animation: _tick,
+                    builder: (context, _) {
+                      final locked = !blocked && _progress(dir) >= 1;
+                      return Transform.scale(
+                        key: ValueKey('${key}Ring'),
+                        scale: locked ? SwipeTokens.lockScale : 1,
+                        child: locked ? lockedRing : resting,
+                      );
+                    },
+                  ),
+                  const SizedBox(height: Space.s8),
+                  Text(
+                    label,
+                    textAlign: TextAlign.center,
+                    style: text.labelLarge?.copyWith(
+                      color: color,
+                      fontWeight: FontWeight.w600,
                     ),
                   ),
-                ),
+                  if (sub != null)
+                    Text(
+                      sub,
+                      textAlign: TextAlign.center,
+                      style: text.bodySmall?.copyWith(color: colors.text3),
+                    ),
+                ],
               ),
             ),
           ),
@@ -798,6 +849,7 @@ class _SwipeDeckState<T> extends State<SwipeDeck<T>>
     required bool isTop,
     required Offset offset,
     required double scale,
+    required double height,
     Map<CustomSemanticsAction, VoidCallback> actions = const {},
   }) {
     final reduced = _reduced();
@@ -830,7 +882,17 @@ class _SwipeDeckState<T> extends State<SwipeDeck<T>>
                   child: Transform.rotate(
                     key: const ValueKey('swipeDeckTilt'),
                     angle: tilt,
-                    child: Transform.scale(scale: scale, child: card),
+                    child: Transform.scale(
+                      scale: scale,
+                      // The card's own height, whatever the deck is laid out
+                      // at (see [DeckHeight]); a no-op while they agree.
+                      child: OverflowBox(
+                        alignment: Alignment.topCenter,
+                        minHeight: height,
+                        maxHeight: height,
+                        child: card,
+                      ),
+                    ),
                   ),
                 ),
               ),
