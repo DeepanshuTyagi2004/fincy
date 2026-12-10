@@ -171,6 +171,8 @@ Do not record routine implementation choices that the code already makes obvious
 | 144 | 2026-12-10 | The quick categories on a Home card's back are per payment and dynamic: the guess first, then categories the user chose for similar payments (payee words, amount band, time of day, recent choices weigh more), then their overall spending pattern, then overall usage | Owner: the quick picks were the same on every card and should follow the user's own choices and patterns | Active |
 | 145 | 2026-12-10 | Tapping a Home Just paid card opens the Full view (not the transaction page) with that payment's card on top, followed by the rest; after it is answered or put off, the user stays in Full view | Owner wants each compact card to open its own categorisation full view and keep sorting from there | Active |
 | 146 | 2026-12-10 | The Fincy snackbar sits just above the bottom safe area (above the nav bar on tabs), never covers the Full view pills, and can be swiped away | Owner: in Full view the Undo snackbar sat too high and covered the buttons | Active |
+| 147 | 2026-12-10 | Refines #144. Every full category list for picking a category is ordered by the user's own use (categories they choose often, recent choices weigh more), and the quick categories derive from the same ranking | Owner: the view-all order and the quick picks should follow which categories the user chooses often | Active |
+| 148 | 2026-12-10 | User-created categories get their own section in every category picker: one horizontally scrollable row of pills under search, not repeated in the list below | Owner wants their own categories on top and easy to reach | Active |
 
 ## Details
 
