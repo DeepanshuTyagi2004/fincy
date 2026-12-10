@@ -52,6 +52,8 @@ class PaymentAlerts {
     final engine = _ref.read(engineProvider);
     final host = _ref.read(hostApiProvider);
     final now = _ref.read(clockSourceProvider)();
+    // A fresh container (the headless engine) has not read the choice yet.
+    final masked = await _ref.read(maskAmountsProvider.notifier).loaded();
     final plan = await engine.alertPlan(now: () => now);
     if (plan.clear.isNotEmpty) {
       await host.cancelPaymentAlerts(plan.clear);
@@ -67,7 +69,7 @@ class PaymentAlerts {
         _ref.read(alertLocalizationsProvider),
         plan.show,
         plan.newIds.toSet(),
-        masked: _ref.read(maskAmountsProvider),
+        masked: masked,
         now: now,
       ),
     );

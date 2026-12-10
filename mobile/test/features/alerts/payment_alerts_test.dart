@@ -75,6 +75,22 @@ void main() {
     });
 
     test(
+      'a fresh container reads the stored mask before its first sync',
+      () async {
+        final rig = await openRig(todaySms([5, 6]));
+        await _on(rig);
+        await rig.keys.write('mask_amounts', utf8.encode('on'));
+        await rig.container.read(paymentAlertsProvider).sync();
+        final batch = rig.host.postedBatches.single;
+        expect(
+          batch.alerts.map((a) => a.title),
+          everyElement(startsWith('₹ ••••')),
+        );
+        expect(batch.summaryLines.join(), isNot(matches(RegExp(r'\d'))));
+      },
+    );
+
+    test(
       "clears handled and yesterday's, and the summary with the last",
       () async {
         final rig = await openRig([
