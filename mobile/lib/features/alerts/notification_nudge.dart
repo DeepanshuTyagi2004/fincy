@@ -8,6 +8,7 @@ import '../../app/auth/auth_state.dart';
 import '../../app/import_controller.dart' show platformProvider;
 import '../../app/notification_ingest.dart';
 import '../../app/providers.dart';
+import '../../app/theme/home_tokens.dart';
 import '../../app/theme/tokens.dart';
 import '../../l10n/gen/app_localizations.dart';
 import '../../widgets/fincy_button.dart';
@@ -18,9 +19,6 @@ import 'alerts_providers.dart';
 /// Where the time of the last dismissal of the Home nudge is kept (ISO 8601,
 /// UTC). Empty or unreadable means never dismissed.
 const notifNudgeDismissedKey = 'notif_nudge_dismissed_at';
-
-/// How long a dismissal hides the Home nudge (#160).
-const notifNudgeSnooze = Duration(days: 7);
 
 /// When the Home nudge was last dismissed; null when never. Loading until the
 /// key store answers, so the nudge never flashes before it.
@@ -66,7 +64,7 @@ class NotifNudgeDismissed extends AsyncNotifier<DateTime?> {
     }
   }
 
-  /// Hides the nudge for [notifNudgeSnooze] from now.
+  /// Hides the nudge for [NudgeTokens.snooze] from now.
   Future<void> dismiss() async {
     final now = ref.read(nowProvider);
     state = AsyncData(now);
@@ -97,7 +95,7 @@ final notificationAccessNeededProvider = Provider<bool>(
 );
 
 /// The Home notice: access is needed, the user is Ready and the notice was
-/// not dismissed within [notifNudgeSnooze].
+/// not dismissed within [NudgeTokens.snooze].
 final notificationNudgeProvider = Provider<bool>((ref) {
   // Watched first, so it also sees access come on and forgets the dismissal.
   final dismissed = ref.watch(notifNudgeDismissedProvider);
@@ -106,7 +104,7 @@ final notificationNudgeProvider = Provider<bool>((ref) {
   if (!dismissed.hasValue) return false;
   final at = dismissed.value;
   final now = ref.watch(nowProvider);
-  return at == null || !now.isBefore(at.add(notifNudgeSnooze));
+  return at == null || !now.isBefore(at.add(NudgeTokens.snooze));
 });
 
 /// Opens Android's Notification access screen. With access off the user first
