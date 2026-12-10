@@ -124,6 +124,16 @@ A user can make categories (`features/categories/category_editor.dart`): a name 
 - **Full view parts.** `JustPaidPage` (`just_paid_page.dart`) shows `FullQuestionCard` (front: shared payment parts and the guess block; the whole front scrolls at big text; `PayeeMonth` only when the payment has a payee) with `GuessBlock` and `AnswerPills` (`question_parts.dart`, also used by `QuestionCard`). Its back is `FullCategoryBack`: `CategorySearchField` and `CategoryRows` (`features/categories/category_picker.dart`, shared with the category sheet) plus the scope switch. A card whose payee gets sorted meanwhile (a rule can sort a same-name UPI payee too) leaves the snapshot and the count; "All caught up" counts payments (a whole payee for "Always", one for "Just this payment"). The screen-reader right action of a card with no guess flips it to its choices (`SwipeDeck.onBlockedAction`). On a flipped card (Home and Full view) the reader actions still act: Later sends the card back, Yes takes the guess, and with no guess the deck says "Pick a category first".
 - **Layout:** no overflow at 320 dp, 200% text and in both themes; the Full view card scrolls its upper part. Sizes come from tokens, not literals.
 
+### Split this on Just paid cards (#147, 2026-12-10)
+
+- `AnswerPills` has a third pill, **Split**. Compact (Home card): an icon-only pill (`call_split_rounded`, 48 dp target, semantics "Split this", key `pill-split`). Full view: a labelled "Split" pill, equal width with the others; at text scale 1.5 or more (`SortingTokens.bigText`) the large pills stack in a column. It also shows with no guess (Pick and Split). The Home front card is shorter than before: the compact pills sit in one right-aligned row (a missing `widthFactor` had made them 350 dp wide).
+- Tapping it runs `splitFromQuestion(context, q)` (`answer_question.dart`): pushes `Routes.splitNew` with the amount, the payee label as note and `txnId`. The card is not answered, and saving the split marks the payment handled (`markHandled(txnId, split)`).
+
+## 4f. Today's transactions and payment popups (#143, #145, #146; spec `docs/superpowers/specs/2026-12-10-payment-alerts-design.md`) (in progress, `feat/payment-notifications`)
+
+- **Built so far:** the `SplitForm` (shared by the Split page and the popup; no header or scaffold of its own, so a popup host must give it a bounded height). In the popup its ticket wait is an inline 10 s countdown ("One moment"), and "Not now" there ends the flow (`onDone(cancelled)`). A limit shows "See Premium" and "Not now".
+- **In progress:** the Home "Today's transactions" banner and `/today` (Task 11), the Change category popup and `PaymentPopup` (Task 9). Rules will be written here when they are built. Same cards, actions and counts as the notifications, and the same list on Home and `/today` (see `REVIEW_CHECKLIST.md` "Consistency across screens").
+
 ## 5. Edge cases every screen handles
 
 ### Safe areas and system bars

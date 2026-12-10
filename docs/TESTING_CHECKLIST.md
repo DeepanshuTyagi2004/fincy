@@ -119,6 +119,14 @@ Scan to pay is switched off (#92, #94). Run these only if you turn it on again. 
 - [ ] **Cards:** Yes, Change flip, search, Create replaces New category while typing, More sheet, swipe right and left, no-guess spring-back, reduced motion, Full view snapshot, progress and the done state.
 - [ ] **Snackbar:** action, duration, hide before action; a test fails on `SnackBar(` outside `fincy_snack.dart`.
 
+## Payment alerts and popups (unit and widget tests; JVM tests for Kotlin)
+- [ ] **Engine:** `payment_prompts` marks (`markNotified`, `markCleared`, `markHandled`, `clearHandled`, `snoozeToday`); `buildTodayPayments` order and the IST day edges (23:59 and 00:00 IST); `alertPlan` gives `show`, `newIds`, `clear`; `setCategory` and `clearCategory` mark and clear handled; `deleteTransactions` and `wipe` clear prompts; today payments are not Just paid questions; `notifyExternalWrite` re-emits on a second engine on one file; v11 to v12 migration.
+- [ ] **Alerts service:** a failed post leaves the payment in `newIds`, a failed cancel leaves it in `clear`; with hidden amounts the text has no digits after the rupee sign (child and summary); the public text carries no amount or payee; the stored flag is honoured on the first sync; the switch writes the key, tells the host and cancels all when off.
+- [ ] **Kotlin:** `AlertLayoutTest` (child, summary, timeouts), `AlertsSwitchTest`, `IngestLeaseTest` (owner keyed, double and non-holder release), `LeaseOwnerSlotTest`, `SchedulesTest` (kick during and after a run, many kicks give one extra round, timeout retry, `ReadSignal`), `SmsReceiverGateTest`, `ContractHostTest`, the launch-route extra (`/txn/<digits>` only).
+- [ ] **Split:** `SplitForm` as a page and in the popup (inline countdown, ticket retry, limit, savedLocal marks handled, a failing `markHandled` keeps the save); the Split pill on Home and Full view at 320 dp and 200% text.
+- [ ] **In progress (Tasks 7, 9, 11, 13):** the background entrypoint and lease in catch-up, the popup and its app-lock gate, Today's transactions and `/today`, the Settings switch.
+- [ ] **Device (release QA, not in CI):** a real bank SMS with the app closed posts one notification and stacks with the next; the receiver is off with alerts off; the iOS Swift builds (never compiled yet).
+
 ## UI (widget tests)
 - [ ] Each screen and shared component: safe-area padding, text scale 2.0, 320 × 568 dp, dark theme, keyboard open, every data state, long text and a very large amount — no overflow (`UI_RULES.md` §6).
 - [ ] Token test (`test/app/no_raw_style_test.dart`): no raw colours, font sizes, durations or numbers other than 0, 1 and infinity outside `lib/app/theme/`.

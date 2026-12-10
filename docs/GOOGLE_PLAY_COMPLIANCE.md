@@ -19,7 +19,7 @@ Google Play "may provide a temporary exception to apps that aren't Default SMS, 
 
 Every exception is "Subject to Google Play review and approval".
 
-**Fincy applies under "SMS-based money management"** and today requests only `READ_SMS` (inbox scan, and live reading while the app is open through a `ContentObserver`, #134). `RECEIVE_SMS` (live alerts in the background) is added only when background reading is built. It does not request `RECEIVE_MMS`, `RECEIVE_WAP_PUSH`, `SEND_SMS` or `WRITE_SMS`. Requesting a permission the core feature does not need weakens the declaration.
+**Fincy applies under "SMS-based money management"** and requests `READ_SMS` (inbox scan, and live reading while the app is open through a `ContentObserver`, #134) together with `RECEIVE_SMS` (since 2026-12-10, #143, #144). `RECEIVE_SMS` only wakes a background read for payment notifications, and only while the user has payment alerts on. It does not request `RECEIVE_MMS`, `RECEIVE_WAP_PUSH`, `SEND_SMS` or `WRITE_SMS`. Requesting a permission the core feature does not need weakens the declaration.
 
 Fincy does not qualify under "SMS-based financial transactions": it does not make payments (`DECISIONS.md` #18, #22).
 
@@ -55,8 +55,9 @@ Required by the User Data policy, and checked in the declaration video.
 - It says, in plain language: Fincy reads bank and payment SMS on this device to track spending; it ignores personal messages and OTPs; message text never leaves the phone; what does leave the phone (transaction data for sync and backup, and only if the user opts in, a category for a UPI ID).
 - Consent is a **distinct affirmative action** (a button such as "Allow SMS access"). Tapping away, back, home, or a timeout is not consent.
 - Notification access has its own disclosure and consent (ARCHITECTURE.md §4).
+- Payment alerts (#143) read bank SMS in the background. The SMS disclosure and the alerts switch copy must say so before `RECEIVE_SMS` is requested. Re-check the wording and re-submit the declaration form with the new use (section 2.2). Open item, owner.
 - The user can decline and still use the app with manual entry. "Users may not be manipulated or forced into consenting to any non-critical permission."
-- Revoking access in settings stops collection (components disabled, queue purged; ARCHITECTURE.md §4, §10).
+- Revoking access in settings stops collection (components disabled; ARCHITECTURE.md §4, §10). Switching payment alerts off disables the SMS receiver and cancels any queued background read (`AlertsSwitch`).
 
 ### 2.4 Data use limits
 
@@ -122,6 +123,13 @@ Every app on Play must complete Play Console > App content > Financial features,
 - **Gate and queue:** the same `IngestGate` rules as SMS (a rupee amount, not an OTP). What passes goes to an app-private queue in `noBackupFilesDir` holding only package, title, text, time and key; capped at 500 (oldest dropped); an entry is deleted once the app drains it. The app drains on open and resume and the text goes straight into `RawText`; it is never logged, sent or stored in the ledger.
 - **Data safety form:** notification text is processed on the device and not collected (not transmitted off the device), the same position as SMS (section 2.6).
 
+### 3.0a Payment alerts: `RECEIVE_SMS` and notifications (built 2026-12-10, `DECISIONS.md` #143, #144; on `feat/payment-notifications`)
+
+- **Receiver:** `SmsReceiver` is declared `enabled="false"` and `android:permission="android.permission.BROADCAST_SMS"`, so only the system can send to it. It is enabled only while payment alerts are on.
+- **Gated in memory, nothing stored:** it reads the sender and body only to run `IngestGate` (alphanumeric sender, rupee amount, no OTP shape). An admitted message only kicks a background read; the text is then dropped. It is not stored, logged, queued (`PendingQueue` is dropped) or put in WorkManager input. The read itself goes through the SMS inbox with `READ_SMS`, like any other read. The text never leaves the phone.
+- **Notification privacy:** the notification text can show on a lock screen. Each notification is `VISIBILITY_PRIVATE` with a public version that says only "New payment" (no amount, no payee), so the lock screen shows nothing sensitive; the full text shows when the device is unlocked. When the user hides amounts, the text itself shows "₹ ••••" (the same masking as Home). Notifications are a local display of ledger data on the phone, not a transmission. `SECURITY.md` §8.
+- **Merged manifest from our config (2026-12-10):** `READ_SMS`, `RECEIVE_SMS`, `POST_NOTIFICATIONS`, `USE_BIOMETRIC` (and `CAMERA` and the camera feature removed). New components: `SmsReceiver` (not exported to apps: the permission guards it), `PopupActivity` (`exported="false"`), WorkManager's own components (`work-runtime`), `FincyApplication`. Re-read the release merged manifest before submission (section 4).
+
 ### 3.1 Sign-in SDKs and permissions (milestone 2, added 2026-12-06)
 
 | SDK | Use | Data it sees | Permissions it adds |
@@ -138,7 +146,7 @@ Every app on Play must complete Play Console > App content > Financial features,
 | `flutter_svg` | Draws the bundled merchant logo SVGs on the transaction tile | Renders local asset files only; no network, no permission | None |
 | `image_picker` (Android system photo picker) | Gallery route: one picture the user picks | Only that file, read on the phone and deleted after; nothing is sent | None |
 
-**Merged manifest (read 2026-12-06, milestone 2 build):** `ACCESS_NETWORK_STATE`, `INTERNET`, `POST_NOTIFICATIONS`, `READ_SMS` (milestone 1), `USE_BIOMETRIC`, `USE_FINGERPRINT`, `com.android.vending.BILLING`, `DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION` (AndroidX), `READ_GSERVICES` (Google Play services) and `com.truecaller...read_account_state` (Truecaller SDK). `RECEIVE_SMS` is not declared yet (live ingestion is not built); there is no phone, call-log or contacts permission. `permission_handler_android` is pinned to 13.0.1 (see `COMMON_FOOTSHOTS.md`). The paywall lists only features that are built (history, trends, per-category budgets, recurring, unlimited splits), so the store listing must not claim more.
+**Merged manifest (read 2026-12-06, milestone 2 build; `RECEIVE_SMS` and WorkManager were added 2026-12-10, section 3.0a):** `ACCESS_NETWORK_STATE`, `INTERNET`, `POST_NOTIFICATIONS`, `READ_SMS` (milestone 1), `USE_BIOMETRIC`, `USE_FINGERPRINT`, `com.android.vending.BILLING`, `DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION` (AndroidX), `READ_GSERVICES` (Google Play services) and `com.truecaller...read_account_state` (Truecaller SDK). `RECEIVE_SMS` is declared since 2026-12-10 (section 3.0a); there is no phone, call-log or contacts permission. `permission_handler_android` is pinned to 13.0.1 (see `COMMON_FOOTSHOTS.md`). The paywall lists only features that are built (history, trends, per-category budgets, recurring, unlimited splits), so the store listing must not claim more.
 
 None of these SDKs receives SMS-derived data. Before the first release: add the sign-in data (phone number, name, email, ID tokens, device id) to the privacy policy and the Data safety form (collected; used for account management; encrypted in transit), and re-check the Truecaller and Firebase terms (#64).
 
@@ -168,7 +176,7 @@ Before the first submission, and again before any release that changes how SMS d
 - [ ] Data safety form matches the privacy policy and the actual network traffic.
 - [ ] Financial features declaration completed.
 - [ ] Permissions Declaration Form completed for `READ_SMS` and `RECEIVE_SMS`, with a demo video using synthetic SMS only.
-- [ ] Sign-in SDKs (section 3.1) listed in the privacy policy and the Data safety form; merged manifest read once (`./gradlew :app:processReleaseManifest`) to confirm only `READ_SMS`, `RECEIVE_SMS` (once live ingestion exists), `POST_NOTIFICATIONS` and `USE_BIOMETRIC` come from our config and the SDK permissions listed in section 3.1 and no unexpected phone or call-log permission is merged in.
+- [ ] Sign-in SDKs (section 3.1) listed in the privacy policy and the Data safety form; merged manifest read once (`./gradlew :app:processReleaseManifest`) to confirm only `READ_SMS`, `RECEIVE_SMS`, `POST_NOTIFICATIONS` and `USE_BIOMETRIC` come from our config and the SDK permissions listed in section 3.1 and no unexpected phone or call-log permission is merged in.
 - [ ] Every SDK in the build checked: no SMS-derived data reaches analytics, crash reporting or ads SDKs, and no SDK resells data.
 - [ ] Notification listener allowlist contains no SMS apps.
 - [ ] Scan to pay is switched off (#94): the merged release manifest has no `CAMERA`, no camera `uses-feature`, no `ScanWidgetProvider`, no `ScanTileService` and no `android.app.shortcuts`. Only if it is turned on again (section 3.2): `CAMERA` is requested only when the scanner first opens (never at onboarding); `uses-feature camera required=false`; no storage or media permission merged; Data safety and privacy policy say images never leave the phone; only `upi://` is handed over.
@@ -177,6 +185,7 @@ Before the first submission, and again before any release that changes how SMS d
 
 ## 5. Open items
 
+- **Payment alerts disclosure (2026-12-10):** word the SMS disclosure and the alerts switch for background reading, then re-submit the declaration form (section 2.3).
 - **Financial features category** to declare (owner decision, `STATUS.md`).
 - **Notification listener policy:** Google's "Permissions and APIs that Access Sensitive Information" page could not be read in full on 2026-12-05. Re-check it for notification-access rules before building the listener.
 - **India-specific Play rules** for non-lending finance apps: none found on 2026-12-05. Re-check before launch.
