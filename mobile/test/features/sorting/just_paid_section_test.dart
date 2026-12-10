@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:fincy/app/mask_amounts.dart';
 import 'package:fincy/app/providers.dart';
 import 'package:fincy/app/routes.dart';
+import 'package:fincy/app/theme/fincy_motion.dart';
 import 'package:fincy/app/theme/fincy_theme.dart';
 import 'package:fincy/features/sorting/just_paid_section.dart';
 import 'package:fincy/features/sorting/question_card.dart';
@@ -177,14 +178,23 @@ void main() {
     return tr.transform.getTranslation().x;
   }
 
+  /// The card stays in view for 4 frames (a button answer must be seen), the
+  /// preview ramps up with it, then the card leaves to the right.
   Future<void> expectFliesRight(WidgetTester t) async {
-    await t.pump(const Duration(milliseconds: 20));
-    await t.pump(const Duration(milliseconds: 100));
-    expect(topDx(t), greaterThan(20));
-    final preview = t.widget<Opacity>(
-      find.byKey(const ValueKey('swipeDeckPreviewRight')),
-    );
-    expect(preview.opacity, greaterThan(0));
+    final width = t.getSize(_top).width;
+    Finder preview() => find.byKey(const ValueKey('swipeDeckPreviewRight'));
+    expect(t.widget<Opacity>(preview()).opacity, lessThan(1));
+    for (var i = 0; i < 4; i++) {
+      await t.pump(const Duration(milliseconds: 16));
+      expect(topDx(t), lessThan(width / 2));
+    }
+    expect(t.widget<Opacity>(preview()).opacity, greaterThan(0));
+    var left = false;
+    for (var i = 0; i < 60 && !left; i++) {
+      await t.pump(const Duration(milliseconds: 16));
+      left = topDx(t) > width / 2;
+    }
+    expect(left, isTrue);
     await _settle(t);
   }
 
@@ -206,6 +216,59 @@ void main() {
     expect((await t.runAsync(engine.rules))!, hasLength(1));
   });
 
+  for (final reduced in [false, true]) {
+    final mode = reduced ? 'reduced motion' : 'normal motion';
+
+    shellTest('$mode: a second chip tapped mid-flight is ignored', (t) async {
+      final engine = await openEngine(t, messages: unbrandedMessages);
+      await _mount(t, engine, disableAnimations: reduced);
+      expect(t.widget<QuestionCard>(_top).question.guess, isNot('shopping'));
+      await t.tap(_inTop(find.text('Change')));
+      await _settle(t);
+      await t.tap(_inTop(find.byKey(const ValueKey('back-chip-shopping'))));
+      await t.pump(const Duration(milliseconds: 16));
+      await t.tap(
+        _inTop(find.byKey(const ValueKey('back-chip-groceries'))),
+        warnIfMissed: false,
+      );
+      await _settle(t);
+      final rules = (await t.runAsync(engine.rules))!;
+      expect(rules.single.category, 'shopping');
+      expect(find.text('3 left'), findsOneWidget);
+    });
+
+    shellTest('$mode: Yes tapped twice answers once', (t) async {
+      final engine = await openEngine(t, messages: unbrandedMessages);
+      await _mount(t, engine, disableAnimations: reduced);
+      final first = t.widget<QuestionCard>(_top).question;
+      await t.tap(_inTop(find.text('Yes')));
+      await t.pump(const Duration(milliseconds: 16));
+      await t.tap(_inTop(find.text('Yes')), warnIfMissed: false);
+      await _settle(t);
+      final rules = (await t.runAsync(engine.rules))!;
+      expect(rules.single.category, first.guess);
+      expect(find.text('3 left'), findsOneWidget);
+    });
+  }
+
+  shellTest('the preview names the chip being answered, not the guess', (
+    t,
+  ) async {
+    final engine = await openEngine(t, messages: unbrandedMessages);
+    await _mount(t, engine);
+    await t.tap(_inTop(find.text('Change')));
+    await _settle(t);
+    await t.tap(_inTop(find.byKey(const ValueKey('back-chip-shopping'))));
+    await t.pump();
+    await t.pump(const Duration(milliseconds: 300));
+    final preview = find.byKey(const ValueKey('swipeDeckPreviewRight'));
+    expect(
+      find.descendant(of: preview, matching: find.text('Shopping')),
+      findsOneWidget,
+    );
+    await _settle(t);
+  });
+
   shellTest('a row in the More drawer flies the card off right', (t) async {
     final engine = await openEngine(t, messages: unbrandedMessages);
     await _mount(t, engine);
@@ -214,6 +277,11 @@ void main() {
     await t.tap(_inTop(find.byKey(const ValueKey('back-more'))));
     await _settle(t);
     await t.tap(find.byKey(const ValueKey('cat-shopping')));
+    // The card waits for the sheet to finish closing, then flies.
+    await t.pump();
+    await t.pump(const Duration(milliseconds: 100));
+    expect(topDx(t), 0);
+    await t.pump(FincyDurations.sheetClose);
     await expectFliesRight(t);
     expect((await t.runAsync(engine.rules))!, hasLength(1));
   });

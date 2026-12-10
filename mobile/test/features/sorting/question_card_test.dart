@@ -33,6 +33,7 @@ Future<_Log> _mount(
   bool flipped = false,
   bool always = true,
   double textScale = 1,
+  bool reducedMotion = false,
   Size size = const Size(390, 844),
   bool dark = true,
   DateTime? now,
@@ -61,9 +62,10 @@ Future<_Log> _mount(
         ],
         supportedLocales: AppLocalizations.supportedLocales,
         builder: (context, app) => MediaQuery(
-          data: MediaQuery.of(
-            context,
-          ).copyWith(textScaler: TextScaler.linear(textScale)),
+          data: MediaQuery.of(context).copyWith(
+            textScaler: TextScaler.linear(textScale),
+            disableAnimations: reducedMotion,
+          ),
           child: app!,
         ),
         home: Scaffold(
@@ -138,6 +140,27 @@ void main() {
         t.getRect(find.byKey(const ValueKey('pill-yes'))).center.dy,
         closeTo(t.getRect(find.byType(GuessBlock)).center.dy, 1),
       );
+    });
+
+    for (final c in <(double, double)>[(320, 1.4), (320, 1.0), (384, 1.3)]) {
+      testWidgets('${c.$1} dp at ${c.$2}x text stacks: the guess keeps room', (
+        t,
+      ) async {
+        await _mount(t, question(), size: Size(c.$1, 800), textScale: c.$2);
+        expect(t.takeException(), isNull);
+        final guess = t.getRect(find.byType(GuessBlock));
+        final yes = t.getRect(find.byKey(const ValueKey('pill-yes')));
+        expect(yes.top, greaterThanOrEqualTo(guess.bottom));
+        expect(yes.right, greaterThan(guess.right - 40));
+      });
+    }
+
+    testWidgets('384 dp at normal text keeps the one row', (t) async {
+      await _mount(t, question(), size: const Size(384, 800));
+      final guess = t.getRect(find.byType(GuessBlock));
+      final yes = t.getRect(find.byKey(const ValueKey('pill-yes')));
+      expect(yes.center.dy, closeTo(guess.center.dy, 1));
+      expect(guess.width, greaterThanOrEqualTo(96));
     });
 
     testWidgets('big text stacks: guess above, pills below on the right', (
@@ -361,6 +384,66 @@ void main() {
       await t.pumpAndSettle();
       expect(log.answers, [('shopping', true)]);
       expect(log.scopes, [true]);
+    });
+
+    testWidgets('the More pick answers only after the sheet has closed', (
+      t,
+    ) async {
+      final log = await _mount(t, question(), flipped: true);
+      await t.tap(find.byKey(const ValueKey('back-more')));
+      await t.pumpAndSettle();
+      await t.tap(find.byKey(const ValueKey('cat-shopping')));
+      await t.pump();
+      await t.pump(const Duration(milliseconds: 100));
+      expect(find.byType(BottomSheet), findsOneWidget);
+      expect(log.answers, isEmpty);
+      await t.pumpAndSettle();
+      expect(log.answers, [('shopping', true)]);
+    });
+
+    testWidgets('reduced motion: the More pick answers at once', (t) async {
+      final log = await _mount(
+        t,
+        question(),
+        flipped: true,
+        reducedMotion: true,
+      );
+      await t.tap(find.byKey(const ValueKey('back-more')));
+      await t.pumpAndSettle();
+      await t.tap(find.byKey(const ValueKey('cat-shopping')));
+      await t.pump();
+      await t.pump(const Duration(milliseconds: 1));
+      expect(log.answers, [('shopping', true)]);
+    });
+
+    shellTest('a made category answers only after its sheet has closed', (
+      t,
+    ) async {
+      final engine = await openEngine(t, messages: sampleMessages);
+      final log = await _mount(
+        t,
+        question(),
+        flipped: true,
+        overrides: [engineProvider.overrideWithValue(engine)],
+      );
+      await t.tap(find.byKey(const ValueKey('back-new')));
+      await t.pumpAndSettle();
+      await t.enterText(find.byKey(const ValueKey('category-name')), 'Gym');
+      final save = find.descendant(
+        of: find.byType(BottomSheet),
+        matching: find.text('Save'),
+      );
+      await t.ensureVisible(save);
+      await t.pump();
+      await t.tap(save);
+      await t.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 100)),
+      );
+      await t.pump();
+      await t.pump(const Duration(milliseconds: 100));
+      expect(log.answers, isEmpty);
+      await settleReal(t);
+      expect(log.answers.single.$1, startsWith('custom:'));
     });
 
     testWidgets('More dismissed answers nothing', (t) async {

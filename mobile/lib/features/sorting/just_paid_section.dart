@@ -158,10 +158,17 @@ class _JustPaidSectionState extends ConsumerState<JustPaidSection> {
   /// Answers from the card (Yes, or a category on its back): the card flies
   /// off right like a swipe.
   Future<void> _answer(CategoryQuestion q, String category, bool always) async {
+    // A pick is already flying: a second tap neither replaces it nor removes
+    // it when its own flight ends.
+    if (_pending.isNotEmpty) return;
     _pending[q.key] = (q: q, category: category, always: always);
     await _controller.swipe(SwipeDirection.right);
     _pending.remove(q.key);
   }
+
+  /// What the right preview shows for [q]: the pick on its way, else the guess.
+  String? _shownCategory(CategoryQuestion q) =>
+      _pending[q.key]?.category ?? q.guess;
 
   @override
   Widget build(BuildContext context) {
@@ -241,13 +248,21 @@ class _JustPaidSectionState extends ConsumerState<JustPaidSection> {
                 itemKey: _keyOf,
                 rightTone: SwipeTone.accent,
                 rightLabel: l10n.justPaidYes,
-                rightLabelOf: (q) => q.guess == null
-                    ? l10n.justPaidPick
-                    : categoryLabel(l10n, q.guess!),
-                rightIconOf: (q) => q.guess == null
-                    ? Icons.help_outline_rounded
-                    : categoryIcon(q.guess!),
-                rightSubLabel: (q) => _scopeOf(q) && q.rulePattern != null
+                rightLabelOf: (q) {
+                  final category = _shownCategory(q);
+                  return category == null
+                      ? l10n.justPaidPick
+                      : categoryLabel(l10n, category);
+                },
+                rightIconOf: (q) {
+                  final category = _shownCategory(q);
+                  return category == null
+                      ? Icons.help_outline_rounded
+                      : categoryIcon(category);
+                },
+                rightSubLabel: (q) =>
+                    (_pending[q.key]?.always ?? _scopeOf(q)) &&
+                        q.rulePattern != null
                     ? l10n.justPaidEveryPayee(q.shown.payeeLabelText(l10n))
                     : l10n.txnCategoryJustThis,
                 leftLabel: l10n.justPaidLater,

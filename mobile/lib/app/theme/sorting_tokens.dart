@@ -47,6 +47,14 @@ abstract final class SortingTokens {
   /// Text scale from which the Full view front scrolls as one piece.
   static const double bigText = 1.5;
 
+  /// Home front, one row or stacked: the Change + Yes pills are about
+  /// [pillsFixed] + [pillsPerScale] x the text scale wide (measured), and the
+  /// guess beside them needs at least [guessMinWidth], or the pills drop
+  /// under it.
+  static const double pillsFixed = 79;
+  static const double pillsPerScale = 135;
+  static const double guessMinWidth = 96;
+
   /// Home deck: height at normal text (the tall compact back, plus the hint
   /// line under the card), and the text scale it stops growing at; the card
   /// scrolls past that.

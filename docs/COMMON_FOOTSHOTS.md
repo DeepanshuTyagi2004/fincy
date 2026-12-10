@@ -277,3 +277,15 @@ A Just paid question groups payments by payee, and its "Always" answer is a rule
 - **Symptom:** "Later" on a Just paid card did not refresh Home. A snooze or a custom-category change never re-emitted `watchCategoryQuestions`.
 - **Cause:** drift keys a `customSelect(...).watch()` stream by its SQL and variables only. Every watch used `customSelect('SELECT 1')`, so whichever subscribed first (`watchSettled`, tables `transactions` and `txn_classification`) decided which tables trigger a refresh for all of them.
 - **Fix:** every `customSelect` watch has its own SQL text (`SELECT 1 AS settled`, `... AS ledger`, `... AS category_questions`, `... AS link_suggestions`). A new watch must too. Engine test: subscribe `watchSettled` first, then write a snooze.
+
+## A sheet's future completes before its close animation (2026-12-10)
+
+`showModalBottomSheet` (and `showFincyBottomSheet`) resolves when the route is popped, while the sheet still slides down for `FincyDurations.sheetClose`. Anything that starts motion behind it (a card flying off after a category pick) runs under the closing sheet. **Fix:** `await sheetClosed(reduced: ...)` after the sheet returns; read the reduced-motion flag before opening the sheet (no `BuildContext` after an await).
+
+## A fast-out curve from rest makes a flight invisible (2026-12-10)
+
+`FincyCurves.emphasized` over 320 ms to 1.4x width puts a card off screen in about 3 frames. After a drag that is fine (the card already travelled under the finger); from a button it looks like the card vanished. **Fix:** a flight from (near) rest uses `SwipeTokens.restFlightCurve` / `restFlight`, and the preview ramps with the travel. Test: the card stays on screen for 4 frames of 16 ms, then leaves.
+
+## `AnimationBehavior.preserve` under reduced motion (2026-12-10)
+
+A normal `AnimationController` runs about 20 times faster under reduced motion, so a fade or flight that is the only feedback is swallowed. `SwipeDeck` uses `preserve` on purpose; it must only run when something was answered. A second tap during that run must be ignored (the busy card takes no touches), or it overwrites the pending pick.

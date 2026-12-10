@@ -9,6 +9,7 @@ import '../../app/theme/sorting_tokens.dart';
 import '../../app/theme/tokens.dart';
 import '../../app/theme/txinbox_tokens.dart';
 import '../../l10n/gen/app_localizations.dart';
+import '../../widgets/fincy_bottom_sheet.dart';
 import '../../widgets/fincy_card.dart';
 import '../categories/category_editor.dart';
 import '../categories/category_search.dart';
@@ -55,12 +56,17 @@ class _CompactCategoryBackState extends State<CompactCategoryBack> {
       widget.onAnswer(category, widget.always && _canRemember);
 
   Future<void> _create(String? name) async {
+    final reduced = MediaQuery.disableAnimationsOf(context);
     final made = await showCategoryEditor(context, initialName: name);
-    if (made != null) _answer(made.id);
+    if (made == null) return;
+    // The card flies off behind the sheet only once the sheet is gone.
+    await sheetClosed(reduced: reduced);
+    _answer(made.id);
   }
 
   Future<void> _more() async {
     final q = widget.question;
+    final reduced = MediaQuery.disableAnimationsOf(context);
     final choice = await showCategorySheet(
       context,
       q.shown,
@@ -68,6 +74,7 @@ class _CompactCategoryBackState extends State<CompactCategoryBack> {
       always: widget.always,
     );
     if (choice == null) return;
+    await sheetClosed(reduced: reduced);
     widget.onScope(choice.always);
     widget.onAnswer(choice.category, choice.always);
   }

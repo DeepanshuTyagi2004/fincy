@@ -9,6 +9,7 @@ import '../../app/async_keep.dart';
 import '../../app/categories.dart';
 import '../../app/routes.dart';
 import '../../app/theme/fincy_colors.dart';
+import '../../app/theme/fincy_motion.dart';
 import '../../app/theme/read_glow_tokens.dart';
 import '../../app/theme/tokens.dart';
 import '../../l10n/gen/app_localizations.dart';
@@ -174,6 +175,9 @@ class _JustPaidPageState extends ConsumerState<JustPaidPage> {
   /// the card off to the right. It answers its own card only: while a pick
   /// waits, no other card swipes right (see [_canSwipe]).
   Future<void> _answer(CategoryQuestion q, String category, bool always) async {
+    // A pick is already flying: a second tap neither replaces it nor removes
+    // it when its own flight ends.
+    if (_chosen.isNotEmpty) return;
     setState(() => _chosen[q.key] = (q: q, category: category, always: always));
     await _controller.swipe(SwipeDirection.right);
     // Blocked (another card is on top): the pick is dropped, so it does not
@@ -292,7 +296,12 @@ class _JustPaidPageState extends ConsumerState<JustPaidPage> {
     // (Undo), above the snack: it never covers the Change / Yes pills.
     return ValueListenableBuilder<double>(
       valueListenable: fincySnackClearance,
-      builder: (context, clearance, column) => Padding(
+      builder: (context, clearance, column) => AnimatedPadding(
+        // Eased, so the deck does not jump when a snack comes or goes.
+        duration: MediaQuery.disableAnimationsOf(context)
+            ? Duration.zero
+            : FincyDurations.m,
+        curve: FincyCurves.standard,
         padding: EdgeInsets.only(bottom: inset + clearance),
         child: column,
       ),

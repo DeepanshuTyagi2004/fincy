@@ -214,13 +214,22 @@ void main() {
       .widget<Opacity>(find.byKey(const ValueKey('swipeDeckPreviewRight')))
       .opacity;
 
-  /// A few frames into the answer, the card is on its way off to the right
-  /// with the preview showing, and nothing is written yet.
+  /// The card stays in view for 4 frames (a button answer must be seen), the
+  /// preview ramps with it, then the card leaves to the right.
   Future<void> flyingRight(WidgetTester t) async {
-    await t.pump(const Duration(milliseconds: 20));
-    await t.pump(const Duration(milliseconds: 100));
-    expect(topDx(t), greaterThan(20));
+    final width = t.getSize(find.byKey(const ValueKey('card-payee1'))).width;
+    expect(previewOpacity(t), lessThan(1));
+    for (var i = 0; i < 4; i++) {
+      await t.pump(const Duration(milliseconds: 16));
+      expect(topDx(t), lessThan(width / 2));
+    }
     expect(previewOpacity(t), greaterThan(0));
+    var left = false;
+    for (var i = 0; i < 60 && !left; i++) {
+      await t.pump(const Duration(milliseconds: 16));
+      left = topDx(t) > width / 2;
+    }
+    expect(left, isTrue);
     await settleReal(t);
   }
 
@@ -258,6 +267,74 @@ void main() {
       expect(_text('1 left'), findsOneWidget);
     });
   }
+
+  for (final reduced in [false, true]) {
+    final tag = reduced ? 'reduced motion' : 'motion';
+
+    shellTest('a second row tapped mid-flight is ignored ($tag)', (
+      tester,
+    ) async {
+      final engine = await _open(
+        tester,
+        _feed([_q(1), _q(2)]),
+        reducedMotion: reduced,
+      );
+      await tester.tap(find.byKey(const ValueKey('pill-change')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('cat-groceries')));
+      await tester.pump(const Duration(milliseconds: 16));
+      await tester.tap(
+        find.byKey(const ValueKey('cat-transport')),
+        warnIfMissed: false,
+      );
+      await settleReal(tester);
+      final rules = (await tester.runAsync(engine.rules))!;
+      expect(rules.map((r) => r.category), ['groceries']);
+      expect(_text('1 left'), findsOneWidget);
+    });
+
+    shellTest('Yes tapped twice answers once ($tag)', (tester) async {
+      final engine = await _open(
+        tester,
+        _feed([_q(1), _q(2)]),
+        reducedMotion: reduced,
+      );
+      await tester.tap(find.byKey(const ValueKey('pill-yes')));
+      await tester.pump(const Duration(milliseconds: 16));
+      await tester.tap(
+        find.byKey(const ValueKey('pill-yes')),
+        warnIfMissed: false,
+      );
+      await settleReal(tester);
+      expect((await tester.runAsync(engine.rules))!, hasLength(1));
+      expect(_text('1 left'), findsOneWidget);
+    });
+  }
+
+  group('the deck eases when a snack comes and goes', () {
+    for (final reduced in [false, true]) {
+      shellTest(reduced ? 'reduced motion: at once' : 'in motion: eased', (
+        tester,
+      ) async {
+        await _open(tester, _feed([_q(1)]), reducedMotion: reduced);
+        addTearDown(() => fincySnackClearance.value = 0);
+        final deck = find.byKey(const ValueKey('just-paid-deck'));
+        final before = tester.getRect(deck).bottom;
+        fincySnackClearance.value = 100;
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 16));
+        final mid = tester.getRect(deck).bottom;
+        if (reduced) {
+          expect(mid, before - 100);
+        } else {
+          expect(mid, lessThan(before));
+          expect(mid, greaterThan(before - 100));
+        }
+        await tester.pumpAndSettle();
+        expect(tester.getRect(deck).bottom, before - 100);
+      });
+    }
+  });
 
   shellTest('flip to the full back and answer from the list', (tester) async {
     await _open(tester, _feed([_q(1), _q(2)]));
@@ -475,7 +552,15 @@ void main() {
     );
     await tester.ensureVisible(save);
     await tester.pump();
-    await _after(tester, () => tester.tap(save));
+    await tester.tap(save);
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 100)),
+    );
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
+    // The card flies off only once the editor sheet has closed.
+    expect(topDx(tester), 0);
+    expect(find.byType(BottomSheet), findsOneWidget);
     await settleReal(tester);
     expect(
       _text('Payee1 is gym. Every Payee1 payment from now on.'),

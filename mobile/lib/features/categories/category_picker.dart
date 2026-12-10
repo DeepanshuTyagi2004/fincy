@@ -5,6 +5,7 @@ import '../../app/theme/fincy_colors.dart';
 import '../../app/theme/tokens.dart';
 import '../../app/theme/txinbox_tokens.dart';
 import '../../l10n/gen/app_localizations.dart';
+import '../../widgets/fincy_bottom_sheet.dart';
 import '../../widgets/fincy_card.dart';
 import '../../widgets/list_row.dart';
 import 'category_editor.dart';
@@ -83,8 +84,12 @@ class CategoryRows extends StatelessWidget {
     final colors = context.fincyColors;
     final name = query.trim();
     Future<void> create(String? initialName) async {
+      final reduced = MediaQuery.disableAnimationsOf(context);
       final made = await showCategoryEditor(context, initialName: initialName);
-      if (made != null && context.mounted) onPick(made.id);
+      if (made == null || !context.mounted) return;
+      // The pick may start a card flying: not behind a sheet still closing.
+      await sheetClosed(reduced: reduced);
+      if (context.mounted) onPick(made.id);
     }
 
     return Column(

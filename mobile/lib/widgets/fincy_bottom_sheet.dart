@@ -35,6 +35,15 @@ Future<T?> showFincyBottomSheet<T>(
   );
 }
 
+/// Completes once the close animation of a sheet that has just been popped is
+/// over (at once when [reduced], the reduced-motion flag read before the sheet
+/// opened). A sheet's own future completes when it is popped, while it still
+/// slides down: anything that starts motion behind it (a card flying off)
+/// waits for this first.
+Future<void> sheetClosed({required bool reduced}) => reduced
+    ? Future<void>.value()
+    : Future<void>.delayed(FincyDurations.sheetClose);
+
 /// The sheet surface: rounded top, drag handle, optional title, scrollable
 /// content that stays clear of the keyboard and the home indicator.
 class FincyBottomSheet extends StatelessWidget {

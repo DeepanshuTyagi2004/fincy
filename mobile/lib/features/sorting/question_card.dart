@@ -65,8 +65,7 @@ class QuestionCard extends ConsumerWidget {
         ? l10n.justPaidSubLineMany(e.bank, method, when, q.count)
         : l10n.justPaidSubLine(e.bank, method, when);
     final guess = q.guess;
-    final big =
-        MediaQuery.textScalerOf(context).scale(1) >= SortingTokens.bigText;
+    final scale = MediaQuery.textScalerOf(context).scale(1);
     final pills = AnswerPills(
       hasGuess: guess != null,
       onChange: () => onFlip(true),
@@ -121,18 +120,38 @@ class QuestionCard extends ConsumerWidget {
             const SizedBox(height: Space.s12),
             Divider(height: 1, thickness: 1, color: colors.line),
             const SizedBox(height: Space.s12),
-            if (big) ...[
-              GuessBlock(question: q),
-              const SizedBox(height: Space.s8),
-              Align(alignment: AlignmentDirectional.centerEnd, child: pills),
-            ] else
-              Row(
-                children: [
-                  Expanded(child: GuessBlock(question: q)),
-                  const SizedBox(width: Space.s8),
-                  pills,
-                ],
-              ),
+            // One row while the guess keeps room beside the pills; else the
+            // pills drop under it (large text, or a narrow card).
+            LayoutBuilder(
+              builder: (context, box) {
+                final pillsWidth =
+                    SortingTokens.pillsFixed +
+                    SortingTokens.pillsPerScale * scale;
+                final stacked =
+                    scale >= SortingTokens.bigText ||
+                    box.maxWidth - pillsWidth - Space.s8 <
+                        SortingTokens.guessMinWidth;
+                return stacked
+                    ? Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          GuessBlock(question: q),
+                          const SizedBox(height: Space.s8),
+                          Align(
+                            alignment: AlignmentDirectional.centerEnd,
+                            child: pills,
+                          ),
+                        ],
+                      )
+                    : Row(
+                        children: [
+                          Expanded(child: GuessBlock(question: q)),
+                          const SizedBox(width: Space.s8),
+                          pills,
+                        ],
+                      );
+              },
+            ),
           ],
         ),
       ),

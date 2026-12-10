@@ -253,7 +253,9 @@ void main() {
     await pumpFincy(tester, _deck(h, controller: controller));
     unawaited(controller.swipe(SwipeDirection.right));
     await tester.pump();
-    await tester.pump(const Duration(milliseconds: 50));
+    // From rest the preview rides with the card instead of jumping to full.
+    expect(_opacity(tester, _previewRight), lessThan(1));
+    await tester.pump(const Duration(milliseconds: 200));
     expect(_opacity(tester, _previewRight), 1);
     expect(_opacity(tester, _glowLeft), 1);
     expect(_opacity(tester, _previewLeft), 0);
@@ -265,7 +267,7 @@ void main() {
 
     unawaited(controller.swipe(SwipeDirection.left));
     await tester.pump();
-    await tester.pump(const Duration(milliseconds: 50));
+    await tester.pump(const Duration(milliseconds: 200));
     expect(_opacity(tester, _previewLeft), 1);
     expect(_opacity(tester, _glowRight), 1);
     await tester.pumpAndSettle();
@@ -711,5 +713,76 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Pick two or more payments first'), findsOneWidget);
     expect(tester.takeException(), isNull);
+  });
+
+  group('a flight', () {
+    testWidgets('from rest starts gently: on screen 4 frames, then leaves', (
+      tester,
+    ) async {
+      final controller = SwipeDeckController();
+      final h = _Harness();
+      await pumpFincy(tester, _deck(h, controller: controller));
+      unawaited(controller.swipe(SwipeDirection.right));
+      await tester.pump();
+      for (var i = 0; i < 4; i++) {
+        await tester.pump(const Duration(milliseconds: 16));
+        expect(tester.getCenter(find.text('A')).dx, lessThan(195 + 195));
+      }
+      var left = false;
+      for (var i = 0; i < 60 && !left; i++) {
+        await tester.pump(const Duration(milliseconds: 16));
+        left = tester.getCenter(find.text('A')).dx > 195 + 195;
+      }
+      expect(left, isTrue);
+      await tester.pumpAndSettle();
+      expect(h.swiped, [('A', SwipeDirection.right)]);
+    });
+
+    testWidgets('after a drag past the threshold it keeps the fast finish', (
+      tester,
+    ) async {
+      final h = _Harness();
+      await pumpFincy(tester, _deck(h));
+      final g = await tester.startGesture(tester.getCenter(find.text('A')));
+      await g.moveBy(const Offset(250, 0));
+      await tester.pump();
+      await g.up();
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 100));
+      expect(tester.getCenter(find.text('A')).dx, greaterThan(600));
+      await tester.pumpAndSettle();
+    });
+
+    testWidgets('the busy card takes no touches', (tester) async {
+      final controller = SwipeDeckController();
+      final h = _Harness();
+      final done = Completer<void>();
+      h.override = (i, d) => done.future;
+      var taps = 0;
+      await pumpFincy(
+        tester,
+        _deck(
+          h,
+          controller: controller,
+          card: (context, i) => GestureDetector(
+            onTap: () => taps++,
+            child: Container(
+              color: Colors.transparent,
+              alignment: Alignment.center,
+              child: Text(i),
+            ),
+          ),
+        ),
+      );
+      await tester.tapAt(tester.getCenter(find.text('A')));
+      expect(taps, 1);
+      unawaited(controller.swipe(SwipeDirection.right));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 16));
+      await tester.tapAt(tester.getCenter(find.text('A')));
+      expect(taps, 1);
+      done.complete();
+      await tester.pumpAndSettle();
+    });
   });
 }
