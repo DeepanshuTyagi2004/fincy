@@ -111,7 +111,8 @@ class CatchUp {
   }
 
   /// A signal that the inbox or the notification queue changed while the app
-  /// is open (#134): one read of that source, never Gmail, no spinner. Does
+  /// is open (#134): one read of that source, never Gmail (the open app's
+  /// 15 s poll covers it), no spinner. Does
   /// nothing unless the user is signed in, unlocked and past setup. A signal
   /// during a read makes it read once more, so nothing that arrived meanwhile
   /// is missed.
@@ -129,18 +130,23 @@ class CatchUp {
   }
 
   /// The headless read (the background worker, or the open app asked by it):
-  /// the SMS and notification reads, a classify of what they added and the
-  /// alerts sync. Never Gmail. Does nothing unless the user is Ready or
-  /// Locked (a locked app still owes the user the alerts; the read needs no
-  /// key the lock withholds). True when the read ran (the lease was granted).
+  /// the SMS and notification reads, then a Gmail catch-up for a linked
+  /// mailbox (#159), a classify of what they added and the alerts sync. Banks
+  /// send no SMS under 500 rupees, only mail, so mail must alert with the app
+  /// closed. The Gmail part is the foreground poll ([GmailSync.poll]): a
+  /// silent token only, never a screen, and it never throws; no link, no
+  /// token or a quota stop skips it quietly. Does nothing unless the user is
+  /// Ready or Locked (a locked app still owes the user the alerts; the read
+  /// needs no key the lock withholds). True when the read ran (the lease was
+  /// granted).
   Future<bool> background() {
     final auth = _ref.read(authStateProvider);
     if (auth is! Ready && auth is! Locked) return Future.value(false);
-    return _leased(
-      () =>
-          _readLocal().then((_) => _ref.read(engineProvider).classifyIfDirty()),
-      kind: 'local',
-    );
+    return _leased(() async {
+      await _readLocal();
+      await _ref.read(gmailSyncProvider).poll();
+      await _ref.read(engineProvider).classifyIfDirty();
+    }, kind: 'local');
   }
 
   /// Runs [body] under the native ingest lease, then syncs the payment
