@@ -4,6 +4,7 @@ import 'package:drift_dev/api/migrations_native.dart';
 import 'package:fincy_engine/src/store/database.dart';
 import 'package:test/test.dart';
 
+import 'support.dart';
 import 'drift/fincy/generated/schema.dart';
 import 'drift/fincy/generated/schema_v1.dart' as v1;
 import 'drift/fincy/generated/schema_v2.dart' as v2;
@@ -15,6 +16,7 @@ import 'drift/fincy/generated/schema_v7.dart' as v7;
 import 'drift/fincy/generated/schema_v8.dart' as v8;
 import 'drift/fincy/generated/schema_v10.dart' as v10;
 import 'drift/fincy/generated/schema_v11.dart' as v11;
+import 'drift/fincy/generated/schema_v12.dart' as v12;
 import 'drift/fincy/generated/schema_v9.dart' as v9;
 
 void main() {
@@ -321,11 +323,43 @@ void main() {
     },
   );
 
-  test('upgrades v1 to v11 with a matching schema', () async {
+  test('v11 to v12 creates payment_prompts', () async {
+    await verifier.testWithDataIntegrity(
+      oldVersion: 11,
+      newVersion: 12,
+      createOld: v11.DatabaseAtV11.new,
+      createNew: v12.DatabaseAtV12.new,
+      openTestedDatabase: FincyDatabase.new,
+      createItems: (batch, oldDb) {
+        batch.insert(
+          oldDb.budgets,
+          v11.BudgetsData(category: 'food', monthlyPaise: 500000),
+        );
+      },
+      validateItems: (newDb) async {
+        final row = (await newDb.select(newDb.budgets).get()).single;
+        expect(row.monthlyPaise, 500000);
+        expect(await newDb.select(newDb.paymentPrompts).get(), isEmpty);
+      },
+    );
+  });
+
+  test('upgrades v1 to v12 with a matching schema', () async {
     final schema = await verifier.schemaAt(1);
     final db = FincyDatabase(schema.newConnection());
-    await verifier.migrateAndValidate(db, 11);
+    await verifier.migrateAndValidate(db, 12);
     await db.close();
+  });
+
+  test('wipe clears payment_prompts', () async {
+    final engine = await openTestEngine();
+    await engine.markNotified([1]);
+    await engine.wipe();
+    expect(
+      await engine.database.select(engine.database.paymentPrompts).get(),
+      isEmpty,
+    );
+    await engine.close();
   });
 
   group('cursors', () {
