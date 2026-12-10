@@ -241,7 +241,8 @@ void main() {
     await settleReal(t);
     await t.tap(_inTop(find.byKey(const ValueKey('back-scope'))));
     await t.pumpAndSettle();
-    await t.tap(_inTop(find.text('Shopping')));
+    // No history: the chips follow the default order (#152).
+    await t.tap(_inTop(find.text('Transport')));
     await settleReal(t);
     expect((await t.runAsync(engine.rules))!, isEmpty);
     expect(await todayOf(t, engine), isEmpty);
@@ -260,9 +261,10 @@ void main() {
     await mountToday(t, const TodaySection(), engine: engine);
     await t.tap(_inTop(find.byKey(const ValueKey('pill-change'))));
     await settleReal(t);
-    await t.tap(_inTop(find.text('Shopping')));
+    // No history: the chips follow the default order (#152).
+    await t.tap(_inTop(find.text('Transport')));
     await settleReal(t);
-    expect((await t.runAsync(engine.rules))!.single.category, 'shopping');
+    expect((await t.runAsync(engine.rules))!.single.category, 'transport');
     expect(await todayOf(t, engine), isEmpty);
     await t.tap(find.text('Undo'));
     await settleReal(t);
