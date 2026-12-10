@@ -550,7 +550,15 @@ void main() {
         ),
       );
       await pumpApp(tester, engine, size: const Size(390, 2400));
-      expect(find.textContaining('Added by you'), findsOneWidget);
+      // Dated today, so Today's transactions shows it too: Recent is the one
+      // that says who added it.
+      expect(
+        find.descendant(
+          of: find.byType(RecentList),
+          matching: find.textContaining('Added by you'),
+        ),
+        findsOneWidget,
+      );
     });
 
     shellTest('Recent shows only the newest five', (tester) async {

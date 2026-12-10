@@ -73,7 +73,7 @@ Features are verified with simple unit and integration tests that run on the dev
 
 - `dart test` / `flutter test` (including widget tests) for the engine and the app,
 - Vitest + Supertest for the backend,
-- plain JUnit / XCTest unit tests for native Kotlin and Swift code that has logic (for example `IngestGate`, `PendingQueue`, gate-parity fixtures).
+- plain JUnit / XCTest unit tests for native Kotlin and Swift code that has logic (for example `IngestGate`, `IngestLease`, gate-parity fixtures).
 
 Do **not** launch an emulator, simulator or device, or run the app, to test a feature. No end-to-end UI automation (no `integration_test` on a device, no Appium or similar). Real-device checks happen only before a release (TESTING_CHECKLIST.md, "Release QA"). Design code so that tests can reach it without a device: keep logic in pure Dart behind the engine facade, and keep platform code thin.
 

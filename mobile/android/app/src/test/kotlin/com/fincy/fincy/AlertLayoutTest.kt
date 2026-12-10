@@ -1,0 +1,89 @@
+package com.fincy.fincy
+
+import com.fincy.fincy.alerts.AlertLayout
+import com.fincy.fincy.contract.AlertBatchMsg
+import com.fincy.fincy.contract.PaymentAlertMsg
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class AlertLayoutTest {
+    private fun batch(clearAt: Long = 10_000L) = AlertBatchMsg(
+        alerts = listOf(
+            PaymentAlertMsg(7, "Paid Asha", "Rs 250 at Cafe", "Split", "Change"),
+            PaymentAlertMsg(9, "Paid Ravi", "Rs 90 at Shop", "Split", "Change"),
+        ),
+        groupKey = "payments",
+        summaryTitle = "2 payments today",
+        summaryLines = listOf("Asha Rs 250", "Ravi Rs 90"),
+        publicText = "Payment recorded",
+        channelName = "Payment alerts",
+        clearAtMillis = clearAt,
+    )
+
+    @Test
+    fun childrenCarrySplitThenChangeWithTheirId() {
+        val layout = AlertLayout.layout(batch(), 1_000L)
+        val first = layout.children[0]
+        assertEquals(7, first.id)
+        assertEquals(listOf("split", "change"), first.actions.map { it.action })
+        assertEquals(listOf("Split", "Change"), first.actions.map { it.label })
+        assertEquals(9, layout.children[1].id)
+        assertEquals(7L, first.txnId)
+    }
+
+    @Test
+    fun summaryIsGroupSummaryWithAllLines() {
+        val s = AlertLayout.layout(batch(), 1_000L).summary
+        assertEquals(-1, s.id)
+        assertTrue(s.isGroupSummary)
+        assertEquals(listOf("Asha Rs 250", "Ravi Rs 90"), s.lines)
+        assertEquals("2 payments today", s.title)
+        assertEquals("payments", s.group)
+    }
+
+    @Test
+    fun timeoutIsClearAtMinusNowNeverNegative() {
+        assertEquals(9_000L, AlertLayout.layout(batch(10_000L), 1_000L).children[0].timeoutAfterMs)
+        assertEquals(0L, AlertLayout.layout(batch(500L), 1_000L).children[0].timeoutAfterMs)
+        assertEquals(9_000L, AlertLayout.layout(batch(10_000L), 1_000L).summary.timeoutAfterMs)
+    }
+
+    @Test
+    fun publicVersionHasNoAmount() {
+        val layout = AlertLayout.layout(batch(), 1_000L)
+        for (c in layout.children + layout.summary) {
+            assertEquals("Payment recorded", c.publicTitle)
+            assertFalse(c.publicTitle.contains("Rs"))
+        }
+    }
+
+    @Test
+    fun ongoingAndNoAutoCancel() {
+        val layout = AlertLayout.layout(batch(), 1_000L)
+        for (c in layout.children) {
+            assertTrue(c.ongoing)
+            assertFalse(c.autoCancel)
+            assertTrue(c.onlyAlertOnce)
+            assertTrue(c.visibilityPrivate)
+            assertEquals("payments", c.group)
+        }
+    }
+
+    @Test
+    fun aBatchWithNoNewChildStillPostsItsSummary() {
+        val none = batch().let {
+            AlertBatchMsg(emptyList(), it.groupKey, "1 payment today", listOf("Asha Rs 250"), it.publicText, it.channelName, it.clearAtMillis)
+        }
+        val layout = AlertLayout.layout(none, 1_000L)
+        assertTrue(layout.children.isEmpty())
+        assertTrue(AlertLayout.shouldPost(layout))
+        assertEquals("1 payment today", layout.summary.title)
+    }
+
+    @Test
+    fun aBatchPastItsClearTimeIsNotPosted() {
+        assertFalse(AlertLayout.shouldPost(AlertLayout.layout(batch(500L), 1_000L)))
+    }
+}

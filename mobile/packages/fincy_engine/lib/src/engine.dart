@@ -11,6 +11,7 @@ import 'classify/category_questions.dart';
 import 'classify/classifier.dart';
 import 'classify/linked_groups.dart' show linkMaxSpan, linkMinMembers;
 import 'classify/merchants.dart';
+import 'classify/today_payments.dart';
 import 'classify/transfers.dart';
 import 'domain/money.dart';
 import 'domain/payee_label.dart';
@@ -75,6 +76,24 @@ final class SourceSmsRef {
   final DateTime receivedAt;
   final String? sender;
   final Paise? amount;
+}
+
+/// What the alert poster does next; see [FincyEngine.alertPlan].
+final class AlertPlan {
+  const AlertPlan({
+    required this.show,
+    required this.newIds,
+    required this.clear,
+  });
+
+  /// The unhandled today payments, in deck order.
+  final List<TodayPayment> show;
+
+  /// Ids in [show] with no notification posted yet.
+  final List<int> newIds;
+
+  /// Ids with a posted notification to cancel: handled, or not today any more.
+  final List<int> clear;
 }
 
 final class LedgerEntry {
@@ -879,6 +898,199 @@ final class FincyEngine {
         });
   }
 
+  /// Today's payments the user has not handled, in the order the Home deck
+  /// shows them (see [buildTodayPayments]). Emits again whenever the ledger, a
+  /// prompt mark or a custom category changes. [now] defaults to the real time.
+  Stream<List<TodayPayment>> watchTodayPayments({DateTime Function()? now}) {
+    return _db
+        .customSelect(
+          'SELECT 1 AS today_payments',
+          readsFrom: {
+            _db.transactions,
+            _db.txnClassification,
+            _db.userDecisions,
+            _db.categoryRules,
+            _db.scanIntents,
+            _db.txnEvents,
+            _db.customCategories,
+            _db.paymentPrompts,
+          },
+        )
+        .watch()
+        .asyncMap(
+          (_) async => (await _todayState((now ?? DateTime.now)())).show,
+        );
+  }
+
+  /// One payment by id for the alert popup: today's list entry when it is
+  /// still there, else built from the ledger entry (handled, or from an
+  /// earlier day). Null when no such payment exists.
+  Future<TodayPayment?> paymentById(
+    int txnId, {
+    DateTime Function()? now,
+  }) async {
+    final at = (now ?? DateTime.now)();
+    final listed = (await _todayState(
+      at,
+    )).show.where((p) => p.entry.id == txnId).firstOrNull;
+    if (listed != null) return listed;
+    final rows = await _db.classifiedTransactions();
+    final custom = await _db.select(_db.customCategories).get();
+    return buildPaymentById(
+      entries: await _entriesOf(rows),
+      id: txnId,
+      payeeKeys: {
+        for (final (txn, _) in rows)
+          txn.id: ?payeeKeyOf(upiId: txn.upiId, counterparty: txn.counterparty),
+      },
+      categoryKeys: {...categoryKeys, for (final c in custom) c.id},
+      now: at,
+    );
+  }
+
+  /// What the alert poster should do now: [AlertPlan.show] is the list the
+  /// notifications mirror, [AlertPlan.newIds] the ones to post, and
+  /// [AlertPlan.clear] the posted ones to cancel (handled, or no longer today).
+  Future<AlertPlan> alertPlan({DateTime Function()? now}) async =>
+      (await _todayState((now ?? DateTime.now)())).plan;
+
+  Future<({List<TodayPayment> show, AlertPlan plan})> _todayState(
+    DateTime now,
+  ) async {
+    final rows = await _db.classifiedTransactions();
+    final entries = await _entriesOf(rows);
+    final custom = await _db.select(_db.customCategories).get();
+    final prompts = await _db.select(_db.paymentPrompts).get();
+    final handled = {
+      for (final p in prompts)
+        if (p.handledAt != null) p.txnId,
+    };
+    final notified = {
+      for (final p in prompts)
+        if (p.notifiedAt != null) p.txnId,
+    };
+    final show = buildTodayPayments(
+      entries: entries,
+      handled: handled,
+      notified: notified,
+      snoozes: {
+        for (final p in prompts)
+          if (p.snoozedAt != null) p.txnId: p.snoozedAt!,
+      },
+      payeeKeys: {
+        for (final (txn, _) in rows)
+          txn.id: ?payeeKeyOf(upiId: txn.upiId, counterparty: txn.counterparty),
+      },
+      categoryKeys: {...categoryKeys, for (final c in custom) c.id},
+      now: now,
+    );
+    final todayIds = {
+      for (final e in entries)
+        if (isTodayPayment(e, now)) e.id,
+    };
+    return (
+      show: show,
+      plan: AlertPlan(
+        show: show,
+        newIds: [
+          for (final p in show)
+            if (!p.notified) p.entry.id,
+        ],
+        clear: [
+          for (final p in prompts)
+            if (p.notifiedAt != null &&
+                p.clearedAt == null &&
+                (handled.contains(p.txnId) || !todayIds.contains(p.txnId)))
+              p.txnId,
+        ],
+      ),
+    );
+  }
+
+  /// The notifications for [txnIds] were posted.
+  Future<void> markNotified(List<int> txnIds) async {
+    final at = Value(DateTime.now().toUtc());
+    for (final id in txnIds) {
+      await _db.savePrompt(id, PaymentPromptsCompanion(notifiedAt: at));
+    }
+  }
+
+  /// The notifications for [txnIds] were cancelled.
+  Future<void> markCleared(List<int> txnIds) async {
+    final at = Value(DateTime.now().toUtc());
+    for (final id in txnIds) {
+      await _db.savePrompt(id, PaymentPromptsCompanion(clearedAt: at));
+    }
+  }
+
+  Future<void> markHandled(int txnId, HandledHow how) => _db.savePrompt(
+    txnId,
+    PaymentPromptsCompanion(
+      handledAt: Value(DateTime.now().toUtc()),
+      handledHow: Value(how.name),
+    ),
+  );
+
+  Future<bool> _isHandled(int txnId) async =>
+      await (_db.select(_db.paymentPrompts)
+            ..where((p) => p.txnId.equals(txnId) & p.handledAt.isNotNull()))
+          .getSingleOrNull() !=
+      null;
+
+  /// The ids of today's payments whose payee is [pattern]'s.
+  Future<List<int>> _todayIdsOfPayee(String pattern, DateTime now) async {
+    final want = rules_.normalizeRulePattern(pattern);
+    final rows = await _db.classifiedTransactions();
+    final entries = await _entriesOf(rows);
+    final keys = {
+      for (final (txn, _) in rows)
+        txn.id: ?payeeKeyOf(upiId: txn.upiId, counterparty: txn.counterparty),
+    };
+    return [
+      for (final e in entries)
+        if (isTodayPayment(e, now) &&
+            keys[e.id] != null &&
+            rules_.normalizeRulePattern(keys[e.id]!) == want)
+          e.id,
+    ];
+  }
+
+  /// Clears the handled mark only when the user's own sorting made it.
+  Future<void> _clearHandledSorted(int txnId) =>
+      (_db.update(_db.paymentPrompts)..where(
+            (p) =>
+                p.txnId.equals(txnId) &
+                p.handledHow.equals(HandledHow.sorted.name),
+          ))
+          .write(
+            const PaymentPromptsCompanion(
+              handledAt: Value(null),
+              handledHow: Value(null),
+            ),
+          );
+
+  /// Undo of [markHandled]: the payment is a today payment again.
+  Future<void> clearHandled(int txnId) =>
+      (_db.update(
+        _db.paymentPrompts,
+      )..where((p) => p.txnId.equals(txnId))).write(
+        const PaymentPromptsCompanion(
+          handledAt: Value(null),
+          handledHow: Value(null),
+        ),
+      );
+
+  /// Tells drift every table changed, so every `watch*` stream reads again.
+  /// Call it after another engine on the same database file wrote (the
+  /// notification popup): drift cannot see a write made on another connection.
+  void notifyExternalWrite() => _db.markTablesUpdated(_db.allTables);
+
+  /// "Later" on a today payment: it goes behind the rest until the day ends.
+  Future<void> snoozeToday(int txnId) => _db.savePrompt(
+    txnId,
+    PaymentPromptsCompanion(snoozedAt: Value(DateTime.now().toUtc())),
+  );
+
   /// Scans that matched a payment, by that payment's id.
   Future<Map<int, ScanRow>> _matchedScans() async => {
     for (final s in await _db.select(_db.scanIntents).get())
@@ -1230,14 +1442,50 @@ final class FincyEngine {
 
   Future<List<rules_.CategoryRule>> rules() => rules_.listRules(_db);
 
-  /// Always map [pattern] (payee name or UPI id) to [category].
-  Future<void> upsertRule(String pattern, String category) async {
-    await rules_.upsertRule(_db, pattern, category);
+  /// Always map [pattern] (payee name or UPI id) to [category]. With
+  /// [handledTxnId] (the today payment the user answered), that payment and
+  /// every other today payment of the same payee the rule now sorts are marked
+  /// handled in the same transaction, so none stays on the list or in the
+  /// alerts. [now] is for tests.
+  Future<void> upsertRule(
+    String pattern,
+    String category, {
+    int? handledTxnId,
+    DateTime Function()? now,
+  }) async {
+    await _db.transaction(() async {
+      await rules_.upsertRule(_db, pattern, category);
+      if (handledTxnId == null) return;
+      final others = await _todayIdsOfPayee(pattern, (now ?? DateTime.now)());
+      for (final id in {handledTxnId, ...others}) {
+        // A payment the user dealt with another way keeps that mark.
+        if (id == handledTxnId || !await _isHandled(id)) {
+          await markHandled(id, HandledHow.sorted);
+        }
+      }
+    });
     await reclassify();
   }
 
-  Future<void> removeRule(String pattern) async {
-    await rules_.removeRule(_db, pattern);
+  /// Removes the rule for [pattern]. With [handledTxnId], that payment's
+  /// handled mark, and the `sorted` mark of every today payment of the same
+  /// payee, is cleared in the same transaction (Undo of [upsertRule]).
+  Future<void> removeRule(
+    String pattern, {
+    int? handledTxnId,
+    DateTime Function()? now,
+  }) async {
+    await _db.transaction(() async {
+      await rules_.removeRule(_db, pattern);
+      if (handledTxnId == null) return;
+      await clearHandled(handledTxnId);
+      for (final id in await _todayIdsOfPayee(
+        pattern,
+        (now ?? DateTime.now)(),
+      )) {
+        await _clearHandledSorted(id);
+      }
+    });
     await reclassify();
   }
 
@@ -1441,21 +1689,31 @@ final class FincyEngine {
   Future<void> setTransfer(int txnId, {required bool isTransfer}) =>
       _decide(txnId, decisionTransfer, isTransfer.toString());
 
-  /// The user's category for one payment; it beats every rule.
-  Future<void> setCategory(int txnId, String category) {
+  /// The user's category for one payment; it beats every rule. A today
+  /// payment is also marked handled, in the same transaction.
+  Future<void> setCategory(int txnId, String category) async {
     final value = category.trim().toLowerCase();
     if (value.isEmpty) throw ArgumentError.value(category, 'category', 'empty');
-    return _decide(txnId, decisionCategory, value);
+    await _db.transaction(() async {
+      await _storeDecision(txnId, decisionCategory, value);
+      await markHandled(txnId, HandledHow.sorted);
+    });
+    await reclassify();
   }
 
   /// Undoes [setCategory]: removes the user's category for this payment (other
-  /// decisions stay) and reclassifies, so the payment is sorted by its source
-  /// again or by none.
+  /// decisions stay) and its handled mark, and reclassifies, so the payment is
+  /// sorted by its source again or by none.
   Future<void> clearCategory(int txnId) async {
-    await (_db.delete(_db.userDecisions)..where(
-          (d) => d.txnId.equals(txnId) & d.kind.equals(decisionCategory),
-        ))
-        .go();
+    await _db.transaction(() async {
+      await (_db.delete(_db.userDecisions)..where(
+            (d) => d.txnId.equals(txnId) & d.kind.equals(decisionCategory),
+          ))
+          .go();
+      // Only a mark that sorting made: Undo must not bring back a payment the
+      // user split or confirmed.
+      await _clearHandledSorted(txnId);
+    });
     await reclassify();
   }
 
@@ -1478,19 +1736,21 @@ final class FincyEngine {
   }
 
   Future<void> _decide(int txnId, String kind, String value) async {
-    await _db
-        .into(_db.userDecisions)
-        .insert(
-          UserDecisionsCompanion.insert(
-            txnId: txnId,
-            kind: kind,
-            value: value,
-            decidedAt: DateTime.now().toUtc(),
-          ),
-          mode: InsertMode.insertOrReplace,
-        );
+    await _storeDecision(txnId, kind, value);
     await reclassify();
   }
+
+  Future<void> _storeDecision(int txnId, String kind, String value) => _db
+      .into(_db.userDecisions)
+      .insert(
+        UserDecisionsCompanion.insert(
+          txnId: txnId,
+          kind: kind,
+          value: value,
+          decidedAt: DateTime.now().toUtc(),
+        ),
+        mode: InsertMode.insertOrReplace,
+      );
 
   /// Suggested, confirmed, turned-off and insight patterns, never dismissed
   /// ones. Emits again whenever a pattern changes.

@@ -7,6 +7,7 @@ import 'auth/auth_state.dart';
 import 'clock.dart';
 import 'gmail/gmail_state.dart';
 import 'gmail/gmail_sync.dart';
+import '../features/alerts/payment_alerts.dart';
 import 'import_controller.dart';
 import 'notification_ingest.dart';
 import 'providers.dart';
@@ -25,6 +26,10 @@ const pullRefreshCap = Duration(seconds: 10);
 
 /// When the last full re-read began (same format as [_lastRunKey]).
 const _lastFullKey = 'catch_up_last_full';
+
+/// How long a catch-up waits for the native ingest lease before it skips: the
+/// other engine (app or background worker) may be mid-read.
+const ingestLeaseWait = 15000;
 
 /// Which read a live signal asks for (#134).
 enum LiveSource { sms, notifications }
@@ -56,6 +61,19 @@ class CatchUp {
   Completer<HardRefreshResult>? _decision;
   DateTime? _lastBegan;
 
+  /// Leased catch-ups that were asked for and have not ended (including the
+  /// wait behind an earlier one and the wait for the lease).
+  int _leasedInFlight = 0;
+
+  /// The end of the last leased catch-up asked for: the next one starts when
+  /// it ends, so this engine never has two waiting on the native lease (the
+  /// holder's release needs the platform thread the waiter would block).
+  Future<void> _tail = Future.value();
+
+  /// Leased catch-ups queued behind the running one and not started yet, by
+  /// kind: a second ask of the same kind joins the queued one.
+  final Map<String, Future<bool>> _queued = {};
+
   /// Reads run only for a signed-in user whose app is open (Ready) or
   /// finishing first-run setup.
   bool get _allowed {
@@ -73,7 +91,14 @@ class CatchUp {
     if (!_allowed) return;
     final now = _ref.read(clockSourceProvider)();
     if (_startedWithin(now, catchUpDoubleStart)) {
-      await _ref.read(importControllerProvider.notifier).recheckPermission();
+      // A leased read in flight (or waiting for the lease) already checks the
+      // permission; a recheck beside it could start an import unleased. With
+      // none in flight the recheck runs under the lease itself.
+      if (_leasedInFlight == 0) {
+        await _leased(
+          _ref.read(importControllerProvider.notifier).recheckPermission,
+        );
+      }
       return;
     }
     _begin(now);
@@ -92,12 +117,70 @@ class CatchUp {
   /// is missed.
   Future<void> live(LiveSource source) {
     if (_ref.read(authStateProvider) is! Ready) return Future.value();
-    return switch (source) {
-      LiveSource.sms =>
-        _ref.read(importControllerProvider.notifier).requestRun(),
-      LiveSource.notifications =>
-        _ref.read(notificationAccessProvider.notifier).requestSync(),
-    };
+    return _leased(
+      () => switch (source) {
+        LiveSource.sms =>
+          _ref.read(importControllerProvider.notifier).requestRun(),
+        LiveSource.notifications =>
+          _ref.read(notificationAccessProvider.notifier).requestSync(),
+      },
+      kind: 'live-${source.name}',
+    );
+  }
+
+  /// The headless read (the background worker, or the open app asked by it):
+  /// the SMS and notification reads, a classify of what they added and the
+  /// alerts sync. Never Gmail. Does nothing unless the user is Ready or
+  /// Locked (a locked app still owes the user the alerts; the read needs no
+  /// key the lock withholds). True when the read ran (the lease was granted).
+  Future<bool> background() {
+    final auth = _ref.read(authStateProvider);
+    if (auth is! Ready && auth is! Locked) return Future.value(false);
+    return _leased(
+      () =>
+          _readLocal().then((_) => _ref.read(engineProvider).classifyIfDirty()),
+      kind: 'local',
+    );
+  }
+
+  /// Runs [body] under the native ingest lease, then syncs the payment
+  /// alerts, so two engines never read the inbox at once and every catch-up
+  /// ends with the alerts equal to the ledger. A lease that is not granted
+  /// skips the whole catch-up and answers false. The lease is always
+  /// released; a failing alert sync never fails the read (the next catch-up
+  /// syncs again).
+  ///
+  /// Catch-ups of one engine run one after another, never two at the native
+  /// lease. One with a [kind] that waits behind a running one is joined by a
+  /// later ask of the same kind (it would read the same things).
+  Future<bool> _leased(Future<void> Function() body, {String? kind}) {
+    final queued = kind == null ? null : _queued[kind];
+    if (queued != null) return queued;
+    final waits = _leasedInFlight > 0;
+    _leasedInFlight++;
+    final run = _tail.then((_) {
+      if (kind != null) _queued.remove(kind);
+      return _leasedNow(body);
+    });
+    if (kind != null && waits) _queued[kind] = run;
+    _tail = run.then<void>((_) {}, onError: (Object _) {});
+    return run.whenComplete(() => _leasedInFlight--);
+  }
+
+  Future<bool> _leasedNow(Future<void> Function() body) async {
+    final host = _ref.read(hostApiProvider);
+    if (!await host.acquireIngestLease(ingestLeaseWait)) return false;
+    try {
+      await body();
+      try {
+        await _ref.read(paymentAlertsProvider).sync();
+      } on Object {
+        // Never logged: the text may carry amounts or merchants.
+      }
+      return true;
+    } finally {
+      await host.releaseIngestLease();
+    }
   }
 
   /// Pull to refresh: reads new SMS and queued notifications at once
@@ -112,9 +195,12 @@ class CatchUp {
     _lastBegan = now;
     _pollGmail();
     try {
-      await _readLocal()
-          .then((_) => _ref.read(engineProvider).classifyIfDirty())
-          .timeout(pullRefreshCap);
+      await _leased(
+        () => _readLocal().then(
+          (_) => _ref.read(engineProvider).classifyIfDirty(),
+        ),
+        kind: 'local',
+      ).timeout(pullRefreshCap);
     } on TimeoutException {
       // The read goes on under the progress glow; only the spinner ends.
     }
@@ -165,20 +251,43 @@ class CatchUp {
       await pull();
       return HardRefreshResult.tooSoon;
     }
-    unawaited(_saveTime(_lastFullKey, now));
-    final runs = Future.wait([
-      _ref.read(importControllerProvider.notifier).rereadAll(),
-      _ref.read(notificationAccessProvider.notifier).sync(),
-      if (_ref.read(authStateProvider) is Ready)
-        _ref.read(gmailSyncProvider).rescan(),
-    ]);
-    decision.complete(HardRefreshResult.started);
+    Future<void>? gmail;
+    // Only a granted lease starts the reads, saves the time and decides
+    // `started`; Gmail's network call runs beside the lease, not inside it.
+    final runs = _leased(() {
+      unawaited(_saveTime(_lastFullKey, now));
+      if (!decision.isCompleted) decision.complete(HardRefreshResult.started);
+      if (_ref.read(authStateProvider) is Ready) {
+        gmail = _ref.read(gmailSyncProvider).rescan();
+      }
+      return Future.wait([
+        _ref.read(importControllerProvider.notifier).rereadAll(),
+        _ref.read(notificationAccessProvider.notifier).sync(),
+      ]);
+    });
     try {
-      await runs.then((_) => _settled()).timeout(pullRefreshCap);
+      final granted = await runs
+          .then((granted) async {
+            if (!granted) return false;
+            await gmail;
+            await _settled();
+            return true;
+          })
+          .timeout(pullRefreshCap);
+      if (!granted) return _notStarted(decision);
     } on TimeoutException {
-      // The reads go on under the progress glow; only the spinner ends.
+      // The reads go on under the progress glow; only the spinner ends. No
+      // answer yet means the lease is still awaited: nothing started.
+      if (!decision.isCompleted) return _notStarted(decision);
     }
     return HardRefreshResult.started;
+  }
+
+  /// The lease was not granted: no read ran and the time was not saved, so
+  /// the next refresh is not held off.
+  HardRefreshResult _notStarted(Completer<HardRefreshResult> decision) {
+    if (!decision.isCompleted) decision.complete(HardRefreshResult.tooSoon);
+    return HardRefreshResult.tooSoon;
   }
 
   bool _startedWithin(DateTime now, Duration span) {
@@ -190,7 +299,7 @@ class CatchUp {
 
   void _begin(DateTime now) {
     _lastBegan = now;
-    unawaited(_readLocal());
+    unawaited(_leased(_readLocal, kind: 'auto'));
     _pollGmail();
   }
 

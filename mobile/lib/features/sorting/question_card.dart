@@ -33,7 +33,10 @@ class QuestionCard extends ConsumerWidget {
     required this.always,
     required this.onScope,
     required this.onAnswer,
+    this.onSplit,
     this.onMeasured,
+    this.sortedCategory,
+    this.sortedByYou = false,
   });
 
   final CategoryQuestion question;
@@ -42,6 +45,14 @@ class QuestionCard extends ConsumerWidget {
   final bool always;
   final ValueChanged<bool> onScope;
   final void Function(String category, bool always) onAnswer;
+
+  /// Taps **Split this**: starts a split of the payment shown.
+  final VoidCallback? onSplit;
+
+  /// A payment that is already sorted (Today's transactions): the card shows
+  /// this category as sorted, and Yes confirms it ("Looks right").
+  final String? sortedCategory;
+  final bool sortedByYou;
 
   /// Reports the natural height of the face on show (`back` says which), so
   /// the parent can size the card to it.
@@ -60,7 +71,7 @@ class QuestionCard extends ConsumerWidget {
     final sub = q.count > 1
         ? l10n.justPaidSubLineMany(e.bank, method, when, q.count)
         : l10n.justPaidSubLine(e.bank, method, when);
-    final guess = q.guess;
+    final guess = sortedCategory ?? q.guess;
     final front = SingleChildScrollView(
       padding: FincyCard.inset,
       child: MeasureHeight(
@@ -115,12 +126,18 @@ class QuestionCard extends ConsumerWidget {
               crossAxisAlignment: WrapCrossAlignment.center,
               runSpacing: Space.s8,
               children: [
-                GuessBlock(question: q),
+                GuessBlock(
+                  question: q,
+                  sortedCategory: sortedCategory,
+                  sortedByYou: sortedByYou,
+                ),
                 AnswerPills(
                   hasGuess: guess != null,
+                  sorted: sortedCategory != null,
                   onChange: () => onFlip(true),
                   onYes: () =>
                       onAnswer(guess!, always && q.rulePattern != null),
+                  onSplit: onSplit,
                 ),
               ],
             ),

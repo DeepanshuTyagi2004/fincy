@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:fincy/app/api/api_exception.dart';
+import 'package:fincy/app/live_inbox.dart';
 import 'package:fincy/features/splits/pending_people.dart';
 import 'package:fincy/features/splits/split_math.dart';
 import 'package:fincy/features/splits/splits_models.dart';
@@ -8,10 +9,12 @@ import 'package:fincy/features/splits/splits_repository.dart';
 import 'package:fincy/app/key_store.dart';
 import 'package:fincy/app/providers.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../support/fake_api.dart';
 import '../../support/memory_key_store.dart';
+import '../../support/shell_harness.dart' show openMemoryEngine;
 import '../../support/splits_harness.dart';
 
 SplitsRepository _repo(FakeApi api) =>
@@ -182,6 +185,71 @@ void main() {
       final state = container.read(pendingPeopleProvider).value!;
       expect(state.net(member.id), 810);
       expect(state.inGroup('g1'), hasLength(1));
+    });
+  });
+
+  group('pending people across engines', () {
+    PendingEntry entry(String memberId, int paise) => PendingEntry(
+      memberId: memberId,
+      paise: paise,
+      note: null,
+      at: DateTime.utc(2026, 12, 5),
+    );
+
+    ProviderContainer open(
+      MemoryKeyStore keys, {
+      List<Override> more = const [],
+    }) {
+      final c = ProviderContainer(
+        overrides: [
+          keyStoreProvider.overrideWithValue(keys),
+          meIdProvider.overrideWith((ref) => meId),
+          ...more,
+        ],
+      );
+      addTearDown(c.dispose);
+      return c;
+    }
+
+    test(
+      'a write re-reads the store, so another engine\'s people are kept',
+      () async {
+        final keys = MemoryKeyStore();
+        final c = open(keys);
+        final notifier = c.read(pendingPeopleProvider.notifier);
+        final mine = await notifier.add('Kabir', '');
+        // The popup engine adds an entry to the same store meanwhile.
+        final store = PendingStore(keys, meId);
+        final seen = await store.read();
+        await store.write(
+          PendingState(members: seen.members, entries: [entry(mine.id, 500)]),
+        );
+        await notifier.addEntries([entry(mine.id, 300)]);
+        final saved = await store.read();
+        expect(saved.entries.map((e) => e.paise), [500, 300]);
+      },
+    );
+
+    test('ledgerChanged makes the open state read the store again', () async {
+      final keys = MemoryKeyStore();
+      final engine = await openMemoryEngine();
+      addTearDown(engine.close);
+      final c = open(keys, more: [engineProvider.overrideWithValue(engine)]);
+      final notifier = c.read(pendingPeopleProvider.notifier);
+      final mine = await notifier.add('Kabir', '');
+      final store = PendingStore(keys, meId);
+      await store.write(
+        PendingState(
+          members: (await store.read()).members,
+          entries: [entry(mine.id, 500)],
+        ),
+      );
+      expect((await c.read(pendingPeopleProvider.future)).entries, isEmpty);
+      c.read(liveInboxProvider).ledgerChanged();
+      expect(
+        (await c.read(pendingPeopleProvider.future)).entries,
+        hasLength(1),
+      );
     });
   });
 

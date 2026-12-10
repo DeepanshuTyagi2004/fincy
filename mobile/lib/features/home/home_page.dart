@@ -33,6 +33,8 @@ import '../insights/insights_providers.dart';
 import '../linked/link_suggestion_card.dart';
 import '../linked/linked_providers.dart';
 import '../sorting/just_paid_section.dart';
+import '../today/today_providers.dart';
+import '../today/today_section.dart';
 import 'hero_card.dart';
 import 'home_header.dart';
 import 'home_backdrop.dart';
@@ -102,6 +104,8 @@ class _HomePageState extends ConsumerState<HomePage> {
     final l10n = AppLocalizations.of(context);
     final inset = FincyContentInset.of(context);
     final ledger = ref.watch(ledgerProvider);
+    // Keeps the midnight rollover of Today's deck alive while Home is.
+    ref.watch(todayRolloverProvider);
 
     // Loading and error drop the hero art: there is no hero card to sit on
     // it, and the message must read on plain background. The error keeps the
@@ -417,8 +421,11 @@ class _HomePageState extends ConsumerState<HomePage> {
                 ),
                 Entrance(
                   index: 3,
-                  child: const JustPaidSection(
-                    padding: EdgeInsets.only(top: Space.s24),
+                  child: const Column(
+                    children: [
+                      TodaySection(padding: EdgeInsets.only(top: Space.s24)),
+                      JustPaidSection(padding: EdgeInsets.only(top: Space.s24)),
+                    ],
                   ),
                 ),
                 const SizedBox(height: Space.s24),

@@ -1,5 +1,7 @@
 package com.fincy.fincy.contract
 
+import com.fincy.fincy.alerts.AlertPort
+import com.fincy.fincy.alerts.LeasePort
 import com.fincy.fincy.gate.IngestGate
 import com.fincy.fincy.inbox.InboxPage
 import com.fincy.fincy.inbox.InboxReader
@@ -7,9 +9,10 @@ import com.fincy.fincy.notify.NotificationPort
 import com.fincy.fincy.permission.PermissionState
 import com.fincy.fincy.permission.SmsPermissionPort
 import com.fincy.fincy.scan.UpiHandoff
+import java.util.concurrent.Executor
 
 /** Reads the pending scan launch route, once. */
-interface LaunchRoutePort {
+fun interface LaunchRoutePort {
     fun consume(): String?
 }
 
@@ -26,6 +29,10 @@ class ContractHost(
     private val upi: UpiHandoff,
     private val launchRoute: LaunchRoutePort,
     private val notifications: NotificationPort = NotificationPort.None,
+    private val alerts: AlertPort = AlertPort.None,
+    private val lease: LeasePort = LeasePort.None,
+    private val background: Executor = Executor { it.run() },
+    private val mainThread: Executor = Executor { it.run() },
 ) : FincyHostApi {
     override fun applyGatePolicy(policy: GatePolicyWireMsg) {
         try {
@@ -40,6 +47,10 @@ class ContractHost(
 
     override fun requestSmsPermission(callback: (Result<SmsPermissionStateMsg>) -> Unit) {
         permissions.request { callback(Result.success(it.toMsg())) }
+    }
+
+    override fun requestReceiveSms(callback: (Result<Boolean>) -> Unit) {
+        permissions.requestReceiveSms { callback(Result.success(it)) }
     }
 
     override fun openAppSettings() = permissions.openAppSettings()
@@ -73,6 +84,36 @@ class ContractHost(
     override fun ackNotifications(keys: List<String>) = notifications.ack(keys)
 
     override fun clearNotifications() = notifications.clear()
+
+    // The batch carries text: handed to the port as is, never logged here.
+    override fun postPaymentAlerts(batch: AlertBatchMsg) = alerts.post(batch)
+
+    override fun cancelPaymentAlerts(txnIds: List<Long>) = alerts.cancel(txnIds)
+
+    override fun cancelAllPaymentAlerts() = alerts.cancelAll()
+
+    override fun setPaymentAlerts(enabled: Boolean) = alerts.setEnabled(enabled)
+
+    override fun receiveSmsGranted(): Boolean = alerts.receiveSmsGranted()
+
+    // The wait can last seconds, and the holder's release needs the main thread: wait on
+    // [background], answer on [mainThread] (the channel's reply thread).
+    override fun acquireIngestLease(timeoutMs: Long, callback: (Result<Boolean>) -> Unit) {
+        background.execute {
+            val granted = lease.acquire(timeoutMs)
+            mainThread.execute { callback(Result.success(granted)) }
+        }
+    }
+
+    override fun releaseIngestLease() = lease.release()
+
+    override fun backgroundReadDone() = lease.backgroundReadDone()
+
+    override fun ledgerChangedElsewhere() = lease.ledgerChangedElsewhere()
+
+    override fun closePopup() = alerts.closePopup()
+
+    override fun openAppAt(route: String) = alerts.openAppAt(route)
 
     override fun consumeLaunchRoute(): String? = launchRoute.consume()
 

@@ -5,6 +5,7 @@ import 'package:fincy/app/import_controller.dart';
 import 'package:fincy/app/live_inbox.dart';
 import 'package:fincy/app/notification_ingest.dart';
 import 'package:fincy/app/providers.dart';
+import 'package:fincy/features/alerts/payment_alerts.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -26,6 +27,15 @@ class _Access extends NotificationAccess {
 
   @override
   Future<void> sync() async => syncs++;
+}
+
+class _Alerts extends PaymentAlerts {
+  _Alerts(super.ref, this.syncs);
+
+  final List<int> syncs;
+
+  @override
+  Future<void> sync() async => syncs.add(1);
 }
 
 class _Gmail extends GmailSync {
@@ -59,6 +69,7 @@ void main() {
     final access = _Access();
     final c = ProviderContainer(
       overrides: [
+        hostApiProvider.overrideWithValue(FakeHostApi()),
         initialAuthStateProvider.overrideWithValue(const Ready()),
         importControllerProvider.overrideWith(() => import),
         notificationAccessProvider.overrideWith(() => access),
@@ -105,6 +116,34 @@ void main() {
       await _signal(tester, 'inboxChanged');
       await _real(tester);
       expect(host.pageCalls, after);
+    });
+
+    shellTest('a resume syncs the payment alerts', (tester) async {
+      final engine = await openEngine(tester);
+      final syncs = <int>[];
+      await pumpApp(
+        tester,
+        engine,
+        host: FakeHostApi(inbox: sampleInbox()),
+        platform: TargetPlatform.android,
+        importOnOpen: true,
+        settle: false,
+        overrides: [
+          paymentAlertsProvider.overrideWith((ref) => _Alerts(ref, syncs)),
+        ],
+      );
+      await _real(tester);
+      final before = syncs.length;
+      for (final s in [
+        AppLifecycleState.inactive,
+        AppLifecycleState.paused,
+        AppLifecycleState.inactive,
+        AppLifecycleState.resumed,
+      ]) {
+        tester.binding.handleAppLifecycleStateChanged(s);
+      }
+      await _real(tester);
+      expect(syncs.length, greaterThan(before));
     });
 
     shellTest('iPhone sets nothing up', (tester) async {

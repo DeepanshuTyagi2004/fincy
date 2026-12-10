@@ -1,7 +1,9 @@
+import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:fincy_engine/fincy_engine.dart' show Paise;
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../app/api/api_exception.dart';
@@ -17,6 +19,8 @@ import '../../widgets/fincy_scaffold.dart';
 import '../../widgets/states.dart';
 import '../../widgets/orb.dart';
 import '../../widgets/fincy_card.dart';
+import '../../app/theme/splits_tokens.dart';
+import 'splits_repository.dart';
 
 /// The server refused a split, settlement or group because the person shares
 /// no group with the user (403 `not_connected`).
@@ -459,3 +463,74 @@ Widget centredGate(List<Widget> children) => LayoutBuilder(
     ),
   ),
 );
+
+/// What [TicketCountdown] knows: the ticket (null until it arrives), the
+/// seconds left, and whether asking for the ticket failed.
+typedef TicketCountdownBuilder =
+    Widget Function(
+      BuildContext context, {
+      required String? ticket,
+      required int remaining,
+      required bool failed,
+      required VoidCallback reload,
+    });
+
+/// The free-plan wait before the 4th and 5th split of a day (decision #65):
+/// asks the server for a ticket, then counts [SplitsTokens.waitSeconds]
+/// seconds. The countdown page and the popup share it and supply only layout.
+class TicketCountdown extends ConsumerStatefulWidget {
+  const TicketCountdown({super.key, required this.builder});
+
+  final TicketCountdownBuilder builder;
+
+  @override
+  ConsumerState<TicketCountdown> createState() => _TicketCountdownState();
+}
+
+class _TicketCountdownState extends ConsumerState<TicketCountdown> {
+  String? _ticket;
+  bool _failed = false;
+  int _remaining = SplitsTokens.waitSeconds;
+  Timer? _timer;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    super.dispose();
+  }
+
+  Future<void> _load() async {
+    setState(() => _failed = false);
+    try {
+      final ticket = await ref.read(splitsRepositoryProvider).ticket();
+      if (!mounted) return;
+      setState(() {
+        _ticket = ticket;
+        _remaining = SplitsTokens.waitSeconds;
+      });
+      // Counted from when the ticket arrived: the server issued it earlier,
+      // so it is at least 10 seconds old by the time the button is enabled.
+      _timer = Timer.periodic(const Duration(seconds: 1), (timer) {
+        setState(() => _remaining--);
+        if (_remaining <= 0) timer.cancel();
+      });
+    } on Object {
+      if (mounted) setState(() => _failed = true);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => widget.builder(
+    context,
+    ticket: _ticket,
+    remaining: _remaining,
+    failed: _failed,
+    reload: _load,
+  );
+}

@@ -308,6 +308,15 @@ class PlatformNotificationPermission implements NotificationPermission {
       return false;
     }
   }
+
+  @override
+  Future<bool> isGranted() async {
+    try {
+      return (await Permission.notification.status).isGranted;
+    } on Object {
+      return false;
+    }
+  }
 }
 
 /// The real Gmail consent, over Google Sign-In's authentication and

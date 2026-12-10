@@ -1,0 +1,424 @@
+import 'package:fincy/app/auth/auth_state.dart';
+import 'package:fincy/app/providers.dart';
+import 'package:fincy/app/routes.dart';
+import 'package:fincy/features/alerts/payment_alerts.dart';
+import 'package:fincy/features/alerts/payment_popup.dart';
+import 'package:fincy/features/lock/app_lock.dart';
+import 'package:fincy_engine/fincy_engine.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart' show Override;
+import 'package:flutter_test/flutter_test.dart';
+
+import '../../support/fake_api.dart';
+import '../../support/fake_host_api.dart';
+import '../../support/shell_harness.dart';
+import '../../support/splits_app.dart';
+import '../../support/splits_harness.dart';
+import 'alerts_harness.dart' show alertsNow, todaySms;
+
+class _Alerts extends PaymentAlerts {
+  _Alerts(super.ref, this.log, {this.fails = false});
+
+  final List<String> log;
+  final bool fails;
+
+  @override
+  Future<void> sync() async {
+    log.add('sync');
+    if (fails) throw StateError('sync failed');
+  }
+}
+
+class _Auth implements Authenticator {
+  _Auth(this.result);
+
+  final UnlockResult result;
+  int asked = 0;
+
+  @override
+  Future<UnlockResult> authenticate(String reason) async {
+    asked++;
+    return result;
+  }
+}
+
+class _Rig {
+  _Rig({FakeHostApi? host}) : host = host ?? FakeHostApi();
+
+  final log = <String>[];
+  final FakeHostApi host;
+  final closed = <int>[];
+  final opened = <String>[];
+  late FincyEngine engine;
+  late int id;
+}
+
+FakeApi _api() => splitsApi()
+  ..reply('POST', '/v1/splits', const [FakeReply(201, {})])
+  ..reply('POST', '/v1/splits/ticket', const [
+    FakeReply(200, {'ticket': 'tk-1'}),
+  ]);
+
+BuildContext _context(WidgetTester tester) =>
+    tester.element(find.byType(Scaffold).first);
+
+/// Opens the app with one payment today, ready for [_show].
+Future<_Rig> _start(
+  WidgetTester tester, {
+  FakeApi? api,
+  List<Override> overrides = const [],
+  bool dark = true,
+  double textScale = 1,
+  Size size = const Size(390, 844),
+  AuthState auth = const Ready(),
+  bool lock = false,
+  Authenticator? authenticator,
+  bool syncFails = false,
+  FakeHostApi? host,
+}) async {
+  final rig = _Rig(host: host);
+  await openSplits(
+    tester,
+    api ?? _api(),
+    messages: todaySms([6]),
+    clock: () => alertsNow,
+    host: rig.host,
+    dark: dark,
+    textScale: textScale,
+    size: size,
+    overrides: [
+      paymentAlertsProvider.overrideWith(
+        (ref) => _Alerts(ref, rig.log, fails: syncFails),
+      ),
+      initialAuthStateProvider.overrideWithValue(auth),
+      if (lock) initialAppLockProvider.overrideWithValue(true),
+      if (authenticator != null)
+        authenticatorProvider.overrideWithValue(authenticator),
+      ...overrides,
+    ],
+  );
+  rig.engine = ProviderScope.containerOf(_context(tester)).read(engineProvider);
+  rig.id = (await _today(tester, rig)).first.entry.id;
+  return rig;
+}
+
+/// Shows the popup for [txnId] (default: the payment) over the app.
+Future<void> _show(
+  WidgetTester tester,
+  _Rig rig,
+  PopupAction action, {
+  int? txnId,
+  bool reduced = true,
+}) async {
+  final id = txnId ?? rig.id;
+  showDialog<void>(
+    context: _context(tester),
+    barrierDismissible: false,
+    useSafeArea: false,
+    builder: (_) => MediaQuery(
+      data: MediaQuery.of(
+        _context(tester),
+      ).copyWith(disableAnimations: reduced),
+      child: PaymentPopup(
+        txnId: id,
+        action: action,
+        onClose: () => rig.closed.add(id),
+        onOpenApp: rig.opened.add,
+      ),
+    ),
+  );
+  await tester.pumpAndSettle();
+}
+
+Future<_Rig> _open(
+  WidgetTester tester,
+  PopupAction action, {
+  List<Override> overrides = const [],
+  bool lock = false,
+  AuthState auth = const Ready(),
+  Authenticator? authenticator,
+  bool syncFails = false,
+  FakeHostApi? host,
+  bool reduced = true,
+  bool dark = true,
+  double textScale = 1,
+  Size size = const Size(390, 844),
+  FakeApi? api,
+  int? txnId,
+}) async {
+  final rig = await _start(
+    tester,
+    api: api,
+    overrides: overrides,
+    dark: dark,
+    textScale: textScale,
+    size: size,
+    auth: auth,
+    lock: lock,
+    authenticator: authenticator,
+    syncFails: syncFails,
+    host: host,
+  );
+  await _show(tester, rig, action, txnId: txnId, reduced: reduced);
+  return rig;
+}
+
+Future<void> _saveWithRohan(WidgetTester tester) async {
+  await tester.enterText(find.widgetWithText(TextField, 'Amount (₹)'), '100');
+  await tester.pumpAndSettle();
+  for (final f in [
+    find.widgetWithText(FilterChip, 'Rohan Mehta'),
+    find.text('Save split'),
+  ]) {
+    await tester.ensureVisible(f);
+    await tester.pumpAndSettle();
+    await tester.tap(f);
+    await tester.pumpAndSettle();
+  }
+}
+
+Future<List<TodayPayment>> _today(WidgetTester tester, _Rig rig) async =>
+    (await tester.runAsync(
+      () => rig.engine.watchTodayPayments(now: () => alertsNow).first,
+    ))!;
+
+void main() {
+  group('PaymentPopup change', () {
+    shellTest('shows payee, amount and time', (tester) async {
+      final rig = await _open(tester, PopupAction.change);
+      expect(find.textContaining('RAJU KIRANA'), findsWidgets);
+      expect(find.textContaining('₹'), findsWidgets);
+      expect(find.textContaining('11:30'), findsWidgets);
+      expect(rig.closed, isEmpty);
+    });
+
+    shellTest('every payment calls upsertRule with the handled id', (
+      tester,
+    ) async {
+      final rig = await _open(tester, PopupAction.change);
+      await tester.tap(find.byKey(const ValueKey('back-chip-groceries')));
+      await tester.pumpAndSettle();
+      final rules = (await tester.runAsync(rig.engine.rules))!;
+      expect(rules.single.category, 'groceries');
+      expect(await _today(tester, rig), isEmpty);
+      expect(rig.log, ['sync']);
+      expect(rig.host.alertCalls, contains('ledgerChanged'));
+      expect(rig.closed, [rig.id]);
+    });
+
+    shellTest('just this payment calls setCategory', (tester) async {
+      final rig = await _open(tester, PopupAction.change);
+      await tester.tap(find.byKey(const ValueKey('back-scope')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('back-chip-groceries')));
+      await tester.pumpAndSettle();
+      expect((await tester.runAsync(rig.engine.rules))!, isEmpty);
+      expect(await _today(tester, rig), isEmpty);
+      expect(rig.closed, [rig.id]);
+    });
+
+    shellTest('sync and ledger failures still close', (tester) async {
+      final rig = await _open(
+        tester,
+        PopupAction.change,
+        syncFails: true,
+        host: _ThrowingHost(),
+      );
+      await tester.tap(find.byKey(const ValueKey('back-chip-groceries')));
+      await tester.pumpAndSettle();
+      expect(rig.closed, [rig.id]);
+    });
+
+    shellTest('a failed write shows an error and stays open', (tester) async {
+      final rig = await _open(tester, PopupAction.change);
+      await tester.runAsync(rig.engine.close);
+      await tester.tap(find.byKey(const ValueKey('back-chip-groceries')));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const ValueKey('popup-failed')), findsOneWidget);
+      expect(rig.closed, isEmpty);
+      expect(rig.log, isEmpty);
+    });
+
+    shellTest('shows a check mark, then closes, with motion on', (
+      tester,
+    ) async {
+      final rig = await _open(tester, PopupAction.change, reduced: false);
+      await tester.tap(find.byKey(const ValueKey('back-chip-groceries')));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 50));
+      expect(find.byIcon(Icons.check_circle_rounded), findsOneWidget);
+      expect(rig.closed, isEmpty);
+      await tester.pump(const Duration(seconds: 1));
+      expect(rig.closed, [rig.id]);
+    });
+
+    shellTest('no check mark under reduced motion', (tester) async {
+      final rig = await _open(tester, PopupAction.change);
+      await tester.tap(find.byKey(const ValueKey('back-chip-groceries')));
+      await tester.pumpAndSettle();
+      expect(find.byIcon(Icons.check_circle_rounded), findsNothing);
+      expect(rig.closed, [rig.id]);
+    });
+
+    shellTest('scrim tap closes without writing', (tester) async {
+      final rig = await _open(tester, PopupAction.change);
+      await tester.tapAt(const Offset(10, 10));
+      await tester.pumpAndSettle();
+      expect(rig.closed, [rig.id]);
+      expect(await _today(tester, rig), hasLength(1));
+      expect(rig.log, isEmpty);
+    });
+
+    shellTest('a tap on the popup itself does not close it', (tester) async {
+      final rig = await _open(tester, PopupAction.change);
+      await tester.tap(find.textContaining('What was'));
+      await tester.pumpAndSettle();
+      expect(rig.closed, isEmpty);
+    });
+
+    shellTest('back closes without writing, once', (tester) async {
+      final rig = await _open(tester, PopupAction.change);
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      await tester.tapAt(const Offset(10, 10));
+      await tester.pumpAndSettle();
+      expect(rig.closed, [rig.id]);
+      expect(await _today(tester, rig), hasLength(1));
+    });
+
+    shellTest('the back arrow closes', (tester) async {
+      final rig = await _open(tester, PopupAction.change);
+      await tester.tap(find.byKey(const ValueKey('back-button')));
+      await tester.pumpAndSettle();
+      expect(rig.closed, [rig.id]);
+    });
+
+    shellTest('a payment that no longer shows today still works', (
+      tester,
+    ) async {
+      final rig = await _start(tester);
+      await tester.runAsync(
+        () => rig.engine.markHandled(rig.id, HandledHow.yes),
+      );
+      await _show(tester, rig, PopupAction.change);
+      expect(find.byKey(const ValueKey('back-chip-groceries')), findsWidgets);
+      expect(rig.closed, isEmpty);
+    });
+
+    shellTest('a payment that does not exist closes quietly', (tester) async {
+      final rig = await _open(tester, PopupAction.change, txnId: 987654);
+      expect(rig.closed, [987654]);
+      expect(rig.log, isEmpty);
+    });
+
+    shellTest('fits 320 dp at 200% text in the light theme', (tester) async {
+      final rig = await _open(
+        tester,
+        PopupAction.change,
+        dark: false,
+        textScale: 2,
+        size: const Size(320, 640),
+      );
+      expect(tester.takeException(), isNull);
+      expect(rig.closed, isEmpty);
+    });
+  });
+
+  group('PaymentPopup split', () {
+    shellTest('saves through the form, then syncs and closes', (tester) async {
+      final api = _api();
+      final rig = await _open(tester, PopupAction.split, api: api);
+      await _saveWithRohan(tester);
+      expect(api.count('POST', '/v1/splits'), 1);
+      expect(await _today(tester, rig), isEmpty);
+      expect(rig.log, ['sync']);
+      expect(rig.host.alertCalls, contains('ledgerChanged'));
+      expect(rig.closed, [rig.id]);
+    });
+
+    shellTest('the limit opens the paywall in the app', (tester) async {
+      final api = splitsApi()
+        ..reply('POST', '/v1/splits', const [
+          FakeReply(402, {'error': 'split_limit'}),
+        ]);
+      final rig = await _open(tester, PopupAction.split, api: api);
+      await _saveWithRohan(tester);
+      await tester.tap(find.text('See Premium'));
+      await tester.pumpAndSettle();
+      expect(rig.opened, [Routes.paywall]);
+      expect(rig.closed, [rig.id]);
+      expect(rig.log, isEmpty);
+    });
+
+    shellTest('signed out: sign in to split and Open Fincy', (tester) async {
+      final rig = await _open(
+        tester,
+        PopupAction.split,
+        auth: const SignedOut(),
+      );
+      expect(find.text('Sign in to split'), findsOneWidget);
+      await tester.tap(find.text('Open Fincy'));
+      await tester.pumpAndSettle();
+      expect(rig.opened, [Routes.home]);
+      expect(rig.closed, [rig.id]);
+    });
+
+    shellTest('signed out change says so too', (tester) async {
+      await _open(tester, PopupAction.change, auth: const SignedOut());
+      expect(find.text('Sign in to change the category'), findsOneWidget);
+    });
+
+    shellTest('fits 320 dp at 200% text in the light theme', (tester) async {
+      final rig = await _open(
+        tester,
+        PopupAction.split,
+        dark: false,
+        textScale: 2,
+        size: const Size(320, 640),
+      );
+      expect(tester.takeException(), isNull);
+      expect(rig.closed, isEmpty);
+    });
+  });
+
+  group('PaymentPopup app lock', () {
+    shellTest('a failed unlock closes without opening the payment', (
+      tester,
+    ) async {
+      final auth = _Auth(UnlockResult.failed);
+      final rig = await _open(
+        tester,
+        PopupAction.change,
+        lock: true,
+        auth: const Locked(),
+        authenticator: auth,
+      );
+      expect(auth.asked, 1);
+      expect(rig.closed, [rig.id]);
+      expect(find.byKey(const ValueKey('back-chip-groceries')), findsNothing);
+      expect(await _today(tester, rig), hasLength(1));
+    });
+
+    shellTest('a passed unlock opens the picker', (tester) async {
+      final auth = _Auth(UnlockResult.success);
+      final rig = await _open(
+        tester,
+        PopupAction.change,
+        lock: true,
+        auth: const Locked(),
+        authenticator: auth,
+      );
+      expect(auth.asked, 1);
+      expect(rig.closed, isEmpty);
+      expect(find.byKey(const ValueKey('back-chip-groceries')), findsWidgets);
+    });
+  });
+}
+
+class _ThrowingHost extends FakeHostApi {
+  @override
+  Future<void> ledgerChangedElsewhere() async =>
+      throw PlatformException(code: 'gone');
+}

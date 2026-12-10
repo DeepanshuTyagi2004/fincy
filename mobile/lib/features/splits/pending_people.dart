@@ -205,8 +205,15 @@ class PendingNotifier extends AsyncNotifier<PendingState> {
     return PendingStore(ref.watch(keyStoreProvider), me).read();
   }
 
+  /// The store as it is now: the popup engine writes the same store, so the
+  /// in-memory state may be stale, and a write built on it would lose people.
+  Future<PendingState> _current() async {
+    final me = await ref.read(pendingOwnerProvider.future);
+    return PendingStore(ref.read(keyStoreProvider), me).read();
+  }
+
   Future<PendingMember> add(String name, String phone) async {
-    final current = await future;
+    final current = await _current();
     final member = PendingMember(
       id: '$pendingIdPrefix${const Uuid().v4()}',
       name: name.trim(),
@@ -225,7 +232,7 @@ class PendingNotifier extends AsyncNotifier<PendingState> {
   /// Adds amounts (and settlements) for pending members in one write.
   Future<void> addEntries(List<PendingEntry> added) async {
     if (added.isEmpty) return;
-    final current = await future;
+    final current = await _current();
     await _save(
       PendingState(
         members: current.members,
@@ -238,7 +245,7 @@ class PendingNotifier extends AsyncNotifier<PendingState> {
   /// Puts pending members into a server group, on this device only.
   Future<void> addToGroup(String groupId, List<String> memberIds) async {
     if (memberIds.isEmpty) return;
-    final current = await future;
+    final current = await _current();
     await _save(
       PendingState(
         members: current.members,

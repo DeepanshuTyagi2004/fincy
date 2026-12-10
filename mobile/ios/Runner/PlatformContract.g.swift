@@ -554,6 +554,132 @@ struct InboxTopMsg: Hashable, CustomStringConvertible {
   }
 }
 
+/// One payment notification. Carries text: built from the ledger on the Dart
+/// side, shown by the platform, never stored there. [txnId] is the ledger id.
+///
+/// Generated class from Pigeon that represents data sent in messages.
+struct PaymentAlertMsg: Hashable, CustomStringConvertible {
+  var txnId: Int64
+  var title: String
+  var body: String
+  var splitLabel: String
+  var changeLabel: String
+
+
+  // swift-format-ignore: AlwaysUseLowerCamelCase
+  static func fromList(_ pigeonVar_list: [Any?]) -> PaymentAlertMsg? {
+    let txnId = pigeonVar_list[0] as! Int64
+    let title = pigeonVar_list[1] as! String
+    let body = pigeonVar_list[2] as! String
+    let splitLabel = pigeonVar_list[3] as! String
+    let changeLabel = pigeonVar_list[4] as! String
+
+    return PaymentAlertMsg(
+      txnId: txnId,
+      title: title,
+      body: body,
+      splitLabel: splitLabel,
+      changeLabel: changeLabel
+    )
+  }
+  func toList() -> [Any?] {
+    return [
+      txnId,
+      title,
+      body,
+      splitLabel,
+      changeLabel,
+    ]
+  }
+  static func == (lhs: PaymentAlertMsg, rhs: PaymentAlertMsg) -> Bool {
+    if Swift.type(of: lhs) != Swift.type(of: rhs) {
+      return false
+    }
+    return PlatformContractPigeonInternal.deepEquals(lhs.txnId, rhs.txnId) && PlatformContractPigeonInternal.deepEquals(lhs.title, rhs.title) && PlatformContractPigeonInternal.deepEquals(lhs.body, rhs.body) && PlatformContractPigeonInternal.deepEquals(lhs.splitLabel, rhs.splitLabel) && PlatformContractPigeonInternal.deepEquals(lhs.changeLabel, rhs.changeLabel)
+  }
+
+  func hash(into hasher: inout Hasher) {
+    hasher.combine("PaymentAlertMsg")
+    PlatformContractPigeonInternal.deepHash(value: txnId, hasher: &hasher)
+    PlatformContractPigeonInternal.deepHash(value: title, hasher: &hasher)
+    PlatformContractPigeonInternal.deepHash(value: body, hasher: &hasher)
+    PlatformContractPigeonInternal.deepHash(value: splitLabel, hasher: &hasher)
+    PlatformContractPigeonInternal.deepHash(value: changeLabel, hasher: &hasher)
+  }
+
+  public var description: String {
+    return "PaymentAlertMsg(txnId: \(String(describing: txnId)), title: \(String(describing: title)), body: \(String(describing: body)), splitLabel: \(String(describing: splitLabel)), changeLabel: \(String(describing: changeLabel)))"
+  }
+}
+
+/// A batch of payment notifications under one group. Carries text.
+/// [clearAtMillis] is UTC epoch milliseconds, when the group clears itself.
+///
+/// Generated class from Pigeon that represents data sent in messages.
+struct AlertBatchMsg: Hashable, CustomStringConvertible {
+  var alerts: [PaymentAlertMsg]
+  var groupKey: String
+  var summaryTitle: String
+  var summaryLines: [String]
+  var publicText: String
+  var channelName: String
+  var clearAtMillis: Int64
+
+
+  // swift-format-ignore: AlwaysUseLowerCamelCase
+  static func fromList(_ pigeonVar_list: [Any?]) -> AlertBatchMsg? {
+    let alerts = pigeonVar_list[0] as! [PaymentAlertMsg]
+    let groupKey = pigeonVar_list[1] as! String
+    let summaryTitle = pigeonVar_list[2] as! String
+    let summaryLines = pigeonVar_list[3] as! [String]
+    let publicText = pigeonVar_list[4] as! String
+    let channelName = pigeonVar_list[5] as! String
+    let clearAtMillis = pigeonVar_list[6] as! Int64
+
+    return AlertBatchMsg(
+      alerts: alerts,
+      groupKey: groupKey,
+      summaryTitle: summaryTitle,
+      summaryLines: summaryLines,
+      publicText: publicText,
+      channelName: channelName,
+      clearAtMillis: clearAtMillis
+    )
+  }
+  func toList() -> [Any?] {
+    return [
+      alerts,
+      groupKey,
+      summaryTitle,
+      summaryLines,
+      publicText,
+      channelName,
+      clearAtMillis,
+    ]
+  }
+  static func == (lhs: AlertBatchMsg, rhs: AlertBatchMsg) -> Bool {
+    if Swift.type(of: lhs) != Swift.type(of: rhs) {
+      return false
+    }
+    return PlatformContractPigeonInternal.deepEquals(lhs.alerts, rhs.alerts) && PlatformContractPigeonInternal.deepEquals(lhs.groupKey, rhs.groupKey) && PlatformContractPigeonInternal.deepEquals(lhs.summaryTitle, rhs.summaryTitle) && PlatformContractPigeonInternal.deepEquals(lhs.summaryLines, rhs.summaryLines) && PlatformContractPigeonInternal.deepEquals(lhs.publicText, rhs.publicText) && PlatformContractPigeonInternal.deepEquals(lhs.channelName, rhs.channelName) && PlatformContractPigeonInternal.deepEquals(lhs.clearAtMillis, rhs.clearAtMillis)
+  }
+
+  func hash(into hasher: inout Hasher) {
+    hasher.combine("AlertBatchMsg")
+    PlatformContractPigeonInternal.deepHash(value: alerts, hasher: &hasher)
+    PlatformContractPigeonInternal.deepHash(value: groupKey, hasher: &hasher)
+    PlatformContractPigeonInternal.deepHash(value: summaryTitle, hasher: &hasher)
+    PlatformContractPigeonInternal.deepHash(value: summaryLines, hasher: &hasher)
+    PlatformContractPigeonInternal.deepHash(value: publicText, hasher: &hasher)
+    PlatformContractPigeonInternal.deepHash(value: channelName, hasher: &hasher)
+    PlatformContractPigeonInternal.deepHash(value: clearAtMillis, hasher: &hasher)
+  }
+
+  public var description: String {
+    return "AlertBatchMsg(alerts: \(String(describing: alerts)), groupKey: \(String(describing: groupKey)), summaryTitle: \(String(describing: summaryTitle)), summaryLines: \(String(describing: summaryLines)), publicText: \(String(describing: publicText)), channelName: \(String(describing: channelName)), clearAtMillis: \(String(describing: clearAtMillis)))"
+  }
+}
+
 private class PlatformContractPigeonCodecReader: FlutterStandardReader {
   override func readValue(ofType type: UInt8) -> Any? {
     switch type {
@@ -583,6 +709,10 @@ private class PlatformContractPigeonCodecReader: FlutterStandardReader {
       return NotificationMsg.fromList(self.readValue() as! [Any?])
     case 137:
       return InboxTopMsg.fromList(self.readValue() as! [Any?])
+    case 138:
+      return PaymentAlertMsg.fromList(self.readValue() as! [Any?])
+    case 139:
+      return AlertBatchMsg.fromList(self.readValue() as! [Any?])
     default:
       return super.readValue(ofType: type)
     }
@@ -618,6 +748,12 @@ private class PlatformContractPigeonCodecWriter: FlutterStandardWriter {
     } else if let value = value as? InboxTopMsg {
       super.writeByte(137)
       super.writeValue(value.toList())
+    } else if let value = value as? PaymentAlertMsg {
+      super.writeByte(138)
+      super.writeValue(value.toList())
+    } else if let value = value as? AlertBatchMsg {
+      super.writeByte(139)
+      super.writeValue(value.toList())
     } else {
       super.writeValue(value)
     }
@@ -644,6 +780,10 @@ protocol FincyHostApi {
   func applyGatePolicy(policy: GatePolicyWireMsg) throws
   func smsPermissionState() throws -> SmsPermissionStateMsg
   func requestSmsPermission(completion: @escaping (Result<SmsPermissionStateMsg, Error>) -> Void)
+  /// Android: asks the system for RECEIVE_SMS alone (the payment alerts need
+  /// it; an install that already has READ_SMS never asked). True when it is
+  /// granted afterwards. iOS: false.
+  func requestReceiveSms(completion: @escaping (Result<Bool, Error>) -> Void)
   func openAppSettings() throws
   /// iOS: excludes the file at [path] from iCloud and iTunes backup. A missing
   /// file is ignored. Android: no-op (`allowBackup` is off). Errors carry a
@@ -691,6 +831,35 @@ protocol FincyHostApi {
   /// Android: empties the notification queue (access switched off, or the
   /// user's data wiped). iOS: no-op.
   func clearNotifications() throws
+  /// Android: posts [AlertBatchMsg.alerts] as new child notifications and
+  /// (re)posts the group summary. iOS: no-op.
+  func postPaymentAlerts(batch: AlertBatchMsg) throws
+  /// Android: cancels the payment notifications with these ledger ids; the
+  /// summary goes when the last child does. iOS: no-op.
+  func cancelPaymentAlerts(txnIds: [Int64]) throws
+  /// Android: cancels every payment notification. iOS: no-op.
+  func cancelAllPaymentAlerts() throws
+  /// Android: the payment-alerts switch, so the native side knows whether to
+  /// act on a received SMS while the app is closed. iOS: no-op.
+  func setPaymentAlerts(enabled: Bool) throws
+  /// Android: whether RECEIVE_SMS is granted. iOS: false.
+  func receiveSmsGranted() throws -> Bool
+  /// Android: takes the cross-process ingest lease, waiting up to [timeoutMs];
+  /// false when it could not be had. iOS: true.
+  func acquireIngestLease(timeoutMs: Int64, completion: @escaping (Result<Bool, Error>) -> Void)
+  /// Android: gives the ingest lease back. iOS: no-op.
+  func releaseIngestLease() throws
+  /// Android: the background read is finished. iOS: no-op.
+  func backgroundReadDone() throws
+  /// Android: tells other processes (popup, background reader) the ledger
+  /// changed here. iOS: no-op.
+  func ledgerChangedElsewhere() throws
+  /// Android: closes the payment popup. iOS: no-op.
+  func closePopup() throws
+  /// Android popup: opens the app, at [route] when it is one the app accepts
+  /// (the paywall, a payment page), and closes the popup. iOS: no-op (the
+  /// popup there is inside the app).
+  func openAppAt(route: String) throws
 }
 
 /// Generated setup class from Pigeon to handle messages through the `binaryMessenger`.
@@ -746,6 +915,24 @@ class FincyHostApiSetup {
       }
     } else {
       requestSmsPermissionChannel.setMessageHandler(nil)
+    }
+    /// Android: asks the system for RECEIVE_SMS alone (the payment alerts need
+    /// it; an install that already has READ_SMS never asked). True when it is
+    /// granted afterwards. iOS: false.
+    let requestReceiveSmsChannel = FlutterBasicMessageChannel(name: "dev.flutter.pigeon.fincy.FincyHostApi.requestReceiveSms\(channelSuffix)", binaryMessenger: binaryMessenger, codec: codec)
+    if let api = api {
+      requestReceiveSmsChannel.setMessageHandler { _, reply in
+        api.requestReceiveSms { result in
+          switch result {
+          case .success(let res):
+            reply(wrapResult(res))
+          case .failure(let error):
+            reply(wrapError(error))
+          }
+        }
+      }
+    } else {
+      requestReceiveSmsChannel.setMessageHandler(nil)
     }
     let openAppSettingsChannel = FlutterBasicMessageChannel(name: "dev.flutter.pigeon.fincy.FincyHostApi.openAppSettings\(channelSuffix)", binaryMessenger: binaryMessenger, codec: codec)
     if let api = api {
@@ -1013,6 +1200,179 @@ class FincyHostApiSetup {
     } else {
       clearNotificationsChannel.setMessageHandler(nil)
     }
+    /// Android: posts [AlertBatchMsg.alerts] as new child notifications and
+    /// (re)posts the group summary. iOS: no-op.
+    let postPaymentAlertsChannel = FlutterBasicMessageChannel(name: "dev.flutter.pigeon.fincy.FincyHostApi.postPaymentAlerts\(channelSuffix)", binaryMessenger: binaryMessenger, codec: codec)
+    if let api = api {
+      postPaymentAlertsChannel.setMessageHandler { message, reply in
+        let args = message as! [Any?]
+        let batchArg = args[0] as! AlertBatchMsg
+        do {
+          try api.postPaymentAlerts(batch: batchArg)
+          reply(wrapResult(nil))
+        } catch {
+          reply(wrapError(error))
+        }
+      }
+    } else {
+      postPaymentAlertsChannel.setMessageHandler(nil)
+    }
+    /// Android: cancels the payment notifications with these ledger ids; the
+    /// summary goes when the last child does. iOS: no-op.
+    let cancelPaymentAlertsChannel = FlutterBasicMessageChannel(name: "dev.flutter.pigeon.fincy.FincyHostApi.cancelPaymentAlerts\(channelSuffix)", binaryMessenger: binaryMessenger, codec: codec)
+    if let api = api {
+      cancelPaymentAlertsChannel.setMessageHandler { message, reply in
+        let args = message as! [Any?]
+        let txnIdsArg = args[0] as! [Int64]
+        do {
+          try api.cancelPaymentAlerts(txnIds: txnIdsArg)
+          reply(wrapResult(nil))
+        } catch {
+          reply(wrapError(error))
+        }
+      }
+    } else {
+      cancelPaymentAlertsChannel.setMessageHandler(nil)
+    }
+    /// Android: cancels every payment notification. iOS: no-op.
+    let cancelAllPaymentAlertsChannel = FlutterBasicMessageChannel(name: "dev.flutter.pigeon.fincy.FincyHostApi.cancelAllPaymentAlerts\(channelSuffix)", binaryMessenger: binaryMessenger, codec: codec)
+    if let api = api {
+      cancelAllPaymentAlertsChannel.setMessageHandler { _, reply in
+        do {
+          try api.cancelAllPaymentAlerts()
+          reply(wrapResult(nil))
+        } catch {
+          reply(wrapError(error))
+        }
+      }
+    } else {
+      cancelAllPaymentAlertsChannel.setMessageHandler(nil)
+    }
+    /// Android: the payment-alerts switch, so the native side knows whether to
+    /// act on a received SMS while the app is closed. iOS: no-op.
+    let setPaymentAlertsChannel = FlutterBasicMessageChannel(name: "dev.flutter.pigeon.fincy.FincyHostApi.setPaymentAlerts\(channelSuffix)", binaryMessenger: binaryMessenger, codec: codec)
+    if let api = api {
+      setPaymentAlertsChannel.setMessageHandler { message, reply in
+        let args = message as! [Any?]
+        let enabledArg = args[0] as! Bool
+        do {
+          try api.setPaymentAlerts(enabled: enabledArg)
+          reply(wrapResult(nil))
+        } catch {
+          reply(wrapError(error))
+        }
+      }
+    } else {
+      setPaymentAlertsChannel.setMessageHandler(nil)
+    }
+    /// Android: whether RECEIVE_SMS is granted. iOS: false.
+    let receiveSmsGrantedChannel = FlutterBasicMessageChannel(name: "dev.flutter.pigeon.fincy.FincyHostApi.receiveSmsGranted\(channelSuffix)", binaryMessenger: binaryMessenger, codec: codec)
+    if let api = api {
+      receiveSmsGrantedChannel.setMessageHandler { _, reply in
+        do {
+          let result = try api.receiveSmsGranted()
+          reply(wrapResult(result))
+        } catch {
+          reply(wrapError(error))
+        }
+      }
+    } else {
+      receiveSmsGrantedChannel.setMessageHandler(nil)
+    }
+    /// Android: takes the cross-process ingest lease, waiting up to [timeoutMs];
+    /// false when it could not be had. iOS: true.
+    let acquireIngestLeaseChannel = FlutterBasicMessageChannel(name: "dev.flutter.pigeon.fincy.FincyHostApi.acquireIngestLease\(channelSuffix)", binaryMessenger: binaryMessenger, codec: codec)
+    if let api = api {
+      acquireIngestLeaseChannel.setMessageHandler { message, reply in
+        let args = message as! [Any?]
+        let timeoutMsArg = args[0] as! Int64
+        api.acquireIngestLease(timeoutMs: timeoutMsArg) { result in
+          switch result {
+          case .success(let res):
+            reply(wrapResult(res))
+          case .failure(let error):
+            reply(wrapError(error))
+          }
+        }
+      }
+    } else {
+      acquireIngestLeaseChannel.setMessageHandler(nil)
+    }
+    /// Android: gives the ingest lease back. iOS: no-op.
+    let releaseIngestLeaseChannel = FlutterBasicMessageChannel(name: "dev.flutter.pigeon.fincy.FincyHostApi.releaseIngestLease\(channelSuffix)", binaryMessenger: binaryMessenger, codec: codec)
+    if let api = api {
+      releaseIngestLeaseChannel.setMessageHandler { _, reply in
+        do {
+          try api.releaseIngestLease()
+          reply(wrapResult(nil))
+        } catch {
+          reply(wrapError(error))
+        }
+      }
+    } else {
+      releaseIngestLeaseChannel.setMessageHandler(nil)
+    }
+    /// Android: the background read is finished. iOS: no-op.
+    let backgroundReadDoneChannel = FlutterBasicMessageChannel(name: "dev.flutter.pigeon.fincy.FincyHostApi.backgroundReadDone\(channelSuffix)", binaryMessenger: binaryMessenger, codec: codec)
+    if let api = api {
+      backgroundReadDoneChannel.setMessageHandler { _, reply in
+        do {
+          try api.backgroundReadDone()
+          reply(wrapResult(nil))
+        } catch {
+          reply(wrapError(error))
+        }
+      }
+    } else {
+      backgroundReadDoneChannel.setMessageHandler(nil)
+    }
+    /// Android: tells other processes (popup, background reader) the ledger
+    /// changed here. iOS: no-op.
+    let ledgerChangedElsewhereChannel = FlutterBasicMessageChannel(name: "dev.flutter.pigeon.fincy.FincyHostApi.ledgerChangedElsewhere\(channelSuffix)", binaryMessenger: binaryMessenger, codec: codec)
+    if let api = api {
+      ledgerChangedElsewhereChannel.setMessageHandler { _, reply in
+        do {
+          try api.ledgerChangedElsewhere()
+          reply(wrapResult(nil))
+        } catch {
+          reply(wrapError(error))
+        }
+      }
+    } else {
+      ledgerChangedElsewhereChannel.setMessageHandler(nil)
+    }
+    /// Android: closes the payment popup. iOS: no-op.
+    let closePopupChannel = FlutterBasicMessageChannel(name: "dev.flutter.pigeon.fincy.FincyHostApi.closePopup\(channelSuffix)", binaryMessenger: binaryMessenger, codec: codec)
+    if let api = api {
+      closePopupChannel.setMessageHandler { _, reply in
+        do {
+          try api.closePopup()
+          reply(wrapResult(nil))
+        } catch {
+          reply(wrapError(error))
+        }
+      }
+    } else {
+      closePopupChannel.setMessageHandler(nil)
+    }
+    /// Android popup: opens the app, at [route] when it is one the app accepts
+    /// (the paywall, a payment page), and closes the popup. iOS: no-op (the
+    /// popup there is inside the app).
+    let openAppAtChannel = FlutterBasicMessageChannel(name: "dev.flutter.pigeon.fincy.FincyHostApi.openAppAt\(channelSuffix)", binaryMessenger: binaryMessenger, codec: codec)
+    if let api = api {
+      openAppAtChannel.setMessageHandler { message, reply in
+        let args = message as! [Any?]
+        let routeArg = args[0] as! String
+        do {
+          try api.openAppAt(route: routeArg)
+          reply(wrapResult(nil))
+        } catch {
+          reply(wrapError(error))
+        }
+      }
+    } else {
+      openAppAtChannel.setMessageHandler(nil)
+    }
   }
 }
 
@@ -1025,6 +1385,10 @@ protocol FincyEventsApiProtocol {
   func inboxChanged(completion: @escaping (Result<Void, PigeonError>) -> Void)
   /// Android: a payment-app notification was queued while the app is open.
   func notificationQueued(completion: @escaping (Result<Void, PigeonError>) -> Void)
+  /// Android: a received SMS asks the app to read the inbox in the background.
+  func readInBackground(completion: @escaping (Result<Void, PigeonError>) -> Void)
+  /// Android: another process changed the ledger; reload what is on screen.
+  func ledgerChanged(completion: @escaping (Result<Void, PigeonError>) -> Void)
 }
 class FincyEventsApi: FincyEventsApiProtocol {
   private let binaryMessenger: FlutterBinaryMessenger
@@ -1058,6 +1422,44 @@ class FincyEventsApi: FincyEventsApiProtocol {
   /// Android: a payment-app notification was queued while the app is open.
   func notificationQueued(completion: @escaping (Result<Void, PigeonError>) -> Void) {
     let channelName: String = "dev.flutter.pigeon.fincy.FincyEventsApi.notificationQueued\(messageChannelSuffix)"
+    let channel = FlutterBasicMessageChannel(name: channelName, binaryMessenger: binaryMessenger, codec: codec)
+    channel.sendMessage(nil) { response in
+      guard let listResponse = response as? [Any?] else {
+        completion(.failure(createConnectionError(withChannelName: channelName)))
+        return
+      }
+      if listResponse.count > 1 {
+        let code: String = listResponse[0] as! String
+        let message: String? = nilOrValue(listResponse[1])
+        let details: String? = nilOrValue(listResponse[2])
+        completion(.failure(PigeonError(code: code, message: message, details: details)))
+      } else {
+        completion(.success(()))
+      }
+    }
+  }
+  /// Android: a received SMS asks the app to read the inbox in the background.
+  func readInBackground(completion: @escaping (Result<Void, PigeonError>) -> Void) {
+    let channelName: String = "dev.flutter.pigeon.fincy.FincyEventsApi.readInBackground\(messageChannelSuffix)"
+    let channel = FlutterBasicMessageChannel(name: channelName, binaryMessenger: binaryMessenger, codec: codec)
+    channel.sendMessage(nil) { response in
+      guard let listResponse = response as? [Any?] else {
+        completion(.failure(createConnectionError(withChannelName: channelName)))
+        return
+      }
+      if listResponse.count > 1 {
+        let code: String = listResponse[0] as! String
+        let message: String? = nilOrValue(listResponse[1])
+        let details: String? = nilOrValue(listResponse[2])
+        completion(.failure(PigeonError(code: code, message: message, details: details)))
+      } else {
+        completion(.success(()))
+      }
+    }
+  }
+  /// Android: another process changed the ledger; reload what is on screen.
+  func ledgerChanged(completion: @escaping (Result<Void, PigeonError>) -> Void) {
+    let channelName: String = "dev.flutter.pigeon.fincy.FincyEventsApi.ledgerChanged\(messageChannelSuffix)"
     let channel = FlutterBasicMessageChannel(name: channelName, binaryMessenger: binaryMessenger, codec: codec)
     channel.sendMessage(nil) { response in
       guard let listResponse = response as? [Any?] else {

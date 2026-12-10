@@ -457,6 +457,10 @@ class AppLocalizationsEn extends AppLocalizations {
       'Transaction details, never message text, may later leave your phone for sync and backup. A category for a UPI ID is shared only if you opt in.';
 
   @override
+  String get disclosureAlerts =>
+      'While payment alerts are on, Fincy reads new bank SMS in the background to notify you, and the messages never leave your phone.';
+
+  @override
   String get disclosureAllow => 'Allow SMS access';
 
   @override
@@ -2267,6 +2271,9 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get splitsLimitWait => '2 after a wait';
+
+  @override
+  String get splitsSeePremium => 'See Premium';
 
   @override
   String get splitsNotNow => 'Not now';
@@ -4668,6 +4675,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get justPaidChange => 'Change';
 
   @override
+  String get justPaidSplit => 'Split';
+
+  @override
+  String get justPaidSplitThis => 'Split this';
+
+  @override
   String get justPaidPick => 'Pick a category';
 
   @override
@@ -4779,4 +4792,114 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get justPaidYesterday => 'Yesterday';
+
+  @override
+  String get alertChannelName => 'Payment alerts';
+
+  @override
+  String alertSummaryTitle(int count, String amount) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count payments today · $amount',
+      one: '1 payment today · $amount',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get alertPublicText => 'New payment';
+
+  @override
+  String get alertNotSorted => 'Not sorted yet';
+
+  @override
+  String get alertSplit => 'Split';
+
+  @override
+  String get alertChangeCategory => 'Change category';
+
+  @override
+  String get todayTitle => 'Today\'s transactions';
+
+  @override
+  String todayCount(int n, String amount) {
+    return '$n · $amount';
+  }
+
+  @override
+  String todaySortedByFincy(String category) {
+    return '$category · sorted by Fincy';
+  }
+
+  @override
+  String todaySortedByYou(String category) {
+    return '$category · sorted by you';
+  }
+
+  @override
+  String get todayLooksRight => 'Looks right';
+
+  @override
+  String todayAnsweredYes(String payee, String category) {
+    return '$payee is $category.';
+  }
+
+  @override
+  String get todayAllCaughtUp => 'All caught up for today';
+
+  @override
+  String todayAllCaughtUpBody(int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$n payments dealt with today. New payments show up here.',
+      one: '1 payment dealt with today. New payments show up here.',
+      zero: 'Nothing left from today. New payments show up here.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get todayCloseLabel => 'Close Today\'s transactions';
+
+  @override
+  String get settingsPaymentAlerts => 'Payment alerts';
+
+  @override
+  String get settingsPaymentAlertsSub =>
+      'A notification for each payment, with Split and Change';
+
+  @override
+  String get settingsPaymentAlertsDenied => 'Allow notifications in Settings';
+
+  @override
+  String get settingsPaymentAlertsOpen => 'Open settings';
+
+  @override
+  String get settingsPaymentAlertsSmsTitle => 'Read new bank SMS for alerts';
+
+  @override
+  String get settingsPaymentAlertsContinue => 'Continue';
+
+  @override
+  String get popupUnlockReason => 'Unlock to continue';
+
+  @override
+  String get popupSignInToSplit => 'Sign in to split';
+
+  @override
+  String get popupSignInToChange => 'Sign in to change the category';
+
+  @override
+  String get popupOpenFincy => 'Open Fincy';
+
+  @override
+  String get popupSaveFailed => 'Could not save. Try again.';
+
+  @override
+  String get popupDone => 'Done';
+
+  @override
+  String get popupClose => 'Close';
 }

@@ -838,6 +838,12 @@ abstract class AppLocalizations {
   /// **'Transaction details, never message text, may later leave your phone for sync and backup. A category for a UPI ID is shared only if you opt in.'**
   String get disclosureLeaves;
 
+  /// Fifth point of the SMS disclosure: the background read for payment alerts.
+  ///
+  /// In en, this message translates to:
+  /// **'While payment alerts are on, Fincy reads new bank SMS in the background to notify you, and the messages never leave your phone.'**
+  String get disclosureAlerts;
+
   /// The button that starts the system SMS permission prompt.
   ///
   /// In en, this message translates to:
@@ -3885,6 +3891,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'2 after a wait'**
   String get splitsLimitWait;
+
+  /// Splits: Button in the split popup when the free splits are used up; opens Premium in the app
+  ///
+  /// In en, this message translates to:
+  /// **'See Premium'**
+  String get splitsSeePremium;
 
   /// Splits: Not now
   ///
@@ -7609,6 +7621,18 @@ abstract class AppLocalizations {
   /// **'Change'**
   String get justPaidChange;
 
+  /// Just paid card, Full view: opens a split of this payment with friends.
+  ///
+  /// In en, this message translates to:
+  /// **'Split'**
+  String get justPaidSplit;
+
+  /// Just paid card, Home: screen-reader label of the icon-only split pill.
+  ///
+  /// In en, this message translates to:
+  /// **'Split this'**
+  String get justPaidSplitThis;
+
   /// Just paid card: flips the card when there is no guess.
   ///
   /// In en, this message translates to:
@@ -7769,6 +7793,174 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Yesterday'**
   String get justPaidYesterday;
+
+  /// Payment alerts: the name of the notification channel the system settings list.
+  ///
+  /// In en, this message translates to:
+  /// **'Payment alerts'**
+  String get alertChannelName;
+
+  /// Payment alerts: the group summary notification title. The amount is the day's total, or the hidden-amount mask.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 payment today · {amount}} other{{count} payments today · {amount}}}'**
+  String alertSummaryTitle(int count, String amount);
+
+  /// Payment alerts: what a notification shows on the lock screen, with no amount or payee.
+  ///
+  /// In en, this message translates to:
+  /// **'New payment'**
+  String get alertPublicText;
+
+  /// Payment alerts: the notification body start when the payment has no category yet. A time follows.
+  ///
+  /// In en, this message translates to:
+  /// **'Not sorted yet'**
+  String get alertNotSorted;
+
+  /// Payment alerts: notification action that splits the payment.
+  ///
+  /// In en, this message translates to:
+  /// **'Split'**
+  String get alertSplit;
+
+  /// Payment alerts: notification action that changes the payment's category.
+  ///
+  /// In en, this message translates to:
+  /// **'Change category'**
+  String get alertChangeCategory;
+
+  /// Home section and Full view: title of today's payments.
+  ///
+  /// In en, this message translates to:
+  /// **'Today\'s transactions'**
+  String get todayTitle;
+
+  /// Today's transactions header: how many payments today and their total.
+  ///
+  /// In en, this message translates to:
+  /// **'{n} · {amount}'**
+  String todayCount(int n, String amount);
+
+  /// Today's card: a payment Fincy already sorted.
+  ///
+  /// In en, this message translates to:
+  /// **'{category} · sorted by Fincy'**
+  String todaySortedByFincy(String category);
+
+  /// Today's card: a payment the user already sorted.
+  ///
+  /// In en, this message translates to:
+  /// **'{category} · sorted by you'**
+  String todaySortedByYou(String category);
+
+  /// Today's card: pill that confirms the category a payment is already sorted into.
+  ///
+  /// In en, this message translates to:
+  /// **'Looks right'**
+  String get todayLooksRight;
+
+  /// Snackbar after confirming a sorted payment.
+  ///
+  /// In en, this message translates to:
+  /// **'{payee} is {category}.'**
+  String todayAnsweredYes(String payee, String category);
+
+  /// Today's Full view: title when no payment of today is left.
+  ///
+  /// In en, this message translates to:
+  /// **'All caught up for today'**
+  String get todayAllCaughtUp;
+
+  /// Today's Full view: text under the all caught up title; n is how many payments were answered on this page.
+  ///
+  /// In en, this message translates to:
+  /// **'{n, plural, =0{Nothing left from today. New payments show up here.} =1{1 payment dealt with today. New payments show up here.} other{{n} payments dealt with today. New payments show up here.}}'**
+  String todayAllCaughtUpBody(int n);
+
+  /// Today's Full view: screen-reader label of the close button.
+  ///
+  /// In en, this message translates to:
+  /// **'Close Today\'s transactions'**
+  String get todayCloseLabel;
+
+  /// Settings switch title: a notification for each payment.
+  ///
+  /// In en, this message translates to:
+  /// **'Payment alerts'**
+  String get settingsPaymentAlerts;
+
+  /// Settings: subtitle of the Payment alerts switch.
+  ///
+  /// In en, this message translates to:
+  /// **'A notification for each payment, with Split and Change'**
+  String get settingsPaymentAlertsSub;
+
+  /// Snackbar when the system notification permission was refused while turning Payment alerts on.
+  ///
+  /// In en, this message translates to:
+  /// **'Allow notifications in Settings'**
+  String get settingsPaymentAlertsDenied;
+
+  /// Snackbar action that opens the app's system settings.
+  ///
+  /// In en, this message translates to:
+  /// **'Open settings'**
+  String get settingsPaymentAlertsOpen;
+
+  /// Title of the short disclosure shown before the SMS receiver permission prompt, when turning Payment alerts on.
+  ///
+  /// In en, this message translates to:
+  /// **'Read new bank SMS for alerts'**
+  String get settingsPaymentAlertsSmsTitle;
+
+  /// Button that continues to the system SMS permission prompt.
+  ///
+  /// In en, this message translates to:
+  /// **'Continue'**
+  String get settingsPaymentAlertsContinue;
+
+  /// Payment popup: the reason the phone's unlock prompt shows before the popup works on a payment (app lock is on).
+  ///
+  /// In en, this message translates to:
+  /// **'Unlock to continue'**
+  String get popupUnlockReason;
+
+  /// Payment popup: shown instead of the split form when nobody is signed in. A button to open Fincy follows.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in to split'**
+  String get popupSignInToSplit;
+
+  /// Payment popup: shown instead of the category picker when nobody is signed in. A button to open Fincy follows.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in to change the category'**
+  String get popupSignInToChange;
+
+  /// Payment popup: button that opens the app on the sign-in screen.
+  ///
+  /// In en, this message translates to:
+  /// **'Open Fincy'**
+  String get popupOpenFincy;
+
+  /// Payment popup: a category answer could not be written.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not save. Try again.'**
+  String get popupSaveFailed;
+
+  /// Payment popup: screen-reader label of the check mark shown after the payment was saved.
+  ///
+  /// In en, this message translates to:
+  /// **'Done'**
+  String get popupDone;
+
+  /// Payment popup: screen-reader label of the area outside the popup, which closes it.
+  ///
+  /// In en, this message translates to:
+  /// **'Close'**
+  String get popupClose;
 }
 
 class _AppLocalizationsDelegate
