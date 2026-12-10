@@ -39,6 +39,11 @@ class _Access extends NotificationAccess {
   Future<void> requestSync() async => syncs++;
 }
 
+class _HungAuth extends FakeGmailAuthorizer {
+  @override
+  Future<String?> silentToken() => Completer<String?>().future;
+}
+
 class _Alerts extends PaymentAlerts {
   _Alerts(super.ref, this.log);
 
@@ -76,9 +81,13 @@ void main() {
         notificationAccessProvider.overrideWith(() => access),
         paymentAlertsProvider.overrideWith((ref) => _Alerts(ref, log)),
         gmailAuthorizerProvider.overrideWithValue(auth),
+        gmailTokenTimeoutProvider.overrideWithValue(
+          const Duration(milliseconds: 20),
+        ),
         gmailClientProvider.overrideWithValue(
           GmailClient(
             gmail.client,
+            requestTimeout: const Duration(milliseconds: 20),
             delay: (d) async {
               waits.add(d);
               if (delayAdvances) {
@@ -358,5 +367,36 @@ void main() {
     await c.read(catchUpProvider).background();
     // The list ran (it advanced the clock); the fetch loop then stopped.
     expect(await c.read(gmailStoreProvider).historyId(), isNull);
+  });
+
+  test('a hung request times out and is retried; in the background it stops '
+      'at the budget', () async {
+    final c = open();
+    await link(c);
+    delayAdvances = true;
+    gmail.hold = (u) => u.pathSegments.last == 'messages'
+        ? Completer<void>().future
+        : Future.value();
+    expect(await c.read(catchUpProvider).background(), isTrue);
+    expect(waits, hasLength(1), reason: 'the second wait was refused');
+    expect(await c.read(gmailStoreProvider).historyId(), isNull);
+    expect(log, ['sync']);
+  });
+
+  test('a silent token that never arrives skips like a null token', () async {
+    auth = _HungAuth();
+    final c = open();
+    await link(c);
+    final before = c.read(gmailStateProvider);
+    expect(await c.read(catchUpProvider).background(), isTrue);
+    expect(gmail.requests, isEmpty);
+    expect(c.read(gmailStateProvider), same(before));
+    expect(log, ['sync']);
+  });
+
+  test('the token wait defaults to its constant', () {
+    final c = ProviderContainer();
+    addTearDown(c.dispose);
+    expect(c.read(gmailTokenTimeoutProvider), gmailTokenTimeout);
   });
 }

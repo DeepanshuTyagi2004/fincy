@@ -27,6 +27,14 @@ const gmailPollBackoff = Duration(minutes: 2);
 /// saves no sync time; the next run skips what it already read.
 const gmailBackgroundBudget = Duration(seconds: 30);
 
+/// The longest a background run waits for Google's silent token.
+const gmailTokenTimeout = Duration(seconds: 10);
+
+/// The token wait [GmailSync.pollBackground] uses; tests shorten it.
+final gmailTokenTimeoutProvider = Provider<Duration>(
+  (ref) => gmailTokenTimeout,
+);
+
 /// The budget [GmailSync.pollBackground] uses; tests shorten it.
 final gmailBackgroundBudgetProvider = Provider<Duration>(
   (ref) => gmailBackgroundBudget,
@@ -167,7 +175,11 @@ class GmailSync {
     try {
       final email = await store.email();
       if (email == null || generation != _generation) return;
-      token = await auth.silentToken();
+      // A hung Google call skips the run like a missing token.
+      token = await auth.silentToken().timeout(
+        _ref.read(gmailTokenTimeoutProvider),
+        onTimeout: () => null,
+      );
       if (token == null || generation != _generation) return;
       final profile = await client.profile(
         token,
@@ -373,7 +385,11 @@ class GmailSync {
           // The token may be for another Google account on the phone, which
           // would read another mailbox.
           if (_verified != email) {
-            final mine = await client.opensMailbox(token, email);
+            final mine = await client.opensMailbox(
+              token,
+              email,
+              expired: _expired,
+            );
             if (cancelled()) return;
             if (!mine) return set(NeedsReconnect(email, last));
             _verified = email;

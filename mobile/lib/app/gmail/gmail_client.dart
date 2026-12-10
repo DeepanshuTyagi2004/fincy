@@ -65,6 +65,11 @@ const gmailBackoff = [
   Duration(seconds: 8),
 ];
 
+/// The longest one Gmail request may take. A hung connection then counts as
+/// a dropped one: it is retried after the back-off, within a background run's
+/// budget.
+const gmailRequestTimeout = Duration(seconds: 15);
+
 /// The most Gmail requests in flight at once, across the whole client.
 /// Gmail allows 250 quota units per second per user and `messages.get` and
 /// `messages.list` cost 5 units each: about 50 calls a second. 8 at once
@@ -79,9 +84,15 @@ const _revoke = 'https://oauth2.googleapis.com/revoke';
 /// revoke. Mail text lives in memory only: it is returned to the caller and
 /// never logged or stored.
 class GmailClient {
-  GmailClient(this._http, {GmailDelay delay = Future.delayed}) : _delay = delay;
+  GmailClient(
+    this._http, {
+    GmailDelay delay = Future.delayed,
+    Duration requestTimeout = gmailRequestTimeout,
+  }) : _delay = delay,
+       _timeout = requestTimeout;
 
   final http.Client _http;
+  final Duration _timeout;
   final GmailDelay _delay;
   final _gate = _Gate(gmailMaxInFlight);
 
@@ -127,8 +138,12 @@ class GmailClient {
   /// Whether [token] opens the mailbox [email] (any case). The background
   /// token comes from Google's account-less client, which may answer for
   /// another account on the phone, so it is checked before any mail is read.
-  Future<bool> opensMailbox(String token, String email) async {
-    final address = (await profile(token)).email;
+  Future<bool> opensMailbox(
+    String token,
+    String email, {
+    bool Function()? expired,
+  }) async {
+    final address = (await profile(token, expired: expired)).email;
     return address != null && address.toLowerCase() == email.toLowerCase();
   }
 
@@ -167,7 +182,9 @@ class GmailClient {
       final http.Response res;
       try {
         res = await _gate.run(
-          () => _http.get(uri, headers: {'Authorization': 'Bearer $token'}),
+          () => _http
+              .get(uri, headers: {'Authorization': 'Bearer $token'})
+              .timeout(_timeout),
         );
       } on Object catch (e) {
         if (e is! SocketException &&
