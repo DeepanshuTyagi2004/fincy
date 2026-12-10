@@ -2269,6 +2269,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get splitsLimitWait => '2 after a wait';
 
   @override
+  String get splitsSeePremium => 'See Premium';
+
+  @override
   String get splitsNotNow => 'Not now';
 
   @override

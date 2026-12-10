@@ -306,6 +306,7 @@ void main() {
       final page = tester.widget<NewSplitPage>(find.byType(NewSplitPage));
       expect(page.args.paise, 149900);
       expect(page.args.note, isNotEmpty);
+      expect(page.args.txnId, 3);
     });
 
     shellTest('the More sheet lists the actions and runs them', (tester) async {
