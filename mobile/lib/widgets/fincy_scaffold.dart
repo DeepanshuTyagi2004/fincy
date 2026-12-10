@@ -162,6 +162,13 @@ class _FincyScaffoldState extends State<FincyScaffold> {
         child: Scaffold(
           backgroundColor: colors.bg,
           resizeToAvoidBottomInset: true,
+          // The nav floats in the body, so the Scaffold cannot see it: this
+          // empty stand-in of its size and inset lets the Scaffold lift a
+          // snackbar above the nav. The body still runs full height.
+          extendBody: true,
+          bottomNavigationBar: nav == null
+              ? null
+              : SizedBox(height: bottomInset + _navHeight),
           body: overlay,
         ),
       ),

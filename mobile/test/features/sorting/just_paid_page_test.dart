@@ -2,6 +2,11 @@ import 'dart:async';
 
 import 'package:fincy/app/routes.dart';
 import 'package:fincy/features/home/home_page.dart';
+import 'package:fincy/app/theme/home_tokens.dart';
+import 'package:fincy/features/shell/fincy_snack.dart';
+import 'package:fincy/features/sorting/just_paid_page.dart';
+import 'package:fincy/features/sorting/question_parts.dart';
+import 'package:fincy/widgets/fincy_card.dart';
 import 'package:fincy/features/sorting/full_question_card.dart';
 import 'package:fincy/features/sorting/sorting_providers.dart';
 import 'package:fincy/widgets/fincy_button.dart';
@@ -776,4 +781,49 @@ void main() {
       expect(tester.takeException(), isNull);
     });
   }
+
+  group('an Undo snack in Full view leaves the pills uncovered', () {
+    for (final c in <(String, Size, double)>[
+      ('390x844', const Size(390, 844), 1.0),
+      ('360x780', const Size(360, 780), 1.0),
+      ('360x780 at large text', const Size(360, 780), 2.0),
+    ]) {
+      shellTest(c.$1, (tester) async {
+        await _open(tester, _feed([_q(1), _q(2)]), size: c.$2, textScale: c.$3);
+        final pills = find.byType(AnswerPills);
+        final before = tester.getRect(pills);
+        showFincySnack(
+          ScaffoldMessenger.of(tester.element(find.byType(JustPaidPage))),
+          'Marked Payee1 as Food. This is the longer Undo line',
+          actionLabel: 'Undo',
+        );
+        await tester.pump();
+        await tester.pump(const Duration(seconds: 1));
+        await tester.pump(const Duration(seconds: 1));
+        final snack = tester.getRect(
+          find.descendant(
+            of: find.byType(SnackBar),
+            matching: find.byType(FincyCard),
+          ),
+        );
+        final after = tester.getRect(pills);
+        // The deck (it clips the card) ends above the snack. At large text
+        // the pills scroll with the card, so the deck is the bound.
+        final deck = tester.getRect(
+          find.byKey(const ValueKey('just-paid-deck')),
+        );
+        expect(deck.bottom, lessThanOrEqualTo(snack.top));
+        if (c.$3 == 1.0) {
+          expect(after.bottom, lessThanOrEqualTo(snack.top));
+          expect(after.bottom, lessThanOrEqualTo(before.bottom));
+        }
+        // It sits the token gap above the home indicator (34 dp).
+        expect(snack.bottom, c.$2.height - 34 - ShellTokens.snackGap);
+        // The pills come back when the snack goes.
+        await tester.pump(ShellTokens.snackActionDuration);
+        await tester.pumpAndSettle();
+        expect(tester.getRect(pills), before);
+      });
+    }
+  });
 }
