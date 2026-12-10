@@ -9,6 +9,7 @@ import com.fincy.fincy.notify.NotificationPort
 import com.fincy.fincy.permission.PermissionState
 import com.fincy.fincy.permission.SmsPermissionPort
 import com.fincy.fincy.scan.UpiHandoff
+import java.util.concurrent.Executor
 
 /** Reads the pending scan launch route, once. */
 fun interface LaunchRoutePort {
@@ -30,6 +31,8 @@ class ContractHost(
     private val notifications: NotificationPort = NotificationPort.None,
     private val alerts: AlertPort = AlertPort.None,
     private val lease: LeasePort = LeasePort.None,
+    private val background: Executor = Executor { it.run() },
+    private val mainThread: Executor = Executor { it.run() },
 ) : FincyHostApi {
     override fun applyGatePolicy(policy: GatePolicyWireMsg) {
         try {
@@ -89,8 +92,13 @@ class ContractHost(
 
     override fun receiveSmsGranted(): Boolean = alerts.receiveSmsGranted()
 
+    // The wait can last seconds, and the holder's release needs the main thread: wait on
+    // [background], answer on [mainThread] (the channel's reply thread).
     override fun acquireIngestLease(timeoutMs: Long, callback: (Result<Boolean>) -> Unit) {
-        callback(Result.success(lease.acquire(timeoutMs)))
+        background.execute {
+            val granted = lease.acquire(timeoutMs)
+            mainThread.execute { callback(Result.success(granted)) }
+        }
     }
 
     override fun releaseIngestLease() = lease.release()

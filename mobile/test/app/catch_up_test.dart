@@ -203,13 +203,17 @@ void main() {
     setUp(() async => engine = await openMemoryEngine());
     tearDown(() => engine.close());
 
-    ProviderContainer open({bool throwing = false, KeyStore? store}) {
+    ProviderContainer open({
+      bool throwing = false,
+      KeyStore? store,
+      AuthState auth = const Ready(),
+    }) {
       import = _FakeImport();
       host = _LeaseHost();
       log = [];
       final c = ProviderContainer(
         overrides: [
-          initialAuthStateProvider.overrideWithValue(const Ready()),
+          initialAuthStateProvider.overrideWithValue(auth),
           engineProvider.overrideWithValue(engine),
           hostApiProvider.overrideWithValue(host),
           importControllerProvider.overrideWith(() => import),
@@ -233,6 +237,45 @@ void main() {
       expect(import.calls, ['start']);
       expect(log, ['sync']);
     });
+
+    test('two reads on one engine never wait on the native lease together; '
+        'queued reads of one kind join', () async {
+      final c = open();
+      import.startHold = Completer<void>();
+      final catchUp = c.read(catchUpProvider);
+      final first = catchUp.live(LiveSource.sms);
+      await Future<void>.delayed(Duration.zero);
+      final second = catchUp.background();
+      final third = catchUp.background();
+      final fourth = catchUp.live(LiveSource.sms);
+      await Future<void>.delayed(Duration.zero);
+      expect(
+        host.alertCalls.where((e) => e.startsWith('acquire')),
+        hasLength(1),
+        reason: 'the others wait in Dart, not at the native lease',
+      );
+      import.startHold!.complete();
+      await Future.wait([first, second, third, fourth]);
+      // first, one joined background read, one joined live read.
+      expect(
+        host.alertCalls.where((e) => e.startsWith('acquire')),
+        hasLength(3),
+      );
+      expect(host.alertCalls.where((e) => e == 'release'), hasLength(3));
+      expect(host.alertCalls.first, 'acquire:15000');
+    });
+
+    test(
+      'background() reads for a Locked app, not for a signed-out one',
+      () async {
+        final locked = open(auth: const Locked());
+        await locked.read(catchUpProvider).background();
+        expect(import.calls, isNotEmpty);
+        final out = open(auth: const SignedOut());
+        await out.read(catchUpProvider).background();
+        expect(import.calls, isEmpty);
+      },
+    );
 
     test('a lease that is not granted skips the read and the sync', () async {
       final c = open();
@@ -564,6 +607,7 @@ void main() {
       await catchUp.auto();
       now = _start.subtract(const Duration(seconds: 1));
       await catchUp.auto();
+      await flush();
       expect(import.calls, ['start', 'start']);
     });
 
@@ -683,11 +727,11 @@ void main() {
       final catchUp = c.read(catchUpProvider);
       final first = catchUp.live(LiveSource.sms);
       await Future<void>.delayed(Duration.zero);
-      unawaited(catchUp.live(LiveSource.sms));
-      unawaited(catchUp.live(LiveSource.sms));
+      final second = catchUp.live(LiveSource.sms);
+      final third = catchUp.live(LiveSource.sms);
       expect(import.calls, ['start']);
       import.startHold!.complete();
-      await first;
+      await Future.wait([first, second, third]);
       expect(import.calls, ['start', 'start']);
     });
   });

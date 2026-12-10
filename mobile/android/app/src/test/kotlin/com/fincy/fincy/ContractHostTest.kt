@@ -112,6 +112,33 @@ class ContractHostTest {
     }
 
     @Test
+    fun `a waiting lease acquire does not block the caller and a release from another thread frees it`() {
+        val lease = com.fincy.fincy.background.AndroidLeasePort(Any())
+        val holder = com.fincy.fincy.background.AndroidLeasePort(Any())
+        val pool = java.util.concurrent.Executors.newCachedThreadPool()
+        val answered = java.util.concurrent.CountDownLatch(1)
+        var granted: Boolean? = null
+        val host = ContractHost(
+            IngestGate(), InboxReader(source, IngestGate()), permissions, upi, route,
+            lease = lease, background = pool, mainThread = { it.run() },
+        )
+        try {
+            assertEquals(true, holder.acquire(50L))
+            val t0 = System.nanoTime()
+            host.acquireIngestLease(5_000L) { granted = it.getOrNull(); answered.countDown() }
+            assertEquals("returns at once", true, (System.nanoTime() - t0) / 1_000_000 < 500)
+            assertNull(granted)
+            Thread { holder.release() }.apply { start(); join() }
+            assertEquals(true, answered.await(2, java.util.concurrent.TimeUnit.SECONDS))
+            assertEquals(true, granted)
+        } finally {
+            lease.release()
+            holder.release()
+            pool.shutdownNow()
+        }
+    }
+
+    @Test
     fun `the no-op ports grant the lease and report no receive permission`() {
         val host = ContractHost(IngestGate(), InboxReader(source, IngestGate()), permissions, upi, route)
         var granted: Boolean? = null

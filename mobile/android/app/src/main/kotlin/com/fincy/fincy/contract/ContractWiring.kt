@@ -13,9 +13,17 @@ import com.fincy.fincy.permission.SmsPermissionPort
 import com.fincy.fincy.scan.AndroidUpiLauncher
 import com.fincy.fincy.scan.UpiHandoff
 import io.flutter.embedding.engine.FlutterEngine
+import android.os.Handler
+import android.os.Looper
+import java.util.concurrent.Executor
+import java.util.concurrent.Executors
 
 /** Hooks the host contract onto an engine: the one place a [ContractHost] is built. */
 object ContractWiring {
+    /** Where a contended ingest-lease acquire waits, off the main thread. */
+    private val leaseWaiters = Executors.newCachedThreadPool()
+    private val mainExecutor = Executor(Handler(Looper.getMainLooper())::post)
+
     /**
      * [permissions] and [launchRoute] come from the activity when there is one; a headless
      * engine gets a read-only permission view and no launch route.
@@ -47,6 +55,8 @@ object ContractWiring {
                     onOpenApp = onOpenApp,
                 ),
                 AndroidLeasePort(leaseOwner),
+                background = leaseWaiters,
+                mainThread = mainExecutor,
             ),
         )
     }

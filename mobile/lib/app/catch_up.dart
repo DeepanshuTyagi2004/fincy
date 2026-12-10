@@ -61,9 +61,18 @@ class CatchUp {
   Completer<HardRefreshResult>? _decision;
   DateTime? _lastBegan;
 
-  /// Leased catch-ups that began and have not ended (including the wait for
-  /// the lease).
+  /// Leased catch-ups that were asked for and have not ended (including the
+  /// wait behind an earlier one and the wait for the lease).
   int _leasedInFlight = 0;
+
+  /// The end of the last leased catch-up asked for: the next one starts when
+  /// it ends, so this engine never has two waiting on the native lease (the
+  /// holder's release needs the platform thread the waiter would block).
+  Future<void> _tail = Future.value();
+
+  /// Leased catch-ups queued behind the running one and not started yet, by
+  /// kind: a second ask of the same kind joins the queued one.
+  final Map<String, Future<bool>> _queued = {};
 
   /// Reads run only for a signed-in user whose app is open (Ready) or
   /// finishing first-run setup.
@@ -115,17 +124,22 @@ class CatchUp {
         LiveSource.notifications =>
           _ref.read(notificationAccessProvider.notifier).requestSync(),
       },
+      kind: 'live-${source.name}',
     );
   }
 
   /// The headless read (the background worker, or the open app asked by it):
   /// the SMS and notification reads, a classify of what they added and the
-  /// alerts sync. Never Gmail. Does nothing unless the user is Ready.
+  /// alerts sync. Never Gmail. Does nothing unless the user is Ready or
+  /// Locked (a locked app still owes the user the alerts; the read needs no
+  /// key the lock withholds).
   Future<void> background() {
-    if (_ref.read(authStateProvider) is! Ready) return Future.value();
+    final auth = _ref.read(authStateProvider);
+    if (auth is! Ready && auth is! Locked) return Future.value();
     return _leased(
       () =>
           _readLocal().then((_) => _ref.read(engineProvider).classifyIfDirty()),
+      kind: 'local',
     );
   }
 
@@ -135,24 +149,37 @@ class CatchUp {
   /// skips the whole catch-up and answers false. The lease is always
   /// released; a failing alert sync never fails the read (the next catch-up
   /// syncs again).
-  Future<bool> _leased(Future<void> Function() body) async {
-    final host = _ref.read(hostApiProvider);
+  ///
+  /// Catch-ups of one engine run one after another, never two at the native
+  /// lease. One with a [kind] that waits behind a running one is joined by a
+  /// later ask of the same kind (it would read the same things).
+  Future<bool> _leased(Future<void> Function() body, {String? kind}) {
+    final queued = kind == null ? null : _queued[kind];
+    if (queued != null) return queued;
+    final waits = _leasedInFlight > 0;
     _leasedInFlight++;
+    final run = _tail.then((_) {
+      if (kind != null) _queued.remove(kind);
+      return _leasedNow(body);
+    });
+    if (kind != null && waits) _queued[kind] = run;
+    _tail = run.then<void>((_) {}, onError: (Object _) {});
+    return run.whenComplete(() => _leasedInFlight--);
+  }
+
+  Future<bool> _leasedNow(Future<void> Function() body) async {
+    final host = _ref.read(hostApiProvider);
+    if (!await host.acquireIngestLease(ingestLeaseWait)) return false;
     try {
-      if (!await host.acquireIngestLease(ingestLeaseWait)) return false;
+      await body();
       try {
-        await body();
-        try {
-          await _ref.read(paymentAlertsProvider).sync();
-        } on Object {
-          // Never logged: the text may carry amounts or merchants.
-        }
-        return true;
-      } finally {
-        await host.releaseIngestLease();
+        await _ref.read(paymentAlertsProvider).sync();
+      } on Object {
+        // Never logged: the text may carry amounts or merchants.
       }
+      return true;
     } finally {
-      _leasedInFlight--;
+      await host.releaseIngestLease();
     }
   }
 
@@ -172,6 +199,7 @@ class CatchUp {
         () => _readLocal().then(
           (_) => _ref.read(engineProvider).classifyIfDirty(),
         ),
+        kind: 'local',
       ).timeout(pullRefreshCap);
     } on TimeoutException {
       // The read goes on under the progress glow; only the spinner ends.
@@ -271,7 +299,7 @@ class CatchUp {
 
   void _begin(DateTime now) {
     _lastBegan = now;
-    unawaited(_leased(_readLocal));
+    unawaited(_leased(_readLocal, kind: 'auto'));
     _pollGmail();
   }
 
