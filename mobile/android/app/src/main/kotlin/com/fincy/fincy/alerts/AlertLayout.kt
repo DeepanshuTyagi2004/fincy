@@ -33,6 +33,10 @@ class AlertSpec(
     /** The large icon: a circle in [badgeArgb] with [badgeLetter]; none for the summary. */
     val badgeLetter: String = "",
     val badgeArgb: Int = 0,
+    /** Android 14+: the category a swipe-away answers; null when there is no suggestion. */
+    val dismissAccept: String? = null,
+    /** UTC epoch millis the alert is cleared at; the swipe's receiver checks it. */
+    val clearAtMillis: Long = 0L,
 )
 
 class AlertLayout(val children: List<AlertSpec>, val summary: AlertSpec) {
@@ -55,16 +59,19 @@ class AlertLayout(val children: List<AlertSpec>, val summary: AlertSpec) {
         fun shouldPostSummary(postingChildren: Int, activeChildren: Int): Boolean =
             postingChildren > 0 || activeChildren > 0
 
-        /** Yes first (when there is a suggestion), then Split and Change. */
-        private fun actionsOf(alert: PaymentAlertMsg): List<ActionSpec> {
+        /** Yes first (when there is a suggestion and no swipe answers it), then Split and Change. */
+        private fun actionsOf(alert: PaymentAlertMsg, swipeAccepts: Boolean): List<ActionSpec> {
             val label = alert.acceptLabel
             val category = alert.acceptCategory
-            val yes = if (label != null && category != null) listOf(ActionSpec(label, ACTION_ACCEPT, category)) else emptyList()
+            val yes = if (!swipeAccepts && label != null && category != null) listOf(ActionSpec(label, ACTION_ACCEPT, category)) else emptyList()
             return yes + listOf(ActionSpec(alert.splitLabel, ACTION_SPLIT), ActionSpec(alert.changeLabel, ACTION_CHANGE))
         }
 
-        /** Pure: maps the batch onto notification specs; the poster only draws them. */
-        fun layout(batch: AlertBatchMsg, nowMillis: Long): AlertLayout {
+        /**
+         * Pure: maps the batch onto notification specs; the poster only draws them.
+         * [swipeAccepts] (Android 14+): a swipe answers the suggestion, so there is no Yes button.
+         */
+        fun layout(batch: AlertBatchMsg, nowMillis: Long, swipeAccepts: Boolean): AlertLayout {
             val timeout = (batch.clearAtMillis - nowMillis).coerceAtLeast(0L)
             val children = batch.alerts.map {
                 AlertSpec(
@@ -77,11 +84,13 @@ class AlertLayout(val children: List<AlertSpec>, val summary: AlertSpec) {
                     lines = emptyList(),
                     publicTitle = batch.publicText,
                     timeoutAfterMs = timeout,
-                    actions = actionsOf(it),
+                    actions = actionsOf(it, swipeAccepts),
                     whenMillis = it.occurredAtMillis,
                     subText = it.subText,
                     badgeLetter = it.badgeLetter,
                     badgeArgb = it.badgeArgb.toInt(),
+                    dismissAccept = if (swipeAccepts) it.acceptCategory else null,
+                    clearAtMillis = batch.clearAtMillis,
                 )
             }
             val summary = AlertSpec(

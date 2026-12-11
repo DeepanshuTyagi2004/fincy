@@ -31,7 +31,7 @@ class AndroidAlertPort(
     @SuppressLint("MissingPermission") // areNotificationsEnabled() covers POST_NOTIFICATIONS
     override fun post(batch: AlertBatchMsg) {
         if (!manager.areNotificationsEnabled()) return
-        val layout = AlertLayout.layout(batch, System.currentTimeMillis())
+        val layout = AlertLayout.layout(batch, System.currentTimeMillis(), Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE)
         ensureChannel(batch.channelName)
         // Already past its clear time: it would never time out, so it is not posted.
         if (!AlertLayout.shouldPost(layout)) return
@@ -106,6 +106,7 @@ class AndroidAlertPort(
             if (spec.subText.isNotEmpty()) b.setSubText(spec.subText)
             b.setLargeIcon(badge(spec.badgeLetter, spec.badgeArgb))
             b.setContentIntent(AlertActions.body(context, spec.txnId))
+            spec.dismissAccept?.let { b.setDeleteIntent(AlertActions.swipe(context, spec.txnId, it, spec.clearAtMillis)) }
             for (a in spec.actions) {
                 val intent = if (a.action == AlertLayout.ACTION_ACCEPT) {
                     AlertActions.accept(context, spec.txnId, a.category.orEmpty())
