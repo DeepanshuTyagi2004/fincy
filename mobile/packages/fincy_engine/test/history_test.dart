@@ -22,6 +22,7 @@ void main() {
       executor: NativeDatabase.memory(),
       parserBundleJson: bundleJson(),
       merchantsJson: merchantsJson(),
+      shopWordsJson: shopWordsJson(),
       fingerprintKey: key,
     );
   });
@@ -611,6 +612,7 @@ void main() {
       executor: NativeDatabase(file),
       parserBundleJson: bundle,
       merchantsJson: merchantsJson(),
+      shopWordsJson: shopWordsJson(),
       fingerprintKey: key,
     );
 

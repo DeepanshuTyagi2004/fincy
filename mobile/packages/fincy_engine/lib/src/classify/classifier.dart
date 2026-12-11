@@ -2,6 +2,7 @@ import '../domain/money.dart';
 import '../domain/transaction.dart';
 import '../patterns/patterns.dart';
 import 'merchants.dart';
+import 'shop_words.dart';
 import 'transfers.dart';
 
 /// Who chose a transaction's category, strongest first.
@@ -226,6 +227,7 @@ ClassResult classify(
   List<ConfirmedPattern> patterns = const [],
   Map<String, int> payeeCounts = const {},
   int newPayeeMaxSeen = 2,
+  required ShopWords words,
 }) {
   final mark = _effectiveMark(i);
   final ledgerClass = effectiveClass(i);
@@ -269,7 +271,9 @@ ClassResult classify(
     }
   }
   final name = i.counterparty;
-  final keyword = name == null ? null : keywordCategory(cleanPayee(name));
+  final keyword = name == null
+      ? null
+      : keywordCategory(cleanPayee(name), words);
   return keyword == null
       ? result(_otherCategory, CategorySource.none)
       : result(keyword, CategorySource.keyword);

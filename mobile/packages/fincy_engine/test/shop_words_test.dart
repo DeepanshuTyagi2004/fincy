@@ -1,0 +1,308 @@
+import 'dart:convert';
+
+import 'package:fincy_engine/src/classify/classifier.dart';
+import 'package:fincy_engine/src/classify/guess.dart';
+import 'package:fincy_engine/src/classify/merchants.dart';
+import 'package:fincy_engine/src/classify/shop_words.dart';
+import 'package:fincy_engine/src/domain/money.dart';
+import 'package:fincy_engine/src/domain/transaction.dart';
+import 'package:test/test.dart';
+
+import 'support.dart';
+
+String _lib({
+  Object? version = 1,
+  Object? strong = const <String, Object?>{},
+  Object? weak = const <String, Object?>{},
+  Object? names = const <String>[],
+}) => jsonEncode({
+  'version': version,
+  'strong': strong,
+  'weak': weak,
+  'names': names,
+});
+
+ClassResult _sort(String name, ShopWords words) => classify(
+  ClassInput(
+    id: 1,
+    amount: Paise(10000),
+    direction: Direction.debit,
+    ingestClass: LedgerClass.spend,
+    occurredAt: DateTime.utc(2026, 12, 11, 6),
+    counterparty: name,
+  ),
+  words: words,
+);
+
+void main() {
+  final words = loadShopWords();
+
+  group('loader', () {
+    test('accepts a valid file', () {
+      final w = ShopWords.fromJson(
+        _lib(
+          strong: {
+            'food': ['KULFI', 'SWEET SHOP'],
+          },
+          weak: {
+            'groceries': ['STORE'],
+          },
+          names: ['RAMESH'],
+        ),
+      );
+      expect(w.strongCategory('RAJU KULFI'), 'food');
+      expect(w.isName('RAMESH'), isTrue);
+      expect(w.names, {'RAMESH'});
+      expect(w.isWeak('STORE'), isTrue);
+      expect(w.isWeak('KULFI'), isFalse);
+    });
+
+    test('empty has no entries', () {
+      expect(ShopWords.empty.strongCategory('MEDICAL'), isNull);
+      expect(ShopWords.empty.weakOrStrongGuess('STORE'), isNull);
+      expect(ShopWords.empty.weakOrStrongGuess(''), isNull);
+    });
+
+    test('rejects every violation', () {
+      final bad = <String>[
+        'nope',
+        '[]',
+        '{}',
+        _lib(version: 2),
+        _lib(version: null),
+        _lib(strong: []),
+        _lib(weak: 'x'),
+        _lib(names: 'x'),
+        _lib(names: [1]),
+        _lib(names: ['ram']),
+        _lib(
+          strong: {
+            'pets': ['DOG'],
+          },
+        ),
+        _lib(
+          weak: {
+            'pets': ['DOG'],
+          },
+        ),
+        _lib(strong: {'food': 'KULFI'}),
+        _lib(
+          strong: {
+            'food': [1],
+          },
+        ),
+        _lib(
+          strong: {
+            'food': ['kulfi'],
+          },
+        ),
+        _lib(
+          strong: {
+            'food': ['KULFI  SHOP'],
+          },
+        ),
+        _lib(
+          strong: {
+            'food': [' KULFI'],
+          },
+        ),
+        _lib(
+          strong: {
+            'food': ['KULFI2'],
+          },
+        ),
+        _lib(
+          strong: {
+            'food': [''],
+          },
+        ),
+        _lib(
+          strong: {
+            'food': ['KULFI', 'KULFI'],
+          },
+        ),
+        _lib(
+          strong: {
+            'food': ['KULFI'],
+            'groceries': ['KULFI'],
+          },
+        ),
+        _lib(
+          strong: {
+            'food': ['KULFI'],
+          },
+          weak: {
+            'groceries': ['KULFI'],
+          },
+        ),
+      ];
+      for (final json in bad) {
+        expect(() => ShopWords.fromJson(json), throwsFormatException);
+      }
+    });
+
+    test('the bundled file loads', () {
+      expect(
+        ShopWords.fromJson(shopWordsJson()).strongCategory('MART'),
+        isNotNull,
+      );
+    });
+  });
+
+  group('matching', () {
+    final w = ShopWords.fromJson(
+      _lib(
+        strong: {
+          'food': ['SWEET', 'SWEET SHOP', 'KULFI'],
+          'groceries': ['GENERAL STORE', 'MART'],
+          'health': ['MEDICAL', 'CARE'],
+          'fuel': ['FILLING'],
+        },
+        weak: {
+          'groceries': ['STORE', 'DAIRY SHOP'],
+          'food': ['SHOP'],
+        },
+      ),
+    );
+
+    test('a phrase matches only as whole words', () {
+      expect(w.strongCategory('SHARMA GENERAL STORE'), 'groceries');
+      expect(w.strongCategory('GENERAL RAJU STORE'), isNull);
+      expect(w.strongCategory('GENERALSTORE'), isNull);
+      expect(w.strongCategory('XSWEET SHOPX'), isNull);
+    });
+
+    test('longest entry wins, in words then letters', () {
+      expect(w.strongCategory('RAJU SWEET SHOP'), 'food');
+      expect(w.strongCategory('GENERAL STORE SWEET'), 'groceries');
+      expect(w.strongCategory('MART KULFI'), 'food');
+    });
+
+    test('an exact tie between categories gives null', () {
+      expect(w.strongCategory('MEDICAL FILLING'), isNull);
+      expect(w.strongCategory('MART CARE'), isNull);
+    });
+
+    test('a tie inside one category still sorts', () {
+      expect(w.strongCategory('SWEET KULFI'), 'food');
+    });
+
+    test('the guess names the matched entry in title case', () {
+      expect(
+        w.weakOrStrongGuess('SHARMA GENERAL STORE')?.word,
+        'General Store',
+      );
+      expect(
+        w.weakOrStrongGuess('SHARMA GENERAL STORE')?.category,
+        'groceries',
+      );
+      expect(w.weakOrStrongGuess('RAJU STORE')?.word, 'Store');
+    });
+
+    test('the guess names the longest strong entry', () {
+      expect(w.weakOrStrongGuess('RAJU SWEET SHOP')?.word, 'Sweet Shop');
+    });
+
+    test('a weak guess prefers more words, then file order', () {
+      expect(w.weakOrStrongGuess('RAJU DAIRY SHOP')?.category, 'groceries');
+      expect(w.weakOrStrongGuess('RAJU SHOP STORE')?.word, 'Store');
+      expect(w.weakOrStrongGuess('RAJU')?.category, isNull);
+    });
+
+    test('a tied strong falls back to the weak guess', () {
+      expect(w.weakOrStrongGuess('MEDICAL FILLING STORE')?.word, 'Store');
+    });
+
+    test('a person is not a shop', () {
+      expect(words.strongCategory('RAMESH KUMAR'), isNull);
+      expect(words.weakOrStrongGuess('RAMESH KUMAR'), isNull);
+    });
+  });
+
+  group('classify', () {
+    test('strong beats weak', () {
+      final r = _sort('KUMAR MEDICAL STORE', words);
+      expect(r.category, 'health');
+      expect(r.source, CategorySource.keyword);
+    });
+
+    test('a weak word alone does not sort', () {
+      final r = _sort('RAJU STORE', words);
+      expect(r.source, CategorySource.none);
+      expect(r.category, 'other');
+    });
+
+    test('a tied strong falls through to other', () {
+      final w = ShopWords.fromJson(
+        _lib(
+          strong: {
+            'food': ['PUMPS'],
+            'health': ['CARES'],
+          },
+        ),
+      );
+      expect(_sort('PUMPS CARES', w).source, CategorySource.none);
+    });
+  });
+
+  // Every word the hard-coded lists had before the library, with the result
+  // the old code gave.
+  group('today behaviour is kept', () {
+    const strong = {
+      'health': ['MEDICAL', 'CHEMIST', 'PHARMA', 'PHARMACY', 'PHARMACEUTICALS'],
+      'fuel': ['PETROL', 'FUEL', 'FUELS', 'FILLING'],
+      'food': ['HOTEL', 'CAFE', 'DHABA', 'RESTAURANT', 'FOODS'],
+      'groceries': ['KIRANA', 'VEGETABLE', 'VEGETABLES', 'MART'],
+    };
+    strong.forEach((category, list) {
+      for (final word in list) {
+        test('strong $word', () {
+          expect(keywordCategory('RAJU $word SHOP', words), category);
+          expect(keywordCategory('$word', words), category);
+        });
+      }
+    });
+
+    test('GENERAL STORE and PHARMACEUTICAL', () {
+      expect(keywordCategory('RAJU GENERAL STORE', words), 'groceries');
+      expect(keywordCategory('RAJU GENERAL', words), isNull);
+      expect(keywordCategory('RAJU PHARMACEUTICAL', words), 'health');
+    });
+
+    const weak = {
+      'groceries': ['STORE', 'GENERAL', 'PROVISION'],
+      'food': ['SWEETS', 'BAKERY', 'TIFFIN'],
+      'health': ['CLINIC', 'HOSPITAL', 'DENTAL'],
+      'shopping': [
+        'TRADERS',
+        'ENTERPRISES',
+        'GARMENTS',
+        'FASHION',
+        'ELECTRONICS',
+        'MOBILE',
+      ],
+      'other': ['SALON', 'PARLOUR'],
+      'transport': ['AUTO', 'CAB', 'TRAVELS'],
+    };
+    weak.forEach((category, list) {
+      for (final word in list) {
+        test('weak $word guesses only', () {
+          expect(keywordCategory('RAJU $word', words), isNull);
+          final g = guessCategory(counterparty: 'Raju $word', words: words);
+          expect(g.category, category);
+          expect(g.reason, GuessReason.shopWord);
+          expect(g.word, word[0] + word.substring(1).toLowerCase());
+        });
+      }
+    });
+
+    test('strong words also guess', () {
+      for (final entry in strong.entries) {
+        for (final word in entry.value) {
+          final g = guessCategory(counterparty: 'Raju $word', words: words);
+          expect(g.category, entry.key, reason: word);
+        }
+      }
+    });
+  });
+}

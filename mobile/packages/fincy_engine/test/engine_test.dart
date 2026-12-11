@@ -37,6 +37,7 @@ void main() {
       executor: NativeDatabase.memory(),
       parserBundleJson: bundleJson(),
       merchantsJson: merchantsJson(),
+      shopWordsJson: shopWordsJson(),
       fingerprintKey: key,
     );
   });
@@ -305,6 +306,7 @@ void main() {
         executor: NativeDatabase.memory(),
         parserBundleJson: bundleJson(),
         merchantsJson: merchantsJson(),
+        shopWordsJson: shopWordsJson(),
         fingerprintKey: List<int>.filled(16, 1),
       ),
       throwsArgumentError,
@@ -321,6 +323,7 @@ void main() {
         executor: NativeDatabase.memory(),
         parserBundleJson: bundleJson(),
         merchantsJson: 'not json',
+        shopWordsJson: shopWordsJson(),
         fingerprintKey: key,
       ),
       throwsFormatException,
@@ -338,6 +341,7 @@ void main() {
         executor: NativeDatabase.memory(),
         parserBundleJson: 'not json',
         merchantsJson: merchantsJson(),
+        shopWordsJson: shopWordsJson(),
         fingerprintKey: key,
       ),
       throwsFormatException,

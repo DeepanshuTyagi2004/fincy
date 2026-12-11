@@ -25,6 +25,8 @@ Future<void> main() async {
       bundleJson: () => rootBundle.loadString('assets/parser/bundle.json'),
       merchantsJson: () =>
           rootBundle.loadString('assets/parser/merchants.json'),
+      shopWordsJson: () =>
+          rootBundle.loadString('assets/parser/shop_words.json'),
     ),
   );
 }
@@ -44,6 +46,7 @@ Future<void> fincyBackgroundMain() async {
     dataDir: getApplicationSupportDirectory,
     bundleJson: () => rootBundle.loadString('assets/parser/bundle.json'),
     merchantsJson: () => rootBundle.loadString('assets/parser/merchants.json'),
+    shopWordsJson: () => rootBundle.loadString('assets/parser/shop_words.json'),
   );
 }
 
@@ -64,6 +67,9 @@ Future<void> fincyPopupMain(List<String> args) async {
       bundleJson: await rootBundle.loadString('assets/parser/bundle.json'),
       merchantsJson: await rootBundle.loadString(
         'assets/parser/merchants.json',
+      ),
+      shopWordsJson: await rootBundle.loadString(
+        'assets/parser/shop_words.json',
       ),
       host: host,
       allowFreshStart: false,

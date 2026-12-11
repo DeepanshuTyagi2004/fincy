@@ -1,0 +1,18 @@
+{
+  "version": 1,
+  "strong": {
+    "groceries": ["KIRANA", "VEGETABLE", "VEGETABLES", "GENERAL STORE", "MART"],
+    "food": ["HOTEL", "CAFE", "DHABA", "RESTAURANT", "FOODS"],
+    "health": ["MEDICAL", "CHEMIST", "PHARMA", "PHARMACY", "PHARMACEUTICALS", "PHARMACEUTICAL"],
+    "fuel": ["PETROL", "FUEL", "FUELS", "FILLING"]
+  },
+  "weak": {
+    "groceries": ["STORE", "GENERAL", "PROVISION"],
+    "food": ["SWEETS", "BAKERY", "TIFFIN"],
+    "health": ["CLINIC", "HOSPITAL", "DENTAL"],
+    "shopping": ["TRADERS", "ENTERPRISES", "GARMENTS", "FASHION", "ELECTRONICS", "MOBILE"],
+    "other": ["SALON", "PARLOUR"],
+    "transport": ["AUTO", "CAB", "TRAVELS"]
+  },
+  "names": []
+}

@@ -26,6 +26,7 @@ void main() {
         executor: NativeDatabase.memory(),
         parserBundleJson: bundleJson(),
         merchantsJson: merchantsJson(),
+        shopWordsJson: shopWordsJson(),
         fingerprintKey: List<int>.generate(32, (i) => i),
       );
       addTearDown(engine.close);
@@ -54,6 +55,7 @@ void main() {
         executor: NativeDatabase.memory(),
         parserBundleJson: bundleJson(),
         merchantsJson: merchantsJson(),
+        shopWordsJson: shopWordsJson(),
         fingerprintKey: List<int>.generate(32, (i) => i),
       );
       addTearDown(engine.close);
@@ -108,6 +110,7 @@ void main() {
           executor: NativeDatabase.memory(),
           parserBundleJson: bundleJson(),
           merchantsJson: merchantsJson(),
+          shopWordsJson: shopWordsJson(),
           fingerprintKey: List<int>.generate(32, (i) => i),
         );
         addTearDown(engine.close);
@@ -194,6 +197,7 @@ void main() {
         executor: NativeDatabase.memory(),
         parserBundleJson: bundleJson(),
         merchantsJson: merchantsJson(),
+        shopWordsJson: shopWordsJson(),
         fingerprintKey: List<int>.generate(32, (i) => i),
         fullClassifyDelay: const Duration(hours: 1),
       );
@@ -277,6 +281,7 @@ void main() {
     ];
     final watch = Stopwatch()..start();
     final questions = buildCategoryQuestions(
+      words: loadShopWords(),
       entries: entries,
       snoozes: const {},
       payeeKeys: {for (final e in entries) e.id: 'shop ${e.id % 3000}'},

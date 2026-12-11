@@ -2,6 +2,7 @@ import 'package:drift/drift.dart';
 
 import '../classify/classifier.dart';
 import '../classify/merchants.dart';
+import '../classify/shop_words.dart';
 import '../classify/transfers.dart';
 import '../domain/money.dart';
 import '../domain/transaction.dart';
@@ -35,6 +36,7 @@ Future<bool> classifyNew(
   FincyDatabase db,
   List<int> ids, {
   required MerchantDirectory merchants,
+  required ShopWords words,
   required Map<String, BankTemplate> templates,
   String? userName,
   required DateTime nowUtc,
@@ -104,7 +106,7 @@ Future<bool> classifyNew(
   for (final i in inputs) {
     final row = classRowOf(
       i,
-      classify(i, patterns: confirmed, payeeCounts: payeeCounts),
+      classify(i, patterns: confirmed, payeeCounts: payeeCounts, words: words),
       decisions: decisions,
       templateIds: templateIds,
       ambiguous: ambiguous,

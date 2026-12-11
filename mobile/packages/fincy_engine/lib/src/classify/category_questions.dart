@@ -8,6 +8,7 @@ import 'category_rank.dart';
 import 'classifier.dart' show CategorySource, GroupRole;
 import 'guess.dart';
 import 'merchants.dart' show cleanPayee;
+import 'shop_words.dart' show ShopWords;
 
 /// A payee the user has not sorted yet: one card on Home.
 final class CategoryQuestion {
@@ -98,6 +99,7 @@ List<CategoryQuestion> buildCategoryQuestions({
   required Set<String> categoryKeys,
   required DateTime now,
   ({DateTime fromUtc, DateTime toUtc})? period,
+  required ShopWords words,
 }) {
   final groups = <String, List<LedgerEntry>>{};
   final profile = _Profile(
@@ -126,7 +128,7 @@ List<CategoryQuestion> buildCategoryQuestions({
 
   final questions = <CategoryQuestion>[
     for (final MapEntry(:key, value: rows) in groups.entries)
-      _questionOf(key, rows, snoozes[key], profile),
+      _questionOf(key, rows, snoozes[key], profile, words),
   ];
   final recent = <CategoryQuestion>[];
   final rest = <CategoryQuestion>[];
@@ -157,12 +159,14 @@ CategoryQuestion _questionOf(
   List<LedgerEntry> rows,
   DateTime? snoozedAt,
   _Profile profile,
+  ShopWords words,
 ) {
   rows.sort(newestFirst);
   final shown = rows.first;
   final guess = guessCategory(
     counterparty: shown.counterparty,
     upiId: shown.upiId,
+    words: words,
   );
   final guessKey = guess.category;
   final likely = <String>[?guessKey, ...profile.rank(shown), ..._fillers];

@@ -231,6 +231,7 @@ void main() {
         executor: NativeDatabase.memory(),
         parserBundleJson: bundleJson(),
         merchantsJson: merchantsJson(),
+        shopWordsJson: shopWordsJson(),
         fingerprintKey: List<int>.generate(32, (i) => i),
       );
     });
