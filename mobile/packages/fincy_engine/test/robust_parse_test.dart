@@ -63,6 +63,19 @@ void main() {
       expect(dir('Credit INR 2,000.00 Axis Bank A/c XX1234'), Direction.credit);
     });
 
+    test('Cr and Dr next to the amount read as the direction', () {
+      expect(dir('A/c XX1234 Dr INR 500.00'), Direction.debit);
+      expect(dir('A/c XX1234 Dr with INR 500'), Direction.debit);
+      expect(dir('INR 500 Dr. on A/c XX1234'), Direction.debit);
+      expect(dir('Cr INR 500 to A/c XX1234'), Direction.credit);
+      expect(dir('Dr. INR 500 from A/c XX1234'), Direction.debit);
+    });
+
+    test('Dr in a name is not a debit', () {
+      expect(dir('Rs 400 from Dr Sharma Clinic'), isNull);
+      expect(dir('credited from Dr Sharma'), Direction.credit);
+    });
+
     test('crore is not a credit, and "Credit" is not counted twice', () {
       expect(dir('Cover of Rs 1 Cr for your family'), isNull);
       expect(dir('Rs 1 Cr sum assured'), isNull);

@@ -9,14 +9,14 @@
       "\\b\\d{4,8}\\b is (?:your |the )?(?:otp|one[ -]time password)\\b",
       "\\botp\\b\\s*(?:is|:)\\s*\\d{4,8}",
       "\\b(?:use|enter)\\s+\\d{4,8}\\s+(?:as|to)\\b",
-      "\\b(?:otp|one[ -]time password)\\b[^\\n]{0,120}?\\bis\\s*:?\\s*\\d{4,8}\\b"
+      "\\b(?:otp|one[ -]time password)\\s+(?:for|to)\\b[^\\n]{0,120}?\\bis\\s*:?\\s*\\d{4,8}\\b(?![.,]\\d)"
     ],
     "creditWords": [
       "\\bcredited\\b",
       "\\bdeposited\\b",
       "\\breceived\\b",
       "\\badded (?:to|in)\\b",
-      "(?<!(?:will|to) be )\\brefund(?:ed)?\\b",
+      "(?<!(?:will|shall|would|to) be )\\brefund(?:ed)?\\b",
       "\\brevers(?:ed|al)\\b",
       "\\bcredit of\\b",
       "\\btransferred to your\\b",
@@ -29,7 +29,8 @@
       "(?<=[/-])cr(?=[/-])",
       "\\bcr\\.?(?=\\s+(?:to|from|in)\\b)",
       "\\bpayment of\\b(?=[^\\n]*\\btowards your\\b[^\\n]*\\bcard\\b)",
-      "\\bremitted to\\b"
+      "\\bremitted to\\b",
+      "\\bcr\\.?(?=\\s*(?:with\\s+)?(?:rs\\.?|inr|₹)\\s*\\d)"
     ],
     "debitWords": [
       "\\bdebited\\b",
@@ -58,7 +59,9 @@
       "\\btransferred\\b(?! to your\\b)",
       "\\bdeducted\\b",
       "\\btransfer to\\b",
-      "\\btxn\\s+(?:rs\\.?|inr|₹)"
+      "\\btxn\\s+(?:rs\\.?|inr|₹)",
+      "\\bdr\\.?(?=\\s*(?:with\\s+)?(?:rs\\.?|inr|₹)\\s*\\d)",
+      "(?<=(?:rs\\.?|inr|₹)\\s*[\\d,]+(?:\\.\\d+)?\\s?)dr\\b"
     ],
     "loanAd": [
       "pre-?approved loan",

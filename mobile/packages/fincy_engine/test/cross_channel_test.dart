@@ -98,6 +98,52 @@ void main() {
       expect(await ledger(), hasLength(2));
     });
 
+    IncomingSms sent(String to, int h, int m, {String ref = '634512345678'}) =>
+        smsOf(
+          'Sent Rs.100.00\nFrom HDFC Bank A/C *1234\nTo $to\nOn 08/12/26\n'
+          'Ref $ref\nNot You?',
+          t(h, m),
+        );
+    IncomingSms paid(String to, int h, int m) =>
+        smsOf('Rs 100.00 paid to $to from A/c XX1234 on 08-12-26', t(h, m));
+
+    test('a different payee is a different payment, in either order', () async {
+      await engine.ingest([sent('RAVI', 10, 0)]);
+      await engine.ingest([paid('SURESH', 10, 3)]);
+      expect(await ledger(), hasLength(2));
+    });
+
+    test('a different payee, generic first, is two payments', () async {
+      await engine.ingest([paid('SURESH', 10, 0)]);
+      await engine.ingest([sent('RAVI', 10, 3)]);
+      expect(await ledger(), hasLength(2));
+    });
+
+    test('a different reference is a different payment', () async {
+      await engine.ingest([sent('RAVI', 10, 0)]);
+      await engine.ingest([
+        smsOf(
+          'Rs 100.00 debited from A/c XX1234 on 08-12-26. UPI Ref 999999999',
+          t(10, 2),
+        ),
+      ]);
+      expect(await ledger(), hasLength(2));
+    });
+
+    test('generic C, template A, generic B are three payments', () async {
+      await engine.ingest([paid('CAROL', 10, 0)]);
+      await engine.ingest([sent('ALICE', 10, 1)]);
+      await engine.ingest([paid('BOB', 10, 2)]);
+      expect(await ledger(), hasLength(3));
+    });
+
+    test('a second generic SMS never joins a row that has one', () async {
+      await engine.ingest([sent('RAVI', 10, 0)]);
+      await engine.ingest([thanks(10, 1)]);
+      await engine.ingest([thanks(10, 2)]);
+      expect(await ledger(), hasLength(2));
+    });
+
     test('two alerts that fit: the thank-you does not pick one', () async {
       await engine.ingest([
         alert(10, 0),

@@ -1,5 +1,6 @@
 import 'package:drift/drift.dart';
 
+import '../classify/classifier.dart' show payeeKeyOf;
 import '../domain/accounts.dart';
 import '../domain/money.dart';
 import '../domain/transaction.dart';
@@ -563,10 +564,25 @@ Future<TxnRow?> _genericTwin(
         !sameAccount(row.accountLast4, facts.accountLast4)) {
       continue;
     }
+    // Two different references or two different payees are two payments.
+    final (ref, heldRef) = (facts.reference, row.reference);
+    if (ref != null && heldRef != null && ref != heldRef) continue;
+    final payee = payeeKeyOf(
+      upiId: facts.upiId?.value,
+      counterparty: facts.counterparty?.value,
+    );
+    final heldPayee = payeeKeyOf(
+      upiId: row.upiId,
+      counterparty: row.counterparty,
+    );
+    if (payee != null && heldPayee != null && payee != heldPayee) continue;
     if (!(await db.channelsOf(row.id)).contains(Channel.sms)) continue;
     final ids = (await db.templateIdsOf(row.id)).whereType<String>();
     final templated = ids.any((id) => id != genericTemplateId);
-    if (generic ? templated : !templated) twins.add(row);
+    // At most one generic and one template SMS per row.
+    if (generic ? templated && !ids.contains(genericTemplateId) : !templated) {
+      twins.add(row);
+    }
   }
   return twins.length == 1 ? twins.single : null;
 }

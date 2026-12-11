@@ -188,6 +188,11 @@ final class Parser {
         : NonFinancial(_nonTransactionKind(text));
   }
 
+  /// A rejected or cancelled attempt, unless it is a refund credit.
+  bool _failed(String text) =>
+      _failedAttempt.hasMatch(text) &&
+      !(_refundOrReversal.hasMatch(text) && _bundle.creditWords.hasMatch(text));
+
   bool _hasMoneyWord(String text) =>
       _bundle.creditWords.hasMatch(text) || _bundle.debitWords.hasMatch(text);
 
@@ -206,7 +211,9 @@ final class Parser {
     final promo = _promoKind(text);
     if (promo != null) return NonFinancial(promo);
     final facts =
-        _matchesAny(_bundle.notCompleted, text) || _unsure.hasMatch(text)
+        _matchesAny(_bundle.notCompleted, text) ||
+            _unsure.hasMatch(text) ||
+            _failed(text)
         ? null
         : readGeneric(
             text,
@@ -330,23 +337,34 @@ final _unsure = RegExp(
   r'|\binsufficient\b|\bpending\b|\bon hold\b|\bblocked\b|\bupcoming\b'
   // "if unsuccessful, the amount is refunded" closes a completed payment.
   r'|(?<!\bif (?:the (?:transaction|payment|txn) (?:is|was) )?)\bunsuccessful\b'
-  r'|\b(?:rejected|cancell?ed|not processed|under process|returned|bounced'
-  r'|dishonou?red)\b'
   r'|\brevers(?:ed|al)\b(?![^\n]*\bcredited\b)'
-  r'|\bmandate\b(?![\s\S]*\b(?:debited|executed|sent|paid)\b)'
+  // A promised refund, unless the message also reports a completed payment
+  // ("debited ... will be refunded if it fails").
+  r'|^(?![\s\S]*\b(?:debited|credited|spent|paid|sent|withdrawn|deducted)\b)'
+  r'[\s\S]*\b(?:to|shall|would|will) be refunded\b'
+  // A mandate notice, unless a payment verb says money moved.
+  r'|^(?![\s\S]*\b(?:debited|deducted|executed|paid|sent)\b)[\s\S]*\bmandate\b'
   r'|\b(?:withdrawal|purchase|daily|transaction|txn|usage) limit\b'
   r'|\blimit (?:has been |is )?(?:set|changed|increased|enhanced|decreased'
   r'|reduced|enabled|updated|modified)\b|\benabled for\b'
-  r'|\b(?:total|min(?:imum)?)\.?\s*(?:amt\.?|amount)?\s*due\b|\bstatement\b'
+  r'|\bstatement (?:is )?(?:generated|due|for)\b'
   r'|\b(?:payment|collect|money) request\b'
   r'|\b(?:sent |received |presented )?for clearing\b',
+  caseSensitive: false,
+);
+
+/// An attempt that did not go through. A refund or reversal credit may name
+/// the order it undoes ("for cancelled order"), so that wording is exempt.
+final _failedAttempt = RegExp(
+  r'\b(?:rejected|cancell?ed|not processed|under process|returned|bounced'
+  r'|dishonou?red)\b',
   caseSensitive: false,
 );
 
 /// A refund or reversal credit may mention the failed payment it undoes; it is
 /// real money, so it must not be classed as not completed.
 final _refundOrReversal = RegExp(
-  r'(?<!(?:will|to) be )\b(?:refund(?:ed)?|reversed|reversal|credited back)\b',
+  r'(?<!(?:will|shall|would|to) be )\b(?:refund(?:ed)?|reversed|reversal|credited back)\b',
   caseSensitive: false,
 );
 
