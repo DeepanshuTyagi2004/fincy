@@ -9,6 +9,8 @@ import '../ingest/incoming_email.dart';
 import '../ingest/incoming_notification.dart';
 import '../ingest/incoming_sms.dart';
 import '../privacy/raw_text.dart';
+import '../parse/generic.dart'
+    show genericConfirmationTemplateId, genericCountsAlone, isGenericTemplateId;
 import '../parse/outcome.dart';
 import '../parse/parser.dart';
 import '../reconcile/cross_channel.dart';
@@ -247,6 +249,7 @@ Future<Ingested> _ingest(
           companion,
           channel: source.channel,
           unlisted: unlisted,
+          templateId: stamp.templateId,
         );
         return (result: IngestResult.parsed, txnId: txnId);
       case Rejected(:final reason, :final stamp):
@@ -408,7 +411,9 @@ Future<int> _recordTransaction(
   bool companion, {
   required Channel channel,
   required bool unlisted,
+  required String templateId,
 }) async {
+  final generic = isGenericTemplateId(templateId);
   final reference = facts.reference;
   final candidates = reference == null
       ? <TxnCandidate>[]
@@ -425,10 +430,43 @@ Future<int> _recordTransaction(
   if (linked != null && !unlisted) await _promoteReview(db, linked, facts);
   // A reference link is exact. Otherwise a companion SMS and its detailed SMS
   // are the same payment (#6.2a), whichever arrived first.
-  final merged = channel != Channel.sms || (linked != null && !companion)
+  var hold = false;
+  var merged = channel != Channel.sms || (linked != null && !companion)
       ? null
       : await _mergePartner(db, parser, facts, companion);
   if (merged != null && !companion) await _fillFrom(db, merged, facts);
+  // A generic SMS and a template SMS of one payment (a thank-you next to the
+  // bank's own alert) are one row, whichever arrived first.
+  if (merged == null &&
+      linked == null &&
+      channel == Channel.sms &&
+      !companion) {
+    final found = await _genericTwin(
+      db,
+      facts,
+      generic: generic,
+      confirmation: templateId == genericConfirmationTemplateId,
+    );
+    merged = found.twin;
+    if (merged != null && !generic) {
+      // The bank's own alert makes a held generic reading count.
+      await _fillFrom(db, merged, facts);
+      await _promoteReview(db, merged.id, facts);
+    }
+    if (found.rivals.isNotEmpty) {
+      if (generic) {
+        hold = true;
+      } else {
+        await (db.update(
+          db.transactions,
+        )..where((t) => t.id.isIn([for (final r in found.rivals) r.id]))).write(
+          TransactionsCompanion(
+            ledgerClass: Value(LedgerClass.needsReview.name),
+          ),
+        );
+      }
+    }
+  }
   // Without a reference, the same payment seen on another channel (#103).
   var ambiguous = false;
   int? crossed;
@@ -440,6 +478,10 @@ Future<int> _recordTransaction(
         ambiguous = true;
       case NoMatch():
     }
+  }
+  // A template reading on another channel makes a held generic one count.
+  if (crossed != null && !generic && !unlisted) {
+    await _promoteReview(db, crossed, facts);
   }
   final existing = linked ?? crossed;
   if (existing != null) {
@@ -464,7 +506,19 @@ Future<int> _recordTransaction(
             TransactionsCompanion.insert(
               amountPaise: facts.amount.value,
               direction: facts.direction.name,
-              ledgerClass: unlisted
+              // An arrival that fits two payments waits in review too.
+              ledgerClass:
+                  unlisted ||
+                      hold ||
+                      ambiguous ||
+                      generic &&
+                          !genericCountsAlone(
+                            direction: facts.direction,
+                            accountLast4: facts.accountLast4,
+                            counterparty: facts.counterparty?.value,
+                            upiId: facts.upiId?.value,
+                            reference: facts.reference,
+                          )
                   ? LedgerClass.needsReview.name
                   : ledgerClassOf(facts.direction).name,
               occurredAt: facts.occurredAt,
@@ -491,32 +545,53 @@ Future<int> _recordTransaction(
   return txnId;
 }
 
+/// The same payment on another channel. A generic guess held in review is a
+/// candidate only when nothing else is: a template row next to it is the
+/// payment a later email or notification describes.
 Future<CrossDecision> _crossChannelMatch(
   FincyDatabase db,
   Parser parser,
   TransactionFacts facts,
   Channel channel,
-) async => matchAcrossChannels(
-  facts: facts,
-  channel: channel,
-  isUnknownBank: parser.isUnknownBank,
-  candidates: [
-    for (final row in await db.transactionsNearAnyBank(
-      amountPaise: facts.amount.value,
-      direction: facts.direction.name,
-      at: facts.occurredAt,
-      window: widestWindow,
-    ))
-      CrossCandidate(
-        id: row.id,
-        bank: row.bank,
-        accountLast4: row.accountLast4,
-        // Drift reads DateTime columns back in local time.
-        occurredAt: row.occurredAt.toUtc(),
-        channels: await db.channelsOf(row.id),
-      ),
-  ],
-);
+) async {
+  final near = await db.transactionsNearAnyBank(
+    amountPaise: facts.amount.value,
+    direction: facts.direction.name,
+    at: facts.occurredAt,
+    window: widestWindow,
+  );
+  final held = {
+    for (final row in near)
+      if (await _isHeldGuess(db, row)) row.id,
+  };
+  final rows = held.length < near.length
+      ? near.where((r) => !held.contains(r.id))
+      : near;
+  return matchAcrossChannels(
+    facts: facts,
+    channel: channel,
+    isUnknownBank: parser.isUnknownBank,
+    candidates: [
+      for (final row in rows)
+        CrossCandidate(
+          id: row.id,
+          bank: row.bank,
+          accountLast4: row.accountLast4,
+          // Drift reads DateTime columns back in local time.
+          occurredAt: row.occurredAt.toUtc(),
+          channels: await db.channelsOf(row.id),
+        ),
+    ],
+  );
+}
+
+/// Whether [row] is a generic guess held in review: only generic readings
+/// made it and it does not count.
+Future<bool> _isHeldGuess(FincyDatabase db, TxnRow row) async {
+  if (row.ledgerClass != LedgerClass.needsReview.name) return false;
+  final ids = await db.templateIdsOf(row.id);
+  return ids.isNotEmpty && ids.every(isGenericTemplateId);
+}
 
 /// A bank's own message for a payment an unlisted sender's message created
 /// first: the payment now counts, as the bank's direction says.
@@ -570,6 +645,125 @@ Future<TxnRow?> _mergePartner(
     }
   }
   return null;
+}
+
+/// Honorifics skipped before a payee's first name ("Dr Ravi" is "ravi").
+const _honorifics = {
+  'dr',
+  'mr',
+  'mrs',
+  'ms',
+  'miss',
+  'shri',
+  'sri',
+  'smt',
+  'm/s',
+};
+
+/// The first word of [name] that is not an honorific, lower-cased and without
+/// punctuation; null when there is none.
+String? _firstName(String? name) {
+  if (name == null) return null;
+  for (final raw in name.toLowerCase().split(RegExp(r'\s+'))) {
+    final word = raw.replaceAll(RegExp(r'\.+$'), '');
+    if (word.isEmpty || _honorifics.contains(word)) continue;
+    final clean = word.replaceAll(RegExp(r'[^a-z0-9]'), '');
+    if (clean.isNotEmpty) return clean;
+  }
+  return null;
+}
+
+/// Whether [name] names the holder of [upi]: its first name (three letters or
+/// more) is inside the UPI id's handle ("Ravi" and `ravi.k@okbank`).
+bool _nameInHandle(String? name, String? upi) {
+  final first = _firstName(name);
+  if (first == null || first.length < 3 || upi == null) return false;
+  final handle = upi.toLowerCase().split('@').first;
+  return handle.replaceAll(RegExp(r'[^a-z0-9]'), '').contains(first);
+}
+
+/// One side of a generic and template pair: the payee it names.
+typedef _Side = ({String? name, String? upi});
+
+/// Whether [generic] and [template] positively describe one payment: the same
+/// payee (first name, UPI id, or a name inside the other side's UPI handle),
+/// or [bareConfirmation]: the generic is a bare "payment successful" text that
+/// names no payee, account or reference at all. (A shared reference never gets
+/// here: reconciliation links it first.)
+bool _samePayment(
+  _Side generic,
+  _Side template, {
+  required bool bareConfirmation,
+}) {
+  final (gUpi, tUpi) = (
+    generic.upi?.toLowerCase(),
+    template.upi?.toLowerCase(),
+  );
+  if (gUpi != null && gUpi == tUpi) return true;
+  final gName = _firstName(generic.name);
+  if (gName != null && gName == _firstName(template.name)) return true;
+  if (_nameInHandle(generic.name, tUpi) || _nameInHandle(template.name, gUpi)) {
+    return true;
+  }
+  return bareConfirmation && generic.name == null && gUpi == null;
+}
+
+/// The one SMS row a generic reading and a template reading of the same
+/// payment meet in: same bank, amount and direction within the companion
+/// window, not two different accounts or references, and positive evidence
+/// that they are one payment ([_samePayment]). A generic SMS joins a row a
+/// template read; a template SMS joins a row only generic readings made.
+/// `twin` is the row when exactly one has that evidence. Otherwise `rivals`
+/// are all the rows that fit: perhaps the same payment, perhaps another, so
+/// the generic reading is held in review, out of the totals.
+Future<({TxnRow? twin, List<TxnRow> rivals})> _genericTwin(
+  FincyDatabase db,
+  TransactionFacts facts, {
+  required bool generic,
+  required bool confirmation,
+}) async {
+  final near = await db.transactionsNear(
+    bank: facts.bank,
+    amountPaise: facts.amount.value,
+    direction: facts.direction.name,
+    at: facts.occurredAt,
+    window: companionWindow,
+  );
+  final twins = <TxnRow>[];
+  final rivals = <TxnRow>[];
+  final incoming = (name: facts.counterparty?.value, upi: facts.upiId?.value);
+  for (final row in near) {
+    if (facts.accountLast4 != null &&
+        row.accountLast4 != null &&
+        !sameAccount(row.accountLast4, facts.accountLast4)) {
+      continue;
+    }
+    // Two different references are two payments.
+    final (ref, heldRef) = (facts.reference, row.reference);
+    if (ref != null && heldRef != null && ref != heldRef) continue;
+    if (!(await db.channelsOf(row.id)).contains(Channel.sms)) continue;
+    final ids = (await db.templateIdsOf(row.id)).whereType<String>();
+    final templated = ids.any((id) => !isGenericTemplateId(id));
+    // At most one generic and one template SMS per row.
+    final fits = generic
+        ? templated && !ids.any(isGenericTemplateId)
+        : !templated;
+    if (!fits) continue;
+    final held = (name: row.counterparty, upi: row.upiId);
+    final same = generic
+        ? _samePayment(incoming, held, bareConfirmation: confirmation)
+        : _samePayment(
+            held,
+            incoming,
+            bareConfirmation: ids.contains(genericConfirmationTemplateId),
+          );
+    (same ? twins : rivals).add(row);
+  }
+  return (
+    twin: twins.length == 1 ? twins.single : null,
+    // Two rows with evidence are as unclear as none: hold the guess.
+    rivals: twins.length == 1 ? const <TxnRow>[] : [...twins, ...rivals],
+  );
 }
 
 /// Copies what the detailed SMS knows onto the row a companion created: the

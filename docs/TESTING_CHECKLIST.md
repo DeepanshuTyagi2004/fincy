@@ -29,6 +29,7 @@ For each supported bank or provider template:
 - [ ] Gate parity: the same credential-shape fixtures give the same verdict in Dart and Kotlin.
 - [ ] A template changed without a `rev` bump is quarantined by the bundle guard.
 - [ ] `Parser.parse` never throws (fuzz).
+- [ ] A new bank wording (a bank says "deposited", "Cr", "purchase"...): add a fixture to `test/fixtures/sms_corpus.json` first (fake names and accounts, the real shape), see it fail, then extend the bundle vocabulary or a template. Keep the negatives (OTP, promo, reminder, not completed, balance only) green; `test/sms_corpus_test.dart` reports the pass rate.
 
 ## Reconciliation and deduplication
 - [ ] The same transaction via SMS and notification produces one transaction with two source events.

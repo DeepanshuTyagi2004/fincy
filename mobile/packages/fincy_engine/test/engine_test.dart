@@ -55,15 +55,15 @@ void main() {
 
   test('ingesting every fixture reports each outcome', () async {
     final report = await engine.ingest(allMessages());
-    expect(report.parsed, 80);
+    expect(report.parsed, 85);
     expect(report.duplicates, 0);
-    expect(report.nonFinancial, 39);
+    expect(report.nonFinancial, 38);
     expect(report.rejected, 2);
-    expect(report.unknown, 6);
+    expect(report.unknown, 7);
 
     final entries = await ledger();
-    // 80 parsed; the Canara companion credit merges into its detailed twin.
-    expect(entries, hasLength(76));
+    // 85 parsed; the Canara companion credit merges into its detailed twin.
+    expect(entries, hasLength(81));
     final times = entries.map((e) => e.occurredAt).toList();
     expect(times, [...times]..sort((a, b) => b.compareTo(a)));
     expect(times.every((t) => t.isUtc), isTrue);
@@ -74,14 +74,14 @@ void main() {
 
   test('non-financial messages leave no event row, only a count', () async {
     await engine.ingest(allMessages());
-    expect(await countRows('source_events'), 88);
+    expect(await countRows('source_events'), 94);
     final stats = await engine.database
         .customSelect('SELECT kind, count FROM ingest_stats')
         .get();
     final total = stats.fold<int>(0, (sum, r) => sum + r.read<int>('count'));
-    // 39 non-financial messages, and the one unlisted sender whose money text
+    // 38 non-financial messages, and the one unlisted sender whose money text
     // was read.
-    expect(total, 40);
+    expect(total, 39);
     final otp = stats.firstWhere((r) => r.read<String>('kind') == 'otp');
     expect(otp.read<int>('count'), 1);
   });
@@ -89,10 +89,10 @@ void main() {
   test('re-ingesting the same batch only counts duplicates', () async {
     await engine.ingest(allMessages());
     final report = await engine.ingest(allMessages());
-    expect(report.duplicates, 88);
-    expect(report.nonFinancial, 39);
+    expect(report.duplicates, 94);
+    expect(report.nonFinancial, 38);
     expect(report.parsed, 0);
-    expect((await ledger()), hasLength(76));
+    expect((await ledger()), hasLength(81));
   });
 
   test('same inbox id and date is a duplicate even if the text differs, a '
@@ -193,7 +193,7 @@ void main() {
         ),
       ]);
       expect(later.parsed, 1);
-      expect(await ledger(), hasLength(76));
+      expect(await ledger(), hasLength(81));
       final links = await engine.database
           .customSelect(
             'SELECT COUNT(*) AS n FROM txn_events te '
@@ -209,12 +209,13 @@ void main() {
     await engine.ingest(allMessages());
     final summary = await engine.monthSummary(2026, 12);
     // The repeated HDFC and SBI fixtures merge into one payment each.
-    // Less the unlisted sender's ₹75 debit, which waits in review.
-    expect(summary.spend, const Paise(3343500));
-    // Without the 7 card-bill payment credits (₹20,726.29), which are
-    // transfers.
-    expect(summary.income, const Paise(15184932));
-    expect(summary.needsReview, 1);
+    // Less the unlisted sender's ₹75 debit and Kotak's generic ₹300 debit
+    // with no payee or reference (#166), which wait in review.
+    expect(summary.spend, const Paise(3313500));
+    // Includes the 5 HDFC NEFT/IMPS/RTGS credits (₹93,089 each). Without the 7
+    // card-bill payment credits (₹20,726.29), which are transfers.
+    expect(summary.income, const Paise(61729432));
+    expect(summary.needsReview, 2);
     expect(summary.unsure, greaterThanOrEqualTo(1));
     // One rule: the count is the number of December rows the list calls unsure.
     final december = [
@@ -296,7 +297,7 @@ void main() {
         .getSingle();
     expect(row.read<String>('outcome'), 'rejected');
     expect(row.read<String>('template_id'), 'hdfc_upi_sent');
-    expect(row.read<int>('bundle_version'), 4);
+    expect(row.read<int>('bundle_version'), 5);
     expect(row.read<int?>('amount_paise'), isNull);
   });
 

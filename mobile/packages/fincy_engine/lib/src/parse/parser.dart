@@ -84,9 +84,7 @@ final class Parser {
     // An unlisted sender is read only when the body clearly moves money (#85).
     final unlisted = code == null ? _rawCode(sms.sender) : null;
     if (code == null &&
-        (unlisted == null ||
-            !_bundle.transactionVerb.hasMatch(text) ||
-            !hasAccountMask(text))) {
+        (unlisted == null || !_hasMoneyWord(text) || !hasAccountMask(text))) {
       return const NonFinancial(NonFinancialKind.notBankSender);
     }
     return _read(
@@ -163,12 +161,21 @@ final class Parser {
         _matchesAny(_bundle.notCompleted, text)) {
       return const NonFinancial(NonFinancialKind.notCompleted);
     }
-    final hasVerb = _bundle.transactionVerb.hasMatch(text);
+    // A money word is enough for an email or a notification. An SMS must also
+    // quote an amount that is not just the balance: a bank sender, a money
+    // word and a payment amount make a transaction, whatever the bank's
+    // wording, and the generic reader is its safety net.
+    final hasVerb =
+        _hasMoneyWord(text) &&
+        (channel != Channel.sms || !balanceIsOnlyAmount(text));
     // An SMS template is only tried on money wording. A notification or an
     // email template is specific enough to stand without it ("Paid ₹40 to X").
     if (!hasVerb && channel == Channel.sms) {
       return NonFinancial(_nonTransactionKind(text));
     }
+    // A listed bank's own SMS may quote its amount with no currency
+    // ("debited by 250.0"); an unlisted sender's never counts that way.
+    final bareAmount = channel == Channel.sms && codes.isNotEmpty;
     final normalised = text.replaceAll('\r\n', '\n');
     for (final template in _bundle.templates) {
       if (!template.channels.contains(channel) ||
@@ -177,13 +184,43 @@ final class Parser {
       }
       final match = template.pattern.firstMatch(normalised);
       if (match != null) {
-        return _extract(template, match, receivedAt, normalised, bank);
+        return _extract(
+          template,
+          match,
+          receivedAt,
+          normalised,
+          bank,
+          bareAmount: bareAmount,
+        );
       }
     }
     return hasVerb
-        ? _readFallback(bank, receivedAt, text)
+        ? _readFallback(bank, receivedAt, text, bareAmount: bareAmount)
         : NonFinancial(_nonTransactionKind(text));
   }
+
+  /// Text the generic reader must not read as a payment: a notice, unless a
+  /// ledger verb says the account moved money, or an attempt that failed.
+  ///
+  /// A failure word stops the message unless it is a refund or reversal
+  /// credit ("refund for cancelled order"), or a ledger verb reports the
+  /// payment and the failure word does not describe it ("debited ... Order
+  /// cancelled, refund will be processed"). A failure stated of the payment
+  /// itself ("has been returned", "was rejected") always stops it.
+  bool _notAPayment(String text) {
+    if (_unsure.hasMatch(text)) return true;
+    final ledgerVerb = _bundle.completedWords.hasMatch(text);
+    if (!ledgerVerb && _noticeUnlessCompleted.hasMatch(text)) return true;
+    if (!_failedAttempt.hasMatch(text)) return false;
+    if (_refundOrReversal.hasMatch(text) &&
+        _bundle.creditWords.hasMatch(text)) {
+      return false;
+    }
+    return !ledgerVerb || _failureOfThePayment.hasMatch(text);
+  }
+
+  bool _hasMoneyWord(String text) =>
+      _bundle.creditWords.hasMatch(text) || _bundle.debitWords.hasMatch(text);
 
   /// The bank string [code]'s templates use, so generic and template rows
   /// match on (bank, account); the institution's name if it has no template.
@@ -196,16 +233,38 @@ final class Parser {
 
   /// The generic reading (#85), for text no template read safely. Promotional,
   /// reminder and not-completed text is never read as a payment.
-  ParseOutcome _readFallback(String bank, DateTime receivedAt, String text) {
+  ParseOutcome _readFallback(
+    String bank,
+    DateTime receivedAt,
+    String text, {
+    required bool bareAmount,
+  }) {
     final promo = _promoKind(text);
     if (promo != null) return NonFinancial(promo);
-    final facts =
-        _matchesAny(_bundle.notCompleted, text) || _unsure.hasMatch(text)
+    final facts = _matchesAny(_bundle.notCompleted, text) || _notAPayment(text)
         ? null
-        : readGeneric(text, bank: bank, receivedAt: receivedAt);
-    return facts == null
-        ? const Unknown(UnknownReason.noTemplate)
-        : Parsed(facts, ParserStamp(_bundle.version, genericTemplateId, 1));
+        : readGeneric(
+            text,
+            bundle: _bundle,
+            bank: bank,
+            receivedAt: receivedAt,
+            bareAmount: bareAmount,
+          );
+    if (facts == null) return const Unknown(UnknownReason.noTemplate);
+    // A bare "payment successful" text names neither account nor reference:
+    // it is kept apart so ingest can join it to the bank's own alert.
+    final confirmation =
+        facts.accountLast4 == null &&
+        facts.reference == null &&
+        _confirmation.hasMatch(text);
+    return Parsed(
+      facts,
+      ParserStamp(
+        _bundle.version,
+        confirmation ? genericConfirmationTemplateId : genericTemplateId,
+        1,
+      ),
+    );
   }
 
   ParseOutcome _extract(
@@ -213,8 +272,9 @@ final class Parser {
     RegExpMatch match,
     DateTime receivedAt,
     String text,
-    String fallbackBank,
-  ) {
+    String fallbackBank, {
+    required bool bareAmount,
+  }) {
     final stamp = ParserStamp(_bundle.version, template.id, template.rev);
     String? group(String name) =>
         template.groups.contains(name) ? match.namedGroup(name) : null;
@@ -223,8 +283,13 @@ final class Parser {
     if (amount == null || amount.value <= 0) {
       return Rejected(RejectReason.invalidAmount, stamp);
     }
-    if (!passesSafety(template, amount, text)) {
-      return _readFallback(fallbackBank, receivedAt, text);
+    if (!passesSafety(template, amount, text, _bundle)) {
+      return _readFallback(
+        fallbackBank,
+        receivedAt,
+        text,
+        bareAmount: bareAmount,
+      );
     }
     final occurredAt = template.hasDate ? _istInstant(group) : receivedAt;
     if (occurredAt == null) return Rejected(RejectReason.invalidDate, stamp);
@@ -304,7 +369,7 @@ final class Parser {
   NonFinancialKind _nonTransactionKind(String text) {
     final promo = _promoKind(text);
     if (promo != null) return promo;
-    if (_matchesAny(_bundle.balanceOnly, text)) {
+    if (_matchesAny(_bundle.balanceOnly, text) && !hasTransactionAmount(text)) {
       return NonFinancialKind.balanceOnly;
     }
     return NonFinancialKind.other;
@@ -314,17 +379,70 @@ final class Parser {
 /// Future, unsuccessful, held or reversed wording. Templates are unaffected;
 /// only the generic fallback refuses text that matches (#85).
 final _unsure = RegExp(
-  r'\bto be (?:debited|credited)\b|\b(?:shall|would|will) be (?:debited|credited)\b'
-  r'|\bscheduled\b|\bunsuccessful\b|\bnot successful\b|\bcould not\b'
-  r'|\bunable to\b|\binsufficient\b|\brevers(?:ed|al)\b|\bpending\b'
-  r'|\bon hold\b|\bblocked\b',
+  r'\b(?:to|shall|would|will) be (?:auto-?)?(?:debited|credited|deducted'
+  r'|charged|paid)\b'
+  r'|\bscheduled\b|\bnot successful\b|\bcould not\b|\bunable to\b'
+  r'|\binsufficient\b|\bpending\b|\bon hold\b|\bupcoming\b'
+  r'|\b(?:is|was|has been|been|are) blocked\b'
+  // "if unsuccessful, the amount is refunded" closes a completed payment.
+  r'|(?<!\bif (?:the (?:transaction|payment|txn) (?:is|was) )?)\bunsuccessful\b'
+  r'|\brevers(?:ed|al)\b(?![^\n]*\bcredited\b)'
+  r'|\b(?:withdrawal|purchase|daily|transaction|txn|usage) limit\b'
+  r'|\blimit (?:has been |is )?(?:set|changed|increased|enhanced|decreased'
+  r'|reduced|enabled|updated|modified)\b|\benabled for\b'
+  r'|\b(?:payment|collect|money) request\b'
+  // Reward points are not money in the account.
+  r'|\bpoints worth\b|\b(?:credited|added)\s+with\s+[\d,]*\s*(?:reward\s+)?'
+  r'points\b'
+  r'|\b(?:sent |received |presented )?for clearing\b',
+  caseSensitive: false,
+);
+
+/// Notices that read as a payment only when a ledger verb says the account
+/// moved money ([ParserBundle.completedWords]): a mandate, a statement, a
+/// promised refund, a delivery, a processing or presentation date. A promise
+/// made only for failure ("if unsuccessful, the amount will be refunded",
+/// "refund will be processed if it fails") is not a notice.
+final _noticeUnlessCompleted = RegExp(
+  r'\bmandate\b'
+  r'|\bstatement (?:is )?(?:generated|due|for)\b'
+  r'|(?<!\bif\b[^.\n]*)'
+  r'\b(?:to|shall|would|will) be (?:processed|delivered|presented|executed'
+  r'|refunded)\b(?![^.\n]*\bif\b)',
+  caseSensitive: false,
+);
+
+/// An attempt that did not go through. Not a failure: "if the txn is
+/// rejected", "will be returned", and a fee for someone else's failure
+/// ("returned cheque charges", "for dishonoured cheque", "bounced NACH").
+final _failedAttempt = RegExp(
+  r'(?<!\bif (?:the )?(?:transaction|payment|txn) (?:is|was) )'
+  r'(?<!(?:to|shall|would|will) be )'
+  r'\b(?:rejected|cancell?ed|not processed|under process|returned|bounced'
+  r'|dishonou?red)\b(?!\s+(?:cheque|chq|ecs|nach)\b)',
+  caseSensitive: false,
+);
+
+/// A failure stated of the payment itself ("has been returned", "was
+/// rejected", "returned unpaid"), not of an order or a cheque it mentions.
+final _failureOfThePayment = RegExp(
+  r'(?<!\bif (?:the )?(?:transaction|payment|txn) )'
+  r'\b(?:is|was|were|has been|have been|got|been)\s+(?:rejected|cancell?ed'
+  r'|returned|bounced|dishonou?red|not processed)\b'
+  r'|\breturned unpaid\b',
+  caseSensitive: false,
+);
+
+/// A bank's "payment successful" or thank-you text.
+final _confirmation = RegExp(
+  r'\bthank you\b|\bis successful\b|\bsuccessfully\b',
   caseSensitive: false,
 );
 
 /// A refund or reversal credit may mention the failed payment it undoes; it is
 /// real money, so it must not be classed as not completed.
 final _refundOrReversal = RegExp(
-  r'\b(?:refund(?:ed)?|reversed|reversal|credited back)\b',
+  r'(?<!(?:will|shall|would|to) be )\b(?:refund(?:ed)?|reversed|reversal|credited back)\b',
   caseSensitive: false,
 );
 

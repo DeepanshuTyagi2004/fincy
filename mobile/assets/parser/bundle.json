@@ -1,15 +1,72 @@
 {
-  "version": 4,
+  "version": 5,
   "gate": {
     "currency": "(?:rs\\.?|inr|₹)\\s?\\d"
   },
   "classifier": {
     "bankSender": "^[A-Z]{2}(?:-|(?=[A-Z0-9]{6}))((?=[A-Z0-9]*[A-Z])[A-Z0-9]{3,9})(?:-[A-Z])?$",
     "otp": [
-      "\\b\\d{4,8}\\b is (?:your|the) (?:otp|one time password)",
-      "\\botp\\b\\s*(?:is|:)\\s*\\d{4,8}"
+      "\\b\\d{4,8}\\b is (?:your |the )?(?:otp|one[ -]time password)\\b",
+      "(?<!\\b(?:share|disclose)\\s+(?:your\\s+|the\\s+|any\\s+|this\\s+)?)\\botp\\b\\s*(?:is|:)\\s*\\d{4,8}",
+      "(?<!\\b(?:share|disclose)\\s+(?:your\\s+|the\\s+|any\\s+|this\\s+)?)\\b(?:otp|one[ -]time password)\\s+(?:for|to)\\b[^\\n]{0,120}?\\bis\\s*:?\\s*\\d{4,8}\\b(?![.,]\\d)",
+      "\\b(?:use|enter)\\s+(?:otp\\s+)?\\d{4,8}\\b(?![.,]\\d)",
+      "(?<!\\b(?:share|disclose)\\s+(?:your\\s+|the\\s+|any\\s+|this\\s+)?)\\botp\\b\\s*:?\\s*\\d{4,8}\\b(?![.,]\\d)"
     ],
-    "transactionVerb": "\\b(?:debited|credited|sent|spent|withdrawn|received)\\b|\\bpaid thru\\b|\\bsuccessfully paid\\b|\\bcredit card transaction of\\b",
+    "creditWords": [
+      "\\bcredited\\b",
+      "\\bdeposited\\b",
+      "\\breceived\\b",
+      "\\badded (?:to|in)\\b",
+      "(?<!(?:will|shall|would|to) be )\\brefund(?:ed)?\\b(?!\\s+(?:will|shall|would)\\b)",
+      "\\brevers(?:ed|al)\\b",
+      "\\bcredit of\\b",
+      "\\btransferred to your\\b",
+      "\\bpaid you\\b",
+      "\\bsent you\\b",
+      "\\bsent\\s*(?:rs\\.?|inr|₹)\\s*[\\d,]+(?:\\.\\d+)? to you\\b",
+      "(?<=\\.\\d\\d\\s?)\\bcr\\b",
+      "\\bcredit\\s+(?:rs\\.?|inr|₹)",
+      "\\b(?:neft|imps|rtgs|upi|nach)[\\s/-]*cr\\b",
+      "(?<=[/-])cr(?=[/-])",
+      "\\bcr\\.?(?=\\s+(?:to|from|in)\\b)",
+      "\\bpayment of\\b(?=[^\\n]*\\btowards your\\b[^\\n]*\\bcard\\b)",
+      "\\bremitted to\\b",
+      "\\bcr\\.?(?=\\s*(?:with\\s+)?(?:rs\\.?|inr|₹)\\s*\\d)",
+      "\\bhas a credit\\b(?! limit)"
+    ],
+    "debitWords": [
+      "\\bdebited\\b",
+      "\\bwithdrawn\\b",
+      "\\bwithdrawal\\b",
+      "\\bspent\\b",
+      "\\bsent\\b(?! you\\b)(?!\\s*(?:rs\\.?|inr|₹)\\s*[\\d,]+(?:\\.\\d+)? to you\\b)",
+      "\\bpaid\\b(?! you\\b)(?!\\s*(?:rs\\.?|inr|₹)\\s*[\\d,]+(?:\\.\\d+)? to [^\\n]*? credit card)",
+      "\\bpayment of\\b(?![^\\n]*\\b(?:received|credited)\\b)",
+      "\\bpurchase[d]?\\b",
+      "\\btxn of\\b",
+      "\\btransaction of\\b",
+      "\\bdebit of\\b",
+      "\\bused for\\b",
+      "\\btransferred from your\\b",
+      "\\bauto-?debit(?:ed)?\\b",
+      "\\bautopay\\b",
+      "\\bnach\\b",
+      "\\becs\\b",
+      "\\bcharged\\b",
+      "(?<=\\.\\d\\d\\s?)\\bdr\\b",
+      "\\bdebit\\s+(?:rs\\.?|inr|₹)",
+      "\\b(?:neft|imps|rtgs|upi|nach)[\\s/-]*dr\\b",
+      "(?<=[/-])dr(?=[/-])",
+      "\\bdr\\.?(?=\\s+(?:to|from|in)\\b)",
+      "\\btransferred\\b(?! to your\\b)",
+      "\\bdeducted\\b",
+      "\\btransfer to\\b",
+      "\\btxn\\s+(?:rs\\.?|inr|₹)",
+      "\\bdr\\.?(?=\\s*(?:with\\s+)?(?:rs\\.?|inr|₹)\\s*\\d)",
+      "(?<=(?:rs\\.?|inr|₹)\\s*[\\d,]+(?:\\.\\d+)?\\s?)dr\\b",
+      "\\bhas a debit\\b",
+      "\\bfor using\\b[^\\n]{0,60}?\\bcard\\b[^\\n]{0,40}?\\bfor\\s+(?:rs\\.?|inr|₹)\\s*:?\\s*\\d"
+    ],
     "loanAd": [
       "pre-?approved loan",
       "loan of (?:rs|inr|₹)"
@@ -26,7 +83,8 @@
     ],
     "balanceOnly": [
       "avl\\.? bal",
-      "available balance"
+      "available balance",
+      "\\bbal(?:ance)?\\b"
     ],
     "notCompleted": [
       "\\bdeclined\\b",
@@ -37,6 +95,9 @@
       "has requested money",
       "has been set ?up successfully",
       "will be credited"
+    ],
+    "completedWords": [
+      "\\b(?:debited|credited|deducted|executed)\\b"
     ]
   },
   "banks": [
@@ -447,6 +508,18 @@
       "direction": "credit",
       "method": "upi",
       "pattern": "(?:rs\\.?|inr|₹)\\s*(?<amount>[\\d,]+(?:\\.\\d+)?) credited to HDFC Bank A/c [x*]*(?<account>\\d+) on \\d{2}-\\d{2}-\\d{2} from VPA (?<upi>\\S+) \\(UPI (?<ref>\\d+)\\)"
+    },
+    {
+      "id": "hdfc_neft_credit",
+      "rev": 1,
+      "bank": "HDFC",
+      "senders": [
+        "HDFCBK",
+        "HDFCBN"
+      ],
+      "direction": "credit",
+      "method": "other",
+      "pattern": "(?:rs\\.?|inr|₹)\\s*(?<amount>[\\d,]+(?:\\.\\d+)?) deposited in HDFC Bank A/c [x*]*(?<account>\\d+) on \\d{2}-[a-z]{3}-\\d{2} for (?:neft|imps|rtgs) Cr-[a-z0-9]+-(?<counterparty>[^\\n]+?)-[^-\\n]+-[^-\\s.]+(?=\\.|\\s*$)"
     },
     {
       "id": "hdfc_card_spent",

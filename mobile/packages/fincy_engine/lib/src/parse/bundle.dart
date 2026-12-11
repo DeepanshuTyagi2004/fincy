@@ -14,7 +14,9 @@ final class ParserBundle {
     required this.currency,
     required this.bankSender,
     required this.otp,
-    required this.transactionVerb,
+    required this.creditWords,
+    required this.debitWords,
+    required this.completedWords,
     required this.loanAd,
     required this.promo,
     required this.reminder,
@@ -39,7 +41,9 @@ final class ParserBundle {
       version: _expect<int>(root['version'], 'version'),
       bankSender: _regex(classifier, 'bankSender'),
       otp: _regexes(classifier, 'otp'),
-      transactionVerb: _regex(classifier, 'transactionVerb'),
+      creditWords: _anyOf(classifier, 'creditWords'),
+      debitWords: _anyOf(classifier, 'debitWords'),
+      completedWords: _anyOf(classifier, 'completedWords'),
       loanAd: _regexes(classifier, 'loanAd'),
       promo: _regexes(classifier, 'promo'),
       reminder: _regexes(classifier, 'reminder'),
@@ -72,8 +76,25 @@ final class ParserBundle {
   final RegExp bankSender;
   @internal
   final List<RegExp> otp;
+
+  /// The one money vocabulary (whole words, case-insensitive): wording that
+  /// moves money in. The SMS gate, `verbDirection` and the generic reader all
+  /// read it, so no second list can disagree.
   @internal
-  final RegExp transactionVerb;
+  final RegExp creditWords;
+
+  /// Wording that moves money out; see [creditWords].
+  @internal
+  final RegExp debitWords;
+
+  /// Ledger verbs only (debited, credited, deducted, executed): the account
+  /// itself moved money. A notice footer (a mandate, a statement, "refund will
+  /// be processed") or a word like "cancelled order" does not stop a message
+  /// that says so. "Paid", "sent", "transferred", "received" and "deposited"
+  /// are left out: they also describe a payment that then failed ("payment
+  /// sent to X was rejected", "cheque deposited ... has been returned").
+  @internal
+  final RegExp completedWords;
   @internal
   final List<RegExp> loanAd;
   @internal
@@ -134,7 +155,7 @@ const _dateGroups = ['day', 'month', 'year', 'hour', 'minute', 'second'];
 /// One bank SMS shape. [pattern] has the named groups `amount` (required),
 /// optional `account`, `counterparty`, `upi`, `ref`, and either all of
 /// [_dateGroups] or none. A template is only tried when the message contains
-/// a `transactionVerb`, so its pattern need not repeat that check.
+/// a money word, so its pattern need not repeat that check.
 @internal
 final class BankTemplate {
   BankTemplate._({
@@ -245,6 +266,12 @@ RegExp _compile(String source) =>
 
 RegExp _regex(Map<String, Object?> map, String key) =>
     _compile(_expect<String>(map[key], key));
+
+/// One pattern matching any fragment in the list. The leading `(?!)` never
+/// matches, so an empty list matches nothing.
+RegExp _anyOf(Map<String, Object?> map, String key) => _compile(
+  '(?!)${[for (final f in _expect<List<Object?>>(map[key], key)) '|(?:${_expect<String>(f, key)})'].join()}',
+);
 
 List<RegExp> _regexes(Map<String, Object?> map, String key) => [
   for (final source in _expect<List<Object?>>(map[key], key))

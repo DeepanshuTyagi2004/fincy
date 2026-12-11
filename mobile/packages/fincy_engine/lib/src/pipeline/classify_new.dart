@@ -85,6 +85,7 @@ Future<bool> classifyNew(
       classInputOf(
         r,
         decisions: decisions[r.id],
+        templateIds: templateIds[r.id],
         mark: marks[r.id],
         merchant: merchantOf[r.id],
         ruleCategory: resolver.ruleCategoryOf(

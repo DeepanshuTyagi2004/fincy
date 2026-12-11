@@ -64,6 +64,7 @@ Future<void> classifyAll(
       classInputOf(
         r,
         decisions: decisions[r.id],
+        templateIds: templateIds[r.id],
         mark: marks[r.id],
         merchant: merchantOf[r.id],
         ruleCategory: resolver.ruleCategoryOf(
@@ -223,7 +224,7 @@ Map<int, TransferMark> transferMarksOf(
   String? userName,
 }) => findTransfers([
   for (final r in rows)
-    if (pairsAsTransfer(r, decisions[r.id]))
+    if (pairsAsTransfer(r, decisions[r.id], templateIds[r.id]))
       TransferTxn(
         id: r.id,
         amount: Paise(r.amountPaise),
@@ -242,15 +243,20 @@ Map<int, TransferMark> transferMarksOf(
 ], userName: userName);
 
 /// True when [r] takes part in transfer detection (see [transferMarksOf]).
-bool pairsAsTransfer(TxnRow r, Map<String, String>? decided) =>
+bool pairsAsTransfer(
+  TxnRow r,
+  Map<String, String>? decided,
+  List<String?>? templateIds,
+) =>
     decided?[decisionTransfer] == null &&
     decided?[decisionExclude] == null &&
-    _ingestClassOf(r, decided) != LedgerClass.needsReview;
+    _ingestClassOf(r, decided, templateIds) != LedgerClass.needsReview;
 
 /// What the classifier reads of [r], before scan and group marks.
 ClassInput classInputOf(
   TxnRow r, {
   required Map<String, String>? decisions,
+  required List<String?>? templateIds,
   required TransferMark? mark,
   required Merchant? merchant,
   required String? ruleCategory,
@@ -258,7 +264,7 @@ ClassInput classInputOf(
   id: r.id,
   amount: Paise(r.amountPaise),
   direction: Direction.values.byName(r.direction),
-  ingestClass: _ingestClassOf(r, decisions),
+  ingestClass: _ingestClassOf(r, decisions, templateIds),
   occurredAt: r.occurredAt.toUtc(),
   counterparty: r.counterparty,
   upiId: r.upiId,
@@ -285,7 +291,7 @@ ClassRow classRowOf(
   final ids = templateIds[i.id] ?? const [];
   final unsure =
       (ambiguous.contains(i.id) ||
-          ids.isNotEmpty && ids.every((id) => id == genericTemplateId)) &&
+          ids.isNotEmpty && ids.every(isGenericTemplateId)) &&
       decisions[i.id]?[decisionLooksRight] == null &&
       !i.excluded;
   return ClassRow(
@@ -562,12 +568,36 @@ Future<List<_ActiveClub>> _activeClubs(
 /// The class ingest stored. A guessed read from a sender the bank list does
 /// not know is stored as `needsReview`; once the user says it looks right it
 /// counts as its read direction.
-LedgerClass _ingestClassOf(TxnRow r, Map<String, String>? decided) {
+///
+/// A row only generic readings made that is not clear enough to count alone
+/// (#166) is `needsReview` too, whatever an older bundle stored, unless the
+/// user has already decided anything about it.
+LedgerClass _ingestClassOf(
+  TxnRow r,
+  Map<String, String>? decided,
+  List<String?>? templateIds,
+) {
   final stored = LedgerClass.values.byName(r.ledgerClass);
-  return stored == LedgerClass.needsReview &&
-          decided?[decisionLooksRight] != null
-      ? ledgerClassOf(Direction.values.byName(r.direction))
-      : stored;
+  final direction = Direction.values.byName(r.direction);
+  if (stored == LedgerClass.needsReview) {
+    return decided?[decisionLooksRight] != null
+        ? ledgerClassOf(direction)
+        : stored;
+  }
+  final guessOnly =
+      templateIds != null &&
+      templateIds.isNotEmpty &&
+      templateIds.every(isGenericTemplateId);
+  if (!guessOnly || (decided != null && decided.isNotEmpty)) return stored;
+  return genericCountsAlone(
+        direction: direction,
+        accountLast4: r.accountLast4,
+        counterparty: r.counterparty,
+        upiId: r.upiId,
+        reference: r.reference,
+      )
+      ? stored
+      : LedgerClass.needsReview;
 }
 
 bool _isCardPayment(List<String?>? ids, Map<String, BankTemplate> templates) =>
