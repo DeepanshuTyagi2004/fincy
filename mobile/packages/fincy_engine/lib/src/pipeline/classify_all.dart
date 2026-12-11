@@ -262,6 +262,9 @@ ClassInput classInputOf(
   occurredAt: r.occurredAt.toUtc(),
   counterparty: r.counterparty,
   upiId: r.upiId,
+  creditHint: r.creditHint == null
+      ? null
+      : CreditHint.values.byName(r.creditHint!),
   userCategory: decisions?[decisionCategory],
   userTransfer: switch (decisions?[decisionTransfer]) {
     null => null,

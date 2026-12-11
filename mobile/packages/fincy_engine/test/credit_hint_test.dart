@@ -1,0 +1,130 @@
+import 'package:fincy_engine/fincy_engine.dart';
+import 'package:fincy_engine/src/classify/classifier.dart';
+import 'package:fincy_engine/src/domain/transaction.dart';
+import 'package:fincy_engine/src/parse/credit_hint.dart';
+import 'package:test/test.dart';
+
+import 'support.dart';
+
+/// What a credit's own wording says it is: parsed, stored, classified.
+void main() {
+  group('creditHintOf', () {
+    const cases = {
+      'Rs 499 refund issued to your a/c': CreditHint.refund,
+      'Txn reversed. Rs 499 credited': CreditHint.refund,
+      'Interest credited Rs 12.00 to a/c XX1234': CreditHint.interest,
+      'Rs 12 credited INT.PD 01-12': CreditHint.interest,
+      'Rs 12 credited int cr': CreditHint.interest,
+      'Rs 50 cashback credited': CreditHint.cashback,
+      'Rs 50 cash back credited': CreditHint.cashback,
+      'Rs 50000 credited SAL CR ACME': CreditHint.salary,
+      'Salary Rs 50000 credited': CreditHint.salary,
+      'Rs 90 dividend credited': CreditHint.dividend,
+      'Rs 900 credited, redemption proceeds': CreditHint.dividend,
+    };
+    cases.forEach((text, hint) {
+      test(text, () => expect(creditHintOf(text, Direction.credit), hint));
+    });
+
+    test('plain credits and interest rate talk have no hint', () {
+      expect(creditHintOf('Rs 100 credited', Direction.credit), isNull);
+      expect(
+        creditHintOf('credited; interest rate 7%', Direction.credit),
+        isNull,
+      );
+    });
+
+    test('a debit or unknown direction never has a hint', () {
+      expect(creditHintOf('refund salary', Direction.debit), isNull);
+      expect(creditHintOf('refund salary', Direction.unknown), isNull);
+    });
+  });
+
+  test('every hint sets its income category in classify', () {
+    const expected = {
+      CreditHint.refund: 'refund',
+      CreditHint.interest: 'interest',
+      CreditHint.cashback: 'cashback',
+      CreditHint.salary: 'salary',
+      CreditHint.dividend: 'investment_returns',
+    };
+    for (final MapEntry(key: hint, value: category) in expected.entries) {
+      final r = classify(
+        ClassInput(
+          id: 1,
+          amount: const Paise(100),
+          direction: Direction.credit,
+          ingestClass: LedgerClass.income,
+          occurredAt: DateTime.utc(2026, 12, 5),
+          creditHint: hint,
+        ),
+        words: loadShopWords(),
+      );
+      expect((r.category, r.source), (category, CategorySource.keyword));
+    }
+  });
+
+  group('end to end', () {
+    late FincyEngine engine;
+    final at = DateTime.utc(2026, 12, 5, 6);
+
+    setUp(() async => engine = await openTestEngine());
+    tearDown(() => engine.close());
+
+    Future<(String, CategorySource)> read(String body) async {
+      await engine.ingest([smsOf(body, at)]);
+      await engine.reclassify();
+      final e = (await engine.watchLedger().first).single;
+      return (e.category, e.categorySource);
+    }
+
+    test('interest with no payer is interest', () async {
+      expect(await read('Interest credited Rs 12.00 to a/c XX1234'), (
+        'interest',
+        CategorySource.keyword,
+      ));
+    });
+
+    test('a reversal credit is a refund', () async {
+      expect(
+        await read('Refund of Rs 499.00 credited to a/c XX1234 for order'),
+        ('refund', CategorySource.keyword),
+      );
+    });
+
+    test('SAL CR is salary', () async {
+      expect(await read('Rs 50000.00 credited to a/c XX1234 SAL CR'), (
+        'salary',
+        CategorySource.keyword,
+      ));
+    });
+
+    test('the hint beats a conflicting name word', () async {
+      expect(
+        await read('Rs 80.00 refund credited to a/c XX1234 from ACME SALARY'),
+        ('refund', CategorySource.keyword),
+      );
+    });
+
+    test('a debit never gets a hint', () async {
+      final (category, _) = await read(
+        'Rs 80.00 debited from a/c XX1234 refund desk',
+      );
+      expect(incomeCategoryKeys, isNot(contains(category)));
+    });
+
+    test('the user beats the hint', () async {
+      await engine.ingest([
+        smsOf('Interest credited Rs 12.00 to a/c XX1234', at),
+      ]);
+      await engine.reclassify();
+      final id = (await engine.watchLedger().first).single.id;
+      await engine.setCategory(id, 'other_income');
+      final e = (await engine.watchLedger().first).single;
+      expect(
+        (e.category, e.categorySource),
+        ('other_income', CategorySource.userTxn),
+      );
+    });
+  });
+}

@@ -54,6 +54,9 @@ class Transactions extends Table {
   TextColumn get upiId => text().nullable()();
   TextColumn get reference => text().nullable()();
   TextColumn get method => text()();
+
+  /// `CreditHint.name` of a credit whose wording names what it is.
+  TextColumn get creditHint => text().nullable()();
 }
 
 class TxnEvents extends Table {

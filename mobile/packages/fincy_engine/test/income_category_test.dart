@@ -1,6 +1,5 @@
 import 'package:drift/drift.dart' show Value;
 import 'package:fincy_engine/fincy_engine.dart';
-import 'package:fincy_engine/src/classify/classifier.dart';
 import 'package:fincy_engine/src/classify/income_words.dart';
 import 'package:fincy_engine/src/classify/learned_words.dart';
 import 'package:fincy_engine/src/pipeline/classify_all.dart' show sampleOf;

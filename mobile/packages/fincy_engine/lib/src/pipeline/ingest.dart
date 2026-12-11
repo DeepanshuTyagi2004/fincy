@@ -432,6 +432,7 @@ Future<int> _recordTransaction(
               upiId: Value(facts.upiId?.value),
               reference: Value(facts.reference),
               method: facts.method.name,
+              creditHint: Value(facts.creditHint?.name),
             ),
           );
   await db
@@ -544,6 +545,7 @@ Future<void> _fillFrom(
     reference: Value(facts.reference ?? row.reference),
     accountLast4: Value(_longer(row.accountLast4, facts.accountLast4)),
     method: Value(facts.method.name),
+    creditHint: Value(facts.creditHint?.name ?? row.creditHint),
     bank: takeBank ? Value(facts.bank) : const Value.absent(),
   ),
 );
@@ -569,6 +571,7 @@ Future<void> _fillMissing(
     method: Value(
       row.method == PaymentMethod.other.name ? facts.method.name : row.method,
     ),
+    creditHint: Value(row.creditHint ?? facts.creditHint?.name),
   ),
 );
 

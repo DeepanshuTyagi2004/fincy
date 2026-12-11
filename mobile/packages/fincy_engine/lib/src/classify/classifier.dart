@@ -79,6 +79,7 @@ final class ClassInput {
     this.ruleCategory,
     this.scanCategory,
     this.group,
+    this.creditHint,
   });
 
   final int id;
@@ -114,6 +115,9 @@ final class ClassInput {
   /// The group this payment belongs to, if it is suggested or clubbed.
   final GroupMark? group;
 
+  /// What the credit's own wording says it is, if it said.
+  final CreditHint? creditHint;
+
   /// This input with [scanCategory] set.
   ClassInput withScanCategory(String? category) =>
       _copy(scanCategory: category);
@@ -137,6 +141,7 @@ final class ClassInput {
     ruleCategory: ruleCategory,
     scanCategory: scanCategory ?? this.scanCategory,
     group: group ?? this.group,
+    creditHint: creditHint,
   );
 }
 
@@ -265,6 +270,9 @@ ClassResult classify(
   }
   if (mark != null) return result(transferCategory, CategorySource.transfer);
   if (isIncome) {
+    final hint = i.creditHint;
+    // The bank's own wording beats a guess from the payer's name.
+    if (hint != null) return result(hint.category, CategorySource.keyword);
     final payer = i.counterparty;
     final none = result(_otherIncomeCategory, CategorySource.none);
     if (payer == null) return none;
@@ -312,4 +320,14 @@ ClassResult classify(
   return keyword == null
       ? result(_otherCategory, CategorySource.none)
       : result(keyword, CategorySource.keyword);
+}
+
+extension on CreditHint {
+  String get category => switch (this) {
+    CreditHint.refund => 'refund',
+    CreditHint.interest => 'interest',
+    CreditHint.cashback => 'cashback',
+    CreditHint.salary => 'salary',
+    CreditHint.dividend => 'investment_returns',
+  };
 }

@@ -10,6 +10,7 @@ import '../ingest/incoming_notification.dart';
 import '../ingest/incoming_sms.dart';
 import 'banks.dart';
 import 'bundle.dart';
+import 'credit_hint.dart';
 import 'generic.dart';
 import 'outcome.dart';
 import 'safety.dart';
@@ -246,6 +247,7 @@ final class Parser {
             : CounterpartyName.tryFrom(counterparty),
         upiId: upi == null ? null : UpiId.tryParse(upi),
         reference: group('ref'),
+        creditHint: creditHintOf(text, template.direction),
       ),
       stamp,
       kind: template.kind,
