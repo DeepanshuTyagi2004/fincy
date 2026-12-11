@@ -1,9 +1,9 @@
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
-import 'package:flutter/physics.dart';
 
 import '../app/theme/swipe_tokens.dart';
+import 'size_spring.dart';
 
 /// How far the cards of a [DeckHeight] are from the height they are going
 /// to, for the deck inside it. [value] is shown minus target: negative while
@@ -29,7 +29,7 @@ class DeckLag {
 /// is moving; the sides and top stay open so a card can fly off past them.
 ///
 /// The height moves on a critically damped spring
-/// ([SwipeTokens.deckStiffness]): it starts gently, never overshoots, and a
+/// ([SwipeTokens.deckStiffness], `springTo`): it starts gently, never overshoots, and a
 /// new target mid-move carries on from the current height and speed instead
 /// of restarting (no kink). Under reduced motion it changes at once.
 ///
@@ -63,12 +63,6 @@ class DeckHeight extends StatefulWidget {
   @override
   State<DeckHeight> createState() => _DeckHeightState();
 }
-
-final _spring = SpringDescription.withDampingRatio(
-  mass: 1,
-  stiffness: SwipeTokens.deckStiffness,
-  ratio: SwipeTokens.deckDamping,
-);
 
 class _DeckHeightState extends State<DeckHeight> with TickerProviderStateMixin {
   // Unbounded: a spring that carries speed into a retarget may pass a value
@@ -116,24 +110,8 @@ class _DeckHeightState extends State<DeckHeight> with TickerProviderStateMixin {
     }
   }
 
-  /// Springs [c] to [to] from where it is, at the speed it has.
-  void _move(AnimationController c, double to) {
-    if (MediaQuery.disableAnimationsOf(context)) {
-      c.value = to;
-      return;
-    }
-    final sim = SpringSimulation(
-      _spring,
-      c.value,
-      to,
-      c.velocity,
-      tolerance: SwipeTokens.deckSettle,
-    );
-    // A settled spring is within its tolerance, not on the target: snap the
-    // last tenth of a dp. A newer target cancels this one, which then never
-    // completes.
-    c.animateWith(sim).then((_) => c.value = to);
-  }
+  void _move(AnimationController c, double to) =>
+      springTo(context, c, to, SwipeTokens.deckSettle);
 
   @override
   void dispose() {

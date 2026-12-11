@@ -25,6 +25,7 @@ import '../../widgets/entrance.dart';
 import '../../widgets/fincy_button.dart';
 import '../../widgets/fincy_scaffold.dart';
 import '../../widgets/fincy_card.dart';
+import '../../widgets/reveal.dart';
 import '../../widgets/section_header.dart';
 import '../../widgets/states.dart';
 import '../auth/sign_in_controller.dart' show dataClearedNoticeProvider;
@@ -341,58 +342,65 @@ class _HomePageState extends ConsumerState<HomePage> {
               children: [
                 const SizedBox(height: Space.s16),
                 Entrance(index: 0, child: HomeHeader(greeting: greeting)),
-                _Banners(
-                  children: [
-                    if (entries.isNotEmpty &&
-                        ref.watch(smsPermissionGrantedProvider) == false &&
-                        ref.watch(platformProvider) ==
-                            TargetPlatform.android) ...[
-                      const SizedBox(height: Space.s16),
-                      _NoticeBanner(
-                        icon: Icons.lock_outline,
-                        message: l10n.importPermissionTitle,
-                        actionLabel: l10n.homePermissionAction,
-                        actionKey: const ValueKey('permission-banner-action'),
-                        onAction: () => context.push('/onboarding/sms'),
-                      ),
-                    ],
-                    // A failed catch-up: the numbers are real but may be behind.
-                    // Gone as soon as a run starts, so it never lingers.
-                    if (ref.watch(importControllerProvider)
-                        is ImportFailed) ...[
-                      const SizedBox(height: Space.s16),
-                      _NoticeBanner(
-                        icon: Icons.sync_problem_outlined,
-                        message: l10n.homeImportFailedTitle,
-                        actionLabel: l10n.homeImportFailedAction,
-                        actionKey: const ValueKey(
-                          'import-failed-banner-action',
-                        ),
-                        onAction: () =>
-                            ref.read(importControllerProvider.notifier).start(),
-                      ),
-                    ],
-                    // Alerts are on but Notification access is off (#160). Gone
-                    // for 7 days once dismissed.
-                    if (ref.watch(notificationNudgeProvider)) ...[
-                      const SizedBox(height: Space.s16),
-                      _NoticeBanner(
-                        icon: Icons.notifications_active_outlined,
-                        message: l10n.homeNotifNudgeMessage,
-                        actionLabel: l10n.homeNotifNudgeAction,
-                        actionKey: const ValueKey('notif-nudge-action'),
-                        onAction: () =>
-                            unawaited(openNotificationAccess(context, ref)),
-                        dismissLabel: l10n.homeNotifNudgeDismiss,
-                        dismissKey: const ValueKey('notif-nudge-dismiss'),
-                        onDismiss: () => unawaited(
-                          ref
-                              .read(notifNudgeDismissedProvider.notifier)
-                              .dismiss(),
-                        ),
-                      ),
-                    ],
-                  ],
+                Reveal(
+                  child:
+                      (entries.isNotEmpty &&
+                          ref.watch(smsPermissionGrantedProvider) == false &&
+                          ref.watch(platformProvider) == TargetPlatform.android)
+                      ? _Notice(
+                          child: _NoticeBanner(
+                            icon: Icons.lock_outline,
+                            message: l10n.importPermissionTitle,
+                            actionLabel: l10n.homePermissionAction,
+                            actionKey: const ValueKey(
+                              'permission-banner-action',
+                            ),
+                            onAction: () => context.push('/onboarding/sms'),
+                          ),
+                        )
+                      : null,
+                ),
+                // A failed catch-up: the numbers are real but may be behind.
+                // Gone as soon as a run starts, so it never lingers.
+                Reveal(
+                  child: ref.watch(importControllerProvider) is ImportFailed
+                      ? _Notice(
+                          child: _NoticeBanner(
+                            icon: Icons.sync_problem_outlined,
+                            message: l10n.homeImportFailedTitle,
+                            actionLabel: l10n.homeImportFailedAction,
+                            actionKey: const ValueKey(
+                              'import-failed-banner-action',
+                            ),
+                            onAction: () => ref
+                                .read(importControllerProvider.notifier)
+                                .start(),
+                          ),
+                        )
+                      : null,
+                ),
+                // Alerts are on but Notification access is off (#160). Gone
+                // for 7 days once dismissed.
+                Reveal(
+                  child: ref.watch(notificationNudgeProvider)
+                      ? _Notice(
+                          child: _NoticeBanner(
+                            icon: Icons.notifications_active_outlined,
+                            message: l10n.homeNotifNudgeMessage,
+                            actionLabel: l10n.homeNotifNudgeAction,
+                            actionKey: const ValueKey('notif-nudge-action'),
+                            onAction: () =>
+                                unawaited(openNotificationAccess(context, ref)),
+                            dismissLabel: l10n.homeNotifNudgeDismiss,
+                            dismissKey: const ValueKey('notif-nudge-dismiss'),
+                            onDismiss: () => unawaited(
+                              ref
+                                  .read(notifNudgeDismissedProvider.notifier)
+                                  .dismiss(),
+                            ),
+                          ),
+                        )
+                      : null,
                 ),
                 const SizedBox(height: Space.s24),
                 Entrance(
@@ -530,29 +538,19 @@ class _HomePageState extends ConsumerState<HomePage> {
   }
 }
 
-/// The notice banners under the greeting. One coming or going (a dismissed
-/// nudge) opens or closes its space smoothly instead of moving the page at
-/// once; under reduced motion it changes at once (an [AnimatedSize] of zero
-/// length asserts on resize).
-class _Banners extends StatelessWidget {
-  const _Banners({required this.children});
+/// A notice banner under the greeting, with the gap above it. It sits in a
+/// [Reveal], so one coming or going (a dismissed nudge) opens or closes its
+/// space on the size spring instead of moving the page at once.
+class _Notice extends StatelessWidget {
+  const _Notice({required this.child});
 
-  final List<Widget> children;
+  final Widget child;
 
   @override
-  Widget build(BuildContext context) {
-    final banners = Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: children,
-    );
-    if (MediaQuery.disableAnimationsOf(context)) return banners;
-    return AnimatedSize(
-      duration: FincyDurations.m,
-      curve: FincyCurves.standard,
-      alignment: Alignment.topCenter,
-      child: banners,
-    );
-  }
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(top: Space.s16),
+    child: child,
+  );
 }
 
 /// A card the height of an empty state, holding a calendar-card stand-in.

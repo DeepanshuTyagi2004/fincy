@@ -17,6 +17,7 @@ import '../../app/theme/tokens.dart';
 import '../../l10n/gen/app_localizations.dart';
 import '../../widgets/fincy_card.dart';
 import '../../widgets/deck_height.dart';
+import '../../widgets/reveal.dart';
 import '../../widgets/swipe_deck.dart';
 import '../sorting/answer_question.dart' show splitFromQuestion;
 import '../sorting/full_view_link.dart';
@@ -161,9 +162,13 @@ class _TodaySectionState extends ConsumerState<TodaySection> {
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => Reveal(child: _section(context));
+
+  /// The section, or null while there is nothing to show ([Reveal] opens
+  /// and closes it).
+  Widget? _section(BuildContext context) {
     final payments = ref.watch(todayPaymentsProvider).value;
-    if (payments == null || payments.isEmpty) return const SizedBox.shrink();
+    if (payments == null || payments.isEmpty) return null;
     final keys = {for (final p in payments) p.question.key};
     for (final m in [_flipped, _scope, _front, _back]) {
       m.removeWhere((k, _) => !keys.contains(k));

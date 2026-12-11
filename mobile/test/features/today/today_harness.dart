@@ -61,6 +61,7 @@ Future<void> mountToday(
   bool dark = true,
   bool settle = true,
   bool scroll = true,
+  bool disableAnimations = false,
   DateTime? now,
   bool settled = true,
   void Function(Object? extra)? onSplitNew,
@@ -124,9 +125,10 @@ Future<void> mountToday(
         ],
         supportedLocales: AppLocalizations.supportedLocales,
         builder: (context, app) => MediaQuery(
-          data: MediaQuery.of(
-            context,
-          ).copyWith(textScaler: TextScaler.linear(textScale)),
+          data: MediaQuery.of(context).copyWith(
+            textScaler: TextScaler.linear(textScale),
+            disableAnimations: disableAnimations,
+          ),
           child: app!,
         ),
       ),

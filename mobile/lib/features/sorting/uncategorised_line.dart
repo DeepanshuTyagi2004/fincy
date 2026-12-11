@@ -7,6 +7,7 @@ import '../../app/theme/fincy_colors.dart';
 import '../../app/theme/tokens.dart';
 import '../../l10n/gen/app_localizations.dart';
 import '../../widgets/fincy_button.dart' show stackButtons;
+import '../../widgets/reveal.dart';
 import 'period_label.dart';
 import 'sorting_providers.dart';
 
@@ -23,9 +24,14 @@ class UncategorisedLine extends ConsumerWidget {
   final QuestionPeriod period;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(BuildContext context, WidgetRef ref) =>
+      Reveal(child: _section(context, ref));
+
+  /// The section, or null while there is nothing to show ([Reveal] opens
+  /// and closes it).
+  Widget? _section(BuildContext context, WidgetRef ref) {
     final count = ref.watch(uncategorisedCountProvider(period)).value ?? 0;
-    if (count == 0) return const SizedBox.shrink();
+    if (count == 0) return null;
     final l10n = AppLocalizations.of(context);
     final colors = context.fincyColors;
     final theme = Theme.of(context).textTheme;

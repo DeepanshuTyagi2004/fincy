@@ -14,6 +14,7 @@ import '../../app/theme/tokens.dart';
 import '../../l10n/gen/app_localizations.dart';
 import '../../widgets/fincy_card.dart';
 import '../../widgets/deck_height.dart';
+import '../../widgets/reveal.dart';
 import '../../widgets/swipe_deck.dart';
 import '../transaction/entry_display.dart';
 import 'answer_question.dart';
@@ -176,9 +177,13 @@ class _JustPaidSectionState extends ConsumerState<JustPaidSection> {
       _pending[q.key]?.category ?? q.guess;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => Reveal(child: _section(context));
+
+  /// The section, or null while there is nothing to show ([Reveal] opens
+  /// and closes it).
+  Widget? _section(BuildContext context) {
     final questions = ref.watch(categoryQuestionsProvider).value;
-    if (questions == null || questions.isEmpty) return const SizedBox.shrink();
+    if (questions == null || questions.isEmpty) return null;
     final keys = {for (final q in questions) q.key};
     _flipped.removeWhere((k, _) => !keys.contains(k));
     _scope.removeWhere((k, _) => !keys.contains(k));

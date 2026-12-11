@@ -270,7 +270,10 @@ void main() {
       n = 0;
       container.invalidate(uncategorisedCountProvider(_nov));
       await tester.pump();
+      // It closes on the size spring (it no longer takes taps), then goes.
+      await tester.pumpAndSettle();
       expect(find.byKey(_line), findsNothing);
+      expect(tester.getSize(find.byType(UncategorisedLine)).height, 0);
     });
   });
 }

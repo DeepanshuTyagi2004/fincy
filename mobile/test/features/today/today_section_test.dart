@@ -269,6 +269,52 @@ void main() {
     expect(t.getSize(_top).height, card);
   });
 
+  shellTest('when the last payment goes the section closes smoothly', (
+    t,
+  ) async {
+    final ctrl = await _fed(t, null, [_payment(1)]);
+    final section = find.byType(TodaySection);
+    final open = t.getSize(section).height;
+    expect(open, greaterThan(100));
+    ctrl.add([]);
+    await t.pump();
+    final heights = [t.getSize(section).height];
+    for (var i = 0; i < 40; i++) {
+      await t.pump(const Duration(milliseconds: 16));
+      heights.add(t.getSize(section).height);
+    }
+    // Starts gently, no frame over a fifth of the change, never grows back.
+    var last = open;
+    for (final h in heights) {
+      expect(last - h, inInclusiveRange(0, open * .2));
+      last = h;
+    }
+    expect(open - heights[1], lessThan(open * .1));
+    await t.pumpAndSettle();
+    expect(t.getSize(section).height, 0);
+    expect(find.text("Today's transactions"), findsNothing);
+  });
+
+  shellTest('reduced motion: the section goes at once', (t) async {
+    final ctrl = StreamController<List<TodayPayment>>();
+    addTearDown(ctrl.close);
+    await mountToday(
+      t,
+      const TodaySection(),
+      engine: null,
+      disableAnimations: true,
+      overrides: [todayPaymentsProvider.overrideWith((ref) => ctrl.stream)],
+    );
+    ctrl.add([_payment(1)]);
+    await t.pumpAndSettle();
+    expect(find.text("Today's transactions"), findsOneWidget);
+    ctrl.add([]);
+    await t.pump();
+    await t.pump();
+    expect(find.text("Today's transactions"), findsNothing);
+    expect(t.getSize(find.byType(TodaySection)).height, 0);
+  });
+
   shellTest('Change flips, a category answers just this payment', (t) async {
     final engine = await openEngine(t, messages: [noGuess()]);
     await mountToday(t, const TodaySection(), engine: engine);

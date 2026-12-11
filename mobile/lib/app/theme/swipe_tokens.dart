@@ -60,18 +60,11 @@ abstract final class SwipeTokens {
   static const double springStiffness = 180;
   static const double springDamping = 1;
 
-  /// The height of a deck (`DeckHeight`) moves on a critically damped spring
-  /// (mass 1), so it starts gently (4.5% of the change in the first 60 Hz
-  /// frame, 1.2% at 120 Hz), never overshoots a target it set off for from
-  /// rest, is within 1 dp of a 150 dp change after about 370 ms and settles
-  /// by about [FincyDurations.l]. A new target mid-move carries the current
-  /// height and speed on, so the motion never kinks or restarts.
-  static const double deckStiffness = 400;
-  static const double deckDamping = 1;
-
-  /// Where the deck spring counts as settled and snaps to its target: within
-  /// a tenth of a dp, below 1 dp per second.
-  static const Tolerance deckSettle = Tolerance(distance: .1, velocity: 1);
+  /// The height of a deck (`DeckHeight`) moves on the size spring
+  /// ([FincySprings]).
+  static const double deckStiffness = FincySprings.sizeStiffness;
+  static const double deckDamping = FincySprings.sizeDamping;
+  static const Tolerance deckSettle = FincySprings.sizeSettle;
 
   /// How far below a card its shadow reaches (the raised card's blur and
   /// offset), so a deck's box at rest does not cut it.
