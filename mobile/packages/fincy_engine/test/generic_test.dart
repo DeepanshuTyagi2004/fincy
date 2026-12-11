@@ -203,6 +203,36 @@ void main() {
       );
     });
 
+    test('words, times, domains and account masks are not payees', () {
+      for (final body in [
+        'Rs.12,500.00 is debited from A/c XXXX1234 for BillPay via NetBanking. '
+            'Call 18002586161 if not done by you',
+        'INR 3,500.00 spent on Bank Card XX1234 on 06-Dec-26. Avl Lmt: '
+            'INR 96,500.00. To dispute, call 18001080',
+        'INR 1,500.00 credited to A/c no. XX1234 on 06-12-26 at 10:10:10 IST.',
+        'Rs.700.00 withdrawn at ATM from A/cX1234 on 06Dec26',
+        'Rs 250 credited to A/c XX1234. Redeem at axisbank.com',
+      ]) {
+        expect(read(body).counterparty, isNull, reason: body);
+      }
+    });
+
+    test('a hyphen after Ref or Info is read', () {
+      expect(
+        read(
+          'INR 5,000.00 sent from A/c XX1234 To A/c xx5678 Ref-634512345680',
+        ).reference,
+        '634512345680',
+      );
+      expect(
+        read(
+          'INR 1,500.00 credited to A/c XX1234 on 06-12-26. Info- '
+          'UPI/P2A/634512345685/ANITA. Avl Bal INR 11,500.00',
+        ).counterparty?.value,
+        'ANITA',
+      );
+    });
+
     test('an unlabelled 12-digit UPI reference is read', () {
       expect(
         read(

@@ -64,7 +64,8 @@
       "\\btxn\\s+(?:rs\\.?|inr|₹)",
       "\\bdr\\.?(?=\\s*(?:with\\s+)?(?:rs\\.?|inr|₹)\\s*\\d)",
       "(?<=(?:rs\\.?|inr|₹)\\s*[\\d,]+(?:\\.\\d+)?\\s?)dr\\b",
-      "\\bhas a debit\\b"
+      "\\bhas a debit\\b",
+      "\\bfor using\\b[^\\n]{0,60}?\\bcard\\b[^\\n]{0,40}?\\bfor\\s+(?:rs\\.?|inr|₹)\\s*:?\\s*\\d"
     ],
     "loanAd": [
       "pre-?approved loan",

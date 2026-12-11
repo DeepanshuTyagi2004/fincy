@@ -464,9 +464,11 @@ Future<int> _recordTransaction(
             TransactionsCompanion.insert(
               amountPaise: facts.amount.value,
               direction: facts.direction.name,
+              // An arrival that fits two payments waits in review too.
               ledgerClass:
                   unlisted ||
                       hold ||
+                      ambiguous ||
                       generic &&
                           !genericCountsAlone(
                             direction: facts.direction,
@@ -498,32 +500,53 @@ Future<int> _recordTransaction(
   return txnId;
 }
 
+/// The same payment on another channel. A generic guess held in review is a
+/// candidate only when nothing else is: a template row next to it is the
+/// payment a later email or notification describes.
 Future<CrossDecision> _crossChannelMatch(
   FincyDatabase db,
   Parser parser,
   TransactionFacts facts,
   Channel channel,
-) async => matchAcrossChannels(
-  facts: facts,
-  channel: channel,
-  isUnknownBank: parser.isUnknownBank,
-  candidates: [
-    for (final row in await db.transactionsNearAnyBank(
-      amountPaise: facts.amount.value,
-      direction: facts.direction.name,
-      at: facts.occurredAt,
-      window: widestWindow,
-    ))
-      CrossCandidate(
-        id: row.id,
-        bank: row.bank,
-        accountLast4: row.accountLast4,
-        // Drift reads DateTime columns back in local time.
-        occurredAt: row.occurredAt.toUtc(),
-        channels: await db.channelsOf(row.id),
-      ),
-  ],
-);
+) async {
+  final near = await db.transactionsNearAnyBank(
+    amountPaise: facts.amount.value,
+    direction: facts.direction.name,
+    at: facts.occurredAt,
+    window: widestWindow,
+  );
+  final held = {
+    for (final row in near)
+      if (await _isHeldGuess(db, row)) row.id,
+  };
+  final rows = held.length < near.length
+      ? near.where((r) => !held.contains(r.id))
+      : near;
+  return matchAcrossChannels(
+    facts: facts,
+    channel: channel,
+    isUnknownBank: parser.isUnknownBank,
+    candidates: [
+      for (final row in rows)
+        CrossCandidate(
+          id: row.id,
+          bank: row.bank,
+          accountLast4: row.accountLast4,
+          // Drift reads DateTime columns back in local time.
+          occurredAt: row.occurredAt.toUtc(),
+          channels: await db.channelsOf(row.id),
+        ),
+    ],
+  );
+}
+
+/// Whether [row] is a generic guess held in review: only generic readings
+/// made it and it does not count.
+Future<bool> _isHeldGuess(FincyDatabase db, TxnRow row) async {
+  if (row.ledgerClass != LedgerClass.needsReview.name) return false;
+  final ids = await db.templateIdsOf(row.id);
+  return ids.isNotEmpty && ids.every(isGenericTemplateId);
+}
 
 /// A bank's own message for a payment an unlisted sender's message created
 /// first: the payment now counts, as the bank's direction says.
@@ -645,9 +668,9 @@ bool _samePayment(
 /// window, not two different accounts or references, and positive evidence
 /// that they are one payment ([_samePayment]). A generic SMS joins a row a
 /// template read; a template SMS joins a row only generic readings made.
-/// `twin` is the row when exactly one has that evidence. `rivals` are the rows
-/// that fit without it: perhaps the same payment, perhaps another, so the
-/// generic reading of the pair is held in review, out of the totals.
+/// `twin` is the row when exactly one has that evidence. Otherwise `rivals`
+/// are all the rows that fit: perhaps the same payment, perhaps another, so
+/// the generic reading is held in review, out of the totals.
 Future<({TxnRow? twin, List<TxnRow> rivals})> _genericTwin(
   FincyDatabase db,
   TransactionFacts facts, {
@@ -693,7 +716,8 @@ Future<({TxnRow? twin, List<TxnRow> rivals})> _genericTwin(
   }
   return (
     twin: twins.length == 1 ? twins.single : null,
-    rivals: twins.isEmpty ? rivals : const <TxnRow>[],
+    // Two rows with evidence are as unclear as none: hold the guess.
+    rivals: twins.length == 1 ? const <TxnRow>[] : [...twins, ...rivals],
   );
 }
 

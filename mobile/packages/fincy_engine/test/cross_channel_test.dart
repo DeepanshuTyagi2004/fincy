@@ -325,6 +325,25 @@ void main() {
         expect(await totals(), (1, 10000, 0));
       });
 
+      test('two alerts with the same payee: the thank-you is held', () async {
+        await engine.ingest([sent('RAVI', 10, 0)]);
+        await engine.ingest([sent('RAVI', 10, 1, ref: '634500000002')]);
+        await engine.ingest([
+          smsOf('Rs 100.00 paid to RAVI from A/c XX1234. Thank you', t(10, 3)),
+        ]);
+        expect(await totals(), (3, 20000, 1));
+      });
+
+      test('a template over two fitting guesses holds both', () async {
+        await engine.ingest([
+          smsOf('Rs 100.00 paid to RAVI from A/c XX1234', t(10, 0)),
+          smsOf('Rs 100.00 sent to RAVI from A/c XX1234', t(10, 1)),
+        ]);
+        expect((await totals()).$2, 20000);
+        await engine.ingest([sent('RAVI', 10, 3)]);
+        expect(await totals(), (3, 10000, 2));
+      });
+
       test('a bare thank-you joins either way, and counts', () async {
         await engine.ingest([
           smsOf(
@@ -371,6 +390,52 @@ void main() {
     // Confirming it clears the doubt and survives the next import.
     await engine.confirmLooksRight(fromEmail.id);
     expect((await ledger()).where((e) => e.unsure), isEmpty);
+  });
+
+  group('a held generic guess is not a cross-channel candidate', () {
+    IncomingSms rival(int h, int m) =>
+        smsOf('Rs 499.00 paid to ZOMATO from A/c XX1234', t(h, m));
+    Future<(int, int)> totals() async => (
+      (await ledger()).length,
+      (await engine.monthSummary(2026, 12)).spend.value,
+    );
+
+    test(
+      'card alert, rival guess, then the email: spend counts once',
+      () async {
+        await engine.ingest([cardSms(10, 0)]);
+        await engine.ingest([rival(10, 2)]);
+        await engine.ingestEmails([cardEmail(10, 20)]);
+        expect(await totals(), (2, 49900));
+        final card = (await ledger()).singleWhere(
+          (e) => e.channels.contains(Channel.email),
+        );
+        expect(card.channels, {Channel.sms, Channel.email});
+      },
+    );
+
+    test('email first, then the card alert and the rival guess', () async {
+      await engine.ingestEmails([cardEmail(10, 20)]);
+      await engine.ingest([cardSms(10, 0)]);
+      await engine.ingest([rival(10, 2)]);
+      expect(await totals(), (2, 49900));
+    });
+
+    test('rival guess first, then the card alert and the email', () async {
+      await engine.ingest([rival(10, 0)]);
+      await engine.ingest([cardSms(10, 2)]);
+      await engine.ingestEmails([cardEmail(10, 20)]);
+      expect(await totals(), (2, 49900));
+    });
+
+    test('an ambiguous arrival waits in review, out of the totals', () async {
+      await engine.ingest([cardSms(10, 0), cardSms(10, 5)]);
+      await engine.ingestEmails([cardEmail(10, 20)]);
+      final summary = await engine.monthSummary(2026, 12);
+      expect(await ledger(), hasLength(3));
+      expect(summary.spend.value, 99800);
+      expect(summary.needsReview, 1);
+    });
   });
 
   test('a second email finds the one SMS row left without an email', () async {

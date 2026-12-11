@@ -389,6 +389,9 @@ final _unsure = RegExp(
   r'|\blimit (?:has been |is )?(?:set|changed|increased|enhanced|decreased'
   r'|reduced|enabled|updated|modified)\b|\benabled for\b'
   r'|\b(?:payment|collect|money) request\b'
+  // Reward points are not money in the account.
+  r'|\bpoints worth\b|\b(?:credited|added)\s+with\s+[\d,]*\s*(?:reward\s+)?'
+  r'points\b'
   r'|\b(?:sent |received |presented )?for clearing\b',
   caseSensitive: false,
 );

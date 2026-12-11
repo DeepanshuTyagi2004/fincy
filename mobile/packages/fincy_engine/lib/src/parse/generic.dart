@@ -47,7 +47,7 @@ final _bareAmount = RegExp(
 final _account = RegExp(
   // "Ac" (PNB) only before a mask, so "AC" in a name is not an account.
   r'(?:a/c|acct|account|card|\bac(?=\s*[x*]))(?:\s*no\.?)?\s*(?:bill\s+)?(?:ending(?:\s*with)?\s*)?'
-  r'[x*]*(\d{3,6})(?!\d)',
+  r'[x*]*\s?(\d{3,6})(?!\d)',
   caseSensitive: false,
 );
 final _vpa = RegExp(
@@ -63,7 +63,7 @@ final _payees = [
   // "for UPI-NAME-ref" and "Info: UPI/CR/123456/NAME" (or plain "Info: NAME").
   RegExp(r'\bfor\s+upi-(.+?)(?=-|\n|$)', caseSensitive: false),
   RegExp(
-    r'\binfo:\s*(?:upi/[a-z0-9]+/\d+/)?(.+?)(?=[.;/\n]|$)',
+    r'\binfo[:-]\s*(?:upi/[a-z0-9]+/\d+/)?(.+?)(?=[.;/\n]|$)',
     caseSensitive: false,
   ),
   // A dot ends the payee unless it sits inside a token holding an `@` (a UPI
@@ -72,7 +72,11 @@ final _payees = [
     r'\bto\s+(.+?)(?=[,(;]|\.(?!\S*@)(?<!@\S*)(?<!\b(?:dr|mr|mrs|ms)\.)| on | ref| upi| from | via |\n|$)',
     caseSensitive: false,
   ),
-  RegExp(r'\bat\s+(.+?)(?= on |[.(\n])', caseSensitive: false),
+  // A dot inside a web address ("at axisbank.com") does not end the name.
+  RegExp(
+    r'\bat\s+(.+?)(?= on |[(\n]|\.(?!(?:com|in|net|org|co)\b))',
+    caseSensitive: false,
+  ),
   RegExp(
     r'\bfrom\s+(.+?)(?= via | on | ref|[;(,\n]'
     r'|(?<!\b(?:dr|mr|mrs|ms))\.(?:\s|$)|$)',
@@ -89,7 +93,7 @@ final _payees = [
 ];
 final _reference = RegExp(
   r'(?:upi\s*ref(?:\s*no)?|ref(?:erence)?(?:\s*(?:no|id))?|utr|rrn)'
-  r'[:.\s]*([A-Za-z0-9]{6,})',
+  r'[:.\s-]*([A-Za-z0-9]{6,})',
   caseSensitive: false,
 );
 
@@ -200,6 +204,55 @@ UpiId? _upiId(String text) {
   return raw == null ? null : UpiId.tryParse(raw);
 }
 
+/// Text that is not a name: a time ("10:10:10 IST"), a web address, an
+/// account mask glued to "A/c" ("A/cX1234").
+final _notAName = RegExp(
+  r'^\d{1,2}:\d{2}|\.(?:com|in|net|org)\b|^www\.|^a/?c(?=\s*[x*\d])',
+  caseSensitive: false,
+);
+final _letterWord = RegExp('[a-z]{2,}');
+
+/// Words that carry no name ("if not done by you", "To dispute, call").
+const _fillerWords = {
+  'you',
+  'your',
+  'ur',
+  'us',
+  'dispute',
+  'call',
+  'sms',
+  'ist',
+  'hrs',
+  'not',
+  'done',
+  'if',
+  'the',
+  'to',
+  'of',
+  'for',
+  'by',
+  'on',
+  'at',
+  'in',
+  'is',
+  'dear',
+  'customer',
+  'rs',
+  'inr',
+  'ref',
+  'no',
+  'block',
+  'helpline',
+};
+
+/// Whether [raw] can be a payee's name: not a time, address or mask, and
+/// it holds a word of two letters or more that is not filler.
+bool _looksLikeName(String raw) {
+  final text = raw.trim().toLowerCase();
+  return !_notAName.hasMatch(text) &&
+      _letterWord.allMatches(text).any((m) => !_fillerWords.contains(m[0]));
+}
+
 CounterpartyName? _payee(String text) {
   for (final pattern in _payees) {
     final raw = pattern.firstMatch(text)?.group(1);
@@ -208,6 +261,7 @@ CounterpartyName? _payee(String text) {
     if (_ownAccount.hasMatch(raw.trim()) ||
         _channelWord.hasMatch(raw.trim()) ||
         _amountInName.hasMatch(raw.trim()) ||
+        !_looksLikeName(raw) ||
         raw.contains('@')) {
       continue;
     }
