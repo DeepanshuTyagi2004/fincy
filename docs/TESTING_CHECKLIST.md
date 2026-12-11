@@ -189,3 +189,6 @@ These behaviours depend on real OS and OEM behaviour that unit and integration t
 - [ ] Minimum supported iOS version and the latest version.
 
 - [ ] Logs (logcat / Console) and network traffic (proxy) show no SMS text, OTPs or full account numbers.
+
+## Payment notification swipe (#169, #170)
+- [ ] Android 14+: one swipe on a payment notification confirms the shown category; a group swipe or "clear all" confirms nothing; a swipe while locked or at the self-clear time confirms nothing. Android 13 and older keep the Yes button.

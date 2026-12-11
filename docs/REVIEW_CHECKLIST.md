@@ -142,3 +142,6 @@ Check this in every final review, not only for the screens a change touches.
 
 ## Docs
 - [ ] The relevant `docs/` files are updated (architecture decisions, new footshots, checklist changes).
+
+## Payment notification swipe (#169, #170)
+- [ ] A swipe means yes on Android 14+ only; a group swipe confirms nothing (`SwipeJudge`, decided swipes stay as neighbours); Android 13 keeps the Yes button; `PendingSwipes` stores no message text.
