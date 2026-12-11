@@ -21,6 +21,7 @@ void main() {
       final f = readGeneric(
         'Rs 1,250.50 debited from A/c XX4321 to ACME STORE on 01-12-26. '
         'UPI Ref 400000000012. Avl Bal Rs 9,999.00',
+        bundle: loadBundle(),
         bank: 'kotak',
         receivedAt: t,
       )!;
@@ -37,6 +38,7 @@ void main() {
   test('the balance is never taken as the amount', () {
     final f = readGeneric(
       'Avl Bal Rs 9,999.00. Rs 50 debited from A/c XX4321',
+      bundle: loadBundle(),
       bank: 'kotak',
       receivedAt: t,
     )!;
@@ -49,7 +51,12 @@ void main() {
       'Rs 50 on your A/c XX4321',
     ]) {
       expect(
-        readGeneric(body, bank: 'k', receivedAt: t)!.direction,
+        readGeneric(
+          body,
+          bundle: loadBundle(),
+          bank: 'k',
+          receivedAt: t,
+        )!.direction,
         Direction.unknown,
       );
     }
@@ -65,7 +72,7 @@ void main() {
         'Rs 1,00,00,000 debited from A/c XX4321',
       ]) {
         expect(
-          readGeneric(body, bank: 'k', receivedAt: t),
+          readGeneric(body, bundle: loadBundle(), bank: 'k', receivedAt: t),
           isNull,
           reason: body,
         );
@@ -78,6 +85,7 @@ void main() {
     () {
       final card = readGeneric(
         'Rs 10 spent on card ending 123456 at SHOP. Ref no 12345678',
+        bundle: loadBundle(),
         bank: 'k',
         receivedAt: t,
       )!;
@@ -86,6 +94,7 @@ void main() {
       expect(card.counterparty?.value, 'SHOP');
       final from = readGeneric(
         'Rs 10 credited. Received from RAVI KUMAR via IMPS',
+        bundle: loadBundle(),
         bank: 'k',
         receivedAt: t,
       )!;
@@ -101,6 +110,7 @@ void main() {
     () {
       final f = readGeneric(
         'Rs 10 debited to 123456789012 at MART on 01-12',
+        bundle: loadBundle(),
         bank: 'k',
         receivedAt: t,
       )!;
@@ -122,13 +132,19 @@ void main() {
       'Rs 10 debited to *1234',
     ]) {
       expect(
-        readGeneric(body, bank: 'k', receivedAt: t)!.counterparty,
+        readGeneric(
+          body,
+          bundle: loadBundle(),
+          bank: 'k',
+          receivedAt: t,
+        )!.counterparty,
         isNull,
         reason: body,
       );
     }
     final next = readGeneric(
       'Rs 10 debited to your a/c at MART on 01-12',
+      bundle: loadBundle(),
       bank: 'k',
       receivedAt: t,
     )!;
@@ -137,7 +153,10 @@ void main() {
 
   test('the currency must start at a word boundary', () {
     for (final body in ['yours 100 debited', 'hours 2 debited']) {
-      expect(readGeneric(body, bank: 'k', receivedAt: t), isNull);
+      expect(
+        readGeneric(body, bundle: loadBundle(), bank: 'k', receivedAt: t),
+        isNull,
+      );
     }
   });
 

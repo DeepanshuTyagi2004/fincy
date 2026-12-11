@@ -83,9 +83,7 @@ final class Parser {
     // An unlisted sender is read only when the body clearly moves money (#85).
     final unlisted = code == null ? _rawCode(sms.sender) : null;
     if (code == null &&
-        (unlisted == null ||
-            !_bundle.transactionVerb.hasMatch(text) ||
-            !hasAccountMask(text))) {
+        (unlisted == null || !_hasMoneyWord(text) || !hasAccountMask(text))) {
       return const NonFinancial(NonFinancialKind.notBankSender);
     }
     return _read(
@@ -162,7 +160,13 @@ final class Parser {
         _matchesAny(_bundle.notCompleted, text)) {
       return const NonFinancial(NonFinancialKind.notCompleted);
     }
-    final hasVerb = _bundle.transactionVerb.hasMatch(text);
+    // A money word is enough for an email or a notification. An SMS must also
+    // quote an amount that is not just the balance: a bank sender, a money
+    // word and a payment amount make a transaction, whatever the bank's
+    // wording, and the generic reader is its safety net.
+    final hasVerb =
+        _hasMoneyWord(text) &&
+        (channel != Channel.sms || !balanceIsOnlyAmount(text));
     // An SMS template is only tried on money wording. A notification or an
     // email template is specific enough to stand without it ("Paid ₹40 to X").
     if (!hasVerb && channel == Channel.sms) {
@@ -184,6 +188,9 @@ final class Parser {
         : NonFinancial(_nonTransactionKind(text));
   }
 
+  bool _hasMoneyWord(String text) =>
+      _bundle.creditWords.hasMatch(text) || _bundle.debitWords.hasMatch(text);
+
   /// The bank string [code]'s templates use, so generic and template rows
   /// match on (bank, account); the institution's name if it has no template.
   String _bankNameOf(String code) {
@@ -201,7 +208,12 @@ final class Parser {
     final facts =
         _matchesAny(_bundle.notCompleted, text) || _unsure.hasMatch(text)
         ? null
-        : readGeneric(text, bank: bank, receivedAt: receivedAt);
+        : readGeneric(
+            text,
+            bundle: _bundle,
+            bank: bank,
+            receivedAt: receivedAt,
+          );
     return facts == null
         ? const Unknown(UnknownReason.noTemplate)
         : Parsed(facts, ParserStamp(_bundle.version, genericTemplateId, 1));
@@ -222,7 +234,7 @@ final class Parser {
     if (amount == null || amount.value <= 0) {
       return Rejected(RejectReason.invalidAmount, stamp);
     }
-    if (!passesSafety(template, amount, text)) {
+    if (!passesSafety(template, amount, text, _bundle)) {
       return _readFallback(fallbackBank, receivedAt, text);
     }
     final occurredAt = template.hasDate ? _istInstant(group) : receivedAt;
@@ -302,7 +314,7 @@ final class Parser {
   NonFinancialKind _nonTransactionKind(String text) {
     final promo = _promoKind(text);
     if (promo != null) return promo;
-    if (_matchesAny(_bundle.balanceOnly, text)) {
+    if (_matchesAny(_bundle.balanceOnly, text) && !hasTransactionAmount(text)) {
       return NonFinancialKind.balanceOnly;
     }
     return NonFinancialKind.other;
@@ -314,7 +326,8 @@ final class Parser {
 final _unsure = RegExp(
   r'\bto be (?:debited|credited)\b|\b(?:shall|would|will) be (?:debited|credited)\b'
   r'|\bscheduled\b|\bunsuccessful\b|\bnot successful\b|\bcould not\b'
-  r'|\bunable to\b|\binsufficient\b|\brevers(?:ed|al)\b|\bpending\b'
+  r'|\bunable to\b|\binsufficient\b|\bpending\b'
+  r'|\brevers(?:ed|al)\b(?![^\n]*\bcredited\b)'
   r'|\bon hold\b|\bblocked\b',
   caseSensitive: false,
 );
@@ -322,7 +335,7 @@ final _unsure = RegExp(
 /// A refund or reversal credit may mention the failed payment it undoes; it is
 /// real money, so it must not be classed as not completed.
 final _refundOrReversal = RegExp(
-  r'\b(?:refund(?:ed)?|reversed|reversal|credited back)\b',
+  r'(?<!(?:will|to) be )\b(?:refund(?:ed)?|reversed|reversal|credited back)\b',
   caseSensitive: false,
 );
 

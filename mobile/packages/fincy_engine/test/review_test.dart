@@ -34,8 +34,12 @@ void main() {
   Future<MonthSummary> summary() => engine.monthSummary(2026, 12);
 
   group('generic payee', () {
-    String? payee(String body) =>
-        readGeneric(body, bank: 'k', receivedAt: at)!.counterparty?.value;
+    String? payee(String body) => readGeneric(
+      body,
+      bundle: loadBundle(),
+      bank: 'k',
+      receivedAt: at,
+    )!.counterparty?.value;
 
     test('ends at a dot that starts the next sentence', () {
       expect(
@@ -65,6 +69,7 @@ void main() {
     test('a UPI id is read into its own field, not the payee', () {
       final vpa = readGeneric(
         'Rs 50 debited from A/c XX1234 to VPA Shop.One@YBL on 05-12-26',
+        bundle: loadBundle(),
         bank: 'k',
         receivedAt: at,
       )!;
@@ -72,6 +77,7 @@ void main() {
       expect(vpa.counterparty, isNull);
       final id = readGeneric(
         'Rs 50 credited to A/c XX1234 from UPI ID a-b@okaxis',
+        bundle: loadBundle(),
         bank: 'k',
         receivedAt: at,
       )!;
@@ -79,6 +85,7 @@ void main() {
       expect(id.counterparty, isNull);
       final named = readGeneric(
         'Rs 50 debited from A/c XX1234 to ACME STORE UPI ID acme@ybl',
+        bundle: loadBundle(),
         bank: 'k',
         receivedAt: at,
       )!;
@@ -87,6 +94,7 @@ void main() {
       // A VPA with a shape UpiId rejects is dropped, not kept as a payee.
       final bad = readGeneric(
         'Rs 50 debited from A/c XX1234 to VPA x@1',
+        bundle: loadBundle(),
         bank: 'k',
         receivedAt: at,
       )!;

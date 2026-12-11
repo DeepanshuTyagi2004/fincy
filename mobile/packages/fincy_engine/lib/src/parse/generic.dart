@@ -1,6 +1,7 @@
 import '../domain/counterparty.dart';
 import '../domain/money.dart';
 import '../domain/transaction.dart';
+import 'bundle.dart';
 import 'safety.dart';
 
 /// Template id stamped on facts read by [readGeneric]. The reading is a
@@ -12,7 +13,7 @@ final _currency = RegExp(
   caseSensitive: false,
 );
 final _account = RegExp(
-  r'(?:a/c|acct|account|card)(?:\s*no\.?)?\s*(?:ending(?:\s*with)?\s*)?'
+  r'(?:a/c|acct|account|card)(?:\s*no\.?)?\s*(?:bill\s+)?(?:ending(?:\s*with)?\s*)?'
   r'[x*]*(\d{3,6})(?!\d)',
   caseSensitive: false,
 );
@@ -21,6 +22,17 @@ final _vpa = RegExp(
   caseSensitive: false,
 );
 final _payees = [
+  // "NEFT Cr-IFSC0000001-PAYER-BENEFICIARY-REF": the payer is the first name.
+  RegExp(
+    r'\b(?:neft|imps|rtgs)\s*(?:cr|dr)?-[a-z0-9]+-(.+?)-',
+    caseSensitive: false,
+  ),
+  // "for UPI-NAME-ref" and "Info: UPI/CR/123456/NAME" (or plain "Info: NAME").
+  RegExp(r'\bfor\s+upi-(.+?)(?=-|\n|$)', caseSensitive: false),
+  RegExp(
+    r'\binfo:\s*(?:upi/(?:cr|dr)/\d+/)?(.+?)(?=[.;/\n]|$)',
+    caseSensitive: false,
+  ),
   // A dot ends the payee unless it sits inside a token holding an `@` (a UPI
   // id such as `ravi.k@okaxis`), which stays whole and is then skipped.
   RegExp(
@@ -29,6 +41,11 @@ final _payees = [
   ),
   RegExp(r'\bat\s+(.+?)(?= on |[.(\n])', caseSensitive: false),
   RegExp(r'\bfrom\s+(.+?)(?= via | on |[;(\n])', caseSensitive: false),
+  RegExp(r'\btowards\s+(.+?)(?= on | ref|[,;.(\n]|$)', caseSensitive: false),
+  RegExp(
+    r'\bby\s+(.+?)(?= on | ref| (?:neft|imps|rtgs|upi)\b|[,;.(\n]|$)',
+    caseSensitive: false,
+  ),
 ];
 final _reference = RegExp(
   r'(?:upi\s*ref(?:\s*no)?|ref(?:erence)?(?:\s*(?:no|id))?|utr|rrn)'
@@ -39,6 +56,12 @@ final _reference = RegExp(
 /// Text naming the user's own account or card: never a payee.
 final _ownAccount = RegExp(
   r'^your\b|\b(?:a/c|acct|account|card)\b|(?:^|\s)[x*]+\d{3,}',
+  caseSensitive: false,
+);
+
+/// A payment channel, not a name ("credited by UPI").
+final _channelWord = RegExp(
+  r'^(?:upi|neft|imps|rtgs|atm|nach|ecs|cheque|cash)\b',
   caseSensitive: false,
 );
 final _upi = RegExp('upi', caseSensitive: false);
@@ -55,6 +78,7 @@ bool hasAccountMask(String text) => _account.hasMatch(text);
 /// ruled out promo, reminder and not-completed text.
 TransactionFacts? readGeneric(
   String text, {
+  required ParserBundle bundle,
   required String bank,
   required DateTime receivedAt,
 }) {
@@ -63,7 +87,7 @@ TransactionFacts? readGeneric(
   final account = _account.firstMatch(text)?.group(1);
   return TransactionFacts(
     amount: amount,
-    direction: verbDirection(text) ?? Direction.unknown,
+    direction: verbDirection(text, bundle) ?? Direction.unknown,
     occurredAt: receivedAt,
     bank: bank,
     method: _upi.hasMatch(text)
@@ -80,13 +104,25 @@ TransactionFacts? readGeneric(
   );
 }
 
+/// Whether [text] quotes an amount other than the balance.
+bool hasTransactionAmount(String text) => _transactionAmount(text) != null;
+
+/// Whether every amount in [text] is the balance (a balance notice).
+bool balanceIsOnlyAmount(String text) =>
+    _currency.hasMatch(text) && !hasTransactionAmount(text);
+
 /// The first amount that does not start inside the balance phrase.
 Paise? _firstAmount(String text) {
+  final m = _transactionAmount(text);
+  return m == null ? null : Paise.tryParseRupees(m.group(1)!);
+}
+
+RegExpMatch? _transactionAmount(String text) {
   final balance = balanceMatchIn(text);
   for (final m in _currency.allMatches(text)) {
     final inBalance =
         balance != null && m.start >= balance.start && m.start < balance.end;
-    if (!inBalance) return Paise.tryParseRupees(m.group(1)!);
+    if (!inBalance) return m;
   }
   return null;
 }
@@ -101,7 +137,11 @@ CounterpartyName? _payee(String text) {
     final raw = pattern.firstMatch(text)?.group(1);
     if (raw == null) continue;
     // A UPI id is kept in its own field, never as the payee's name.
-    if (_ownAccount.hasMatch(raw.trim()) || raw.contains('@')) continue;
+    if (_ownAccount.hasMatch(raw.trim()) ||
+        _channelWord.hasMatch(raw.trim()) ||
+        raw.contains('@')) {
+      continue;
+    }
     final name = CounterpartyName.tryFrom(raw);
     if (name != null) return name;
   }

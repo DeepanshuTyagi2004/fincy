@@ -274,8 +274,8 @@ The transaction Source row showed "Bank SMS, read on this phone" for every non-m
 ## An HDFC NEFT credit SMS read as balance-only (2026-12-11)
 
 - **Symptom:** "INR 93,089.00 deposited in HDFC Bank A/c XX1234 on 02-DEC-26 for NEFT Cr-IFSC-PAYER-BENEFICIARY-ACCT.Avl bal INR ..." became `NonFinancial(balanceOnly)` (`other` without the balance tail), so the credit existed only from the Gmail alert, with no payer name.
-- **Cause:** `transactionVerb` had no "deposited", and an SMS template is only tried on money wording, so the message never reached the templates; the "Avl bal" then made it look like a balance notice.
-- **Fix:** `hdfc_neft_credit` (also reads IMPS and RTGS, same shape assumed), `deposited in` added to `transactionVerb`, bundle v5. The payer is the segment between the IFSC and the beneficiary name; the pattern anchors on the last two hyphen-free segments so a hyphen inside the payer name still parses. A new SMS wording needs its money verb in `transactionVerb` as well as a template.
+- **Cause:** two money-verb lists disagreed. The SMS gate (`transactionVerb`) had no "deposited", although `safety.dart` knew it, so the SMS was dropped before any template or the generic reader ran, and "Avl bal" made it look balance-only.
+- **Fix:** `hdfc_neft_credit` (NEFT, IMPS and RTGS; IMPS and RTGS assumed to share the shape), and one vocabulary in the bundle (`classifier.creditWords` / `debitWords`) shared by the gate, `verbDirection` and the generic reader. A bank SMS with a money word and an amount that is not just the balance now reaches the templates, then the generic reader (an unsure row). Balance-only means the balance is the only amount. `Cr` and `Dr` count as words, but `Rs 1 Cr` (crore) and "Credit card" do not. Bundle v5. Add a corpus fixture (`test/fixtures/sms_corpus.json`) before changing a wording rule.
 
 ## Self-transfers to your own name count as spend while the profile is missing (2026-12-09)
 

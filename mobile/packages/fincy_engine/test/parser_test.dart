@@ -372,7 +372,7 @@ void main() {
         classifierWith('bankSender', 5),
         classifierWith('otp', 'not a list'),
         classifierWith('promo', [1]),
-        classifierWith('transactionVerb', '['),
+        classifierWith('creditWords', '['),
         {...good}..remove('templates'),
         {...good, 'templates': 'x'},
         withTemplates([templateWith('id', 5)]),
@@ -499,6 +499,7 @@ void main() {
           Paise(270313),
           'An amount of INR 2,703.13 has been DEBITED from A/c XX1234. '
           'Total Avail.bal INR 2,703.13',
+          loadBundle(),
         ),
         isFalse,
       );
@@ -508,7 +509,12 @@ void main() {
       'a debit template on a credit-verb message fails the safety check',
       () {
         expect(
-          passesSafety(debit, Paise(10000), 'Rs.100.00 credited to A/c XX1234'),
+          passesSafety(
+            debit,
+            Paise(10000),
+            'Rs.100.00 credited to A/c XX1234',
+            loadBundle(),
+          ),
           isFalse,
         );
       },
@@ -517,32 +523,56 @@ void main() {
     test('a cardPayment template counts as credit', () {
       final card = templateWith({'kind': 'cardPayment'});
       const text = 'Payment of Rs.100.00 received on your card';
-      expect(passesSafety(card, Paise(10000), text), isTrue);
-      expect(passesSafety(card, Paise(10000), 'Rs.100 debited'), isFalse);
+      expect(passesSafety(card, Paise(10000), text, loadBundle()), isTrue);
+      expect(
+        passesSafety(card, Paise(10000), 'Rs.100 debited', loadBundle()),
+        isFalse,
+      );
     });
 
     test('"sent you" and "sent ₹N to you" read as credits, not debits', () {
       final credit = templateWith({'direction': 'credit'});
-      expect(passesSafety(credit, Paise(100), 'A sent ₹1 to you.'), isTrue);
-      expect(passesSafety(credit, Paise(100), 'A sent you ₹1'), isTrue);
-      expect(passesSafety(debit, Paise(100), 'A sent ₹1 to you.'), isFalse);
-      expect(passesSafety(debit, Paise(100), 'Sent ₹1 to Anita'), isTrue);
+      expect(
+        passesSafety(credit, Paise(100), 'A sent ₹1 to you.', loadBundle()),
+        isTrue,
+      );
+      expect(
+        passesSafety(credit, Paise(100), 'A sent you ₹1', loadBundle()),
+        isTrue,
+      );
+      expect(
+        passesSafety(debit, Paise(100), 'A sent ₹1 to you.', loadBundle()),
+        isFalse,
+      );
+      expect(
+        passesSafety(debit, Paise(100), 'Sent ₹1 to Anita', loadBundle()),
+        isTrue,
+      );
     });
 
     test('a card bill payment wording does not count as a debit verb', () {
       final card = templateWith({'kind': 'cardPayment'});
       const text = 'paid ₹5,000 to HDFC Bank credit card. payment successful';
-      expect(passesSafety(card, Paise(500000), text), isTrue);
-      expect(passesSafety(debit, Paise(500000), text), isTrue);
+      expect(passesSafety(card, Paise(500000), text, loadBundle()), isTrue);
+      expect(passesSafety(debit, Paise(500000), text, loadBundle()), isTrue);
     });
 
     test('an amount of ₹1 crore or more fails the safety check', () {
-      expect(passesSafety(debit, Paise(1000000000), 'Rs. debited'), isFalse);
-      expect(passesSafety(debit, Paise(999999999), 'Rs. debited'), isTrue);
+      expect(
+        passesSafety(debit, Paise(1000000000), 'Rs. debited', loadBundle()),
+        isFalse,
+      );
+      expect(
+        passesSafety(debit, Paise(999999999), 'Rs. debited', loadBundle()),
+        isTrue,
+      );
     });
 
     test('a zero amount fails the safety check', () {
-      expect(passesSafety(debit, Paise(0), 'Rs.0 debited'), isFalse);
+      expect(
+        passesSafety(debit, Paise(0), 'Rs.0 debited', loadBundle()),
+        isFalse,
+      );
     });
 
     test('a normal debit passes', () {
@@ -551,6 +581,7 @@ void main() {
           debit,
           Paise(25000),
           'Rs.250.00 debited from A/c XX1234. Avl Bal Rs.1,000.00',
+          loadBundle(),
         ),
         isTrue,
       );
@@ -567,10 +598,13 @@ void main() {
     });
 
     test('verbDirection is null when both or neither verb appears', () {
-      expect(verbDirection('Rs 5 debited'), Direction.debit);
-      expect(verbDirection('Rs 5 refund issued'), Direction.credit);
-      expect(verbDirection('debited and credited'), isNull);
-      expect(verbDirection('hello'), isNull);
+      expect(verbDirection('Rs 5 debited', loadBundle()), Direction.debit);
+      expect(
+        verbDirection('Rs 5 refund issued', loadBundle()),
+        Direction.credit,
+      );
+      expect(verbDirection('debited and credited', loadBundle()), isNull);
+      expect(verbDirection('hello', loadBundle()), isNull);
     });
   });
 }

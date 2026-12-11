@@ -756,6 +756,54 @@ void main() {
       expect(await stats(engine), before.stats);
     });
 
+    test(
+      'a dropped NEFT credit SMS is read by the rescan and joins the email row',
+      () async {
+        final at = DateTime.utc(2026, 12, 2, 10);
+        final archive = FakeArchive([
+          (
+            id: 1,
+            sms: IncomingSms(
+              sender: 'AD-HDFCBK-S',
+              body: RawText(
+                'Update! INR 93,089.00 deposited in HDFC Bank A/c XX1234 on '
+                '02-DEC-26 for NEFT Cr-ICIC0099999-ACME TECH SOLUTIONS PVT '
+                'LTD-Ravi Kumar-INXXXXXXXXXX0353.Avl bal INR 93,160.80. '
+                'Cheque deposits in A/C are subject to clearing',
+              ),
+              receivedAt: at,
+              inboxId: 1,
+            ),
+          ),
+        ]);
+        // The old bundle drops it, and so leaves no payment behind.
+        final old = await openOn(v1Json);
+        await old.backfill(archive).drain<void>();
+        expect(await txnIds(old), isEmpty);
+        await old.close();
+
+        // The Gmail alert arrives first: a row with the email channel only.
+        engine = await openOn(bundleJson());
+        await engine.ingestEmails([
+          emailOf(
+            body:
+                'Dear Customer, Amount of INR 93,089.00 has been credited to '
+                'A/c XX1234 at MUMBAI on account of NEFT on 02-DEC-2026.',
+            at: at.add(const Duration(minutes: 5)),
+          ),
+        ]);
+        expect(await engine.watchLedger().first, hasLength(1));
+
+        expect(await engine.needsRescan(), isTrue);
+        await engine.rescan(archive).drain<void>();
+
+        final entry = (await engine.watchLedger().first).single;
+        expect(entry.channels, {Channel.sms, Channel.email});
+        expect(entry.amount.value, 9308900);
+        expect(entry.counterparty, 'ACME TECH SOLUTIONS PVT LTD');
+      },
+    );
+
     test('rescan keeps user decisions', () async {
       await backfillWithV1();
       var e = await openOn(v1Json);

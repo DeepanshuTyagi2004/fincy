@@ -7,9 +7,48 @@
     "bankSender": "^[A-Z]{2}(?:-|(?=[A-Z0-9]{6}))((?=[A-Z0-9]*[A-Z])[A-Z0-9]{3,9})(?:-[A-Z])?$",
     "otp": [
       "\\b\\d{4,8}\\b is (?:your|the) (?:otp|one time password)",
-      "\\botp\\b\\s*(?:is|:)\\s*\\d{4,8}"
+      "\\botp\\b\\s*(?:is|:)\\s*\\d{4,8}",
+      "\\b(?:use|enter)\\s+\\d{4,8}\\s+(?:as|to)\\b"
     ],
-    "transactionVerb": "\\b(?:debited|credited|sent|spent|withdrawn|received)\\b|\\bdeposited in\\b|\\bpaid thru\\b|\\bsuccessfully paid\\b|\\bcredit card transaction of\\b",
+    "creditWords": [
+      "\\bcredited\\b",
+      "\\bdeposited\\b",
+      "\\breceived\\b",
+      "\\badded (?:to|in)\\b",
+      "\\brefund(?:ed)?\\b",
+      "\\brevers(?:ed|al)\\b",
+      "\\bcredit of\\b",
+      "\\btransferred to your\\b",
+      "\\bpaid you\\b",
+      "\\bsent you\\b",
+      "\\bsent\\s*(?:rs\\.?|inr|₹)\\s*[\\d,]+(?:\\.\\d+)? to you\\b",
+      "(?<!\\d)(?<!\\d\\s)\\bcr\\b",
+      "(?<=\\.\\d\\d\\s?)\\bcr\\b",
+      "\\bcredit\\s+(?:rs\\.?|inr|₹)"
+    ],
+    "debitWords": [
+      "\\bdebited\\b",
+      "\\bwithdrawn\\b",
+      "\\bwithdrawal\\b",
+      "\\bspent\\b",
+      "\\bsent\\b(?! you\\b)(?!\\s*(?:rs\\.?|inr|₹)\\s*[\\d,]+(?:\\.\\d+)? to you\\b)",
+      "\\bpaid\\b(?! you\\b)(?!\\s*(?:rs\\.?|inr|₹)\\s*[\\d,]+(?:\\.\\d+)? to [^\\n]*? credit card)",
+      "\\bpayment of\\b(?![^\\n]*\\b(?:received|credited)\\b)",
+      "\\bpurchase[d]?\\b",
+      "\\btxn of\\b",
+      "\\btransaction of\\b",
+      "\\bdebit of\\b",
+      "\\bused for\\b",
+      "\\btransferred from your\\b",
+      "\\bauto-?debit(?:ed)?\\b",
+      "\\bautopay\\b",
+      "\\bnach\\b",
+      "\\becs\\b",
+      "\\bcharged\\b",
+      "(?<!\\d)(?<!\\d\\s)\\bdr\\b",
+      "(?<=\\.\\d\\d\\s?)\\bdr\\b",
+      "\\bdebit\\s+(?:rs\\.?|inr|₹)"
+    ],
     "loanAd": [
       "pre-?approved loan",
       "loan of (?:rs|inr|₹)"
@@ -26,11 +65,14 @@
     ],
     "balanceOnly": [
       "avl\\.? bal",
-      "available balance"
+      "available balance",
+      "\\bbal(?:ance)?\\b"
     ],
     "notCompleted": [
       "\\bdeclined\\b",
       "\\bfailed\\b",
+      "\\bunsuccessful\\b",
+      "\\bnot successful\\b",
       "will be debited",
       "upcoming mandate",
       "mandate (?:successfully )?created",
