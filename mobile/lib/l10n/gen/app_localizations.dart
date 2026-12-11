@@ -7938,6 +7938,18 @@ abstract class AppLocalizations {
   /// **'{count, plural, =1{1 payment today · {amount}} other{{count} payments today · {amount}}}'**
   String alertSummaryTitle(int count, String amount);
 
+  /// Payment alerts (Android 14+): the hint line under a notification that has a suggested category; swiping it away applies the suggestion.
+  ///
+  /// In en, this message translates to:
+  /// **'Swipe to accept'**
+  String get alertSwipeAccept;
+
+  /// Payment alerts (Android 14+): the hint line under a notification that has no suggested category; swiping it away just dismisses it.
+  ///
+  /// In en, this message translates to:
+  /// **'Swipe to dismiss'**
+  String get alertSwipeDismiss;
+
   /// Payment alerts: what a notification shows on the lock screen, with no amount or payee.
   ///
   /// In en, this message translates to:

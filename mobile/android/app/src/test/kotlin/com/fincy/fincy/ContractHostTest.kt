@@ -93,7 +93,7 @@ class ContractHostTest {
         }
         val host = ContractHost(IngestGate(), InboxReader(source, IngestGate()), permissions, upi, route, alerts = alerts, lease = lease)
         val alert = PaymentAlertMsg(txnId = 7, title = "t", body = "b", splitLabel = "s", changeLabel = "c", occurredAtMillis = 1L, subText = "", badgeLetter = "A", badgeArgb = 0L, amountPaise = 100L, payee = "P")
-        host.postPaymentAlerts(AlertBatchMsg(listOf(alert), "g", "st", listOf("l"), "pub", "ch", 5L))
+        host.postPaymentAlerts(AlertBatchMsg(listOf(alert), "g", "st", listOf("l"), "pub", "ch", 5L, "Swipe to accept", "Swipe to dismiss"))
         var accepts: List<Pair<Long, String>>? = null
         accepts = host.pendingAlertAccepts().map { a -> a.txnId to a.category }
         host.ackAlertAccepts(listOf(com.fincy.fincy.contract.AlertAcceptMsg(7L, "food")))

@@ -4895,6 +4895,12 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get alertSwipeAccept => 'Swipe to accept';
+
+  @override
+  String get alertSwipeDismiss => 'Swipe to dismiss';
+
+  @override
   String get alertPublicText => 'New payment';
 
   @override

@@ -719,6 +719,10 @@ struct AlertBatchMsg: Hashable, CustomStringConvertible {
   var publicText: String
   var channelName: String
   var clearAtMillis: Int64
+  /// The hint line under a notification's body on Android 14 and newer, where a
+  /// swipe answers the alert: with a suggested category, and without one.
+  var swipeAcceptHint: String
+  var swipeDismissHint: String
 
 
   // swift-format-ignore: AlwaysUseLowerCamelCase
@@ -730,6 +734,8 @@ struct AlertBatchMsg: Hashable, CustomStringConvertible {
     let publicText = pigeonVar_list[4] as! String
     let channelName = pigeonVar_list[5] as! String
     let clearAtMillis = pigeonVar_list[6] as! Int64
+    let swipeAcceptHint = pigeonVar_list[7] as! String
+    let swipeDismissHint = pigeonVar_list[8] as! String
 
     return AlertBatchMsg(
       alerts: alerts,
@@ -738,7 +744,9 @@ struct AlertBatchMsg: Hashable, CustomStringConvertible {
       summaryLines: summaryLines,
       publicText: publicText,
       channelName: channelName,
-      clearAtMillis: clearAtMillis
+      clearAtMillis: clearAtMillis,
+      swipeAcceptHint: swipeAcceptHint,
+      swipeDismissHint: swipeDismissHint
     )
   }
   func toList() -> [Any?] {
@@ -750,13 +758,15 @@ struct AlertBatchMsg: Hashable, CustomStringConvertible {
       publicText,
       channelName,
       clearAtMillis,
+      swipeAcceptHint,
+      swipeDismissHint,
     ]
   }
   static func == (lhs: AlertBatchMsg, rhs: AlertBatchMsg) -> Bool {
     if Swift.type(of: lhs) != Swift.type(of: rhs) {
       return false
     }
-    return PlatformContractPigeonInternal.deepEquals(lhs.alerts, rhs.alerts) && PlatformContractPigeonInternal.deepEquals(lhs.groupKey, rhs.groupKey) && PlatformContractPigeonInternal.deepEquals(lhs.summaryTitle, rhs.summaryTitle) && PlatformContractPigeonInternal.deepEquals(lhs.summaryLines, rhs.summaryLines) && PlatformContractPigeonInternal.deepEquals(lhs.publicText, rhs.publicText) && PlatformContractPigeonInternal.deepEquals(lhs.channelName, rhs.channelName) && PlatformContractPigeonInternal.deepEquals(lhs.clearAtMillis, rhs.clearAtMillis)
+    return PlatformContractPigeonInternal.deepEquals(lhs.alerts, rhs.alerts) && PlatformContractPigeonInternal.deepEquals(lhs.groupKey, rhs.groupKey) && PlatformContractPigeonInternal.deepEquals(lhs.summaryTitle, rhs.summaryTitle) && PlatformContractPigeonInternal.deepEquals(lhs.summaryLines, rhs.summaryLines) && PlatformContractPigeonInternal.deepEquals(lhs.publicText, rhs.publicText) && PlatformContractPigeonInternal.deepEquals(lhs.channelName, rhs.channelName) && PlatformContractPigeonInternal.deepEquals(lhs.clearAtMillis, rhs.clearAtMillis) && PlatformContractPigeonInternal.deepEquals(lhs.swipeAcceptHint, rhs.swipeAcceptHint) && PlatformContractPigeonInternal.deepEquals(lhs.swipeDismissHint, rhs.swipeDismissHint)
   }
 
   func hash(into hasher: inout Hasher) {
@@ -768,10 +778,12 @@ struct AlertBatchMsg: Hashable, CustomStringConvertible {
     PlatformContractPigeonInternal.deepHash(value: publicText, hasher: &hasher)
     PlatformContractPigeonInternal.deepHash(value: channelName, hasher: &hasher)
     PlatformContractPigeonInternal.deepHash(value: clearAtMillis, hasher: &hasher)
+    PlatformContractPigeonInternal.deepHash(value: swipeAcceptHint, hasher: &hasher)
+    PlatformContractPigeonInternal.deepHash(value: swipeDismissHint, hasher: &hasher)
   }
 
   public var description: String {
-    return "AlertBatchMsg(alerts: \(String(describing: alerts)), groupKey: \(String(describing: groupKey)), summaryTitle: \(String(describing: summaryTitle)), summaryLines: \(String(describing: summaryLines)), publicText: \(String(describing: publicText)), channelName: \(String(describing: channelName)), clearAtMillis: \(String(describing: clearAtMillis)))"
+    return "AlertBatchMsg(alerts: \(String(describing: alerts)), groupKey: \(String(describing: groupKey)), summaryTitle: \(String(describing: summaryTitle)), summaryLines: \(String(describing: summaryLines)), publicText: \(String(describing: publicText)), channelName: \(String(describing: channelName)), clearAtMillis: \(String(describing: clearAtMillis)), swipeAcceptHint: \(String(describing: swipeAcceptHint)), swipeDismissHint: \(String(describing: swipeDismissHint)))"
   }
 }
 

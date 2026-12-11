@@ -40,6 +40,8 @@ class AlertSpec(
     /** The amount in paise and the payee text for the popup's header before the ledger opens; 0 and empty for the summary. */
     val amountPaise: Long = 0L,
     val payee: String = "",
+    /** Android 14+: the swipe hint line shown under the body when expanded; empty for none and for the summary. */
+    val hint: String = "",
 )
 
 class AlertLayout(val children: List<AlertSpec>, val summary: AlertSpec) {
@@ -96,6 +98,11 @@ class AlertLayout(val children: List<AlertSpec>, val summary: AlertSpec) {
                     clearAtMillis = batch.clearAtMillis,
                     amountPaise = it.amountPaise,
                     payee = it.payee,
+                    hint = when {
+                        !swipeAccepts -> ""
+                        it.acceptCategory != null -> batch.swipeAcceptHint
+                        else -> batch.swipeDismissHint
+                    },
                 )
             }
             val summary = AlertSpec(

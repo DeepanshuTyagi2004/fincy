@@ -182,6 +182,8 @@ class AlertBatchMsg {
     required this.publicText,
     required this.channelName,
     required this.clearAtMillis,
+    required this.swipeAcceptHint,
+    required this.swipeDismissHint,
   });
 
   List<PaymentAlertMsg> alerts;
@@ -191,6 +193,11 @@ class AlertBatchMsg {
   String publicText;
   String channelName;
   int clearAtMillis;
+
+  /// The hint line under a notification's body on Android 14 and newer, where a
+  /// swipe answers the alert: with a suggested category, and without one.
+  String swipeAcceptHint;
+  String swipeDismissHint;
 }
 
 @HostApi()

@@ -718,6 +718,8 @@ class AlertBatchMsg {
     required this.publicText,
     required this.channelName,
     required this.clearAtMillis,
+    required this.swipeAcceptHint,
+    required this.swipeDismissHint,
   });
 
   List<PaymentAlertMsg> alerts;
@@ -734,6 +736,12 @@ class AlertBatchMsg {
 
   int clearAtMillis;
 
+  /// The hint line under a notification's body on Android 14 and newer, where a
+  /// swipe answers the alert: with a suggested category, and without one.
+  String swipeAcceptHint;
+
+  String swipeDismissHint;
+
   List<Object?> _toList() {
     return <Object?>[
       alerts,
@@ -743,6 +751,8 @@ class AlertBatchMsg {
       publicText,
       channelName,
       clearAtMillis,
+      swipeAcceptHint,
+      swipeDismissHint,
     ];
   }
 
@@ -759,6 +769,8 @@ class AlertBatchMsg {
       publicText: result[4]! as String,
       channelName: result[5]! as String,
       clearAtMillis: result[6]! as int,
+      swipeAcceptHint: result[7]! as String,
+      swipeDismissHint: result[8]! as String,
     );
   }
 
@@ -771,7 +783,7 @@ class AlertBatchMsg {
     if (identical(this, other)) {
       return true;
     }
-    return _deepEquals(alerts, other.alerts) && _deepEquals(groupKey, other.groupKey) && _deepEquals(summaryTitle, other.summaryTitle) && _deepEquals(summaryLines, other.summaryLines) && _deepEquals(publicText, other.publicText) && _deepEquals(channelName, other.channelName) && _deepEquals(clearAtMillis, other.clearAtMillis);
+    return _deepEquals(alerts, other.alerts) && _deepEquals(groupKey, other.groupKey) && _deepEquals(summaryTitle, other.summaryTitle) && _deepEquals(summaryLines, other.summaryLines) && _deepEquals(publicText, other.publicText) && _deepEquals(channelName, other.channelName) && _deepEquals(clearAtMillis, other.clearAtMillis) && _deepEquals(swipeAcceptHint, other.swipeAcceptHint) && _deepEquals(swipeDismissHint, other.swipeDismissHint);
   }
 
   @override
@@ -780,7 +792,7 @@ class AlertBatchMsg {
 
   @override
   String toString() {
-    return 'AlertBatchMsg(alerts: $alerts, groupKey: $groupKey, summaryTitle: $summaryTitle, summaryLines: $summaryLines, publicText: $publicText, channelName: $channelName, clearAtMillis: $clearAtMillis)';
+    return 'AlertBatchMsg(alerts: $alerts, groupKey: $groupKey, summaryTitle: $summaryTitle, summaryLines: $summaryLines, publicText: $publicText, channelName: $channelName, clearAtMillis: $clearAtMillis, swipeAcceptHint: $swipeAcceptHint, swipeDismissHint: $swipeDismissHint)';
   }
 }
 

@@ -101,7 +101,7 @@ class AndroidAlertPort(
             for (line in spec.lines) style.addLine(line)
             b.setStyle(style)
         } else {
-            b.setStyle(NotificationCompat.BigTextStyle().bigText(spec.body))
+            b.setStyle(NotificationCompat.BigTextStyle().bigText(if (spec.hint.isEmpty()) spec.body else spec.body + "\n" + spec.hint))
             b.setWhen(spec.whenMillis).setShowWhen(true)
             if (spec.subText.isNotEmpty()) b.setSubText(spec.subText)
             b.setLargeIcon(badge(spec.badgeLetter, spec.badgeArgb))

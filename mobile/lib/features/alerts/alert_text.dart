@@ -66,6 +66,8 @@ AlertBatchMsg buildAlertBatch(
     publicText: l10n.alertPublicText,
     channelName: l10n.alertChannelName,
     clearAtMillis: nextIstMidnightUtc(now).millisecondsSinceEpoch,
+    swipeAcceptHint: l10n.alertSwipeAccept,
+    swipeDismissHint: l10n.alertSwipeDismiss,
   );
 }
 

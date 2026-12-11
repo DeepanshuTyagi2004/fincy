@@ -753,7 +753,13 @@ data class AlertBatchMsg (
   val summaryLines: List<String>,
   val publicText: String,
   val channelName: String,
-  val clearAtMillis: Long
+  val clearAtMillis: Long,
+  /**
+   * The hint line under a notification's body on Android 14 and newer, where a
+   * swipe answers the alert: with a suggested category, and without one.
+   */
+  val swipeAcceptHint: String,
+  val swipeDismissHint: String
 )
  {
   companion object {
@@ -765,7 +771,9 @@ data class AlertBatchMsg (
       val publicText = pigeonVar_list[4] as String
       val channelName = pigeonVar_list[5] as String
       val clearAtMillis = pigeonVar_list[6] as Long
-      return AlertBatchMsg(alerts, groupKey, summaryTitle, summaryLines, publicText, channelName, clearAtMillis)
+      val swipeAcceptHint = pigeonVar_list[7] as String
+      val swipeDismissHint = pigeonVar_list[8] as String
+      return AlertBatchMsg(alerts, groupKey, summaryTitle, summaryLines, publicText, channelName, clearAtMillis, swipeAcceptHint, swipeDismissHint)
     }
   }
   fun toList(): List<Any?> {
@@ -777,6 +785,8 @@ data class AlertBatchMsg (
       publicText,
       channelName,
       clearAtMillis,
+      swipeAcceptHint,
+      swipeDismissHint,
     )
   }
   override fun equals(other: Any?): Boolean {
@@ -787,7 +797,7 @@ data class AlertBatchMsg (
       return true
     }
     val other = other as AlertBatchMsg
-    return PlatformContractPigeonUtils.deepEquals(this.alerts, other.alerts) && PlatformContractPigeonUtils.deepEquals(this.groupKey, other.groupKey) && PlatformContractPigeonUtils.deepEquals(this.summaryTitle, other.summaryTitle) && PlatformContractPigeonUtils.deepEquals(this.summaryLines, other.summaryLines) && PlatformContractPigeonUtils.deepEquals(this.publicText, other.publicText) && PlatformContractPigeonUtils.deepEquals(this.channelName, other.channelName) && PlatformContractPigeonUtils.deepEquals(this.clearAtMillis, other.clearAtMillis)
+    return PlatformContractPigeonUtils.deepEquals(this.alerts, other.alerts) && PlatformContractPigeonUtils.deepEquals(this.groupKey, other.groupKey) && PlatformContractPigeonUtils.deepEquals(this.summaryTitle, other.summaryTitle) && PlatformContractPigeonUtils.deepEquals(this.summaryLines, other.summaryLines) && PlatformContractPigeonUtils.deepEquals(this.publicText, other.publicText) && PlatformContractPigeonUtils.deepEquals(this.channelName, other.channelName) && PlatformContractPigeonUtils.deepEquals(this.clearAtMillis, other.clearAtMillis) && PlatformContractPigeonUtils.deepEquals(this.swipeAcceptHint, other.swipeAcceptHint) && PlatformContractPigeonUtils.deepEquals(this.swipeDismissHint, other.swipeDismissHint)
   }
 
   override fun hashCode(): Int {
@@ -799,10 +809,12 @@ data class AlertBatchMsg (
     result = 31 * result + PlatformContractPigeonUtils.deepHash(this.publicText)
     result = 31 * result + PlatformContractPigeonUtils.deepHash(this.channelName)
     result = 31 * result + PlatformContractPigeonUtils.deepHash(this.clearAtMillis)
+    result = 31 * result + PlatformContractPigeonUtils.deepHash(this.swipeAcceptHint)
+    result = 31 * result + PlatformContractPigeonUtils.deepHash(this.swipeDismissHint)
     return result
   }
   override fun toString(): String {
-    return "AlertBatchMsg(alerts=$alerts, groupKey=$groupKey, summaryTitle=$summaryTitle, summaryLines=$summaryLines, publicText=$publicText, channelName=$channelName, clearAtMillis=$clearAtMillis)"
+    return "AlertBatchMsg(alerts=$alerts, groupKey=$groupKey, summaryTitle=$summaryTitle, summaryLines=$summaryLines, publicText=$publicText, channelName=$channelName, clearAtMillis=$clearAtMillis, swipeAcceptHint=$swipeAcceptHint, swipeDismissHint=$swipeDismissHint)"
   }
 }
 private open class PlatformContractPigeonCodec : StandardMessageCodec() {

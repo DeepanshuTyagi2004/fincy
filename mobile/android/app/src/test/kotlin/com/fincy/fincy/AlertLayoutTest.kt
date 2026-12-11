@@ -20,6 +20,8 @@ class AlertLayoutTest {
         publicText = "Payment recorded",
         channelName = "Payment alerts",
         clearAtMillis = clearAt,
+        swipeAcceptHint = "Swipe to accept",
+        swipeDismissHint = "Swipe to dismiss",
     )
 
     @Test
@@ -45,7 +47,7 @@ class AlertLayoutTest {
     @Test
     fun anAcceptComesFirstWithItsCategory() {
         val withYes = PaymentAlertMsg(7, "t", "b", "Split", "Change", 5_000L, "Food", "A", 0xFF0A7363, 25_000L, "Asha", "Yes, Food", "food")
-        val layout = AlertLayout.layout(batch().let { AlertBatchMsg(listOf(withYes), it.groupKey, it.summaryTitle, it.summaryLines, it.publicText, it.channelName, it.clearAtMillis) }, 1_000L, false)
+        val layout = AlertLayout.layout(batch().copy(alerts = listOf(withYes)), 1_000L, false)
         val actions = layout.children.single().actions
         assertEquals(listOf("accept", "split", "change"), actions.map { it.action })
         assertEquals(listOf("Yes, Food", "Split", "Change"), actions.map { it.label })
@@ -55,7 +57,7 @@ class AlertLayoutTest {
 
     private fun withYes(): AlertBatchMsg {
         val yes = PaymentAlertMsg(7, "t", "b", "Split", "Change", 5_000L, "Food", "A", 0xFF0A7363, 25_000L, "Asha", "Yes, Food", "food")
-        return batch().let { AlertBatchMsg(listOf(yes), it.groupKey, it.summaryTitle, it.summaryLines, it.publicText, it.channelName, it.clearAtMillis) }
+        return batch().copy(alerts = listOf(yes))
     }
 
     @Test
@@ -71,6 +73,20 @@ class AlertLayoutTest {
         val child = AlertLayout.layout(batch(), 1_000L, true).children[0]
         assertEquals(null, child.dismissAccept)
         assertEquals(listOf("split", "change"), child.actions.map { it.action })
+    }
+
+    @Test
+    fun onFourteenTheHintSaysAcceptWithASuggestionElseDismiss() {
+        assertEquals("Swipe to accept", AlertLayout.layout(withYes(), 1_000L, true).children.single().hint)
+        assertEquals("Swipe to dismiss", AlertLayout.layout(batch(), 1_000L, true).children[0].hint)
+    }
+
+    @Test
+    fun belowFourteenAndTheSummaryHaveNoHint() {
+        assertEquals("", AlertLayout.layout(withYes(), 1_000L, false).children.single().hint)
+        assertEquals("", AlertLayout.layout(batch(), 1_000L, false).children[0].hint)
+        assertEquals("", AlertLayout.layout(batch(), 1_000L, true).summary.hint)
+        assertEquals("", AlertLayout.layout(batch(), 1_000L, false).summary.hint)
     }
 
     @Test
@@ -149,7 +165,7 @@ class AlertLayoutTest {
     @Test
     fun aBatchWithNoNewChildStillPostsItsSummary() {
         val none = batch().let {
-            AlertBatchMsg(emptyList(), it.groupKey, "1 payment today", listOf("Asha Rs 250"), it.publicText, it.channelName, it.clearAtMillis)
+            it.copy(alerts = emptyList(), summaryTitle = "1 payment today", summaryLines = listOf("Asha Rs 250"))
         }
         val layout = AlertLayout.layout(none, 1_000L, false)
         assertTrue(layout.children.isEmpty())

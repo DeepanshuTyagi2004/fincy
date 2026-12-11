@@ -42,6 +42,8 @@ void main() {
     expect(batch.summaryTitle, startsWith('2 payments today · ₹'));
     expect(batch.publicText, 'New payment');
     expect(batch.channelName, 'Payment alerts');
+    expect(batch.swipeAcceptHint, 'Swipe to accept');
+    expect(batch.swipeDismissHint, 'Swipe to dismiss');
     expect(batch.groupKey, 'payments-2026-12-10');
     // Next IST midnight: 2026-12-11 00:00 IST.
     expect(

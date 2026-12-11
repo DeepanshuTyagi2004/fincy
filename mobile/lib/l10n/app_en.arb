@@ -6380,6 +6380,14 @@
       "amount": {"type": "String"}
     }
   },
+  "alertSwipeAccept": "Swipe to accept",
+  "@alertSwipeAccept": {
+    "description": "Payment alerts (Android 14+): the hint line under a notification that has a suggested category; swiping it away applies the suggestion."
+  },
+  "alertSwipeDismiss": "Swipe to dismiss",
+  "@alertSwipeDismiss": {
+    "description": "Payment alerts (Android 14+): the hint line under a notification that has no suggested category; swiping it away just dismisses it."
+  },
   "alertPublicText": "New payment",
   "@alertPublicText": {
     "description": "Payment alerts: what a notification shows on the lock screen, with no amount or payee."
