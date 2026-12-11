@@ -326,11 +326,7 @@ class _TransactionsPageState extends ConsumerState<TransactionsPage> {
           filter: _filter,
           hasCredits: entries.any((e) => e.ledgerClass == LedgerClass.income),
           hasOtherIncome: entries.any(
-            (e) =>
-                e.ledgerClass == LedgerClass.income &&
-                e.category == 'other_income' &&
-                (e.categorySource == CategorySource.userTxn ||
-                    e.categorySource == CategorySource.userRule),
+            (e) => matchesCategory(e, 'other_income'),
           ),
           subject: subject,
           onQuery: (q) => _set(query: q),
@@ -406,8 +402,9 @@ class _Filters extends StatelessWidget {
   /// show then, or when the Received chip is on.
   final bool hasCredits;
 
-  /// Whether the user set a received payment to Other income: then, and only
-  /// then, it has a pill (an unsorted credit has no category).
+  /// Whether the ledger holds a received payment that is not sorted into
+  /// another income category (Other income, or still unsorted): then it has a
+  /// pill.
   final bool hasOtherIncome;
   final String? subject;
   final ValueChanged<String> onQuery;

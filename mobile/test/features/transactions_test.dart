@@ -446,8 +446,8 @@ void main() {
       expect(_row(2), findsNothing);
     });
 
-    shellTest('held or transfer credits do not show them; Other income only '
-        'when the user set it', (tester) async {
+    shellTest('held or transfer credits do not show them; no Other income '
+        'pill', (tester) async {
       await open(tester, [
         entry(
           id: 1,
@@ -466,7 +466,58 @@ void main() {
       expect(pill('other_income'), findsNothing);
     });
 
-    shellTest('Other income has a pill once the user set it', (tester) async {
+    shellTest('the Other income chip matches every credit not sorted into '
+        'another income category (#173)', (tester) async {
+      final at = DateTime.utc(2026, 12, 8);
+      await open(tester, [
+        entry(
+          id: 1,
+          direction: Direction.credit,
+          category: 'other_income',
+          counterparty: 'ACME TECH SOLUTIONS PVT LTD',
+          at: at,
+        ),
+        entry(
+          id: 2,
+          direction: Direction.credit,
+          category: 'other_income',
+          counterparty: null,
+          at: at,
+        ),
+        entry(
+          id: 3,
+          direction: Direction.credit,
+          category: 'salary',
+          categorySource: CategorySource.userTxn,
+          at: at,
+        ),
+        entry(
+          id: 4,
+          direction: Direction.credit,
+          category: 'other_income',
+          categorySource: CategorySource.userTxn,
+          at: at,
+        ),
+        entry(id: 5, at: at),
+      ]);
+      expect(pill('other_income'), findsOneWidget);
+      await tester.ensureVisible(pill('other_income'));
+      await tester.tap(pill('other_income'));
+      await tester.pumpAndSettle();
+      expect(_row(1), findsOneWidget);
+      expect(_row(2), findsOneWidget);
+      expect(_row(3), findsNothing);
+      expect(_row(4), findsOneWidget);
+      expect(_row(5), findsNothing);
+      await tester.ensureVisible(pill('salary'));
+      await tester.tap(pill('salary'));
+      await tester.pumpAndSettle();
+      expect(_row(3), findsOneWidget);
+      expect(_row(1), findsNothing);
+      expect(_row(2), findsNothing);
+    });
+
+    shellTest('Other income has a pill once sorted that way', (tester) async {
       await open(tester, [
         entry(
           id: 1,
@@ -1020,7 +1071,7 @@ void main() {
       expect(find.text('Month total'), findsNothing);
       expect(find.text('Spent 1-7 Dec'), findsOneWidget);
       expect(find.text('−₹350'), findsOneWidget);
-      expect(find.textContaining(' in'), findsNothing);
+      expect(find.textContaining(RegExp(r' in\b')), findsNothing);
       expect(find.text('2 payments'), findsOneWidget);
     });
 
