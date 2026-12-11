@@ -2,11 +2,14 @@ import 'dart:async';
 
 import 'package:fincy/app/mask_amounts.dart';
 import 'package:fincy/app/providers.dart';
+import 'package:fincy/app/theme/swipe_tokens.dart';
+import 'package:fincy/app/theme/tokens.dart';
 import 'package:fincy/features/sorting/just_paid_section.dart';
 import 'package:fincy/features/sorting/question_card.dart';
 import 'package:fincy/features/sorting/sorting_providers.dart';
 import 'package:fincy/features/today/today_providers.dart';
 import 'package:fincy/features/today/today_section.dart';
+import 'package:fincy/widgets/deck_height.dart';
 import 'package:fincy_engine/fincy_engine.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/semantics.dart';
@@ -231,6 +234,39 @@ void main() {
     expect(find.text('Pick a category first'), findsOneWidget);
     await t.pumpAndSettle(const Duration(seconds: 3));
     expect(await todayOf(t, engine), hasLength(1));
+  });
+
+  shellTest('no empty space under a single card; a hint makes room only '
+      'while it shows', (t) async {
+    await _mountFixed(t, [_payment(1, guess: null)]);
+    final box = find
+        .descendant(
+          of: find.byType(DeckHeight),
+          matching: find.byType(SizedBox),
+        )
+        .first;
+    final card = t.getSize(_top).height;
+    // The deck hugs the card: no hint row reserved under it.
+    expect(t.getSize(box).height, card);
+    await t.drag(_top, const Offset(300, 0));
+    await t.pump();
+    expect(find.text('Pick a category first'), findsOneWidget);
+    // The room opens under the card; the card keeps its size meanwhile.
+    var last = t.getSize(box).height;
+    for (var i = 0; i < 30; i++) {
+      await t.pump(const Duration(milliseconds: 16));
+      expect(t.getSize(_top).height, card);
+      expect(t.getSize(box).height, greaterThanOrEqualTo(last));
+      last = t.getSize(box).height;
+    }
+    await t.pumpAndSettle();
+    expect(t.getSize(box).height, card + Space.minTarget);
+    // Once the hint goes the deck hugs the card again.
+    await t.pump(SwipeTokens.hintHold);
+    await t.pumpAndSettle();
+    expect(find.text('Pick a category first'), findsNothing);
+    expect(t.getSize(box).height, card);
+    expect(t.getSize(_top).height, card);
   });
 
   shellTest('Change flips, a category answers just this payment', (t) async {

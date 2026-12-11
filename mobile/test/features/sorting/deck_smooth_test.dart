@@ -56,6 +56,24 @@ class _Work {
   }
 }
 
+/// A size change seen frame by frame from [heights] (frame 0 first, at
+/// rest at the old size): it starts gently (no frame covers more than a
+/// fifth of the change), moves one way only and never passes [end].
+void _expectSmooth(List<double> heights, double end) {
+  final start = heights.first;
+  final total = end - start;
+  expect(total.abs(), greaterThan(20));
+  for (var i = 1; i < heights.length; i++) {
+    final step = heights[i] - heights[i - 1];
+    expect(step.abs(), lessThanOrEqualTo(total.abs() * .2), reason: 'frame $i');
+    // One way only: never back toward the old size.
+    expect(step * total, greaterThanOrEqualTo(0), reason: 'frame $i');
+    // Never past the new size, not even for a frame.
+    expect((heights[i] - start) / total, lessThanOrEqualTo(1 + 1e-9));
+  }
+  expect(heights.last, moreOrLessEquals(end, epsilon: .5));
+}
+
 Future<void> _mount(
   WidgetTester t,
   FincyEngine engine,
@@ -145,14 +163,17 @@ void main() {
     final builtAtStart = work.cardBuilds;
     final laidOutAtStart = work.contentLayouts;
     expect(builtAtStart, lessThanOrEqualTo(2));
-    var height = before;
-    for (var i = 0; i < 20; i++) {
+    final heights = [before];
+    for (var i = 0; i < 30; i++) {
       await t.pump(_frame);
-      final now = t.getSize(box).height;
-      expect(now, greaterThanOrEqualTo(height)); // grows, never wobbles
-      height = now;
+      heights.add(t.getSize(box).height);
     }
-    expect(height, greaterThan(before + 20));
+    expect(heights.last, greaterThan(before + 20));
+    // Grows gently and never wobbles, to where the next card rests.
+    _expectSmooth(
+      heights,
+      t.widget<DeckHeight>(find.byType(DeckHeight)).height!,
+    );
     expect(work.cardBuilds, builtAtStart);
     expect(work.contentLayouts, laidOutAtStart);
     work.stop();
@@ -188,31 +209,40 @@ void main() {
     });
   }
 
-  shellTest('a flip grows or shrinks the card in steps, never in a jump', (
-    t,
-  ) async {
-    final (_, work) = await mountTwo(t);
-    work.stop();
-    final front = sizeOf(t, 'a').height;
-    await t.tap(find.descendant(of: topCard, matching: find.text('Change')));
-    await t.pump(); // frame 0 of the flip: the deck retargets here
-    var last = sizeOf(t, 'a').height;
-    final heights = [last];
-    for (var i = 0; i < 40; i++) {
-      await t.pump(_frame);
-      heights.add(sizeOf(t, 'a').height);
-    }
-    final total = (heights.last - front).abs();
-    expect(total, greaterThan(20));
-    // Frame 0 is the old height still; after that the card follows the
-    // deck's eased height, so no frame covers the whole change at once.
-    expect(heights.first, front);
-    for (final h in heights) {
-      expect((h - last).abs(), lessThan(total * .6));
-      last = h;
-    }
-    await t.pumpAndSettle();
-  });
+  for (final toBack in [true, false]) {
+    shellTest('a flip ${toBack ? 'grows' : 'shrinks'} the card gently, one '
+        'way, straight to the other face', (t) async {
+      final (_, work) = await mountTwo(t);
+      work.stop();
+      Finder inTop(Finder f) => find.descendant(of: topCard, matching: f);
+      final change = inTop(find.text('Change'));
+      final backButton = inTop(find.byKey(const ValueKey('back-button')));
+      if (!toBack) {
+        await t.tap(change);
+        await t.pumpAndSettle();
+      }
+      final rest = sizeOf(t, 'a').height;
+      // The card's first flip: its other face was measured before it, so
+      // the deck goes straight to that height from frame 0, no guess first.
+      await t.tap(toBack ? change : backButton);
+      await t.pump(); // frame 0 of the flip: the deck retargets here
+      final heights = [sizeOf(t, 'a').height];
+      expect(heights.first, rest);
+      for (var i = 0; i < 40; i++) {
+        await t.pump(_frame);
+        heights.add(sizeOf(t, 'a').height);
+      }
+      await t.pumpAndSettle();
+      _expectSmooth(heights, sizeOf(t, 'a').height);
+      // It set off with the turn, not half a turn later when the other face
+      // first showed.
+      expect(heights[2], isNot(rest));
+      expect(
+        sizeOf(t, 'a').height,
+        toBack ? greaterThan(rest) : lessThan(rest),
+      );
+    });
+  }
 
   shellTest('a drag and its release build no card until the flight ends', (
     t,

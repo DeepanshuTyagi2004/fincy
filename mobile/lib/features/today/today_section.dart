@@ -187,12 +187,10 @@ class _TodaySectionState extends ConsumerState<TodaySection> {
     final onBack = _flipped[topKey] ?? false;
     final face = (onBack ? _back : _front)[topKey];
     final cap = SortingTokens.homeDeckHeight * scale;
+    // Not measured yet: the deck holds its height until the card reports.
     final height = face == null
-        ? cap
-        : math.min(
-            cap,
-            face + FincyCard.inset.vertical + (_hint ? Space.minTarget : 0),
-          );
+        ? null
+        : math.min(cap, face + FincyCard.inset.vertical);
     final total = Paise(
       payments.fold<int>(0, (sum, p) => sum + p.entry.amount.value),
     );
@@ -238,6 +236,9 @@ class _TodaySectionState extends ConsumerState<TodaySection> {
             const SizedBox(height: SortingTokens.sectionGap),
             DeckHeight(
               height: height,
+              fallback: cap,
+              // Room for a blocked-swipe hint, only while one shows.
+              footer: _hint ? Space.minTarget : 0,
               child: SwipeDeck<TodayPayment>(
                 controller: _controller,
                 onShownChanged: () => setState(() {}),

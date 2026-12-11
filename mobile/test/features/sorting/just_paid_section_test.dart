@@ -599,7 +599,7 @@ void main() {
       t,
     ) async {
       final ctrl = await mountTwo(t, null);
-      double target() => t
+      double? target() => t
           .widget<DeckHeight>(
             find.ancestor(of: deck, matching: find.byType(DeckHeight)),
           )

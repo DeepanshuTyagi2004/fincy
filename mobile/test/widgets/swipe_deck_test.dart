@@ -44,6 +44,7 @@ Widget _deck(
   String Function(String)? rightLabelOf,
   IconData Function(String)? rightIconOf,
   SwipeTone rightTone = SwipeTone.linked,
+  ValueChanged<bool>? onHintChanged,
 }) {
   return Scaffold(
     body: SwipeDeck<String>(
@@ -67,6 +68,7 @@ Widget _deck(
       rightLabelOf: rightLabelOf,
       rightIconOf: rightIconOf,
       rightTone: rightTone,
+      onHintChanged: onHintChanged,
     ),
   );
 }
@@ -1300,6 +1302,67 @@ void main() {
       expect(find.text('A2'), findsOneWidget);
       expect(find.text('B2'), findsOneWidget);
       await tester.pumpAndSettle();
+    });
+  });
+
+  group('the hint row', () {
+    double cardHeight(WidgetTester tester) => tester
+        .getSize(
+          find.ancestor(of: find.text('A'), matching: find.byType(Container)),
+        )
+        .height;
+
+    testWidgets('a deck that fills its space always keeps the row', (
+      tester,
+    ) async {
+      await pumpFincy(
+        tester,
+        _deck(
+          _Harness(),
+          canSwipe: (i, d) => false,
+          blockedHint: (i, d) => 'Pick 2 or more',
+        ),
+      );
+      final rest = cardHeight(tester);
+      expect(rest, tester.getSize(find.byType(SwipeDeck<String>)).height - 48);
+      await _dragBy(tester, 300);
+      await tester.pump(const Duration(milliseconds: 100));
+      expect(find.text('Pick 2 or more'), findsOneWidget);
+      // The hint takes the row that was there: the cards never resize.
+      expect(cardHeight(tester), rest);
+      await tester.pumpAndSettle(SwipeTokens.hintHold);
+    });
+
+    testWidgets('with onHintChanged the row is there only while a hint shows', (
+      tester,
+    ) async {
+      final changes = <bool>[];
+      await pumpFincy(
+        tester,
+        _deck(
+          _Harness(),
+          canSwipe: (i, d) => false,
+          blockedHint: (i, d) => 'Pick 2 or more',
+          onHintChanged: changes.add,
+        ),
+      );
+      final deck = tester.getSize(find.byType(SwipeDeck<String>)).height;
+      // No empty row under the cards.
+      expect(cardHeight(tester), deck);
+      await _dragBy(tester, 300);
+      await tester.pump(const Duration(milliseconds: 100));
+      expect(find.text('Pick 2 or more'), findsOneWidget);
+      expect(changes, [true]);
+      expect(cardHeight(tester), deck - 48);
+      // A second blocked swipe while it shows reports nothing new.
+      await _dragBy(tester, 300);
+      await tester.pump(const Duration(milliseconds: 100));
+      expect(changes, [true]);
+      await tester.pump(SwipeTokens.hintHold);
+      await tester.pumpAndSettle();
+      expect(find.text('Pick 2 or more'), findsNothing);
+      expect(changes, [true, false]);
+      expect(cardHeight(tester), deck);
     });
   });
 }

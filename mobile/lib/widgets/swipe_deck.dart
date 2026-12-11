@@ -120,8 +120,11 @@ class SwipeDeck<T> extends StatefulWidget {
   final VoidCallback? onShownChanged;
 
   /// Called with true when a blocked-swipe hint appears under the cards and
-  /// with false when it goes. The deck has no hint row otherwise, so a host
-  /// that sizes the deck (Home's decks) adds [Space.minTarget] while true.
+  /// with false when it goes. Given, the deck has a hint row only while a
+  /// hint shows, and the host that sizes the deck (Home's decks) makes
+  /// [Space.minTarget] of room for it while true (`DeckHeight.footer`), so no
+  /// empty row sits under the cards. Without it the deck always keeps the
+  /// row, so a hint never resizes the cards of a deck that fills its space.
   final ValueChanged<bool>? onHintChanged;
 
   /// Icons in the preview rings; default link (right) and close (left).
@@ -498,7 +501,29 @@ class _SwipeDeckState<T> extends State<SwipeDeck<T>>
     final labelStyle = Theme.of(context).textTheme.labelMedium;
     final blockedRight = !_allowed(top, SwipeDirection.right);
     final blockedLeft = !_allowed(top, SwipeDirection.left);
-    return Stack(
+    final rightStrip = _strip(
+      alignment: Alignment.centerLeft,
+      toward: Alignment.centerRight,
+      colors: [
+        colors.accent.withValues(alpha: SwipeTokens.edgeAccentAlpha),
+        _rightColor(colors).withValues(
+          alpha: widget.rightTone == SwipeTone.accent
+              ? SwipeTokens.edgeAccentMidAlpha
+              : SwipeTokens.edgeSilverAlpha,
+        ),
+        _rightColor(colors).withValues(alpha: 0),
+      ],
+    );
+    final leftStrip = _strip(
+      alignment: Alignment.centerRight,
+      toward: Alignment.centerLeft,
+      colors: [
+        colors.text3.withValues(alpha: SwipeTokens.edgeGreyAlpha),
+        colors.text3.withValues(alpha: SwipeTokens.edgeGreyMidAlpha),
+        colors.text3.withValues(alpha: 0),
+      ],
+    );
+    final deck = Stack(
       fit: StackFit.expand,
       children: [
         Column(
@@ -601,19 +626,22 @@ class _SwipeDeckState<T> extends State<SwipeDeck<T>>
                 },
               ),
             ),
-            // Only while a hint shows: no empty row under the cards.
-            if (_hint case final hint?)
+            // A host that makes room for the hint gets the row only while
+            // one shows: no empty row under the cards.
+            if (_hint != null || widget.onHintChanged == null)
               ConstrainedBox(
                 constraints: const BoxConstraints(minHeight: Space.minTarget),
                 child: Center(
-                  child: Semantics(
-                    liveRegion: true,
-                    child: Text(
-                      hint,
-                      textAlign: TextAlign.center,
-                      style: labelStyle?.copyWith(color: colors.text2),
-                    ),
-                  ),
+                  child: _hint == null
+                      ? null
+                      : Semantics(
+                          liveRegion: true,
+                          child: Text(
+                            _hint!,
+                            textAlign: TextAlign.center,
+                            style: labelStyle?.copyWith(color: colors.text2),
+                          ),
+                        ),
                 ),
               ),
           ],
@@ -631,31 +659,13 @@ class _SwipeDeckState<T> extends State<SwipeDeck<T>>
                   alignment: Alignment.centerLeft,
                   strength:
                       right * (blockedRight ? SwipeTokens.blockedGlow : 1),
-                  colors: [
-                    colors.accent.withValues(
-                      alpha: SwipeTokens.edgeAccentAlpha,
-                    ),
-                    _rightColor(colors).withValues(
-                      alpha: widget.rightTone == SwipeTone.accent
-                          ? SwipeTokens.edgeAccentMidAlpha
-                          : SwipeTokens.edgeSilverAlpha,
-                    ),
-                    _rightColor(colors).withValues(alpha: 0),
-                  ],
-                  toward: Alignment.centerRight,
+                  strip: rightStrip,
                 ),
                 _edge(
                   key: 'swipeDeckGlowRight',
                   alignment: Alignment.centerRight,
                   strength: left * (blockedLeft ? SwipeTokens.blockedGlow : 1),
-                  colors: [
-                    colors.text3.withValues(alpha: SwipeTokens.edgeGreyAlpha),
-                    colors.text3.withValues(
-                      alpha: SwipeTokens.edgeGreyMidAlpha,
-                    ),
-                    colors.text3.withValues(alpha: 0),
-                  ],
-                  toward: Alignment.centerLeft,
+                  strip: leftStrip,
                 ),
               ],
             );
@@ -663,45 +673,52 @@ class _SwipeDeckState<T> extends State<SwipeDeck<T>>
         ),
       ],
     );
+    // Its own layer: a drag, a flight or a spring-back repaints the deck,
+    // never the page around it (all of Home without this boundary).
+    return RepaintBoundary(child: deck);
   }
+
+  /// The glow strips down the edges, built once per rebuild of the deck (not
+  /// per frame) and cached as their own layers: while the card moves only
+  /// their opacity changes.
+  Widget _strip({
+    required Alignment alignment,
+    required Alignment toward,
+    required List<Color> colors,
+  }) => RepaintBoundary(
+    child: DecoratedBox(
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          begin: alignment,
+          end: toward,
+          colors: colors,
+          stops: const [0, SwipeTokens.edgeMidStop, 1],
+        ),
+      ),
+      child: const SizedBox(
+        width: SwipeTokens.edgeWidth,
+        height: double.infinity,
+      ),
+    ),
+  );
 
   /// The colour of the right preview and its glow, by [SwipeDeck.rightTone].
   Color _rightColor(FincyColors colors) =>
       widget.rightTone == SwipeTone.accent ? colors.accent : colors.txn.linked;
 
-  /// The glow strip down the edge the card moves away from.
+  /// The glow strip down the edge the card moves away from: [strip] faded
+  /// in by [strength]. Only this wrapper is rebuilt per frame.
   Widget _edge({
     required String key,
     required Alignment alignment,
     required double strength,
-    required List<Color> colors,
-    required Alignment toward,
+    required Widget strip,
   }) {
     return Align(
       alignment: alignment,
       child: IgnorePointer(
         child: ExcludeSemantics(
-          child: Opacity(
-            key: ValueKey(key),
-            opacity: strength,
-            // Cached: only the opacity changes while the card moves.
-            child: RepaintBoundary(
-              child: DecoratedBox(
-                decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    begin: alignment,
-                    end: toward,
-                    colors: colors,
-                    stops: const [0, SwipeTokens.edgeMidStop, 1],
-                  ),
-                ),
-                child: const SizedBox(
-                  width: SwipeTokens.edgeWidth,
-                  height: double.infinity,
-                ),
-              ),
-            ),
-          ),
+          child: Opacity(key: ValueKey(key), opacity: strength, child: strip),
         ),
       ),
     );

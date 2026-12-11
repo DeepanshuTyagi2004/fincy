@@ -198,19 +198,18 @@ class _JustPaidSectionState extends ConsumerState<JustPaidSection> {
       MediaQuery.textScalerOf(context).scale(1),
       SortingTokens.homeDeckMaxScale,
     );
-    // The deck is as tall as the card on show: its measured face, the card's
-    // padding and the hint slot under it; the card scrolls past the cap. The
-    // card on show is the next one as soon as an answer's flight starts.
+    // The deck is as tall as the card on show: its measured face and the
+    // card's padding (plus a hint row while one shows); the card scrolls past
+    // the cap. The card on show is the next one as soon as an answer's flight
+    // starts.
     final topKey = _controller.shownOf(questions, _keyOf).key;
     final onBack = _flipped[topKey] ?? false;
     final face = (onBack ? _back : _front)[topKey];
     final cap = SortingTokens.homeDeckHeight * scale;
+    // Not measured yet: the deck holds its height until the card reports.
     final height = face == null
-        ? cap
-        : math.min(
-            cap,
-            face + FincyCard.inset.vertical + (_hint ? Space.minTarget : 0),
-          );
+        ? null
+        : math.min(cap, face + FincyCard.inset.vertical);
     return Padding(
       padding: widget.padding,
       child: SizedBox(
@@ -250,6 +249,9 @@ class _JustPaidSectionState extends ConsumerState<JustPaidSection> {
             const SizedBox(height: SortingTokens.sectionGap),
             DeckHeight(
               height: height,
+              fallback: cap,
+              // Room for a blocked-swipe hint, only while one shows.
+              footer: _hint ? Space.minTarget : 0,
               child: SwipeDeck<CategoryQuestion>(
                 controller: _controller,
                 onShownChanged: () => setState(() {}),
