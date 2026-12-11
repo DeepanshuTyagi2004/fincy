@@ -13,7 +13,9 @@ import '../parse/generic.dart'
     show genericConfirmationTemplateId, genericCountsAlone, isGenericTemplateId;
 import '../parse/outcome.dart';
 import '../parse/parser.dart';
+import '../classify/merchants.dart';
 import '../reconcile/cross_channel.dart';
+import '../reconcile/payee.dart';
 import '../reconcile/reconciler.dart';
 import '../store/database.dart';
 
@@ -48,6 +50,7 @@ const Duration _duplicateWindow = Duration(seconds: 120);
 Future<Ingested> ingestOne(
   FincyDatabase db,
   Parser parser,
+  MerchantDirectory merchants,
   List<int> fingerprintKey,
   IncomingSms sms, {
   ParseOutcome? outcome,
@@ -58,6 +61,7 @@ Future<Ingested> ingestOne(
   return _ingest(
     db,
     parser,
+    merchants,
     fingerprintKey,
     _Source(
       channel: Channel.sms,
@@ -80,6 +84,7 @@ Future<Ingested> ingestOne(
 Future<Ingested> ingestEmail(
   FincyDatabase db,
   Parser parser,
+  MerchantDirectory merchants,
   List<int> fingerprintKey,
   IncomingEmail email,
   Map<String, String?> userSenders,
@@ -90,6 +95,7 @@ Future<Ingested> ingestEmail(
   return _ingest(
     db,
     parser,
+    merchants,
     fingerprintKey,
     _Source(
       channel: Channel.email,
@@ -110,6 +116,7 @@ Future<Ingested> ingestEmail(
 Future<Ingested> ingestNotification(
   FincyDatabase db,
   Parser parser,
+  MerchantDirectory merchants,
   List<int> fingerprintKey,
   IncomingNotification n,
 ) {
@@ -117,6 +124,7 @@ Future<Ingested> ingestNotification(
   return _ingest(
     db,
     parser,
+    merchants,
     fingerprintKey,
     _Source(
       channel: Channel.notification,
@@ -169,6 +177,7 @@ final class _Source {
 Future<Ingested> _ingest(
   FincyDatabase db,
   Parser parser,
+  MerchantDirectory merchants,
   List<int> fingerprintKey,
   _Source source,
   ParseOutcome resolved, {
@@ -244,6 +253,7 @@ Future<Ingested> _ingest(
         final txnId = await _recordTransaction(
           db,
           parser,
+          merchants,
           eventId,
           facts,
           companion,
@@ -406,6 +416,7 @@ Future<int?> _upgradeSkeleton(
 Future<int> _recordTransaction(
   FincyDatabase db,
   Parser parser,
+  MerchantDirectory merchants,
   int eventId,
   TransactionFacts facts,
   bool companion, {
@@ -471,7 +482,7 @@ Future<int> _recordTransaction(
   var ambiguous = false;
   int? crossed;
   if (linked == null && merged == null) {
-    switch (await _crossChannelMatch(db, parser, facts, channel)) {
+    switch (await _crossChannelMatch(db, parser, merchants, facts, channel)) {
       case MergeInto(:final txnId):
         crossed = txnId;
       case Ambiguous():
@@ -552,6 +563,7 @@ Future<int> _recordTransaction(
 Future<CrossDecision> _crossChannelMatch(
   FincyDatabase db,
   Parser parser,
+  MerchantDirectory merchants,
   TransactionFacts facts,
   Channel channel,
 ) async {
@@ -572,6 +584,7 @@ Future<CrossDecision> _crossChannelMatch(
     facts: facts,
     channel: channel,
     isUnknownBank: parser.isUnknownBank,
+    merchants: merchants,
     candidates: [
       for (final row in rows)
         CrossCandidate(
@@ -581,6 +594,8 @@ Future<CrossDecision> _crossChannelMatch(
           // Drift reads DateTime columns back in local time.
           occurredAt: row.occurredAt.toUtc(),
           channels: await db.channelsOf(row.id),
+          counterparty: row.counterparty,
+          upiId: row.upiId,
         ),
     ],
   );
@@ -648,52 +663,14 @@ Future<TxnRow?> _mergePartner(
   return null;
 }
 
-/// Honorifics skipped before a payee's first name ("Dr Ravi" is "ravi").
-const _honorifics = {
-  'dr',
-  'mr',
-  'mrs',
-  'ms',
-  'miss',
-  'shri',
-  'sri',
-  'smt',
-  'm/s',
-};
-
-/// The first word of [name] that is not an honorific, lower-cased and without
-/// punctuation; null when there is none.
-String? _firstName(String? name) {
-  if (name == null) return null;
-  for (final raw in name.toLowerCase().split(RegExp(r'\s+'))) {
-    final word = raw.replaceAll(RegExp(r'\.+$'), '');
-    if (word.isEmpty || _honorifics.contains(word)) continue;
-    final clean = word.replaceAll(RegExp(r'[^a-z0-9]'), '');
-    if (clean.isNotEmpty) return clean;
-  }
-  return null;
-}
-
-/// Whether [name] names the holder of [upi]: its first name (three letters or
-/// more) is inside the UPI id's handle ("Ravi" and `ravi.k@okbank`).
-bool _nameInHandle(String? name, String? upi) {
-  final first = _firstName(name);
-  if (first == null || first.length < 3 || upi == null) return false;
-  final handle = upi.toLowerCase().split('@').first;
-  return handle.replaceAll(RegExp(r'[^a-z0-9]'), '').contains(first);
-}
-
-/// One side of a generic and template pair: the payee it names.
-typedef _Side = ({String? name, String? upi});
-
 /// Whether [generic] and [template] positively describe one payment: the same
 /// payee (first name, UPI id, or a name inside the other side's UPI handle),
 /// or [bareConfirmation]: the generic is a bare "payment successful" text that
 /// names no payee, account or reference at all. (A shared reference never gets
 /// here: reconciliation links it first.)
 bool _samePayment(
-  _Side generic,
-  _Side template, {
+  Payee generic,
+  Payee template, {
   required bool bareConfirmation,
 }) {
   final (gUpi, tUpi) = (
@@ -701,9 +678,9 @@ bool _samePayment(
     template.upi?.toLowerCase(),
   );
   if (gUpi != null && gUpi == tUpi) return true;
-  final gName = _firstName(generic.name);
-  if (gName != null && gName == _firstName(template.name)) return true;
-  if (_nameInHandle(generic.name, tUpi) || _nameInHandle(template.name, gUpi)) {
+  final gName = firstName(generic.name);
+  if (gName != null && gName == firstName(template.name)) return true;
+  if (nameInHandle(generic.name, tUpi) || nameInHandle(template.name, gUpi)) {
     return true;
   }
   return bareConfirmation && generic.name == null && gUpi == null;

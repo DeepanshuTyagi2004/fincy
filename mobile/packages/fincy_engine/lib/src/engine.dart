@@ -399,7 +399,8 @@ final class FincyEngine {
   /// something new was stored, after any other read now going; a batch of
   /// duplicates classifies nothing.
   Future<IngestReport> ingest(List<IncomingSms> messages) => _ingestAll([
-    for (final sms in messages) () => ingestOne(_db, _parser, _key, sms),
+    for (final sms in messages)
+      () => ingestOne(_db, _parser, _merchants, _key, sms),
   ]);
 
   /// Reads bank emails the app fetched. Only transaction facts are kept, never
@@ -417,7 +418,15 @@ final class FincyEngine {
     };
     return _ingestAll([
       for (final e in emails)
-        () => ingestEmail(_db, _parser, _key, e, senders, _bundleVersion),
+        () => ingestEmail(
+          _db,
+          _parser,
+          _merchants,
+          _key,
+          e,
+          senders,
+          _bundleVersion,
+        ),
     ], classify: classify);
   }
 
@@ -429,7 +438,7 @@ final class FincyEngine {
     bool classify = true,
   }) => _ingestAll([
     for (final n in notifications)
-      () => ingestNotification(_db, _parser, _key, n),
+      () => ingestNotification(_db, _parser, _merchants, _key, n),
   ], classify: classify);
 
   Future<IngestReport> _ingestAll(
@@ -571,6 +580,7 @@ final class FincyEngine {
         () => runBackfill(
           _db,
           _parser,
+          _merchants,
           _key,
           archive,
           pageLimit,
@@ -587,6 +597,7 @@ final class FincyEngine {
         () => runCatchUp(
           _db,
           _parser,
+          _merchants,
           _key,
           archive,
           pageLimit,
@@ -607,6 +618,7 @@ final class FincyEngine {
         () => runRescan(
           _db,
           _parser,
+          _merchants,
           _key,
           archive,
           pageLimit,
