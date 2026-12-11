@@ -121,6 +121,8 @@ class PaymentAlertMsg {
     required this.subText,
     required this.badgeLetter,
     required this.badgeArgb,
+    required this.amountPaise,
+    required this.payee,
     this.acceptLabel,
     this.acceptCategory,
   });
@@ -142,6 +144,14 @@ class PaymentAlertMsg {
 
   /// The large icon's circle colour, as ARGB.
   int badgeArgb;
+
+  /// The amount in paise: the Split popup's header before the ledger opens.
+  /// 0 (and an empty [payee]) when amounts are hidden.
+  int amountPaise;
+
+  /// The payee text the split sheet shows, for that header. Goes only into the
+  /// intent extras of the non-exported popup activity, never logged.
+  String payee;
 
   /// The Yes button's label; null (with [acceptCategory]) when there is no
   /// suggested category and so no Yes button.

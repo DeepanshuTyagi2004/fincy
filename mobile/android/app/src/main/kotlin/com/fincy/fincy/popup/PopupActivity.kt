@@ -15,7 +15,7 @@ import io.flutter.embedding.engine.FlutterEngine
 /**
  * The Split or Change popup of a payment notification: a translucent activity over whatever the
  * user is doing, with its own Flutter engine (spawned from the shared group, so it starts fast)
- * running `fincyPopupMain` with `[txnId, action]`. It is a FragmentActivity because the app
+ * running `fincyPopupMain` with `[txnId, action]` (plus the amount and payee for the header it draws before the ledger opens). It is a FragmentActivity because the app
  * lock's device unlock (local_auth) needs one.
  *
  * It never reads messages, so its lease owner never takes the ingest lease. Dart closes it
@@ -34,6 +34,8 @@ class PopupActivity : FlutterFragmentActivity() {
         val request = PopupRequest.from(
             intent.getLongExtra(AlertActions.EXTRA_TXN_ID, -1L),
             intent.getStringExtra(AlertActions.EXTRA_ACTION),
+            intent.getLongExtra(AlertActions.EXTRA_PAISE, 0L),
+            intent.getStringExtra(AlertActions.EXTRA_PAYEE),
         )
         val spawned = EngineHub.spawnPopup(this, request?.entrypointArgs() ?: emptyList())
         try {

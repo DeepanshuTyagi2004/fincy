@@ -605,6 +605,16 @@ data class PaymentAlertMsg (
   /** The large icon's circle colour, as ARGB. */
   val badgeArgb: Long,
   /**
+   * The amount in paise: the Split popup's header before the ledger opens.
+   * 0 (and an empty [payee]) when amounts are hidden.
+   */
+  val amountPaise: Long,
+  /**
+   * The payee text the split sheet shows, for that header. Goes only into the
+   * intent extras of the non-exported popup activity, never logged.
+   */
+  val payee: String,
+  /**
    * The Yes button's label; null (with [acceptCategory]) when there is no
    * suggested category and so no Yes button.
    */
@@ -627,9 +637,11 @@ data class PaymentAlertMsg (
       val subText = pigeonVar_list[6] as String
       val badgeLetter = pigeonVar_list[7] as String
       val badgeArgb = pigeonVar_list[8] as Long
-      val acceptLabel = pigeonVar_list[9] as String?
-      val acceptCategory = pigeonVar_list[10] as String?
-      return PaymentAlertMsg(txnId, title, body, splitLabel, changeLabel, occurredAtMillis, subText, badgeLetter, badgeArgb, acceptLabel, acceptCategory)
+      val amountPaise = pigeonVar_list[9] as Long
+      val payee = pigeonVar_list[10] as String
+      val acceptLabel = pigeonVar_list[11] as String?
+      val acceptCategory = pigeonVar_list[12] as String?
+      return PaymentAlertMsg(txnId, title, body, splitLabel, changeLabel, occurredAtMillis, subText, badgeLetter, badgeArgb, amountPaise, payee, acceptLabel, acceptCategory)
     }
   }
   fun toList(): List<Any?> {
@@ -643,6 +655,8 @@ data class PaymentAlertMsg (
       subText,
       badgeLetter,
       badgeArgb,
+      amountPaise,
+      payee,
       acceptLabel,
       acceptCategory,
     )
@@ -655,7 +669,7 @@ data class PaymentAlertMsg (
       return true
     }
     val other = other as PaymentAlertMsg
-    return PlatformContractPigeonUtils.deepEquals(this.txnId, other.txnId) && PlatformContractPigeonUtils.deepEquals(this.title, other.title) && PlatformContractPigeonUtils.deepEquals(this.body, other.body) && PlatformContractPigeonUtils.deepEquals(this.splitLabel, other.splitLabel) && PlatformContractPigeonUtils.deepEquals(this.changeLabel, other.changeLabel) && PlatformContractPigeonUtils.deepEquals(this.occurredAtMillis, other.occurredAtMillis) && PlatformContractPigeonUtils.deepEquals(this.subText, other.subText) && PlatformContractPigeonUtils.deepEquals(this.badgeLetter, other.badgeLetter) && PlatformContractPigeonUtils.deepEquals(this.badgeArgb, other.badgeArgb) && PlatformContractPigeonUtils.deepEquals(this.acceptLabel, other.acceptLabel) && PlatformContractPigeonUtils.deepEquals(this.acceptCategory, other.acceptCategory)
+    return PlatformContractPigeonUtils.deepEquals(this.txnId, other.txnId) && PlatformContractPigeonUtils.deepEquals(this.title, other.title) && PlatformContractPigeonUtils.deepEquals(this.body, other.body) && PlatformContractPigeonUtils.deepEquals(this.splitLabel, other.splitLabel) && PlatformContractPigeonUtils.deepEquals(this.changeLabel, other.changeLabel) && PlatformContractPigeonUtils.deepEquals(this.occurredAtMillis, other.occurredAtMillis) && PlatformContractPigeonUtils.deepEquals(this.subText, other.subText) && PlatformContractPigeonUtils.deepEquals(this.badgeLetter, other.badgeLetter) && PlatformContractPigeonUtils.deepEquals(this.badgeArgb, other.badgeArgb) && PlatformContractPigeonUtils.deepEquals(this.amountPaise, other.amountPaise) && PlatformContractPigeonUtils.deepEquals(this.payee, other.payee) && PlatformContractPigeonUtils.deepEquals(this.acceptLabel, other.acceptLabel) && PlatformContractPigeonUtils.deepEquals(this.acceptCategory, other.acceptCategory)
   }
 
   override fun hashCode(): Int {
@@ -669,12 +683,14 @@ data class PaymentAlertMsg (
     result = 31 * result + PlatformContractPigeonUtils.deepHash(this.subText)
     result = 31 * result + PlatformContractPigeonUtils.deepHash(this.badgeLetter)
     result = 31 * result + PlatformContractPigeonUtils.deepHash(this.badgeArgb)
+    result = 31 * result + PlatformContractPigeonUtils.deepHash(this.amountPaise)
+    result = 31 * result + PlatformContractPigeonUtils.deepHash(this.payee)
     result = 31 * result + PlatformContractPigeonUtils.deepHash(this.acceptLabel)
     result = 31 * result + PlatformContractPigeonUtils.deepHash(this.acceptCategory)
     return result
   }
   override fun toString(): String {
-    return "PaymentAlertMsg(txnId=$txnId, title=$title, body=$body, splitLabel=$splitLabel, changeLabel=$changeLabel, occurredAtMillis=$occurredAtMillis, subText=$subText, badgeLetter=$badgeLetter, badgeArgb=$badgeArgb, acceptLabel=$acceptLabel, acceptCategory=$acceptCategory)"
+    return "PaymentAlertMsg(txnId=$txnId, title=$title, body=$body, splitLabel=$splitLabel, changeLabel=$changeLabel, occurredAtMillis=$occurredAtMillis, subText=$subText, badgeLetter=$badgeLetter, badgeArgb=$badgeArgb, amountPaise=$amountPaise, payee=$payee, acceptLabel=$acceptLabel, acceptCategory=$acceptCategory)"
   }
 }
 

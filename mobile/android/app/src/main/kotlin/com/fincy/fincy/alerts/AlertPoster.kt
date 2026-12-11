@@ -111,7 +111,7 @@ class AndroidAlertPort(
                 val intent = if (a.action == AlertLayout.ACTION_ACCEPT) {
                     AlertActions.accept(context, spec.txnId, a.category.orEmpty())
                 } else {
-                    AlertActions.popup(context, spec.txnId, a.action)
+                    AlertActions.popup(context, spec.txnId, a.action, spec.amountPaise, spec.payee)
                 }
                 val action = NotificationCompat.Action.Builder(0, a.label, intent)
                 // Yes writes a category: not from a locked screen without an unlock.

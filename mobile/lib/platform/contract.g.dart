@@ -549,6 +549,8 @@ class PaymentAlertMsg {
     required this.subText,
     required this.badgeLetter,
     required this.badgeArgb,
+    required this.amountPaise,
+    required this.payee,
     this.acceptLabel,
     this.acceptCategory,
   });
@@ -575,6 +577,14 @@ class PaymentAlertMsg {
   /// The large icon's circle colour, as ARGB.
   int badgeArgb;
 
+  /// The amount in paise: the Split popup's header before the ledger opens.
+  /// 0 (and an empty [payee]) when amounts are hidden.
+  int amountPaise;
+
+  /// The payee text the split sheet shows, for that header. Goes only into the
+  /// intent extras of the non-exported popup activity, never logged.
+  String payee;
+
   /// The Yes button's label; null (with [acceptCategory]) when there is no
   /// suggested category and so no Yes button.
   String? acceptLabel;
@@ -594,6 +604,8 @@ class PaymentAlertMsg {
       subText,
       badgeLetter,
       badgeArgb,
+      amountPaise,
+      payee,
       acceptLabel,
       acceptCategory,
     ];
@@ -614,8 +626,10 @@ class PaymentAlertMsg {
       subText: result[6]! as String,
       badgeLetter: result[7]! as String,
       badgeArgb: result[8]! as int,
-      acceptLabel: result[9] as String?,
-      acceptCategory: result[10] as String?,
+      amountPaise: result[9]! as int,
+      payee: result[10]! as String,
+      acceptLabel: result[11] as String?,
+      acceptCategory: result[12] as String?,
     );
   }
 
@@ -628,7 +642,7 @@ class PaymentAlertMsg {
     if (identical(this, other)) {
       return true;
     }
-    return _deepEquals(txnId, other.txnId) && _deepEquals(title, other.title) && _deepEquals(body, other.body) && _deepEquals(splitLabel, other.splitLabel) && _deepEquals(changeLabel, other.changeLabel) && _deepEquals(occurredAtMillis, other.occurredAtMillis) && _deepEquals(subText, other.subText) && _deepEquals(badgeLetter, other.badgeLetter) && _deepEquals(badgeArgb, other.badgeArgb) && _deepEquals(acceptLabel, other.acceptLabel) && _deepEquals(acceptCategory, other.acceptCategory);
+    return _deepEquals(txnId, other.txnId) && _deepEquals(title, other.title) && _deepEquals(body, other.body) && _deepEquals(splitLabel, other.splitLabel) && _deepEquals(changeLabel, other.changeLabel) && _deepEquals(occurredAtMillis, other.occurredAtMillis) && _deepEquals(subText, other.subText) && _deepEquals(badgeLetter, other.badgeLetter) && _deepEquals(badgeArgb, other.badgeArgb) && _deepEquals(amountPaise, other.amountPaise) && _deepEquals(payee, other.payee) && _deepEquals(acceptLabel, other.acceptLabel) && _deepEquals(acceptCategory, other.acceptCategory);
   }
 
   @override
@@ -637,7 +651,7 @@ class PaymentAlertMsg {
 
   @override
   String toString() {
-    return 'PaymentAlertMsg(txnId: $txnId, title: $title, body: $body, splitLabel: $splitLabel, changeLabel: $changeLabel, occurredAtMillis: $occurredAtMillis, subText: $subText, badgeLetter: $badgeLetter, badgeArgb: $badgeArgb, acceptLabel: $acceptLabel, acceptCategory: $acceptCategory)';
+    return 'PaymentAlertMsg(txnId: $txnId, title: $title, body: $body, splitLabel: $splitLabel, changeLabel: $changeLabel, occurredAtMillis: $occurredAtMillis, subText: $subText, badgeLetter: $badgeLetter, badgeArgb: $badgeArgb, amountPaise: $amountPaise, payee: $payee, acceptLabel: $acceptLabel, acceptCategory: $acceptCategory)';
   }
 }
 

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:fincy/app/auth/auth_state.dart';
 import 'package:fincy/app/clock.dart';
 import 'package:fincy/app/engine_container.dart';
@@ -32,11 +34,41 @@ void main() {
       expect(parsePopupArgs(['7', 'change'])!.action, PopupAction.change);
     });
 
+    test('takes the amount and payee of the header when there are four', () {
+      final l = parsePopupArgs(['7', 'split', '120000', 'Diya Gupta'])!;
+      expect((l.txnId, l.action), (7, PopupAction.split));
+      expect((l.paise, l.payee), (120000, 'Diya Gupta'));
+      // The payee is any text, even what looks like a route.
+      expect(parsePopupArgs(['7', 'change', '5', 'a/b: 1'])!.payee, 'a/b: 1');
+    });
+
+    test('an old two-argument intent opens with no header text', () {
+      final l = parsePopupArgs(['7', 'split'])!;
+      expect((l.paise, l.payee), (null, null));
+    });
+
+    test('a bad amount or a blank payee is the two-argument form', () {
+      for (final tail in <List<String>>[
+        ['x', 'Diya'],
+        ['0', 'Diya'],
+        ['-5', 'Diya'],
+        ['', 'Diya'],
+        ['120000', ''],
+        ['120000', '  '],
+      ]) {
+        final l = parsePopupArgs(['7', 'split', ...tail])!;
+        expect((l.txnId, l.paise, l.payee), (7, null, null), reason: '$tail');
+      }
+    });
+
     test('rejects anything else', () {
       for (final bad in <List<String>>[
         [],
         ['12'],
         ['12', 'split', 'x'],
+        ['12', 'split', '5'],
+        ['12', 'split', '5', 'a', 'b'],
+        ['12', 'delete', '5', 'Diya'],
         ['abc', 'split'],
         ['-1', 'split'],
         ['12', 'delete'],
@@ -90,8 +122,70 @@ void main() {
       await opening(['1', 'split'], host, () async {
         throw StateError('no key');
       }, shown);
-      expect(shown, isEmpty);
+      // Only the shell was drawn, then the popup closed.
+      expect(shown.single, isA<PopupShellApp>());
       expect(host.alertCalls, ['closePopup']);
+    });
+
+    test('the shell is shown before the ledger has opened', () async {
+      final host = FakeHostApi();
+      final gate = Completer<OpenedContainer>();
+      final shown = <Widget>[];
+      final run = opening(
+        ['1', 'split', '120000', 'Diya'],
+        host,
+        () => gate.future,
+        shown,
+      );
+      await Future<void>.delayed(Duration.zero);
+      expect(shown, hasLength(1));
+      final shell = shown.single as PopupShellApp;
+      expect((shell.launch.paise, shell.launch.payee), (120000, 'Diya'));
+      expect(host.alertCalls, isEmpty);
+      gate.completeError(StateError('no key'));
+      await run;
+      expect(host.alertCalls, ['closePopup']);
+    });
+
+    shellTest('the shell draws the header, no loader, and closes on a tap', (
+      tester,
+    ) async {
+      final host = FakeHostApi();
+      final shown = <Widget>[];
+      final gate = Completer<OpenedContainer>();
+      unawaited(
+        opening(
+          ['1', 'split', '120000', 'Diya'],
+          host,
+          () => gate.future,
+          shown,
+        ),
+      );
+      await tester.pumpWidget(shown.single);
+      await tester.pump();
+      expect(find.text('Split ₹1,200 · Diya'), findsOneWidget);
+      expect(find.textContaining('Loading'), findsNothing);
+      await tester.tapAt(const Offset(10, 10));
+      await tester.pump();
+      expect(host.alertCalls, ['closePopup']);
+    });
+
+    shellTest('an old two-argument intent shows the shell without a title', (
+      tester,
+    ) async {
+      final shown = <Widget>[];
+      unawaited(
+        opening(
+          ['1', 'split'],
+          FakeHostApi(),
+          () => Completer<OpenedContainer>().future,
+          shown,
+        ),
+      );
+      await tester.pumpWidget(shown.single);
+      await tester.pump();
+      expect(find.textContaining('Split ₹'), findsNothing);
+      expect(find.byKey(const Key('split-chip-placeholder')), findsNWidgets(3));
     });
 
     test('a failing close call is swallowed', () async {
@@ -122,8 +216,9 @@ void main() {
         () async => _opened(container),
         shown,
       );
-      expect(shown, hasLength(1));
-      await tester.pumpWidget(shown.single);
+      expect(shown, hasLength(2));
+      expect(shown.first, isA<PopupShellApp>());
+      await tester.pumpWidget(shown.last);
       await tester.pumpAndSettle();
       expect(find.text('Sign in to split'), findsOneWidget);
       await tester.tap(find.text('Open Fincy'));

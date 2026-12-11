@@ -145,6 +145,8 @@ void main() {
       ))!.first.entry.id;
       host.launchRoute = 'fincy://popup/split/$id';
       await _resume(tester);
+      await tester.tap(find.byKey(const ValueKey('split-edit-amount')));
+      await tester.pumpAndSettle();
       await tester.enterText(
         find.widgetWithText(TextField, 'Amount (₹)'),
         '100',

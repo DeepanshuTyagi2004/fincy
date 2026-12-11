@@ -50,6 +50,9 @@ AlertBatchMsg buildAlertBatch(
             subText: _categoryTextOf(l10n, p),
             badgeLetter: _badgeLetterOf(p.entry),
             badgeArgb: _badgeColorOf(p).toARGB32(),
+            // Hidden amounts stay hidden before the app lock: no header text.
+            amountPaise: masked ? 0 : p.entry.amount.value,
+            payee: masked ? '' : p.entry.payeeLabelText(l10n),
             acceptLabel: _acceptLabelOf(l10n, p),
             acceptCategory: todayAnswerOf(p),
           ),

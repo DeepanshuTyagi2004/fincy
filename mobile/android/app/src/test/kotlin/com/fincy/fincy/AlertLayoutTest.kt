@@ -11,8 +11,8 @@ import org.junit.Test
 class AlertLayoutTest {
     private fun batch(clearAt: Long = 10_000L) = AlertBatchMsg(
         alerts = listOf(
-            PaymentAlertMsg(7, "Paid Asha", "Rs 250 at Cafe", "Split", "Change", 5_000L, "Food", "A", 0xFF0A7363),
-            PaymentAlertMsg(9, "Paid Ravi", "Rs 90 at Shop", "Split", "Change", 6_000L, "", "₹", 0xFF4350BC),
+            PaymentAlertMsg(7, "Paid Asha", "Rs 250 at Cafe", "Split", "Change", 5_000L, "Food", "A", 0xFF0A7363, 25_000L, "Asha"),
+            PaymentAlertMsg(9, "Paid Ravi", "Rs 90 at Shop", "Split", "Change", 6_000L, "", "₹", 0xFF4350BC, 9_000L, "Ravi"),
         ),
         groupKey = "payments",
         summaryTitle = "2 payments today",
@@ -34,8 +34,17 @@ class AlertLayoutTest {
     }
 
     @Test
+    fun childrenCarryTheAmountAndPayeeForThePopupHeader() {
+        val layout = AlertLayout.layout(batch(), 1_000L, false)
+        assertEquals(25_000L, layout.children[0].amountPaise)
+        assertEquals("Asha", layout.children[0].payee)
+        assertEquals(0L, layout.summary.amountPaise)
+        assertEquals("", layout.summary.payee)
+    }
+
+    @Test
     fun anAcceptComesFirstWithItsCategory() {
-        val withYes = PaymentAlertMsg(7, "t", "b", "Split", "Change", 5_000L, "Food", "A", 0xFF0A7363, "Yes, Food", "food")
+        val withYes = PaymentAlertMsg(7, "t", "b", "Split", "Change", 5_000L, "Food", "A", 0xFF0A7363, 25_000L, "Asha", "Yes, Food", "food")
         val layout = AlertLayout.layout(batch().let { AlertBatchMsg(listOf(withYes), it.groupKey, it.summaryTitle, it.summaryLines, it.publicText, it.channelName, it.clearAtMillis) }, 1_000L, false)
         val actions = layout.children.single().actions
         assertEquals(listOf("accept", "split", "change"), actions.map { it.action })
@@ -45,7 +54,7 @@ class AlertLayoutTest {
     }
 
     private fun withYes(): AlertBatchMsg {
-        val yes = PaymentAlertMsg(7, "t", "b", "Split", "Change", 5_000L, "Food", "A", 0xFF0A7363, "Yes, Food", "food")
+        val yes = PaymentAlertMsg(7, "t", "b", "Split", "Change", 5_000L, "Food", "A", 0xFF0A7363, 25_000L, "Asha", "Yes, Food", "food")
         return batch().let { AlertBatchMsg(listOf(yes), it.groupKey, it.summaryTitle, it.summaryLines, it.publicText, it.channelName, it.clearAtMillis) }
     }
 

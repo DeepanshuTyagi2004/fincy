@@ -12,6 +12,8 @@ object AlertActions {
     const val ACCEPT_RECEIVER_CLASS = "com.fincy.fincy.alerts.AlertAcceptReceiver"
     const val EXTRA_TXN_ID = "txnId"
     const val EXTRA_ACTION = "action"
+    const val EXTRA_PAISE = "paise"
+    const val EXTRA_PAYEE = "payee"
     const val EXTRA_CATEGORY = "category"
     const val EXTRA_VIA = "via"
     const val VIA_SWIPE = "swipe"
@@ -27,12 +29,18 @@ object AlertActions {
         return PendingIntent.getActivity(context, requestCode(txnId, 0), intent, FLAGS)
     }
 
-    /** Opens the popup for [action] (`split` or `change`) on this payment. */
-    fun popup(context: Context, txnId: Long, action: String): PendingIntent {
+    /**
+     * Opens the popup for [action] (`split` or `change`) on this payment. [paise] and [payee]
+     * let the popup draw its header before the ledger opens; they go only into this explicit,
+     * non-exported activity's extras.
+     */
+    fun popup(context: Context, txnId: Long, action: String, paise: Long, payee: String): PendingIntent {
         val intent = Intent()
             .setClassName(context, POPUP_CLASS)
             .putExtra(EXTRA_TXN_ID, txnId)
             .putExtra(EXTRA_ACTION, action)
+            .putExtra(EXTRA_PAISE, paise)
+            .putExtra(EXTRA_PAYEE, payee)
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         val slot = if (action == AlertLayout.ACTION_SPLIT) 1 else 2
         return PendingIntent.getActivity(context, requestCode(txnId, slot), intent, FLAGS)

@@ -37,6 +37,9 @@ class AlertSpec(
     val dismissAccept: String? = null,
     /** UTC epoch millis the alert is cleared at; the swipe's receiver checks it. */
     val clearAtMillis: Long = 0L,
+    /** The amount in paise and the payee text for the popup's header before the ledger opens; 0 and empty for the summary. */
+    val amountPaise: Long = 0L,
+    val payee: String = "",
 )
 
 class AlertLayout(val children: List<AlertSpec>, val summary: AlertSpec) {
@@ -91,6 +94,8 @@ class AlertLayout(val children: List<AlertSpec>, val summary: AlertSpec) {
                     badgeArgb = it.badgeArgb.toInt(),
                     dismissAccept = if (swipeAccepts) it.acceptCategory else null,
                     clearAtMillis = batch.clearAtMillis,
+                    amountPaise = it.amountPaise,
+                    payee = it.payee,
                 )
             }
             val summary = AlertSpec(

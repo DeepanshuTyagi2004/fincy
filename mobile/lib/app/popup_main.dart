@@ -11,17 +11,26 @@ import 'popup_launch.dart';
 import 'theme/fincy_theme.dart';
 
 /// The payment id and action in the popup entrypoint's arguments
-/// (`[txnId, action]`); null for anything else.
+/// (`[txnId, action]`, or `[txnId, action, paise, payee]` with the header's
+/// text); null for anything else. A paise that is not a positive number, or a
+/// blank payee, leaves the header out: the popup still opens.
 PopupLaunch? parsePopupArgs(List<String> args) {
-  if (args.length != 2) return null;
-  return parsePopupRoute('fincy://popup/${args[1]}/${args[0]}');
+  if (args.length != 2 && args.length != 4) return null;
+  final launch = parsePopupRoute('fincy://popup/${args[1]}/${args[0]}');
+  if (launch == null || args.length == 2) return launch;
+  final paise = int.tryParse(args[2]);
+  final payee = args[3].trim();
+  if (paise == null || paise <= 0 || payee.isEmpty) return launch;
+  return PopupLaunch(launch.txnId, launch.action, paise: paise, payee: payee);
 }
 
 /// The popup engine's whole run, behind the `fincyPopupMain` entrypoint in
 /// `main.dart` (it needs the plugins, so it stays there): parses [args] first
 /// (bad ones close without touching the ledger), opens the container through
 /// [open] (not headless: an app-locked user counts as locked, and the popup
-/// asks for the unlock), then shows the popup. The popup never reads
+/// asks for the unlock), then shows the popup. The sheet itself ([PopupShellApp],
+/// header and blank chips) is on screen before [open] returns, so the popup
+/// feels instant. The popup never reads
 /// messages, so it never takes the ingest lease.
 ///
 /// Whatever goes wrong, the activity is closed: a popup with nothing on it
@@ -34,6 +43,7 @@ Future<void> runPopupEntry({
 }) async {
   final launch = parsePopupArgs(args);
   if (launch == null) return _close(host);
+  show(PopupShellApp(launch: launch, onClose: () => _close(host)));
   final ProviderContainer container;
   try {
     container = (await open()).container;
@@ -61,6 +71,48 @@ Future<void> _close(FincyHostApi host) async {
   }
 }
 
+/// The app both [PopupShellApp] and [PopupApp] draw: transparent, Fincy theme,
+/// so the swap from one to the other shows no jump.
+Widget _popupMaterialApp({
+  required ThemeMode themeMode,
+  required Widget home,
+}) => MaterialApp(
+  debugShowCheckedModeBanner: false,
+  onGenerateTitle: (context) => AppLocalizations.of(context).appName,
+  theme: FincyTheme.light(),
+  darkTheme: FincyTheme.dark(),
+  themeMode: themeMode,
+  localizationsDelegates: const [
+    AppLocalizations.delegate,
+    GlobalMaterialLocalizations.delegate,
+    GlobalWidgetsLocalizations.delegate,
+    GlobalCupertinoLocalizations.delegate,
+  ],
+  supportedLocales: AppLocalizations.supportedLocales,
+  home: home,
+);
+
+/// The popup's sheet before the ledger has opened: no providers exist yet, so
+/// the theme follows the platform brightness, as `ThemeMode.system` does (the real app then follows the
+/// user's choice; the same in the common "system" case).
+class PopupShellApp extends StatelessWidget {
+  const PopupShellApp({super.key, required this.launch, required this.onClose});
+
+  final PopupLaunch launch;
+  final VoidCallback onClose;
+
+  @override
+  Widget build(BuildContext context) => _popupMaterialApp(
+    themeMode: ThemeMode.system,
+    home: PopupShell(
+      action: launch.action,
+      paise: launch.paise,
+      payee: launch.payee,
+      onClose: onClose,
+    ),
+  );
+}
+
 /// The popup on a transparent app with the Fincy theme.
 class PopupApp extends ConsumerWidget {
   const PopupApp({
@@ -75,22 +127,13 @@ class PopupApp extends ConsumerWidget {
   final ValueChanged<String> onOpenApp;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) => MaterialApp(
-    debugShowCheckedModeBanner: false,
-    onGenerateTitle: (context) => AppLocalizations.of(context).appName,
-    theme: FincyTheme.light(),
-    darkTheme: FincyTheme.dark(),
+  Widget build(BuildContext context, WidgetRef ref) => _popupMaterialApp(
     themeMode: ref.watch(themeModeProvider),
-    localizationsDelegates: const [
-      AppLocalizations.delegate,
-      GlobalMaterialLocalizations.delegate,
-      GlobalWidgetsLocalizations.delegate,
-      GlobalCupertinoLocalizations.delegate,
-    ],
-    supportedLocales: AppLocalizations.supportedLocales,
     home: PaymentPopup(
       txnId: launch.txnId,
       action: launch.action,
+      paise: launch.paise,
+      payee: launch.payee,
       onClose: onClose,
       onOpenApp: onOpenApp,
     ),

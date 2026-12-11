@@ -17,6 +17,20 @@ class PopupRequestTest {
     }
 
     @Test
+    fun `a known amount and payee ride along as the third and fourth argument`() {
+        assertEquals(listOf("42", "split", "120000", "Diya Gupta"), PopupRequest.from(42, "split", 120_000, "Diya Gupta")!!.entrypointArgs())
+        assertEquals(listOf("7", "change", "5", "a|b: c"), PopupRequest.from(7, "change", 5, "a|b: c")!!.entrypointArgs())
+    }
+
+    @Test
+    fun `a blank payee, no payee or no amount leaves two arguments`() {
+        assertEquals(listOf("42", "split"), PopupRequest.from(42, "split", 120_000, "  ")!!.entrypointArgs())
+        assertEquals(listOf("42", "split"), PopupRequest.from(42, "split", 120_000, null)!!.entrypointArgs())
+        assertEquals(listOf("42", "split"), PopupRequest.from(42, "split", 0, "Diya")!!.entrypointArgs())
+        assertEquals(listOf("42", "split"), PopupRequest.from(42, "split", -3, "Diya")!!.entrypointArgs())
+    }
+
+    @Test
     fun `no payment, a bad id or an unknown action is no request`() {
         assertNull(PopupRequest.from(-1, "split"))
         assertNull(PopupRequest.from(0, "split"))

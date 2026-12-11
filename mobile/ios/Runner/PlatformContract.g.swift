@@ -572,6 +572,12 @@ struct PaymentAlertMsg: Hashable, CustomStringConvertible {
   var badgeLetter: String
   /// The large icon's circle colour, as ARGB.
   var badgeArgb: Int64
+  /// The amount in paise: the Split popup's header before the ledger opens.
+  /// 0 (and an empty [payee]) when amounts are hidden.
+  var amountPaise: Int64
+  /// The payee text the split sheet shows, for that header. Goes only into the
+  /// intent extras of the non-exported popup activity, never logged.
+  var payee: String
   /// The Yes button's label; null (with [acceptCategory]) when there is no
   /// suggested category and so no Yes button.
   var acceptLabel: String? = nil
@@ -591,8 +597,10 @@ struct PaymentAlertMsg: Hashable, CustomStringConvertible {
     let subText = pigeonVar_list[6] as! String
     let badgeLetter = pigeonVar_list[7] as! String
     let badgeArgb = pigeonVar_list[8] as! Int64
-    let acceptLabel: String? = nilOrValue(pigeonVar_list[9])
-    let acceptCategory: String? = nilOrValue(pigeonVar_list[10])
+    let amountPaise = pigeonVar_list[9] as! Int64
+    let payee = pigeonVar_list[10] as! String
+    let acceptLabel: String? = nilOrValue(pigeonVar_list[11])
+    let acceptCategory: String? = nilOrValue(pigeonVar_list[12])
 
     return PaymentAlertMsg(
       txnId: txnId,
@@ -604,6 +612,8 @@ struct PaymentAlertMsg: Hashable, CustomStringConvertible {
       subText: subText,
       badgeLetter: badgeLetter,
       badgeArgb: badgeArgb,
+      amountPaise: amountPaise,
+      payee: payee,
       acceptLabel: acceptLabel,
       acceptCategory: acceptCategory
     )
@@ -619,6 +629,8 @@ struct PaymentAlertMsg: Hashable, CustomStringConvertible {
       subText,
       badgeLetter,
       badgeArgb,
+      amountPaise,
+      payee,
       acceptLabel,
       acceptCategory,
     ]
@@ -627,7 +639,7 @@ struct PaymentAlertMsg: Hashable, CustomStringConvertible {
     if Swift.type(of: lhs) != Swift.type(of: rhs) {
       return false
     }
-    return PlatformContractPigeonInternal.deepEquals(lhs.txnId, rhs.txnId) && PlatformContractPigeonInternal.deepEquals(lhs.title, rhs.title) && PlatformContractPigeonInternal.deepEquals(lhs.body, rhs.body) && PlatformContractPigeonInternal.deepEquals(lhs.splitLabel, rhs.splitLabel) && PlatformContractPigeonInternal.deepEquals(lhs.changeLabel, rhs.changeLabel) && PlatformContractPigeonInternal.deepEquals(lhs.occurredAtMillis, rhs.occurredAtMillis) && PlatformContractPigeonInternal.deepEquals(lhs.subText, rhs.subText) && PlatformContractPigeonInternal.deepEquals(lhs.badgeLetter, rhs.badgeLetter) && PlatformContractPigeonInternal.deepEquals(lhs.badgeArgb, rhs.badgeArgb) && PlatformContractPigeonInternal.deepEquals(lhs.acceptLabel, rhs.acceptLabel) && PlatformContractPigeonInternal.deepEquals(lhs.acceptCategory, rhs.acceptCategory)
+    return PlatformContractPigeonInternal.deepEquals(lhs.txnId, rhs.txnId) && PlatformContractPigeonInternal.deepEquals(lhs.title, rhs.title) && PlatformContractPigeonInternal.deepEquals(lhs.body, rhs.body) && PlatformContractPigeonInternal.deepEquals(lhs.splitLabel, rhs.splitLabel) && PlatformContractPigeonInternal.deepEquals(lhs.changeLabel, rhs.changeLabel) && PlatformContractPigeonInternal.deepEquals(lhs.occurredAtMillis, rhs.occurredAtMillis) && PlatformContractPigeonInternal.deepEquals(lhs.subText, rhs.subText) && PlatformContractPigeonInternal.deepEquals(lhs.badgeLetter, rhs.badgeLetter) && PlatformContractPigeonInternal.deepEquals(lhs.badgeArgb, rhs.badgeArgb) && PlatformContractPigeonInternal.deepEquals(lhs.amountPaise, rhs.amountPaise) && PlatformContractPigeonInternal.deepEquals(lhs.payee, rhs.payee) && PlatformContractPigeonInternal.deepEquals(lhs.acceptLabel, rhs.acceptLabel) && PlatformContractPigeonInternal.deepEquals(lhs.acceptCategory, rhs.acceptCategory)
   }
 
   func hash(into hasher: inout Hasher) {
@@ -641,12 +653,14 @@ struct PaymentAlertMsg: Hashable, CustomStringConvertible {
     PlatformContractPigeonInternal.deepHash(value: subText, hasher: &hasher)
     PlatformContractPigeonInternal.deepHash(value: badgeLetter, hasher: &hasher)
     PlatformContractPigeonInternal.deepHash(value: badgeArgb, hasher: &hasher)
+    PlatformContractPigeonInternal.deepHash(value: amountPaise, hasher: &hasher)
+    PlatformContractPigeonInternal.deepHash(value: payee, hasher: &hasher)
     PlatformContractPigeonInternal.deepHash(value: acceptLabel, hasher: &hasher)
     PlatformContractPigeonInternal.deepHash(value: acceptCategory, hasher: &hasher)
   }
 
   public var description: String {
-    return "PaymentAlertMsg(txnId: \(String(describing: txnId)), title: \(String(describing: title)), body: \(String(describing: body)), splitLabel: \(String(describing: splitLabel)), changeLabel: \(String(describing: changeLabel)), occurredAtMillis: \(String(describing: occurredAtMillis)), subText: \(String(describing: subText)), badgeLetter: \(String(describing: badgeLetter)), badgeArgb: \(String(describing: badgeArgb)), acceptLabel: \(String(describing: acceptLabel)), acceptCategory: \(String(describing: acceptCategory)))"
+    return "PaymentAlertMsg(txnId: \(String(describing: txnId)), title: \(String(describing: title)), body: \(String(describing: body)), splitLabel: \(String(describing: splitLabel)), changeLabel: \(String(describing: changeLabel)), occurredAtMillis: \(String(describing: occurredAtMillis)), subText: \(String(describing: subText)), badgeLetter: \(String(describing: badgeLetter)), badgeArgb: \(String(describing: badgeArgb)), amountPaise: \(String(describing: amountPaise)), payee: \(String(describing: payee)), acceptLabel: \(String(describing: acceptLabel)), acceptCategory: \(String(describing: acceptCategory)))"
   }
 }
 
