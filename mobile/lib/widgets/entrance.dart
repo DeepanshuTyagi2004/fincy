@@ -5,6 +5,11 @@ import '../app/theme/fincy_motion.dart';
 /// Screen entrance (MOTION.md §3): the child fades up 16 px, one
 /// [FincyStagger.item] after the item before it ([index]). Under reduced
 /// motion it is simply there.
+///
+/// The child is its own layer ([RepaintBoundary]): the entrance moves and
+/// fades that layer without repainting it, and when something next to it
+/// moves or resizes (Home's swipe decks) the page re-uses it instead of
+/// painting it again every frame.
 class Entrance extends StatefulWidget {
   const Entrance({super.key, required this.index, required this.child});
 
@@ -61,7 +66,7 @@ class _EntranceState extends State<Entrance>
     opacity: _fade,
     child: AnimatedBuilder(
       animation: _move,
-      child: widget.child,
+      child: RepaintBoundary(child: widget.child),
       builder: (context, child) => Transform.translate(
         offset: Offset(0, (1 - _move.value) * FincyMotion.entranceRise),
         child: child,

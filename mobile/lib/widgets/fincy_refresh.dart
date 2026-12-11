@@ -178,7 +178,8 @@ class _FincyRefreshState extends State<FincyRefresh>
           children: [
             ValueListenableBuilder<double>(
               valueListenable: _offset,
-              child: widget.child,
+              // Its own layer: a pull moves the page, never repaints it.
+              child: RepaintBoundary(child: widget.child),
               builder: (context, d, child) =>
                   Transform.translate(offset: Offset(0, d), child: child),
             ),
