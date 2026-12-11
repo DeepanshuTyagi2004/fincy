@@ -1,14 +1,22 @@
+import 'dart:async';
+
+import 'package:fincy/app/local_data.dart' show dataOwnerKeyName;
 import 'package:fincy/app/providers.dart';
 import 'package:fincy/app/routes.dart';
 import 'package:fincy/features/splits/split_form.dart';
+import 'package:fincy/features/splits/split_snapshot.dart';
+import 'package:fincy/features/splits/splits_models.dart';
+import 'package:fincy/features/splits/splits_repository.dart';
 import 'package:fincy/widgets/dot_matrix.dart';
 import 'package:fincy/widgets/fincy_button.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../support/fake_api.dart';
+import '../../support/memory_key_store.dart';
 import '../../support/shell_harness.dart';
 import '../../support/splits_app.dart';
 import '../../support/splits_harness.dart';
@@ -68,6 +76,37 @@ Future<void> _openPopup(
   );
   await tester.pumpAndSettle();
 }
+
+Future<MemoryKeyStore> _keysWithCopy(List<Member> people) async {
+  final keys = MemoryKeyStore()..values[dataOwnerKeyName] = meId.codeUnits;
+  await SplitSnapshotStore(keys, meId).write(
+    SplitSnapshot(
+      meId: meId,
+      groups: const [Group(id: flatId, name: 'Flat 302', memberCount: 3)],
+      people: people,
+      groupMembers: const {},
+    ),
+  );
+  return keys;
+}
+
+/// Everything hangs; with [balances] given, me and groups answer at once and
+/// balances answer when it completes.
+List<Override> _hanging([Completer<List<Balance>>? balances]) => [
+  meIdProvider.overrideWith(
+    (ref) => balances == null ? Completer<String>().future : Future.value(meId),
+  ),
+  groupsProvider.overrideWith(
+    (ref) => balances == null
+        ? Completer<List<Group>>().future
+        : Future.value(const <Group>[]),
+  ),
+  balancesProvider.overrideWith(
+    (ref) => (balances ?? Completer<List<Balance>>()).future,
+  ),
+];
+
+Finder _chip(String name) => find.widgetWithText(FilterChip, name);
 
 Finder _digits(String t) =>
     find.byWidgetPredicate((w) => w is DotMatrix && w.semanticsLabel == t);
@@ -346,5 +385,221 @@ void main() {
       );
       expect(results, isEmpty);
     });
+  });
+
+  group('split form saved copy', () {
+    shellTest('popup form shows from the saved copy with the network hanging', (
+      tester,
+    ) async {
+      await openSplits(
+        tester,
+        splitsApi(),
+        location: Routes.home,
+        keys: await _keysWithCopy(const [
+          Member(userId: rohanId, name: 'Rohan Mehta', orbHue: 'cyan'),
+        ]),
+        overrides: _hanging(),
+      );
+      await _openPopup(tester, results: [], opened: []);
+      expect(_chip('Rohan Mehta'), findsOneWidget);
+      expect(_chip('Flat 302'), findsOneWidget);
+      expect(find.text('Loading your splits'), findsNothing);
+      expect(find.byKey(const Key('split-chip-placeholder')), findsNothing);
+    });
+
+    shellTest('fresh data replaces the saved copy', (tester) async {
+      final fresh = Completer<List<Balance>>();
+      await openSplits(
+        tester,
+        splitsApi(),
+        location: Routes.home,
+        keys: await _keysWithCopy(const [Member(userId: rohanId, name: 'Old')]),
+        overrides: _hanging(fresh),
+      );
+      await _openPopup(tester, results: [], opened: []);
+      expect(_chip('Old'), findsOneWidget);
+      fresh.complete(const [
+        Balance(userId: rohanId, name: 'New', orbHue: 'cyan', netPaise: 1),
+      ]);
+      await tester.pumpAndSettle();
+      expect(_chip('New'), findsOneWidget);
+      expect(_chip('Old'), findsNothing);
+    });
+
+    shellTest('a picked person missing from fresh data is unpicked', (
+      tester,
+    ) async {
+      final first = Completer<List<Balance>>();
+      var calls = 0;
+      final overrides = [
+        meIdProvider.overrideWith((ref) async => meId),
+        groupsProvider.overrideWith((ref) async => const <Group>[]),
+        balancesProvider.overrideWith(
+          (ref) => ++calls == 1
+              ? first.future
+              : Future.value(const [
+                  Balance(
+                    userId: rohanId,
+                    name: 'Rohan Mehta',
+                    orbHue: 'cyan',
+                    netPaise: 1,
+                  ),
+                  Balance(
+                    userId: priyaId,
+                    name: 'Priya Nair',
+                    orbHue: 'azure',
+                    netPaise: 1,
+                  ),
+                ]),
+        ),
+      ];
+      await openSplits(
+        tester,
+        splitsApi(),
+        location: Routes.home,
+        keys: await _keysWithCopy(const [
+          Member(userId: rohanId, name: 'Rohan Mehta'),
+        ]),
+        overrides: overrides,
+      );
+      await _openPopup(tester, results: [], opened: []);
+      await _tap(tester, _chip('Rohan Mehta'));
+      expect(tester.widget<FilterChip>(_chip('Rohan Mehta')).selected, isTrue);
+      first.complete(const [
+        Balance(
+          userId: priyaId,
+          name: 'Priya Nair',
+          orbHue: 'azure',
+          netPaise: 1,
+        ),
+      ]);
+      await tester.pumpAndSettle();
+      expect(_chip('Rohan Mehta'), findsNothing);
+      ProviderScope.containerOf(_context(tester)).invalidate(balancesProvider);
+      await tester.pumpAndSettle();
+      expect(tester.widget<FilterChip>(_chip('Rohan Mehta')).selected, isFalse);
+    });
+
+    shellTest('unpicking in custom mode resets the custom amounts', (
+      tester,
+    ) async {
+      final fresh = Completer<List<Balance>>();
+      await openSplits(
+        tester,
+        splitsApi(),
+        location: Routes.home,
+        keys: await _keysWithCopy(const [
+          Member(userId: rohanId, name: 'Rohan Mehta'),
+        ]),
+        overrides: _hanging(fresh),
+      );
+      await _openPopup(tester, results: [], opened: []);
+      await _tap(tester, _chip('Rohan Mehta'));
+      await _tap(tester, find.text('Custom'));
+      expect(find.byType(TextField), findsNWidgets(4));
+      fresh.complete(const []);
+      await tester.pumpAndSettle();
+      expect(find.byType(TextField), findsNWidgets(2));
+    });
+
+    shellTest('a group opened remembers its members for the next popup', (
+      tester,
+    ) async {
+      final keys = await openSplits(tester, splitsApi());
+      await _openPopup(
+        tester,
+        results: [],
+        opened: [],
+        args: const SplitNewArgs(groupId: flatId),
+      );
+      final saved = (await SplitSnapshotStore(keys, meId).read())!;
+      expect(
+        saved.groupMembers[flatId]!.map((m) => m.name),
+        contains('Priya Nair'),
+      );
+    });
+
+    shellTest('a picked group draws its saved members while its detail loads', (
+      tester,
+    ) async {
+      final keys = MemoryKeyStore()..values[dataOwnerKeyName] = meId.codeUnits;
+      await SplitSnapshotStore(keys, meId).write(
+        const SplitSnapshot(
+          meId: meId,
+          groups: [Group(id: flatId, name: 'Flat 302', memberCount: 3)],
+          people: [],
+          groupMembers: {
+            flatId: [Member(userId: priyaId, name: 'Priya Nair')],
+          },
+        ),
+      );
+      await openSplits(
+        tester,
+        splitsApi(),
+        location: Routes.home,
+        keys: keys,
+        overrides: [
+          ..._hanging(),
+          groupDetailProvider.overrideWith(
+            (ref, id) => Completer<GroupDetail>().future,
+          ),
+        ],
+      );
+      await _openPopup(
+        tester,
+        results: [],
+        opened: [],
+        args: const SplitNewArgs(groupId: flatId),
+      );
+      expect(find.widgetWithText(FilterChip, 'Priya Nair'), findsOneWidget);
+    });
+
+    shellTest(
+      'a group with no saved members and a hanging detail shows placeholders',
+      (tester) async {
+        await openSplits(
+          tester,
+          splitsApi(),
+          location: Routes.home,
+          keys: await _keysWithCopy(const []),
+          overrides: [
+            ..._hanging(),
+            groupDetailProvider.overrideWith(
+              (ref, id) => Completer<GroupDetail>().future,
+            ),
+          ],
+        );
+        await _openPopup(
+          tester,
+          results: [],
+          opened: [],
+          args: const SplitNewArgs(groupId: flatId),
+        );
+        expect(
+          find.byKey(const Key('split-chip-placeholder')),
+          findsNWidgets(3),
+        );
+      },
+    );
+
+    shellTest(
+      'no copy and network hanging shows three placeholder chips and pending people',
+      (tester) async {
+        await openSplits(
+          tester,
+          splitsApi(),
+          location: Routes.home,
+          keys: await keysWithKabir(),
+          overrides: _hanging(),
+        );
+        await _openPopup(tester, results: [], opened: []);
+        expect(
+          find.byKey(const Key('split-chip-placeholder')),
+          findsNWidgets(3),
+        );
+        expect(_chip('Kabir Shah'), findsOneWidget);
+        expect(find.text('Loading your splits'), findsNothing);
+      },
+    );
   });
 }

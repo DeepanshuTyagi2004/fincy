@@ -20,6 +20,7 @@ import '../../widgets/section_header.dart';
 import '../../widgets/states.dart';
 import '../../app/format.dart';
 import 'pending_people.dart';
+import 'split_snapshot.dart';
 import 'splits_models.dart';
 import 'splits_repository.dart';
 import 'splits_widgets.dart';
@@ -36,6 +37,8 @@ class SplitsPage extends ConsumerWidget {
     final groups = ref.watch(groupsProvider);
     final balances = ref.watch(balancesProvider);
     final pending = ref.watch(pendingPeopleProvider);
+    // Opening Splits fills the saved copy the next popup draws from.
+    ref.listen(splitDataProvider, (_, _) {});
 
     final serverError = groups.error ?? balances.error;
     final serverLoaded = groups.hasValue && balances.hasValue;

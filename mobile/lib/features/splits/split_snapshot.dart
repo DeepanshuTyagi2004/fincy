@@ -1,0 +1,311 @@
+import 'dart:async';
+import 'dart:convert';
+
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../app/key_store.dart';
+import '../../app/providers.dart';
+import 'pending_people.dart';
+import 'splits_models.dart';
+import 'splits_repository.dart';
+
+/// Most people and groups one saved copy keeps; a bigger list is cut on write.
+const _maxPeople = 200;
+const _maxGroups = 50;
+
+/// An encrypted, on-device copy of what the split form needs to draw itself at
+/// once: the user's id, their groups, the people they split with and the
+/// members of groups already opened. It holds names and orb colours only: no
+/// balance, no phone number. The popup draws from it and refreshes quietly.
+class SplitSnapshot {
+  const SplitSnapshot({
+    required this.meId,
+    required this.groups,
+    required this.people,
+    required this.groupMembers,
+  });
+
+  factory SplitSnapshot.fromJson(Map<String, Object?> json) {
+    List<Member> members(Object? list) => [
+      for (final m in list! as List<Object?>)
+        Member.fromJson(m! as Map<String, Object?>),
+    ];
+    return SplitSnapshot(
+      meId: json['meId']! as String,
+      groups: [
+        for (final g in json['groups']! as List<Object?>)
+          Group.fromJson(g! as Map<String, Object?>),
+      ],
+      people: members(json['people']),
+      groupMembers: {
+        for (final e in (json['groupMembers']! as Map<String, Object?>).entries)
+          e.key: members(e.value),
+      },
+    );
+  }
+
+  final String meId;
+  final List<Group> groups;
+  final List<Member> people;
+  final Map<String, List<Member>> groupMembers;
+
+  Map<String, Object?> toJson() {
+    Map<String, Object?> member(Member m) => {
+      'userId': m.userId,
+      'name': m.name,
+      'orbHue': m.orbHue,
+    };
+    final kept = groups.take(_maxGroups).toList();
+    return {
+      'meId': meId,
+      'groups': [
+        for (final g in kept)
+          {'id': g.id, 'name': g.name, 'memberCount': g.memberCount},
+      ],
+      'people': [for (final m in people.take(_maxPeople)) member(m)],
+      'groupMembers': {
+        for (final g in kept)
+          if (groupMembers[g.id] != null)
+            g.id: [
+              for (final m in groupMembers[g.id]!.take(_maxPeople)) member(m),
+            ],
+      },
+    };
+  }
+}
+
+/// Reads and writes one user's [SplitSnapshot] as JSON in the secure key
+/// store, under `split_snapshot_<owner>`. Every key written is listed in an
+/// index so [wipeAll] can erase them all (the Keychain survives a reinstall
+/// and the store cannot list keys), the same way [PendingStore] does it.
+class SplitSnapshotStore {
+  const SplitSnapshotStore(this._keys, this.owner);
+
+  static const _prefix = 'split_snapshot_';
+  static const _index = 'split_snapshot_index';
+  final KeyStore _keys;
+  final String owner;
+
+  String get _name => '$_prefix$owner';
+
+  /// The saved copy, or null when there is none or it cannot be read.
+  Future<SplitSnapshot?> read() async {
+    try {
+      final bytes = await _keys.read(_name);
+      if (bytes == null || bytes.isEmpty) return null;
+      return SplitSnapshot.fromJson(
+        jsonDecode(utf8.decode(bytes)) as Map<String, Object?>,
+      );
+    } on Object {
+      // Unreadable or corrupt: draw without a copy rather than block.
+      return null;
+    }
+  }
+
+  Future<void> write(SplitSnapshot snapshot) async {
+    final names = await _names(_keys);
+    if (!names.contains(_name)) {
+      await _keys.write(_index, utf8.encode(jsonEncode([...names, _name])));
+    }
+    await _keys.write(_name, utf8.encode(jsonEncode(snapshot.toJson())));
+  }
+
+  static Future<List<String>> _names(KeyStore keys) async {
+    try {
+      final bytes = await keys.read(_index);
+      if (bytes == null || bytes.isEmpty) return const [];
+      return [
+        for (final n in jsonDecode(utf8.decode(bytes)) as List<Object?>)
+          n! as String,
+      ];
+    } on Object {
+      return const [];
+    }
+  }
+
+  /// Erases every user's saved copy on this device: at sign-out, account
+  /// delete and a fresh install. Best effort: a store that fails is left.
+  static Future<void> wipeAll(KeyStore keys) async {
+    try {
+      final names = await _names(keys);
+      if (names.isEmpty) return;
+      for (final name in names) {
+        await keys.write(name, const []);
+      }
+      await keys.write(_index, const []);
+    } on Object {
+      // Nothing more can be done; the next start wipes again.
+    }
+  }
+}
+
+/// Erases every saved copy of the split data (see [SplitSnapshotStore.wipeAll]).
+Future<void> wipeSplitSnapshots(KeyStore keys) =>
+    SplitSnapshotStore.wipeAll(keys);
+
+/// The saved copy of the signed-in user's split data (null: none yet). The
+/// owner comes from the key store, so it never waits for the network.
+class SplitSnapshotNotifier extends AsyncNotifier<SplitSnapshot?> {
+  @override
+  Future<SplitSnapshot?> build() async {
+    final owner = await ref.watch(pendingOwnerProvider.future);
+    return SplitSnapshotStore(ref.watch(keyStoreProvider), owner).read();
+  }
+
+  /// Keeps [snapshot] as the copy. Best effort: a store that fails leaves the
+  /// old copy, and the form still has the fresh data.
+  Future<void> save(SplitSnapshot snapshot) async {
+    try {
+      final owner = await ref.read(pendingOwnerProvider.future);
+      await SplitSnapshotStore(
+        ref.read(keyStoreProvider),
+        owner,
+      ).write(snapshot);
+      state = AsyncData(snapshot);
+    } on Object {
+      // Nothing more can be done; the next refresh saves again.
+    }
+  }
+
+  /// Adds the members of [groupId], read once its detail loaded, so the next
+  /// popup shows that group's people at once. Does nothing without a copy or
+  /// for a group the copy does not list, and skips a write that changes nothing.
+  Future<void> rememberGroup(String groupId, List<Member> members) async {
+    final current = await future;
+    if (current == null || !current.groups.any((g) => g.id == groupId)) return;
+    final next = SplitSnapshot(
+      meId: current.meId,
+      groups: current.groups,
+      people: current.people,
+      groupMembers: {...current.groupMembers, groupId: members},
+    );
+    if (jsonEncode(next.toJson()) == jsonEncode(current.toJson())) return;
+    await save(next);
+  }
+}
+
+final splitSnapshotProvider =
+    AsyncNotifierProvider<SplitSnapshotNotifier, SplitSnapshot?>(
+      SplitSnapshotNotifier.new,
+      retry: (_, _) => null,
+    );
+
+/// What the split form draws from: [fresh] values from the server, or the
+/// saved copy until they land. [meId] is null when there is nothing to draw
+/// from but [error]: the form then only offers people on this device.
+class SplitData {
+  const SplitData({
+    required this.meId,
+    required this.groups,
+    required this.people,
+    required this.groupMembers,
+    required this.fresh,
+    this.error,
+  });
+
+  final String? meId;
+  final List<Group> groups;
+  final List<Member> people;
+  final Map<String, List<Member>> groupMembers;
+  final bool fresh;
+
+  /// The first error of me, groups and balances; null when none failed.
+  final Object? error;
+}
+
+typedef _Server = ({String meId, List<Group> groups, List<Member> people});
+
+/// The server's answer, once me, groups and balances all have values.
+final _serverSplitData = Provider<_Server?>((ref) {
+  final me = ref.watch(meIdProvider);
+  final groups = ref.watch(groupsProvider);
+  final balances = ref.watch(balancesProvider);
+  if (!me.hasValue || !groups.hasValue || !balances.hasValue) return null;
+  return (
+    meId: me.requireValue,
+    groups: groups.requireValue,
+    people: [
+      for (final b in balances.requireValue)
+        Member(userId: b.userId, name: b.name, orbHue: b.orbHue),
+    ],
+  );
+});
+
+/// Saves the copy each time the server's answer lands. Apart from
+/// [splitDataProvider] so saving the copy does not re-run the listener.
+final _snapshotWriter = Provider<void>((ref) {
+  ref.listen(_serverSplitData, (_, server) async {
+    if (server == null) return;
+    final notifier = ref.read(splitSnapshotProvider.notifier);
+    SplitSnapshot? known;
+    try {
+      known = await ref.read(splitSnapshotProvider.future);
+    } on Object {
+      // No readable copy: save without the members of earlier groups.
+    }
+    await notifier.save(
+      SplitSnapshot(
+        meId: server.meId,
+        groups: server.groups,
+        people: server.people,
+        groupMembers: _knownMembers(known, server.groups),
+      ),
+    );
+  }, fireImmediately: true);
+});
+
+Map<String, List<Member>> _knownMembers(
+  SplitSnapshot? known,
+  List<Group> groups,
+) => {
+  for (final g in groups)
+    if (known?.groupMembers[g.id] != null) g.id: known!.groupMembers[g.id]!,
+};
+
+/// The split form's data: fresh server values when me, groups and balances
+/// all have values (and saves them as the copy); else the saved copy; else
+/// loading. A failed refresh leaves the copy in place and carries the error.
+final splitDataProvider = Provider<AsyncValue<SplitData>>((ref) {
+  ref.watch(_snapshotWriter);
+  final me = ref.watch(meIdProvider);
+  final groups = ref.watch(groupsProvider);
+  final balances = ref.watch(balancesProvider);
+  final server = ref.watch(_serverSplitData);
+  final known = ref.watch(splitSnapshotProvider).value;
+  final error = me.error ?? groups.error ?? balances.error;
+  if (server != null) {
+    return AsyncData(
+      SplitData(
+        meId: server.meId,
+        groups: server.groups,
+        people: server.people,
+        groupMembers: _knownMembers(known, server.groups),
+        fresh: true,
+        error: error,
+      ),
+    );
+  }
+  if (known != null) {
+    return AsyncData(
+      SplitData(
+        meId: known.meId,
+        groups: known.groups,
+        people: known.people,
+        groupMembers: known.groupMembers,
+        fresh: false,
+        error: error,
+      ),
+    );
+  }
+  if (error == null) return const AsyncLoading();
+  return AsyncData(
+    SplitData(
+      meId: null,
+      groups: const [],
+      people: const [],
+      groupMembers: const {},
+      fresh: false,
+      error: error,
+    ),
+  );
+});

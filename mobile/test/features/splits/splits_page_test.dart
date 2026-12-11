@@ -5,6 +5,7 @@ import 'package:fincy/features/splits/countdown_page.dart';
 import 'package:fincy/features/splits/group_page.dart';
 import 'package:fincy/features/splits/new_split_page.dart';
 import 'package:fincy/features/splits/person_page.dart';
+import 'package:fincy/features/splits/split_snapshot.dart';
 import 'package:fincy/features/splits/splits_page.dart';
 import 'package:fincy/widgets/states.dart';
 import 'package:flutter/material.dart';
@@ -30,6 +31,15 @@ void main() {
       expect(find.text('Rohan Mehta'), findsOneWidget);
       expect(find.text('Priya Nair'), findsOneWidget);
       expect(find.text('Owes you'), findsOneWidget);
+    });
+
+    shellTest('opening Splits saves the copy the popup draws from', (
+      tester,
+    ) async {
+      final keys = await openSplits(tester, splitsApi());
+      final saved = (await SplitSnapshotStore(keys, meId).read())!;
+      expect(saved.groups.single.name, 'Flat 302');
+      expect(saved.people.map((m) => m.name), ['Rohan Mehta', 'Priya Nair']);
     });
 
     shellTest('a person not on Fincy shows as pending and counts', (

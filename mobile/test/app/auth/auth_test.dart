@@ -8,6 +8,7 @@ import 'package:fincy/app/providers.dart';
 import 'package:fincy/app/router.dart';
 import 'package:fincy/app/routes.dart';
 import 'package:fincy/features/splits/pending_people.dart';
+import 'package:fincy/features/splits/split_snapshot.dart';
 import 'package:fincy/features/splits/splits_repository.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -78,6 +79,14 @@ void main() {
           members: [PendingMember(id: 'p-1', name: 'Kabir', phone: '1')],
         ),
       );
+      await SplitSnapshotStore(keys, 'u1').write(
+        const SplitSnapshot(
+          meId: 'u1',
+          groups: [],
+          people: [],
+          groupMembers: {},
+        ),
+      );
       final c = ProviderContainer(
         overrides: [
           keyStoreProvider.overrideWithValue(keys),
@@ -88,6 +97,7 @@ void main() {
       c.read(authStateProvider.notifier).signOut(wipeLocal: true);
       await pumpEventQueue();
       expect((await PendingStore(keys, 'u1').read()).members, isEmpty);
+      expect(await SplitSnapshotStore(keys, 'u1').read(), isNull);
     });
 
     test('a forced sign-out keeps the pending people', () async {

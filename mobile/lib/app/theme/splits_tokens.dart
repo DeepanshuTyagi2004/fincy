@@ -8,6 +8,10 @@ abstract final class SplitsTokens {
   static const double chipOrb = 24;
   static const double personOrb = 72;
 
+  /// A person chip's blank while the people load.
+  static const double placeholderChipWidth = 96;
+  static const double placeholderChipHeight = 32;
+
   /// Group screen rings and the orbs that sit on them.
   static const double groupRings = 260;
   static const double settleRings = 220;

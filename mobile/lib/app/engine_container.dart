@@ -7,6 +7,7 @@ import '../features/lock/app_lock.dart';
 import '../features/onboarding/notification_permission.dart';
 import '../features/auth/sign_in_service.dart';
 import '../features/splits/pending_people.dart';
+import '../features/splits/split_snapshot.dart';
 import '../platform/contract.g.dart' show FincyHostApi;
 import 'auth/auth_state.dart';
 import 'auth/initial_auth.dart';
@@ -71,7 +72,10 @@ Future<OpenedContainer> openContainer({
   // leftover pending people. A background engine never does it: it may open
   // between a sign-out and the next sign-in, and must not touch what the
   // app owns.
-  if (!onboarded && allowFreshStart) await wipePendingPeople(keys);
+  if (!onboarded && allowFreshStart) {
+    await wipePendingPeople(keys);
+    await wipeSplitSnapshots(keys);
+  }
   var auth = await initialAuthState(keys);
   if (headless && auth is Locked) auth = const Ready();
   final container = ProviderContainer(

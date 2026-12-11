@@ -20,6 +20,7 @@ import '../../widgets/states.dart';
 import '../../app/format.dart';
 import 'pending_people.dart';
 import 'split_math.dart';
+import 'split_snapshot.dart';
 import 'splits_models.dart';
 import 'splits_repository.dart';
 import 'splits_widgets.dart';
@@ -99,6 +100,9 @@ class _SplitFormState extends ConsumerState<SplitForm> {
   String? _error;
   bool _notConnected = false;
 
+  /// The group detail last handed to the saved copy.
+  GroupDetail? _remembered;
+
   /// Popup only: the countdown is running inside the form (it completes with
   /// the ticket, or null when the user gives up) ...
   Completer<String?>? _wait;
@@ -119,12 +123,12 @@ class _SplitFormState extends ConsumerState<SplitForm> {
   /// The people sharing the bill besides the user, in display order.
   List<_Who> _participants(
     Map<String, _Who> directory,
-    GroupDetail? group,
+    List<Member>? groupMembers,
     String? me,
     PendingState state,
   ) => [
-    if (_groupId != null && group != null)
-      for (final m in group.members)
+    if (_groupId != null && groupMembers != null)
+      for (final m in groupMembers)
         if (m.userId != me) _Who(m.userId, m.name, m.orbHue),
     // People not on Fincy that were put in this group stay in its splits.
     if (_groupId != null)
@@ -314,24 +318,49 @@ class _SplitFormState extends ConsumerState<SplitForm> {
     }
   }
 
+  /// Drops picks the fresh people no longer include (never a pending person,
+  /// who lives on this device).
+  void _dropMissing(SplitData data) {
+    if (!data.fresh) return;
+    final ids = {for (final m in data.people) m.userId};
+    final before = _picked.length;
+    _picked.removeWhere(
+      (id) => !id.startsWith(pendingIdPrefix) && !ids.contains(id),
+    );
+    if (_picked.length == before) return;
+    setState(() {
+      _custom.clear();
+      _isCustom = false;
+    });
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final me = ref.watch(meIdProvider);
-    final groups = ref.watch(groupsProvider);
-    final balances = ref.watch(balancesProvider);
+    ref.listen(splitDataProvider, (_, next) {
+      if (next.value case final data?) _dropMissing(data);
+    });
+    final data = ref.watch(splitDataProvider);
     final pending = ref.watch(pendingPeopleProvider);
     final group = _groupId == null
         ? null
         : ref.watch(groupDetailProvider(_groupId!));
+    final detail = group?.value;
+    if (detail != null && !identical(detail, _remembered)) {
+      // A group's members are kept for the next popup once they are known.
+      _remembered = detail;
+      unawaited(
+        ref
+            .read(splitSnapshotProvider.notifier)
+            .rememberGroup(detail.id, detail.members),
+      );
+    }
 
-    final serverError = me.error ?? groups.error ?? balances.error;
+    // The saved copy may have no `me`: then only the device's people.
+    final loaded = data.value;
+    final serverError = loaded?.meId == null ? loaded?.error : null;
     final groupError = group?.error;
-    final serverLoaded =
-        me.hasValue &&
-        groups.hasValue &&
-        balances.hasValue &&
-        (group == null || group.hasValue);
+    final members = group?.value?.members ?? loaded?.groupMembers[_groupId];
     final Widget body;
     if (_wait case final wait?) {
       body = _PopupWait(onResult: wait.complete, onOpenApp: widget.onOpenApp);
@@ -349,7 +378,9 @@ class _SplitFormState extends ConsumerState<SplitForm> {
               onAction: () => ref.invalidate(pendingPeopleProvider),
             )
           : LoadingState(message: l10n.splitsLoading);
-    } else if (_groupId != null && (serverError ?? groupError) != null) {
+    } else if (_groupId != null &&
+        members == null &&
+        (serverError ?? groupError) != null) {
       // A group's split needs the group: no device-only form for it.
       body = networkErrorStateFor(
         (serverError ?? groupError)!,
@@ -357,27 +388,27 @@ class _SplitFormState extends ConsumerState<SplitForm> {
         fallbackTitle: l10n.splitsErrorTitle,
         fallbackMessage: l10n.splitsErrorMessage,
       );
-    } else if (serverError == null && !serverLoaded) {
-      body = LoadingState(message: l10n.splitsLoading);
     } else {
       final state = pending.requireValue;
       final directory = <String, _Who>{
-        for (final b in balances.value ?? const <Balance>[])
-          b.userId: _Who(b.userId, b.name, b.orbHue),
+        for (final m in loaded?.people ?? const <Member>[])
+          m.userId: _Who(m.userId, m.name, m.orbHue),
         for (final m in state.members)
           m.id: _Who(m.id, m.name, null, pending: true),
       };
-      final me0 = serverError == null ? me.requireValue : null;
-      final people = _participants(directory, group?.value, me0, state);
+      final me = loaded?.meId;
+      final people = _participants(directory, members, me, state);
       body = _form(
         context,
-        me: me0,
+        me: me,
         serverError: serverError,
-        groups: groups.value ?? const [],
+        groups: loaded?.groups ?? const [],
         directory: directory,
         state: state,
         people: people,
-        groupDetail: group?.value,
+        groupMembers: members,
+        // Nothing to draw the server's people from yet.
+        waiting: _groupId == null ? loaded == null : members == null,
       );
     }
 
@@ -409,7 +440,8 @@ class _SplitFormState extends ConsumerState<SplitForm> {
     required Map<String, _Who> directory,
     required PendingState state,
     required List<_Who> people,
-    required GroupDetail? groupDetail,
+    required List<Member>? groupMembers,
+    required bool waiting,
   }) {
     final l10n = AppLocalizations.of(context);
     final colors = context.fincyColors;
@@ -417,7 +449,7 @@ class _SplitFormState extends ConsumerState<SplitForm> {
     final total = _total;
     final shares = _shares(people);
     final everyone = <_Who>[_Who('me', l10n.splitsYou, null), ...people];
-    List<_Who> peopleNow() => _participants(directory, groupDetail, me, state);
+    List<_Who> peopleNow() => _participants(directory, groupMembers, me, state);
 
     Widget chip(_Who who, bool selected, VoidCallback onTap) => FilterChip(
       avatar: PersonOrb(id: who.id, hue: who.hue, size: SplitsTokens.chipOrb),
@@ -497,15 +529,17 @@ class _SplitFormState extends ConsumerState<SplitForm> {
             spacing: Space.s8,
             runSpacing: Space.s8,
             children: [
-              if (_groupId == null)
+              if (waiting)
+                for (var i = 0; i < 3; i++) const _ChipPlaceholder()
+              else if (_groupId == null)
                 for (final w in fincyPeople)
                   chip(
                     w,
                     _picked.contains(w.id),
                     () => _toggle(w.id, peopleNow),
                   )
-              else if (groupDetail != null)
-                for (final m in groupDetail.members)
+              else if (groupMembers != null)
+                for (final m in groupMembers)
                   if (m.userId != me)
                     chip(_Who(m.userId, m.name, m.orbHue), true, () {}),
               for (final m in state.members)
@@ -671,6 +705,24 @@ class _SplitFormState extends ConsumerState<SplitForm> {
       ),
     );
   }
+}
+
+/// A chip-sized blank while the server's people load, so the form is drawn
+/// at once and nothing jumps when they arrive.
+class _ChipPlaceholder extends StatelessWidget {
+  const _ChipPlaceholder();
+
+  @override
+  Widget build(BuildContext context) => const ExcludeSemantics(
+    child: FincyCard(
+      key: Key('split-chip-placeholder'),
+      radius: Radii.pill,
+      child: SizedBox(
+        width: SplitsTokens.placeholderChipWidth,
+        height: SplitsTokens.placeholderChipHeight,
+      ),
+    ),
+  );
 }
 
 /// The free-plan wait inside the popup, the same 10 seconds as the countdown
