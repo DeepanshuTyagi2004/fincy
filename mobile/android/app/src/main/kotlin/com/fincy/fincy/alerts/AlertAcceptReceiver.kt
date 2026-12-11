@@ -24,6 +24,9 @@ class AlertAcceptReceiver : BroadcastReceiver() {
                 AcceptQueue.of(context).add(txnId, category.orEmpty())
                 AndroidAlertPort(context).cancel(listOf(txnId))
                 Schedules.kickReadAndWait(context, ENQUEUE_WAIT_MS)
+            } catch (_: Exception) {
+                // A failed step must not crash the process: a stored answer is applied by
+                // the next read; one not stored leaves the payment in Today. Never logged.
             } finally {
                 pending.finish()
             }
