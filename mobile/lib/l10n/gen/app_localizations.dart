@@ -8321,6 +8321,60 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'you'**
   String get splitPayerYou;
+
+  /// Split popup header: the amount being split and who it was paid to.
+  ///
+  /// In en, this message translates to:
+  /// **'Split {amount} · {payee}'**
+  String splitPopupTitle(String amount, String payee);
+
+  /// Split popup: screen reader label of the pencil button that makes the amount editable.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit amount'**
+  String get splitEditAmount;
+
+  /// Split popup, pinned line for an equal split: how many share it and what each pays.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} people · {amount} each'**
+  String splitEachLine(int count, String amount);
+
+  /// Split popup, pinned line: what the others owe the user.
+  ///
+  /// In en, this message translates to:
+  /// **'You get back {amount}'**
+  String splitGetBackLine(String amount);
+
+  /// Split popup, pinned line: what the user owes the person who paid.
+  ///
+  /// In en, this message translates to:
+  /// **'You owe {amount}'**
+  String splitOweLine(String amount);
+
+  /// Split popup, pinned line: the user's share is 0 and someone else paid.
+  ///
+  /// In en, this message translates to:
+  /// **'You\'re not in this split'**
+  String get splitNotInSplitLine;
+
+  /// Split form: the server refused the saved people, so the lists were refreshed.
+  ///
+  /// In en, this message translates to:
+  /// **'People changed. Check and save again.'**
+  String get splitPeopleChanged;
+
+  /// Split form: shown when the user's own share is 0 and no group is picked.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick a group to add a split you\'re not part of'**
+  String get splitPickGroupToSkipYou;
+
+  /// Split popup: tooltip and screen reader label of the close button.
+  ///
+  /// In en, this message translates to:
+  /// **'Close'**
+  String get splitsClose;
 }
 
 class _AppLocalizationsDelegate

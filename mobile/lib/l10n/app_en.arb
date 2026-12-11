@@ -6692,5 +6692,45 @@
   "splitPayerYou": "you",
   "@splitPayerYou": {
     "description": "Split summary: how the payer is named when it is the user, lowercase, for example Paid by you · by shares."
+  },
+  "splitPopupTitle": "Split {amount} · {payee}",
+  "@splitPopupTitle": {
+    "description": "Split popup header: the amount being split and who it was paid to.",
+    "placeholders": {"amount": {"type": "String"}, "payee": {"type": "String"}}
+  },
+  "splitEditAmount": "Edit amount",
+  "@splitEditAmount": {
+    "description": "Split popup: screen reader label of the pencil button that makes the amount editable."
+  },
+  "splitEachLine": "{count} people · {amount} each",
+  "@splitEachLine": {
+    "description": "Split popup, pinned line for an equal split: how many share it and what each pays.",
+    "placeholders": {"count": {"type": "int"}, "amount": {"type": "String"}}
+  },
+  "splitGetBackLine": "You get back {amount}",
+  "@splitGetBackLine": {
+    "description": "Split popup, pinned line: what the others owe the user.",
+    "placeholders": {"amount": {"type": "String"}}
+  },
+  "splitOweLine": "You owe {amount}",
+  "@splitOweLine": {
+    "description": "Split popup, pinned line: what the user owes the person who paid.",
+    "placeholders": {"amount": {"type": "String"}}
+  },
+  "splitNotInSplitLine": "You're not in this split",
+  "@splitNotInSplitLine": {
+    "description": "Split popup, pinned line: the user's share is 0 and someone else paid."
+  },
+  "splitPeopleChanged": "People changed. Check and save again.",
+  "@splitPeopleChanged": {
+    "description": "Split form: the server refused the saved people, so the lists were refreshed."
+  },
+  "splitPickGroupToSkipYou": "Pick a group to add a split you're not part of",
+  "@splitPickGroupToSkipYou": {
+    "description": "Split form: shown when the user's own share is 0 and no group is picked."
+  },
+  "splitsClose": "Close",
+  "@splitsClose": {
+    "description": "Split popup: tooltip and screen reader label of the close button."
   }
 }

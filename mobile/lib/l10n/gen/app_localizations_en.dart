@@ -5126,4 +5126,40 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get splitPayerYou => 'you';
+
+  @override
+  String splitPopupTitle(String amount, String payee) {
+    return 'Split $amount · $payee';
+  }
+
+  @override
+  String get splitEditAmount => 'Edit amount';
+
+  @override
+  String splitEachLine(int count, String amount) {
+    return '$count people · $amount each';
+  }
+
+  @override
+  String splitGetBackLine(String amount) {
+    return 'You get back $amount';
+  }
+
+  @override
+  String splitOweLine(String amount) {
+    return 'You owe $amount';
+  }
+
+  @override
+  String get splitNotInSplitLine => 'You\'re not in this split';
+
+  @override
+  String get splitPeopleChanged => 'People changed. Check and save again.';
+
+  @override
+  String get splitPickGroupToSkipYou =>
+      'Pick a group to add a split you\'re not part of';
+
+  @override
+  String get splitsClose => 'Close';
 }

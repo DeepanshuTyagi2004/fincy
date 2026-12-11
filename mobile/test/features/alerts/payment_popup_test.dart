@@ -4,6 +4,11 @@ import 'package:fincy/app/routes.dart';
 import 'package:fincy/features/alerts/payment_alerts.dart';
 import 'package:fincy/features/alerts/payment_popup.dart';
 import 'package:fincy/features/lock/app_lock.dart';
+import 'package:fincy/features/sorting/question_when.dart';
+import 'package:fincy/features/splits/split_form.dart';
+import 'package:fincy/features/transaction/entry_display.dart';
+import 'package:fincy/l10n/gen/app_localizations.dart';
+import 'package:fincy/widgets/fincy_bottom_sheet.dart';
 import 'package:fincy_engine/fincy_engine.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -166,8 +171,6 @@ Future<_Rig> _open(
 }
 
 Future<void> _saveWithRohan(WidgetTester tester) async {
-  await tester.enterText(find.widgetWithText(TextField, 'Amount (₹)'), '100');
-  await tester.pumpAndSettle();
   for (final f in [
     find.widgetWithText(FilterChip, 'Rohan Mehta'),
     find.text('Save split'),
@@ -336,6 +339,27 @@ void main() {
       expect(rig.log, ['sync']);
       expect(rig.host.alertCalls, contains('ledgerChanged'));
       expect(rig.closed, [rig.id]);
+    });
+
+    shellTest('the sheet names the payee and shows the card meta line', (
+      tester,
+    ) async {
+      final rig = await _open(tester, PopupAction.split);
+      final entry = (await _today(tester, rig)).first.entry;
+      final l10n = AppLocalizations.of(tester.element(find.byType(SplitForm)));
+      expect(find.textContaining(entry.payeeLabelText(l10n)), findsWidgets);
+      expect(find.textContaining('Split ₹'), findsOneWidget);
+      expect(
+        find.text(
+          l10n.justPaidSubLine(
+            entry.bank,
+            entry.methodLabel(l10n),
+            questionWhen(l10n, entry.occurredAt, alertsNow),
+          ),
+        ),
+        findsOneWidget,
+      );
+      expect(find.byType(FincyBottomSheet), findsOneWidget);
     });
 
     shellTest('the limit opens the paywall in the app', (tester) async {

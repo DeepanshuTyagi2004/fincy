@@ -19,6 +19,7 @@ import '../../widgets/fincy_button.dart';
 import '../../widgets/states.dart';
 import '../lock/app_lock.dart';
 import '../sorting/compact_category_back.dart';
+import '../sorting/question_when.dart';
 import '../splits/split_form.dart';
 import '../transaction/entry_display.dart';
 import 'payment_alerts.dart';
@@ -256,10 +257,19 @@ class _PaymentPopupState extends ConsumerState<PaymentPopup> {
 
   SplitNewArgs _splitArgs(AppLocalizations l10n) {
     final e = _payment!.entry;
+    final payee = e.payeeLabelText(l10n);
+    // The same meta line as the Today card.
+    final when = questionWhen(
+      l10n,
+      e.occurredAt,
+      ref.read(clockSourceProvider)(),
+    );
     return SplitNewArgs(
       paise: e.amount.value,
-      note: e.payeeLabelText(l10n),
+      note: payee,
       txnId: e.id,
+      payee: payee,
+      sourceLine: l10n.justPaidSubLine(e.bank, e.methodLabel(l10n), when),
     );
   }
 

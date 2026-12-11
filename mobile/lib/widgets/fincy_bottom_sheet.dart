@@ -55,12 +55,19 @@ Future<void> sheetClosed({required bool reduced}) => reduced
     : Future<void>.delayed(FincyDurations.sheetClose);
 
 /// The sheet surface: rounded top, drag handle, optional title, scrollable
-/// content that stays clear of the keyboard and the home indicator.
+/// content that stays clear of the keyboard and the home indicator. A
+/// [pinned] footer stays below the scrolling content, always in view.
 class FincyBottomSheet extends StatelessWidget {
-  const FincyBottomSheet({super.key, this.title, required this.child});
+  const FincyBottomSheet({
+    super.key,
+    this.title,
+    required this.child,
+    this.pinned,
+  });
 
   final String? title;
   final Widget child;
+  final Widget? pinned;
 
   @override
   Widget build(BuildContext context) {
@@ -73,42 +80,60 @@ class FincyBottomSheet extends StatelessWidget {
         flatBottom: true,
         child: SafeArea(
           top: false,
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.fromLTRB(
-              Space.s24,
-              Space.s12,
-              Space.s24,
-              Space.s24,
-            ),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Center(
-                  child: ExcludeSemantics(
-                    child: SizedBox(
-                      width: Space.s32,
-                      height: Space.s4,
-                      child: DecoratedBox(
-                        decoration: BoxDecoration(
-                          color: colors.surface3,
-                          borderRadius: BorderRadius.circular(Radii.pill),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Flexible(
+                child: SingleChildScrollView(
+                  padding: EdgeInsets.fromLTRB(
+                    Space.s24,
+                    Space.s12,
+                    Space.s24,
+                    pinned == null ? Space.s24 : Space.s8,
+                  ),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Center(
+                        child: ExcludeSemantics(
+                          child: SizedBox(
+                            width: Space.s32,
+                            height: Space.s4,
+                            child: DecoratedBox(
+                              decoration: BoxDecoration(
+                                color: colors.surface3,
+                                borderRadius: BorderRadius.circular(Radii.pill),
+                              ),
+                            ),
+                          ),
                         ),
                       ),
-                    ),
+                      if (title != null) ...[
+                        const SizedBox(height: Space.s16),
+                        Semantics(
+                          header: true,
+                          child: Text(title!, style: text.titleLarge),
+                        ),
+                      ],
+                      const SizedBox(height: Space.s16),
+                      child,
+                    ],
                   ),
                 ),
-                if (title != null) ...[
-                  const SizedBox(height: Space.s16),
-                  Semantics(
-                    header: true,
-                    child: Text(title!, style: text.titleLarge),
+              ),
+              if (pinned != null)
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(
+                    Space.s24,
+                    Space.s8,
+                    Space.s24,
+                    Space.s16,
                   ),
-                ],
-                const SizedBox(height: Space.s16),
-                child,
-              ],
-            ),
+                  child: pinned,
+                ),
+            ],
           ),
         ),
       ),
