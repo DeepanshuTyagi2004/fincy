@@ -14,6 +14,20 @@ void main() {
     expect(merchantLogoAsset('swiggy'), 'assets/merchants/logos/swiggy.svg');
   });
 
+  test('Amazon Pay shows the Amazon logo', () {
+    expect(
+      merchantLogoAsset('amazon_pay', bundled: const {'amazon'}),
+      'assets/merchants/logos/amazon.svg',
+    );
+    expect(
+      merchantFullLogoAsset(
+        'amazon_pay',
+        bundled: const {'amazon': (ext: 'svg', bg: 0xFFFFFFFF, bleed: false)},
+      ),
+      'assets/merchants/logos/full/amazon.svg',
+    );
+  });
+
   test('null for an unbundled id or no id', () {
     expect(merchantLogoAsset('petrol_pump'), isNull);
     expect(merchantLogoAsset(null), isNull);

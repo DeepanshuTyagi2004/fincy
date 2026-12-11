@@ -5,6 +5,7 @@ import 'package:fincy/app/import_controller.dart';
 import 'package:fincy/app/onboarding_flag.dart';
 import 'package:fincy/features/home/home_page.dart';
 import 'package:fincy/features/onboarding/import_page.dart';
+import 'package:fincy/app/auth/auth_state.dart' show OnboardingStep;
 import 'package:fincy/features/onboarding/sms_disclosure_page.dart';
 import 'package:fincy/features/onboarding/welcome_page.dart';
 import 'package:fincy/platform/contract.g.dart';
@@ -39,6 +40,14 @@ FakeHostApi _fresh() =>
     FakeHostApi(permission: SmsPermissionStateMsg.denied, inbox: sampleInbox());
 
 void main() {
+  // A const constructor counts as covered only when it runs at runtime; the
+  // router's builders do that on some runs and not others.
+  test('the SMS disclosure page keeps its step', () {
+    for (final step in [null, ...OnboardingStep.values]) {
+      expect(SmsDisclosurePage(step: step).step, step);
+    }
+  });
+
   shellTest('disclosure is shown before any permission request', (
     tester,
   ) async {

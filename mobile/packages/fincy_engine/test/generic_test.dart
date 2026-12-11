@@ -36,6 +36,21 @@ void main() {
     },
   );
 
+  test('the user\'s own VPA is not the payee\'s', () {
+    TransactionFacts? read(String body) =>
+        readGeneric(body, bundle: loadBundle(), bank: 'kotak', receivedAt: t);
+    expect(
+      read(
+        'Rs 100.00 debited from your VPA me@okbank to VPA shop@ybl',
+      )?.upiId?.value,
+      'shop@ybl',
+    );
+    expect(
+      read('Rs 100.00 paid to VPA shop@ybl from A/c XX1234')?.upiId?.value,
+      'shop@ybl',
+    );
+  });
+
   test('the balance is never taken as the amount', () {
     final f = readGeneric(
       'Avl Bal Rs 9,999.00. Rs 50 debited from A/c XX4321',

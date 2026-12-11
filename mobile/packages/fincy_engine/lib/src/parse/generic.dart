@@ -57,8 +57,9 @@ final _account = RegExp(
   r'[x*]*\s?(\d{3,6})(?!\d)',
   caseSensitive: false,
 );
+// "from your VPA x@y" is the user's own id, not the payee's.
 final _vpa = RegExp(
-  r'\b(?:vpa|upi\s*id)\s*:?\s*([\w.-]+@[a-z][a-z0-9]*)',
+  r'(?<!\byour\s{1,3})\b(?:vpa|upi\s*id)\s*:?\s*([\w.-]+@[a-z][a-z0-9]*)',
   caseSensitive: false,
 );
 final _payees = [

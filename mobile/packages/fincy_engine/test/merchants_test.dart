@@ -182,6 +182,44 @@ void main() {
       }
     });
 
+    test('parent and intermediary: read, and bad parents refused', () {
+      String two(String parentA, String? parentB) => jsonEncode({
+        'merchants': [
+          {
+            'id': 'a',
+            'name': 'A',
+            'category': 'food',
+            'aliases': ['A'],
+            'upi': <String>[],
+            'parent': parentA,
+          },
+          {
+            'id': 'b',
+            'name': 'B',
+            'category': 'food',
+            'aliases': ['B'],
+            'upi': <String>[],
+            'intermediary': true,
+            'parent': ?parentB,
+          },
+        ],
+      });
+      final ok = MerchantDirectory.fromJson(two('b', null));
+      expect(ok.byId('a')!.parent, 'b');
+      expect(ok.byId('b')!.intermediary, isTrue);
+      expect(ok.rootId(ok.byId('a')!), 'b');
+      expect(ok.rootId(ok.byId('b')!), 'b');
+      expect(ok.mentions(null, ok.byId('a')!), isFalse);
+      expect(
+        () => MerchantDirectory.fromJson(two('nobody', null)),
+        throwsFormatException,
+      );
+      expect(
+        () => MerchantDirectory.fromJson(two('b', 'a')),
+        throwsFormatException,
+      );
+    });
+
     test('not JSON, wrong shape, unknown category, shared alias', () {
       expect(() => MerchantDirectory.fromJson('nope'), throwsFormatException);
       expect(() => MerchantDirectory.fromJson('{}'), throwsFormatException);

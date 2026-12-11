@@ -698,4 +698,202 @@ void main() {
       Channel.email,
     });
   });
+
+  group('a different payee is a different payment (#103)', () {
+    IncomingSms cardAt(String shop, int h, int m) => smsOf(
+      'Rs.499 spent on HDFC Bank Card x1234 at $shop on '
+      '2026-12-08:${(h + 5 + (m + 30) ~/ 60).toString().padLeft(2, '0')}:'
+      '${((m + 30) % 60).toString().padLeft(2, '0')}:00.',
+      t(h, m),
+    );
+    IncomingEmail emailAt(String shop, int h, int m) => emailOf(
+      body:
+          'Rs.499.00 is debited from your HDFC Bank Credit Card ending '
+          '1234 towards $shop on 08 Dec, 2026 at 15:30:00.',
+      at: t(h, m),
+    );
+    IncomingSms genericPaid(String to, int h, int m) =>
+        smsOf('Rs 499.00 paid to $to from A/c XX1234 on 08-12-26', t(h, m));
+    Future<int> spend() async =>
+        (await engine.monthSummary(2026, 12)).spend.value;
+
+    test('ZOMATO SMS, then SWIGGY email: two rows, both counted', () async {
+      await engine.ingest([cardAt('ZOMATO', 10, 0)]);
+      await engine.ingestEmails([emailAt('SWIGGY', 10, 20)]);
+      expect(await ledger(), hasLength(2));
+      expect(await spend(), 99800);
+    });
+
+    test('SWIGGY email, then ZOMATO SMS: two rows, both counted', () async {
+      await engine.ingestEmails([emailAt('SWIGGY', 10, 0)]);
+      await engine.ingest([cardAt('ZOMATO', 10, 20)]);
+      expect(await ledger(), hasLength(2));
+      expect(await spend(), 99800);
+    });
+
+    test(
+      'a generic "paid to ZOMATO" SMS stays apart from a SWIGGY email',
+      () async {
+        await engine.ingestEmails([emailAt('SWIGGY', 10, 0)]);
+        await engine.ingest([genericPaid('ZOMATO', 10, 20)]);
+        expect(await ledger(), hasLength(2));
+        expect(await spend(), 99800);
+      },
+    );
+
+    test('ZOMATO SMS, then a SWIGGY notification: two rows', () async {
+      await engine.ingest([cardAt('ZOMATO', 10, 0)]);
+      await engine.ingestNotifications([
+        notificationOf(
+          title: 'Paid ₹499 to Swiggy',
+          text: 'Done',
+          at: t(10, 5),
+        ),
+      ]);
+      expect(await ledger(), hasLength(2));
+      expect(await spend(), 99800);
+    });
+
+    test('a SWIGGY notification, then a ZOMATO SMS: two rows', () async {
+      await engine.ingestNotifications([
+        notificationOf(
+          title: 'Paid ₹499 to Swiggy',
+          text: 'Done',
+          at: t(10, 0),
+        ),
+      ]);
+      await engine.ingest([cardAt('ZOMATO', 10, 5)]);
+      expect(await ledger(), hasLength(2));
+    });
+
+    test('a bank\'s name for an unlisted merchant still merges', () async {
+      await engine.ingest([cardAt('BUNDL TECHNOLOGIES', 10, 0)]);
+      await engine.ingestEmails([emailAt('Swiggy', 10, 20)]);
+      expect(await ledger(), hasLength(1));
+      expect(await spend(), 49900);
+    });
+
+    test('an alias of the same merchant merges', () async {
+      await engine.ingest([cardAt('SWIGGY LIMITED', 10, 0)]);
+      await engine.ingestEmails([emailAt('Swiggy', 10, 20)]);
+      expect(await ledger(), hasLength(1));
+    });
+
+    test('two person names are two payments', () async {
+      await engine.ingestEmails([emailAt('RAVI KUMAR', 10, 0)]);
+      await engine.ingest([genericPaid('SURESH SINGH', 10, 20)]);
+      expect(await ledger(), hasLength(2));
+    });
+
+    test('Swiggy and Swiggy Instamart, one order, are one row', () async {
+      await engine.ingest([cardAt('SWIGGY', 10, 0)]);
+      await engine.ingestEmails([emailAt('Swiggy Instamart', 10, 20)]);
+      expect(await ledger(), hasLength(1));
+    });
+
+    test('unknown shop names spelled differently still merge', () async {
+      await engine.ingest([cardAt('Swigy', 10, 0)]);
+      await engine.ingestEmails([emailAt('Zomatoo', 10, 20)]);
+      expect(await ledger(), hasLength(1));
+    });
+
+    test('SHARMAJI and Sharma Ji Stores still merge', () async {
+      await engine.ingest([cardAt('SHARMAJI', 10, 0)]);
+      await engine.ingestEmails([emailAt('Sharma Ji Stores', 10, 20)]);
+      expect(await ledger(), hasLength(1));
+    });
+
+    test('a name and a UPI id that holds it is one payment', () async {
+      await engine.ingestEmails([emailAt('Ravi', 10, 0)]);
+      await engine.ingest([
+        smsOf(
+          'Rs 499.00 paid to VPA ravi.k@okbank from A/c XX1234 successful',
+          t(10, 20),
+        ),
+      ]);
+      expect(await ledger(), hasLength(1));
+    });
+
+    test('a message with no payee still merges', () async {
+      await engine.ingestEmails([emailAt('Ravi', 10, 0)]);
+      await engine.ingest([
+        smsOf('Rs 499.00 debited from A/c XX1234 on 08-12-26', t(10, 20)),
+      ]);
+      expect(await ledger(), hasLength(1));
+    });
+
+    test('a wallet name and the biller it paid are one payment', () async {
+      await engine.ingest([cardAt('AMAZON PAY INDIA', 10, 0)]);
+      await engine.ingestEmails([emailAt('Airtel', 10, 20)]);
+      expect(await ledger(), hasLength(1));
+    });
+
+    test('the biller first, then the wallet: one payment', () async {
+      await engine.ingestEmails([emailAt('Airtel', 10, 0)]);
+      await engine.ingest([cardAt('AMAZON PAY INDIA', 10, 20)]);
+      expect(await ledger(), hasLength(1));
+    });
+
+    test('GOOGLE PLAY and Netflix are one payment', () async {
+      await engine.ingest([cardAt('GOOGLE PLAY', 10, 0)]);
+      await engine.ingestEmails([emailAt('Netflix', 10, 20)]);
+      expect(await ledger(), hasLength(1));
+    });
+
+    test('CRED CLUB and a card bill are one payment', () async {
+      await engine.ingest([cardAt('CRED CLUB', 10, 0)]);
+      await engine.ingestEmails([emailAt('HDFC Credit Card', 10, 20)]);
+      expect(await ledger(), hasLength(1));
+    });
+
+    test('District and Zomato are one family', () async {
+      await engine.ingest([cardAt('DISTRICT', 10, 0)]);
+      await engine.ingestEmails([emailAt('Zomato', 10, 20)]);
+      expect(await ledger(), hasLength(1));
+    });
+
+    test('one name in two word orders is one person', () async {
+      await engine.ingestEmails([emailAt('Rahul Sharma', 10, 0)]);
+      await engine.ingest([genericPaid('SHARMA RAHUL', 10, 20)]);
+      expect(await ledger(), hasLength(1));
+      await engine.ingestEmails([
+        emailOf(
+          id: 'e2',
+          body:
+              'Rs.499.00 is debited from your HDFC Bank Credit Card ending '
+              '1234 towards Ravi Kumar on 08 Dec, 2026 at 15:30:00.',
+          at: t(14, 0),
+        ),
+      ]);
+      await engine.ingest([genericPaid('KUMAR RAVI', 14, 10)]);
+      expect(await ledger(), hasLength(2));
+    });
+
+    test('a contact name in a notification never splits a payment', () async {
+      await engine.ingest([genericPaid('SUNITA DEVI', 10, 0)]);
+      await engine.ingestNotifications([
+        notificationOf(
+          title: 'Paid ₹499 to Ramesh',
+          text: 'Done',
+          at: t(10, 5),
+        ),
+      ]);
+      expect(await ledger(), hasLength(1));
+    });
+
+    test(
+      'a notification first, then an SMS with another name: one row',
+      () async {
+        await engine.ingestNotifications([
+          notificationOf(
+            title: 'Paid ₹499 to Ramesh',
+            text: 'Done',
+            at: t(10, 0),
+          ),
+        ]);
+        await engine.ingest([genericPaid('SUNITA DEVI', 10, 5)]);
+        expect(await ledger(), hasLength(1));
+      },
+    );
+  });
 }
