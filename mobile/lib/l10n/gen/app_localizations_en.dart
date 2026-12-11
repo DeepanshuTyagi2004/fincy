@@ -5123,4 +5123,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get splitDone => 'Done';
+
+  @override
+  String get splitPayerYou => 'you';
 }

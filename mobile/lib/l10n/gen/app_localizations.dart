@@ -8315,6 +8315,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Done'**
   String get splitDone;
+
+  /// Split summary: how the payer is named when it is the user, lowercase, for example Paid by you · by shares.
+  ///
+  /// In en, this message translates to:
+  /// **'you'**
+  String get splitPayerYou;
 }
 
 class _AppLocalizationsDelegate

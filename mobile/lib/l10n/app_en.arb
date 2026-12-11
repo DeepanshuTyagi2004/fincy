@@ -6688,5 +6688,9 @@
   "splitDone": "Done",
   "@splitDone": {
     "description": "Split step: button that confirms the how-to-split choice."
+  },
+  "splitPayerYou": "you",
+  "@splitPayerYou": {
+    "description": "Split summary: how the payer is named when it is the user, lowercase, for example Paid by you · by shares."
   }
 }

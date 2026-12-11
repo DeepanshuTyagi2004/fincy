@@ -4,7 +4,6 @@ import 'package:flutter/services.dart';
 
 import '../../app/format.dart';
 import '../../app/theme/fincy_colors.dart';
-import '../../app/theme/orb_tokens.dart';
 import '../../app/theme/splits_tokens.dart';
 import '../../app/theme/tokens.dart';
 import '../../l10n/gen/app_localizations.dart';
@@ -12,11 +11,10 @@ import '../../widgets/amount_text.dart';
 import '../../widgets/fincy_button.dart';
 import '../../widgets/fincy_card.dart';
 import '../../widgets/fincy_segmented.dart';
-import '../../widgets/orb.dart';
 import '../../widgets/section_header.dart';
 import 'split_math.dart';
 import 'split_plan.dart';
-import 'splits_widgets.dart' show OrbRow, separated;
+import 'splits_widgets.dart' show OrbRow, PersonOrb, separated;
 
 /// One person in the How to split step. `people[0]` is you ('me').
 class SplitHowPerson {
@@ -29,7 +27,7 @@ class SplitHowPerson {
 
   final String id;
   final String name;
-  final int? hue;
+  final String? hue;
 
   /// Only people on Fincy can be the payer.
   final bool onFincy;
@@ -44,10 +42,8 @@ String splitHowSummary(
   if (plan.payerId == 'me' && plan.type == SplitType.equal) {
     return l10n.splitHowYouEqually;
   }
-  final payer = people.firstWhere(
-    (p) => p.id == plan.payerId,
-    orElse: () => people.first,
-  );
+  final payer = people.where((p) => p.id == plan.payerId && p.id != 'me');
+  final name = payer.isEmpty ? l10n.splitPayerYou : payer.first.name;
   final type = switch (plan.type) {
     SplitType.equal => l10n.splitTypeEqually,
     SplitType.exact => l10n.splitTypeExact,
@@ -55,12 +51,14 @@ String splitHowSummary(
     SplitType.shares => l10n.splitTypeShares,
     SplitType.adjust => l10n.splitTypeAdjust,
   };
-  return l10n.splitHowSummary(payer.name, type);
+  return l10n.splitHowSummary(name, type);
 }
 
 /// Who paid and how it is split: equally, by exact amounts, percentages,
 /// shares or adjustments, plus two "owed the full amount" presets for a split
-/// of two. Pure UI over its props; [onDone] returns the plan.
+/// of two. Pure UI over its props; [onDone] returns the plan. It reads [plan]
+/// and [people] once: the host remounts it with a new key when they change.
+/// [total] is read on every build.
 class SplitHow extends StatefulWidget {
   const SplitHow({
     super.key,
@@ -88,6 +86,9 @@ class _SplitHowState extends State<SplitHow> {
   late SplitPlan _plan = widget.plan;
   final _controllers = <String, TextEditingController>{};
 
+  /// Inputs of the tabs left behind, so coming back restores them.
+  late final _kept = <SplitType, Map<String, int>>{};
+
   @override
   void dispose() {
     for (final c in _controllers.values) {
@@ -99,7 +100,9 @@ class _SplitHowState extends State<SplitHow> {
   List<String> get _ids => [for (final p in widget.people) p.id];
 
   TextEditingController _controller(String id) =>
-      _controllers[id] ??= TextEditingController(text: _show(_plan.inputs[id]));
+      _controllers['${_plan.type.name}:$id'] ??= TextEditingController(
+        text: _show(_plan.inputs[id]),
+      );
 
   String _show(int? value) {
     if (value == null || value == 0) return '';
@@ -141,11 +144,13 @@ class _SplitHowState extends State<SplitHow> {
 
   void _setType(int index) {
     if (_types[index] == _plan.type) return;
-    for (final c in _controllers.values) {
-      c.dispose();
-    }
-    _controllers.clear();
-    setState(() => _plan = _plan.copyWith(type: _types[index], inputs: {}));
+    _kept[_plan.type] = _plan.inputs;
+    setState(
+      () => _plan = _plan.copyWith(
+        type: _types[index],
+        inputs: _kept[_types[index]] ?? {},
+      ),
+    );
   }
 
   void _toggleIn(String id) => setState(() {
@@ -179,19 +184,6 @@ class _SplitHowState extends State<SplitHow> {
             ? l10n.splitLeftPercent(paiseToInput(calc.left))
             : l10n.splitOverPercent(paiseToInput(-calc.left)),
     };
-  }
-
-  /// The orb of [who]; [SplitHowPerson.hue] indexes [OrbHue], an unknown
-  /// index falls back to the hue picked from the id.
-  Widget _orb(SplitHowPerson who, double size) {
-    final hue = who.hue;
-    return Orb(
-      id: who.id,
-      size: size,
-      hue: hue != null && hue >= 0 && hue < OrbHue.values.length
-          ? OrbHue.values[hue]
-          : null,
-    );
   }
 
   Widget _trailing(
@@ -292,7 +284,11 @@ class _SplitHowState extends State<SplitHow> {
                 if (p.onFincy)
                   ChoiceChip(
                     key: ValueKey('split-how-payer-${p.id}'),
-                    avatar: _orb(p, SplitsTokens.chipOrb),
+                    avatar: PersonOrb(
+                      id: p.id,
+                      hue: p.hue,
+                      size: SplitsTokens.chipOrb,
+                    ),
                     label: Text(p.name),
                     selected: _plan.payerId == p.id,
                     onSelected: (_) =>
@@ -327,7 +323,11 @@ class _SplitHowState extends State<SplitHow> {
               children: separated([
                 for (var i = 0; i < people.length; i++)
                   OrbRow(
-                    leading: _orb(people[i], SplitsTokens.rowOrb),
+                    leading: PersonOrb(
+                      id: people[i].id,
+                      hue: people[i].hue,
+                      size: SplitsTokens.rowOrb,
+                    ),
                     title: people[i].name,
                     trailing: _trailing(l10n, people[i], i, shares),
                   ),

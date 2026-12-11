@@ -114,6 +114,54 @@ void main() {
   });
 
   group('exact', () {
+    testWidgets('typed inputs come back when you return to a tab', (
+      tester,
+    ) async {
+      final done = await _pump(tester);
+      await tester.tap(_tab(1));
+      await tester.pump();
+      await _type(tester, 'a', '100');
+      await tester.tap(_tab(2));
+      await tester.pump();
+      await _type(tester, 'a', '50');
+      await tester.tap(_tab(1));
+      await tester.pump();
+      expect(tester.widget<TextField>(_field('a')).controller!.text, '100');
+      expect(find.text('₹200 left'), findsOneWidget);
+      await tester.tap(_tab(2));
+      await tester.pump();
+      expect(tester.widget<TextField>(_field('a')).controller!.text, '50');
+      await _type(tester, 'a', '100');
+      await _type(tester, 'me', '0');
+      await tester.tap(find.byKey(const ValueKey('split-how-done')));
+      expect(done.single.inputs, {'a': 10000, 'me': 0});
+    });
+
+    testWidgets('a changed total recomputes the status, keeps inputs', (
+      tester,
+    ) async {
+      Widget how(int total) => Scaffold(
+        body: SplitHow(
+          total: total,
+          people: const [_me, _a],
+          plan: const SplitPlan(
+            type: SplitType.exact,
+            inputs: {'me': 10000, 'a': 20000},
+          ),
+          onDone: (_) {},
+          onBack: () {},
+        ),
+      );
+      await pumpFincy(tester, how(30000), settle: false);
+      await tester.pump();
+      expect(_doneEnabled(tester), isTrue);
+      await pumpFincy(tester, how(40000), settle: false);
+      await tester.pump();
+      expect(find.text('₹100 left'), findsOneWidget);
+      expect(tester.widget<TextField>(_field('a')).controller!.text, '200');
+      expect(_doneEnabled(tester), isFalse);
+    });
+
     testWidgets('left and over status; Done only when it adds up', (
       tester,
     ) async {
@@ -194,8 +242,8 @@ void main() {
       await _pump(
         tester,
         people: const [
-          SplitHowPerson(id: 'me', name: 'You', onFincy: true, hue: 1),
-          SplitHowPerson(id: 'a', name: 'Asha', onFincy: true, hue: 99),
+          SplitHowPerson(id: 'me', name: 'You', onFincy: true, hue: 'violet'),
+          SplitHowPerson(id: 'a', name: 'Asha', onFincy: true, hue: 'nope'),
         ],
         plan: const SplitPlan(type: SplitType.shares, inputs: {'a': 3}),
       );
@@ -356,12 +404,12 @@ void main() {
       String s(SplitType t, [String payer = 'me']) =>
           splitHowSummary(l, SplitPlan(type: t, payerId: payer), people);
       expect(s(SplitType.equal), 'Paid by you · split equally');
-      expect(s(SplitType.exact), 'Paid by You · by exact amounts');
-      expect(s(SplitType.percent), 'Paid by You · by percentages');
-      expect(s(SplitType.shares), 'Paid by You · by shares');
-      expect(s(SplitType.adjust), 'Paid by You · with adjustments');
+      expect(s(SplitType.exact), 'Paid by you · by exact amounts');
+      expect(s(SplitType.percent), 'Paid by you · by percentages');
+      expect(s(SplitType.shares), 'Paid by you · by shares');
+      expect(s(SplitType.adjust), 'Paid by you · with adjustments');
       expect(s(SplitType.equal, 'a'), 'Paid by Asha · split equally');
-      expect(s(SplitType.shares, 'gone'), 'Paid by You · by shares');
+      expect(s(SplitType.shares, 'gone'), 'Paid by you · by shares');
     });
   });
 
