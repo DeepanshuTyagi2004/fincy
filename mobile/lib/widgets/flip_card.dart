@@ -47,7 +47,7 @@ class _FlipCardState extends State<FlipCard>
   final _backFocus = FocusScopeNode(debugLabel: 'flip-back');
 
   /// The back is the face that shows (past the edge of the turn).
-  late bool _onBack = widget.showBack;
+  late bool _onBack;
 
   /// Bumped once the back has turned away, so it shows fresh (no typed
   /// search) the next time. The front has no state worth resetting.
@@ -56,6 +56,7 @@ class _FlipCardState extends State<FlipCard>
   @override
   void initState() {
     super.initState();
+    _onBack = widget.showBack;
     _turn =
         AnimationController(
             vsync: this,
@@ -203,9 +204,10 @@ class _FlipCardState extends State<FlipCard>
     required Widget Function(Widget child) motion,
   }) => KeyedSubtree(
     key: front ? _frontKey : ValueKey(('flip-back', _backLife)),
-    // Tickers stay on and focus is dropped by hand (see [_edge]): toggling
-    // TickerMode or ExcludeFocus at the edge would rebuild and lay out the
-    // faces' content mid-turn, while the deck still resizes.
+    // Tickers stay on (`maintainAnimation`): toggling TickerMode at the edge
+    // would rebuild and lay out the faces' content mid-turn, while the deck
+    // still resizes. [_edge] also drops focus by hand, though Visibility's own
+    // ExcludeFocus covers it.
     child: Visibility(
       visible: shown,
       maintainState: true,
