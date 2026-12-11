@@ -258,7 +258,7 @@ void main() {
       for (final word in list) {
         test('strong $word', () {
           expect(keywordCategory('RAJU $word SHOP', words), category);
-          expect(keywordCategory('$word', words), category);
+          expect(keywordCategory(word, words), category);
         });
       }
     });
