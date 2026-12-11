@@ -88,9 +88,9 @@ String _categoryTextOf(AppLocalizations l10n, TodayPayment p) {
 /// The payee's first letter, upper-case; the rupee sign with no payee.
 String _badgeLetterOf(LedgerEntry e) {
   final name = e.payee?.trim() ?? '';
-  return name.isEmpty
-      ? '₹'
-      : String.fromCharCode(name.runes.first).toUpperCase();
+  if (name.isEmpty) return '₹';
+  // Upper-case first: 'ß' becomes "SS", of which the badge keeps one letter.
+  return String.fromCharCode(name.toUpperCase().runes.first);
 }
 
 /// The category's colour for the light theme (the notification is drawn once,

@@ -23,11 +23,17 @@ class AcceptQueue(private val store: KeyValue) {
         write(kept + (txnId to category))
     }
 
-    /** Returns the entries, oldest first, and empties the queue. */
-    fun takeAll(): List<Pair<Long, String>> = synchronized(lock) {
+    /** Returns the entries, oldest first, and leaves them queued until [ack]. */
+    fun peek(): List<Pair<Long, String>> = synchronized(lock) { read() }
+
+    /** Removes the entries equal to these (same id and category); a newer answer for an id stays. */
+    fun ack(done: List<Pair<Long, String>>): Unit = synchronized(lock) {
+        if (done.isEmpty()) return
+        val gone = done.toSet()
         val all = read()
-        if (all.isNotEmpty()) store.put(null)
-        all
+        val kept = all.filterNot { it in gone }
+        if (kept.size == all.size) return
+        if (kept.isEmpty()) store.put(null) else write(kept)
     }
 
     private fun read(): List<Pair<Long, String>> =

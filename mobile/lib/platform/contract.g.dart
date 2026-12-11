@@ -1277,10 +1277,11 @@ class FincyHostApi {
     ;
   }
 
-  /// Android: the Yes taps made on notifications since the last call, oldest
-  /// first, removed from the native queue as they are handed over. iOS: empty.
-  Future<List<AlertAcceptMsg>> takeAlertAccepts() async {
-    final pigeonVar_channelName = 'dev.flutter.pigeon.fincy.FincyHostApi.takeAlertAccepts$pigeonVar_messageChannelSuffix';
+  /// Android: the Yes taps made on notifications and not yet acknowledged,
+  /// oldest first. Does not clear them: an answer stays queued until
+  /// [ackAlertAccepts], so a crash or a failed write loses none. iOS: empty.
+  Future<List<AlertAcceptMsg>> pendingAlertAccepts() async {
+    final pigeonVar_channelName = 'dev.flutter.pigeon.fincy.FincyHostApi.pendingAlertAccepts$pigeonVar_messageChannelSuffix';
     final pigeonVar_channel = BasicMessageChannel<Object?>(
       pigeonVar_channelName,
       pigeonChannelCodec,
@@ -1296,6 +1297,26 @@ class FincyHostApi {
     )
     ;
     return (pigeonVar_replyValue! as List<Object?>).cast<AlertAcceptMsg>();
+  }
+
+  /// Android: removes the queued Yes taps equal to these (same id and same
+  /// category; a newer tap for the id with another category stays). iOS: no-op.
+  Future<void> ackAlertAccepts(List<AlertAcceptMsg> accepts) async {
+    final pigeonVar_channelName = 'dev.flutter.pigeon.fincy.FincyHostApi.ackAlertAccepts$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(<Object?>[accepts]);
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+
+    _extractReplyValueOrThrow(
+        pigeonVar_replyList,
+        pigeonVar_channelName,
+        isNullValid: true,
+    )
+    ;
   }
 
   /// Android: cancels the payment notifications with these ledger ids; the

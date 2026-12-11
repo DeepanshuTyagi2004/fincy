@@ -162,6 +162,12 @@ void main() {
       expect(a.badgeLetter, '₹');
     });
 
+    test('the badge letter is one upper-cased character', () {
+      // Whatever the platform's upper-casing of 'ß' gives, one letter is kept.
+      expect(alertOf(payment(payee: 'ßeta')).badgeLetter, hasLength(1));
+      expect(alertOf(payment(payee: 'amazon')).badgeLetter, 'A');
+    });
+
     test('a custom category colours the badge in the light palette', () {
       CustomCategories.replace(const [
         CustomCategory(

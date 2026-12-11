@@ -89,8 +89,13 @@ class ContractHost(
     override fun postPaymentAlerts(batch: AlertBatchMsg) = alerts.post(batch)
 
     // Ids and category keys only: no text in the queue.
-    override fun takeAlertAccepts(callback: (Result<List<AlertAcceptMsg>>) -> Unit) {
-        callback(Result.success(alerts.takeAccepts().map { (id, category) -> AlertAcceptMsg(id, category) }))
+    override fun pendingAlertAccepts(callback: (Result<List<AlertAcceptMsg>>) -> Unit) {
+        callback(Result.success(alerts.pendingAccepts().map { (id, category) -> AlertAcceptMsg(id, category) }))
+    }
+
+    override fun ackAlertAccepts(accepts: List<AlertAcceptMsg>, callback: (Result<Unit>) -> Unit) {
+        alerts.ackAccepts(accepts.map { it.txnId to it.category })
+        callback(Result.success(Unit))
     }
 
     override fun cancelPaymentAlerts(txnIds: List<Long>) = alerts.cancel(txnIds)

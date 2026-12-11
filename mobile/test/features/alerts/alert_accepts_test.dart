@@ -87,14 +87,40 @@ void main() {
       expect(await rig.engine.rules(), isEmpty);
     });
 
-    test('the queue is taken once', () async {
+    test(
+      'an applied tap is acknowledged, a second pass writes nothing',
+      () async {
+        final rig = await openRig(todaySms([5, 6]));
+        final p = await _guessed(rig);
+        rig.host.accepts.add(
+          AlertAcceptMsg(txnId: p.entry.id, category: p.question.guess!),
+        );
+        expect(await rig.container.read(_apply)(), true);
+        expect(rig.host.accepts, isEmpty);
+        expect(await rig.container.read(_apply)(), false);
+      },
+    );
+
+    test('stale and unknown taps are acknowledged, not kept', () async {
       final rig = await openRig(todaySms([5, 6]));
       final p = await _guessed(rig);
-      rig.host.accepts.add(
-        AlertAcceptMsg(txnId: p.entry.id, category: p.question.guess!),
-      );
+      rig.host.accepts
+        ..add(AlertAcceptMsg(txnId: 99999, category: 'food'))
+        ..add(AlertAcceptMsg(txnId: p.entry.id, category: 'no-such-category'));
+      await rig.container.read(_apply)();
+      expect(rig.host.accepts, isEmpty);
+    });
+
+    test('a failing tap stays queued and does not block the others', () async {
+      final rig = await openRig(todaySms([5, 6]));
+      final p = await _guessed(rig);
+      rig.host.ackFailsFor = 99999;
+      rig.host.accepts
+        ..add(AlertAcceptMsg(txnId: 99999, category: 'food'))
+        ..add(AlertAcceptMsg(txnId: p.entry.id, category: p.question.guess!));
       expect(await rig.container.read(_apply)(), true);
-      expect(await rig.container.read(_apply)(), false);
+      expect(rig.host.accepts.map((a) => a.txnId), [99999]);
+      expect(await rig.engine.rules(), hasLength(1));
     });
   });
 

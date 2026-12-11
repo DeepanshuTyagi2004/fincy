@@ -238,20 +238,29 @@ class FakeHostApi extends FincyHostApi {
     postedBatches.add(batch);
   }
 
-  /// The Yes taps [takeAlertAccepts] hands out once; [acceptsFail] makes it throw.
+  /// The queued Yes taps; [pendingAlertAccepts] hands them out and only
+  /// [ackAlertAccepts] removes them. [acceptsFail] makes the read throw;
+  /// [ackFailsFor] makes the ack of that ledger id throw.
   final accepts = <AlertAcceptMsg>[];
   bool acceptsFail = false;
+  int? ackFailsFor;
 
-  /// How often [takeAlertAccepts] was called.
+  /// How often [pendingAlertAccepts] was called.
   int acceptTakes = 0;
 
   @override
-  Future<List<AlertAcceptMsg>> takeAlertAccepts() async {
+  Future<List<AlertAcceptMsg>> pendingAlertAccepts() async {
     acceptTakes++;
     if (acceptsFail) throw StateError('accepts');
-    final taken = [...accepts];
-    accepts.clear();
-    return taken;
+    return [...accepts];
+  }
+
+  @override
+  Future<void> ackAlertAccepts(List<AlertAcceptMsg> done) async {
+    if (done.any((a) => a.txnId == ackFailsFor)) throw StateError('ack');
+    accepts.removeWhere(
+      (a) => done.any((d) => d.txnId == a.txnId && d.category == a.category),
+    );
   }
 
   @override

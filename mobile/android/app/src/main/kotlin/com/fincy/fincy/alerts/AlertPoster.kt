@@ -55,7 +55,9 @@ class AndroidAlertPort(
         for (n in manager.activeNotifications) if (n.tag == TAG) manager.cancel(TAG, n.id)
     }
 
-    override fun takeAccepts(): List<Pair<Long, String>> = AcceptQueue.of(context).takeAll()
+    override fun pendingAccepts(): List<Pair<Long, String>> = AcceptQueue.of(context).peek()
+
+    override fun ackAccepts(done: List<Pair<Long, String>>) = AcceptQueue.of(context).ack(done)
 
     override fun setEnabled(enabled: Boolean) = onEnabled(enabled)
 

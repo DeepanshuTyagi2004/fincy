@@ -77,7 +77,8 @@ class ContractHostTest {
             override fun post(batch: AlertBatchMsg) { calls += "post:${batch.alerts.size}:${batch.groupKey}" }
             override fun cancel(txnIds: List<Long>) { calls += "cancel:$txnIds" }
             override fun cancelAll() { calls += "cancelAll" }
-            override fun takeAccepts(): List<Pair<Long, String>> { calls += "takeAccepts"; return listOf(7L to "food") }
+            override fun pendingAccepts(): List<Pair<Long, String>> { calls += "pending"; return listOf(7L to "food") }
+            override fun ackAccepts(done: List<Pair<Long, String>>) { calls += "ack:$done" }
             override fun setEnabled(enabled: Boolean) { calls += "enabled:$enabled" }
             override fun setGmailBackground(enabled: Boolean) { calls += "gmail:$enabled" }
             override fun receiveSmsGranted() = true
@@ -94,7 +95,8 @@ class ContractHostTest {
         val alert = PaymentAlertMsg(txnId = 7, title = "t", body = "b", splitLabel = "s", changeLabel = "c", occurredAtMillis = 1L, subText = "", badgeLetter = "A", badgeArgb = 0L)
         host.postPaymentAlerts(AlertBatchMsg(listOf(alert), "g", "st", listOf("l"), "pub", "ch", 5L))
         var accepts: List<Pair<Long, String>>? = null
-        host.takeAlertAccepts { accepts = it.getOrNull()?.map { a -> a.txnId to a.category } }
+        host.pendingAlertAccepts { accepts = it.getOrNull()?.map { a -> a.txnId to a.category } }
+        host.ackAlertAccepts(listOf(com.fincy.fincy.contract.AlertAcceptMsg(7L, "food"))) {}
         host.cancelPaymentAlerts(listOf(7L))
         host.cancelAllPaymentAlerts()
         host.setPaymentAlerts(true)
@@ -111,7 +113,7 @@ class ContractHostTest {
         assertEquals(listOf(7L to "food"), accepts)
         assertEquals(
             listOf(
-                "post:1:g", "takeAccepts", "cancel:[7]", "cancelAll", "enabled:true", "gmail:true", "acquire:250",
+                "post:1:g", "pending", "ack:[(7, food)]", "cancel:[7]", "cancelAll", "enabled:true", "gmail:true", "acquire:250",
                 "release", "bgDone", "ledgerChanged", "closePopup", "open:/paywall",
             ),
             calls,

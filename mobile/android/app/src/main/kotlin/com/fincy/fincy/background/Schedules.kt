@@ -2,9 +2,11 @@ package com.fincy.fincy.background
 
 import android.content.Context
 import androidx.work.ExistingWorkPolicy
+import androidx.work.Operation
 import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.OutOfQuotaPolicy
 import androidx.work.WorkManager
+import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicBoolean
 
 /** Set by every kick: a read is owed. The worker takes it before each round. */
@@ -44,12 +46,31 @@ object Schedules {
         queue.enqueue()
     }
 
+    /**
+     * [kickRead], then waits (at most [timeoutMs]) until WorkManager has stored the work, so a
+     * caller that is about to end its process-bound life (a receiver) does not lose the kick.
+     * Blocks: call it off the main thread.
+     */
+    fun kickReadAndWait(context: Context, timeoutMs: Long) {
+        ReadAgain.set()
+        val operation = enqueueWork(context.applicationContext)
+        try {
+            operation.result.get(timeoutMs, TimeUnit.MILLISECONDS)
+        } catch (e: Exception) {
+            // Timed out or failed: the periodic read (and the next kick) still picks the flag up.
+        }
+    }
+
+    private fun enqueueWork(app: Context): Operation {
+        val request = OneTimeWorkRequestBuilder<ReadWorker>()
+            .setExpedited(OutOfQuotaPolicy.RUN_AS_NON_EXPEDITED_WORK_REQUEST)
+            .build()
+        return WorkManager.getInstance(app).enqueueUniqueWork(UNIQUE_NAME, ExistingWorkPolicy.APPEND_OR_REPLACE, request)
+    }
+
     private fun workQueue(app: Context) = object : ReadQueue {
         override fun enqueue() {
-            val request = OneTimeWorkRequestBuilder<ReadWorker>()
-                .setExpedited(OutOfQuotaPolicy.RUN_AS_NON_EXPEDITED_WORK_REQUEST)
-                .build()
-            WorkManager.getInstance(app).enqueueUniqueWork(UNIQUE_NAME, ExistingWorkPolicy.APPEND_OR_REPLACE, request)
+            enqueueWork(app)
         }
     }
 }

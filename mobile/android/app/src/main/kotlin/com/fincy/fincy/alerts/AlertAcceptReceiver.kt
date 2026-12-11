@@ -16,12 +16,23 @@ class AlertAcceptReceiver : BroadcastReceiver() {
         val txnId = intent.getLongExtra(AlertActions.EXTRA_TXN_ID, 0L)
         val category = intent.getStringExtra(AlertActions.EXTRA_CATEGORY)
         if (!isValid(txnId, category)) return
-        AcceptQueue.of(context).add(txnId, category.orEmpty())
-        AndroidAlertPort(context).cancel(listOf(txnId))
-        Schedules.kickRead(context)
+        // The process may end once onReceive returns: finish only after the answer is stored
+        // and WorkManager has stored the read (bounded wait, off the main thread).
+        val pending = goAsync()
+        Thread {
+            try {
+                AcceptQueue.of(context).add(txnId, category.orEmpty())
+                AndroidAlertPort(context).cancel(listOf(txnId))
+                Schedules.kickReadAndWait(context, ENQUEUE_WAIT_MS)
+            } finally {
+                pending.finish()
+            }
+        }.start()
     }
 
     companion object {
+        private const val ENQUEUE_WAIT_MS = 4_000L
+
         /** A real ledger id and a non-blank category key. */
         fun isValid(txnId: Long, category: String?): Boolean = txnId > 0 && !category.isNullOrBlank()
     }

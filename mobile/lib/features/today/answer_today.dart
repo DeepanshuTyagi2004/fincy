@@ -25,6 +25,8 @@ Future<bool> answerToday(
   TodayPayment p, {
   String? category,
   bool always = true,
+  // Only picks the category (the payment's own); [writeTodayAnswer] decides
+  // between confirming and setting it.
   bool yes = false,
 }) async {
   final id = p.entry.id;

@@ -997,10 +997,16 @@ interface FincyHostApi {
    */
   fun postPaymentAlerts(batch: AlertBatchMsg)
   /**
-   * Android: the Yes taps made on notifications since the last call, oldest
-   * first, removed from the native queue as they are handed over. iOS: empty.
+   * Android: the Yes taps made on notifications and not yet acknowledged,
+   * oldest first. Does not clear them: an answer stays queued until
+   * [ackAlertAccepts], so a crash or a failed write loses none. iOS: empty.
    */
-  fun takeAlertAccepts(callback: (Result<List<AlertAcceptMsg>>) -> Unit)
+  fun pendingAlertAccepts(callback: (Result<List<AlertAcceptMsg>>) -> Unit)
+  /**
+   * Android: removes the queued Yes taps equal to these (same id and same
+   * category; a newer tap for the id with another category stays). iOS: no-op.
+   */
+  fun ackAlertAccepts(accepts: List<AlertAcceptMsg>, callback: (Result<Unit>) -> Unit)
   /**
    * Android: cancels the payment notifications with these ledger ids; the
    * summary goes when the last child does. iOS: no-op.
@@ -1396,16 +1402,35 @@ interface FincyHostApi {
         }
       }
       run {
-        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.fincy.FincyHostApi.takeAlertAccepts$separatedMessageChannelSuffix", codec)
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.fincy.FincyHostApi.pendingAlertAccepts$separatedMessageChannelSuffix", codec)
         if (api != null) {
           channel.setMessageHandler { _, reply ->
-            api.takeAlertAccepts{ result: Result<List<AlertAcceptMsg>> ->
+            api.pendingAlertAccepts{ result: Result<List<AlertAcceptMsg>> ->
               val error = result.exceptionOrNull()
               if (error != null) {
                 reply.reply(PlatformContractPigeonUtils.wrapError(error))
               } else {
                 val data = result.getOrNull()
                 reply.reply(PlatformContractPigeonUtils.wrapResult(data))
+              }
+            }
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
+      run {
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.fincy.FincyHostApi.ackAlertAccepts$separatedMessageChannelSuffix", codec)
+        if (api != null) {
+          channel.setMessageHandler { message, reply ->
+            val args = message as List<Any?>
+            val acceptsArg = args[0] as List<AlertAcceptMsg>
+            api.ackAlertAccepts(acceptsArg) { result: Result<Unit> ->
+              val error = result.exceptionOrNull()
+              if (error != null) {
+                reply.reply(PlatformContractPigeonUtils.wrapError(error))
+              } else {
+                reply.reply(PlatformContractPigeonUtils.wrapResult(null))
               }
             }
           }

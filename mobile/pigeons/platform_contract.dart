@@ -277,10 +277,16 @@ abstract class FincyHostApi {
   /// (re)posts the group summary. iOS: no-op.
   void postPaymentAlerts(AlertBatchMsg batch);
 
-  /// Android: the Yes taps made on notifications since the last call, oldest
-  /// first, removed from the native queue as they are handed over. iOS: empty.
+  /// Android: the Yes taps made on notifications and not yet acknowledged,
+  /// oldest first. Does not clear them: an answer stays queued until
+  /// [ackAlertAccepts], so a crash or a failed write loses none. iOS: empty.
   @async
-  List<AlertAcceptMsg> takeAlertAccepts();
+  List<AlertAcceptMsg> pendingAlertAccepts();
+
+  /// Android: removes the queued Yes taps equal to these (same id and same
+  /// category; a newer tap for the id with another category stays). iOS: no-op.
+  @async
+  void ackAlertAccepts(List<AlertAcceptMsg> accepts);
 
   /// Android: cancels the payment notifications with these ledger ids; the
   /// summary goes when the last child does. iOS: no-op.

@@ -16,14 +16,46 @@ class AcceptQueueTest {
     }
 
     @Test
-    fun `add then takeAll returns oldest first and empties`() {
+    fun `peek returns oldest first and leaves the entries queued`() {
+        val q = AcceptQueue(MemoryKeyValue())
+        q.add(7, "food")
+        q.add(9, "transport")
+        assertEquals(listOf(7L to "food", 9L to "transport"), q.peek())
+        assertEquals(listOf(7L to "food", 9L to "transport"), q.peek())
+    }
+
+    @Test
+    fun `ack removes only the matching entries and clears an emptied store`() {
         val store = MemoryKeyValue()
         val q = AcceptQueue(store)
         q.add(7, "food")
         q.add(9, "transport")
-        assertEquals(listOf(7L to "food", 9L to "transport"), q.takeAll())
-        assertEquals(emptyList<Pair<Long, String>>(), q.takeAll())
+        q.ack(listOf(7L to "food"))
+        assertEquals(listOf(9L to "transport"), q.peek())
+        q.ack(listOf(9L to "transport"))
+        assertEquals(emptyList<Pair<Long, String>>(), q.peek())
         assertNull(store.value)
+    }
+
+    @Test
+    fun `ack keeps a newer answer with another category`() {
+        val q = AcceptQueue(MemoryKeyValue())
+        q.add(7, "food")
+        q.add(7, "shopping")
+        q.ack(listOf(7L to "food"))
+        assertEquals(listOf(7L to "shopping"), q.peek())
+    }
+
+    @Test
+    fun `ack of nothing or of unknown entries writes nothing`() {
+        val store = MemoryKeyValue()
+        val q = AcceptQueue(store)
+        q.ack(emptyList())
+        q.ack(listOf(1L to "food"))
+        assertNull(store.value)
+        q.add(7, "food")
+        q.ack(listOf(8L to "food"))
+        assertEquals(listOf(7L to "food"), q.peek())
     }
 
     @Test
@@ -32,14 +64,7 @@ class AcceptQueueTest {
         q.add(7, "food")
         q.add(9, "transport")
         q.add(7, "shopping")
-        assertEquals(listOf(9L to "transport", 7L to "shopping"), q.takeAll())
-    }
-
-    @Test
-    fun `take on an empty queue is empty and writes nothing`() {
-        val store = MemoryKeyValue()
-        assertEquals(emptyList<Pair<Long, String>>(), AcceptQueue(store).takeAll())
-        assertNull(store.value)
+        assertEquals(listOf(9L to "transport", 7L to "shopping"), q.peek())
     }
 
     @Test
@@ -48,20 +73,20 @@ class AcceptQueueTest {
         q.add(7, " ")
         q.add(8, "a\nb")
         q.add(9, "a\rb")
-        assertEquals(emptyList<Pair<Long, String>>(), q.takeAll())
+        assertEquals(emptyList<Pair<Long, String>>(), q.peek())
     }
 
     @Test
     fun `corrupt lines are skipped`() {
         val q = AcceptQueue(MemoryKeyValue("junk\nx:food\n5:\n7:food"))
-        assertEquals(listOf(7L to "food"), q.takeAll())
+        assertEquals(listOf(7L to "food"), q.peek())
     }
 
     @Test
     fun `a new queue over the same store sees the entries`() {
         val store = MemoryKeyValue()
         AcceptQueue(store).add(7, "food")
-        assertEquals(listOf(7L to "food"), AcceptQueue(store).takeAll())
+        assertEquals(listOf(7L to "food"), AcceptQueue(store).peek())
     }
 
     @Test
