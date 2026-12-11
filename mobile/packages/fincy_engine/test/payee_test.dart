@@ -5,12 +5,19 @@ import 'package:test/test.dart';
 import 'support.dart';
 
 void main() {
-  final merchants = MerchantDirectory.fromJson(merchantsJson());
+  final book = PayeeBook(
+    MerchantDirectory.fromJson(merchantsJson()),
+    loadShopWords(),
+  );
   bool conflict(String? n1, String? u1, String? n2, String? u2) =>
-      payeesConflict((name: n1, upi: u1), (name: n2, upi: u2), merchants);
+      book.conflict((name: n1, upi: u1), (name: n2, upi: u2));
 
   test('two different directory merchants conflict', () {
     expect(conflict('ZOMATO', null, 'SWIGGY', null), isTrue);
+  });
+
+  test('sibling merchants of one family do not conflict', () {
+    expect(conflict('Swiggy Instamart', null, 'SWIGGY', null), isFalse);
   });
 
   test('one merchant under two spellings does not', () {
@@ -38,5 +45,8 @@ void main() {
     expect(conflict('BUNDL TECHNOLOGIES', null, 'Acme Pvt Ltd', null), isFalse);
     expect(conflict('SWIGGY', null, 'RAVI', null), isFalse);
     expect(conflict('Ravi99', null, 'Suresh', null), isFalse);
+    expect(conflict('Swigy', null, 'Zomatoo', null), isFalse);
+    expect(conflict('SHARMAJI', null, 'Sharma Ji Stores', null), isFalse);
+    expect(conflict('Ravi Stores', null, 'Suresh', null), isFalse);
   });
 }

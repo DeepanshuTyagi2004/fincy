@@ -1,4 +1,3 @@
-import '../classify/merchants.dart';
 import '../domain/accounts.dart';
 import '../domain/transaction.dart';
 import '../ingest/channel.dart';
@@ -75,14 +74,14 @@ final class NoMatch extends CrossDecision {
 /// candidate counts when it holds no event of [channel] yet, its bank and
 /// account are compatible (equal, or one side unknown or missing), it is
 /// inside a window of one of its channel pairings, and its payee does not
-/// confidently conflict with the message's ([payeesConflict]: a different
+/// confidently conflict with the message's ([PayeeBook.conflict]: a different
 /// payment of the same amount is no fit). Exactly one fits: merge.
 CrossDecision matchAcrossChannels({
   required TransactionFacts facts,
   required Channel channel,
   required List<CrossCandidate> candidates,
   required bool Function(String bank) isUnknownBank,
-  required MerchantDirectory merchants,
+  required PayeeBook payees,
 }) {
   if (facts.direction == Direction.unknown) return const NoMatch();
   final incoming = (name: facts.counterparty?.value, upi: facts.upiId?.value);
@@ -98,10 +97,7 @@ CrossDecision matchAcrossChannels({
             c.channels,
             c.occurredAt.difference(facts.occurredAt).abs(),
           ) &&
-          !payeesConflict(incoming, (
-            name: c.counterparty,
-            upi: c.upiId,
-          ), merchants))
+          !payees.conflict(incoming, (name: c.counterparty, upi: c.upiId)))
         c,
   ];
   return switch (fitting.length) {

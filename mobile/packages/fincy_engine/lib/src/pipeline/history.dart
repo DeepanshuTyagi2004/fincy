@@ -2,7 +2,7 @@ import 'dart:math' show max;
 
 import '../ingest/incoming_sms.dart';
 import '../parse/outcome.dart';
-import '../classify/merchants.dart';
+import '../reconcile/payee.dart';
 import '../parse/parser.dart';
 import '../ports.dart';
 import '../store/database.dart';
@@ -44,7 +44,7 @@ final class _Run {
   _Run(
     this.db,
     this.parser,
-    this.merchants,
+    this.payees,
     this.key,
     this.onChange, {
     this.rescan = false,
@@ -52,7 +52,7 @@ final class _Run {
 
   final FincyDatabase db;
   final Parser parser;
-  final MerchantDirectory merchants;
+  final PayeeBook payees;
   final List<int> key;
 
   /// Called, before the page commits, for every message that wrote a row,
@@ -87,7 +87,7 @@ final class _Run {
         final (:result, :txnId) = await ingestOne(
           db,
           parser,
-          merchants,
+          payees,
           key,
           sms,
           rescan: rescan,
@@ -125,7 +125,7 @@ final class _Run {
         final (:result, :txnId) = await ingestOne(
           db,
           parser,
-          merchants,
+          payees,
           key,
           sms,
           outcome: outcome,
@@ -240,7 +240,7 @@ Stream<ImportProgress> _catchUpPass(
 Stream<ImportProgress> runBackfill(
   FincyDatabase db,
   Parser parser,
-  MerchantDirectory merchants,
+  PayeeBook payees,
   List<int> key,
   SmsArchive archive,
   int pageLimit,
@@ -248,7 +248,7 @@ Stream<ImportProgress> runBackfill(
   int bundleVersion, {
   required void Function(int? txnId) onChange,
 }) async* {
-  final run = _Run(db, parser, merchants, key, onChange);
+  final run = _Run(db, parser, payees, key, onChange);
   final end = _ClassifyAtEnd(classify);
   try {
     yield* _backfillPass(run, archive, pageLimit, bundleVersion);
@@ -264,7 +264,7 @@ Stream<ImportProgress> runBackfill(
 Stream<ImportProgress> runCatchUp(
   FincyDatabase db,
   Parser parser,
-  MerchantDirectory merchants,
+  PayeeBook payees,
   List<int> key,
   SmsArchive archive,
   int pageLimit,
@@ -272,7 +272,7 @@ Stream<ImportProgress> runCatchUp(
   int bundleVersion, {
   required void Function(int? txnId) onChange,
 }) async* {
-  final run = _Run(db, parser, merchants, key, onChange);
+  final run = _Run(db, parser, payees, key, onChange);
   final end = _ClassifyAtEnd(classify);
   try {
     // Nothing new in the inbox: no reads, writes or classify (#134).
@@ -336,7 +336,7 @@ Future<bool> bundleNeedsRescan(FincyDatabase db, int bundleVersion) async =>
 Stream<ImportProgress> runRescan(
   FincyDatabase db,
   Parser parser,
-  MerchantDirectory merchants,
+  PayeeBook payees,
   List<int> key,
   SmsArchive archive,
   int pageLimit,
@@ -344,7 +344,7 @@ Stream<ImportProgress> runRescan(
   int bundleVersion, {
   required void Function(int? txnId) onChange,
 }) async* {
-  final run = _Run(db, parser, merchants, key, onChange, rescan: true);
+  final run = _Run(db, parser, payees, key, onChange, rescan: true);
   final end = _ClassifyAtEnd(classify);
   int? before;
   try {

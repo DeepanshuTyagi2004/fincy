@@ -186,6 +186,21 @@ final class MerchantDirectory {
   /// The merchant with this directory id, or null.
   Merchant? byId(String id) => _byId[id];
 
+  /// Whether the payee name [counterparty] holds [merchant]'s name or one of
+  /// its aliases as whole words ("Swiggy Instamart" holds SWIGGY).
+  bool mentions(String? counterparty, Merchant merchant) {
+    if (counterparty == null) return false;
+    final name = ' ${_tidy(counterparty)} ';
+    return [
+      merchant.name,
+      for (final e in _byAlias.entries)
+        if (e.value.id == merchant.id) e.key,
+    ].any((alias) {
+      final tidy = _tidy(alias);
+      return tidy.isNotEmpty && name.contains(' $tidy ');
+    });
+  }
+
   /// The merchant for a payee. A person must never read as a merchant, so
   /// both checks are strict.
   ///

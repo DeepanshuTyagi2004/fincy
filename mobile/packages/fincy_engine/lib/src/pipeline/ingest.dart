@@ -13,7 +13,6 @@ import '../parse/generic.dart'
     show genericConfirmationTemplateId, genericCountsAlone, isGenericTemplateId;
 import '../parse/outcome.dart';
 import '../parse/parser.dart';
-import '../classify/merchants.dart';
 import '../reconcile/cross_channel.dart';
 import '../reconcile/payee.dart';
 import '../reconcile/reconciler.dart';
@@ -50,7 +49,7 @@ const Duration _duplicateWindow = Duration(seconds: 120);
 Future<Ingested> ingestOne(
   FincyDatabase db,
   Parser parser,
-  MerchantDirectory merchants,
+  PayeeBook payees,
   List<int> fingerprintKey,
   IncomingSms sms, {
   ParseOutcome? outcome,
@@ -61,7 +60,7 @@ Future<Ingested> ingestOne(
   return _ingest(
     db,
     parser,
-    merchants,
+    payees,
     fingerprintKey,
     _Source(
       channel: Channel.sms,
@@ -84,7 +83,7 @@ Future<Ingested> ingestOne(
 Future<Ingested> ingestEmail(
   FincyDatabase db,
   Parser parser,
-  MerchantDirectory merchants,
+  PayeeBook payees,
   List<int> fingerprintKey,
   IncomingEmail email,
   Map<String, String?> userSenders,
@@ -95,7 +94,7 @@ Future<Ingested> ingestEmail(
   return _ingest(
     db,
     parser,
-    merchants,
+    payees,
     fingerprintKey,
     _Source(
       channel: Channel.email,
@@ -116,7 +115,7 @@ Future<Ingested> ingestEmail(
 Future<Ingested> ingestNotification(
   FincyDatabase db,
   Parser parser,
-  MerchantDirectory merchants,
+  PayeeBook payees,
   List<int> fingerprintKey,
   IncomingNotification n,
 ) {
@@ -124,7 +123,7 @@ Future<Ingested> ingestNotification(
   return _ingest(
     db,
     parser,
-    merchants,
+    payees,
     fingerprintKey,
     _Source(
       channel: Channel.notification,
@@ -177,7 +176,7 @@ final class _Source {
 Future<Ingested> _ingest(
   FincyDatabase db,
   Parser parser,
-  MerchantDirectory merchants,
+  PayeeBook payees,
   List<int> fingerprintKey,
   _Source source,
   ParseOutcome resolved, {
@@ -253,7 +252,7 @@ Future<Ingested> _ingest(
         final txnId = await _recordTransaction(
           db,
           parser,
-          merchants,
+          payees,
           eventId,
           facts,
           companion,
@@ -416,7 +415,7 @@ Future<int?> _upgradeSkeleton(
 Future<int> _recordTransaction(
   FincyDatabase db,
   Parser parser,
-  MerchantDirectory merchants,
+  PayeeBook payees,
   int eventId,
   TransactionFacts facts,
   bool companion, {
@@ -482,7 +481,7 @@ Future<int> _recordTransaction(
   var ambiguous = false;
   int? crossed;
   if (linked == null && merged == null) {
-    switch (await _crossChannelMatch(db, parser, merchants, facts, channel)) {
+    switch (await _crossChannelMatch(db, parser, payees, facts, channel)) {
       case MergeInto(:final txnId):
         crossed = txnId;
       case Ambiguous():
@@ -563,7 +562,7 @@ Future<int> _recordTransaction(
 Future<CrossDecision> _crossChannelMatch(
   FincyDatabase db,
   Parser parser,
-  MerchantDirectory merchants,
+  PayeeBook payees,
   TransactionFacts facts,
   Channel channel,
 ) async {
@@ -584,7 +583,7 @@ Future<CrossDecision> _crossChannelMatch(
     facts: facts,
     channel: channel,
     isUnknownBank: parser.isUnknownBank,
-    merchants: merchants,
+    payees: payees,
     candidates: [
       for (final row in rows)
         CrossCandidate(

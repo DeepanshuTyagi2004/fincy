@@ -365,7 +365,7 @@ void main() {
         from: 'alerts@hdfcbank.net',
         body:
             'Rs.499.00 is debited from your HDFC Bank Credit Card ending 1234 '
-            'towards Swiggy on 08 Dec, 2026.',
+            'towards Swiggy Instamart on 08 Dec, 2026.',
         at: t(10, 20),
       ),
     ]);
@@ -780,9 +780,27 @@ void main() {
     });
 
     test('two person names are two payments', () async {
-      await engine.ingestEmails([emailAt('RAVI', 10, 0)]);
-      await engine.ingest([genericPaid('SURESH', 10, 20)]);
+      await engine.ingestEmails([emailAt('RAVI KUMAR', 10, 0)]);
+      await engine.ingest([genericPaid('SURESH SINGH', 10, 20)]);
       expect(await ledger(), hasLength(2));
+    });
+
+    test('Swiggy and Swiggy Instamart, one order, are one row', () async {
+      await engine.ingest([cardAt('SWIGGY', 10, 0)]);
+      await engine.ingestEmails([emailAt('Swiggy Instamart', 10, 20)]);
+      expect(await ledger(), hasLength(1));
+    });
+
+    test('unknown shop names spelled differently still merge', () async {
+      await engine.ingest([cardAt('Swigy', 10, 0)]);
+      await engine.ingestEmails([emailAt('Zomatoo', 10, 20)]);
+      expect(await ledger(), hasLength(1));
+    });
+
+    test('SHARMAJI and Sharma Ji Stores still merge', () async {
+      await engine.ingest([cardAt('SHARMAJI', 10, 0)]);
+      await engine.ingestEmails([emailAt('Sharma Ji Stores', 10, 20)]);
+      expect(await ledger(), hasLength(1));
     });
 
     test('a name and a UPI id that holds it is one payment', () async {

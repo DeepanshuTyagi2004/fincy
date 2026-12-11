@@ -12,6 +12,7 @@ import 'classify/category_rank.dart';
 import 'classify/classifier.dart';
 import 'classify/linked_groups.dart' show linkMaxSpan, linkMinMembers;
 import 'classify/merchants.dart';
+import 'reconcile/payee.dart';
 import 'classify/shop_words.dart';
 import 'classify/today_payments.dart';
 import 'classify/transfers.dart';
@@ -324,6 +325,7 @@ final class FincyEngine {
   final List<BankInfo> _banks;
   final MerchantDirectory _merchants;
   final ShopWords _shopWords;
+  late final _payees = PayeeBook(_merchants, _shopWords);
   final Map<String, BankTemplate> _templates;
   final List<int> _key;
   final int _bundleVersion;
@@ -400,7 +402,7 @@ final class FincyEngine {
   /// duplicates classifies nothing.
   Future<IngestReport> ingest(List<IncomingSms> messages) => _ingestAll([
     for (final sms in messages)
-      () => ingestOne(_db, _parser, _merchants, _key, sms),
+      () => ingestOne(_db, _parser, _payees, _key, sms),
   ]);
 
   /// Reads bank emails the app fetched. Only transaction facts are kept, never
@@ -421,7 +423,7 @@ final class FincyEngine {
         () => ingestEmail(
           _db,
           _parser,
-          _merchants,
+          _payees,
           _key,
           e,
           senders,
@@ -438,7 +440,7 @@ final class FincyEngine {
     bool classify = true,
   }) => _ingestAll([
     for (final n in notifications)
-      () => ingestNotification(_db, _parser, _merchants, _key, n),
+      () => ingestNotification(_db, _parser, _payees, _key, n),
   ], classify: classify);
 
   Future<IngestReport> _ingestAll(
@@ -580,7 +582,7 @@ final class FincyEngine {
         () => runBackfill(
           _db,
           _parser,
-          _merchants,
+          _payees,
           _key,
           archive,
           pageLimit,
@@ -597,7 +599,7 @@ final class FincyEngine {
         () => runCatchUp(
           _db,
           _parser,
-          _merchants,
+          _payees,
           _key,
           archive,
           pageLimit,
@@ -618,7 +620,7 @@ final class FincyEngine {
         () => runRescan(
           _db,
           _parser,
-          _merchants,
+          _payees,
           _key,
           archive,
           pageLimit,
