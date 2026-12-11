@@ -46,15 +46,17 @@ class GuessConfirmButton extends ConsumerWidget {
     final colors = context.fincyColors;
     final guess = entry.incomeGuess!;
     final label = l10n.txnConfirmCategory(categoryLabel(l10n, guess));
+    // One action for a finger and for a screen reader.
+    void confirm() => confirmIncomeGuess(context, ref, entry, guess);
     return Semantics(
       button: true,
       label: label,
       excludeSemantics: true,
-      onTap: () => confirmIncomeGuess(context, ref, entry, guess),
+      onTap: confirm,
       child: GestureDetector(
         key: const ValueKey('row-confirm-guess'),
         behavior: HitTestBehavior.opaque,
-        onTap: () => confirmIncomeGuess(context, ref, entry, guess),
+        onTap: confirm,
         child: SizedBox.square(
           dimension: Space.minTarget,
           child: Icon(
