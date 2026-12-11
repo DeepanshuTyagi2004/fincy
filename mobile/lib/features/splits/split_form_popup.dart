@@ -143,7 +143,7 @@ class SplitPinnedBar extends StatelessWidget {
             child: Text(
               message,
               // Two lines at most, so the footer never outgrows the sheet.
-              maxLines: 2,
+              maxLines: SplitsTokens.pinnedMessageLines,
               overflow: TextOverflow.ellipsis,
               style: text.bodyLarge!.copyWith(
                 color: error != null || lineIsError

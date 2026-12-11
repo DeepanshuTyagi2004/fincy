@@ -45,4 +45,7 @@ abstract final class SplitsTokens {
 
   /// Orbs overlapped in a group row stack.
   static const int maxStack = 3;
+
+  /// Lines the split popup's pinned message may take before it is cut.
+  static const int pinnedMessageLines = 2;
 }
