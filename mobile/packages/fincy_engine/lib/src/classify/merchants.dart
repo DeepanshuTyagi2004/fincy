@@ -1,5 +1,7 @@
 import 'dart:convert';
 
+import 'shop_words.dart';
+
 /// The category keys used across the ledger.
 const categoryKeys = {
   'food',
@@ -16,6 +18,18 @@ const categoryKeys = {
   'health',
   'investments',
   'other',
+};
+
+/// The category keys for received money. A credit takes only these and a
+/// debit never does.
+const incomeCategoryKeys = {
+  'salary',
+  'refund',
+  'interest',
+  'cashback',
+  'investment_returns',
+  'from_people',
+  'other_income',
 };
 
 /// One known brand or service.
@@ -119,21 +133,10 @@ String _tidy(String raw) => raw
     .where((w) => w.isNotEmpty)
     .join(' ');
 
-final _keywords = <(String, RegExp)>[
-  ('health', RegExp(r'\b(MEDICAL|CHEMIST|PHARMA\w*)\b')),
-  ('fuel', RegExp(r'\b(PETROL|FUELS?|FILLING)\b')),
-  ('food', RegExp(r'\b(HOTEL|CAFE|DHABA|RESTAURANT|FOODS)\b')),
-  ('groceries', RegExp(r'\b(KIRANA|VEGETABLES?|GENERAL STORE|MART)\b')),
-];
-
-/// A category guessed from words in an unknown shop's name, or null.
-String? keywordCategory(String cleaned) {
-  final name = cleaned.toUpperCase();
-  for (final (category, pattern) in _keywords) {
-    if (pattern.hasMatch(name)) return category;
-  }
-  return null;
-}
+/// A category guessed from words in an unknown shop's name, or null: the
+/// library's strong words only.
+String? keywordCategory(String cleaned, ShopWords words) =>
+    words.strongCategory(cleaned);
 
 /// The bundled list of Indian brands, matched by name alias or UPI handle.
 final class MerchantDirectory {

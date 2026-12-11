@@ -67,9 +67,8 @@ class PaymentHero extends ConsumerWidget {
     final colors = context.fincyColors;
     final text = Theme.of(context).textTheme;
     final (directionLabel, directionIcon, _) = _classLabels(l10n, entry);
-    final category = entry.ledgerClass == LedgerClass.spend
-        ? categoryLabel(l10n, entry.category)
-        : null;
+    final shown = entry.shownCategory;
+    final category = shown == null ? null : categoryLabel(l10n, shown);
     final pattern = showPills && category != null
         ? ref
               .watch(patternsProvider)

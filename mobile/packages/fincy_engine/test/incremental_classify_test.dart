@@ -409,12 +409,15 @@ Future<void> _propertyRun(int seed) async {
     await _expectSameAsFull(engine);
 
     // The user acts on a few rows.
-    final ids = [for (final e in await engine.watchLedger().first) e.id];
+    final entries = await engine.watchLedger().first;
+    final ids = [for (final e in entries) e.id];
     if (ids.isNotEmpty) {
       final id = ids[rnd.nextInt(ids.length)];
+      final credit =
+          entries.firstWhere((e) => e.id == id).direction == Direction.credit;
       switch (rnd.nextInt(5)) {
         case 0:
-          await engine.setCategory(id, 'food');
+          await engine.setCategory(id, credit ? 'refund' : 'food');
         case 1:
           await engine.setTransfer(id, isTransfer: rnd.nextBool());
         case 2:

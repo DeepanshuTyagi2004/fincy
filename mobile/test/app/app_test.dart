@@ -55,6 +55,9 @@ void main() {
   driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
   final bundleJson = File('assets/parser/bundle.json').readAsStringSync();
   final merchantsJson = File('assets/parser/merchants.json').readAsStringSync();
+  final shopWordsJson = File(
+    'assets/parser/shop_words.json',
+  ).readAsStringSync();
   late Directory dir;
   late MemoryKeyStore keys;
 
@@ -88,6 +91,7 @@ void main() {
         dataDir: () async => dir,
         bundleJson: () async => bundleJson,
         merchantsJson: () async => merchantsJson,
+        shopWordsJson: () async => shopWordsJson,
         host: host ?? FakeHostApi(permission: SmsPermissionStateMsg.denied),
         authenticator: lock ?? const UnavailableAuthenticator(),
       ),
@@ -283,6 +287,7 @@ void main() {
       dataDir: () async => dir,
       bundleJson: () async => bundleJson,
       merchantsJson: () async => merchantsJson,
+      shopWordsJson: () async => shopWordsJson,
       host: FakeHostApi(permission: SmsPermissionStateMsg.denied),
     );
 

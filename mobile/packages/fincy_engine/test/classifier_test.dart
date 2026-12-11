@@ -19,6 +19,7 @@ void main() {
       executor: NativeDatabase.memory(),
       parserBundleJson: bundleJson(),
       merchantsJson: merchantsJson(),
+      shopWordsJson: shopWordsJson(),
       fingerprintKey: List<int>.generate(32, (i) => i),
     );
     db = engine.database;
@@ -225,7 +226,7 @@ void main() {
     expect((await entry(rides.first)).categorySource, CategorySource.userTxn);
   });
 
-  test('a credit only gets a category from the user', () async {
+  test('a credit with no income word is other income', () async {
     final credit = await addTxn(
       Direction.credit,
       700,
@@ -233,9 +234,11 @@ void main() {
       counterparty: 'SWIGGY',
     );
     await engine.reclassify();
-    expect((await entry(credit)).category, 'other');
+    expect((await entry(credit)).category, 'other_income');
+    expect((await entry(credit)).categorySource, CategorySource.none);
     expect((await entry(credit)).merchantName, 'Swiggy');
-    await engine.setCategory(credit, 'rent');
+    await engine.setCategory(credit, 'refund');
+    expect((await entry(credit)).category, 'refund');
     expect((await entry(credit)).categorySource, CategorySource.userTxn);
   });
 
@@ -385,6 +388,7 @@ void main() {
     Future<void> run(DateTime at) => classifyAll(
       db,
       merchants: engine.merchants,
+      words: loadShopWords(),
       templates: const {},
       nowUtc: at,
     );

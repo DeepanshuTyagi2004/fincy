@@ -3,8 +3,10 @@ import 'dart:convert';
 import 'package:drift/drift.dart';
 
 import '../classify/classifier.dart';
+import '../classify/learned_words.dart';
 import '../classify/linked_groups.dart';
 import '../classify/merchants.dart';
+import '../classify/shop_words.dart';
 import '../classify/transfers.dart';
 import '../domain/money.dart';
 import '../domain/transaction.dart';
@@ -37,6 +39,7 @@ const _insightKinds = {
 Future<void> classifyAll(
   FincyDatabase db, {
   required MerchantDirectory merchants,
+  required ShopWords words,
   required Map<String, BankTemplate> templates,
   String? userName,
   required DateTime nowUtc,
@@ -86,12 +89,23 @@ Future<void> classifyAll(
   }
   await _savePatterns(db, detected, nowUtc);
   final confirmed = await confirmedPatterns(db);
+  final learned = learnBySide(learnSamplesOf(inputs), words);
+  final customNames = await customNamesOf(db, words);
 
   final computed = [
     for (final i in inputs)
       classRowOf(
         i,
-        classify(i, patterns: confirmed, payeeCounts: payeeCounts),
+        classify(
+          i,
+          patterns: confirmed,
+          payeeCounts: payeeCounts,
+          words: words,
+          learned: learned.spend,
+          learnedIncome: learned.income,
+          learnedPayers: learned.payers,
+          customNames: customNames,
+        ),
         decisions: decisions,
         templateIds: templateIds,
         ambiguous: ambiguous,
@@ -132,6 +146,53 @@ Future<void> classifyAll(
     );
   }
 });
+
+/// The spend and income payments the user sorted, by hand or by a rule, as
+/// learning samples. A payment's own earlier `learned` category is never among
+/// them: only the user's choices on [inputs] count.
+Iterable<LearnSample> learnSamplesOf(Iterable<ClassInput> inputs) => [
+  for (final i in inputs)
+    if ((effectiveClass(i) == LedgerClass.spend ||
+            effectiveClass(i) == LedgerClass.income) &&
+        (i.counterparty != null || i.upiId != null) &&
+        (i.userCategory ?? i.ruleCategory) != null)
+      ?sampleOf(
+        name: i.counterparty,
+        upiId: i.upiId,
+        category: (i.userCategory ?? i.ruleCategory)!,
+        income: effectiveClass(i) == LedgerClass.income,
+      ),
+];
+
+/// One learning sample, or null for a payee with no usable key, or a category
+/// of the other direction than [income].
+LearnSample? sampleOf({
+  required String? name,
+  required String? upiId,
+  required String category,
+  required bool income,
+}) {
+  final key = payeeKeyOf(upiId: upiId, counterparty: name);
+  // A person is never a shop: never learn into the transfer label.
+  return key == null ||
+          category == transferCategory ||
+          incomeCategoryKeys.contains(category) != income
+      ? null
+      : LearnSample(
+          payeeKey: key,
+          cleanedName: name == null ? '' : cleanPayee(name),
+          category: category,
+        );
+}
+
+/// The name words of the user's own categories, by custom category id.
+Future<Map<String, String>> customNamesOf(
+  FincyDatabase db,
+  ShopWords words,
+) async => customNameWords([
+  for (final c in await db.select(db.customCategories).get())
+    (id: c.id, name: c.name),
+], words);
 
 /// One merchant lookup per distinct payee, not per row.
 Map<int, Merchant?> merchantsOf(
@@ -201,6 +262,7 @@ ClassInput classInputOf(
   occurredAt: r.occurredAt.toUtc(),
   counterparty: r.counterparty,
   upiId: r.upiId,
+  creditHint: CreditHint.values.asNameMap()[r.creditHint],
   userCategory: decisions?[decisionCategory],
   userTransfer: switch (decisions?[decisionTransfer]) {
     null => null,

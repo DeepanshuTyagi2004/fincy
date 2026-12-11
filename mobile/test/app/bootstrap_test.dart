@@ -100,6 +100,9 @@ void main() {
   driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
   final bundleJson = File('assets/parser/bundle.json').readAsStringSync();
   final merchantsJson = File('assets/parser/merchants.json').readAsStringSync();
+  final shopWordsJson = File(
+    'assets/parser/shop_words.json',
+  ).readAsStringSync();
   late Directory dir;
   late MemoryKeyStore keys;
   late FakeHostApi host;
@@ -116,6 +119,7 @@ void main() {
     dataDir: dir,
     bundleJson: bundleJson,
     merchantsJson: merchantsJson,
+    shopWordsJson: shopWordsJson,
     host: host,
   );
 
@@ -224,6 +228,7 @@ void main() {
       dataDir: dir,
       bundleJson: bundleJson,
       merchantsJson: merchantsJson,
+      shopWordsJson: shopWordsJson,
       host: host,
       allowFreshStart: false,
     );
@@ -304,6 +309,7 @@ void main() {
       dataDir: dir,
       bundleJson: bundleJson,
       merchantsJson: merchantsJson,
+      shopWordsJson: shopWordsJson,
       host: host,
       closeEngine: (e) async {
         await e.close();
@@ -363,6 +369,7 @@ void main() {
     dataDir: dir,
     bundleJson: bundleJson,
     merchantsJson: merchantsJson,
+    shopWordsJson: shopWordsJson,
     host: host,
     startOver: startOver,
     wait: (d) async => waits?.add(d),
@@ -437,6 +444,7 @@ void main() {
       dataDir: dir,
       bundleJson: bundleJson,
       merchantsJson: merchantsJson,
+      shopWordsJson: shopWordsJson,
       host: host,
     );
     addTearDown(second.engine.close);

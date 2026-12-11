@@ -395,6 +395,102 @@ void main() {
     );
   });
 
+  group('income category pills', () {
+    Future<void> open(WidgetTester tester, List<LedgerEntry> rows) async {
+      final engine = await openEngine(tester);
+      await pumpApp(
+        tester,
+        engine,
+        reducedMotion: true,
+        initialLocation: '/transactions',
+        size: _tall,
+        overrides: [
+          ledgerOf(rows),
+          entitlementProvider.overrideWithValue(
+            const Entitlement(premium: true),
+          ),
+        ],
+      );
+    }
+
+    Finder pill(String key) => find.byKey(ValueKey('category-$key'));
+
+    shellTest('shown when the ledger has a credit, never other income', (
+      tester,
+    ) async {
+      await open(tester, [
+        entry(
+          id: 1,
+          direction: Direction.credit,
+          category: 'salary',
+          categorySource: CategorySource.userTxn,
+          at: DateTime.utc(2026, 12, 8),
+        ),
+        entry(id: 2, at: DateTime.utc(2026, 12, 8)),
+      ]);
+      for (final k in [
+        'salary',
+        'refund',
+        'interest',
+        'cashback',
+        'investment_returns',
+        'from_people',
+      ]) {
+        expect(pill(k), findsOneWidget, reason: k);
+      }
+      expect(pill('other_income'), findsNothing);
+      await tester.ensureVisible(pill('salary'));
+      await tester.tap(pill('salary'));
+      await tester.pumpAndSettle();
+      expect(_row(1), findsOneWidget);
+      expect(_row(2), findsNothing);
+    });
+
+    shellTest('held or transfer credits do not show them; Other income only '
+        'when the user set it', (tester) async {
+      await open(tester, [
+        entry(
+          id: 1,
+          direction: Direction.credit,
+          ledgerClass: LedgerClass.needsReview,
+          at: DateTime.utc(2026, 12, 8),
+        ),
+        entry(
+          id: 2,
+          direction: Direction.credit,
+          ledgerClass: LedgerClass.transfer,
+          at: DateTime.utc(2026, 12, 8),
+        ),
+      ]);
+      expect(pill('salary'), findsNothing);
+      expect(pill('other_income'), findsNothing);
+    });
+
+    shellTest('Other income has a pill once the user set it', (tester) async {
+      await open(tester, [
+        entry(
+          id: 1,
+          direction: Direction.credit,
+          category: 'other_income',
+          categorySource: CategorySource.userTxn,
+          at: DateTime.utc(2026, 12, 8),
+        ),
+      ]);
+      expect(pill('other_income'), findsOneWidget);
+    });
+
+    shellTest('hidden with no credits, shown on the Received chip', (
+      tester,
+    ) async {
+      await open(tester, [entry(id: 2, at: DateTime.utc(2026, 12, 8))]);
+      expect(pill('salary'), findsNothing);
+      expect(pill('food'), findsOneWidget);
+      await tester.tap(find.text('Received'));
+      await tester.pumpAndSettle();
+      expect(pill('salary'), findsOneWidget);
+    });
+  });
+
   group('Free history', () {
     shellTest('hides rows older than three IST months behind a locked card', (
       tester,

@@ -32,6 +32,10 @@ Paise ledgerEffectOf(LedgerClass c, Paise amount) => switch (c) {
   LedgerClass.grouped => const Paise(0),
 };
 
+/// What a credit's own wording says it is. A derived fact: the parser keeps
+/// this one word, never the text it came from.
+enum CreditHint { refund, interest, cashback, salary, dividend }
+
 /// What the parser extracted from one message. Holds no message text.
 final class TransactionFacts {
   TransactionFacts({
@@ -44,6 +48,7 @@ final class TransactionFacts {
     this.counterparty,
     this.upiId,
     this.reference,
+    this.creditHint,
   });
 
   final Paise amount;
@@ -55,4 +60,7 @@ final class TransactionFacts {
   final UpiId? upiId;
   final String? reference;
   final PaymentMethod method;
+
+  /// Set for a credit whose wording names what it is.
+  final CreditHint? creditHint;
 }

@@ -46,6 +46,17 @@ class TransactionRow extends StatelessWidget {
   /// How many payments the entry's clubbed group holds (`linkedCounts`).
   final int? linkedCount;
 
+  /// The spoken label. A received payment keeps its direction when its row
+  /// word is an income category ("Salary" alone would not say it was money in).
+  String _spoken(
+    AppLocalizations l10n,
+    String payee,
+    String type,
+    String when,
+  ) => entry.txnKind == TxnKind.received && entry.incomeCategory != null
+      ? l10n.txnRowSemanticsReceived(payee, type, when)
+      : l10n.txnRowSemantics(payee, type, when);
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
@@ -76,7 +87,8 @@ class TransactionRow extends StatelessWidget {
     return Semantics(
       container: true,
       button: true,
-      label: l10n.txnRowSemantics(
+      label: _spoken(
+        l10n,
         payee,
         entry.showsUnsure ? '$type, ${l10n.txnRowUnsure}' : type,
         when,

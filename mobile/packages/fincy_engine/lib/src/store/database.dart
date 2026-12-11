@@ -72,7 +72,7 @@ class FincyDatabase extends _$FincyDatabase {
   FincyDatabase(super.e);
 
   @override
-  int get schemaVersion => 12;
+  int get schemaVersion => 13;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -126,6 +126,9 @@ class FincyDatabase extends _$FincyDatabase {
       if (from < 10 && to >= 10) await m.createTable(seenEmails);
       if (from < 11 && to >= 11) await m.createTable(questionSnoozes);
       if (from < 12 && to >= 12) await m.createTable(paymentPrompts);
+      if (from < 13 && to >= 13) {
+        await m.addColumn(transactions, transactions.creditHint);
+      }
     },
   );
 

@@ -26,7 +26,9 @@ export 'src/engine.dart'
 export 'src/classify/category_questions.dart' show CategoryQuestion;
 export 'src/classify/category_rank.dart' show rankCategoriesByUse;
 export 'src/classify/classifier.dart' show CategorySource, GroupRole;
-export 'src/classify/guess.dart' show GuessReason;
+export 'src/classify/guess.dart'
+    show CategoryGuess, GuessReason, guessIncomeCategory;
+export 'src/classify/merchants.dart' show incomeCategoryKeys;
 export 'src/classify/today_payments.dart' show HandledHow, TodayPayment;
 export 'src/classify/transfers.dart' show TransferKind;
 export 'src/ingest/channel.dart' show Channel;

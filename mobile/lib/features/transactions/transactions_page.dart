@@ -324,6 +324,14 @@ class _TransactionsPageState extends ConsumerState<TransactionsPage> {
           search: _search,
           autofocus: widget.focusSearch,
           filter: _filter,
+          hasCredits: entries.any((e) => e.ledgerClass == LedgerClass.income),
+          hasOtherIncome: entries.any(
+            (e) =>
+                e.ledgerClass == LedgerClass.income &&
+                e.category == 'other_income' &&
+                (e.categorySource == CategorySource.userTxn ||
+                    e.categorySource == CategorySource.userRule),
+          ),
           subject: subject,
           onQuery: (q) => _set(query: q),
           onCategory: (c) => _set(category: () => c),
@@ -379,6 +387,8 @@ class _Filters extends StatelessWidget {
     required this.search,
     required this.autofocus,
     required this.filter,
+    required this.hasCredits,
+    required this.hasOtherIncome,
     required this.subject,
     required this.onQuery,
     required this.onCategory,
@@ -391,6 +401,14 @@ class _Filters extends StatelessWidget {
   final TextEditingController search;
   final bool autofocus;
   final TransactionFilter filter;
+
+  /// Whether the ledger holds a received payment: the income category pills
+  /// show then, or when the Received chip is on.
+  final bool hasCredits;
+
+  /// Whether the user set a received payment to Other income: then, and only
+  /// then, it has a pill (an unsorted credit has no category).
+  final bool hasOtherIncome;
   final String? subject;
   final ValueChanged<String> onQuery;
   final ValueChanged<String?> onCategory;
@@ -501,7 +519,12 @@ class _Filters extends StatelessWidget {
             selected: filter.category == null,
             onSelected: () => onCategory(null),
           ),
-          for (final c in allCategories())
+          for (final c in [
+            ...allCategories(),
+            if (hasCredits || filter.direction == Direction.credit)
+              ...kIncomeCategories.where((c) => c != 'other_income'),
+            if (hasOtherIncome) 'other_income',
+          ])
             FilterPill(
               key: ValueKey('category-$c'),
               label: categoryLabel(l10n, c),

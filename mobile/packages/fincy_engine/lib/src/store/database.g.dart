@@ -1299,6 +1299,17 @@ class $TransactionsTable extends Transactions
     type: DriftSqlType.string,
     requiredDuringInsert: true,
   );
+  static const VerificationMeta _creditHintMeta = const VerificationMeta(
+    'creditHint',
+  );
+  @override
+  late final GeneratedColumn<String> creditHint = GeneratedColumn<String>(
+    'credit_hint',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -1312,6 +1323,7 @@ class $TransactionsTable extends Transactions
     upiId,
     reference,
     method,
+    creditHint,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -1412,6 +1424,12 @@ class $TransactionsTable extends Transactions
     } else if (isInserting) {
       context.missing(_methodMeta);
     }
+    if (data.containsKey('credit_hint')) {
+      context.handle(
+        _creditHintMeta,
+        creditHint.isAcceptableOrUnknown(data['credit_hint']!, _creditHintMeta),
+      );
+    }
     return context;
   }
 
@@ -1465,6 +1483,10 @@ class $TransactionsTable extends Transactions
         DriftSqlType.string,
         data['${effectivePrefix}method'],
       )!,
+      creditHint: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}credit_hint'],
+      ),
     );
   }
 
@@ -1486,6 +1508,9 @@ class TxnRow extends DataClass implements Insertable<TxnRow> {
   final String? upiId;
   final String? reference;
   final String method;
+
+  /// `CreditHint.name` of a credit whose wording names what it is.
+  final String? creditHint;
   const TxnRow({
     required this.id,
     required this.amountPaise,
@@ -1498,6 +1523,7 @@ class TxnRow extends DataClass implements Insertable<TxnRow> {
     this.upiId,
     this.reference,
     required this.method,
+    this.creditHint,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -1521,6 +1547,9 @@ class TxnRow extends DataClass implements Insertable<TxnRow> {
       map['reference'] = Variable<String>(reference);
     }
     map['method'] = Variable<String>(method);
+    if (!nullToAbsent || creditHint != null) {
+      map['credit_hint'] = Variable<String>(creditHint);
+    }
     return map;
   }
 
@@ -1545,6 +1574,9 @@ class TxnRow extends DataClass implements Insertable<TxnRow> {
           ? const Value.absent()
           : Value(reference),
       method: Value(method),
+      creditHint: creditHint == null && nullToAbsent
+          ? const Value.absent()
+          : Value(creditHint),
     );
   }
 
@@ -1565,6 +1597,7 @@ class TxnRow extends DataClass implements Insertable<TxnRow> {
       upiId: serializer.fromJson<String?>(json['upiId']),
       reference: serializer.fromJson<String?>(json['reference']),
       method: serializer.fromJson<String>(json['method']),
+      creditHint: serializer.fromJson<String?>(json['creditHint']),
     );
   }
   @override
@@ -1582,6 +1615,7 @@ class TxnRow extends DataClass implements Insertable<TxnRow> {
       'upiId': serializer.toJson<String?>(upiId),
       'reference': serializer.toJson<String?>(reference),
       'method': serializer.toJson<String>(method),
+      'creditHint': serializer.toJson<String?>(creditHint),
     };
   }
 
@@ -1597,6 +1631,7 @@ class TxnRow extends DataClass implements Insertable<TxnRow> {
     Value<String?> upiId = const Value.absent(),
     Value<String?> reference = const Value.absent(),
     String? method,
+    Value<String?> creditHint = const Value.absent(),
   }) => TxnRow(
     id: id ?? this.id,
     amountPaise: amountPaise ?? this.amountPaise,
@@ -1609,6 +1644,7 @@ class TxnRow extends DataClass implements Insertable<TxnRow> {
     upiId: upiId.present ? upiId.value : this.upiId,
     reference: reference.present ? reference.value : this.reference,
     method: method ?? this.method,
+    creditHint: creditHint.present ? creditHint.value : this.creditHint,
   );
   TxnRow copyWithCompanion(TransactionsCompanion data) {
     return TxnRow(
@@ -1633,6 +1669,9 @@ class TxnRow extends DataClass implements Insertable<TxnRow> {
       upiId: data.upiId.present ? data.upiId.value : this.upiId,
       reference: data.reference.present ? data.reference.value : this.reference,
       method: data.method.present ? data.method.value : this.method,
+      creditHint: data.creditHint.present
+          ? data.creditHint.value
+          : this.creditHint,
     );
   }
 
@@ -1649,7 +1688,8 @@ class TxnRow extends DataClass implements Insertable<TxnRow> {
           ..write('counterparty: $counterparty, ')
           ..write('upiId: $upiId, ')
           ..write('reference: $reference, ')
-          ..write('method: $method')
+          ..write('method: $method, ')
+          ..write('creditHint: $creditHint')
           ..write(')'))
         .toString();
   }
@@ -1667,6 +1707,7 @@ class TxnRow extends DataClass implements Insertable<TxnRow> {
     upiId,
     reference,
     method,
+    creditHint,
   );
   @override
   bool operator ==(Object other) =>
@@ -1682,7 +1723,8 @@ class TxnRow extends DataClass implements Insertable<TxnRow> {
           other.counterparty == this.counterparty &&
           other.upiId == this.upiId &&
           other.reference == this.reference &&
-          other.method == this.method);
+          other.method == this.method &&
+          other.creditHint == this.creditHint);
 }
 
 class TransactionsCompanion extends UpdateCompanion<TxnRow> {
@@ -1697,6 +1739,7 @@ class TransactionsCompanion extends UpdateCompanion<TxnRow> {
   final Value<String?> upiId;
   final Value<String?> reference;
   final Value<String> method;
+  final Value<String?> creditHint;
   const TransactionsCompanion({
     this.id = const Value.absent(),
     this.amountPaise = const Value.absent(),
@@ -1709,6 +1752,7 @@ class TransactionsCompanion extends UpdateCompanion<TxnRow> {
     this.upiId = const Value.absent(),
     this.reference = const Value.absent(),
     this.method = const Value.absent(),
+    this.creditHint = const Value.absent(),
   });
   TransactionsCompanion.insert({
     this.id = const Value.absent(),
@@ -1722,6 +1766,7 @@ class TransactionsCompanion extends UpdateCompanion<TxnRow> {
     this.upiId = const Value.absent(),
     this.reference = const Value.absent(),
     required String method,
+    this.creditHint = const Value.absent(),
   }) : amountPaise = Value(amountPaise),
        direction = Value(direction),
        ledgerClass = Value(ledgerClass),
@@ -1740,6 +1785,7 @@ class TransactionsCompanion extends UpdateCompanion<TxnRow> {
     Expression<String>? upiId,
     Expression<String>? reference,
     Expression<String>? method,
+    Expression<String>? creditHint,
   }) {
     return RawValuesInsertable({
       if (id != null) 'id': id,
@@ -1753,6 +1799,7 @@ class TransactionsCompanion extends UpdateCompanion<TxnRow> {
       if (upiId != null) 'upi_id': upiId,
       if (reference != null) 'reference': reference,
       if (method != null) 'method': method,
+      if (creditHint != null) 'credit_hint': creditHint,
     });
   }
 
@@ -1768,6 +1815,7 @@ class TransactionsCompanion extends UpdateCompanion<TxnRow> {
     Value<String?>? upiId,
     Value<String?>? reference,
     Value<String>? method,
+    Value<String?>? creditHint,
   }) {
     return TransactionsCompanion(
       id: id ?? this.id,
@@ -1781,6 +1829,7 @@ class TransactionsCompanion extends UpdateCompanion<TxnRow> {
       upiId: upiId ?? this.upiId,
       reference: reference ?? this.reference,
       method: method ?? this.method,
+      creditHint: creditHint ?? this.creditHint,
     );
   }
 
@@ -1820,6 +1869,9 @@ class TransactionsCompanion extends UpdateCompanion<TxnRow> {
     if (method.present) {
       map['method'] = Variable<String>(method.value);
     }
+    if (creditHint.present) {
+      map['credit_hint'] = Variable<String>(creditHint.value);
+    }
     return map;
   }
 
@@ -1836,7 +1888,8 @@ class TransactionsCompanion extends UpdateCompanion<TxnRow> {
           ..write('counterparty: $counterparty, ')
           ..write('upiId: $upiId, ')
           ..write('reference: $reference, ')
-          ..write('method: $method')
+          ..write('method: $method, ')
+          ..write('creditHint: $creditHint')
           ..write(')'))
         .toString();
   }
@@ -8016,6 +8069,7 @@ typedef $$TransactionsTableCreateCompanionBuilder =
       Value<String?> upiId,
       Value<String?> reference,
       required String method,
+      Value<String?> creditHint,
     });
 typedef $$TransactionsTableUpdateCompanionBuilder =
     TransactionsCompanion Function({
@@ -8030,6 +8084,7 @@ typedef $$TransactionsTableUpdateCompanionBuilder =
       Value<String?> upiId,
       Value<String?> reference,
       Value<String> method,
+      Value<String?> creditHint,
     });
 
 class $$TransactionsTableFilterComposer
@@ -8093,6 +8148,11 @@ class $$TransactionsTableFilterComposer
 
   ColumnFilters<String> get method => $composableBuilder(
     column: $table.method,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get creditHint => $composableBuilder(
+    column: $table.creditHint,
     builder: (column) => ColumnFilters(column),
   );
 }
@@ -8160,6 +8220,11 @@ class $$TransactionsTableOrderingComposer
     column: $table.method,
     builder: (column) => ColumnOrderings(column),
   );
+
+  ColumnOrderings<String> get creditHint => $composableBuilder(
+    column: $table.creditHint,
+    builder: (column) => ColumnOrderings(column),
+  );
 }
 
 class $$TransactionsTableAnnotationComposer
@@ -8213,6 +8278,11 @@ class $$TransactionsTableAnnotationComposer
 
   GeneratedColumn<String> get method =>
       $composableBuilder(column: $table.method, builder: (column) => column);
+
+  GeneratedColumn<String> get creditHint => $composableBuilder(
+    column: $table.creditHint,
+    builder: (column) => column,
+  );
 }
 
 class $$TransactionsTableTableManager
@@ -8254,6 +8324,7 @@ class $$TransactionsTableTableManager
                 Value<String?> upiId = const Value.absent(),
                 Value<String?> reference = const Value.absent(),
                 Value<String> method = const Value.absent(),
+                Value<String?> creditHint = const Value.absent(),
               }) => TransactionsCompanion(
                 id: id,
                 amountPaise: amountPaise,
@@ -8266,6 +8337,7 @@ class $$TransactionsTableTableManager
                 upiId: upiId,
                 reference: reference,
                 method: method,
+                creditHint: creditHint,
               ),
           createCompanionCallback:
               ({
@@ -8280,6 +8352,7 @@ class $$TransactionsTableTableManager
                 Value<String?> upiId = const Value.absent(),
                 Value<String?> reference = const Value.absent(),
                 required String method,
+                Value<String?> creditHint = const Value.absent(),
               }) => TransactionsCompanion.insert(
                 id: id,
                 amountPaise: amountPaise,
@@ -8292,6 +8365,7 @@ class $$TransactionsTableTableManager
                 upiId: upiId,
                 reference: reference,
                 method: method,
+                creditHint: creditHint,
               ),
           withReferenceMapper: (p0) => p0
               .map(

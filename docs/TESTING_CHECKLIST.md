@@ -110,6 +110,11 @@ Scan to pay is switched off (#92, #94). Run these only if you turn it on again. 
 - [ ] **Gallery:** the Android photo picker flag is set, and the cached copy (and its folder when empty) is deleted after the read, on success and on failure.
 - [ ] **Permission states:** camera granted, denied, permanently denied and no camera hardware each show the right screen; the gallery route works without any permission.
 
+## Income categories (unit and widget tests)
+- [ ] **Direction:** a credit's category sheet lists only income categories (guess first, no scope switch, no New or Create row); a debit's sheet never lists them; `setCategory` rejects a wrong-direction key.
+- [ ] **Show:** a sorted credit shows the pill, why-line and row word; `other_income` or `other` with source none shows none and the row says Received; the CSV has the income category or a blank.
+- [ ] **No new questions:** Just paid and Today never ask about a credit; Insights income totals and refund linking do not change with a category.
+
 ## Category questions (unit and widget tests)
 - [ ] **Which payments:** only effective spend with no category source, not excluded, not in a clubbed group; credits, transfers, card bills, `needsReview` and sorted payments never appear; old (history) payments do.
 - [ ] **Grouping and key:** one question per payee (UPI ID first, then name, normalised like a rule); the key comes from the stored row's payee; no payee gives `txn:<id>`, a null `rulePattern` and an answer of "Just this payment" only.

@@ -1,6 +1,7 @@
 import 'package:fincy_engine/fincy_engine.dart';
 import 'package:flutter/material.dart';
 
+import '../../app/categories.dart';
 import '../../app/format.dart';
 import '../../app/theme/fincy_colors.dart';
 import '../../app/theme/tokens.dart';
@@ -21,6 +22,9 @@ typedef CategoryChoice = ({String category, bool always});
 /// the sheet starts with. [guess] is Fincy's guess: its row is marked, and it
 /// is the selected row when the payment has no category of its own. A search
 /// field filters the rows and offers to create a category from its text.
+/// A received payment lists only the income categories (the guess first), has
+/// no scope choice and no own categories: a payer rule would overwrite the
+/// payee's spend rule, so Fincy learns the payer from this one choice instead.
 /// Resolves with the choice, or null when dismissed.
 Future<CategoryChoice?> showCategorySheet(
   BuildContext context,
@@ -30,9 +34,14 @@ Future<CategoryChoice?> showCategorySheet(
 }) {
   final l10n = AppLocalizations.of(context);
   final payee = entry.payeeLabelText(l10n);
+  final credit = entry.direction == Direction.credit;
+  final choices = credit ? incomeChoices(guess) : null;
   final canRemember = entry.payee != null;
-  var scopeAlways = canRemember && (always ?? true);
-  final current = entry.categorySource == CategorySource.none && guess != null
+  final scopeChoice = canRemember && !credit;
+  var scopeAlways = scopeChoice && (always ?? true);
+  final unsorted = entry.categorySource == CategorySource.none;
+  // An unsorted credit is "no category", so nothing but the guess is marked.
+  final current = unsorted && (guess != null || credit)
       ? guess
       : entry.category;
   var query = '';
@@ -59,14 +68,15 @@ Future<CategoryChoice?> showCategorySheet(
               onChanged: (value) => setState(() => query = value),
             ),
             const SizedBox(height: Space.s16),
-            CustomCategoryPills(
-              current: current,
-              query: query,
-              onPick: (category) => Navigator.of(
-                sheet,
-              ).pop((category: category, always: scopeAlways)),
-            ),
-            if (canRemember) ...[
+            if (!credit)
+              CustomCategoryPills(
+                current: current,
+                query: query,
+                onPick: (category) => Navigator.of(
+                  sheet,
+                ).pop((category: category, always: scopeAlways)),
+              ),
+            if (scopeChoice) ...[
               FincySegmented(
                 keyPrefix: 'cat-scope',
                 labels: [
@@ -81,6 +91,8 @@ Future<CategoryChoice?> showCategorySheet(
             Text(
               !canRemember
                   ? l10n.txnCategorySheetNoteNoPayee
+                  : credit
+                  ? l10n.txnCategorySheetNoteIncome(payee)
                   : scopeAlways
                   ? l10n.txnCategorySheetNote(payee)
                   : l10n.txnCategorySheetNoteOne,
@@ -91,6 +103,7 @@ Future<CategoryChoice?> showCategorySheet(
               current: current,
               guess: guess,
               query: query,
+              choices: choices,
               onPick: (category) => Navigator.of(
                 sheet,
               ).pop((category: category, always: scopeAlways)),

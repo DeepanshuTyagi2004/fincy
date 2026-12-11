@@ -37,13 +37,57 @@ void main() {
       );
       expect(
         lines(csv, 2),
-        '2026-12-09,01:30,Received,Credit,0.05,other,,a@upi,HDFC,,upi,',
+        '2026-12-09,01:30,Received,Credit,0.05,,,a@upi,HDFC,,upi,',
       );
       expect(
         lines(csv, 3),
         '2027-01-01,01:30,Needs review,Unknown,12345678.90,other,Swiggy,,HDFC,4521,card,',
       );
       expect(csv.last, '');
+    });
+
+    test('a received payment exports its income category, blank when none', () {
+      final csv = ledgerCsv([
+        entry(
+          direction: Direction.credit,
+          category: 'salary',
+          categorySource: CategorySource.userTxn,
+        ),
+        entry(id: 2, direction: Direction.credit, category: 'other_income'),
+        entry(
+          id: 3,
+          direction: Direction.credit,
+          category: 'other_income',
+          categorySource: CategorySource.userTxn,
+        ),
+        entry(id: 4, category: 'food'),
+      ]).split('\r\n');
+      expect(lines(csv, 1), contains(',Credit,486.00,salary,'));
+      expect(lines(csv, 2), contains(',Credit,486.00,,'));
+      expect(lines(csv, 3), contains(',Credit,486.00,other_income,'));
+      expect(lines(csv, 4), contains(',Debit,486.00,food,'));
+    });
+
+    test('a held credit guess exports no category', () {
+      final csv = ledgerCsv([
+        entry(
+          direction: Direction.credit,
+          ledgerClass: LedgerClass.needsReview,
+          category: 'other',
+        ),
+      ]).split('\r\n');
+      expect(lines(csv, 1), contains(',Needs review,Credit,486.00,,'));
+    });
+
+    test('a self-transfer credit keeps its transfer category', () {
+      final csv = ledgerCsv([
+        entry(
+          direction: Direction.credit,
+          ledgerClass: LedgerClass.transfer,
+          category: 'personal_transfer',
+        ),
+      ]).split('\r\n');
+      expect(lines(csv, 1), contains(',Credit,486.00,personal_transfer,'));
     });
 
     test('the class labels the row, so a transfer is a Transfer', () {

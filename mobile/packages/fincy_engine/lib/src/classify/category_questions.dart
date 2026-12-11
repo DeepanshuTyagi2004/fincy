@@ -8,6 +8,8 @@ import 'category_rank.dart';
 import 'classifier.dart' show CategorySource, GroupRole;
 import 'guess.dart';
 import 'merchants.dart' show cleanPayee;
+import 'name_words.dart' show stopWords;
+import 'shop_words.dart' show ShopWords;
 
 /// A payee the user has not sorted yet: one card on Home.
 final class CategoryQuestion {
@@ -98,6 +100,7 @@ List<CategoryQuestion> buildCategoryQuestions({
   required Set<String> categoryKeys,
   required DateTime now,
   ({DateTime fromUtc, DateTime toUtc})? period,
+  required ShopWords words,
 }) {
   final groups = <String, List<LedgerEntry>>{};
   final profile = _Profile(
@@ -126,7 +129,7 @@ List<CategoryQuestion> buildCategoryQuestions({
 
   final questions = <CategoryQuestion>[
     for (final MapEntry(:key, value: rows) in groups.entries)
-      _questionOf(key, rows, snoozes[key], profile),
+      _questionOf(key, rows, snoozes[key], profile, words),
   ];
   final recent = <CategoryQuestion>[];
   final rest = <CategoryQuestion>[];
@@ -157,12 +160,14 @@ CategoryQuestion _questionOf(
   List<LedgerEntry> rows,
   DateTime? snoozedAt,
   _Profile profile,
+  ShopWords words,
 ) {
   rows.sort(newestFirst);
   final shown = rows.first;
   final guess = guessCategory(
     counterparty: shown.counterparty,
     upiId: shown.upiId,
+    words: words,
   );
   final guessKey = guess.category;
   final likely = <String>[?guessKey, ...profile.rank(shown), ..._fillers];
@@ -227,77 +232,12 @@ Set<String> _wordsOf(LedgerEntry e) {
   return {
     if (name != null)
       for (final w in cleanPayee(name).toLowerCase().split(' '))
-        if (_wordOnly.hasMatch(w) && !_stopWords.contains(w)) w,
+        if (_wordOnly.hasMatch(w) && !stopWords.contains(w)) w,
     if (handle != null)
       for (final m in _letterRuns.allMatches(handle))
-        if (!_stopWords.contains(m.group(0))) m.group(0)!,
+        if (!stopWords.contains(m.group(0))) m.group(0)!,
   };
 }
-
-/// UPI aggregators, bank handles and words that name no one in particular:
-/// thousands of unrelated payees share them, so they say nothing about the
-/// payee.
-const _stopWords = {
-  'paytmqr',
-  'paytm',
-  'bharatpe',
-  'gpay',
-  'googlepay',
-  'phonepe',
-  'ybl',
-  'ibl',
-  'axl',
-  'okaxis',
-  'oksbi',
-  'okicici',
-  'okhdfcbank',
-  'mab',
-  'upi',
-  'bank',
-  'hdfc',
-  'icici',
-  'axis',
-  'sbi',
-  'kotak',
-  'razorpay',
-  'cashfree',
-  'kumar',
-  'singh',
-  'sharma',
-  'verma',
-  'gupta',
-  'yadav',
-  'patel',
-  'shah',
-  'khan',
-  'das',
-  'jain',
-  'mishra',
-  'devi',
-  'ram',
-  'store',
-  'stores',
-  'shop',
-  'traders',
-  'trader',
-  'enterprises',
-  'enterprise',
-  'mart',
-  'services',
-  'service',
-  'pvt',
-  'ltd',
-  'private',
-  'limited',
-  'india',
-  'online',
-  'general',
-  'mobile',
-  'payment',
-  'payments',
-  'merchant',
-  'retail',
-};
 
 /// A word seen across this many distinct payees is not a payee signal.
 const _commonPayees = 6;

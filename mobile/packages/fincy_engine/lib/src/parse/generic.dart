@@ -1,6 +1,7 @@
 import '../domain/counterparty.dart';
 import '../domain/money.dart';
 import '../domain/transaction.dart';
+import 'credit_hint.dart';
 import 'safety.dart';
 
 /// Template id stamped on facts read by [readGeneric]. The reading is a
@@ -61,9 +62,10 @@ TransactionFacts? readGeneric(
   final amount = _firstAmount(text);
   if (amount == null || !amountInRange(amount)) return null;
   final account = _account.firstMatch(text)?.group(1);
+  final direction = verbDirection(text) ?? Direction.unknown;
   return TransactionFacts(
     amount: amount,
-    direction: verbDirection(text) ?? Direction.unknown,
+    direction: direction,
     occurredAt: receivedAt,
     bank: bank,
     method: _upi.hasMatch(text)
@@ -77,6 +79,7 @@ TransactionFacts? readGeneric(
     counterparty: _payee(text),
     upiId: _upiId(text),
     reference: _reference.firstMatch(text)?.group(1),
+    creditHint: creditHintOf(text, direction),
   );
 }
 

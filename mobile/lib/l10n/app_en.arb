@@ -988,6 +988,34 @@
   "@categoryOther": {
     "description": "Name of the other spending category."
   },
+  "categorySalary": "Salary",
+  "@categorySalary": {
+    "description": "Name of the salary income category."
+  },
+  "categoryRefund": "Refund",
+  "@categoryRefund": {
+    "description": "Name of the refund income category."
+  },
+  "categoryInterest": "Interest",
+  "@categoryInterest": {
+    "description": "Name of the interest income category."
+  },
+  "categoryCashback": "Cashback",
+  "@categoryCashback": {
+    "description": "Name of the cashback income category."
+  },
+  "categoryInvestmentReturns": "Investment returns",
+  "@categoryInvestmentReturns": {
+    "description": "Name of the investment returns income category."
+  },
+  "categoryFromPeople": "From friends & family",
+  "@categoryFromPeople": {
+    "description": "Name of the income category for money from people."
+  },
+  "categoryOtherIncome": "Other income",
+  "@categoryOtherIncome": {
+    "description": "Name of the other income category."
+  },
   "profileTitle": "Profile",
   "profileLoading": "Loading your profile",
   "profileLoadErrorTitle": "Could not load",
@@ -3181,6 +3209,15 @@
       }
     }
   },
+  "txnCategorySheetNoteIncome": "Next time {payee} pays you, Fincy sorts it the same way.",
+  "@txnCategorySheetNoteIncome": {
+    "description": "Note on the category sheet of a received payment: Fincy learns the payer from one choice.",
+    "placeholders": {
+      "payee": {
+        "type": "String"
+      }
+    }
+  },
   "addWhen": "Dated today, {date}",
   "@addWhen": {
     "description": "Add screen: the date the expense is saved under.",
@@ -3534,6 +3571,23 @@
   "txnWhyRule": "Your rule",
   "@txnWhyRule": {
     "description": "Detail: why the category, from the user rule."
+  },
+  "txnWhyName": "Sorted from the shop's name",
+  "@txnWhyName": {
+    "description": "Detail: why the category, from a word in the payee's name (a shop word or a word of the user's own category)."
+  },
+  "txnWhyIncomeWording": "Sorted from the payment's wording",
+  "@txnWhyIncomeWording": {
+    "description": "Detail: why the income category of a received payment, from the words of the message or the payer's name."
+  },
+  "txnWhyLearned": "Like other payees you put in {category}",
+  "@txnWhyLearned": {
+    "description": "Detail: why the category, learned from the user's own sorting of payees with the same word in their name.",
+    "placeholders": {
+      "category": {
+        "type": "String"
+      }
+    }
   },
   "txnCategoryJustThis": "Just this payment",
   "@txnCategoryJustThis": {
@@ -5005,6 +5059,39 @@
         "type": "String"
       },
       "when": {
+        "type": "String"
+      }
+    }
+  },
+  "txnRowSemanticsReceived": "{payee}, received, {type}, {when}",
+  "@txnRowSemanticsReceived": {
+    "description": "Spoken label of a received payment's row that has an income category, before its amount: the direction first, then the category.",
+    "placeholders": {
+      "payee": {
+        "type": "String"
+      },
+      "type": {
+        "type": "String"
+      },
+      "when": {
+        "type": "String"
+      }
+    }
+  },
+  "txnWhyLearnedIncome": "Like earlier payments you sorted as {category}",
+  "@txnWhyLearnedIncome": {
+    "description": "Detail: why the income category of a received payment, learned from the user's own sorting of the same payer or of payers with the same word in their name.",
+    "placeholders": {
+      "category": {
+        "type": "String"
+      }
+    }
+  },
+  "categoryChoicesNoMatch": "No category matches \"{query}\"",
+  "@categoryChoicesNoMatch": {
+    "description": "Category sheet for a received payment: the search matches none of its income categories.",
+    "placeholders": {
+      "query": {
         "type": "String"
       }
     }

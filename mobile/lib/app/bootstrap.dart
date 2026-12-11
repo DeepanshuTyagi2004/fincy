@@ -87,6 +87,7 @@ Future<AppStart> bootstrap({
   required Directory dataDir,
   required String bundleJson,
   required String merchantsJson,
+  required String shopWordsJson,
   required FincyHostApi host,
   bool startOver = false,
   bool allowFreshStart = true,
@@ -122,6 +123,7 @@ Future<AppStart> bootstrap({
     ),
     parserBundleJson: bundleJson,
     merchantsJson: merchantsJson,
+    shopWordsJson: shopWordsJson,
     fingerprintKey: fingerprintKey,
   );
 

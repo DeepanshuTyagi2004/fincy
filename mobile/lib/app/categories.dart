@@ -24,6 +24,25 @@ const kCategories = [
   'other',
 ];
 
+/// The income categories a received payment can be put in, as the engine
+/// stores them (`incomeCategoryKeys`). Custom categories are spend-only.
+const kIncomeCategories = [
+  'salary',
+  'refund',
+  'interest',
+  'cashback',
+  'investment_returns',
+  'from_people',
+  'other_income',
+];
+
+/// The income categories with [guess] first when it is one of them.
+List<String> incomeChoices(String? guess) => [
+  if (guess != null && kIncomeCategories.contains(guess)) guess,
+  for (final c in kIncomeCategories)
+    if (c != guess) c,
+];
+
 /// The display name of an engine category; an unknown one is shown with its
 /// first letter capitalised.
 String categoryLabel(AppLocalizations l10n, String category) =>
@@ -42,6 +61,13 @@ String categoryLabel(AppLocalizations l10n, String category) =>
       'health' => l10n.categoryHealth,
       'investments' => l10n.categoryInvestments,
       'other' => l10n.categoryOther,
+      'salary' => l10n.categorySalary,
+      'refund' => l10n.categoryRefund,
+      'interest' => l10n.categoryInterest,
+      'cashback' => l10n.categoryCashback,
+      'investment_returns' => l10n.categoryInvestmentReturns,
+      'from_people' => l10n.categoryFromPeople,
+      'other_income' => l10n.categoryOtherIncome,
       _ when isCustomCategory(category) =>
         CustomCategories.of(category)?.name ?? l10n.categoryOther,
       _ => category[0].toUpperCase() + category.substring(1),
@@ -62,6 +88,13 @@ IconData categoryIcon(String category) => switch (category) {
   'personal_transfer' => Icons.people_outline_rounded,
   'health' => Icons.local_hospital_outlined,
   'investments' => Icons.trending_up_rounded,
+  'salary' => Icons.payments_outlined,
+  'refund' => Icons.undo_rounded,
+  'interest' => Icons.percent_rounded,
+  'cashback' => Icons.redeem_outlined,
+  'investment_returns' => Icons.show_chart_rounded,
+  'from_people' => Icons.volunteer_activism_outlined,
+  'other_income' => Icons.south_west_rounded,
   _ when isCustomCategory(category) => _customIcon(category),
   _ => Icons.tag_rounded,
 };

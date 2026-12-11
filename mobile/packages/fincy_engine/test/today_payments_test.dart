@@ -61,6 +61,7 @@ void main() {
       Map<int, DateTime> snoozes = const {},
       DateTime? at,
     }) => buildTodayPayments(
+      words: loadShopWords(),
       entries: entries,
       handled: handled,
       notified: notified,
@@ -390,6 +391,7 @@ void main() {
       executor: NativeDatabase(file),
       parserBundleJson: bundleJson(),
       merchantsJson: merchantsJson(),
+      shopWordsJson: shopWordsJson(),
       fingerprintKey: List<int>.generate(32, (i) => i),
     );
     final first = await open();

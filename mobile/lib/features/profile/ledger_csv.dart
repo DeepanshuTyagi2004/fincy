@@ -2,6 +2,7 @@ import 'package:fincy_engine/fincy_engine.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../app/format.dart';
+import '../transaction/entry_display.dart';
 import 'share_csv.dart';
 
 /// The columns of the export, in order.
@@ -60,7 +61,13 @@ List<String> _row(LedgerEntry e) {
       Direction.unknown => 'Unknown',
     },
     '${paise ~/ 100}.${two(paise % 100)}',
-    e.category,
+    // A received payment exports its income category, blank when it has none.
+    switch (e.ledgerClass) {
+      LedgerClass.income => e.incomeCategory ?? '',
+      // A held credit guess has no income category yet.
+      LedgerClass.needsReview when e.direction == Direction.credit => '',
+      _ => e.category,
+    },
     e.counterparty ?? '',
     e.upiId ?? '',
     e.bank,

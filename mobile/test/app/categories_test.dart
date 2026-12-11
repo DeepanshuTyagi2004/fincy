@@ -1,3 +1,4 @@
+import 'package:fincy_engine/fincy_engine.dart' show incomeCategoryKeys;
 import 'package:flutter/material.dart' show Icons;
 import 'package:fincy/app/categories.dart';
 import 'package:fincy/l10n/gen/app_localizations_en.dart';
@@ -15,5 +16,40 @@ void main() {
     expect(categoryIcon('health'), Icons.local_hospital_outlined);
     expect(categoryIcon('investments'), Icons.trending_up_rounded);
     expect(kCategories.last, 'other');
+  });
+
+  test(
+    'the income categories match the engine and each has a name and icon',
+    () {
+      final l10n = AppLocalizationsEn();
+      expect(kIncomeCategories.toSet(), incomeCategoryKeys);
+      expect(
+        [for (final c in kIncomeCategories) categoryLabel(l10n, c)],
+        [
+          'Salary',
+          'Refund',
+          'Interest',
+          'Cashback',
+          'Investment returns',
+          'From friends & family',
+          'Other income',
+        ],
+      );
+      final icons = {for (final c in kIncomeCategories) categoryIcon(c)};
+      expect(icons, hasLength(kIncomeCategories.length));
+      expect(icons, isNot(contains(Icons.tag_rounded)));
+      expect(
+        kIncomeCategories.toSet().intersection(kCategories.toSet()),
+        isEmpty,
+      );
+    },
+  );
+
+  test('incomeChoices puts the guess first and keeps the rest in order', () {
+    expect(incomeChoices(null), kIncomeCategories);
+    expect(incomeChoices('food'), kIncomeCategories);
+    expect(incomeChoices('from_people').first, 'from_people');
+    expect(incomeChoices('from_people'), hasLength(kIncomeCategories.length));
+    expect(incomeChoices('salary'), kIncomeCategories);
   });
 }
