@@ -3616,6 +3616,12 @@ abstract class AppLocalizations {
   /// **'{name} paid · {date}'**
   String splitsPaidBy(String name, String date);
 
+  /// Splits: Added by {name}, on an expense its adder is not part of
+  ///
+  /// In en, this message translates to:
+  /// **'Added by {name}'**
+  String splitsAddedBy(String name);
+
   /// Splits: Shared expense
   ///
   /// In en, this message translates to:

@@ -48,6 +48,25 @@ void main() {
       expect(find.text('Settled up'), findsNWidgets(3));
     });
 
+    shellTest('expense added by a non-participant shows Added by', (
+      tester,
+    ) async {
+      final added = expense(payer: rohanId);
+      added['createdBy'] = priyaId;
+      (added['shares']! as List).removeWhere(
+        (s) => (s! as Map)['userId'] == priyaId,
+      );
+      await openSplits(
+        tester,
+        splitsApi(detail: groupDetail(expenses: [added])),
+        location: '/group/$flatId',
+      );
+      expect(
+        find.text('Rohan Mehta paid · 5 Dec 2026 · Added by Priya Nair'),
+        findsOneWidget,
+      );
+    });
+
     shellTest('lists the people not on Fincy that were put in the group', (
       tester,
     ) async {

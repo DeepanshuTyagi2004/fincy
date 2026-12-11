@@ -2341,6 +2341,15 @@
       }
     }
   },
+  "splitsAddedBy": "Added by {name}",
+  "@splitsAddedBy": {
+    "description": "Splits: Added by {name}, on an expense its adder is not part of",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "splitsExpenseFallback": "Shared expense",
   "@splitsExpenseFallback": {
     "description": "Splits: Shared expense"

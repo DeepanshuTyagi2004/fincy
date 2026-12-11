@@ -97,6 +97,17 @@ class _Content extends StatelessWidget {
           orElse: () => Member(userId: userId, name: ''),
         )
         .name;
+    // An expense recorded by someone who is neither payer nor on a share.
+    String addedBy(Expense e, String paid) {
+      final outside =
+          e.createdBy != e.payerUserId &&
+          e.shares.every((x) => x.userId != e.createdBy);
+      final name = nameOf(e.createdBy);
+      return outside && name.isNotEmpty
+          ? '$paid · ${l10n.splitsAddedBy(name)}'
+          : paid;
+    }
+
     int netOf(String userId) => group.balances
         .where((b) => b.userId == userId)
         .fold(0, (a, b) => a + b.netPaise);
@@ -212,12 +223,15 @@ class _Content extends StatelessWidget {
                             ),
                           ),
                           title: e.note ?? l10n.splitsExpenseFallback,
-                          subtitle: e.payerUserId == me
-                              ? l10n.splitsYouPaid(formatIstDate(e.createdAt))
-                              : l10n.splitsPaidBy(
-                                  nameOf(e.payerUserId),
-                                  formatIstDate(e.createdAt),
-                                ),
+                          subtitle: addedBy(
+                            e,
+                            e.payerUserId == me
+                                ? l10n.splitsYouPaid(formatIstDate(e.createdAt))
+                                : l10n.splitsPaidBy(
+                                    nameOf(e.payerUserId),
+                                    formatIstDate(e.createdAt),
+                                  ),
+                          ),
                           trailing: AmountText(Paise(e.paise)),
                         ),
                     ]),

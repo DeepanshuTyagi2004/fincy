@@ -49,6 +49,7 @@ class Expense {
     required this.paise,
     required this.note,
     required this.payerUserId,
+    required this.createdBy,
     required this.shares,
     required this.createdAt,
   });
@@ -58,6 +59,7 @@ class Expense {
     paise: json['paise']! as int,
     note: json['note'] as String?,
     payerUserId: json['payerUserId']! as String,
+    createdBy: json['createdBy']! as String,
     shares: [
       for (final s in json['shares']! as List<Object?>)
         Share.fromJson(s! as Map<String, Object?>),
@@ -69,6 +71,7 @@ class Expense {
   final int paise;
   final String? note;
   final String payerUserId;
+  final String createdBy;
   final List<Share> shares;
   final DateTime createdAt;
 }

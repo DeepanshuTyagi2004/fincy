@@ -2111,6 +2111,11 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String splitsAddedBy(String name) {
+    return 'Added by $name';
+  }
+
+  @override
   String get splitsExpenseFallback => 'Shared expense';
 
   @override
