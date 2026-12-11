@@ -255,3 +255,12 @@ abstract final class EmailSectionTokens {
   /// How long the "could not confirm the revoke" snack stays.
   static const Duration unconfirmedSnack = Duration(seconds: 10);
 }
+
+/// Swipe down to dismiss a bottom sheet.
+abstract final class SheetDrag {
+  /// How far down, as a share of the sheet's height, a release dismisses it.
+  static const double dismissFraction = 1 / 3;
+
+  /// A downward fling faster than this dismisses at any distance (px/s).
+  static const double dismissVelocity = 700;
+}

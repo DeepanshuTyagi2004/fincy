@@ -324,7 +324,8 @@ class PopupFrame extends StatelessWidget {
                 child: GestureDetector(
                   behavior: HitTestBehavior.opaque,
                   onTap: () {},
-                  child: child,
+                  // Swiping a sheet down closes the popup like the scrim.
+                  child: FincySheetDismiss(onDismiss: onClose, child: child),
                 ),
               ),
             ),

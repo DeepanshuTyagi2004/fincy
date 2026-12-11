@@ -507,6 +507,39 @@ void main() {
     });
   });
 
+  group('PaymentPopup swipe down', () {
+    final grab = find.byKey(const ValueKey('sheet-grab'));
+
+    for (final action in PopupAction.values) {
+      // The split sheet's loading shimmer never settles with motion on.
+      for (final reduced
+          in action == PopupAction.split ? [true] : [true, false]) {
+        shellTest('a drag down on the ${action.name} sheet closes once '
+            '(reduced motion: $reduced)', (tester) async {
+          final rig = await _open(tester, action, reduced: reduced);
+          await tester.drag(grab, const Offset(0, 500));
+          await tester.pumpAndSettle();
+          expect(rig.closed, [rig.id]);
+        });
+      }
+    }
+
+    shellTest('a short drag on the sheet does not close it', (tester) async {
+      final rig = await _open(tester, PopupAction.change, reduced: false);
+      await tester.drag(grab, const Offset(0, 40));
+      await tester.pumpAndSettle();
+      expect(rig.closed, isEmpty);
+    });
+
+    shellTest('a drag down on the opening-stage sheet closes', (tester) async {
+      final rig = await _start(tester);
+      await _show(tester, rig, PopupAction.split, paise: 12000, payee: 'RAJU');
+      await tester.drag(grab.first, const Offset(0, 500));
+      await tester.pumpAndSettle();
+      expect(rig.closed, [rig.id]);
+    });
+  });
+
   group('PaymentPopup app lock', () {
     shellTest('a failed unlock closes without opening the payment', (
       tester,

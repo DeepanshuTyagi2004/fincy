@@ -1,4 +1,5 @@
 import 'package:fincy/widgets/fincy_bottom_sheet.dart';
+import 'package:fincy/widgets/fincy_card.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -112,4 +113,177 @@ void main() {
       expect(find.byType(SingleChildScrollView), findsWidgets);
     });
   }
+
+  group('swipe down dismisses', () {
+    Widget tall() =>
+        Column(children: [for (var i = 0; i < 40; i++) Text('Row number $i')]);
+
+    Future<void> open(
+      WidgetTester tester, {
+      bool reduced = false,
+      void Function(String?)? onResult,
+    }) async {
+      await pumpFincy(
+        tester,
+        _opener(title: 'Pick', content: tall(), onResult: onResult),
+        disableAnimations: reduced,
+      );
+      await tester.tap(find.text('Open'));
+      await tester.pumpAndSettle();
+    }
+
+    final grab = find.byKey(const ValueKey('sheet-grab'));
+
+    testWidgets('a long drag on the handle pops it', (tester) async {
+      var popped = 0;
+      await open(tester, onResult: (_) => popped++);
+      await tester.drag(grab, const Offset(0, 400));
+      await tester.pumpAndSettle();
+      expect(popped, 1);
+      expect(find.byType(FincyBottomSheet), findsNothing);
+    });
+
+    testWidgets('a short drag springs back', (tester) async {
+      var popped = 0;
+      await open(tester, onResult: (_) => popped++);
+      final top = tester.getTopLeft(find.byType(FincyCard)).dy;
+      await tester.drag(grab, const Offset(0, 60));
+      await tester.pump();
+      expect(tester.getTopLeft(find.byType(FincyCard)).dy, greaterThan(top));
+      await tester.pumpAndSettle();
+      expect(tester.getTopLeft(find.byType(FincyCard)).dy, top);
+      expect(popped, 0);
+    });
+
+    testWidgets('a pull down at the top of the content pops it', (
+      tester,
+    ) async {
+      var popped = 0;
+      await open(tester, onResult: (_) => popped++);
+      await tester.drag(find.text('Row number 3'), const Offset(0, 400));
+      await tester.pumpAndSettle();
+      expect(popped, 1);
+    });
+
+    testWidgets('a short pull at the top springs back', (tester) async {
+      var popped = 0;
+      await open(tester, onResult: (_) => popped++);
+      final top = tester.getTopLeft(find.byType(FincyCard)).dy;
+      await tester.drag(find.text('Row number 3'), const Offset(0, 60));
+      await tester.pumpAndSettle();
+      expect(tester.getTopLeft(find.byType(FincyCard)).dy, top);
+      expect(popped, 0);
+    });
+
+    testWidgets('a pull down while scrolled mid-list only scrolls', (
+      tester,
+    ) async {
+      var popped = 0;
+      await open(tester, onResult: (_) => popped++);
+      await tester.drag(find.text('Row number 3'), const Offset(0, -300));
+      await tester.pumpAndSettle();
+      final top = tester.getTopLeft(find.byType(FincyCard)).dy;
+      await tester.drag(find.text('Row number 12'), const Offset(0, 100));
+      await tester.pumpAndSettle();
+      expect(popped, 0);
+      expect(tester.getTopLeft(find.byType(FincyCard)).dy, top);
+    });
+
+    testWidgets('a cancelled drag springs back', (tester) async {
+      var popped = 0;
+      await open(tester, onResult: (_) => popped++);
+      final top = tester.getTopLeft(find.byType(FincyCard)).dy;
+      final g = await tester.startGesture(tester.getCenter(grab));
+      await g.moveBy(const Offset(0, 60));
+      await g.moveBy(const Offset(0, 60));
+      await g.cancel();
+      await tester.pumpAndSettle();
+      expect(tester.getTopLeft(find.byType(FincyCard)).dy, top);
+      expect(popped, 0);
+    });
+
+    testWidgets('a fling down on the handle pops it', (tester) async {
+      var popped = 0;
+      await open(tester, onResult: (_) => popped++);
+      await tester.fling(grab, const Offset(0, 60), 1500);
+      await tester.pumpAndSettle();
+      expect(popped, 1);
+    });
+
+    testWidgets('a fling down at the top of the content pops it', (
+      tester,
+    ) async {
+      var popped = 0;
+      await open(tester, onResult: (_) => popped++);
+      await tester.fling(find.text('Row number 3'), const Offset(0, 60), 1500);
+      await tester.pumpAndSettle();
+      expect(popped, 1);
+    });
+
+    testWidgets('reduced motion: pops with no animation', (tester) async {
+      var popped = 0;
+      await open(tester, reduced: true, onResult: (_) => popped++);
+      await tester.drag(grab, const Offset(0, 400));
+      await tester.pump();
+      await tester.pump();
+      expect(popped, 1);
+      expect(find.byType(FincyBottomSheet), findsNothing);
+    });
+
+    testWidgets('reduced motion: a short drag snaps back at once', (
+      tester,
+    ) async {
+      await open(tester, reduced: true);
+      final top = tester.getTopLeft(find.byType(FincyCard)).dy;
+      await tester.drag(grab, const Offset(0, 60));
+      await tester.pump();
+      expect(tester.getTopLeft(find.byType(FincyCard)).dy, top);
+    });
+
+    testWidgets('onDismiss replaces the pop', (tester) async {
+      var dismissed = 0;
+      await pumpFincy(
+        tester,
+        FincyBottomSheet(
+          onDismiss: () => dismissed++,
+          child: const SizedBox(height: 100),
+        ),
+        disableAnimations: true,
+      );
+      await tester.drag(grab, const Offset(0, 300));
+      await tester.pump();
+      expect(dismissed, 1);
+    });
+
+    testWidgets('a FincySheetDismiss above supplies the close', (tester) async {
+      var dismissed = 0;
+      await pumpFincy(
+        tester,
+        FincySheetDismiss(
+          onDismiss: () => dismissed++,
+          child: const FincyBottomSheet(child: SizedBox(height: 100)),
+        ),
+        disableAnimations: true,
+      );
+      await tester.drag(grab, const Offset(0, 300));
+      await tester.pump();
+      expect(dismissed, 1);
+    });
+
+    testWidgets('a changed FincySheetDismiss rebuilds its readers', (
+      tester,
+    ) async {
+      var first = 0;
+      var second = 0;
+      Widget host(VoidCallback close) => FincySheetDismiss(
+        onDismiss: close,
+        child: const FincyBottomSheet(child: SizedBox(height: 100)),
+      );
+      await pumpFincy(tester, host(() => first++), disableAnimations: true);
+      await pumpFincy(tester, host(() => second++), disableAnimations: true);
+      await tester.drag(grab, const Offset(0, 300));
+      await tester.pump();
+      expect([first, second], [0, 1]);
+    });
+  });
 }
