@@ -27,11 +27,12 @@ final _hints = <(CreditHint, RegExp)>[
 ];
 
 /// The first sentence: up to a newline or a full stop that ends a sentence (not
-/// one inside an amount or after "a/c"). What follows is a footer ("Get
+/// one inside an amount or after an abbreviation such as "a/c", "No." or
+/// "Mr."). What follows is a footer ("Get
 /// cashback on ...", "For refund queries call ...") and says nothing about this
 /// payment.
 final _sentenceEnd = RegExp(
-  r'\n|(?<!a/c)(?<!acct)(?<!rs)(?<!inr)\.(?!\d)\s',
+  r'\n|(?<!\b(?:a/c|acct|rs|inr|no|nos|ref|txn|amt|mr|mrs|ms|dr|re))\.(?!\d)\s',
   caseSensitive: false,
 );
 

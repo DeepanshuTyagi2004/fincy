@@ -60,6 +60,18 @@ void main() {
       );
     });
 
+    test('an abbreviation with a full stop does not end the sentence', () {
+      const cases = {
+        'Your A/c No. XX1234 is credited with Rs 50 interest':
+            CreditHint.interest,
+        'Ref No. 123 cashback credited Rs 20': CreditHint.cashback,
+        'Dear Mr. Rao, salary credited Rs 900': CreditHint.salary,
+      };
+      for (final MapEntry(:key, :value) in cases.entries) {
+        expect(creditHintOf(key, Direction.credit), value, reason: key);
+      }
+    });
+
     test('a debit or unknown direction never has a hint', () {
       expect(creditHintOf('refund salary', Direction.debit), isNull);
       expect(creditHintOf('refund salary', Direction.unknown), isNull);
