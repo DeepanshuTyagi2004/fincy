@@ -595,7 +595,15 @@ data class PaymentAlertMsg (
   val title: String,
   val body: String,
   val splitLabel: String,
-  val changeLabel: String
+  val changeLabel: String,
+  /** When the payment happened, UTC epoch milliseconds: the notification's time. */
+  val occurredAtMillis: Long,
+  /** The category label under the app name; empty when there is none. */
+  val subText: String,
+  /** The large icon's letter: the payee's first, upper-case; `₹` with no payee. */
+  val badgeLetter: String,
+  /** The large icon's circle colour, as ARGB. */
+  val badgeArgb: Long
 )
  {
   companion object {
@@ -605,7 +613,11 @@ data class PaymentAlertMsg (
       val body = pigeonVar_list[2] as String
       val splitLabel = pigeonVar_list[3] as String
       val changeLabel = pigeonVar_list[4] as String
-      return PaymentAlertMsg(txnId, title, body, splitLabel, changeLabel)
+      val occurredAtMillis = pigeonVar_list[5] as Long
+      val subText = pigeonVar_list[6] as String
+      val badgeLetter = pigeonVar_list[7] as String
+      val badgeArgb = pigeonVar_list[8] as Long
+      return PaymentAlertMsg(txnId, title, body, splitLabel, changeLabel, occurredAtMillis, subText, badgeLetter, badgeArgb)
     }
   }
   fun toList(): List<Any?> {
@@ -615,6 +627,10 @@ data class PaymentAlertMsg (
       body,
       splitLabel,
       changeLabel,
+      occurredAtMillis,
+      subText,
+      badgeLetter,
+      badgeArgb,
     )
   }
   override fun equals(other: Any?): Boolean {
@@ -625,7 +641,7 @@ data class PaymentAlertMsg (
       return true
     }
     val other = other as PaymentAlertMsg
-    return PlatformContractPigeonUtils.deepEquals(this.txnId, other.txnId) && PlatformContractPigeonUtils.deepEquals(this.title, other.title) && PlatformContractPigeonUtils.deepEquals(this.body, other.body) && PlatformContractPigeonUtils.deepEquals(this.splitLabel, other.splitLabel) && PlatformContractPigeonUtils.deepEquals(this.changeLabel, other.changeLabel)
+    return PlatformContractPigeonUtils.deepEquals(this.txnId, other.txnId) && PlatformContractPigeonUtils.deepEquals(this.title, other.title) && PlatformContractPigeonUtils.deepEquals(this.body, other.body) && PlatformContractPigeonUtils.deepEquals(this.splitLabel, other.splitLabel) && PlatformContractPigeonUtils.deepEquals(this.changeLabel, other.changeLabel) && PlatformContractPigeonUtils.deepEquals(this.occurredAtMillis, other.occurredAtMillis) && PlatformContractPigeonUtils.deepEquals(this.subText, other.subText) && PlatformContractPigeonUtils.deepEquals(this.badgeLetter, other.badgeLetter) && PlatformContractPigeonUtils.deepEquals(this.badgeArgb, other.badgeArgb)
   }
 
   override fun hashCode(): Int {
@@ -635,10 +651,14 @@ data class PaymentAlertMsg (
     result = 31 * result + PlatformContractPigeonUtils.deepHash(this.body)
     result = 31 * result + PlatformContractPigeonUtils.deepHash(this.splitLabel)
     result = 31 * result + PlatformContractPigeonUtils.deepHash(this.changeLabel)
+    result = 31 * result + PlatformContractPigeonUtils.deepHash(this.occurredAtMillis)
+    result = 31 * result + PlatformContractPigeonUtils.deepHash(this.subText)
+    result = 31 * result + PlatformContractPigeonUtils.deepHash(this.badgeLetter)
+    result = 31 * result + PlatformContractPigeonUtils.deepHash(this.badgeArgb)
     return result
   }
   override fun toString(): String {
-    return "PaymentAlertMsg(txnId=$txnId, title=$title, body=$body, splitLabel=$splitLabel, changeLabel=$changeLabel)"
+    return "PaymentAlertMsg(txnId=$txnId, title=$title, body=$body, splitLabel=$splitLabel, changeLabel=$changeLabel, occurredAtMillis=$occurredAtMillis, subText=$subText, badgeLetter=$badgeLetter, badgeArgb=$badgeArgb)"
   }
 }
 

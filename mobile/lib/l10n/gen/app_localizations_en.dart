@@ -4824,6 +4824,21 @@ class AppLocalizationsEn extends AppLocalizations {
   String get alertNotSorted => 'Not sorted yet';
 
   @override
+  String alertTitle(String amount, String payee) {
+    return '$amount to $payee';
+  }
+
+  @override
+  String alertSortedAs(String category) {
+    return 'Sorted as $category';
+  }
+
+  @override
+  String alertLooksLike(String category) {
+    return 'Looks like $category';
+  }
+
+  @override
   String get alertSplit => 'Split';
 
   @override

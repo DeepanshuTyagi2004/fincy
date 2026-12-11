@@ -6266,7 +6266,29 @@
   },
   "alertNotSorted": "Not sorted yet",
   "@alertNotSorted": {
-    "description": "Payment alerts: the notification body start when the payment has no category yet. A time follows."
+    "description": "Payment alerts: the notification body start when the payment has no category and no guess."
+  },
+  "alertTitle": "{amount} to {payee}",
+  "@alertTitle": {
+    "description": "Payment alerts: the notification title. The amount may be masked.",
+    "placeholders": {
+      "amount": {"type": "String"},
+      "payee": {"type": "String"}
+    }
+  },
+  "alertSortedAs": "Sorted as {category}",
+  "@alertSortedAs": {
+    "description": "Payment alerts: the notification body when the payment already has a category.",
+    "placeholders": {
+      "category": {"type": "String"}
+    }
+  },
+  "alertLooksLike": "Looks like {category}",
+  "@alertLooksLike": {
+    "description": "Payment alerts: the notification body when Fincy only guesses the category.",
+    "placeholders": {
+      "category": {"type": "String"}
+    }
   },
   "alertSplit": "Split",
   "@alertSplit": {

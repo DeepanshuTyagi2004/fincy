@@ -7830,11 +7830,29 @@ abstract class AppLocalizations {
   /// **'New payment'**
   String get alertPublicText;
 
-  /// Payment alerts: the notification body start when the payment has no category yet. A time follows.
+  /// Payment alerts: the notification body start when the payment has no category and no guess.
   ///
   /// In en, this message translates to:
   /// **'Not sorted yet'**
   String get alertNotSorted;
+
+  /// Payment alerts: the notification title. The amount may be masked.
+  ///
+  /// In en, this message translates to:
+  /// **'{amount} to {payee}'**
+  String alertTitle(String amount, String payee);
+
+  /// Payment alerts: the notification body when the payment already has a category.
+  ///
+  /// In en, this message translates to:
+  /// **'Sorted as {category}'**
+  String alertSortedAs(String category);
+
+  /// Payment alerts: the notification body when Fincy only guesses the category.
+  ///
+  /// In en, this message translates to:
+  /// **'Looks like {category}'**
+  String alertLooksLike(String category);
 
   /// Payment alerts: notification action that splits the payment.
   ///

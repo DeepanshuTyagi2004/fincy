@@ -1,10 +1,13 @@
 import 'package:fincy_engine/fincy_engine.dart';
+import 'package:flutter/material.dart' show Brightness, Color;
 
 import '../../app/categories.dart';
 import '../../app/format.dart';
 import '../../app/mask_amounts.dart';
+import '../../app/theme/fincy_colors.dart';
 import '../../l10n/gen/app_localizations.dart';
 import '../../platform/contract.g.dart';
+import '../today/answer_today.dart';
 import '../transaction/entry_display.dart';
 
 /// The notification text for [show], the unhandled payments of today.
@@ -24,6 +27,10 @@ AlertBatchMsg buildAlertBatch(
       masked ? maskedAmount : formatRupees(amount, sign: AmountSign.spend);
 
   String titleOf(LedgerEntry e) =>
+      l10n.alertTitle(amountOf(e.amount), e.payeeLabelText(l10n));
+
+  // Summary lines keep the compact "amount · payee" form.
+  String lineOf(LedgerEntry e) =>
       '${amountOf(e.amount)} · ${e.payeeLabelText(l10n)}';
 
   final total = Paise(show.fold(0, (sum, p) => sum + p.entry.amount.value));
@@ -36,11 +43,13 @@ AlertBatchMsg buildAlertBatch(
           PaymentAlertMsg(
             txnId: p.entry.id,
             title: titleOf(p.entry),
-            body:
-                '${p.sorted ? categoryLabel(l10n, p.category) : l10n.alertNotSorted}'
-                ' · ${formatIstTime(p.entry.occurredAt)}',
+            body: _bodyOf(l10n, p),
             splitLabel: l10n.alertSplit,
             changeLabel: l10n.alertChangeCategory,
+            occurredAtMillis: p.entry.occurredAt.millisecondsSinceEpoch,
+            subText: _categoryTextOf(l10n, p),
+            badgeLetter: _badgeLetterOf(p.entry),
+            badgeArgb: _badgeColorOf(p).toARGB32(),
           ),
     ],
     groupKey: 'payments-$day',
@@ -48,11 +57,42 @@ AlertBatchMsg buildAlertBatch(
       show.length,
       masked ? maskedAmount : formatRupees(total),
     ),
-    summaryLines: [for (final p in show) titleOf(p.entry)],
+    summaryLines: [for (final p in show) lineOf(p.entry)],
     publicText: l10n.alertPublicText,
     channelName: l10n.alertChannelName,
     clearAtMillis: nextIstMidnightUtc(now).millisecondsSinceEpoch,
   );
+}
+
+/// Sorted, guessed or neither: the time is in the notification header.
+String _bodyOf(AppLocalizations l10n, TodayPayment p) {
+  final answer = todayAnswerOf(p);
+  if (answer == null) return l10n.alertNotSorted;
+  final label = categoryLabel(l10n, answer);
+  return p.sorted ? l10n.alertSortedAs(label) : l10n.alertLooksLike(label);
+}
+
+String _categoryTextOf(AppLocalizations l10n, TodayPayment p) {
+  final answer = todayAnswerOf(p);
+  return answer == null ? '' : categoryLabel(l10n, answer);
+}
+
+/// The payee's first letter, upper-case; the rupee sign with no payee.
+String _badgeLetterOf(LedgerEntry e) {
+  final name = e.payee?.trim() ?? '';
+  return name.isEmpty
+      ? '₹'
+      : String.fromCharCode(name.runes.first).toUpperCase();
+}
+
+/// The category's colour for the light theme (the notification is drawn once,
+/// for both themes); the accent when the category has none.
+Color _badgeColorOf(TodayPayment p) {
+  final answer = todayAnswerOf(p);
+  final colour = answer == null
+      ? null
+      : categoryColorIn(Brightness.light, answer);
+  return colour ?? FincyColors.light.accent;
 }
 
 String _two(int n) => n.toString().padLeft(2, '0');

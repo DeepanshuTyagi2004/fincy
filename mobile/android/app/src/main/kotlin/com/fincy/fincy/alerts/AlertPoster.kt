@@ -5,6 +5,12 @@ import android.annotation.SuppressLint
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.content.Context
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.graphics.Color
+import android.graphics.Paint
+import android.graphics.Rect
+import android.graphics.Typeface
 import android.content.pm.PackageManager
 import android.os.Build
 import androidx.core.app.NotificationCompat
@@ -30,8 +36,12 @@ class AndroidAlertPort(
         // Already past its clear time: it would never time out, so it is not posted.
         if (!AlertLayout.shouldPost(layout)) return
         for (child in layout.children) manager.notify(TAG, child.id, build(child))
-        // Always rebuilt, even with no new child: the count and lines follow the batch.
-        manager.notify(TAG, layout.summary.id, build(layout.summary))
+        // Rebuilt with the batch (count and lines follow it), but only while a child shows:
+        // a summary alone would bring back a group the user swiped away.
+        val active = manager.activeNotifications.count { it.tag == TAG && it.id != AlertLayout.SUMMARY_ID }
+        if (AlertLayout.shouldPostSummary(layout.children.size, active)) {
+            manager.notify(TAG, layout.summary.id, build(layout.summary))
+        }
     }
 
     override fun cancel(txnIds: List<Long>) {
@@ -57,12 +67,15 @@ class AndroidAlertPort(
     override fun openAppAt(route: String) = onOpenApp(route)
 
     private fun build(spec: AlertSpec): android.app.Notification {
+        val accent = context.getColor(R.color.fincy_alert_accent)
         val public = NotificationCompat.Builder(context, CHANNEL_ID)
-            .setSmallIcon(R.mipmap.ic_launcher)
+            .setSmallIcon(R.drawable.ic_stat_fincy)
+            .setColor(accent)
             .setContentTitle(spec.publicTitle)
             .build()
         val b = NotificationCompat.Builder(context, CHANNEL_ID)
-            .setSmallIcon(R.mipmap.ic_launcher)
+            .setSmallIcon(R.drawable.ic_stat_fincy)
+            .setColor(accent)
             .setContentTitle(spec.title)
             .setContentText(spec.body)
             .setGroup(spec.group)
@@ -80,10 +93,33 @@ class AndroidAlertPort(
             for (line in spec.lines) style.addLine(line)
             b.setStyle(style)
         } else {
+            b.setStyle(NotificationCompat.BigTextStyle().bigText(spec.body))
+            b.setWhen(spec.whenMillis).setShowWhen(true)
+            if (spec.subText.isNotEmpty()) b.setSubText(spec.subText)
+            b.setLargeIcon(badge(spec.badgeLetter, spec.badgeArgb))
             b.setContentIntent(AlertActions.body(context, spec.txnId))
             for (a in spec.actions) b.addAction(0, a.label, AlertActions.popup(context, spec.txnId, a.action))
         }
         return b.build()
+    }
+
+    /** A circle in [argb] with [letter] centred in white bold. Drawn here, never stored. */
+    private fun badge(letter: String, argb: Int): Bitmap {
+        val bitmap = Bitmap.createBitmap(BADGE_PX, BADGE_PX, Bitmap.Config.ARGB_8888)
+        val canvas = Canvas(bitmap)
+        val half = BADGE_PX / 2f
+        val paint = Paint(Paint.ANTI_ALIAS_FLAG)
+        paint.color = argb
+        canvas.drawCircle(half, half, half, paint)
+        paint.color = Color.WHITE
+        paint.typeface = Typeface.DEFAULT_BOLD
+        paint.textAlign = Paint.Align.CENTER
+        paint.textSize = BADGE_PX * BADGE_TEXT_RATIO
+        // Centre on the glyphs' own height, not the font's line.
+        val bounds = Rect()
+        paint.getTextBounds(letter, 0, letter.length, bounds)
+        canvas.drawText(letter, half, half - bounds.exactCenterY(), paint)
+        return bitmap
     }
 
     private fun ensureChannel(name: String) {
@@ -97,5 +133,8 @@ class AndroidAlertPort(
 
         /** Keeps a payment's id (its ledger id) apart from other notifications' ids, such as the worker's. */
         const val TAG = "pay"
+
+        private const val BADGE_PX = 96
+        private const val BADGE_TEXT_RATIO = 0.5f
     }
 }

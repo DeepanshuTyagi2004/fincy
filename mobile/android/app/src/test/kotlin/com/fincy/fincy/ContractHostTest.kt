@@ -90,7 +90,7 @@ class ContractHostTest {
             override fun ledgerChangedElsewhere() { calls += "ledgerChanged" }
         }
         val host = ContractHost(IngestGate(), InboxReader(source, IngestGate()), permissions, upi, route, alerts = alerts, lease = lease)
-        val alert = PaymentAlertMsg(txnId = 7, title = "t", body = "b", splitLabel = "s", changeLabel = "c")
+        val alert = PaymentAlertMsg(txnId = 7, title = "t", body = "b", splitLabel = "s", changeLabel = "c", occurredAtMillis = 1L, subText = "", badgeLetter = "A", badgeArgb = 0L)
         host.postPaymentAlerts(AlertBatchMsg(listOf(alert), "g", "st", listOf("l"), "pub", "ch", 5L))
         host.cancelPaymentAlerts(listOf(7L))
         host.cancelAllPaymentAlerts()

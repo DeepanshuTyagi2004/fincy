@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Status-bar icon: the bright dots of site/assets/fincy-logo.svg, white on transparent. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="512"
+    android:viewportHeight="512">
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M236.6,94.7a19.4,19.4 0,1 0,38.8,0a19.4,19.4 0,1 0,-38.8,0z" />
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M290.4,94.7a19.4,19.4 0,1 0,38.8,0a19.4,19.4 0,1 0,-38.8,0z" />
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M182.8,148.5a19.4,19.4 0,1 0,38.8,0a19.4,19.4 0,1 0,-38.8,0z" />
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M344.1,148.5a19.4,19.4 0,1 0,38.8,0a19.4,19.4 0,1 0,-38.8,0z" />
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M182.8,202.2a19.4,19.4 0,1 0,38.8,0a19.4,19.4 0,1 0,-38.8,0z" />
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M129.1,256.0a19.4,19.4 0,1 0,38.8,0a19.4,19.4 0,1 0,-38.8,0z" />
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M182.8,256.0a19.4,19.4 0,1 0,38.8,0a19.4,19.4 0,1 0,-38.8,0z" />
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M236.6,256.0a19.4,19.4 0,1 0,38.8,0a19.4,19.4 0,1 0,-38.8,0z" />
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M182.8,309.8a19.4,19.4 0,1 0,38.8,0a19.4,19.4 0,1 0,-38.8,0z" />
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M182.8,363.5a19.4,19.4 0,1 0,38.8,0a19.4,19.4 0,1 0,-38.8,0z" />
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M182.8,417.3a19.4,19.4 0,1 0,38.8,0a19.4,19.4 0,1 0,-38.8,0z" />
+</vector>

@@ -117,6 +117,10 @@ class PaymentAlertMsg {
     required this.body,
     required this.splitLabel,
     required this.changeLabel,
+    required this.occurredAtMillis,
+    required this.subText,
+    required this.badgeLetter,
+    required this.badgeArgb,
   });
 
   int txnId;
@@ -124,6 +128,18 @@ class PaymentAlertMsg {
   String body;
   String splitLabel;
   String changeLabel;
+
+  /// When the payment happened, UTC epoch milliseconds: the notification's time.
+  int occurredAtMillis;
+
+  /// The category label under the app name; empty when there is none.
+  String subText;
+
+  /// The large icon's letter: the payee's first, upper-case; `₹` with no payee.
+  String badgeLetter;
+
+  /// The large icon's circle colour, as ARGB.
+  int badgeArgb;
 }
 
 /// A batch of payment notifications under one group. Carries text.

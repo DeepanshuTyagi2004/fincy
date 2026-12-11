@@ -564,6 +564,14 @@ struct PaymentAlertMsg: Hashable, CustomStringConvertible {
   var body: String
   var splitLabel: String
   var changeLabel: String
+  /// When the payment happened, UTC epoch milliseconds: the notification's time.
+  var occurredAtMillis: Int64
+  /// The category label under the app name; empty when there is none.
+  var subText: String
+  /// The large icon's letter: the payee's first, upper-case; `₹` with no payee.
+  var badgeLetter: String
+  /// The large icon's circle colour, as ARGB.
+  var badgeArgb: Int64
 
 
   // swift-format-ignore: AlwaysUseLowerCamelCase
@@ -573,13 +581,21 @@ struct PaymentAlertMsg: Hashable, CustomStringConvertible {
     let body = pigeonVar_list[2] as! String
     let splitLabel = pigeonVar_list[3] as! String
     let changeLabel = pigeonVar_list[4] as! String
+    let occurredAtMillis = pigeonVar_list[5] as! Int64
+    let subText = pigeonVar_list[6] as! String
+    let badgeLetter = pigeonVar_list[7] as! String
+    let badgeArgb = pigeonVar_list[8] as! Int64
 
     return PaymentAlertMsg(
       txnId: txnId,
       title: title,
       body: body,
       splitLabel: splitLabel,
-      changeLabel: changeLabel
+      changeLabel: changeLabel,
+      occurredAtMillis: occurredAtMillis,
+      subText: subText,
+      badgeLetter: badgeLetter,
+      badgeArgb: badgeArgb
     )
   }
   func toList() -> [Any?] {
@@ -589,13 +605,17 @@ struct PaymentAlertMsg: Hashable, CustomStringConvertible {
       body,
       splitLabel,
       changeLabel,
+      occurredAtMillis,
+      subText,
+      badgeLetter,
+      badgeArgb,
     ]
   }
   static func == (lhs: PaymentAlertMsg, rhs: PaymentAlertMsg) -> Bool {
     if Swift.type(of: lhs) != Swift.type(of: rhs) {
       return false
     }
-    return PlatformContractPigeonInternal.deepEquals(lhs.txnId, rhs.txnId) && PlatformContractPigeonInternal.deepEquals(lhs.title, rhs.title) && PlatformContractPigeonInternal.deepEquals(lhs.body, rhs.body) && PlatformContractPigeonInternal.deepEquals(lhs.splitLabel, rhs.splitLabel) && PlatformContractPigeonInternal.deepEquals(lhs.changeLabel, rhs.changeLabel)
+    return PlatformContractPigeonInternal.deepEquals(lhs.txnId, rhs.txnId) && PlatformContractPigeonInternal.deepEquals(lhs.title, rhs.title) && PlatformContractPigeonInternal.deepEquals(lhs.body, rhs.body) && PlatformContractPigeonInternal.deepEquals(lhs.splitLabel, rhs.splitLabel) && PlatformContractPigeonInternal.deepEquals(lhs.changeLabel, rhs.changeLabel) && PlatformContractPigeonInternal.deepEquals(lhs.occurredAtMillis, rhs.occurredAtMillis) && PlatformContractPigeonInternal.deepEquals(lhs.subText, rhs.subText) && PlatformContractPigeonInternal.deepEquals(lhs.badgeLetter, rhs.badgeLetter) && PlatformContractPigeonInternal.deepEquals(lhs.badgeArgb, rhs.badgeArgb)
   }
 
   func hash(into hasher: inout Hasher) {
@@ -605,10 +625,14 @@ struct PaymentAlertMsg: Hashable, CustomStringConvertible {
     PlatformContractPigeonInternal.deepHash(value: body, hasher: &hasher)
     PlatformContractPigeonInternal.deepHash(value: splitLabel, hasher: &hasher)
     PlatformContractPigeonInternal.deepHash(value: changeLabel, hasher: &hasher)
+    PlatformContractPigeonInternal.deepHash(value: occurredAtMillis, hasher: &hasher)
+    PlatformContractPigeonInternal.deepHash(value: subText, hasher: &hasher)
+    PlatformContractPigeonInternal.deepHash(value: badgeLetter, hasher: &hasher)
+    PlatformContractPigeonInternal.deepHash(value: badgeArgb, hasher: &hasher)
   }
 
   public var description: String {
-    return "PaymentAlertMsg(txnId: \(String(describing: txnId)), title: \(String(describing: title)), body: \(String(describing: body)), splitLabel: \(String(describing: splitLabel)), changeLabel: \(String(describing: changeLabel)))"
+    return "PaymentAlertMsg(txnId: \(String(describing: txnId)), title: \(String(describing: title)), body: \(String(describing: body)), splitLabel: \(String(describing: splitLabel)), changeLabel: \(String(describing: changeLabel)), occurredAtMillis: \(String(describing: occurredAtMillis)), subText: \(String(describing: subText)), badgeLetter: \(String(describing: badgeLetter)), badgeArgb: \(String(describing: badgeArgb)))"
   }
 }
 

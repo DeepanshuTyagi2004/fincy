@@ -26,6 +26,12 @@ class AlertSpec(
     val autoCancel: Boolean = false,
     val onlyAlertOnce: Boolean = true,
     val visibilityPrivate: Boolean = true,
+    /** UTC epoch millis the header time shows; 0 for the summary (the system time). */
+    val whenMillis: Long = 0L,
+    val subText: String = "",
+    /** The large icon: a circle in [badgeArgb] with [badgeLetter]; none for the summary. */
+    val badgeLetter: String = "",
+    val badgeArgb: Int = 0,
 )
 
 class AlertLayout(val children: List<AlertSpec>, val summary: AlertSpec) {
@@ -39,6 +45,13 @@ class AlertLayout(val children: List<AlertSpec>, val summary: AlertSpec) {
          * time out. The children share the summary's timeout, so this covers both.
          */
         fun shouldPost(layout: AlertLayout): Boolean = layout.summary.timeoutAfterMs > 0
+
+        /**
+         * The summary stands for children: post it only when a child is being posted now or
+         * one is still on screen, so a swiped-away group never comes back as a bare summary.
+         */
+        fun shouldPostSummary(postingChildren: Int, activeChildren: Int): Boolean =
+            postingChildren > 0 || activeChildren > 0
 
         /** Pure: maps the batch onto notification specs; the poster only draws them. */
         fun layout(batch: AlertBatchMsg, nowMillis: Long): AlertLayout {
@@ -58,6 +71,10 @@ class AlertLayout(val children: List<AlertSpec>, val summary: AlertSpec) {
                         ActionSpec(it.splitLabel, ACTION_SPLIT),
                         ActionSpec(it.changeLabel, ACTION_CHANGE),
                     ),
+                    whenMillis = it.occurredAtMillis,
+                    subText = it.subText,
+                    badgeLetter = it.badgeLetter,
+                    badgeArgb = it.badgeArgb.toInt(),
                 )
             }
             val summary = AlertSpec(

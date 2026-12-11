@@ -73,10 +73,14 @@ IconData _customIcon(String category) {
 
 /// The colour of a user's own category in the current theme, or null for a
 /// built-in one (those keep the plain ink colour).
-Color? categoryColor(BuildContext context, String category) {
+Color? categoryColor(BuildContext context, String category) =>
+    categoryColorIn(Theme.of(context).brightness, category);
+
+/// [categoryColor] with no `BuildContext`: the colour in [brightness].
+Color? categoryColorIn(Brightness brightness, String category) {
   final custom = CustomCategories.of(category);
   if (custom == null) return null;
-  return CategoryPalette.of(Theme.of(context).brightness, custom.colorIndex);
+  return CategoryPalette.of(brightness, custom.colorIndex);
 }
 
 /// Every category a payment can be put in: the built-in ones, then the

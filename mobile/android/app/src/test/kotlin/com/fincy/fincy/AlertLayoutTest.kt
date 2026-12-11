@@ -11,8 +11,8 @@ import org.junit.Test
 class AlertLayoutTest {
     private fun batch(clearAt: Long = 10_000L) = AlertBatchMsg(
         alerts = listOf(
-            PaymentAlertMsg(7, "Paid Asha", "Rs 250 at Cafe", "Split", "Change"),
-            PaymentAlertMsg(9, "Paid Ravi", "Rs 90 at Shop", "Split", "Change"),
+            PaymentAlertMsg(7, "Paid Asha", "Rs 250 at Cafe", "Split", "Change", 5_000L, "Food", "A", 0xFF0A7363),
+            PaymentAlertMsg(9, "Paid Ravi", "Rs 90 at Shop", "Split", "Change", 6_000L, "", "₹", 0xFF4350BC),
         ),
         groupKey = "payments",
         summaryTitle = "2 payments today",
@@ -31,6 +31,25 @@ class AlertLayoutTest {
         assertEquals(listOf("Split", "Change"), first.actions.map { it.label })
         assertEquals(9, layout.children[1].id)
         assertEquals(7L, first.txnId)
+    }
+
+    @Test
+    fun childrenCarryLookFields() {
+        val layout = AlertLayout.layout(batch(), 1_000L)
+        val first = layout.children[0]
+        assertEquals(5_000L, first.whenMillis)
+        assertEquals("Food", first.subText)
+        assertEquals("A", first.badgeLetter)
+        assertEquals(0xFF0A7363.toInt(), first.badgeArgb)
+        assertEquals("", layout.children[1].subText)
+        assertEquals("₹", layout.children[1].badgeLetter)
+    }
+
+    @Test
+    fun summaryPostsOnlyWithAChild() {
+        assertFalse(AlertLayout.shouldPostSummary(0, 0))
+        assertTrue(AlertLayout.shouldPostSummary(1, 0))
+        assertTrue(AlertLayout.shouldPostSummary(0, 2))
     }
 
     @Test
