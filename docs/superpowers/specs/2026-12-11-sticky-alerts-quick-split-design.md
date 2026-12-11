@@ -58,10 +58,10 @@ On Android 14+ the OS lets the user swipe an ongoing notification away, but not 
 
 Android 14+ lets the user swipe the collapsed group (the summary) away, and the app cannot block it. It must never confirm anything. The owner picked the guard:
 
-- A child swipe is not queued at once: the receiver records it in a small pending-swipe store (txnId, category, time) and waits `SWIPE_HOLD_MS = 1500` inside `goAsync` before queuing it.
+- A child swipe is not queued at once: the receiver records it in a small pending-swipe store (txnId, category, time) and `SwipeSettleWorker` judges it `SWIPE_HOLD_MS = 500` (#172; was 1500) plus 200 ms later (not inside the receiver: Android delivers the broadcasts one at a time, see `COMMON_FOOTSHOTS.md`).
 - Two or more child swipes within the hold window are a group dismissal (a group swipe sends every child's delete intent at once; if the OS sends none, nothing is confirmed either): every pending swipe in the window is dropped (nothing queued). Those payments are not re-posted; they stay unsorted in Home's Today deck (#146).
 - A group with exactly one payment: a group swipe there is a single swipe, so it is yes. The summary has no delete intent.
-- Two deliberate single swipes within 1.5 s count as a group dismissal: nothing is confirmed. Safe failure.
+- Two deliberate single swipes within 0.5 s count as a group dismissal: nothing is confirmed. Safe failure.
 - The owner checks the result on their phone (Android 16) after the build.
 
 ### Tests

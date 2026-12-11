@@ -11,7 +11,7 @@ data class Verdict(val accept: List<Swipe>, val drop: List<Swipe>)
  * which fires one swipe per payment within moments and must confirm nothing (#170).
  */
 object SwipeJudge {
-    const val SWIPE_HOLD_MS = 1500L
+    const val SWIPE_HOLD_MS = 500L
     private const val CLEAR_MARGIN_MS = 60_000L
 
     /** A swipe counts only while unlocked and more than a minute before the notification clears itself. */

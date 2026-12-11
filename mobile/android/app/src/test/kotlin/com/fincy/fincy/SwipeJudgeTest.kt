@@ -37,8 +37,8 @@ class SwipeJudgeTest {
     @Test
     fun twoSwipesInsideTheHoldAreBothDropped() {
         val a = swipe(1, t)
-        val b = swipe(2, t + 1000)
-        val v = SwipeJudge.decide(listOf(a, b), t + 1000 + H)
+        val b = swipe(2, t + H / 2)
+        val v = SwipeJudge.decide(listOf(a, b), t + H / 2 + H)
         assertTrue(v.accept.isEmpty())
         assertEquals(listOf(a, b), v.drop)
     }
@@ -63,8 +63,8 @@ class SwipeJudgeTest {
     @Test
     fun aDecidedSwipeIsNeverJudgedAgainButStillCountsAsANeighbour() {
         val a = swipe(1, t, decided = true)
-        val b = swipe(2, t + 1000)
-        val v = SwipeJudge.decide(listOf(a, b), t + 1000 + H)
+        val b = swipe(2, t + H / 2)
+        val v = SwipeJudge.decide(listOf(a, b), t + H / 2 + H)
         assertEquals(listOf(b), v.drop)
         assertTrue(v.accept.isEmpty())
     }

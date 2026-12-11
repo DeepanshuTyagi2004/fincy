@@ -65,7 +65,7 @@ class SwipeSettlerTest {
     @Test
     fun `a swipe younger than the hold asks to run again`() {
         swipes.add(Swipe(7, "food", t))
-        assertTrue(run(t + 500))
+        assertTrue(run(t + H / 2))
         assertTrue(queue.peek().isEmpty())
     }
 }

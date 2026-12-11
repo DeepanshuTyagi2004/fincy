@@ -38,11 +38,11 @@ class PendingSwipesTest {
     fun aSecondSwipeStillSeesTheFirstAfterItWasDecided() {
         val s = PendingSwipes(MemoryKeyValue())
         s.add(Swipe(1, "food", t))
-        s.add(Swipe(2, "food", t + 1000))
-        val first = s.settle(t + 1500)
+        s.add(Swipe(2, "food", t + H / 2))
+        val first = s.settle(t + H)
         assertEquals(listOf(1L), first.drop.map { it.txnId })
         assertTrue(first.accept.isEmpty())
-        val second = s.settle(t + 2500)
+        val second = s.settle(t + H / 2 + H)
         assertEquals(listOf(2L), second.drop.map { it.txnId })
         assertTrue(second.accept.isEmpty())
     }
