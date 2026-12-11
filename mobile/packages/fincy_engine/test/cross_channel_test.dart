@@ -40,6 +40,31 @@ void main() {
     expect(entry.unsure, isFalse);
   });
 
+  test('an HDFC NEFT credit SMS and its email alert are one row', () async {
+    await engine.ingest([
+      smsOf(
+        'Update! INR 93,089.00 deposited in HDFC Bank A/c XX1234 on '
+        '02-DEC-26 for NEFT Cr-ICIC0099999-ACME TECH SOLUTIONS PVT LTD-'
+        'Ravi Kumar-INXXXXXXXXXX0353.Avl bal INR 93,160.80. Cheque deposits '
+        'in A/C are subject to clearing',
+        t(10, 0),
+        sender: 'AD-HDFCBK-S',
+      ),
+    ]);
+    await engine.ingestEmails([
+      emailOf(
+        body:
+            'Dear Customer, Amount of INR 93,089.00 has been credited to A/c '
+            'XX1234 at MUMBAI on account of NEFT on 02-DEC-2026.',
+        at: t(10, 5),
+      ),
+    ]);
+    final entry = (await ledger()).single;
+    expect(entry.channels, {Channel.sms, Channel.email});
+    expect(entry.amount.value, 9308900);
+    expect(entry.counterparty, 'ACME TECH SOLUTIONS PVT LTD');
+  });
+
   test('merges SMS into an email-first row, and SMS facts win', () async {
     await engine.ingestEmails([
       emailOf(

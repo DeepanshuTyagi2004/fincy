@@ -271,6 +271,12 @@ The transaction Source row showed "Bank SMS, read on this phone" for every non-m
 - **Cause:** no email template matched the card wording, so each mail was stored as an `unknown` source event. `knownEmailIds` counted every email source event as read for good, and a catch-up only lists mail since the last sync, so a later template could not reach those mails.
 - **Fix:** `slice_email_card_upi_spent`, bundle v4. Only a `parsed` email event is known for good; `unknown`, `rejected` and no-payment mail are kept in `seen_emails` with the bundle version, so a newer bundle fetches them again and upgrades the stored event in place. `GmailSync` lists the whole 12-month window once per new bundle (`emailNeedsRescan`, cursor `emailBundleScanned`).
 
+## An HDFC NEFT credit SMS read as balance-only (2026-12-11)
+
+- **Symptom:** "INR 93,089.00 deposited in HDFC Bank A/c XX1234 on 02-DEC-26 for NEFT Cr-IFSC-PAYER-BENEFICIARY-ACCT.Avl bal INR ..." became `NonFinancial(balanceOnly)` (`other` without the balance tail), so the credit existed only from the Gmail alert, with no payer name.
+- **Cause:** `transactionVerb` had no "deposited", and an SMS template is only tried on money wording, so the message never reached the templates; the "Avl bal" then made it look like a balance notice.
+- **Fix:** `hdfc_neft_credit` (also reads IMPS and RTGS, same shape assumed), `deposited in` added to `transactionVerb`, bundle v5. The payer is the segment between the IFSC and the beneficiary name; the pattern anchors on the last two hyphen-free segments so a hyphen inside the payer name still parses. A new SMS wording needs its money verb in `transactionVerb` as well as a template.
+
 ## Self-transfers to your own name count as spend while the profile is missing (2026-12-09)
 
 - **Symptom:** a ₹10,000 UPI from HDFC to "DEEPANSHU TYAGI" (an account Fincy does not read) showed as spend, in a debug build with no backend.

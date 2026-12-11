@@ -258,7 +258,7 @@ void main() {
     expect(last.nonFinancial, 39);
     expect(last.rejected, 2);
     expect(last.unknown, 6);
-    expect(last.parsed + last.duplicates, 80);
+    expect(last.parsed + last.duplicates, 85);
     expect(last.scanned, all.length);
   });
 
@@ -736,7 +736,7 @@ void main() {
         expect(upgraded.read<String>('outcome'), 'parsed');
         expect(upgraded.read<String?>('template_id'), isNotNull);
         expect(upgraded.read<int?>('amount_paise'), isNotNull);
-        expect(upgraded.read<int>('bundle_version'), 4);
+        expect(upgraded.read<int>('bundle_version'), 5);
         expect(upgraded.read<String?>('reason'), isNull);
         final linked = await column(
           e,
