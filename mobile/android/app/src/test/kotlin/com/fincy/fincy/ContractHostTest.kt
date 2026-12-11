@@ -95,8 +95,8 @@ class ContractHostTest {
         val alert = PaymentAlertMsg(txnId = 7, title = "t", body = "b", splitLabel = "s", changeLabel = "c", occurredAtMillis = 1L, subText = "", badgeLetter = "A", badgeArgb = 0L)
         host.postPaymentAlerts(AlertBatchMsg(listOf(alert), "g", "st", listOf("l"), "pub", "ch", 5L))
         var accepts: List<Pair<Long, String>>? = null
-        host.pendingAlertAccepts { accepts = it.getOrNull()?.map { a -> a.txnId to a.category } }
-        host.ackAlertAccepts(listOf(com.fincy.fincy.contract.AlertAcceptMsg(7L, "food"))) {}
+        accepts = host.pendingAlertAccepts().map { a -> a.txnId to a.category }
+        host.ackAlertAccepts(listOf(com.fincy.fincy.contract.AlertAcceptMsg(7L, "food")))
         host.cancelPaymentAlerts(listOf(7L))
         host.cancelAllPaymentAlerts()
         host.setPaymentAlerts(true)

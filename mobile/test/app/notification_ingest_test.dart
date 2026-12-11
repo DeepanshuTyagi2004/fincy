@@ -230,6 +230,25 @@ void main() {
     expect(host.notificationQueue, isEmpty);
   });
 
+  shellTest('a wipe empties the queued Yes taps', (tester) async {
+    final engine = await openEngine(tester);
+    final host = FakeHostApi(inbox: [])
+      ..accepts.add(AlertAcceptMsg(txnId: 7, category: 'food'));
+    await pumpApp(tester, engine, host: host);
+    final wipe = FutureProvider<void>(wipeLocalData);
+    await tester.runAsync(() => _container(tester).read(wipe.future));
+    expect(host.accepts, isEmpty);
+  });
+
+  shellTest('a wipe goes on when the Yes taps cannot be read', (tester) async {
+    final engine = await openEngine(tester);
+    final host = FakeHostApi(inbox: [])..acceptsFail = true;
+    await pumpApp(tester, engine, host: host);
+    final wipe = FutureProvider<void>(wipeLocalData);
+    await tester.runAsync(() => _container(tester).read(wipe.future));
+    expect(host.acceptTakes, 1);
+  });
+
   shellTest('openSettings goes to the host', (tester) async {
     final engine = await openEngine(tester);
     final host = FakeHostApi(inbox: []);

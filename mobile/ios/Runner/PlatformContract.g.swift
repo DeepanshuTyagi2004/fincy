@@ -923,10 +923,10 @@ protocol FincyHostApi {
   /// Android: the Yes taps made on notifications and not yet acknowledged,
   /// oldest first. Does not clear them: an answer stays queued until
   /// [ackAlertAccepts], so a crash or a failed write loses none. iOS: empty.
-  func pendingAlertAccepts(completion: @escaping (Result<[AlertAcceptMsg], Error>) -> Void)
+  func pendingAlertAccepts() throws -> [AlertAcceptMsg]
   /// Android: removes the queued Yes taps equal to these (same id and same
   /// category; a newer tap for the id with another category stays). iOS: no-op.
-  func ackAlertAccepts(accepts: [AlertAcceptMsg], completion: @escaping (Result<Void, Error>) -> Void)
+  func ackAlertAccepts(accepts: [AlertAcceptMsg]) throws
   /// Android: cancels the payment notifications with these ledger ids; the
   /// summary goes when the last child does. iOS: no-op.
   func cancelPaymentAlerts(txnIds: [Int64]) throws
@@ -1318,16 +1318,16 @@ class FincyHostApiSetup {
     /// Android: the Yes taps made on notifications and not yet acknowledged,
     /// oldest first. Does not clear them: an answer stays queued until
     /// [ackAlertAccepts], so a crash or a failed write loses none. iOS: empty.
-    let pendingAlertAcceptsChannel = FlutterBasicMessageChannel(name: "dev.flutter.pigeon.fincy.FincyHostApi.pendingAlertAccepts\(channelSuffix)", binaryMessenger: binaryMessenger, codec: codec)
+    let pendingAlertAcceptsChannel = taskQueue == nil
+      ? FlutterBasicMessageChannel(name: "dev.flutter.pigeon.fincy.FincyHostApi.pendingAlertAccepts\(channelSuffix)", binaryMessenger: binaryMessenger, codec: codec)
+      : FlutterBasicMessageChannel(name: "dev.flutter.pigeon.fincy.FincyHostApi.pendingAlertAccepts\(channelSuffix)", binaryMessenger: binaryMessenger, codec: codec, taskQueue: taskQueue)
     if let api = api {
       pendingAlertAcceptsChannel.setMessageHandler { _, reply in
-        api.pendingAlertAccepts { result in
-          switch result {
-          case .success(let res):
-            reply(wrapResult(res))
-          case .failure(let error):
-            reply(wrapError(error))
-          }
+        do {
+          let result = try api.pendingAlertAccepts()
+          reply(wrapResult(result))
+        } catch {
+          reply(wrapError(error))
         }
       }
     } else {
@@ -1335,18 +1335,18 @@ class FincyHostApiSetup {
     }
     /// Android: removes the queued Yes taps equal to these (same id and same
     /// category; a newer tap for the id with another category stays). iOS: no-op.
-    let ackAlertAcceptsChannel = FlutterBasicMessageChannel(name: "dev.flutter.pigeon.fincy.FincyHostApi.ackAlertAccepts\(channelSuffix)", binaryMessenger: binaryMessenger, codec: codec)
+    let ackAlertAcceptsChannel = taskQueue == nil
+      ? FlutterBasicMessageChannel(name: "dev.flutter.pigeon.fincy.FincyHostApi.ackAlertAccepts\(channelSuffix)", binaryMessenger: binaryMessenger, codec: codec)
+      : FlutterBasicMessageChannel(name: "dev.flutter.pigeon.fincy.FincyHostApi.ackAlertAccepts\(channelSuffix)", binaryMessenger: binaryMessenger, codec: codec, taskQueue: taskQueue)
     if let api = api {
       ackAlertAcceptsChannel.setMessageHandler { message, reply in
         let args = message as! [Any?]
         let acceptsArg = args[0] as! [AlertAcceptMsg]
-        api.ackAlertAccepts(accepts: acceptsArg) { result in
-          switch result {
-          case .success:
-            reply(wrapResult(nil))
-          case .failure(let error):
-            reply(wrapError(error))
-          }
+        do {
+          try api.ackAlertAccepts(accepts: acceptsArg)
+          reply(wrapResult(nil))
+        } catch {
+          reply(wrapError(error))
         }
       }
     } else {

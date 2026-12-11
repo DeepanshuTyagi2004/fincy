@@ -41,13 +41,17 @@ class AndroidAlertPort(
         val active = manager.activeNotifications.count { it.tag == TAG && it.id != AlertLayout.SUMMARY_ID }
         if (AlertLayout.shouldPostSummary(layout.children.size, active)) {
             manager.notify(TAG, layout.summary.id, build(layout.summary))
+        } else {
+            manager.cancel(TAG, AlertLayout.SUMMARY_ID)
         }
     }
 
     override fun cancel(txnIds: List<Long>) {
         for (id in txnIds) manager.cancel(TAG, id.toInt())
         // Last child gone: the summary goes with it.
-        val left = manager.activeNotifications.any { it.tag == TAG && it.id != AlertLayout.SUMMARY_ID }
+        // cancel() is asynchronous: activeNotifications may still list the ones just cancelled.
+        val gone = txnIds.map { it.toInt() }.toSet()
+        val left = manager.activeNotifications.any { it.tag == TAG && it.id != AlertLayout.SUMMARY_ID && it.id !in gone }
         if (!left) manager.cancel(TAG, AlertLayout.SUMMARY_ID)
     }
 
@@ -108,7 +112,10 @@ class AndroidAlertPort(
                 } else {
                     AlertActions.popup(context, spec.txnId, a.action)
                 }
-                b.addAction(0, a.label, intent)
+                val action = NotificationCompat.Action.Builder(0, a.label, intent)
+                // Yes writes a category: not from a locked screen without an unlock.
+                action.setAuthenticationRequired(a.action == AlertLayout.ACTION_ACCEPT)
+                b.addAction(action.build())
             }
         }
         return b.build()

@@ -2,6 +2,7 @@ import 'dart:ui' show Locale, PlatformDispatcher;
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../app/categories.dart' show CustomCategories;
 import '../../app/clock.dart';
 import '../../app/gmail/gmail_state.dart';
 import '../../app/mask_amounts.dart';
@@ -82,6 +83,9 @@ class PaymentAlerts {
       if (plan.clear.isNotEmpty) await host.cancelAllPaymentAlerts();
       return;
     }
+    // The headless engine never watches the provider that fills this: the
+    // labels and colours of custom categories need it.
+    CustomCategories.replace(await engine.customCategories());
     await host.postPaymentAlerts(
       buildAlertBatch(
         _ref.read(alertLocalizationsProvider),
