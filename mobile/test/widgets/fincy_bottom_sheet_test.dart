@@ -202,6 +202,39 @@ void main() {
       expect(popped, 0);
     });
 
+    testWidgets('a fast flick from mid-list that reaches the top stays', (
+      tester,
+    ) async {
+      var popped = 0;
+      await open(tester, onResult: (_) => popped++);
+      await tester.drag(find.text('Row number 3'), const Offset(0, -150));
+      await tester.pumpAndSettle();
+      await tester.fling(find.text('Row number 8'), const Offset(0, 200), 3000);
+      await tester.pumpAndSettle();
+      expect(popped, 0);
+      expect(find.byType(FincyBottomSheet), findsOneWidget);
+    });
+
+    testWidgets('reversing the finger takes the pull back first', (
+      tester,
+    ) async {
+      await open(tester);
+      final top = tester.getTopLeft(find.byType(FincyCard)).dy;
+      final row = find.text('Row number 3');
+      final rowTop = tester.getTopLeft(row).dy;
+      final g = await tester.startGesture(tester.getCenter(row));
+      await g.moveBy(const Offset(0, 30));
+      await g.moveBy(const Offset(0, 100));
+      await g.moveBy(const Offset(0, -60));
+      await tester.pump();
+      final pull = tester.getTopLeft(find.byType(FincyCard)).dy - top;
+      expect(pull, closeTo(40, 5));
+      // The content did not scroll: the row moved with the sheet only.
+      expect(tester.getTopLeft(row).dy - rowTop, closeTo(pull, 2));
+      await g.up();
+      await tester.pumpAndSettle();
+    });
+
     testWidgets('a fling down on the handle pops it', (tester) async {
       var popped = 0;
       await open(tester, onResult: (_) => popped++);

@@ -14,6 +14,7 @@ import '../../app/theme/fincy_colors.dart';
 import '../../app/theme/profile_tokens.dart';
 import '../../app/theme/tokens.dart';
 import '../../l10n/gen/app_localizations.dart';
+import '../../widgets/fincy_bottom_sheet.dart';
 import '../../widgets/fincy_button.dart';
 import '../../widgets/fincy_card.dart';
 import '../../widgets/list_row.dart';
@@ -60,56 +61,31 @@ class _RulesPageState extends ConsumerState<RulesPage> {
   Future<void> _edit(CategoryRule rule) async {
     final l10n = AppLocalizations.of(context);
     final order = customFirst(ref.read(categoryOrderProvider));
-    final picked = await showModalBottomSheet<String>(
-      context: context,
-      showDragHandle: true,
-      isScrollControlled: true,
-      builder: (context) => SafeArea(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.fromLTRB(
-            Space.screen,
-            Space.s8,
-            Space.screen,
-            Space.s16,
+    final picked = await showFincyBottomSheet<String>(
+      context,
+      title: l10n.rulesEditTitle(rule.pattern),
+      builder: (context) => Wrap(
+        spacing: Space.s8,
+        runSpacing: Space.s8,
+        children: [
+          for (final key in order)
+            ChoiceChip(
+              label: Text(categoryLabel(l10n, key)),
+              selected: key == rule.category,
+              onSelected: (_) => Navigator.of(context).pop(key),
+            ),
+          ActionChip(
+            key: const ValueKey('rule-edit-new-category'),
+            avatar: const Icon(Icons.add_rounded),
+            label: Text(l10n.categoryNew),
+            onPressed: () async {
+              final made = await showCategoryEditor(context);
+              if (made != null && context.mounted) {
+                Navigator.of(context).pop(made.id);
+              }
+            },
           ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Semantics(
-                header: true,
-                child: Text(
-                  l10n.rulesEditTitle(rule.pattern),
-                  style: Theme.of(context).textTheme.titleMedium,
-                ),
-              ),
-              const SizedBox(height: Space.s12),
-              Wrap(
-                spacing: Space.s8,
-                runSpacing: Space.s8,
-                children: [
-                  for (final key in order)
-                    ChoiceChip(
-                      label: Text(categoryLabel(l10n, key)),
-                      selected: key == rule.category,
-                      onSelected: (_) => Navigator.of(context).pop(key),
-                    ),
-                  ActionChip(
-                    key: const ValueKey('rule-edit-new-category'),
-                    avatar: const Icon(Icons.add_rounded),
-                    label: Text(l10n.categoryNew),
-                    onPressed: () async {
-                      final made = await showCategoryEditor(context);
-                      if (made != null && context.mounted) {
-                        Navigator.of(context).pop(made.id);
-                      }
-                    },
-                  ),
-                ],
-              ),
-            ],
-          ),
-        ),
+        ],
       ),
     );
     if (picked == null || picked == rule.category || !mounted) return;

@@ -127,6 +127,20 @@ void main() {
       expect(host.alertCalls, ['closePopup']);
     });
 
+    test('the shell closes the activity once, however often asked', () async {
+      final host = FakeHostApi();
+      final gate = Completer<OpenedContainer>();
+      final shown = <Widget>[];
+      final run = opening(['1', 'split'], host, () => gate.future, shown);
+      await Future<void>.delayed(Duration.zero);
+      final shell = shown.single as PopupShellApp;
+      shell.onClose();
+      shell.onClose();
+      gate.completeError(StateError('no key'));
+      await run;
+      expect(host.alertCalls, ['closePopup']);
+    });
+
     test('the shell is shown before the ledger has opened', () async {
       final host = FakeHostApi();
       final gate = Completer<OpenedContainer>();

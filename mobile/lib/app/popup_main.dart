@@ -43,20 +43,28 @@ Future<void> runPopupEntry({
 }) async {
   final launch = parsePopupArgs(args);
   if (launch == null) return _close(host);
-  show(PopupShellApp(launch: launch, onClose: () => _close(host)));
+  var closing = false;
+  // One close, whichever stage asks (a second tap or swipe must not repeat it).
+  Future<void> closeOnce() async {
+    if (closing) return;
+    closing = true;
+    await _close(host);
+  }
+
+  show(PopupShellApp(launch: launch, onClose: closeOnce));
   final ProviderContainer container;
   try {
     container = (await open()).container;
   } on Object {
     // The error text may carry paths or key material: never shown or logged.
-    return _close(host);
+    return closeOnce();
   }
   show(
     UncontrolledProviderScope(
       container: container,
       child: PopupApp(
         launch: launch,
-        onClose: () => _close(host),
+        onClose: closeOnce,
         onOpenApp: (route) => host.openAppAt(route).ignore(),
       ),
     ),

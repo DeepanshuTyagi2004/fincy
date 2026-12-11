@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -114,6 +116,8 @@ class _FincyBottomSheetState extends State<FincyBottomSheet>
   // scroll view, which reports no velocity of its own.
   VelocityTracker _velocity = VelocityTracker.withKind(PointerDeviceKind.touch);
   bool _leaving = false;
+  // Whether the current drag began on the handle or with the content at the top.
+  bool _fromTop = true;
 
   @override
   void dispose() {
@@ -129,8 +133,11 @@ class _FincyBottomSheetState extends State<FincyBottomSheet>
   void _release(double velocity) {
     if (_leaving || _offset.value == 0) return;
     final height = context.size!.height;
-    if (_offset.value > height * SheetDrag.dismissFraction ||
-        velocity > SheetDrag.dismissVelocity) {
+    final flung =
+        _fromTop &&
+        _offset.value >= SheetDrag.minFlingPull &&
+        velocity > SheetDrag.dismissVelocity;
+    if (_offset.value > height * SheetDrag.dismissFraction || flung) {
       _leave(height);
     } else {
       _animate(0, FincyDurations.sheetOpen, FincyCurves.spring);
@@ -163,7 +170,17 @@ class _FincyBottomSheetState extends State<FincyBottomSheet>
     if (n.depth != 0) return false;
     // A pull down at the top of the content raises overscroll with the
     // finger's details: the sheet takes the pull.
-    if (n is OverscrollNotification &&
+    if (n is ScrollStartNotification && n.dragDetails != null) {
+      _fromTop = n.metrics.pixels <= n.metrics.minScrollExtent;
+    } else if (n is ScrollUpdateNotification &&
+        n.dragDetails != null &&
+        _offset.value > 0 &&
+        (n.scrollDelta ?? 0) > 0) {
+      // The finger reverses: take the pull back before the content scrolls.
+      final back = math.min(n.scrollDelta!, _offset.value);
+      _pull(-back);
+      Scrollable.of(n.context!).position.correctBy(-back);
+    } else if (n is OverscrollNotification &&
         n.dragDetails != null &&
         n.overscroll < 0) {
       _pull(-n.overscroll);
@@ -207,6 +224,7 @@ class _FincyBottomSheetState extends State<FincyBottomSheet>
                   GestureDetector(
                     key: const ValueKey('sheet-grab'),
                     behavior: HitTestBehavior.opaque,
+                    onVerticalDragStart: (_) => _fromTop = true,
                     onVerticalDragUpdate: (d) => _pull(d.delta.dy),
                     onVerticalDragEnd: (d) => _release(d.primaryVelocity ?? 0),
                     child: Padding(

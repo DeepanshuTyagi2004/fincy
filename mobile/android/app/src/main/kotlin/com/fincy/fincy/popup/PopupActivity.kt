@@ -54,10 +54,11 @@ class PopupActivity : FlutterFragmentActivity() {
             throw e
         }
         // The fragment destroys this engine itself with the host; hear it so we never do it twice.
+        val once = destroyOnce
         spawned.addEngineLifecycleListener(object : EngineLifecycleListener {
             override fun onPreEngineRestart() = Unit
 
-            override fun onEngineWillDestroy() = destroyOnce.markDestroyed()
+            override fun onEngineWillDestroy() = once.markDestroyed()
         })
         engine = spawned
         return spawned

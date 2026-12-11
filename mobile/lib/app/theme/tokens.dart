@@ -263,4 +263,8 @@ abstract final class SheetDrag {
 
   /// A downward fling faster than this dismisses at any distance (px/s).
   static const double dismissVelocity = 700;
+
+  /// A fling dismisses only after the sheet was pulled at least this far, so a
+  /// flick that merely reaches the top of a scrolled list does not.
+  static const double minFlingPull = 16;
 }
