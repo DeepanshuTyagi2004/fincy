@@ -82,6 +82,7 @@ class SwipeDeck<T> extends StatefulWidget {
     this.onEmpty,
     this.controller,
     this.onShownChanged,
+    this.onHintChanged,
     this.rightIcon,
     this.leftIcon,
     this.rightSubLabel,
@@ -117,6 +118,11 @@ class SwipeDeck<T> extends StatefulWidget {
   /// back. A host that sizes the deck by the card on show rebuilds here, so
   /// the deck resizes with the flight instead of after the write.
   final VoidCallback? onShownChanged;
+
+  /// Called with true when a blocked-swipe hint appears under the cards and
+  /// with false when it goes. The deck has no hint row otherwise, so a host
+  /// that sizes the deck (Home's decks) adds [Space.minTarget] while true.
+  final ValueChanged<bool>? onHintChanged;
 
   /// Icons in the preview rings; default link (right) and close (left).
   final IconData? rightIcon;
@@ -359,9 +365,12 @@ class _SwipeDeckState<T> extends State<SwipeDeck<T>>
     final hint = widget.blockedHint?.call(item, dir);
     if (hint == null) return;
     _hintTimer?.cancel();
+    if (_hint == null) widget.onHintChanged?.call(true);
     setState(() => _hint = hint);
     _hintTimer = Timer(SwipeTokens.hintHold, () {
-      if (mounted) setState(() => _hint = null);
+      if (!mounted) return;
+      setState(() => _hint = null);
+      widget.onHintChanged?.call(false);
     });
   }
 
@@ -592,21 +601,21 @@ class _SwipeDeckState<T> extends State<SwipeDeck<T>>
                 },
               ),
             ),
-            ConstrainedBox(
-              constraints: const BoxConstraints(minHeight: Space.minTarget),
-              child: Center(
-                child: _hint == null
-                    ? null
-                    : Semantics(
-                        liveRegion: true,
-                        child: Text(
-                          _hint!,
-                          textAlign: TextAlign.center,
-                          style: labelStyle?.copyWith(color: colors.text2),
-                        ),
-                      ),
+            // Only while a hint shows: no empty row under the cards.
+            if (_hint case final hint?)
+              ConstrainedBox(
+                constraints: const BoxConstraints(minHeight: Space.minTarget),
+                child: Center(
+                  child: Semantics(
+                    liveRegion: true,
+                    child: Text(
+                      hint,
+                      textAlign: TextAlign.center,
+                      style: labelStyle?.copyWith(color: colors.text2),
+                    ),
+                  ),
+                ),
               ),
-            ),
           ],
         ),
         AnimatedBuilder(

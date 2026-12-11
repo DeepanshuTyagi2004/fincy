@@ -44,6 +44,9 @@ typedef _Pick = ({TodayPayment p, String category, bool always});
 
 class _TodaySectionState extends ConsumerState<TodaySection> {
   final _controller = SwipeDeckController();
+
+  /// A blocked-swipe hint shows under the cards: the deck grows by its row.
+  bool _hint = false;
   final _flipped = <String, bool>{};
   final _scope = <String, bool>{};
 
@@ -186,7 +189,10 @@ class _TodaySectionState extends ConsumerState<TodaySection> {
     final cap = SortingTokens.homeDeckHeight * scale;
     final height = face == null
         ? cap
-        : math.min(cap, face + FincyCard.inset.vertical + Space.minTarget);
+        : math.min(
+            cap,
+            face + FincyCard.inset.vertical + (_hint ? Space.minTarget : 0),
+          );
     final total = Paise(
       payments.fold<int>(0, (sum, p) => sum + p.entry.amount.value),
     );
@@ -235,6 +241,7 @@ class _TodaySectionState extends ConsumerState<TodaySection> {
               child: SwipeDeck<TodayPayment>(
                 controller: _controller,
                 onShownChanged: () => setState(() {}),
+                onHintChanged: (shown) => setState(() => _hint = shown),
                 items: payments,
                 itemKey: _keyOf,
                 rightTone: SwipeTone.accent,

@@ -38,6 +38,9 @@ class JustPaidSection extends ConsumerStatefulWidget {
 class _JustPaidSectionState extends ConsumerState<JustPaidSection> {
   final _controller = SwipeDeckController();
 
+  /// A blocked-swipe hint shows under the cards: the deck grows by its row.
+  bool _hint = false;
+
   /// Per question key: the card is turned, and the "every payment" scope.
   final _flipped = <String, bool>{};
   final _scope = <String, bool>{};
@@ -204,7 +207,10 @@ class _JustPaidSectionState extends ConsumerState<JustPaidSection> {
     final cap = SortingTokens.homeDeckHeight * scale;
     final height = face == null
         ? cap
-        : math.min(cap, face + FincyCard.inset.vertical + Space.minTarget);
+        : math.min(
+            cap,
+            face + FincyCard.inset.vertical + (_hint ? Space.minTarget : 0),
+          );
     return Padding(
       padding: widget.padding,
       child: SizedBox(
@@ -247,6 +253,7 @@ class _JustPaidSectionState extends ConsumerState<JustPaidSection> {
               child: SwipeDeck<CategoryQuestion>(
                 controller: _controller,
                 onShownChanged: () => setState(() {}),
+                onHintChanged: (shown) => setState(() => _hint = shown),
                 items: questions,
                 itemKey: _keyOf,
                 rightTone: SwipeTone.accent,
