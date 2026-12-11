@@ -482,10 +482,20 @@ class _HomePageState extends ConsumerState<HomePage> {
                 ),
                 Entrance(
                   index: 4,
+                  // Each deck its own layer: one resizing or swiping never
+                  // repaints the other.
                   child: const Column(
                     children: [
-                      TodaySection(padding: EdgeInsets.only(top: Space.s24)),
-                      JustPaidSection(padding: EdgeInsets.only(top: Space.s24)),
+                      RepaintBoundary(
+                        child: TodaySection(
+                          padding: EdgeInsets.only(top: Space.s24),
+                        ),
+                      ),
+                      RepaintBoundary(
+                        child: JustPaidSection(
+                          padding: EdgeInsets.only(top: Space.s24),
+                        ),
+                      ),
                     ],
                   ),
                 ),

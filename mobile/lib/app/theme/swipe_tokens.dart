@@ -1,5 +1,4 @@
 import 'package:flutter/animation.dart';
-import 'package:flutter/physics.dart';
 
 import 'fincy_motion.dart';
 import 'tokens.dart';
@@ -59,12 +58,6 @@ abstract final class SwipeTokens {
   /// times the distance), and settling to within 1% in about 490 ms.
   static const double springStiffness = 180;
   static const double springDamping = 1;
-
-  /// The height of a deck (`DeckHeight`) moves on the size spring
-  /// ([FincySprings]).
-  static const double deckStiffness = FincySprings.sizeStiffness;
-  static const double deckDamping = FincySprings.sizeDamping;
-  static const Tolerance deckSettle = FincySprings.sizeSettle;
 
   /// How far below a card its shadow reaches (the raised card's blur and
   /// offset), so a deck's box at rest does not cut it.

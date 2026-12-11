@@ -24,8 +24,15 @@ class UncategorisedLine extends ConsumerWidget {
   final QuestionPeriod period;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) =>
-      Reveal(child: _section(context, ref));
+  Widget build(BuildContext context, WidgetRef ref) {
+    final async = ref.watch(uncategorisedCountProvider(period));
+    // A new period loading: the line stays as it is (no close and reopen on
+    // a month change).
+    return Reveal(
+      loading: async.isLoading && !async.hasValue,
+      child: _section(context, ref),
+    );
+  }
 
   /// The section, or null while there is nothing to show ([Reveal] opens
   /// and closes it).

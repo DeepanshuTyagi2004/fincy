@@ -178,4 +178,120 @@ void main() {
     await tester.pump();
     expect(_height(tester), 200);
   });
+
+  group('loading', () {
+    /// A section fed by [state]: (loading, shown).
+    Future<void> mountLoading(
+      WidgetTester tester,
+      ValueNotifier<(bool, bool)> state,
+    ) => pumpFincy(
+      tester,
+      Scaffold(
+        body: ValueListenableBuilder<(bool, bool)>(
+          valueListenable: state,
+          builder: (context, s, _) => Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Reveal(
+                loading: s.$1,
+                child: s.$2
+                    ? const SizedBox(
+                        width: 300,
+                        height: 200,
+                        child: TextField(),
+                      )
+                    : null,
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+
+    testWidgets('the first data after a first load shows at once', (
+      tester,
+    ) async {
+      final state = ValueNotifier((true, false));
+      addTearDown(state.dispose);
+      await mountLoading(tester, state);
+      expect(_height(tester), 0);
+      state.value = (false, true);
+      await tester.pump();
+      expect(_height(tester), 200);
+    });
+
+    testWidgets('first data that is empty stays hidden; later data grows in', (
+      tester,
+    ) async {
+      final state = ValueNotifier((true, false));
+      addTearDown(state.dispose);
+      await mountLoading(tester, state);
+      state.value = (false, false);
+      await tester.pump();
+      expect(_height(tester), 0);
+      state.value = (false, true);
+      await tester.pump();
+      await tester.pump(_frame);
+      expect(_height(tester), inExclusiveRange(0, 200 * .2));
+      await tester.pumpAndSettle();
+      expect(_height(tester), 200);
+    });
+
+    testWidgets('a reload keeps a shown section as it is', (tester) async {
+      final state = ValueNotifier((false, true));
+      addTearDown(state.dispose);
+      await mountLoading(tester, state);
+      state.value = (true, false); // loading again, nothing known
+      for (var i = 0; i < 10; i++) {
+        await tester.pump(_frame);
+        expect(_height(tester), 200);
+      }
+      state.value = (false, true);
+      await tester.pump(_frame);
+      expect(_height(tester), 200);
+      // Known empty: now it closes.
+      state.value = (false, false);
+      await tester.pumpAndSettle();
+      expect(_height(tester), 0);
+    });
+
+    testWidgets('closing content drops focus at once', (tester) async {
+      final state = ValueNotifier((false, true));
+      addTearDown(state.dispose);
+      await mountLoading(tester, state);
+      await tester.showKeyboard(find.byType(TextField));
+      final field = find.byType(EditableText);
+      expect(tester.widget<EditableText>(field).focusNode.hasFocus, isTrue);
+      state.value = (false, false);
+      await tester.pump();
+      expect(tester.widget<EditableText>(field).focusNode.hasFocus, isFalse);
+      await tester.pumpAndSettle();
+    });
+  });
+
+  testWidgets('dry layout and intrinsic heights follow the share', (
+    tester,
+  ) async {
+    final shown = ValueNotifier(true);
+    addTearDown(shown.dispose);
+    await _mount(tester, shown);
+    shown.value = false;
+    await tester.pump();
+    await tester.pump(_frame * 6);
+    final now = _height(tester);
+    expect(now, inExclusiveRange(0, 200));
+    final box = tester.renderObject<RenderBox>(
+      find.descendant(
+        of: find.byType(ClipRect),
+        matching: find.byWidgetPredicate(
+          (w) => w.runtimeType.toString() == '_Share',
+        ),
+      ),
+    );
+    const loose = BoxConstraints(maxWidth: 390, maxHeight: 844);
+    expect(box.getDryLayout(loose).height, moreOrLessEquals(now));
+    expect(box.getMinIntrinsicHeight(390), moreOrLessEquals(now));
+    expect(box.getMaxIntrinsicHeight(390), moreOrLessEquals(now));
+    await tester.pumpAndSettle();
+  });
 }

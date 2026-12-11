@@ -11,17 +11,23 @@ import 'size_spring.dart';
 /// Its height grows from 0 or shrinks to 0 on the size spring
 /// ([FincySprings], `springTo`) while its content fades, so what is below
 /// glides instead of jumping in one frame. A section that goes keeps its last
-/// content (taking no touches and hidden from screen readers) until it has
-/// closed. Under reduced motion it shows and goes at once. A section there
-/// when this first builds shows at once.
+/// content (taking no touches or focus and hidden from screen readers) until
+/// it has closed. Under reduced motion it shows and goes at once.
+///
+/// [loading]: the data is not known yet (a provider loading with no value).
+/// Nothing changes meanwhile: what shows stays, what is hidden stays hidden,
+/// so a reload never closes and reopens a section. A section there when this
+/// first builds, or there with the first data after a first load, shows at
+/// once (it does not grow in on top of the screen's entrance).
 ///
 /// The content is laid out once at its own size; per frame only the share
 /// of it that shows, the clip and the fade change. At rest nothing is
 /// clipped, so a card flying off a deck inside can paint past the edges.
 class Reveal extends StatefulWidget {
-  const Reveal({super.key, this.child});
+  const Reveal({super.key, this.child, this.loading = false});
 
   final Widget? child;
+  final bool loading;
 
   @override
   State<Reveal> createState() => _RevealState();
@@ -31,31 +37,44 @@ class _RevealState extends State<Reveal> with SingleTickerProviderStateMixin {
   late final AnimationController _share;
   late final Animation<double> _fade;
 
-  /// What shows: the child, or the last one while it closes.
-  late Widget? _shown = widget.child;
+  /// Whether it is open or opening (else closed or closing).
+  late bool _open;
+
+  /// Some data was known since it was built.
+  late bool _loaded;
+
+  /// What shows: the child, or the last one while it closes or loads.
+  Widget? _shown;
 
   @override
   void initState() {
     super.initState();
-    // Not lazy: the value depends on the first widget's child.
-    _share = AnimationController.unbounded(
-      vsync: this,
-      value: widget.child == null ? 0 : 1,
-    );
+    // All from the first widget, here: a lazy field would read a later one.
+    _loaded = !widget.loading;
+    _open = _loaded && widget.child != null;
+    _shown = _open ? widget.child : null;
+    _share = AnimationController.unbounded(vsync: this, value: _open ? 1 : 0);
     _fade = _share.drive(_Unit());
   }
 
   @override
   void didUpdateWidget(Reveal old) {
     super.didUpdateWidget(old);
+    if (widget.loading) return;
     final child = widget.child;
-    if (child != null) {
-      _shown = child;
-      if (old.child == null) {
-        springTo(context, _share, 1, FincySprings.shareSettle);
-      }
-    } else if (old.child == null) {
+    final open = child != null;
+    if (open) _shown = child;
+    if (!_loaded) {
+      // The first data: it was never shown, so no motion.
+      _loaded = true;
+      _open = open;
+      _share.value = open ? 1 : 0;
       return;
+    }
+    if (open == _open) return;
+    _open = open;
+    if (open) {
+      springTo(context, _share, 1, FincySprings.shareSettle);
     } else if (MediaQuery.disableAnimationsOf(context)) {
       _share.value = 0;
       _shown = null;
@@ -67,7 +86,7 @@ class _RevealState extends State<Reveal> with SingleTickerProviderStateMixin {
         FincySprings.shareSettle,
         onDone: () {
           // Gone for good unless it came back meanwhile.
-          if (mounted && widget.child == null) setState(() => _shown = null);
+          if (mounted && !_open) setState(() => _shown = null);
         },
       );
     }
@@ -83,12 +102,16 @@ class _RevealState extends State<Reveal> with SingleTickerProviderStateMixin {
   Widget build(BuildContext context) {
     final shown = _shown;
     if (shown == null) return const SizedBox.shrink();
-    final leaving = widget.child == null;
+    final leaving = !_open;
     return AnimatedBuilder(
       animation: _share,
       child: IgnorePointer(
         ignoring: leaving,
-        child: ExcludeSemantics(excluding: leaving, child: shown),
+        child: ExcludeSemantics(
+          excluding: leaving,
+          // Closing content drops focus (and the keyboard) at once.
+          child: ExcludeFocus(excluding: leaving, child: shown),
+        ),
       ),
       builder: (context, child) {
         final share = _share.value;
@@ -145,4 +168,18 @@ class _RenderShare extends RenderProxyBox {
       Size(child.size.width, child.size.height * _share),
     );
   }
+
+  @override
+  Size computeDryLayout(BoxConstraints constraints) {
+    final full = child!.getDryLayout(constraints);
+    return constraints.constrain(Size(full.width, full.height * _share));
+  }
+
+  @override
+  double computeMinIntrinsicHeight(double width) =>
+      child!.getMinIntrinsicHeight(width) * _share;
+
+  @override
+  double computeMaxIntrinsicHeight(double width) =>
+      child!.getMaxIntrinsicHeight(width) * _share;
 }

@@ -1364,5 +1364,26 @@ void main() {
       expect(changes, [true, false]);
       expect(cardHeight(tester), deck);
     });
+
+    testWidgets('a deck that goes while its hint shows reports it gone', (
+      tester,
+    ) async {
+      final changes = <bool>[];
+      Widget host(bool deck) => deck
+          ? _deck(
+              _Harness(),
+              canSwipe: (i, d) => false,
+              blockedHint: (i, d) => 'Pick 2 or more',
+              onHintChanged: changes.add,
+            )
+          : const SizedBox.shrink();
+      await pumpFincy(tester, host(true));
+      await _dragBy(tester, 300);
+      expect(changes, [true]);
+      await pumpFincy(tester, host(false), settle: false);
+      // After the frame that disposed it (the tree is locked meanwhile).
+      await tester.pump();
+      expect(changes, [true, false]);
+    });
   });
 }

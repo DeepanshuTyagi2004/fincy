@@ -177,13 +177,25 @@ class _JustPaidSectionState extends ConsumerState<JustPaidSection> {
       _pending[q.key]?.category ?? q.guess;
 
   @override
-  Widget build(BuildContext context) => Reveal(child: _section(context));
+  Widget build(BuildContext context) {
+    final async = ref.watch(categoryQuestionsProvider);
+    // Loading with nothing known yet: the section stays as it is.
+    return Reveal(
+      loading: async.isLoading && !async.hasValue,
+      child: _section(context),
+    );
+  }
 
   /// The section, or null while there is nothing to show ([Reveal] opens
   /// and closes it).
   Widget? _section(BuildContext context) {
     final questions = ref.watch(categoryQuestionsProvider).value;
-    if (questions == null || questions.isEmpty) return null;
+    if (questions == null || questions.isEmpty) {
+      // No deck, no hint: a hint row left open would come back as an empty
+      // gap under the next card.
+      _hint = false;
+      return null;
+    }
     final keys = {for (final q in questions) q.key};
     _flipped.removeWhere((k, _) => !keys.contains(k));
     _scope.removeWhere((k, _) => !keys.contains(k));
@@ -260,7 +272,10 @@ class _JustPaidSectionState extends ConsumerState<JustPaidSection> {
               child: SwipeDeck<CategoryQuestion>(
                 controller: _controller,
                 onShownChanged: () => setState(() {}),
-                onHintChanged: (shown) => setState(() => _hint = shown),
+                // Also called after a frame once the deck is gone.
+                onHintChanged: (shown) {
+                  if (mounted) setState(() => _hint = shown);
+                },
                 items: questions,
                 itemKey: _keyOf,
                 rightTone: SwipeTone.accent,

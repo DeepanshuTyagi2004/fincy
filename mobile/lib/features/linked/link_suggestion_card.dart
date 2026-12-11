@@ -738,8 +738,14 @@ class LinkSuggestionSection extends ConsumerWidget {
   final EdgeInsetsGeometry padding;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) =>
-      Reveal(child: _section(context, ref));
+  Widget build(BuildContext context, WidgetRef ref) {
+    final async = ref.watch(linkSuggestionsProvider);
+    // Loading with nothing known yet: the row stays as it is.
+    return Reveal(
+      loading: async.isLoading && !async.hasValue,
+      child: _section(context, ref),
+    );
+  }
 
   /// The section, or null while there is nothing to show ([Reveal] opens
   /// and closes it).

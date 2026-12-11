@@ -295,6 +295,69 @@ void main() {
     expect(find.text("Today's transactions"), findsNothing);
   });
 
+  shellTest('the first payments show at once, not growing in', (t) async {
+    final ctrl = StreamController<List<TodayPayment>>();
+    addTearDown(ctrl.close);
+    await mountToday(
+      t,
+      const TodaySection(),
+      engine: null,
+      overrides: [todayPaymentsProvider.overrideWith((ref) => ctrl.stream)],
+    );
+    final section = find.byType(TodaySection);
+    expect(t.getSize(section).height, 0); // loading: nothing yet
+    ctrl.add([_payment(1)]);
+    // The data frame, then the card reports its height after it.
+    await t.pump();
+    await t.pump();
+    await t.pump();
+    final shown = t.getSize(section).height;
+    await t.pumpAndSettle();
+    expect(shown, t.getSize(section).height);
+    expect(shown, greaterThan(100));
+  });
+
+  shellTest('a hint left open when the last card goes leaves no gap for the '
+      'next card', (t) async {
+    final ctrl = await _fed(t, null, [_payment(1, guess: null)]);
+    await t.drag(_top, const Offset(300, 0));
+    await t.pumpAndSettle();
+    expect(find.text('Pick a category first'), findsOneWidget);
+    // The list empties while the hint shows: the section closes and its
+    // deck goes.
+    ctrl.add([]);
+    await t.pumpAndSettle();
+    expect(find.byType(QuestionCard), findsNothing);
+    ctrl.add([_payment(2)]);
+    await t.pumpAndSettle();
+    final box = find
+        .descendant(
+          of: find.byType(DeckHeight),
+          matching: find.byType(SizedBox),
+        )
+        .first;
+    expect(t.getSize(box).height, t.getSize(_top).height);
+    await t.pump(SwipeTokens.hintHold);
+  });
+
+  shellTest('a drag still running when the list empties answers nothing', (
+    t,
+  ) async {
+    // No engine: a snooze or an answer that got through would throw.
+    final ctrl = await _fed(t, null, [_payment(1)]);
+    final g = await t.startGesture(t.getCenter(_top));
+    await g.moveBy(const Offset(-40, 0));
+    await t.pump();
+    ctrl.add([]);
+    await t.pump();
+    await g.moveBy(const Offset(-260, 0));
+    await t.pump();
+    await g.up();
+    await t.pumpAndSettle();
+    expect(t.takeException(), isNull);
+    expect(find.text("Today's transactions"), findsNothing);
+  });
+
   shellTest('reduced motion: the section goes at once', (t) async {
     final ctrl = StreamController<List<TodayPayment>>();
     addTearDown(ctrl.close);

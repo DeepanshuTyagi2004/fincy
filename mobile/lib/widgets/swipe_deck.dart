@@ -125,6 +125,8 @@ class SwipeDeck<T> extends StatefulWidget {
   /// [Space.minTarget] of room for it while true (`DeckHeight.footer`), so no
   /// empty row sits under the cards. Without it the deck always keeps the
   /// row, so a hint never resizes the cards of a deck that fills its space.
+  /// A deck disposed while its hint shows reports false after that frame,
+  /// so the host must check it is still mounted.
   final ValueChanged<bool>? onHintChanged;
 
   /// Icons in the preview rings; default link (right) and close (left).
@@ -225,6 +227,12 @@ class _SwipeDeckState<T> extends State<SwipeDeck<T>>
   void dispose() {
     if (widget.controller?._state == this) widget.controller!._state = null;
     _hintTimer?.cancel();
+    // A hint was showing: tell the host it is gone, after this frame (the
+    // tree is locked while it disposes), so no room is left open for it.
+    final hintGone = widget.onHintChanged;
+    if (_hint != null && hintGone != null) {
+      WidgetsBinding.instance.addPostFrameCallback((_) => hintGone(false));
+    }
     _anim.dispose();
     _pos.dispose();
     super.dispose();

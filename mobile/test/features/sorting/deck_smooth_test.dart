@@ -213,7 +213,6 @@ void main() {
     shellTest('a flip ${toBack ? 'grows' : 'shrinks'} the card gently, one '
         'way, straight to the other face', (t) async {
       final (_, work) = await mountTwo(t);
-      work.stop();
       Finder inTop(Finder f) => find.descendant(of: topCard, matching: f);
       final change = inTop(find.text('Change'));
       final backButton = inTop(find.byKey(const ValueKey('back-button')));
@@ -228,10 +227,20 @@ void main() {
       await t.pump(); // frame 0 of the flip: the deck retargets here
       final heights = [sizeOf(t, 'a').height];
       expect(heights.first, rest);
+      work.reset(); // frame 0 rebuilds the cards (the host's flip state)
       for (var i = 0; i < 40; i++) {
         await t.pump(_frame);
         heights.add(sizeOf(t, 'a').height);
+        // While the card turns and the deck still resizes (25 frames, past
+        // the turn's end), nothing is built or laid out again: no face is
+        // built at the edge, and a turned-away back is reset only once
+        // everything is still.
+        if (i == 24) {
+          expect(work.cardBuilds, 0);
+          expect(work.contentLayouts, 0);
+        }
       }
+      work.stop();
       await t.pumpAndSettle();
       _expectSmooth(heights, sizeOf(t, 'a').height);
       // It set off with the turn, not half a turn later when the other face

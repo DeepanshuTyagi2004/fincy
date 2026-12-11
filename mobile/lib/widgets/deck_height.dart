@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
+import '../app/theme/fincy_motion.dart';
 import '../app/theme/swipe_tokens.dart';
 import 'size_spring.dart';
 
@@ -29,7 +30,7 @@ class DeckLag {
 /// is moving; the sides and top stay open so a card can fly off past them.
 ///
 /// The height moves on a critically damped spring
-/// ([SwipeTokens.deckStiffness], `springTo`): it starts gently, never overshoots, and a
+/// ([FincySprings], `springTo`): it starts gently, never overshoots, and a
 /// new target mid-move carries on from the current height and speed instead
 /// of restarting (no kink). Under reduced motion it changes at once.
 ///
@@ -111,7 +112,7 @@ class _DeckHeightState extends State<DeckHeight> with TickerProviderStateMixin {
   }
 
   void _move(AnimationController c, double to) =>
-      springTo(context, c, to, SwipeTokens.deckSettle);
+      springTo(context, c, to, FincySprings.sizeSettle);
 
   @override
   void dispose() {

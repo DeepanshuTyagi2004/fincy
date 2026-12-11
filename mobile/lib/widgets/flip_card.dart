@@ -1,14 +1,15 @@
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import 'package:flutter/scheduler.dart';
 
 import '../app/theme/fincy_motion.dart';
 
 /// Turns between [front] and [back] around the vertical axis: each half of
 /// the turn takes [FincyDurations.flipHalf], and the faces swap at the edge.
 /// Under reduced motion the faces cross-fade instead. The face that is not
-/// showing takes no taps, no focus and has no semantics, and starts fresh
-/// (no typed text) the next time it shows.
+/// showing takes no taps and has no semantics, and drops focus at the edge. The back starts
+/// fresh (no typed search) the next time it shows.
 ///
 /// Each face is its own layer while it turns or fades, so a frame of the
 /// turn moves that layer and never repaints the face.
@@ -36,29 +37,62 @@ class FlipCard extends StatefulWidget {
   State<FlipCard> createState() => _FlipCardState();
 }
 
+const _frontKey = ValueKey('flip-front');
+
 class _FlipCardState extends State<FlipCard>
     with SingleTickerProviderStateMixin {
   late final AnimationController _turn;
   late final Animation<double> _frontFade = ReverseAnimation(_turn);
+  final _frontFocus = FocusScopeNode(debugLabel: 'flip-front');
+  final _backFocus = FocusScopeNode(debugLabel: 'flip-back');
 
-  /// Bumped when a face has turned away, so it shows fresh the next time.
-  int _frontLife = 0;
+  /// The back is the face that shows (past the edge of the turn).
+  late bool _onBack = widget.showBack;
+
+  /// Bumped once the back has turned away, so it shows fresh (no typed
+  /// search) the next time. The front has no state worth resetting.
   int _backLife = 0;
 
   @override
   void initState() {
     super.initState();
-    _turn = AnimationController(
-      vsync: this,
-      duration: FincyDurations.flipHalf * 2,
-      value: widget.showBack ? 1 : 0,
-    )..addStatusListener(_turned);
+    _turn =
+        AnimationController(
+            vsync: this,
+            duration: FincyDurations.flipHalf * 2,
+            value: widget.showBack ? 1 : 0,
+          )
+          ..addListener(_edge)
+          ..addStatusListener(_turned);
   }
 
-  /// A finished turn resets the face it turned away from.
+  /// At the edge the face turning away drops focus (and the keyboard).
+  void _edge() {
+    final onBack = _turn.value > .5;
+    if (onBack == _onBack) return;
+    _onBack = onBack;
+    final hidden = onBack ? _frontFocus : _backFocus;
+    if (hidden.hasFocus) hidden.unfocus();
+  }
+
+  /// A turn back to the front resets the back, once nothing moves (or after
+  /// [FincyDurations.l] if something keeps moving, an ambient loop say):
+  /// building it at once would land mid-motion, while the deck still resizes.
   void _turned(AnimationStatus status) {
-    if (status == AnimationStatus.completed) setState(() => _frontLife++);
-    if (status == AnimationStatus.dismissed) setState(() => _backLife++);
+    if (status == AnimationStatus.dismissed) _resetBackWhenStill(null);
+  }
+
+  void _resetBackWhenStill(Duration? since) {
+    WidgetsBinding.instance.addPostFrameCallback((now) {
+      if (!mounted || !_turn.isDismissed) return;
+      final start = since ?? now;
+      final still = SchedulerBinding.instance.transientCallbackCount == 0;
+      if (still || now - start >= FincyDurations.l) {
+        setState(() => _backLife++);
+      } else {
+        _resetBackWhenStill(start);
+      }
+    });
   }
 
   @override
@@ -72,6 +106,8 @@ class _FlipCardState extends State<FlipCard>
   @override
   void dispose() {
     _turn.dispose();
+    _frontFocus.dispose();
+    _backFocus.dispose();
     super.dispose();
   }
 
@@ -166,19 +202,20 @@ class _FlipCardState extends State<FlipCard>
     required bool shown,
     required Widget Function(Widget child) motion,
   }) => KeyedSubtree(
-    key: ValueKey((
-      front ? 'flip-front' : 'flip-back',
-      front ? _frontLife : _backLife,
-    )),
+    key: front ? _frontKey : ValueKey(('flip-back', _backLife)),
+    // Tickers stay on and focus is dropped by hand (see [_edge]): toggling
+    // TickerMode or ExcludeFocus at the edge would rebuild and lay out the
+    // faces' content mid-turn, while the deck still resizes.
     child: Visibility(
       visible: shown,
       maintainState: true,
+      maintainAnimation: true,
       child: IgnorePointer(
         ignoring: !active,
         child: ExcludeSemantics(
           excluding: !active,
-          child: ExcludeFocus(
-            excluding: !active,
+          child: FocusScope(
+            node: front ? _frontFocus : _backFocus,
             child: motion(RepaintBoundary(child: child)),
           ),
         ),
