@@ -9,7 +9,7 @@ import 'package:fincy/features/splits/split_form_popup.dart';
 import 'package:fincy/features/splits/split_how.dart';
 import 'package:fincy/features/splits/split_snapshot.dart';
 import 'package:fincy/features/splits/splits_widgets.dart'
-    show ServerPartNotice;
+    show NotConnectedNotice, ServerPartNotice;
 import 'package:fincy/widgets/fincy_bottom_sheet.dart';
 import 'package:fincy/features/splits/splits_models.dart';
 import 'package:fincy/features/splits/splits_repository.dart';
@@ -761,6 +761,61 @@ void main() {
       await _tap(tester, find.byKey(const ValueKey('split-edit-amount')));
       await _fill(tester, 'Amount (₹)', '900');
       expect(find.text('The shares must add up to ₹900.00.'), findsOneWidget);
+    });
+
+    shellTest('the mismatch shows once, in the pinned line, after Save', (
+      tester,
+    ) async {
+      final api = await open(tester);
+      await _tap(tester, _chip('Rohan Mehta'));
+      await _howStep(tester, tab: 1, amounts: {'me': '600', rohanId: '600'});
+      await _tap(tester, find.byKey(const ValueKey('split-edit-amount')));
+      await _fill(tester, 'Amount (₹)', '900');
+      await _tap(tester, find.text('Save split'));
+      expect(find.text('The shares must add up to ₹900.00.'), findsOneWidget);
+      expect(posts(api), isEmpty);
+    });
+
+    shellTest('not_connected in the popup says only people changed, with the '
+        'keyboard up at big text', (tester) async {
+      final api = _api(
+        posts: const [
+          FakeReply(403, {'error': 'not_connected'}),
+        ],
+      );
+      await openSplits(tester, api, size: const Size(320, 640), textScale: 1.5);
+      showDialog<void>(
+        context: _context(tester),
+        builder: (context) => MediaQuery(
+          data: MediaQuery.of(
+            context,
+          ).copyWith(viewInsets: const EdgeInsets.only(bottom: 300)),
+          child: Material(
+            type: MaterialType.transparency,
+            child: Align(
+              alignment: Alignment.bottomCenter,
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxHeight: 640 * .9),
+                child: SplitForm(
+                  args: _popupArgs,
+                  host: SplitFormHost.popup,
+                  onDone: (_) {},
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await _tap(tester, _chip('Rohan Mehta'));
+      await _tap(tester, find.text('Save split'));
+      expect(
+        find.text('People changed. Check and save again.'),
+        findsOneWidget,
+      );
+      expect(find.byType(NotConnectedNotice), findsNothing);
+      expect(find.text('Save split').hitTestable(), findsOneWidget);
+      expect(tester.takeException(), isNull);
     });
 
     shellTest('the server part failing shows its notice in the sheet', (

@@ -13,7 +13,6 @@ import '../../app/theme/splits_tokens.dart';
 import '../../app/theme/tokens.dart';
 import '../../l10n/gen/app_localizations.dart';
 import '../../widgets/amount_text.dart';
-import '../../widgets/dot_digits.dart';
 import '../../widgets/fincy_bottom_sheet.dart';
 import '../../widgets/fincy_button.dart';
 import '../../widgets/fincy_card.dart';
@@ -222,12 +221,12 @@ class _SplitFormState extends ConsumerState<SplitForm> {
     });
   }
 
-  String _blockMessage(AppLocalizations l10n, SplitBlock block, int total) =>
+  /// Null for notAddingUp: the mismatch already shows as the red line, so it
+  /// is not said twice.
+  String? _blockMessage(AppLocalizations l10n, SplitBlock block) =>
       switch (block) {
         SplitBlock.nobody => l10n.splitsNeedPeople,
-        SplitBlock.notAddingUp => l10n.splitsCustomMismatch(
-          formatRupees(Paise(total), paise: true),
-        ),
+        SplitBlock.notAddingUp => null,
         SplitBlock.needsAccount => l10n.splitsDeviceOnlyPeople,
         SplitBlock.pendingNeedsYouAsPayer => l10n.splitPayerNotOnFincy,
         SplitBlock.zeroShareNeedsGroup => l10n.splitPickGroupToSkipYou,
@@ -253,7 +252,7 @@ class _SplitFormState extends ConsumerState<SplitForm> {
     );
     final block = draft.block;
     if (block != null) {
-      return setState(() => _error = _blockMessage(l10n, block, total));
+      return setState(() => _error = _blockMessage(l10n, block));
     }
     final request = draft.server;
 
@@ -385,12 +384,12 @@ class _SplitFormState extends ConsumerState<SplitForm> {
     final members = group?.value?.members ?? loaded?.groupMembers[_groupId];
     if (_wait case final wait?) {
       return framed(
-        _PopupWait(onResult: wait.complete, onOpenApp: widget.onOpenApp),
+        SplitPopupWait(onResult: wait.complete, onOpenApp: widget.onOpenApp),
       );
     }
     if (_limited) {
       return framed(
-        _PopupLimit(
+        SplitPopupLimit(
           onOpenApp: widget.onOpenApp,
           onNotNow: () => setState(() => _limited = false),
         ),
@@ -414,7 +413,7 @@ class _SplitFormState extends ConsumerState<SplitForm> {
                 spacing: Space.s8,
                 runSpacing: Space.s8,
                 children: [
-                  for (var i = 0; i < 3; i++) const _ChipPlaceholder(),
+                  for (var i = 0; i < 3; i++) const SplitChipPlaceholder(),
                 ],
               ),
             )
@@ -623,7 +622,7 @@ class _SplitFormState extends ConsumerState<SplitForm> {
         runSpacing: Space.s8,
         children: [
           if (waiting)
-            for (var i = 0; i < 3; i++) const _ChipPlaceholder()
+            for (var i = 0; i < 3; i++) const SplitChipPlaceholder()
           else if (_groupId == null)
             for (final w in fincyPeople)
               chip(w, _picked.contains(w.id), () => _toggle(w.id))
@@ -717,7 +716,6 @@ class _SplitFormState extends ConsumerState<SplitForm> {
           line: line,
           lineIsError: lineIsError,
           error: _error,
-          extra: _notConnected ? const NotConnectedNotice() : null,
           label: l10n.splitsSave,
           onSave: save,
         ),
@@ -845,180 +843,6 @@ class _SplitFormState extends ConsumerState<SplitForm> {
           FincyButton(label: l10n.splitsSave, onPressed: save),
         ],
       ),
-    );
-  }
-}
-
-/// A chip-sized blank while the server's people load, so the form is drawn
-/// at once and nothing jumps when they arrive.
-class _ChipPlaceholder extends StatelessWidget {
-  const _ChipPlaceholder();
-
-  @override
-  Widget build(BuildContext context) => const ExcludeSemantics(
-    child: FincyCard(
-      key: Key('split-chip-placeholder'),
-      radius: Radii.pill,
-      child: SizedBox(
-        width: SplitsTokens.placeholderChipWidth,
-        height: SplitsTokens.placeholderChipHeight,
-      ),
-    ),
-  );
-}
-
-/// The free-plan wait inside the popup, the same 10 seconds as the countdown
-/// page: hands back the ticket once counted, or null when the user gives up.
-class _PopupWait extends StatelessWidget {
-  const _PopupWait({required this.onResult, required this.onOpenApp});
-
-  final ValueChanged<String?> onResult;
-  final ValueChanged<String>? onOpenApp;
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context);
-    final colors = context.fincyColors;
-    final text = Theme.of(context).textTheme;
-    final onOpenApp = this.onOpenApp;
-    return TicketCountdown(
-      builder:
-          (
-            context, {
-            required ticket,
-            required remaining,
-            required failed,
-            required reload,
-          }) {
-            if (failed) {
-              return ErrorState(
-                title: l10n.splitsWaitErrorTitle,
-                message: l10n.splitsErrorMessage,
-                actionLabel: l10n.splitsErrorRetry,
-                onAction: reload,
-                secondaryLabel: l10n.splitsNotNow,
-                onSecondary: () => onResult(null),
-              );
-            }
-            if (ticket == null) {
-              return LoadingState(message: l10n.splitsWaitLoading);
-            }
-            return _Scrolling(
-              children: [
-                Semantics(
-                  liveRegion: true,
-                  label: l10n.splitsWaitSemantics(remaining),
-                  child: ExcludeSemantics(
-                    child: Column(
-                      children: [
-                        DotDigits('$remaining'),
-                        const SizedBox(height: Space.s8),
-                        Text(
-                          l10n.splitsWaitSeconds,
-                          style: text.bodyMedium!.copyWith(color: colors.text2),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-                const SizedBox(height: Space.s24),
-                Semantics(
-                  header: true,
-                  child: Text(
-                    l10n.splitsWaitTitle,
-                    textAlign: TextAlign.center,
-                    style: text.titleLarge,
-                  ),
-                ),
-                const SizedBox(height: Space.s8),
-                Text(
-                  l10n.splitsWaitBody,
-                  textAlign: TextAlign.center,
-                  style: text.bodyLarge!.copyWith(color: colors.text2),
-                ),
-                const SizedBox(height: Space.s24),
-                if (onOpenApp != null) ...[
-                  FincyButton(
-                    label: l10n.splitsGoUnlimited,
-                    onPressed: () => onOpenApp(Routes.paywall),
-                  ),
-                  const SizedBox(height: Space.s12),
-                ],
-                FincyButton(
-                  label: l10n.splitsSave,
-                  kind: FincyButtonKind.secondary,
-                  onPressed: remaining > 0 ? null : () => onResult(ticket),
-                ),
-                const SizedBox(height: Space.s12),
-                FincyButton(
-                  label: l10n.splitsNotNow,
-                  kind: FincyButtonKind.secondary,
-                  onPressed: () => onResult(null),
-                ),
-              ],
-            );
-          },
-    );
-  }
-}
-
-/// Popup content: a plain column, the sheet around it scrolls.
-class _Scrolling extends StatelessWidget {
-  const _Scrolling({required this.children});
-
-  final List<Widget> children;
-
-  @override
-  Widget build(BuildContext context) => Column(
-    mainAxisSize: MainAxisSize.min,
-    crossAxisAlignment: CrossAxisAlignment.stretch,
-    children: children,
-  );
-}
-
-/// The block inside the popup: the free daily splits are used up (402).
-class _PopupLimit extends StatelessWidget {
-  const _PopupLimit({required this.onOpenApp, required this.onNotNow});
-
-  final ValueChanged<String>? onOpenApp;
-  final VoidCallback onNotNow;
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context);
-    final colors = context.fincyColors;
-    final text = Theme.of(context).textTheme;
-    final onOpenApp = this.onOpenApp;
-    return _Scrolling(
-      children: [
-        Semantics(
-          header: true,
-          child: Text(
-            l10n.splitsLimitTitle,
-            textAlign: TextAlign.center,
-            style: text.titleLarge,
-          ),
-        ),
-        const SizedBox(height: Space.s8),
-        Text(
-          l10n.splitsLimitBody,
-          textAlign: TextAlign.center,
-          style: text.bodyLarge!.copyWith(color: colors.text2),
-        ),
-        const SizedBox(height: Space.s24),
-        if (onOpenApp != null) ...[
-          FincyButton(
-            label: l10n.splitsSeePremium,
-            onPressed: () => onOpenApp(Routes.paywall),
-          ),
-          const SizedBox(height: Space.s12),
-        ],
-        FincyButton(
-          label: l10n.splitsNotNow,
-          kind: FincyButtonKind.secondary,
-          onPressed: onNotNow,
-        ),
-      ],
     );
   }
 }
