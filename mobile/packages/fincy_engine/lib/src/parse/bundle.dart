@@ -87,10 +87,12 @@ final class ParserBundle {
   @internal
   final RegExp debitWords;
 
-  /// Past-tense verbs only: money has already moved. A footer such as "will be
-  /// refunded if it fails" or a mention of a mandate does not stop a message
-  /// that says so. (Nouns like NACH or autopay are in the vocabulary above but
-  /// do not say anything was paid.)
+  /// Ledger verbs only (debited, credited, deducted, executed): the account
+  /// itself moved money. A notice footer (a mandate, a statement, "refund will
+  /// be processed") or a word like "cancelled order" does not stop a message
+  /// that says so. "Paid", "sent", "transferred", "received" and "deposited"
+  /// are left out: they also describe a payment that then failed ("payment
+  /// sent to X was rejected", "cheque deposited ... has been returned").
   @internal
   final RegExp completedWords;
   @internal

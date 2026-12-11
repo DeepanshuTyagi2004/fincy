@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:fincy_engine/fincy_engine.dart';
+import 'package:fincy_engine/src/domain/transaction.dart';
 import 'package:fincy_engine/src/parse/bundle.dart';
 import 'package:fincy_engine/src/parse/generic.dart';
 import 'package:fincy_engine/src/parse/outcome.dart';
@@ -158,6 +159,118 @@ void main() {
         isNull,
       );
     }
+  });
+
+  group('round 4 shapes', () {
+    TransactionFacts read(String body, {bool bareAmount = false}) =>
+        readGeneric(
+          body,
+          bundle: loadBundle(),
+          bank: 'k',
+          receivedAt: t,
+          bareAmount: bareAmount,
+        )!;
+
+    test('a channel word, a currency or an amount is not a payee', () {
+      expect(
+        read(
+          'Your A/C XX1234 has a debit by transfer of Rs 500.00 on 04Dec26',
+        ).counterparty,
+        isNull,
+      );
+      expect(
+        read(
+          'A/c *1234 Debited for Rs:500.00 by Mob Bk ref no 63451234',
+        ).counterparty,
+        isNull,
+      );
+      expect(
+        read('A/c XX1234 credited by Rs.5,000.00 on 05-12-26').counterparty,
+        isNull,
+      );
+    });
+
+    test('a payer at the end of the text, or before a dot, is read', () {
+      expect(
+        read('Rs 500 credited to A/c XX2222 from ASHA RAO').counterparty?.value,
+        'ASHA RAO',
+      );
+      expect(
+        read(
+          'Rs 500 credited to A/c XX2222 from ACME CORP. UPI:634512345678',
+        ).counterparty?.value,
+        'ACME CORP',
+      );
+    });
+
+    test('an unlabelled 12-digit UPI reference is read', () {
+      expect(
+        read(
+          'A/c XX1234 debit Rs.500.00 on 04-12-26 UPI/634512345678',
+        ).reference,
+        '634512345678',
+      );
+      final info = read(
+        'INR 500.00 debited from A/c XX1234 by UPI. Info: '
+        'UPI/P2A/634512345678/RAVI',
+      );
+      expect(info.reference, '634512345678');
+      expect(info.counterparty?.value, 'RAVI');
+    });
+
+    test('a bare amount needs a listed bank and decimals', () {
+      const body = 'A/C X1234 debited by 250.0 on 04Dec26 trf to RAVI';
+      expect(
+        readGeneric(body, bundle: loadBundle(), bank: 'k', receivedAt: t),
+        isNull,
+      );
+      expect(read(body, bareAmount: true).amount, const Paise(25000));
+      expect(
+        readGeneric(
+          'A/C X1234 debited by 04Dec26 to RAVI',
+          bundle: loadBundle(),
+          bank: 'k',
+          receivedAt: t,
+          bareAmount: true,
+        ),
+        isNull,
+      );
+    });
+
+    test('the clear-reading rule (#166)', () {
+      bool clear({
+        Direction direction = Direction.debit,
+        String? account = '1234',
+        String? name,
+        String? upi,
+        String? ref,
+      }) => genericCountsAlone(
+        direction: direction,
+        accountLast4: account,
+        counterparty: name,
+        upiId: upi,
+        reference: ref,
+      );
+      expect(clear(name: 'RAVI'), isTrue);
+      expect(clear(upi: 'ravi@okaxis'), isTrue);
+      expect(clear(ref: '634512345678'), isTrue);
+      expect(clear(), isFalse);
+      expect(clear(account: null, name: 'RAVI'), isFalse);
+      expect(clear(direction: Direction.unknown, name: 'RAVI'), isFalse);
+    });
+
+    test('a bare thank-you is stamped as a confirmation', () {
+      final o = parser.parse(
+        sms('AD-KOTAKB', 'Thank you! Rs 1,200.00 paid towards BESCOM bill'),
+      );
+      expect((o as Parsed).stamp.templateId, genericConfirmationTemplateId);
+      final withAccount = parser.parse(
+        sms('AD-KOTAKB', 'Rs 1,200.00 paid from A/c XX1234. Thank you'),
+      );
+      expect((withAccount as Parsed).stamp.templateId, genericTemplateId);
+      expect(isGenericTemplateId(genericConfirmationTemplateId), isTrue);
+      expect(isGenericTemplateId('hdfc_upi_sent'), isFalse);
+    });
   });
 
   group('parser fallback', () {

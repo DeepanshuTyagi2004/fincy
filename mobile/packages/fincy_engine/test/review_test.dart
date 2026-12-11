@@ -349,4 +349,88 @@ void main() {
     expect(row.occurredAt, detailedAt);
     expect(row.counterparty, 'RAVI KUMAR');
   });
+
+  group('a generic reading counts only when clear (#166)', () {
+    Future<LedgerEntry> only(String body) async {
+      await engine.ingest([sms('AD-KOTAKB', body)]);
+      return (await ledger()).single;
+    }
+
+    test('one direction, an account and a payee: counts', () async {
+      final row = await only('Rs 300.00 debited from A/c XX7777 to RAVI KUMAR');
+      expect(row.ledgerClass, LedgerClass.spend);
+      expect(row.unsure, isTrue);
+      expect((await summary()).spend, const Paise(30000));
+    });
+
+    test('an account and a reference, no payee: counts', () async {
+      final row = await only(
+        'Rs 300.00 debited from A/c XX7777. UPI Ref 634512345678',
+      );
+      expect(row.ledgerClass, LedgerClass.spend);
+    });
+
+    test('no account: held in review', () async {
+      final row = await only('Rs 300.00 paid to RAVI KUMAR via UPI');
+      expect(row.ledgerClass, LedgerClass.needsReview);
+      expect(row.unsure, isTrue);
+      expect((await summary()).spend, const Paise(0));
+      expect((await summary()).needsReview, 1);
+    });
+
+    test('no payee and no reference: held in review', () async {
+      final row = await only('Rs 300.00 debited from your A/c XX7777');
+      expect(row.ledgerClass, LedgerClass.needsReview);
+    });
+
+    test('both directions: held in review', () async {
+      final row = await only(
+        'Rs 300.00 debited from A/c XX7777 and credited to A/c XX8888',
+      );
+      expect(row.direction, Direction.unknown);
+      expect(row.ledgerClass, LedgerClass.needsReview);
+    });
+
+    test('counts once the user says it looks right', () async {
+      final row = await only('Rs 300.00 debited from your A/c XX7777');
+      await engine.confirmLooksRight(row.id);
+      await engine.reclassify();
+      expect((await ledger()).single.ledgerClass, LedgerClass.spend);
+      expect((await summary()).spend, const Paise(30000));
+    });
+
+    test('a row an older bundle counted is held on reclassify', () async {
+      final row = await only('Rs 300.00 debited from your A/c XX7777');
+      await engine.database.customStatement(
+        "UPDATE transactions SET ledger_class = 'spend' WHERE id = ${row.id}",
+      );
+      await engine.reclassify();
+      expect((await ledger()).single.ledgerClass, LedgerClass.needsReview);
+    });
+
+    test('a row the user already decided keeps counting', () async {
+      final row = await only('Rs 300.00 debited from your A/c XX7777');
+      await engine.database.customStatement(
+        "UPDATE transactions SET ledger_class = 'spend' WHERE id = ${row.id}",
+      );
+      await engine.setCategory(row.id, 'food');
+      await engine.reclassify();
+      expect((await ledger()).single.ledgerClass, LedgerClass.spend);
+    });
+
+    test('a template alert on another channel makes it count', () async {
+      await engine.ingest([
+        sms('AD-HDFCBK', 'Rs 300.00 paid to RAVI KUMAR via UPI'),
+      ]);
+      expect((await ledger()).single.ledgerClass, LedgerClass.needsReview);
+      await engine.ingestNotifications([
+        notificationOf(
+          title: 'Paid ₹300 to RAVI KUMAR',
+          text: 'Payment successful',
+          at: at.add(const Duration(minutes: 1)),
+        ),
+      ]);
+      expect((await ledger()).single.ledgerClass, LedgerClass.spend);
+    });
+  });
 }

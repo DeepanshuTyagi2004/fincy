@@ -13,7 +13,7 @@ final _balance = RegExp(
   r'(?:(?:avl|avail|available|total avail)\.?\s*)?\bbal(?:ance)?\.?\s*'
   r'(?:(?:in|of)\s+(?:your\s+)?(?:a/c|acct|account)\s*[x*\d]*\s+is\s*)?'
   r'[:\-]?\s*(?:is\s*)?'
-  r'(?:rs\.?|inr|₹)\s*([\d,]+(?:\.\d+)?)',
+  r'(?:rs\.?|inr|₹)\s*:?\s*([\d,]+(?:\.\d+)?)',
   caseSensitive: false,
 );
 
@@ -27,13 +27,56 @@ Paise? balanceIn(String text) {
 }
 
 /// The direction the wording of [text] implies, by the bundle's money
-/// vocabulary, or null when it names both directions or neither.
+/// vocabulary, or null when it names both directions or neither. Read as the
+/// account holder sees it: the balance's own CR/DR sign does not count, and
+/// in a debit alert neither does the payee's side of it ("debited ... and
+/// credited to RAVI", "; RAVI credited", "Cr. to ravi@okaxis"). A credit to
+/// an account ("credited to a/c XX5678") may be the user's own, so a message
+/// that names one stays two-sided.
 Direction? verbDirection(String text, ParserBundle bundle) {
-  final debit = bundle.debitWords.hasMatch(text);
-  final credit = bundle.creditWords.hasMatch(text);
+  var own = _withoutBalanceSign(text);
+  final payeeSide = _withoutPayeeCredit(own);
+  if (bundle.debitWords.hasMatch(payeeSide)) own = payeeSide;
+  final debit = bundle.debitWords.hasMatch(own);
+  final credit = bundle.creditWords.hasMatch(own);
   if (debit == credit) return null;
   return debit ? Direction.debit : Direction.credit;
 }
+
+/// [text] without the balance phrase and the CR/DR sign that may follow it
+/// ("Bal INR 10,000.00 CR").
+String _withoutBalanceSign(String text) {
+  final balance = balanceMatchIn(text);
+  if (balance == null) return text;
+  final sign = _balanceSign.matchAsPrefix(text, balance.end);
+  return text.replaceRange(balance.start, sign?.end ?? balance.end, ' ');
+}
+
+final _balanceSign = RegExp(r'\s*\(?(?:cr|dr)\b\.?\)?', caseSensitive: false);
+
+/// [text] without the credit words that describe the payee's side of a
+/// payment: "credited to RAVI", "Cr. to ravi@okaxis" (not "to your a/c" or
+/// "to A/c XX5678"), and "; RAVI credited" in a clause naming no account.
+String _withoutPayeeCredit(String text) => text
+    .replaceAll(_creditToPayee, ' ')
+    .replaceAllMapped(
+      _payeeCreditedClause,
+      (m) => _namesAccount.hasMatch(m[1]!) ? m[0]! : ';${m[1]} ',
+    );
+
+final _creditToPayee = RegExp(
+  r'\b(?:cr\.?|credited)(?=\s+to\s+(?!(?:your|ur|a/c|ac|acct|account|card)\b'
+  r'|[x*]+\d))',
+  caseSensitive: false,
+);
+final _payeeCreditedClause = RegExp(
+  r';([^;\n]{1,60}?)\bcredited\b',
+  caseSensitive: false,
+);
+final _namesAccount = RegExp(
+  r'\b(?:your|ur|a/c|ac|acct|account|card)\b|[x*]+\d',
+  caseSensitive: false,
+);
 
 /// Whether a template's [amount] is believable for [text] (#88): below ₹1
 /// crore, not the balance quoted in the same message, and the template's

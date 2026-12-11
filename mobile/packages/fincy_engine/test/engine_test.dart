@@ -208,12 +208,13 @@ void main() {
     await engine.ingest(allMessages());
     final summary = await engine.monthSummary(2026, 12);
     // The repeated HDFC and SBI fixtures merge into one payment each.
-    // Less the unlisted sender's ₹75 debit, which waits in review.
-    expect(summary.spend, const Paise(3343500));
+    // Less the unlisted sender's ₹75 debit and Kotak's generic ₹300 debit
+    // with no payee or reference (#166), which wait in review.
+    expect(summary.spend, const Paise(3313500));
     // Includes the 5 HDFC NEFT/IMPS/RTGS credits (₹93,089 each). Without the 7
     // card-bill payment credits (₹20,726.29), which are transfers.
     expect(summary.income, const Paise(61729432));
-    expect(summary.needsReview, 1);
+    expect(summary.needsReview, 2);
     expect(summary.unsure, greaterThanOrEqualTo(1));
     // One rule: the count is the number of December rows the list calls unsure.
     final december = [

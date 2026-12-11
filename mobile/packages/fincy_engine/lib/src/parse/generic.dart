@@ -8,12 +8,45 @@ import 'safety.dart';
 /// best guess, so consumers treat it as unsure (#85).
 const genericTemplateId = 'generic';
 
+/// Template id of a generic reading of a bare "payment successful" text: no
+/// account and no reference. Ingest may join it to the bank's own alert for
+/// the same amount (see `_genericTwin`).
+const genericConfirmationTemplateId = 'generic.confirmation';
+
+/// Whether [templateId] marks a generic reading.
+bool isGenericTemplateId(String? templateId) =>
+    templateId == genericTemplateId ||
+    templateId == genericConfirmationTemplateId;
+
+/// Whether a generic reading is clear enough to count without the user
+/// (#166): one direction, the user's own account or card ending, and a payee
+/// or a reference. Anything less clear waits in review.
+bool genericCountsAlone({
+  required Direction direction,
+  required String? accountLast4,
+  required String? counterparty,
+  required String? upiId,
+  required String? reference,
+}) =>
+    direction != Direction.unknown &&
+    accountLast4 != null &&
+    (counterparty != null || upiId != null || reference != null);
+
 final _currency = RegExp(
-  r'\b(?:rs\.?|inr|₹)\s*([\d,]+(?:\.\d+)?)',
+  r'\b(?:rs\.?|inr|₹)\s*:?\s*([\d,]+(?:\.\d+)?)',
+  caseSensitive: false,
+);
+
+/// A listed bank's amount with no currency: "debited by 250.0". The decimals
+/// keep a date or a count ("debited by 04Dec26") out.
+final _bareAmount = RegExp(
+  r'\b(?:debited|credited)\s+(?:by|with|for)\s+(\d[\d,]*\.\d{1,2})'
+  r'(?![\w/:.-])',
   caseSensitive: false,
 );
 final _account = RegExp(
-  r'(?:a/c|acct|account|card)(?:\s*no\.?)?\s*(?:bill\s+)?(?:ending(?:\s*with)?\s*)?'
+  // "Ac" (PNB) only before a mask, so "AC" in a name is not an account.
+  r'(?:a/c|acct|account|card|\bac(?=\s*[x*]))(?:\s*no\.?)?\s*(?:bill\s+)?(?:ending(?:\s*with)?\s*)?'
   r'[x*]*(\d{3,6})(?!\d)',
   caseSensitive: false,
 );
@@ -30,7 +63,7 @@ final _payees = [
   // "for UPI-NAME-ref" and "Info: UPI/CR/123456/NAME" (or plain "Info: NAME").
   RegExp(r'\bfor\s+upi-(.+?)(?=-|\n|$)', caseSensitive: false),
   RegExp(
-    r'\binfo:\s*(?:upi/(?:cr|dr)/\d+/)?(.+?)(?=[.;/\n]|$)',
+    r'\binfo:\s*(?:upi/[a-z0-9]+/\d+/)?(.+?)(?=[.;/\n]|$)',
     caseSensitive: false,
   ),
   // A dot ends the payee unless it sits inside a token holding an `@` (a UPI
@@ -40,7 +73,11 @@ final _payees = [
     caseSensitive: false,
   ),
   RegExp(r'\bat\s+(.+?)(?= on |[.(\n])', caseSensitive: false),
-  RegExp(r'\bfrom\s+(.+?)(?= via | on |[;(\n])', caseSensitive: false),
+  RegExp(
+    r'\bfrom\s+(.+?)(?= via | on | ref|[;(,\n]'
+    r'|(?<!\b(?:dr|mr|mrs|ms))\.(?:\s|$)|$)',
+    caseSensitive: false,
+  ),
   RegExp(
     r'\btowards\s+(.+?)(?= on | ref| via |[,;.(\n]|$)',
     caseSensitive: false,
@@ -56,6 +93,13 @@ final _reference = RegExp(
   caseSensitive: false,
 );
 
+/// A 12-digit UPI or IMPS reference with no "ref" label: "UPI:634512345678",
+/// "UPI/634512345678", "UPI/P2A/634512345678/RAVI".
+final _railReference = RegExp(
+  r'\b(?:upi|imps)[:/](?:[a-z0-9]{2,4}/)?(\d{12})\b',
+  caseSensitive: false,
+);
+
 /// Text naming the user's own account or card: never a payee.
 final _ownAccount = RegExp(
   r'^your\b|\b(?:a/c|acct|account|card)\b|(?:^|\s)[x*]+\d{3,}',
@@ -64,7 +108,15 @@ final _ownAccount = RegExp(
 
 /// A payment channel, not a name ("credited by UPI").
 final _channelWord = RegExp(
-  r'^(?:upi|neft|imps|rtgs|atm|nach|ecs|cheque|cash)\b',
+  r'^(?:upi|neft|imps|rtgs|atm|nach|ecs|cheque|chq|cash|transfer|trf|mob'
+  r'|mobile|net ?banking|internet|clearing)\b',
+  caseSensitive: false,
+);
+
+/// An amount inside a would-be payee ("transfer of Rs 500", "by Rs."): not
+/// a name.
+final _amountInName = RegExp(
+  r'^(?:rs|inr)\b|(?:rs\.?|inr|₹)\s*:?\s*\d',
   caseSensitive: false,
 );
 final _upi = RegExp('upi', caseSensitive: false);
@@ -78,14 +130,18 @@ bool hasAccountMask(String text) => _account.hasMatch(text);
 /// is not the balance, the direction from the wording (unknown if it names
 /// both or neither), and the account, payee and reference if present. Null
 /// when there is no amount or it fails the #88 limits. The caller has already
-/// ruled out promo, reminder and not-completed text.
+/// ruled out promo, reminder and not-completed text. With [bareAmount] (a
+/// listed bank's SMS) an amount with no currency after "debited by" counts.
 TransactionFacts? readGeneric(
   String text, {
   required ParserBundle bundle,
   required String bank,
   required DateTime receivedAt,
+  bool bareAmount = false,
 }) {
-  final amount = _firstAmount(text);
+  final bare = bareAmount ? _bareAmount.firstMatch(text)?.group(1) : null;
+  final amount =
+      _firstAmount(text) ?? (bare == null ? null : Paise.tryParseRupees(bare));
   if (amount == null || !amountInRange(amount)) return null;
   final account = _account.firstMatch(text)?.group(1);
   return TransactionFacts(
@@ -103,7 +159,9 @@ TransactionFacts? readGeneric(
         : account.substring(account.length - 4),
     counterparty: _payee(text),
     upiId: _upiId(text),
-    reference: _reference.firstMatch(text)?.group(1),
+    reference:
+        _reference.firstMatch(text)?.group(1) ??
+        _railReference.firstMatch(text)?.group(1),
   );
 }
 
@@ -125,7 +183,7 @@ Paise? _firstAmount(String text) {
 final _notThePayment = RegExp(
   r'(?:avl\.?\s*(?:lmt|limit)|available (?:credit )?limit|credit limit'
   r'|(?:total|min(?:imum)?)\.?\s*(?:amt\.?|amount)?\s*due|outstanding)'
-  r'[:\s-]*(?:is\s*)?(?:rs\.?|inr|₹)\s*[\d,]+(?:\.\d+)?',
+  r'[:\s-]*(?:is\s*)?(?:rs\.?|inr|₹)\s*:?\s*[\d,]+(?:\.\d+)?',
   caseSensitive: false,
 );
 
@@ -149,6 +207,7 @@ CounterpartyName? _payee(String text) {
     // A UPI id is kept in its own field, never as the payee's name.
     if (_ownAccount.hasMatch(raw.trim()) ||
         _channelWord.hasMatch(raw.trim()) ||
+        _amountInName.hasMatch(raw.trim()) ||
         raw.contains('@')) {
       continue;
     }

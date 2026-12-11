@@ -7,10 +7,10 @@
     "bankSender": "^[A-Z]{2}(?:-|(?=[A-Z0-9]{6}))((?=[A-Z0-9]*[A-Z])[A-Z0-9]{3,9})(?:-[A-Z])?$",
     "otp": [
       "\\b\\d{4,8}\\b is (?:your |the )?(?:otp|one[ -]time password)\\b",
-      "\\botp\\b\\s*(?:is|:)\\s*\\d{4,8}",
-      "\\b(?:otp|one[ -]time password)\\s+(?:for|to)\\b[^\\n]{0,120}?\\bis\\s*:?\\s*\\d{4,8}\\b(?![.,]\\d)",
+      "(?<!\\b(?:share|disclose)\\s+(?:your\\s+|the\\s+|any\\s+|this\\s+)?)\\botp\\b\\s*(?:is|:)\\s*\\d{4,8}",
+      "(?<!\\b(?:share|disclose)\\s+(?:your\\s+|the\\s+|any\\s+|this\\s+)?)\\b(?:otp|one[ -]time password)\\s+(?:for|to)\\b[^\\n]{0,120}?\\bis\\s*:?\\s*\\d{4,8}\\b(?![.,]\\d)",
       "\\b(?:use|enter)\\s+(?:otp\\s+)?\\d{4,8}\\b(?![.,]\\d)",
-      "\\botp\\b\\s*:?\\s*\\d{4,8}\\b(?![.,]\\d)"
+      "(?<!\\b(?:share|disclose)\\s+(?:your\\s+|the\\s+|any\\s+|this\\s+)?)\\botp\\b\\s*:?\\s*\\d{4,8}\\b(?![.,]\\d)"
     ],
     "creditWords": [
       "\\bcredited\\b",
@@ -31,7 +31,8 @@
       "\\bcr\\.?(?=\\s+(?:to|from|in)\\b)",
       "\\bpayment of\\b(?=[^\\n]*\\btowards your\\b[^\\n]*\\bcard\\b)",
       "\\bremitted to\\b",
-      "\\bcr\\.?(?=\\s*(?:with\\s+)?(?:rs\\.?|inr|₹)\\s*\\d)"
+      "\\bcr\\.?(?=\\s*(?:with\\s+)?(?:rs\\.?|inr|₹)\\s*\\d)",
+      "\\bhas a credit\\b(?! limit)"
     ],
     "debitWords": [
       "\\bdebited\\b",
@@ -62,7 +63,8 @@
       "\\btransfer to\\b",
       "\\btxn\\s+(?:rs\\.?|inr|₹)",
       "\\bdr\\.?(?=\\s*(?:with\\s+)?(?:rs\\.?|inr|₹)\\s*\\d)",
-      "(?<=(?:rs\\.?|inr|₹)\\s*[\\d,]+(?:\\.\\d+)?\\s?)dr\\b"
+      "(?<=(?:rs\\.?|inr|₹)\\s*[\\d,]+(?:\\.\\d+)?\\s?)dr\\b",
+      "\\bhas a debit\\b"
     ],
     "loanAd": [
       "pre-?approved loan",
@@ -94,7 +96,7 @@
       "will be credited"
     ],
     "completedWords": [
-      "\\b(?:debited|credited|deposited|received|withdrawn|spent|sent|paid|deducted|transferred|charged|executed|remitted|purchased)\\b"
+      "\\b(?:debited|credited|deducted|executed)\\b"
     ]
   },
   "banks": [

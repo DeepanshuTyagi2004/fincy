@@ -227,6 +227,117 @@ void main() {
       await engine.ingest([thanks(10, 4)]);
       expect(await ledger(), hasLength(3));
     });
+
+    group('joins only on evidence that it is one payment', () {
+      IncomingSms kotakTo(String upi, int h, int m) => smsOf(
+        'Sent Rs.100.00 from Kotak Bank AC X1234 to $upi on 08-12-26.UPI Ref '
+        '400000000015. Not you? Call 1800',
+        t(h, m),
+        sender: 'AD-KOTAKB',
+      );
+      IncomingSms kotak(String body, int h, int m) =>
+          smsOf(body, t(h, m), sender: 'AD-KOTAKB');
+      Future<(int, int, int)> totals() async {
+        final s = await engine.monthSummary(2026, 12);
+        return ((await ledger()).length, s.spend.value, s.needsReview);
+      }
+
+      test('a name not in the UPI id: two rows, one in review', () async {
+        await engine.ingest([kotakTo('ravi.k@okbank', 10, 0)]);
+        await engine.ingest([
+          kotak('Rs 100.00 paid to SURESH via UPI. Thank you', 10, 3),
+        ]);
+        expect(await totals(), (2, 10000, 1));
+      });
+
+      test('generic first, a name not in the UPI id: the alert keeps its '
+          'own payee', () async {
+        await engine.ingest([
+          kotak('Rs 100.00 paid to SURESH via UPI. Thank you', 10, 0),
+        ]);
+        await engine.ingest([kotakTo('ravi.k@okbank', 10, 3)]);
+        expect(await totals(), (2, 10000, 1));
+        final alert = (await ledger()).firstWhere(
+          (e) => e.upiId == 'ravi.k@okbank',
+        );
+        expect(alert.counterparty, isNull);
+        expect(alert.ledgerClass, LedgerClass.spend);
+      });
+
+      test('a name inside the UPI id: one row', () async {
+        await engine.ingest([kotakTo('ravi.k@okbank', 10, 0)]);
+        await engine.ingest([
+          kotak('Rs 100.00 paid to Ravi via UPI. Thank you', 10, 3),
+        ]);
+        expect(await totals(), (1, 10000, 0));
+      });
+
+      test(
+        'generic first, a name inside the UPI id: one row that counts',
+        () async {
+          await engine.ingest([
+            kotak('Rs 100.00 paid to Ravi via UPI. Thank you', 10, 0),
+          ]);
+          await engine.ingest([kotakTo('ravi.k@okbank', 10, 3)]);
+          expect(await totals(), (1, 10000, 0));
+        },
+      );
+
+      test('an account-less debit with no payee is not joined', () async {
+        await engine.ingest([kotakTo('ravi.k@okbank', 10, 0)]);
+        await engine.ingest([kotak('Rs 100.00 debited via UPI', 10, 3)]);
+        expect(await totals(), (2, 10000, 1));
+      });
+
+      test('the same account and no payee is not enough', () async {
+        await engine.ingest([kotakTo('ravi.k@okbank', 10, 0)]);
+        await engine.ingest([
+          kotak('Rs 100.00 debited from A/c XX1234 via UPI', 10, 3),
+        ]);
+        expect(await totals(), (2, 10000, 1));
+      });
+
+      test('the same reference joins', () async {
+        await engine.ingest([kotakTo('ravi.k@okbank', 10, 0)]);
+        await engine.ingest([
+          kotak(
+            'Rs 100.00 debited from A/c XX1234. UPI Ref 400000000015',
+            10,
+            3,
+          ),
+        ]);
+        expect(await totals(), (1, 10000, 0));
+      });
+
+      test('"Dr Ravi" and "Dr Suresh" are two payees', () async {
+        await engine.ingest([sent('Dr Ravi', 10, 0)]);
+        await engine.ingest([
+          smsOf('Rs 100.00 paid to Dr Suresh. Thank you', t(10, 3)),
+        ]);
+        expect(await totals(), (2, 10000, 1));
+      });
+
+      test('"Dr Ravi" and "Dr. Ravi Kumar" are one payee', () async {
+        await engine.ingest([sent('Dr Ravi', 10, 0)]);
+        await engine.ingest([
+          smsOf('Rs 100.00 paid to Dr. Ravi Kumar. Thank you', t(10, 3)),
+        ]);
+        expect(await totals(), (1, 10000, 0));
+      });
+
+      test('a bare thank-you joins either way, and counts', () async {
+        await engine.ingest([
+          smsOf(
+            'Thank you! Your bill payment of Rs 100.00 for Bescom Ltd is '
+            'successful',
+            t(10, 0),
+          ),
+        ]);
+        expect(await totals(), (1, 0, 1));
+        await engine.ingest([sent('BESCOM', 10, 2)]);
+        expect(await totals(), (1, 10000, 0));
+      });
+    });
   });
 
   test('merges SMS into an email-first row, and SMS facts win', () async {
