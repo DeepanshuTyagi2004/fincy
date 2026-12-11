@@ -1264,6 +1264,48 @@ abstract class AppLocalizations {
   /// **'Other'**
   String get categoryOther;
 
+  /// Name of the salary income category.
+  ///
+  /// In en, this message translates to:
+  /// **'Salary'**
+  String get categorySalary;
+
+  /// Name of the refund income category.
+  ///
+  /// In en, this message translates to:
+  /// **'Refund'**
+  String get categoryRefund;
+
+  /// Name of the interest income category.
+  ///
+  /// In en, this message translates to:
+  /// **'Interest'**
+  String get categoryInterest;
+
+  /// Name of the cashback income category.
+  ///
+  /// In en, this message translates to:
+  /// **'Cashback'**
+  String get categoryCashback;
+
+  /// Name of the investment returns income category.
+  ///
+  /// In en, this message translates to:
+  /// **'Investment returns'**
+  String get categoryInvestmentReturns;
+
+  /// Name of the income category for money from people.
+  ///
+  /// In en, this message translates to:
+  /// **'From friends & family'**
+  String get categoryFromPeople;
+
+  /// Name of the other income category.
+  ///
+  /// In en, this message translates to:
+  /// **'Other income'**
+  String get categoryOtherIncome;
+
   /// No description provided for @profileTitle.
   ///
   /// In en, this message translates to:
@@ -4744,6 +4786,12 @@ abstract class AppLocalizations {
   /// **'Every payment to {payee} will use the category you pick from now on.'**
   String txnCategorySheetNote(String payee);
 
+  /// Note on the category sheet of a received payment: Fincy learns the payer from one choice.
+  ///
+  /// In en, this message translates to:
+  /// **'Next time {payee} pays you, Fincy sorts it the same way.'**
+  String txnCategorySheetNoteIncome(String payee);
+
   /// Add screen: the date the expense is saved under.
   ///
   /// In en, this message translates to:
@@ -5121,6 +5169,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Sorted from the shop\'s name'**
   String get txnWhyName;
+
+  /// Detail: why the income category of a received payment, from the words of the message or the payer's name.
+  ///
+  /// In en, this message translates to:
+  /// **'Sorted from the payment\'s wording'**
+  String get txnWhyIncomeWording;
 
   /// Detail: why the category, learned from the user's own sorting of payees with the same word in their name.
   ///
@@ -7722,6 +7776,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Looks like a person'**
   String get justPaidWhyPerson;
+
+  /// Why Fincy guessed an income category: the payer looks like a company.
+  ///
+  /// In en, this message translates to:
+  /// **'Looks like a company'**
+  String get justPaidWhyCompany;
 
   /// Snackbar after answering with a rule.
   ///

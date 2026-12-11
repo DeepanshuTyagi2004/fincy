@@ -179,7 +179,9 @@ class _Pill extends StatelessWidget {
 /// [current] selected and [guess] marked. With no query the user's own
 /// categories are left out: [CustomCategoryPills] shows them above. A query
 /// with no exact match offers to create it; with no query the last row is
-/// "New category".
+/// "New category". With [choices] only those categories are listed (a
+/// received payment's income categories, [guess] first): the user's own are
+/// spend-only, so nothing is created.
 class CategoryRows extends ConsumerWidget {
   const CategoryRows({
     super.key,
@@ -187,11 +189,13 @@ class CategoryRows extends ConsumerWidget {
     required this.onPick,
     this.guess,
     this.query = '',
+    this.choices,
   });
 
   final String? current;
   final String? guess;
   final String query;
+  final List<String>? choices;
   final ValueChanged<String> onPick;
 
   @override
@@ -200,7 +204,10 @@ class CategoryRows extends ConsumerWidget {
     final colors = context.fincyColors;
     final name = query.trim();
     final order = ref.watch(categoryOrderProvider);
-    final shown = name.isEmpty
+    final fixed = choices;
+    final shown = fixed != null
+        ? matchCategories(l10n, name, order: fixed)
+        : name.isEmpty
         ? splitCustom(order).builtIn
         : matchCategories(l10n, name, order: order);
     Future<void> create(String? initialName) async {
@@ -227,7 +234,9 @@ class CategoryRows extends ConsumerWidget {
                 : Icon(Icons.radio_button_unchecked, color: colors.text3),
             onTap: () => onPick(category),
           ),
-        if (name.isEmpty)
+        if (fixed != null)
+          const SizedBox.shrink()
+        else if (name.isEmpty)
           ListRow(
             key: const ValueKey('cat-new'),
             icon: Icons.add_rounded,

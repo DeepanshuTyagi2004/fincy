@@ -724,6 +724,27 @@ class AppLocalizationsEn extends AppLocalizations {
   String get categoryOther => 'Other';
 
   @override
+  String get categorySalary => 'Salary';
+
+  @override
+  String get categoryRefund => 'Refund';
+
+  @override
+  String get categoryInterest => 'Interest';
+
+  @override
+  String get categoryCashback => 'Cashback';
+
+  @override
+  String get categoryInvestmentReturns => 'Investment returns';
+
+  @override
+  String get categoryFromPeople => 'From friends & family';
+
+  @override
+  String get categoryOtherIncome => 'Other income';
+
+  @override
   String get profileTitle => 'Profile';
 
   @override
@@ -2764,6 +2785,11 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String txnCategorySheetNoteIncome(String payee) {
+    return 'Next time $payee pays you, Fincy sorts it the same way.';
+  }
+
+  @override
   String addWhen(String date) {
     return 'Dated today, $date';
   }
@@ -2988,6 +3014,9 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get txnWhyName => 'Sorted from the shop\'s name';
+
+  @override
+  String get txnWhyIncomeWording => 'Sorted from the payment\'s wording';
 
   @override
   String txnWhyLearned(String category) {
@@ -4737,6 +4766,9 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get justPaidWhyPerson => 'Looks like a person';
+
+  @override
+  String get justPaidWhyCompany => 'Looks like a company';
 
   @override
   String justPaidAnsweredAlways(String payee, String category) {

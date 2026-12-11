@@ -988,6 +988,34 @@
   "@categoryOther": {
     "description": "Name of the other spending category."
   },
+  "categorySalary": "Salary",
+  "@categorySalary": {
+    "description": "Name of the salary income category."
+  },
+  "categoryRefund": "Refund",
+  "@categoryRefund": {
+    "description": "Name of the refund income category."
+  },
+  "categoryInterest": "Interest",
+  "@categoryInterest": {
+    "description": "Name of the interest income category."
+  },
+  "categoryCashback": "Cashback",
+  "@categoryCashback": {
+    "description": "Name of the cashback income category."
+  },
+  "categoryInvestmentReturns": "Investment returns",
+  "@categoryInvestmentReturns": {
+    "description": "Name of the investment returns income category."
+  },
+  "categoryFromPeople": "From friends & family",
+  "@categoryFromPeople": {
+    "description": "Name of the income category for money from people."
+  },
+  "categoryOtherIncome": "Other income",
+  "@categoryOtherIncome": {
+    "description": "Name of the other income category."
+  },
   "profileTitle": "Profile",
   "profileLoading": "Loading your profile",
   "profileLoadErrorTitle": "Could not load",
@@ -3181,6 +3209,15 @@
       }
     }
   },
+  "txnCategorySheetNoteIncome": "Next time {payee} pays you, Fincy sorts it the same way.",
+  "@txnCategorySheetNoteIncome": {
+    "description": "Note on the category sheet of a received payment: Fincy learns the payer from one choice.",
+    "placeholders": {
+      "payee": {
+        "type": "String"
+      }
+    }
+  },
   "addWhen": "Dated today, {date}",
   "@addWhen": {
     "description": "Add screen: the date the expense is saved under.",
@@ -3538,6 +3575,10 @@
   "txnWhyName": "Sorted from the shop's name",
   "@txnWhyName": {
     "description": "Detail: why the category, from a word in the payee's name (a shop word or a word of the user's own category)."
+  },
+  "txnWhyIncomeWording": "Sorted from the payment's wording",
+  "@txnWhyIncomeWording": {
+    "description": "Detail: why the income category of a received payment, from the words of the message or the payer's name."
   },
   "txnWhyLearned": "Like other payees you put in {category}",
   "@txnWhyLearned": {
@@ -6156,6 +6197,10 @@
   "justPaidWhyPerson": "Looks like a person",
   "@justPaidWhyPerson": {
     "description": "Why Fincy guessed: the payee looks like a person."
+  },
+  "justPaidWhyCompany": "Looks like a company",
+  "@justPaidWhyCompany": {
+    "description": "Why Fincy guessed an income category: the payer looks like a company."
   },
   "justPaidAnsweredAlways": "{payee} is {category}. Every {payee} payment from now on.",
   "@justPaidAnsweredAlways": {
