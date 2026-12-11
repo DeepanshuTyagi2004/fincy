@@ -6,8 +6,6 @@ import 'package:drift/drift.dart'
 import 'package:fincy_engine/fincy_engine.dart';
 import 'package:fincy_engine/src/pipeline/classify_new.dart'
     show fastTierMaxRows;
-import 'package:fincy_engine/src/patterns/patterns.dart'
-    show PatternRule, PayeeScope;
 import 'package:fincy_engine/src/store/database.dart';
 import 'package:test/test.dart';
 

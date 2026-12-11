@@ -235,9 +235,6 @@ void main() {
       'Looks like a person',
     );
     expect(guessWhy(_l10n, with_(GuessReason.none, null)), '');
-    expect(
-      guessWhy(_l10n, with_(GuessReason.company, null)),
-      'Looks like a company',
-    );
+    expect(guessWhy(_l10n, with_(GuessReason.company, null)), '');
   });
 }

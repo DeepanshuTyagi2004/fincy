@@ -97,6 +97,32 @@ LedgerEntry _kind(String name) => switch (name) {
 };
 
 void main() {
+  testWidgets('a sorted credit keeps "received" in its spoken label', (
+    tester,
+  ) async {
+    final handle = tester.ensureSemantics();
+    await _pump(
+      tester,
+      entry(
+        counterparty: 'Acme',
+        direction: Direction.credit,
+        category: 'salary',
+        categorySource: CategorySource.userTxn,
+      ),
+    );
+    expect(_type('Salary'), findsOneWidget);
+    expect(
+      find.bySemanticsLabel(RegExp(r'^Acme, received, Salary')),
+      findsOneWidget,
+    );
+    await _pump(
+      tester,
+      entry(counterparty: 'Acme', direction: Direction.credit),
+    );
+    expect(find.bySemanticsLabel(RegExp(r'^Acme, Received')), findsOneWidget);
+    handle.dispose();
+  });
+
   for (final theme in _themes.entries) {
     final dark = theme.key == 'dark';
     final c = theme.value;

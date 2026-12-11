@@ -152,9 +152,10 @@ extension EntryDisplay on LedgerEntry {
         ledgerClass == LedgerClass.income
             ? l10n.txnWhyIncomeWording
             : l10n.txnWhyName,
-      CategorySource.learned => l10n.txnWhyLearned(
-        categoryLabel(l10n, category),
-      ),
+      CategorySource.learned =>
+        ledgerClass == LedgerClass.income
+            ? l10n.txnWhyLearnedIncome(categoryLabel(l10n, category))
+            : l10n.txnWhyLearned(categoryLabel(l10n, category)),
       CategorySource.scan => l10n.txnWhyScan(categoryLabel(l10n, category)),
       CategorySource.merchant when merchantName != null => l10n.txnWhyMerchant(
         merchantName!,

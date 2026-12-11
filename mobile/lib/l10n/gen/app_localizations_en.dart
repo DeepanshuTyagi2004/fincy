@@ -4018,6 +4018,21 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String txnRowSemanticsReceived(String payee, String type, String when) {
+    return '$payee, received, $type, $when';
+  }
+
+  @override
+  String txnWhyLearnedIncome(String category) {
+    return 'Like earlier payments you sorted as $category';
+  }
+
+  @override
+  String categoryChoicesNoMatch(String query) {
+    return 'No category matches \"$query\"';
+  }
+
+  @override
   String get calendarTitle => 'Calendar';
 
   @override
@@ -4766,9 +4781,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get justPaidWhyPerson => 'Looks like a person';
-
-  @override
-  String get justPaidWhyCompany => 'Looks like a company';
 
   @override
   String justPaidAnsweredAlways(String payee, String category) {

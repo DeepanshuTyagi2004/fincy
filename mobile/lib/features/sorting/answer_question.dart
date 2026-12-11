@@ -85,8 +85,8 @@ String guessWhy(AppLocalizations l10n, CategoryQuestion q) =>
     switch (q.guessReason) {
       GuessReason.shopWord => l10n.justPaidWhyWord(q.guessWord ?? ''),
       GuessReason.person => l10n.justPaidWhyPerson,
-      GuessReason.company => l10n.justPaidWhyCompany,
-      GuessReason.none => '',
+      // A company guess is for credits only; a question is about spend.
+      GuessReason.none || GuessReason.company => '',
     };
 
 /// Opens a split of the payment [q] shows. The question stays on its card:

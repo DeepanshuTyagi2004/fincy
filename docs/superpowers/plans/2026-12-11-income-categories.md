@@ -69,7 +69,7 @@
 ### Task 2: App — show, pick, export
 
 **Files:**
-- `mobile/lib/app/categories.dart`: labels, icons, `kIncomeCategories`, and a `categoriesFor(LedgerClass)` helper.
+- `mobile/lib/app/categories.dart`: labels, icons, `kIncomeCategories`, and `incomeChoices(guess)` (the sheet picks by the entry's direction; no `categoriesFor` helper was needed).
 - `features/transaction/payment_detail_parts.dart`: the pill for income; the `other_income`/`other` with source `none` case shows no pill.
 - `entry_display.dart`: the why-line.
 - `category_sheet.dart`: lists by direction, with the guess first.

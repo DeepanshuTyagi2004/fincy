@@ -62,7 +62,7 @@ List<String> _row(LedgerEntry e) {
     },
     '${paise ~/ 100}.${two(paise % 100)}',
     // A received payment exports its income category, blank when it has none.
-    e.ledgerClass == LedgerClass.income ? e.incomeCategory ?? '' : e.category,
+    e.direction == Direction.credit ? e.incomeCategory ?? '' : e.category,
     e.counterparty ?? '',
     e.upiId ?? '',
     e.bank,

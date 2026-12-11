@@ -68,6 +68,17 @@ void main() {
       expect(lines(csv, 4), contains(',Debit,486.00,food,'));
     });
 
+    test('a held credit guess exports no category', () {
+      final csv = ledgerCsv([
+        entry(
+          direction: Direction.credit,
+          ledgerClass: LedgerClass.needsReview,
+          category: 'other',
+        ),
+      ]).split('\r\n');
+      expect(lines(csv, 1), contains(',Needs review,Credit,486.00,,'));
+    });
+
     test('the class labels the row, so a transfer is a Transfer', () {
       final csv = ledgerCsv([
         entry(ledgerClass: LedgerClass.transfer),

@@ -5063,6 +5063,39 @@
       }
     }
   },
+  "txnRowSemanticsReceived": "{payee}, received, {type}, {when}",
+  "@txnRowSemanticsReceived": {
+    "description": "Spoken label of a received payment's row that has an income category, before its amount: the direction first, then the category.",
+    "placeholders": {
+      "payee": {
+        "type": "String"
+      },
+      "type": {
+        "type": "String"
+      },
+      "when": {
+        "type": "String"
+      }
+    }
+  },
+  "txnWhyLearnedIncome": "Like earlier payments you sorted as {category}",
+  "@txnWhyLearnedIncome": {
+    "description": "Detail: why the income category of a received payment, learned from the user's own sorting of the same payer or of payers with the same word in their name.",
+    "placeholders": {
+      "category": {
+        "type": "String"
+      }
+    }
+  },
+  "categoryChoicesNoMatch": "No category matches \"{query}\"",
+  "@categoryChoicesNoMatch": {
+    "description": "Category sheet for a received payment: the search matches none of its income categories.",
+    "placeholders": {
+      "query": {
+        "type": "String"
+      }
+    }
+  },
   "calendarTitle": "Calendar",
   "@calendarTitle": {
     "description": "Title of the full-screen month calendar."
@@ -6197,10 +6230,6 @@
   "justPaidWhyPerson": "Looks like a person",
   "@justPaidWhyPerson": {
     "description": "Why Fincy guessed: the payee looks like a person."
-  },
-  "justPaidWhyCompany": "Looks like a company",
-  "@justPaidWhyCompany": {
-    "description": "Why Fincy guessed an income category: the payer looks like a company."
   },
   "justPaidAnsweredAlways": "{payee} is {category}. Every {payee} payment from now on.",
   "@justPaidAnsweredAlways": {

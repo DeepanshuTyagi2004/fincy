@@ -234,21 +234,27 @@ class CategoryRows extends ConsumerWidget {
                 : Icon(Icons.radio_button_unchecked, color: colors.text3),
             onTap: () => onPick(category),
           ),
-        if (fixed != null)
-          const SizedBox.shrink()
-        else if (name.isEmpty)
+        if (fixed == null && name.isEmpty)
           ListRow(
             key: const ValueKey('cat-new'),
             icon: Icons.add_rounded,
             title: l10n.categoryNew,
             onTap: () => create(null),
           )
-        else if (!hasExactCategory(l10n, name))
+        else if (fixed == null && !hasExactCategory(l10n, name))
           ListRow(
             key: const ValueKey('cat-create'),
             icon: Icons.add_rounded,
             title: l10n.categoryCreateFromSearch(name),
             onTap: () => create(name),
+          )
+        else if (fixed != null && shown.isEmpty)
+          Padding(
+            padding: const EdgeInsets.all(Space.s16),
+            child: Text(
+              l10n.categoryChoicesNoMatch(name),
+              style: Theme.of(context).textTheme.bodyMedium,
+            ),
           ),
       ],
     );

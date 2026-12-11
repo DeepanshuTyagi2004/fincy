@@ -6650,6 +6650,24 @@ abstract class AppLocalizations {
   /// **'{payee}, {type}, {when}'**
   String txnRowSemantics(String payee, String type, String when);
 
+  /// Spoken label of a received payment's row that has an income category, before its amount: the direction first, then the category.
+  ///
+  /// In en, this message translates to:
+  /// **'{payee}, received, {type}, {when}'**
+  String txnRowSemanticsReceived(String payee, String type, String when);
+
+  /// Detail: why the income category of a received payment, learned from the user's own sorting of the same payer or of payers with the same word in their name.
+  ///
+  /// In en, this message translates to:
+  /// **'Like earlier payments you sorted as {category}'**
+  String txnWhyLearnedIncome(String category);
+
+  /// Category sheet for a received payment: the search matches none of its income categories.
+  ///
+  /// In en, this message translates to:
+  /// **'No category matches \"{query}\"'**
+  String categoryChoicesNoMatch(String query);
+
   /// Title of the full-screen month calendar.
   ///
   /// In en, this message translates to:
@@ -7776,12 +7794,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Looks like a person'**
   String get justPaidWhyPerson;
-
-  /// Why Fincy guessed an income category: the payer looks like a company.
-  ///
-  /// In en, this message translates to:
-  /// **'Looks like a company'**
-  String get justPaidWhyCompany;
 
   /// Snackbar after answering with a rule.
   ///

@@ -68,7 +68,7 @@ void main() {
       );
       expect(
         credit('salary', CategorySource.learned).whyCategory(l10n),
-        'Like other payees you put in Salary',
+        'Like earlier payments you sorted as Salary',
       );
       expect(
         credit('salary', CategorySource.userTxn).whyCategory(l10n),
@@ -117,6 +117,7 @@ void main() {
       await tester.enterText(find.byKey(const ValueKey('cat-search')), 'zzz');
       await tester.pumpAndSettle();
       expect(find.byKey(const ValueKey('cat-create')), findsNothing);
+      expect(find.text('No category matches "zzz"'), findsOneWidget);
     });
 
     shellTest('one tap sets the income category and the pill shows it', (

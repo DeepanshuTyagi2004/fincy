@@ -182,7 +182,10 @@ void main() {
     await store.saveLastSync(DateTime.utc(2026, 12, 6, 12));
     await sync().catchUp();
     final whole = _now.subtract(gmailBackfillWindow).millisecondsSinceEpoch;
-    expect(gmail.lists.first.queryParameters['q'], endsWith(' after:${whole ~/ 1000}'));
+    expect(
+      gmail.lists.first.queryParameters['q'],
+      endsWith(' after:${whole ~/ 1000}'),
+    );
     expect(await engine.emailNeedsRescan(), isFalse);
 
     final before = gmail.lists.length;
