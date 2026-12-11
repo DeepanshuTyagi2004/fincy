@@ -211,6 +211,13 @@ final class Parser {
     if (_unsure.hasMatch(text)) return true;
     final ledgerVerb = _bundle.completedWords.hasMatch(text);
     if (!ledgerVerb && _noticeUnlessCompleted.hasMatch(text)) return true;
+    if (_rewardPoints.hasMatch(text) &&
+        !_spent.hasMatch(text) &&
+        !_bundle.completedWords.hasMatch(
+          text.replaceAll(_creditedWithPoints, ''),
+        )) {
+      return true;
+    }
     if (!_failedAttempt.hasMatch(text)) return false;
     if (_refundOrReversal.hasMatch(text) &&
         _bundle.creditWords.hasMatch(text)) {
@@ -391,9 +398,6 @@ final _unsure = RegExp(
   r'|\blimit (?:has been |is )?(?:set|changed|increased|enhanced|decreased'
   r'|reduced|enabled|updated|modified)\b|\benabled for\b'
   r'|\b(?:payment|collect|money) request\b'
-  // Reward points are not money in the account.
-  r'|\bpoints worth\b|\b(?:credited|added)\s+with\s+[\d,]*\s*(?:reward\s+)?'
-  r'points\b'
   r'|\b(?:sent |received |presented )?for clearing\b',
   caseSensitive: false,
 );
@@ -403,6 +407,24 @@ final _unsure = RegExp(
 /// promised refund, a delivery, a processing or presentation date. A promise
 /// made only for failure ("if unsuccessful, the amount will be refunded",
 /// "refund will be processed if it fails") is not a notice.
+/// Reward points are not money in the account: a points-only message is not a
+/// payment, but a points footer on a completed payment ("Rs 1,250 spent ...
+/// You earned reward points worth Rs 12") does not stop it.
+final _rewardPoints = RegExp(
+  r'\bpoints worth\b|\b(?:credited|added)\s+with\s+[\d,]*\s*(?:reward\s+)?'
+  r'points\b',
+  caseSensitive: false,
+);
+
+/// "credited with 250 reward points": the verb is about points, not money.
+final _creditedWithPoints = RegExp(
+  r'\b(?:credited|added)\s+with\s+[\d,]*\s*(?:reward\s+)?points\b',
+  caseSensitive: false,
+);
+
+/// A completed spend that [ParserBundle.completedWords] does not name.
+final _spent = RegExp(r'\bspent\b', caseSensitive: false);
+
 final _noticeUnlessCompleted = RegExp(
   r'\bmandate\b'
   r'|\bstatement (?:is )?(?:generated|due|for)\b'

@@ -595,6 +595,7 @@ LedgerClass _ingestClassOf(
         counterparty: r.counterparty,
         upiId: r.upiId,
         reference: r.reference,
+        creditHint: r.creditHint,
       )
       ? stored
       : LedgerClass.needsReview;

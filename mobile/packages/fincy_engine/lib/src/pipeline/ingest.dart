@@ -518,6 +518,7 @@ Future<int> _recordTransaction(
                             counterparty: facts.counterparty?.value,
                             upiId: facts.upiId?.value,
                             reference: facts.reference,
+                            creditHint: facts.creditHint?.name,
                           )
                   ? LedgerClass.needsReview.name
                   : ledgerClassOf(facts.direction).name,

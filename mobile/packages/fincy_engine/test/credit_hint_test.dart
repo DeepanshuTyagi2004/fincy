@@ -152,15 +152,16 @@ void main() {
           .update(db.transactions)
           .write(const TransactionsCompanion(creditHint: Value(null)));
       await engine.reclassify();
+      // With no hint and no payee, the generic reading waits in review (#166).
       expect(
-        (await engine.watchLedger().first).single.category,
-        'other_income',
+        (await engine.watchLedger().first).single.ledgerClass,
+        LedgerClass.needsReview,
       );
       await engine.rescan(FakeArchive([(id: 1, sms: message)])).drain<void>();
       final e = (await engine.watchLedger().first).single;
       expect(
-        (e.category, e.categorySource),
-        ('interest', CategorySource.keyword),
+        (e.ledgerClass, e.category, e.categorySource),
+        (LedgerClass.income, 'interest', CategorySource.keyword),
       );
     });
 

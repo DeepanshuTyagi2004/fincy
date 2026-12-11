@@ -21,17 +21,23 @@ bool isGenericTemplateId(String? templateId) =>
 
 /// Whether a generic reading is clear enough to count without the user
 /// (#166): one direction, the user's own account or card ending, and a payee
-/// or a reference. Anything less clear waits in review.
+/// or a reference. A credit whose wording names it ([creditHint]: interest,
+/// refund, salary, cashback, dividend) needs no payee: the bank itself is the
+/// payer. Anything less clear waits in review.
 bool genericCountsAlone({
   required Direction direction,
   required String? accountLast4,
   required String? counterparty,
   required String? upiId,
   required String? reference,
+  String? creditHint,
 }) =>
     direction != Direction.unknown &&
     accountLast4 != null &&
-    (counterparty != null || upiId != null || reference != null);
+    (counterparty != null ||
+        upiId != null ||
+        reference != null ||
+        creditHint != null);
 
 final _currency = RegExp(
   r'\b(?:rs\.?|inr|₹)\s*:?\s*([\d,]+(?:\.\d+)?)',
