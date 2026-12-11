@@ -7,10 +7,10 @@
     "bankSender": "^[A-Z]{2}(?:-|(?=[A-Z0-9]{6}))((?=[A-Z0-9]*[A-Z])[A-Z0-9]{3,9})(?:-[A-Z])?$",
     "otp": [
       "\\b\\d{4,8}\\b is (?:your |the )?(?:otp|one[ -]time password)\\b",
-      "(?<!\\b(?:share|disclose)\\s+(?:your\\s+|the\\s+|any\\s+|this\\s+)?)\\botp\\b\\s*(?:is|:)\\s*\\d{4,8}",
-      "(?<!\\b(?:share|disclose)\\s+(?:your\\s+|the\\s+|any\\s+|this\\s+)?)\\b(?:otp|one[ -]time password)\\s+(?:for|to)\\b[^\\n]{0,120}?\\bis\\s*:?\\s*\\d{4,8}\\b(?![.,]\\d)",
+      "(?<!\\b(?:share|disclose)\\s{1,3}(?:your\\s{1,3}|the\\s{1,3}|any\\s{1,3}|this\\s{1,3})?)\\botp\\b\\s*(?:is|:)\\s*\\d{4,8}",
+      "(?<!\\b(?:share|disclose)\\s{1,3}(?:your\\s{1,3}|the\\s{1,3}|any\\s{1,3}|this\\s{1,3})?)\\b(?:otp|one[ -]time password)\\s+(?:for|to)\\b[^\\n]{0,120}?\\bis\\s*:?\\s*\\d{4,8}\\b(?![.,]\\d)",
       "\\b(?:use|enter)\\s+(?:otp\\s+)?\\d{4,8}\\b(?![.,]\\d)",
-      "(?<!\\b(?:share|disclose)\\s+(?:your\\s+|the\\s+|any\\s+|this\\s+)?)\\botp\\b\\s*:?\\s*\\d{4,8}\\b(?![.,]\\d)"
+      "(?<!\\b(?:share|disclose)\\s{1,3}(?:your\\s{1,3}|the\\s{1,3}|any\\s{1,3}|this\\s{1,3})?)\\botp\\b\\s*:?\\s*\\d{4,8}\\b(?![.,]\\d)"
     ],
     "creditWords": [
       "\\bcredited\\b",
