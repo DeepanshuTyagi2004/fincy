@@ -324,11 +324,22 @@ final class Parser {
 /// Future, unsuccessful, held or reversed wording. Templates are unaffected;
 /// only the generic fallback refuses text that matches (#85).
 final _unsure = RegExp(
-  r'\bto be (?:debited|credited)\b|\b(?:shall|would|will) be (?:debited|credited)\b'
-  r'|\bscheduled\b|\bunsuccessful\b|\bnot successful\b|\bcould not\b'
-  r'|\bunable to\b|\binsufficient\b|\bpending\b'
+  r'\b(?:to|shall|would|will) be (?:auto-?)?(?:debited|credited|deducted'
+  r'|charged|paid|presented|executed|processed|delivered)\b'
+  r'|\bscheduled\b|\bnot successful\b|\bcould not\b|\bunable to\b'
+  r'|\binsufficient\b|\bpending\b|\bon hold\b|\bblocked\b|\bupcoming\b'
+  // "if unsuccessful, the amount is refunded" closes a completed payment.
+  r'|(?<!\bif (?:the (?:transaction|payment|txn) (?:is|was) )?)\bunsuccessful\b'
+  r'|\b(?:rejected|cancell?ed|not processed|under process|returned|bounced'
+  r'|dishonou?red)\b'
   r'|\brevers(?:ed|al)\b(?![^\n]*\bcredited\b)'
-  r'|\bon hold\b|\bblocked\b',
+  r'|\bmandate\b(?![\s\S]*\b(?:debited|executed|sent|paid)\b)'
+  r'|\b(?:withdrawal|purchase|daily|transaction|txn|usage) limit\b'
+  r'|\blimit (?:has been |is )?(?:set|changed|increased|enhanced|decreased'
+  r'|reduced|enabled|updated|modified)\b|\benabled for\b'
+  r'|\b(?:total|min(?:imum)?)\.?\s*(?:amt\.?|amount)?\s*due\b|\bstatement\b'
+  r'|\b(?:payment|collect|money) request\b'
+  r'|\b(?:sent |received |presented )?for clearing\b',
   caseSensitive: false,
 );
 

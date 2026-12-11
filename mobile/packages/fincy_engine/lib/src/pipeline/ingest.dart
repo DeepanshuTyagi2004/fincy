@@ -9,6 +9,7 @@ import '../ingest/incoming_email.dart';
 import '../ingest/incoming_notification.dart';
 import '../ingest/incoming_sms.dart';
 import '../privacy/raw_text.dart';
+import '../parse/generic.dart' show genericTemplateId;
 import '../parse/outcome.dart';
 import '../parse/parser.dart';
 import '../reconcile/cross_channel.dart';
@@ -240,6 +241,7 @@ Future<Ingested> _ingest(
           companion,
           channel: source.channel,
           unlisted: unlisted,
+          generic: stamp.templateId == genericTemplateId,
         );
         return (result: IngestResult.parsed, txnId: txnId);
       case Rejected(:final reason, :final stamp):
@@ -366,6 +368,7 @@ Future<int> _recordTransaction(
   bool companion, {
   required Channel channel,
   required bool unlisted,
+  required bool generic,
 }) async {
   final reference = facts.reference;
   final candidates = reference == null
@@ -383,10 +386,19 @@ Future<int> _recordTransaction(
   if (linked != null && !unlisted) await _promoteReview(db, linked, facts);
   // A reference link is exact. Otherwise a companion SMS and its detailed SMS
   // are the same payment (#6.2a), whichever arrived first.
-  final merged = channel != Channel.sms || (linked != null && !companion)
+  var merged = channel != Channel.sms || (linked != null && !companion)
       ? null
       : await _mergePartner(db, parser, facts, companion);
   if (merged != null && !companion) await _fillFrom(db, merged, facts);
+  // A generic SMS and a template SMS of one payment (a thank-you next to the
+  // bank's own alert) are one row, whichever arrived first.
+  if (merged == null &&
+      linked == null &&
+      channel == Channel.sms &&
+      !companion) {
+    merged = await _genericTwin(db, facts, generic: generic);
+    if (merged != null && !generic) await _fillFrom(db, merged, facts);
+  }
   // Without a reference, the same payment seen on another channel (#103).
   var ambiguous = false;
   int? crossed;
@@ -525,6 +537,38 @@ Future<TxnRow?> _mergePartner(
     }
   }
   return null;
+}
+
+/// The one SMS row a generic reading and a template reading of the same
+/// payment meet in: same bank, amount and direction within the companion
+/// window, and the same account when both name one. A generic SMS
+/// joins a row a template read; a template SMS joins a row only generic
+/// readings made. Null unless exactly one row fits.
+Future<TxnRow?> _genericTwin(
+  FincyDatabase db,
+  TransactionFacts facts, {
+  required bool generic,
+}) async {
+  final near = await db.transactionsNear(
+    bank: facts.bank,
+    amountPaise: facts.amount.value,
+    direction: facts.direction.name,
+    at: facts.occurredAt,
+    window: companionWindow,
+  );
+  final twins = <TxnRow>[];
+  for (final row in near) {
+    if (facts.accountLast4 != null &&
+        row.accountLast4 != null &&
+        !sameAccount(row.accountLast4, facts.accountLast4)) {
+      continue;
+    }
+    if (!(await db.channelsOf(row.id)).contains(Channel.sms)) continue;
+    final ids = (await db.templateIdsOf(row.id)).whereType<String>();
+    final templated = ids.any((id) => id != genericTemplateId);
+    if (generic ? templated : !templated) twins.add(row);
+  }
+  return twins.length == 1 ? twins.single : null;
 }
 
 /// Copies what the detailed SMS knows onto the row a companion created: the

@@ -6,25 +6,30 @@
   "classifier": {
     "bankSender": "^[A-Z]{2}(?:-|(?=[A-Z0-9]{6}))((?=[A-Z0-9]*[A-Z])[A-Z0-9]{3,9})(?:-[A-Z])?$",
     "otp": [
-      "\\b\\d{4,8}\\b is (?:your|the) (?:otp|one time password)",
+      "\\b\\d{4,8}\\b is (?:your |the )?(?:otp|one[ -]time password)\\b",
       "\\botp\\b\\s*(?:is|:)\\s*\\d{4,8}",
-      "\\b(?:use|enter)\\s+\\d{4,8}\\s+(?:as|to)\\b"
+      "\\b(?:use|enter)\\s+\\d{4,8}\\s+(?:as|to)\\b",
+      "\\b(?:otp|one[ -]time password)\\b[^\\n]{0,120}?\\bis\\s*:?\\s*\\d{4,8}\\b"
     ],
     "creditWords": [
       "\\bcredited\\b",
       "\\bdeposited\\b",
       "\\breceived\\b",
       "\\badded (?:to|in)\\b",
-      "\\brefund(?:ed)?\\b",
+      "(?<!(?:will|to) be )\\brefund(?:ed)?\\b",
       "\\brevers(?:ed|al)\\b",
       "\\bcredit of\\b",
       "\\btransferred to your\\b",
       "\\bpaid you\\b",
       "\\bsent you\\b",
       "\\bsent\\s*(?:rs\\.?|inr|₹)\\s*[\\d,]+(?:\\.\\d+)? to you\\b",
-      "(?<!\\d)(?<!\\d\\s)\\bcr\\b",
       "(?<=\\.\\d\\d\\s?)\\bcr\\b",
-      "\\bcredit\\s+(?:rs\\.?|inr|₹)"
+      "\\bcredit\\s+(?:rs\\.?|inr|₹)",
+      "\\b(?:neft|imps|rtgs|upi|nach)[\\s/-]*cr\\b",
+      "(?<=[/-])cr(?=[/-])",
+      "\\bcr\\.?(?=\\s+(?:to|from|in)\\b)",
+      "\\bpayment of\\b(?=[^\\n]*\\btowards your\\b[^\\n]*\\bcard\\b)",
+      "\\bremitted to\\b"
     ],
     "debitWords": [
       "\\bdebited\\b",
@@ -45,9 +50,15 @@
       "\\bnach\\b",
       "\\becs\\b",
       "\\bcharged\\b",
-      "(?<!\\d)(?<!\\d\\s)\\bdr\\b",
       "(?<=\\.\\d\\d\\s?)\\bdr\\b",
-      "\\bdebit\\s+(?:rs\\.?|inr|₹)"
+      "\\bdebit\\s+(?:rs\\.?|inr|₹)",
+      "\\b(?:neft|imps|rtgs|upi|nach)[\\s/-]*dr\\b",
+      "(?<=[/-])dr(?=[/-])",
+      "\\bdr\\.?(?=\\s+(?:to|from|in)\\b)",
+      "\\btransferred\\b(?! to your\\b)",
+      "\\bdeducted\\b",
+      "\\btransfer to\\b",
+      "\\btxn\\s+(?:rs\\.?|inr|₹)"
     ],
     "loanAd": [
       "pre-?approved loan",
@@ -71,8 +82,6 @@
     "notCompleted": [
       "\\bdeclined\\b",
       "\\bfailed\\b",
-      "\\bunsuccessful\\b",
-      "\\bnot successful\\b",
       "will be debited",
       "upcoming mandate",
       "mandate (?:successfully )?created",

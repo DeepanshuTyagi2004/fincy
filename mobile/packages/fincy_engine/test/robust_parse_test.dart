@@ -57,8 +57,8 @@ void main() {
       expect(dir('NEFT Cr-ICIC0000001-ACME-RAVI'), Direction.credit);
       expect(dir('Rs 600.00 Cr. to A/c XX1234'), Direction.credit);
       expect(dir('Rs 600.00 Dr from A/c XX1234'), Direction.debit);
-      expect(dir('Cr INR 500 to A/c XX1234'), Direction.credit);
-      expect(dir('Dr. INR 500 from A/c XX1234'), Direction.debit);
+      expect(dir('Cr to A/c XX1234 Rs 500'), Direction.credit);
+      expect(dir('Dr. from A/c XX1234 Rs 500'), Direction.debit);
       expect(dir('Debit INR 1,250.00 Axis Bank A/c XX1234'), Direction.debit);
       expect(dir('Credit INR 2,000.00 Axis Bank A/c XX1234'), Direction.credit);
     });

@@ -56,9 +56,9 @@ void main() {
     final report = await engine.ingest(allMessages());
     expect(report.parsed, 85);
     expect(report.duplicates, 0);
-    expect(report.nonFinancial, 39);
+    expect(report.nonFinancial, 38);
     expect(report.rejected, 2);
-    expect(report.unknown, 6);
+    expect(report.unknown, 7);
 
     final entries = await ledger();
     // 85 parsed; the Canara companion credit merges into its detailed twin.
@@ -73,14 +73,14 @@ void main() {
 
   test('non-financial messages leave no event row, only a count', () async {
     await engine.ingest(allMessages());
-    expect(await countRows('source_events'), 93);
+    expect(await countRows('source_events'), 94);
     final stats = await engine.database
         .customSelect('SELECT kind, count FROM ingest_stats')
         .get();
     final total = stats.fold<int>(0, (sum, r) => sum + r.read<int>('count'));
-    // 39 non-financial messages, and the one unlisted sender whose money text
+    // 38 non-financial messages, and the one unlisted sender whose money text
     // was read.
-    expect(total, 40);
+    expect(total, 39);
     final otp = stats.firstWhere((r) => r.read<String>('kind') == 'otp');
     expect(otp.read<int>('count'), 1);
   });
@@ -88,8 +88,8 @@ void main() {
   test('re-ingesting the same batch only counts duplicates', () async {
     await engine.ingest(allMessages());
     final report = await engine.ingest(allMessages());
-    expect(report.duplicates, 93);
-    expect(report.nonFinancial, 39);
+    expect(report.duplicates, 94);
+    expect(report.nonFinancial, 38);
     expect(report.parsed, 0);
     expect((await ledger()), hasLength(81));
   });

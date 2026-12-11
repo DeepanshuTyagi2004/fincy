@@ -36,7 +36,7 @@ final _payees = [
   // A dot ends the payee unless it sits inside a token holding an `@` (a UPI
   // id such as `ravi.k@okaxis`), which stays whole and is then skipped.
   RegExp(
-    r'\bto\s+(.+?)(?=[,(;]|\.(?!\S*@)(?<!@\S*)| on | ref| upi|\n|$)',
+    r'\bto\s+(.+?)(?=[,(;]|\.(?!\S*@)(?<!@\S*)(?<!\b(?:dr|mr|mrs|ms)\.)| on | ref| upi| from |\n|$)',
     caseSensitive: false,
   ),
   RegExp(r'\bat\s+(.+?)(?= on |[.(\n])', caseSensitive: false),
@@ -117,12 +117,19 @@ Paise? _firstAmount(String text) {
   return m == null ? null : Paise.tryParseRupees(m.group(1)!);
 }
 
+/// A limit, a bill total or an outstanding sum quoted next to a payment: never
+/// the payment's own amount.
+final _notThePayment = RegExp(
+  r'(?:avl\.?\s*(?:lmt|limit)|available (?:credit )?limit|credit limit'
+  r'|(?:total|min(?:imum)?)\.?\s*(?:amt\.?|amount)?\s*due|outstanding)'
+  r'[:\s-]*(?:is\s*)?(?:rs\.?|inr|₹)\s*[\d,]+(?:\.\d+)?',
+  caseSensitive: false,
+);
+
 RegExpMatch? _transactionAmount(String text) {
-  final balance = balanceMatchIn(text);
+  final skipped = [?balanceMatchIn(text), ..._notThePayment.allMatches(text)];
   for (final m in _currency.allMatches(text)) {
-    final inBalance =
-        balance != null && m.start >= balance.start && m.start < balance.end;
-    if (!inBalance) return m;
+    if (!skipped.any((s) => m.start >= s.start && m.start < s.end)) return m;
   }
   return null;
 }

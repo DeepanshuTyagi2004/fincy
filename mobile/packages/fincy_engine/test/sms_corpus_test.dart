@@ -47,6 +47,10 @@ void main() {
         return outcome.kind.name == expected['kind']
             ? null
             : 'kind ${outcome.kind.name}, want ${expected['kind']}';
+      case 'notPayment':
+        return outcome is Parsed
+            ? 'read as a payment: ${outcome.facts.amount.value}'
+            : null;
       default:
         return outcome is Unknown ? null : 'expected unknown, got $outcome';
     }
@@ -70,7 +74,10 @@ void main() {
   test('corpus size, issuers and pass rate', () {
     final issuers = {for (final f in corpus) f['issuer']};
     final negatives = corpus.where(
-      (f) => (f['expect'] as Map)['outcome'] == 'nonFinancial',
+      (f) => const {
+        'nonFinancial',
+        'notPayment',
+      }.contains((f['expect'] as Map)['outcome']),
     );
     final passed = corpus
         .where(

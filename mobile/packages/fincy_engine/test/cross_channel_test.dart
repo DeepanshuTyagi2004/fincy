@@ -65,6 +65,53 @@ void main() {
     expect(entry.counterparty, 'ACME TECH SOLUTIONS PVT LTD');
   });
 
+  group('a generic SMS and the bank\'s own alert for one payment', () {
+    IncomingSms alert(int h, int m) => smsOf(
+      'Sent Rs.1200.00\nFrom HDFC Bank A/C *1234\nTo BESCOM\nOn 08/12/26\n'
+      'Ref 634512345678\nNot You?',
+      t(h, m),
+    );
+    IncomingSms thanks(int h, int m, {String amount = '1,200.00'}) => smsOf(
+      'Thank you! Your bill payment of Rs $amount for BESCOM is successful',
+      t(h, m),
+    );
+
+    test('alert first, then the thank-you: one row', () async {
+      await engine.ingest([alert(10, 0)]);
+      await engine.ingest([thanks(10, 2)]);
+      final entry = (await ledger()).single;
+      expect(entry.amount.value, 120000);
+      expect(entry.counterparty, 'BESCOM');
+    });
+
+    test('thank-you first, then the alert: one row, alert facts win', () async {
+      await engine.ingest([thanks(10, 2)]);
+      await engine.ingest([alert(10, 0)]);
+      final entry = (await ledger()).single;
+      expect(entry.occurredAt, t(10, 0));
+      expect(entry.counterparty, 'BESCOM');
+      expect(entry.unsure, isFalse);
+    });
+
+    test('a different amount stays apart', () async {
+      await engine.ingest([alert(10, 0), thanks(10, 2, amount: '999.00')]);
+      expect(await ledger(), hasLength(2));
+    });
+
+    test('two alerts that fit: the thank-you does not pick one', () async {
+      await engine.ingest([
+        alert(10, 0),
+        smsOf(
+          'Sent Rs.1200.00\nFrom HDFC Bank A/C *1234\nTo BESCOM\n'
+          'On 08/12/26\nRef 634500000001\nNot You?',
+          t(10, 3),
+        ),
+      ]);
+      await engine.ingest([thanks(10, 4)]);
+      expect(await ledger(), hasLength(3));
+    });
+  });
+
   test('merges SMS into an email-first row, and SMS facts win', () async {
     await engine.ingestEmails([
       emailOf(
