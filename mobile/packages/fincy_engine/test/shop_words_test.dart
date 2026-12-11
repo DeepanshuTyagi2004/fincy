@@ -57,6 +57,31 @@ void main() {
       expect(w.isWeak('KULFI'), isFalse);
     });
 
+    test('isWeak and isName look at words, not categories', () {
+      final w = ShopWords.fromJson(
+        _lib(
+          strong: {
+            'food': ['KULFI'],
+          },
+          weak: {
+            'groceries': ['DAIRY SHOP'],
+          },
+          names: ['RAMESH'],
+        ),
+      );
+      expect(w.isWeak('DAIRY'), isTrue);
+      expect(w.isWeak('SHOP'), isTrue);
+      expect(w.isWeak('KULFI'), isFalse);
+      expect(w.isName('RAMESH'), isTrue);
+      expect(w.isName('KULFI'), isFalse);
+      expect(ShopWords.empty.isWeak('STORE'), isFalse);
+      expect(ShopWords.empty.isName('RAMESH'), isFalse);
+    });
+
+    test('a raw mixed-case name matches', () {
+      expect(words.strongCategory('Om Medical Store'), 'health');
+    });
+
     test('empty has no entries', () {
       expect(ShopWords.empty.strongCategory('MEDICAL'), isNull);
       expect(ShopWords.empty.weakOrStrongGuess('STORE'), isNull);

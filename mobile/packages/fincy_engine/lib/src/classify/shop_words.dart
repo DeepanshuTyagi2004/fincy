@@ -4,12 +4,19 @@ import 'merchants.dart' show categoryKeys;
 
 final _entryShape = RegExp(r'^[A-Z]+( [A-Z]+)*$');
 
+/// One library entry, indexed by its phrase.
 final class _Entry {
-  const _Entry(this.category, this.words, this.letters);
+  _Entry(this.category, this.phrase, this.order)
+    : words = phrase.split(' ').length,
+      letters = phrase.replaceAll(' ', '').length;
 
   final String category;
+  final String phrase;
   final int words;
   final int letters;
+
+  /// Position in the file; breaks ties of weak entries.
+  final int order;
 
   /// Whether this entry beats [other] by the conflict rule: more words, then
   /// more letters.
@@ -25,15 +32,16 @@ final class _Entry {
 /// name is a common given name or surname that must never be read as a shop.
 ///
 /// Every entry is a whole word or a space-joined phrase of whole words, and
-/// is matched against a cleaned payee (see `cleanPayee`) as whole words only.
+/// is matched against a payee name as whole words only. The input is upper
+/// cased on the way in, so a raw name works as well as `cleanPayee` output.
 final class ShopWords {
   ShopWords._(this._strong, this._weak, this.names)
-    : _weakWords = {for (final e in _weak) ...e.$2.split(' ')},
-      _maxStrong = _longest(_strong.keys),
-      _maxWeak = _longest(_weak.map((e) => e.$2));
+    : _weakWords = {for (final e in _weak.values) ...e.phrase.split(' ')},
+      _maxStrong = _longest(_strong.values),
+      _maxWeak = _longest(_weak.values);
 
   /// A library with no entries.
-  static final ShopWords empty = ShopWords._(const {}, const [], const {});
+  static final ShopWords empty = ShopWords._(const {}, const {}, const {});
 
   /// Throws [FormatException] on bad JSON, a wrong version, a missing or
   /// mistyped key, an unknown category, an entry that is not upper-case
@@ -45,28 +53,21 @@ final class ShopWords {
     }
     final seen = <String>{};
     final strong = <String, _Entry>{};
-    final weak = <(String, String)>[];
-    for (final (section, isStrong) in [('strong', true), ('weak', false)]) {
+    final weak = <String, _Entry>{};
+    var order = 0;
+    for (final (section, into) in [('strong', strong), ('weak', weak)]) {
       final byCategory = _expect<Map<String, Object?>>(root[section], section);
       for (final MapEntry(key: category, value: raw) in byCategory.entries) {
         if (!categoryKeys.contains(category)) {
           throw FormatException('unknown category $category');
         }
         for (final item in _expect<List<Object?>>(raw, '$section $category')) {
-          final entry = _expect<String>(item, 'entry');
-          _checkShape(entry);
-          if (!seen.add(entry)) {
-            throw FormatException('entry $entry is listed twice');
+          final phrase = _expect<String>(item, 'entry');
+          _checkShape(phrase);
+          if (!seen.add(phrase)) {
+            throw FormatException('entry $phrase is listed twice');
           }
-          if (isStrong) {
-            strong[entry] = _Entry(
-              category,
-              entry.split(' ').length,
-              entry.replaceAll(' ', '').length,
-            );
-          } else {
-            weak.add((category, entry));
-          }
+          into[phrase] = _Entry(category, phrase, order++);
         }
       }
     }
@@ -80,9 +81,7 @@ final class ShopWords {
   }
 
   final Map<String, _Entry> _strong;
-
-  /// Weak entries as (category, entry), in file order.
-  final List<(String, String)> _weak;
+  final Map<String, _Entry> _weak;
   final Set<String> _weakWords;
   final int _maxStrong;
   final int _maxWeak;
@@ -90,56 +89,53 @@ final class ShopWords {
   /// Common given names and surnames; a payee word in it is never a shop word.
   final Set<String> names;
 
-  /// The category of the strong entry in [cleaned], or null. When several
-  /// entries match, the longest wins (in words, then in letters); an exact tie
-  /// between different categories gives null.
-  String? strongCategory(String cleaned) {
-    String? best;
-    _Entry? bestEntry;
+  /// The best strong entry in [words], or null: none matches, or different
+  /// categories tie exactly.
+  _Entry? _bestStrong(List<String> words) {
+    _Entry? best;
     var tied = false;
-    for (final phrase in _phrases(cleaned, _maxStrong)) {
+    for (final phrase in _phrases(words, _maxStrong)) {
       final entry = _strong[phrase];
       if (entry == null) continue;
-      if (bestEntry == null || entry.longerThan(bestEntry)) {
-        best = entry.category;
-        bestEntry = entry;
+      if (best == null || entry.longerThan(best)) {
+        best = entry;
         tied = false;
-      } else if (entry.sameSize(bestEntry) && entry.category != best) {
+      } else if (entry.sameSize(best) && entry.category != best.category) {
         tied = true;
       }
     }
     return tied ? null : best;
   }
 
+  /// The category of the strong entry in [cleaned], or null. When several
+  /// entries match, the longest wins (in words, then in letters); an exact tie
+  /// between different categories gives null.
+  String? strongCategory(String cleaned) =>
+      _bestStrong(_wordsOf(cleaned))?.category;
+
   /// The guess for an unsorted payee: the strong entry that sorts it, else a
-  /// weak one (the one with most words; then the first in file order).
-  /// [word] is the matched entry in title case.
+  /// weak one. Weak entries only ever guess, never sort; among several the one
+  /// with most words wins, then the first in file order. [word] is the matched
+  /// entry in title case.
   ({String category, String word})? weakOrStrongGuess(String cleaned) {
-    final strong = strongCategory(cleaned);
+    final words = _wordsOf(cleaned);
+    final strong = _bestStrong(words);
     if (strong != null) {
-      // The longest matching strong entry of that category.
-      _Entry? best;
-      String? word;
-      for (final phrase in _phrases(cleaned, _maxStrong)) {
-        final entry = _strong[phrase];
-        if (entry != null &&
-            entry.category == strong &&
-            (best == null || entry.longerThan(best))) {
-          best = entry;
-          word = phrase;
-        }
-      }
-      return (category: strong, word: _titleCase(word!));
+      return (category: strong.category, word: _titleCase(strong.phrase));
     }
-    final phrases = _phrases(cleaned, _maxWeak).toSet();
-    (String, String)? best;
-    for (final candidate in _weak) {
-      if (!phrases.contains(candidate.$2)) continue;
-      if (best == null || _wordCount(candidate.$2) > _wordCount(best.$2)) {
-        best = candidate;
+    _Entry? best;
+    for (final phrase in _phrases(words, _maxWeak)) {
+      final entry = _weak[phrase];
+      if (entry == null) continue;
+      if (best == null ||
+          entry.words > best.words ||
+          (entry.words == best.words && entry.order < best.order)) {
+        best = entry;
       }
     }
-    return best == null ? null : (category: best.$1, word: _titleCase(best.$2));
+    return best == null
+        ? null
+        : (category: best.category, word: _titleCase(best.phrase));
   }
 
   /// Whether [word] is a word of a weak entry.
@@ -149,9 +145,10 @@ final class ShopWords {
   bool isName(String word) => names.contains(word);
 }
 
-/// Every run of whole words in [cleaned], up to [maxWords] long.
-Iterable<String> _phrases(String cleaned, int maxWords) sync* {
-  final words = cleaned.toUpperCase().split(' ');
+List<String> _wordsOf(String cleaned) => cleaned.toUpperCase().split(' ');
+
+/// Every run of whole words in [words], up to [maxWords] long.
+Iterable<String> _phrases(List<String> words, int maxWords) sync* {
   for (var i = 0; i < words.length; i++) {
     for (var n = 1; n <= maxWords && i + n <= words.length; n++) {
       yield words.sublist(i, i + n).join(' ');
@@ -159,10 +156,8 @@ Iterable<String> _phrases(String cleaned, int maxWords) sync* {
   }
 }
 
-int _longest(Iterable<String> entries) =>
-    entries.fold(0, (max, e) => _wordCount(e) > max ? _wordCount(e) : max);
-
-int _wordCount(String entry) => entry.split(' ').length;
+int _longest(Iterable<_Entry> entries) =>
+    entries.fold(0, (max, e) => e.words > max ? e.words : max);
 
 String _titleCase(String upper) =>
     upper.split(' ').map((w) => w[0] + w.substring(1).toLowerCase()).join(' ');
