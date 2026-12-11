@@ -11,7 +11,7 @@ final _words = ShopWords.fromJson(
   jsonEncode({
     'version': 1,
     'strong': {
-      'food': ['KULFI'],
+      'food': ['KULFI', 'FAMILY RESTAURANT'],
     },
     'weak': {
       'groceries': ['PROVISION'],
@@ -123,6 +123,20 @@ void main() {
       expect(m.keys, isNot(contains('MOHAN')));
     });
 
+    test('a weak shop word still matches a custom name', () {
+      final m = customNameWords([
+        (id: 'custom:1', name: 'Provision Fund'),
+      ], _words);
+      expect(m['PROVISION'], 'custom:1');
+      expect(
+        learnWords([
+          _s('a', 'PROVISION ONE', 'food'),
+          _s('b', 'PROVISION TWO', 'food'),
+        ], _words),
+        isEmpty,
+      );
+    });
+
     test('a word two categories share points nowhere', () {
       final m = customNameWords([
         (id: 'custom:1', name: 'Garden Tools'),
@@ -216,6 +230,19 @@ void main() {
     test('a custom name word beats a strong shop word', () {
       final r = _classify('GROOMING KULFI', customNames: custom);
       expect((r.category, r.source), ('custom:1', CategorySource.keyword));
+    });
+
+    test('a strong phrase beats one word of a custom name', () {
+      final r = _classify(
+        'FAMILY RESTAURANT',
+        customNames: {'FAMILY': 'custom:1'},
+      );
+      expect((r.category, r.source), ('food', CategorySource.keyword));
+      final single = _classify(
+        'FAMILY CAFE',
+        customNames: {'FAMILY': 'custom:1'},
+      );
+      expect(single.category, 'custom:1');
     });
 
     test('a strong shop word still sorts', () {

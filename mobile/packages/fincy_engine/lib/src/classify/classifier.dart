@@ -281,9 +281,12 @@ ClassResult classify(
   final nameWords = cleaned.split(' ');
   final taught = longestWordCategory(nameWords, learned);
   if (taught != null) return result(taught, CategorySource.learned);
-  final named = longestWordCategory(nameWords, customNames);
-  if (named != null) return result(named, CategorySource.keyword);
   final keyword = keywordCategory(cleaned, words);
+  // A strong phrase of two or more words ("FAMILY RESTAURANT") is more
+  // specific than one word of a custom category's name.
+  final phrase = keyword != null && words.strongWordCount(cleaned) >= 2;
+  final named = phrase ? null : longestWordCategory(nameWords, customNames);
+  if (named != null) return result(named, CategorySource.keyword);
   return keyword == null
       ? result(_otherCategory, CategorySource.none)
       : result(keyword, CategorySource.keyword);

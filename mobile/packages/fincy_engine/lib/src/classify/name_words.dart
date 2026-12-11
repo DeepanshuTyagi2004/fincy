@@ -1,7 +1,27 @@
-/// UPI aggregators, bank handles and words that name no one in particular:
-/// thousands of unrelated payees share them, so they say nothing about the
-/// payee.
+/// UPI aggregators, bank handles and words that name no one in particular
+/// (including the prefixes many shop names start with, such as SHREE or
+/// BALAJI): thousands of unrelated payees share them, so they say nothing
+/// about the payee.
 const stopWords = {
+  'shree',
+  'shri',
+  'balaji',
+  'ganesh',
+  'krishna',
+  'durga',
+  'bhagwati',
+  'jagdamba',
+  'mahalaxmi',
+  'laxmi',
+  'lakshmi',
+  'vinayak',
+  'siddhi',
+  'radhe',
+  'shyam',
+  'baba',
+  'guru',
+  'royal',
+  'star',
   'paytmqr',
   'paytm',
   'bharatpe',

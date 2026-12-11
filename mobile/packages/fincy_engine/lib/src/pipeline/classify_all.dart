@@ -167,7 +167,8 @@ LearnSample? sampleOf({
   required String category,
 }) {
   final key = payeeKeyOf(upiId: upiId, counterparty: name);
-  return key == null
+  // A person is never a shop: never learn into the transfer label.
+  return key == null || category == transferCategory
       ? null
       : LearnSample(
           payeeKey: key,

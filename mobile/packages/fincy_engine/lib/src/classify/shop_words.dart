@@ -77,6 +77,11 @@ final class ShopWords {
       _checkShape(name);
       names.add(name);
     }
+    for (final MapEntry(key: phrase, value: entry) in strong.entries) {
+      if (entry.words == 1 && names.contains(phrase)) {
+        throw FormatException('strong word $phrase is also in names');
+      }
+    }
     return ShopWords._(strong, weak, names);
   }
 
@@ -112,6 +117,11 @@ final class ShopWords {
   /// between different categories gives null.
   String? strongCategory(String cleaned) =>
       _bestStrong(_wordsOf(cleaned))?.category;
+
+  /// How many words the strong entry that sorts [cleaned] has; 0 when none
+  /// does.
+  int strongWordCount(String cleaned) =>
+      _bestStrong(_wordsOf(cleaned))?.words ?? 0;
 
   /// The guess for an unsorted payee: the strong entry that sorts it, else a
   /// weak one. Weak entries only ever guess, never sort; among several the one

@@ -2753,7 +2753,8 @@
    ],
    "upi": [
     "district"
-   ]
+   ],
+   "ambiguous": true
   },
   {
    "id": "bookmyshow",
@@ -2873,7 +2874,8 @@
    ],
    "upi": [
     "steam"
-   ]
+   ],
+   "ambiguous": true
   },
   {
    "id": "playstation",
@@ -3481,7 +3483,8 @@
    ],
    "upi": [
     "metropolis"
-   ]
+   ],
+   "ambiguous": true
   },
   {
    "id": "srl",
@@ -5417,7 +5420,8 @@
    "aliases": [
     "SAFAL"
    ],
-   "upi": []
+   "upi": [],
+   "ambiguous": true
   },
   {
    "id": "nandini_milk",
@@ -5624,7 +5628,8 @@
    "aliases": [
     "PANDORA"
    ],
-   "upi": []
+   "upi": [],
+   "ambiguous": true
   },
   {
    "id": "swarovski",
@@ -5660,7 +5665,8 @@
    "aliases": [
     "HELIOS"
    ],
-   "upi": []
+   "upi": [],
+   "ambiguous": true
   },
   {
    "id": "ray_ban",
@@ -5813,7 +5819,8 @@
    "aliases": [
     "PARK AVENUE"
    ],
-   "upi": []
+   "upi": [],
+   "ambiguous": true
   },
   {
    "id": "colorplus",
@@ -6299,7 +6306,8 @@
    "aliases": [
     "PATANJALI"
    ],
-   "upi": []
+   "upi": [],
+   "ambiguous": true
   },
   {
    "id": "dabur",
@@ -6317,7 +6325,8 @@
    "aliases": [
     "HIMALAYA"
    ],
-   "upi": []
+   "upi": [],
+   "ambiguous": true
   },
   {
    "id": "bombay_shaving",
@@ -8738,7 +8747,8 @@
    "aliases": [
     "TAJ MAHAL HOTEL"
    ],
-   "upi": []
+   "upi": [],
+   "ambiguous": true
   },
   {
    "id": "itc_hotels",
@@ -10294,267 +10304,6 @@
    "category": "other",
    "aliases": [
     "INSURANCE SAMADHAN"
-   ],
-   "upi": []
-  },
-  {
-   "id": "hdfc_bank",
-   "name": "Hdfc Bank",
-   "category": "other",
-   "aliases": [
-    "HDFC BANK"
-   ],
-   "upi": []
-  },
-  {
-   "id": "icici_bank",
-   "name": "ICICI Bank",
-   "category": "other",
-   "aliases": [
-    "ICICI BANK"
-   ],
-   "upi": []
-  },
-  {
-   "id": "state_bank_of_india",
-   "name": "State Bank Of India",
-   "category": "other",
-   "aliases": [
-    "STATE BANK OF INDIA"
-   ],
-   "upi": []
-  },
-  {
-   "id": "axis_bank",
-   "name": "Axis Bank",
-   "category": "other",
-   "aliases": [
-    "AXIS BANK"
-   ],
-   "upi": []
-  },
-  {
-   "id": "kotak_mahindra_bank",
-   "name": "Kotak Mahindra Bank",
-   "category": "other",
-   "aliases": [
-    "KOTAK MAHINDRA BANK"
-   ],
-   "upi": []
-  },
-  {
-   "id": "indusind_bank",
-   "name": "IndusInd Bank",
-   "category": "other",
-   "aliases": [
-    "INDUSIND BANK"
-   ],
-   "upi": []
-  },
-  {
-   "id": "yes_bank",
-   "name": "Yes Bank",
-   "category": "other",
-   "aliases": [
-    "YES BANK"
-   ],
-   "upi": []
-  },
-  {
-   "id": "idfc_first_bank",
-   "name": "IDFC First Bank",
-   "category": "other",
-   "aliases": [
-    "IDFC FIRST BANK"
-   ],
-   "upi": []
-  },
-  {
-   "id": "bank_of_baroda",
-   "name": "Bank Of Baroda",
-   "category": "other",
-   "aliases": [
-    "BANK OF BARODA"
-   ],
-   "upi": []
-  },
-  {
-   "id": "punjab_national_bank",
-   "name": "Punjab National Bank",
-   "category": "other",
-   "aliases": [
-    "PUNJAB NATIONAL BANK"
-   ],
-   "upi": []
-  },
-  {
-   "id": "canara_bank",
-   "name": "Canara Bank",
-   "category": "other",
-   "aliases": [
-    "CANARA BANK"
-   ],
-   "upi": []
-  },
-  {
-   "id": "union_bank_of_india",
-   "name": "Union Bank Of India",
-   "category": "other",
-   "aliases": [
-    "UNION BANK OF INDIA"
-   ],
-   "upi": []
-  },
-  {
-   "id": "bank_of_india",
-   "name": "Bank Of India",
-   "category": "other",
-   "aliases": [
-    "BANK OF INDIA"
-   ],
-   "upi": []
-  },
-  {
-   "id": "indian_bank",
-   "name": "Indian Bank",
-   "category": "other",
-   "aliases": [
-    "INDIAN BANK"
-   ],
-   "upi": []
-  },
-  {
-   "id": "central_bank_of_india",
-   "name": "Central Bank Of India",
-   "category": "other",
-   "aliases": [
-    "CENTRAL BANK OF INDIA"
-   ],
-   "upi": []
-  },
-  {
-   "id": "idbi_bank",
-   "name": "IDBI Bank",
-   "category": "other",
-   "aliases": [
-    "IDBI BANK"
-   ],
-   "upi": []
-  },
-  {
-   "id": "uco_bank",
-   "name": "UCO Bank",
-   "category": "other",
-   "aliases": [
-    "UCO BANK"
-   ],
-   "upi": []
-  },
-  {
-   "id": "bank_of_maharashtra",
-   "name": "Bank Of Maharashtra",
-   "category": "other",
-   "aliases": [
-    "BANK OF MAHARASHTRA"
-   ],
-   "upi": []
-  },
-  {
-   "id": "federal_bank",
-   "name": "Federal Bank",
-   "category": "other",
-   "aliases": [
-    "FEDERAL BANK"
-   ],
-   "upi": []
-  },
-  {
-   "id": "south_indian_bank",
-   "name": "South Indian Bank",
-   "category": "other",
-   "aliases": [
-    "SOUTH INDIAN BANK"
-   ],
-   "upi": []
-  },
-  {
-   "id": "karur_vysya_bank",
-   "name": "Karur Vysya Bank",
-   "category": "other",
-   "aliases": [
-    "KARUR VYSYA BANK"
-   ],
-   "upi": []
-  },
-  {
-   "id": "rbl_bank",
-   "name": "RBL Bank",
-   "category": "other",
-   "aliases": [
-    "RBL BANK"
-   ],
-   "upi": []
-  },
-  {
-   "id": "bandhan_bank",
-   "name": "Bandhan Bank",
-   "category": "other",
-   "aliases": [
-    "BANDHAN BANK"
-   ],
-   "upi": []
-  },
-  {
-   "id": "au_small_finance_bank",
-   "name": "AU Small Finance Bank",
-   "category": "other",
-   "aliases": [
-    "AU SMALL FINANCE BANK"
-   ],
-   "upi": []
-  },
-  {
-   "id": "equitas_small_finance_bank",
-   "name": "Equitas Small Finance Bank",
-   "category": "other",
-   "aliases": [
-    "EQUITAS SMALL FINANCE BANK"
-   ],
-   "upi": []
-  },
-  {
-   "id": "ujjivan_small_finance_bank",
-   "name": "Ujjivan Small Finance Bank",
-   "category": "other",
-   "aliases": [
-    "UJJIVAN SMALL FINANCE BANK"
-   ],
-   "upi": []
-  },
-  {
-   "id": "jana_small_finance_bank",
-   "name": "Jana Small Finance Bank",
-   "category": "other",
-   "aliases": [
-    "JANA SMALL FINANCE BANK"
-   ],
-   "upi": []
-  },
-  {
-   "id": "suryoday_small_finance_bank",
-   "name": "Suryoday Small Finance Bank",
-   "category": "other",
-   "aliases": [
-    "SURYODAY SMALL FINANCE BANK"
-   ],
-   "upi": []
-  },
-  {
-   "id": "utkarsh_small_finance_bank",
-   "name": "Utkarsh Small Finance Bank",
-   "category": "other",
-   "aliases": [
-    "UTKARSH SMALL FINANCE BANK"
    ],
    "upi": []
   }

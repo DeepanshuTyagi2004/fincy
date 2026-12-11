@@ -57,6 +57,34 @@ void main() {
       expect(w.isWeak('KULFI'), isFalse);
     });
 
+    test('a strong word that is also a name is refused', () {
+      expect(
+        () => ShopWords.fromJson(
+          _lib(
+            strong: {
+              'food': ['KULFI'],
+            },
+            names: ['KULFI'],
+          ),
+        ),
+        throwsFormatException,
+      );
+    });
+
+    test('a strong phrase may contain a name, a weak word may be one', () {
+      final w = ShopWords.fromJson(
+        _lib(
+          strong: {
+            'food': ['RAMESH SWEETS'],
+          },
+          names: ['RAMESH'],
+        ),
+      );
+      expect(w.strongCategory('RAMESH SWEETS'), 'food');
+      expect(w.strongWordCount('RAMESH SWEETS'), 2);
+      expect(w.strongWordCount('RAJU'), 0);
+    });
+
     test('isWeak and isName look at words, not categories', () {
       final w = ShopWords.fromJson(
         _lib(

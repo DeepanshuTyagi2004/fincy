@@ -197,4 +197,31 @@ void main() {
     final all = await engine.watchLedger().first;
     expect(all.where((e) => e.category == custom.id), isEmpty);
   });
+
+  test('shop-name prefix words are never learned', () async {
+    final a = await add('SHREE KIRTAN');
+    final b = await add('SHREE ENTERPRISE');
+    final c = await add('SHREE MEDICAL STORE');
+    await engine.setCategory(a, 'food');
+    await engine.setCategory(b, 'food');
+    expect(await sorted(c), ('health', CategorySource.keyword));
+  });
+
+  test('a surname is never learned', () async {
+    final a = await add('MAHESH PRASAD');
+    final b = await add('SUNDER PRASAD');
+    final c = await add('DINESH PRASAD');
+    await engine.setCategory(a, 'food');
+    await engine.setCategory(b, 'food');
+    expect(await sorted(c), ('other', CategorySource.none));
+  });
+
+  test('nothing is learned into personal_transfer', () async {
+    final a = await add('ZORBLATT ONE');
+    final b = await add('ZORBLATT TWO');
+    final c = await add('ZORBLATT THREE');
+    await engine.setCategory(a, 'personal_transfer');
+    await engine.setCategory(b, 'personal_transfer');
+    expect((await sorted(c)).$2, isNot(CategorySource.learned));
+  });
 }

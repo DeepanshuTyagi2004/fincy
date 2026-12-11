@@ -23,13 +23,16 @@ final class LearnSample {
   final String category;
 }
 
-/// Whether [word] may be learned or matched: long enough, and not a given
-/// name, a stop word or a weak shop word.
+/// Whether [word] may be matched: long enough, and not a given name or a
+/// stop word.
 bool _usable(String word, ShopWords words) =>
     word.length >= minWordLetters &&
     !words.isName(word) &&
-    !stopWords.contains(word.toLowerCase()) &&
-    !words.isWeak(word);
+    !stopWords.contains(word.toLowerCase());
+
+/// Whether [word] may be learned: [_usable], and not a weak shop word.
+bool _learnable(String word, ShopWords words) =>
+    _usable(word, words) && !words.isWeak(word);
 
 /// The words the user's own sorting teaches: a word maps to category C when at
 /// least 2 distinct payees with that word were put in C and none was put in
@@ -38,7 +41,7 @@ Map<String, String> learnWords(Iterable<LearnSample> samples, ShopWords words) {
   final seen = <String, Map<String, Set<String>>>{};
   for (final s in samples) {
     for (final w in s.cleanedName.split(' ')) {
-      if (!_usable(w, words)) continue;
+      if (!_learnable(w, words)) continue;
       seen
           .putIfAbsent(w, () => {})
           .putIfAbsent(s.category, () => {})
