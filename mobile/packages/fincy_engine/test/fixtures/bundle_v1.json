@@ -13,6 +13,9 @@
       "\\bcredited\\b",
       "\\breceived\\b"
     ],
+    "completedWords": [
+      "\\b(?:debited|credited|received|sent|spent|withdrawn)\\b"
+    ],
     "debitWords": [
       "\\bdebited\\b",
       "\\bsent\\b",

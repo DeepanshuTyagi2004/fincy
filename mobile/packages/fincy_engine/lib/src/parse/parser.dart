@@ -188,10 +188,17 @@ final class Parser {
         : NonFinancial(_nonTransactionKind(text));
   }
 
-  /// A rejected or cancelled attempt, unless it is a refund credit.
-  bool _failed(String text) =>
-      _failedAttempt.hasMatch(text) &&
-      !(_refundOrReversal.hasMatch(text) && _bundle.creditWords.hasMatch(text));
+  /// Text the generic reader must not read as a payment: a notice, or an
+  /// attempt that failed, unless the message also reports money moved.
+  bool _notAPayment(String text) {
+    if (_unsure.hasMatch(text)) return true;
+    final completed = _bundle.completedWords.hasMatch(text);
+    if (!completed && _noticeUnlessCompleted.hasMatch(text)) return true;
+    return _failedAttempt.hasMatch(text) &&
+        !completed &&
+        !(_refundOrReversal.hasMatch(text) &&
+            _bundle.creditWords.hasMatch(text));
+  }
 
   bool _hasMoneyWord(String text) =>
       _bundle.creditWords.hasMatch(text) || _bundle.debitWords.hasMatch(text);
@@ -210,10 +217,7 @@ final class Parser {
   ParseOutcome _readFallback(String bank, DateTime receivedAt, String text) {
     final promo = _promoKind(text);
     if (promo != null) return NonFinancial(promo);
-    final facts =
-        _matchesAny(_bundle.notCompleted, text) ||
-            _unsure.hasMatch(text) ||
-            _failed(text)
+    final facts = _matchesAny(_bundle.notCompleted, text) || _notAPayment(text)
         ? null
         : readGeneric(
             text,
@@ -332,18 +336,13 @@ final class Parser {
 /// only the generic fallback refuses text that matches (#85).
 final _unsure = RegExp(
   r'\b(?:to|shall|would|will) be (?:auto-?)?(?:debited|credited|deducted'
-  r'|charged|paid|presented|executed|processed|delivered)\b'
+  r'|charged|paid)\b'
   r'|\bscheduled\b|\bnot successful\b|\bcould not\b|\bunable to\b'
-  r'|\binsufficient\b|\bpending\b|\bon hold\b|\bblocked\b|\bupcoming\b'
+  r'|\binsufficient\b|\bpending\b|\bon hold\b|\bupcoming\b'
+  r'|\b(?:is|was|has been|been|are) blocked\b'
   // "if unsuccessful, the amount is refunded" closes a completed payment.
   r'|(?<!\bif (?:the (?:transaction|payment|txn) (?:is|was) )?)\bunsuccessful\b'
   r'|\brevers(?:ed|al)\b(?![^\n]*\bcredited\b)'
-  // A promised refund, unless the message also reports a completed payment
-  // ("debited ... will be refunded if it fails").
-  r'|^(?![\s\S]*\b(?:debited|credited|spent|paid|sent|withdrawn|deducted)\b)'
-  r'[\s\S]*\b(?:to|shall|would|will) be refunded\b'
-  // A mandate notice, unless a payment verb says money moved.
-  r'|^(?![\s\S]*\b(?:debited|deducted|executed|paid|sent)\b)[\s\S]*\bmandate\b'
   r'|\b(?:withdrawal|purchase|daily|transaction|txn|usage) limit\b'
   r'|\blimit (?:has been |is )?(?:set|changed|increased|enhanced|decreased'
   r'|reduced|enabled|updated|modified)\b|\benabled for\b'
@@ -353,9 +352,21 @@ final _unsure = RegExp(
   caseSensitive: false,
 );
 
+/// Notices that read as a payment only when the message also says money
+/// moved ([ParserBundle.completedWords]): a mandate, a promised refund, a
+/// delivery, a processing or presentation date.
+final _noticeUnlessCompleted = RegExp(
+  r'\bmandate\b'
+  r'|\b(?:to|shall|would|will) be (?:processed|delivered|presented|executed'
+  r'|refunded)\b',
+  caseSensitive: false,
+);
+
 /// An attempt that did not go through. A refund or reversal credit may name
-/// the order it undoes ("for cancelled order"), so that wording is exempt.
+/// the order it undoes ("for cancelled order"), a completed debit may mention
+/// "if the txn is rejected" or "returned cheque charges".
 final _failedAttempt = RegExp(
+  r'(?<!\bif (?:the )?(?:transaction|payment|txn) (?:is|was) )'
   r'\b(?:rejected|cancell?ed|not processed|under process|returned|bounced'
   r'|dishonou?red)\b',
   caseSensitive: false,

@@ -36,12 +36,15 @@ final _payees = [
   // A dot ends the payee unless it sits inside a token holding an `@` (a UPI
   // id such as `ravi.k@okaxis`), which stays whole and is then skipped.
   RegExp(
-    r'\bto\s+(.+?)(?=[,(;]|\.(?!\S*@)(?<!@\S*)(?<!\b(?:dr|mr|mrs|ms)\.)| on | ref| upi| from |\n|$)',
+    r'\bto\s+(.+?)(?=[,(;]|\.(?!\S*@)(?<!@\S*)(?<!\b(?:dr|mr|mrs|ms)\.)| on | ref| upi| from | via |\n|$)',
     caseSensitive: false,
   ),
   RegExp(r'\bat\s+(.+?)(?= on |[.(\n])', caseSensitive: false),
   RegExp(r'\bfrom\s+(.+?)(?= via | on |[;(\n])', caseSensitive: false),
-  RegExp(r'\btowards\s+(.+?)(?= on | ref|[,;.(\n]|$)', caseSensitive: false),
+  RegExp(
+    r'\btowards\s+(.+?)(?= on | ref| via |[,;.(\n]|$)',
+    caseSensitive: false,
+  ),
   RegExp(
     r'\bby\s+(.+?)(?= on | ref| (?:neft|imps|rtgs|upi)\b|[,;.(\n]|$)',
     caseSensitive: false,

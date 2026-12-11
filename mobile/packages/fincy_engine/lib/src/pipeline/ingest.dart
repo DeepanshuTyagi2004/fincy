@@ -387,6 +387,7 @@ Future<int> _recordTransaction(
   if (linked != null && !unlisted) await _promoteReview(db, linked, facts);
   // A reference link is exact. Otherwise a companion SMS and its detailed SMS
   // are the same payment (#6.2a), whichever arrived first.
+  var hold = false;
   var merged = channel != Channel.sms || (linked != null && !companion)
       ? null
       : await _mergePartner(db, parser, facts, companion);
@@ -397,8 +398,23 @@ Future<int> _recordTransaction(
       linked == null &&
       channel == Channel.sms &&
       !companion) {
-    merged = await _genericTwin(db, facts, generic: generic);
+    final found = await _genericTwin(db, facts, generic: generic);
+    merged = found.twin;
     if (merged != null && !generic) await _fillFrom(db, merged, facts);
+    final rival = found.rival;
+    if (rival != null) {
+      if (generic) {
+        hold = true;
+      } else {
+        await (db.update(
+          db.transactions,
+        )..where((t) => t.id.equals(rival.id))).write(
+          TransactionsCompanion(
+            ledgerClass: Value(LedgerClass.needsReview.name),
+          ),
+        );
+      }
+    }
   }
   // Without a reference, the same payment seen on another channel (#103).
   var ambiguous = false;
@@ -435,7 +451,7 @@ Future<int> _recordTransaction(
             TransactionsCompanion.insert(
               amountPaise: facts.amount.value,
               direction: facts.direction.name,
-              ledgerClass: unlisted
+              ledgerClass: unlisted || hold
                   ? LedgerClass.needsReview.name
                   : ledgerClassOf(facts.direction).name,
               occurredAt: facts.occurredAt,
@@ -540,12 +556,32 @@ Future<TxnRow?> _mergePartner(
   return null;
 }
 
+/// Whether two payees name different parties: two UPI ids that differ, or two
+/// names with no shared first word. A UPI id against a name proves nothing.
+bool _payeesConflict(
+  TransactionFacts facts,
+  String? heldUpi,
+  String? heldName,
+) {
+  final upi = facts.upiId?.value.toLowerCase();
+  if (upi != null && heldUpi != null && upi != heldUpi.toLowerCase()) {
+    return true;
+  }
+  final name = payeeKeyOf(counterparty: facts.counterparty?.value);
+  final held = payeeKeyOf(counterparty: heldName);
+  return name != null &&
+      held != null &&
+      name.split(' ').first != held.split(' ').first;
+}
+
 /// The one SMS row a generic reading and a template reading of the same
 /// payment meet in: same bank, amount and direction within the companion
-/// window, and the same account when both name one. A generic SMS
-/// joins a row a template read; a template SMS joins a row only generic
-/// readings made. Null unless exactly one row fits.
-Future<TxnRow?> _genericTwin(
+/// window, and the same account when both name one. A generic SMS joins a row
+/// a template read; a template SMS joins a row only generic readings made.
+/// `twin` is the row when exactly one fits. `rival` is the one row that fits
+/// but for a different payee: the two are probably the same payment seen
+/// twice, so the generic reading of them is held out of the totals.
+Future<({TxnRow? twin, TxnRow? rival})> _genericTwin(
   FincyDatabase db,
   TransactionFacts facts, {
   required bool generic,
@@ -558,33 +594,32 @@ Future<TxnRow?> _genericTwin(
     window: companionWindow,
   );
   final twins = <TxnRow>[];
+  final rivals = <TxnRow>[];
   for (final row in near) {
     if (facts.accountLast4 != null &&
         row.accountLast4 != null &&
         !sameAccount(row.accountLast4, facts.accountLast4)) {
       continue;
     }
-    // Two different references or two different payees are two payments.
+    // Two different references are two payments.
     final (ref, heldRef) = (facts.reference, row.reference);
     if (ref != null && heldRef != null && ref != heldRef) continue;
-    final payee = payeeKeyOf(
-      upiId: facts.upiId?.value,
-      counterparty: facts.counterparty?.value,
-    );
-    final heldPayee = payeeKeyOf(
-      upiId: row.upiId,
-      counterparty: row.counterparty,
-    );
-    if (payee != null && heldPayee != null && payee != heldPayee) continue;
     if (!(await db.channelsOf(row.id)).contains(Channel.sms)) continue;
     final ids = (await db.templateIdsOf(row.id)).whereType<String>();
     final templated = ids.any((id) => id != genericTemplateId);
     // At most one generic and one template SMS per row.
-    if (generic ? templated && !ids.contains(genericTemplateId) : !templated) {
-      twins.add(row);
-    }
+    final fits = generic
+        ? templated && !ids.contains(genericTemplateId)
+        : !templated;
+    if (!fits) continue;
+    (_payeesConflict(facts, row.upiId, row.counterparty) ? rivals : twins).add(
+      row,
+    );
   }
-  return twins.length == 1 ? twins.single : null;
+  return (
+    twin: twins.length == 1 ? twins.single : null,
+    rival: twins.isEmpty && rivals.length == 1 ? rivals.single : null,
+  );
 }
 
 /// Copies what the detailed SMS knows onto the row a companion created: the

@@ -203,5 +203,15 @@
   {"issuer": "SBI Card", "sender": "VM-SBICRD", "body": "Rs 500.00 spent on card XX1234 at AMAZON on 04-12-26. Total due Rs 15,000.00", "expect": {"outcome": "parsed", "amountPaise": 50000, "direction": "debit", "accountLast4": "1234"}, "name": "sbi_card_201"},
   {"issuer": "Federal", "sender": "VM-FEDBNK", "body": "Refund of Rs 799.00 credited to A/c XX1234 for cancelled order on 04-12-26", "expect": {"outcome": "parsed", "amountPaise": 79900, "direction": "credit", "accountLast4": "1234"}, "name": "federal_202"},
   {"issuer": "Federal", "sender": "VM-FEDBNK", "body": "Rs 500.00 shall be refunded to your A/c XX1234", "expect": {"outcome": "notPayment"}, "name": "federal_203"},
-  {"issuer": "SBI", "sender": "VM-SBIINB", "body": "Your loan statement is available. Visit the app", "expect": {"outcome": "notPayment"}, "name": "sbi_204"}
+  {"issuer": "SBI", "sender": "VM-SBIINB", "body": "Your loan statement is available. Visit the app", "expect": {"outcome": "notPayment"}, "name": "sbi_204"},
+  {"issuer": "HDFC", "sender": "VM-HDFCBK", "body": "Rs 500.00 transferred to RAVI KUMAR from A/c XX1234 on 04-12-26. If unsuccessful, amount will be refunded in 3 days", "expect": {"outcome": "parsed", "amountPaise": 50000, "direction": "debit", "accountLast4": "1234"}, "name": "hdfc_205"},
+  {"issuer": "ICICI", "sender": "VM-ICICIB", "body": "Rs 500.00 debited from A/c XX1234 to RAVI KUMAR on 04-12-26. If txn is rejected the amount will be returned", "expect": {"outcome": "parsed", "amountPaise": 50000, "direction": "debit", "accountLast4": "1234"}, "name": "icici_206"},
+  {"issuer": "Axis", "sender": "VM-AXISBK", "body": "Rs 250.00 debited from A/c XX1234 on 04-12-26 for returned cheque charges", "expect": {"outcome": "parsed", "amountPaise": 25000, "direction": "debit", "accountLast4": "1234"}, "name": "axis_207"},
+  {"issuer": "SBI", "sender": "VM-SBIINB", "body": "Rs 500.00 debited from A/c XX1234 on 04-12-26. Refund will be processed if it fails", "expect": {"outcome": "parsed", "amountPaise": 50000, "direction": "debit", "accountLast4": "1234"}, "name": "sbi_208"},
+  {"issuer": "Kotak", "sender": "AD-KOTAKB", "body": "Rs 500.00 debited from A/c XX1234 on 04-12-26. Report to get card blocked: 1800123123", "expect": {"outcome": "parsed", "amountPaise": 50000, "direction": "debit", "accountLast4": "1234"}, "name": "kotak_209"},
+  {"issuer": "SBI Card", "sender": "VM-SBICRD", "body": "Use OTP 482913 to complete payment of Rs 500", "expect": {"outcome": "notPayment"}, "name": "sbi_card_210"},
+  {"issuer": "Axis", "sender": "VM-AXISBK", "body": "OTP 482913 for transaction of Rs 500.00 at AMAZON", "expect": {"outcome": "notPayment"}, "name": "axis_211"},
+  {"issuer": "Kotak", "sender": "AD-KOTAKB", "body": "Your NACH mandate for Rs 2,500.00 is registered. Autopay will start on 10-12-26", "expect": {"outcome": "notPayment"}, "name": "kotak_212"},
+  {"issuer": "HDFC", "sender": "VM-HDFCBK", "body": "Rs 500.00 refund will be processed in 3 days to A/c XX1234", "expect": {"outcome": "notPayment"}, "name": "hdfc_213"},
+  {"issuer": "Federal", "sender": "VM-FEDBNK", "body": "Rs 799.00 refund for cancelled order, A/c XX1234", "expect": {"outcome": "parsed", "amountPaise": 79900, "direction": "credit", "accountLast4": "1234"}, "name": "federal_214"}
 ]

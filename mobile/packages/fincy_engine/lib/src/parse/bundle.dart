@@ -16,6 +16,7 @@ final class ParserBundle {
     required this.otp,
     required this.creditWords,
     required this.debitWords,
+    required this.completedWords,
     required this.loanAd,
     required this.promo,
     required this.reminder,
@@ -42,6 +43,7 @@ final class ParserBundle {
       otp: _regexes(classifier, 'otp'),
       creditWords: _anyOf(classifier, 'creditWords'),
       debitWords: _anyOf(classifier, 'debitWords'),
+      completedWords: _anyOf(classifier, 'completedWords'),
       loanAd: _regexes(classifier, 'loanAd'),
       promo: _regexes(classifier, 'promo'),
       reminder: _regexes(classifier, 'reminder'),
@@ -84,6 +86,13 @@ final class ParserBundle {
   /// Wording that moves money out; see [creditWords].
   @internal
   final RegExp debitWords;
+
+  /// Past-tense verbs only: money has already moved. A footer such as "will be
+  /// refunded if it fails" or a mention of a mandate does not stop a message
+  /// that says so. (Nouns like NACH or autopay are in the vocabulary above but
+  /// do not say anything was paid.)
+  @internal
+  final RegExp completedWords;
   @internal
   final List<RegExp> loanAd;
   @internal

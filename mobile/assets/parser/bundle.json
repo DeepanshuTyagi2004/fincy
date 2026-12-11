@@ -8,15 +8,16 @@
     "otp": [
       "\\b\\d{4,8}\\b is (?:your |the )?(?:otp|one[ -]time password)\\b",
       "\\botp\\b\\s*(?:is|:)\\s*\\d{4,8}",
-      "\\b(?:use|enter)\\s+\\d{4,8}\\s+(?:as|to)\\b",
-      "\\b(?:otp|one[ -]time password)\\s+(?:for|to)\\b[^\\n]{0,120}?\\bis\\s*:?\\s*\\d{4,8}\\b(?![.,]\\d)"
+      "\\b(?:otp|one[ -]time password)\\s+(?:for|to)\\b[^\\n]{0,120}?\\bis\\s*:?\\s*\\d{4,8}\\b(?![.,]\\d)",
+      "\\b(?:use|enter)\\s+(?:otp\\s+)?\\d{4,8}\\b(?![.,]\\d)",
+      "\\botp\\b\\s*:?\\s*\\d{4,8}\\b(?![.,]\\d)"
     ],
     "creditWords": [
       "\\bcredited\\b",
       "\\bdeposited\\b",
       "\\breceived\\b",
       "\\badded (?:to|in)\\b",
-      "(?<!(?:will|shall|would|to) be )\\brefund(?:ed)?\\b",
+      "(?<!(?:will|shall|would|to) be )\\brefund(?:ed)?\\b(?!\\s+(?:will|shall|would)\\b)",
       "\\brevers(?:ed|al)\\b",
       "\\bcredit of\\b",
       "\\btransferred to your\\b",
@@ -91,6 +92,9 @@
       "has requested money",
       "has been set ?up successfully",
       "will be credited"
+    ],
+    "completedWords": [
+      "\\b(?:debited|credited|deposited|received|withdrawn|spent|sent|paid|deducted|transferred|charged|executed|remitted|purchased)\\b"
     ]
   },
   "banks": [

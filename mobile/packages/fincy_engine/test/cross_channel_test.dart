@@ -144,6 +144,77 @@ void main() {
       expect(await ledger(), hasLength(2));
     });
 
+    group('a UPI payment and the bank\'s "payment successful" text', () {
+      IncomingSms kotakSent() => smsOf(
+        'Sent Rs.1200.00 from Kotak Bank AC X1234 to bescom@hdfcbank on '
+        '08-12-26.UPI Ref 634512345678. Not you? Call 1800',
+        t(10, 0),
+        sender: 'AD-KOTAKB',
+      );
+      for (final wording in [
+        'Your payment of Rs 1,200.00 to BESCOM via Kotak UPI is successful',
+        'Rs 1,200.00 paid towards BESCOM electricity bill via Kotak UPI',
+      ]) {
+        IncomingSms generic() => smsOf(wording, t(10, 3), sender: 'AD-KOTAKB');
+
+        test('template first: one row, spend 1200', () async {
+          await engine.ingest([kotakSent()]);
+          await engine.ingest([generic()]);
+          expect(await ledger(), hasLength(1));
+          expect((await engine.monthSummary(2026, 12)).spend.value, 120000);
+        });
+
+        test('generic first: one row, spend 1200', () async {
+          await engine.ingest([generic()]);
+          await engine.ingest([kotakSent()]);
+          expect(await ledger(), hasLength(1));
+          expect((await engine.monthSummary(2026, 12)).spend.value, 120000);
+        });
+      }
+    });
+
+    test(
+      'two different UPI ids are two payments, the second in review',
+      () async {
+        await engine.ingest([
+          smsOf(
+            'Sent Rs.1200.00 from Kotak Bank AC X1234 to bescom@hdfcbank on '
+            '08-12-26.UPI Ref 634512345678. Not you? Call 1800',
+            t(10, 0),
+            sender: 'AD-KOTAKB',
+          ),
+        ]);
+        await engine.ingest([
+          smsOf(
+            'Rs 1,200.00 paid to VPA suresh@ybl from A/c XX1234 successful',
+            t(10, 3),
+            sender: 'AD-KOTAKB',
+          ),
+        ]);
+        final summary = await engine.monthSummary(2026, 12);
+        expect(await ledger(), hasLength(2));
+        expect(summary.spend.value, 120000);
+        expect(summary.needsReview, 1);
+      },
+    );
+
+    test('a conflicting payee is held for review, out of the totals', () async {
+      await engine.ingest([sent('RAVI', 10, 0)]);
+      await engine.ingest([paid('SURESH', 10, 3)]);
+      final summary = await engine.monthSummary(2026, 12);
+      expect(await ledger(), hasLength(2));
+      expect(summary.spend.value, 10000);
+      expect(summary.needsReview, 1);
+    });
+
+    test('generic first, then a conflicting template: one counts', () async {
+      await engine.ingest([paid('SURESH', 10, 0)]);
+      await engine.ingest([sent('RAVI', 10, 3)]);
+      final summary = await engine.monthSummary(2026, 12);
+      expect(summary.spend.value, 10000);
+      expect(summary.needsReview, 1);
+    });
+
     test('two alerts that fit: the thank-you does not pick one', () async {
       await engine.ingest([
         alert(10, 0),
