@@ -54,6 +54,57 @@ String splitHowSummary(
   return l10n.splitHowSummary(name, type);
 }
 
+String _rupees(int paise) =>
+    formatRupees(Paise(paise.abs()), paise: paise.abs() % 100 != 0);
+
+/// Why a plan cannot be saved yet, in the unit of its type ("₹100 left",
+/// "20% over"); null when the shares add up. Shared by the How step, the
+/// popup's pinned line and the page's footer.
+String? splitStatusText(AppLocalizations l10n, SplitCalc calc, SplitType type) {
+  if (calc.shares != null) return null;
+  if (calc.negative) return l10n.splitBelowZero;
+  return switch (calc.unit) {
+    SplitUnit.none => l10n.splitNeedShare,
+    SplitUnit.paise when type == SplitType.equal => l10n.splitNeedShare,
+    SplitUnit.paise =>
+      calc.left > 0
+          ? l10n.splitLeftPaise(_rupees(calc.left))
+          : l10n.splitOverPaise(_rupees(calc.left)),
+    SplitUnit.basisPoints =>
+      calc.left > 0
+          ? l10n.splitLeftPercent(paiseToInput(calc.left))
+          : l10n.splitOverPercent(paiseToInput(-calc.left)),
+  };
+}
+
+/// What a valid split comes to for the user: what each pays (equal split
+/// you paid), what you get back, what you owe the payer, or that you are not
+/// in it. [shares] has the user first.
+String splitSummaryLine(
+  AppLocalizations l10n, {
+  required int total,
+  required List<int> shares,
+  required SplitPlan plan,
+}) {
+  final mine = shares[0];
+  if (plan.payerId != 'me') {
+    return mine > 0
+        ? l10n.splitOweLine(_rupees(mine))
+        : l10n.splitNotInSplitLine;
+  }
+  if (plan.type != SplitType.equal) {
+    return l10n.splitGetBackLine(_rupees(total - mine));
+  }
+  final parts = [
+    for (final s in shares)
+      if (s > 0) s,
+  ];
+  return l10n.splitEachLine(
+    parts.length,
+    _rupees(parts.reduce((a, b) => a < b ? a : b)),
+  );
+}
+
 /// Who paid and how it is split: equally, by exact amounts, percentages,
 /// shares or adjustments, plus two "owed the full amount" presets for a split
 /// of two. Pure UI over its props; [onDone] returns the plan. It reads [plan]
@@ -81,6 +132,10 @@ class SplitHow extends StatefulWidget {
 }
 
 const _types = SplitType.values;
+
+/// A share weight has at most this many digits, so `total * weight` cannot
+/// overflow when the split is apportioned.
+const _maxShareDigits = 6;
 
 class _SplitHowState extends State<SplitHow> {
   late SplitPlan _plan = widget.plan;
@@ -121,7 +176,9 @@ class _SplitHowState extends State<SplitHow> {
     if (text.endsWith('.')) text = text.substring(0, text.length - 1);
     switch (_plan.type) {
       case SplitType.shares:
-        return int.tryParse(text) ?? 0;
+        return RegExp('^\\d{1,$_maxShareDigits}\$').hasMatch(text)
+            ? int.parse(text)
+            : 0;
       case SplitType.percent:
         final match = RegExp(r'^(\d{1,9})(?:\.(\d{1,2}))?$').firstMatch(text);
         if (match == null) return 0;
@@ -161,30 +218,10 @@ class _SplitHowState extends State<SplitHow> {
 
   FilteringTextInputFormatter get _formatter =>
       FilteringTextInputFormatter.allow(switch (_plan.type) {
-        SplitType.shares => RegExp(r'^\d*'),
+        SplitType.shares => RegExp('^\\d{0,$_maxShareDigits}'),
         SplitType.adjust => RegExp(r'^-?\d*\.?\d{0,2}'),
         _ => RegExp(r'^\d*\.?\d{0,2}'),
       });
-
-  String _money(int paise) =>
-      formatRupees(Paise(paise.abs()), paise: paise.abs() % 100 != 0);
-
-  String? _status(AppLocalizations l10n, SplitCalc calc) {
-    if (calc.shares != null) return null;
-    if (calc.negative) return l10n.splitBelowZero;
-    return switch (calc.unit) {
-      SplitUnit.none => l10n.splitNeedShare,
-      SplitUnit.paise when _plan.type == SplitType.equal => l10n.splitNeedShare,
-      SplitUnit.paise =>
-        calc.left > 0
-            ? l10n.splitLeftPaise(_money(calc.left))
-            : l10n.splitOverPaise(_money(calc.left)),
-      SplitUnit.basisPoints =>
-        calc.left > 0
-            ? l10n.splitLeftPercent(paiseToInput(calc.left))
-            : l10n.splitOverPercent(paiseToInput(-calc.left)),
-    };
-  }
 
   Widget _trailing(
     AppLocalizations l10n,
@@ -240,7 +277,7 @@ class _SplitHowState extends State<SplitHow> {
     final people = widget.people;
     final calc = computeSplit(total: widget.total, ids: _ids, plan: _plan);
     final shares = calc.shares;
-    final status = _status(l10n, calc);
+    final status = splitStatusText(l10n, calc, _plan.type);
     final payerBlocked =
         _plan.payerId != 'me' &&
         shares != null &&

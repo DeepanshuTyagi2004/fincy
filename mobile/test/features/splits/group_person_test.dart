@@ -1,4 +1,7 @@
+import 'package:fincy/app/local_data.dart' show dataOwnerKeyName;
 import 'package:fincy/features/splits/group_page.dart';
+import 'package:fincy/features/splits/split_snapshot.dart';
+import 'package:fincy/features/splits/splits_models.dart';
 import 'package:fincy/features/splits/new_split_page.dart';
 import 'package:fincy/features/splits/pending_people.dart';
 import 'package:fincy/features/splits/person_page.dart';
@@ -8,6 +11,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../support/fake_api.dart';
+import '../../support/memory_key_store.dart';
 import '../../support/shell_harness.dart';
 import '../../support/splits_app.dart';
 import '../../support/splits_harness.dart';
@@ -64,6 +68,48 @@ void main() {
       expect(
         find.text('Rohan Mehta paid · 5 Dec 2026 · Added by Priya Nair'),
         findsOneWidget,
+      );
+    });
+
+    shellTest('an expense the user added shows Added by you', (tester) async {
+      final added = expense(payer: rohanId);
+      added['createdBy'] = meId;
+      (added['shares']! as List).removeWhere(
+        (s) => (s! as Map)['userId'] == meId,
+      );
+      await openSplits(
+        tester,
+        splitsApi(detail: groupDetail(expenses: [added])),
+        location: '/group/$flatId',
+      );
+      expect(
+        find.text('Rohan Mehta paid · 5 Dec 2026 · Added by you'),
+        findsOneWidget,
+      );
+    });
+
+    shellTest('opening a group saves its members for the popup', (
+      tester,
+    ) async {
+      final keys = MemoryKeyStore()..values[dataOwnerKeyName] = meId.codeUnits;
+      await SplitSnapshotStore(keys, meId).write(
+        const SplitSnapshot(
+          meId: meId,
+          groups: [Group(id: flatId, name: 'Flat 302', memberCount: 3)],
+          people: [],
+          groupMembers: {},
+        ),
+      );
+      await openSplits(
+        tester,
+        splitsApi(),
+        location: '/group/$flatId',
+        keys: keys,
+      );
+      final saved = (await SplitSnapshotStore(keys, meId).read())!;
+      expect(
+        saved.groupMembers[flatId]!.map((m) => m.name),
+        contains('Priya Nair'),
       );
     });
 

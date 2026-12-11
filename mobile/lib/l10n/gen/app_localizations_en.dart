@@ -2111,8 +2111,13 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String splitsAddedBy(String name) {
-    return 'Added by $name';
+  String splitsPaidAddedBy(String paid, String name) {
+    return '$paid · Added by $name';
+  }
+
+  @override
+  String splitsPaidAddedByYou(String paid) {
+    return '$paid · Added by you';
   }
 
   @override
@@ -2235,12 +2240,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get splitsWillOweYou => 'Will owe you';
 
   @override
-  String get splitsSave => 'Save split';
+  String splitsOwesPerson(String name) {
+    return 'Owes $name';
+  }
 
   @override
-  String splitsCustomMismatch(String total) {
-    return 'The shares must add up to $total.';
-  }
+  String get splitsSave => 'Save split';
 
   @override
   String get splitsSaveFailed => 'Could not save the split. Try again.';
@@ -5137,7 +5142,13 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String splitEachLine(int count, String amount) {
-    return '$count people · $amount each';
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count people',
+      one: '1 person',
+    );
+    return '$_temp0 · $amount each';
   }
 
   @override

@@ -290,6 +290,14 @@ void main() {
       expect(tester.widget<TextField>(_field('me')).controller!.text, '10.99');
     });
 
+    testWidgets('a share weight stops at six digits', (tester) async {
+      await _pump(tester);
+      await tester.tap(_tab(3));
+      await tester.pump();
+      await _type(tester, 'a', '12345678');
+      expect(tester.widget<TextField>(_field('a')).controller!.text, '123456');
+    });
+
     testWidgets('shares needs one above 0', (tester) async {
       await _pump(tester);
       await tester.tap(_tab(3));

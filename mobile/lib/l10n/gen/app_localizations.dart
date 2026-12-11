@@ -3616,11 +3616,17 @@ abstract class AppLocalizations {
   /// **'{name} paid · {date}'**
   String splitsPaidBy(String name, String date);
 
-  /// Splits: Added by {name}, on an expense its adder is not part of
+  /// Splits: an expense's line, what was paid and who added it, on an expense its adder is not part of
   ///
   /// In en, this message translates to:
-  /// **'Added by {name}'**
-  String splitsAddedBy(String name);
+  /// **'{paid} · Added by {name}'**
+  String splitsPaidAddedBy(String paid, String name);
+
+  /// Splits: an expense's line when the user added it and is not part of it
+  ///
+  /// In en, this message translates to:
+  /// **'{paid} · Added by you'**
+  String splitsPaidAddedByYou(String paid);
 
   /// Splits: Shared expense
   ///
@@ -3838,17 +3844,17 @@ abstract class AppLocalizations {
   /// **'Will owe you'**
   String get splitsWillOweYou;
 
+  /// Splits page: a row's note when someone else paid the bill, naming the payer.
+  ///
+  /// In en, this message translates to:
+  /// **'Owes {name}'**
+  String splitsOwesPerson(String name);
+
   /// Splits: Save split
   ///
   /// In en, this message translates to:
   /// **'Save split'**
   String get splitsSave;
-
-  /// Splits: The shares must add up to {total}.
-  ///
-  /// In en, this message translates to:
-  /// **'The shares must add up to {total}.'**
-  String splitsCustomMismatch(String total);
 
   /// Splits: Could not save the split. Try again.
   ///
@@ -8337,7 +8343,7 @@ abstract class AppLocalizations {
   /// Split popup, pinned line for an equal split: how many share it and what each pays.
   ///
   /// In en, this message translates to:
-  /// **'{count} people · {amount} each'**
+  /// **'{count, plural, =1{1 person} other{{count} people}} · {amount} each'**
   String splitEachLine(int count, String amount);
 
   /// Split popup, pinned line: what the others owe the user.

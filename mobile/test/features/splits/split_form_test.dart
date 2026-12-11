@@ -760,7 +760,33 @@ void main() {
       await _howStep(tester, tab: 1, amounts: {'me': '600', rohanId: '600'});
       await _tap(tester, find.byKey(const ValueKey('split-edit-amount')));
       await _fill(tester, 'Amount (₹)', '900');
-      expect(find.text('The shares must add up to ₹900.00.'), findsOneWidget);
+      expect(find.text('₹300 over'), findsOneWidget);
+    });
+
+    shellTest('a block error goes once the people change', (tester) async {
+      await open(tester);
+      await _tap(tester, find.text('Save split'));
+      expect(
+        find.text('Pick at least one person to split with.'),
+        findsOneWidget,
+      );
+      await _tap(tester, _chip('Rohan Mehta'));
+      expect(
+        find.text('Pick at least one person to split with.'),
+        findsNothing,
+      );
+      expect(_pinnedLine('2 people · ₹600 each'), findsOneWidget);
+    });
+
+    shellTest('the pinned line says 1 person for a split of one', (
+      tester,
+    ) async {
+      await open(tester);
+      await _tap(tester, _chip('Rohan Mehta'));
+      await _tap(tester, find.byType(SplitHowRow));
+      await _tap(tester, find.byKey(const ValueKey('split-how-in-me')));
+      await _tap(tester, find.byKey(const ValueKey('split-how-done')));
+      expect(_pinnedLine('1 person · ₹1,200 each'), findsOneWidget);
     });
 
     shellTest('the mismatch shows once, in the pinned line, after Save', (
@@ -772,7 +798,7 @@ void main() {
       await _tap(tester, find.byKey(const ValueKey('split-edit-amount')));
       await _fill(tester, 'Amount (₹)', '900');
       await _tap(tester, find.text('Save split'));
-      expect(find.text('The shares must add up to ₹900.00.'), findsOneWidget);
+      expect(find.text('₹300 over'), findsOneWidget);
       expect(posts(api), isEmpty);
     });
 

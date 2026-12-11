@@ -199,7 +199,10 @@ class _SplitFormState extends ConsumerState<SplitForm> {
   }
 
   void _toggle(String id) {
-    setState(() => _picked.contains(id) ? _picked.remove(id) : _picked.add(id));
+    setState(() {
+      _error = null;
+      _picked.contains(id) ? _picked.remove(id) : _picked.add(id);
+    });
   }
 
   Future<void> _addPerson() async {
@@ -471,13 +474,12 @@ class _SplitFormState extends ConsumerState<SplitForm> {
     refreshSplits(ref);
   }
 
-  List<SplitHowPerson> _howPeople(AppLocalizations l10n, List<_Who> people) => [
-    SplitHowPerson(
-      id: 'me',
-      name: l10n.splitsYou,
-      hue: ref.watch(profileProvider).value?.orbHue.name,
-      onFincy: true,
-    ),
+  List<SplitHowPerson> _howPeople(
+    AppLocalizations l10n,
+    List<_Who> people,
+    String? meHue,
+  ) => [
+    SplitHowPerson(id: 'me', name: l10n.splitsYou, hue: meHue, onFincy: true),
     for (final p in people)
       SplitHowPerson(id: p.id, name: p.name, hue: p.hue, onFincy: !p.pending),
   ];
@@ -502,11 +504,17 @@ class _SplitFormState extends ConsumerState<SplitForm> {
         onBack: () => Navigator.of(sheet).pop(),
       ),
     );
-    if (plan != null && mounted) setState(() => _plan = plan);
+    if (plan != null && mounted) {
+      setState(() {
+        _error = null;
+        _plan = plan;
+      });
+    }
   }
 
-  /// The popup's pinned line: what the split comes to for the user, or the
-  /// reason it cannot be saved yet. Null when there is nothing to say.
+  /// The pinned line (popup) and the footer (page): what the split comes to
+  /// for the user, or the reason it cannot be saved yet. Null when there is
+  /// nothing to say.
   (String?, bool) _line(
     AppLocalizations l10n,
     SplitCalc? calc,
@@ -516,33 +524,21 @@ class _SplitFormState extends ConsumerState<SplitForm> {
     if (total == null || people.isEmpty || calc == null) return (null, false);
     final shares = calc.shares;
     if (shares == null) {
-      return (
-        l10n.splitsCustomMismatch(formatRupees(Paise(total), paise: true)),
-        true,
-      );
+      return (splitStatusText(l10n, calc, _plan.type), true);
     }
-    String money(int p) => formatRupees(Paise(p), paise: p % 100 != 0);
-    final mine = shares[0];
-    if (_plan.payerId != 'me') {
-      return (
-        mine > 0 ? l10n.splitOweLine(money(mine)) : l10n.splitNotInSplitLine,
-        false,
-      );
-    }
-    if (_plan.type != SplitType.equal) {
-      return (l10n.splitGetBackLine(money(total - mine)), false);
-    }
-    final parts = [
-      for (final s in shares)
-        if (s > 0) s,
-    ];
     return (
-      l10n.splitEachLine(
-        parts.length,
-        money(parts.reduce((a, b) => a < b ? a : b)),
-      ),
+      splitSummaryLine(l10n, total: total, shares: shares, plan: _plan),
       false,
     );
+  }
+
+  /// What a row says about a person: who paid, who owes whom.
+  String _rowNote(AppLocalizations l10n, _Who who, List<_Who> everyone) {
+    if (who.id == _plan.payerId) return l10n.splitsPaidTheBill;
+    if (who.pending) return l10n.splitsNotOnFincy;
+    if (_plan.payerId == 'me') return l10n.splitsWillOweYou;
+    final payer = everyone.firstWhere((p) => p.id == _plan.payerId);
+    return l10n.splitsOwesPerson(payer.name);
   }
 
   Widget _form(
@@ -562,8 +558,9 @@ class _SplitFormState extends ConsumerState<SplitForm> {
     final total = _total;
     final calc = _calc(people);
     final shares = calc?.shares;
-    final everyone = <_Who>[_Who('me', l10n.splitsYou, null), ...people];
-    final howPeople = _howPeople(l10n, people);
+    final meHue = ref.watch(profileProvider).value?.orbHue.name;
+    final everyone = <_Who>[_Who('me', l10n.splitsYou, meHue), ...people];
+    final howPeople = _howPeople(l10n, people, meHue);
 
     Widget chip(_Who who, bool selected, VoidCallback onTap) => FilterChip(
       avatar: PersonOrb(id: who.id, hue: who.hue, size: SplitsTokens.chipOrb),
@@ -583,7 +580,7 @@ class _SplitFormState extends ConsumerState<SplitForm> {
         labelText: l10n.splitsAmountLabel,
         prefixText: '₹ ',
       ),
-      onChanged: (_) => setState(() {}),
+      onChanged: (_) => setState(() => _error = null),
     );
 
     final choosers = <Widget>[
@@ -600,6 +597,7 @@ class _SplitFormState extends ConsumerState<SplitForm> {
                 label: Text(g.name),
                 selected: _groupId == g.id,
                 onSelected: (on) => setState(() {
+                  _error = null;
                   _groupId = on ? g.id : null;
                   _picked.removeWhere((id) => !id.startsWith(pendingIdPrefix));
                 }),
@@ -690,6 +688,8 @@ class _SplitFormState extends ConsumerState<SplitForm> {
         : ServerPartNotice(error: serverError, onRetry: _retry);
     final save = _busy ? null : () => _save(people, me);
 
+    final (line, lineIsError) = _line(l10n, calc, people);
+
     if (_popup) {
       if (_how) {
         return FincyBottomSheet(
@@ -698,6 +698,7 @@ class _SplitFormState extends ConsumerState<SplitForm> {
             people: howPeople,
             plan: _plan,
             onDone: (plan) => setState(() {
+              _error = null;
               _plan = plan;
               _how = false;
             }),
@@ -705,7 +706,6 @@ class _SplitFormState extends ConsumerState<SplitForm> {
           ),
         );
       }
-      final (line, lineIsError) = _line(l10n, calc, people);
       final amount = formatRupees(
         Paise(total ?? 0),
         paise: (total ?? 0) % 100 != 0,
@@ -776,11 +776,7 @@ class _SplitFormState extends ConsumerState<SplitForm> {
                       size: SplitsTokens.rowOrb,
                     ),
                     title: everyone[i].name,
-                    subtitle: i == 0
-                        ? l10n.splitsPaidTheBill
-                        : everyone[i].pending
-                        ? l10n.splitsNotOnFincy
-                        : l10n.splitsWillOweYou,
+                    subtitle: _rowNote(l10n, everyone[i], everyone),
                     trailing: shares == null
                         ? null
                         : AmountText(Paise(shares[i])),
@@ -798,30 +794,12 @@ class _SplitFormState extends ConsumerState<SplitForm> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         mainAxisSize: MainAxisSize.min,
         children: [
-          if (total != null && shares != null && people.isNotEmpty) ...[
-            Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    l10n.splitsGetBack,
-                    style: text.bodyLarge!.copyWith(color: colors.text2),
-                  ),
-                ),
-                AmountText(
-                  Paise(total - shares[0]),
-                  sign: AmountSign.income,
-                  size: AmountSize.large,
-                ),
-              ],
-            ),
-            const SizedBox(height: Space.s8),
-          ],
-          if (total != null && shares == null && people.isNotEmpty) ...[
+          if (line != null) ...[
             Text(
-              l10n.splitsCustomMismatch(
-                formatRupees(Paise(total), paise: true),
+              line,
+              style: text.bodyLarge!.copyWith(
+                color: lineIsError ? colors.error : colors.text2,
               ),
-              style: text.bodyMedium!.copyWith(color: colors.error),
             ),
             const SizedBox(height: Space.s8),
           ],

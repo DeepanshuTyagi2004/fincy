@@ -7,6 +7,7 @@ import 'package:fincy/features/splits/pending_people.dart';
 import 'package:fincy/features/splits/new_group_page.dart';
 import 'package:fincy/features/splits/split_how.dart';
 import 'package:fincy/features/splits/splits_page.dart';
+import 'package:fincy/features/splits/splits_widgets.dart' show PersonOrb;
 import 'package:fincy/widgets/fincy_bottom_sheet.dart';
 import 'package:fincy/widgets/dot_matrix.dart';
 import 'package:fincy/widgets/fincy_button.dart';
@@ -84,7 +85,7 @@ void main() {
       await _fill(tester, 'What was it for?', 'Dinner');
       await _tap(tester, _chip('Rohan Mehta'));
       await _tap(tester, _chip('Priya Nair'));
-      expect(find.text('+₹667', findRichText: true), findsOneWidget);
+      expect(find.text('3 people · ₹333.33 each'), findsOneWidget);
       await _tap(tester, find.text('Save split'));
       expect(_body(_posts(api).single), {
         'paise': 100000,
@@ -169,6 +170,52 @@ void main() {
       expect(find.byType(SplitHow), findsNothing);
     });
 
+    shellTest('someone else paid: rows and footer say who owes whom', (
+      tester,
+    ) async {
+      await openSplits(tester, _api(), location: '/split/new');
+      await _fill(tester, 'Amount (₹)', '1200');
+      await _tap(tester, _chip('Rohan Mehta'));
+      expect(find.text('Paid the bill'), findsOneWidget);
+      expect(find.text('Will owe you'), findsOneWidget);
+      expect(find.text('2 people · ₹600 each'), findsOneWidget);
+      await _tap(tester, _howRow('Paid by you · split equally'));
+      await _tap(tester, find.byKey(ValueKey('split-how-payer-$rohanId')));
+      await _tap(tester, find.byKey(const ValueKey('split-how-done')));
+      // Rohan paid: he is the paid-the-bill row and you owe him.
+      expect(find.text('Paid the bill'), findsOneWidget);
+      expect(find.text('Owes Rohan Mehta'), findsOneWidget);
+      expect(find.text('Will owe you'), findsNothing);
+      expect(find.text('You owe ₹600'), findsOneWidget);
+      expect(find.textContaining('get back'), findsNothing);
+    });
+
+    shellTest('the how step names a mismatch in the unit of its tab', (
+      tester,
+    ) async {
+      await openSplits(tester, _api(), location: '/split/new');
+      await _fill(tester, 'Amount (₹)', '1000');
+      await _tap(tester, _chip('Rohan Mehta'));
+      await _exact(tester, {'me': '600', rohanId: '300'});
+      expect(find.text('₹100 left'), findsOneWidget);
+    });
+
+    shellTest('me has one orb colour on the page and in the how step', (
+      tester,
+    ) async {
+      await openSplits(tester, _api(), location: '/split/new');
+      await _fill(tester, 'Amount (₹)', '1000');
+      await _tap(tester, _chip('Rohan Mehta'));
+      Iterable<String?> meHues() => tester
+          .widgetList<PersonOrb>(find.byType(PersonOrb))
+          .where((o) => o.id == 'me')
+          .map((o) => o.hue);
+      final onPage = meHues().toSet();
+      await _tap(tester, _howRow('Paid by you · split equally'));
+      expect(meHues().toSet(), onPage);
+      expect(onPage.single, isNotNull);
+    });
+
     shellTest('an exact split saves as the old custom mode did', (
       tester,
     ) async {
@@ -179,9 +226,9 @@ void main() {
       await _exact(tester, {'me': '600', rohanId: '400'});
       // A new amount no longer adds up: the page says so and sends nothing.
       await _fill(tester, 'Amount (₹)', '900');
-      expect(find.text('The shares must add up to ₹900.00.'), findsOneWidget);
+      expect(find.text('₹100 over'), findsOneWidget);
       await _tap(tester, find.text('Save split'));
-      expect(find.text('The shares must add up to ₹900.00.'), findsWidgets);
+      expect(find.text('₹100 over'), findsOneWidget);
       expect(_posts(api), isEmpty);
       await _fill(tester, 'Amount (₹)', '1000');
       await _tap(tester, find.text('Save split'));
@@ -257,7 +304,8 @@ void main() {
       await _fill(tester, 'Phone number', '98');
       await _tap(tester, find.text('Add'));
       // 50 + 50 + 0 still adds up.
-      expect(find.text('The shares must add up to ₹100.00.'), findsNothing);
+      expect(find.textContaining('left'), findsNothing);
+      expect(find.textContaining('over'), findsNothing);
       expect(find.text('Kabir'), findsWidgets);
     });
 

@@ -2341,14 +2341,15 @@
       }
     }
   },
-  "splitsAddedBy": "Added by {name}",
-  "@splitsAddedBy": {
-    "description": "Splits: Added by {name}, on an expense its adder is not part of",
-    "placeholders": {
-      "name": {
-        "type": "String"
-      }
-    }
+  "splitsPaidAddedBy": "{paid} · Added by {name}",
+  "@splitsPaidAddedBy": {
+    "description": "Splits: an expense's line, what was paid and who added it, on an expense its adder is not part of",
+    "placeholders": {"paid": {"type": "String"}, "name": {"type": "String"}}
+  },
+  "splitsPaidAddedByYou": "{paid} · Added by you",
+  "@splitsPaidAddedByYou": {
+    "description": "Splits: an expense's line when the user added it and is not part of it",
+    "placeholders": {"paid": {"type": "String"}}
   },
   "splitsExpenseFallback": "Shared expense",
   "@splitsExpenseFallback": {
@@ -2525,18 +2526,14 @@
   "@splitsWillOweYou": {
     "description": "Splits: Will owe you"
   },
+  "splitsOwesPerson": "Owes {name}",
+  "@splitsOwesPerson": {
+    "description": "Splits page: a row's note when someone else paid the bill, naming the payer.",
+    "placeholders": {"name": {"type": "String"}}
+  },
   "splitsSave": "Save split",
   "@splitsSave": {
     "description": "Splits: Save split"
-  },
-  "splitsCustomMismatch": "The shares must add up to {total}.",
-  "@splitsCustomMismatch": {
-    "description": "Splits: The shares must add up to {total}.",
-    "placeholders": {
-      "total": {
-        "type": "String"
-      }
-    }
   },
   "splitsSaveFailed": "Could not save the split. Try again.",
   "@splitsSaveFailed": {
@@ -6702,7 +6699,7 @@
   "@splitEditAmount": {
     "description": "Split popup: screen reader label of the pencil button that makes the amount editable."
   },
-  "splitEachLine": "{count} people · {amount} each",
+  "splitEachLine": "{count, plural, =1{1 person} other{{count} people}} · {amount} each",
   "@splitEachLine": {
     "description": "Split popup, pinned line for an equal split: how many share it and what each pays.",
     "placeholders": {"count": {"type": "int"}, "amount": {"type": "String"}}
