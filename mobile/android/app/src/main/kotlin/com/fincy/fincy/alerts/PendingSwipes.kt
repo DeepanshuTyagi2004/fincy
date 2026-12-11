@@ -26,6 +26,9 @@ class PendingSwipes(private val store: KeyValue) {
         verdict
     }
 
+    /** True while a swipe still waits for its verdict (the hold has not passed for it yet). */
+    fun hasUndecided(): Boolean = synchronized(lock) { read().any { !it.decided } }
+
     private fun read(): List<Swipe> = store.get().orEmpty().lineSequence().mapNotNull(::parse).toList()
 
     private fun write(all: List<Swipe>) =

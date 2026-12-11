@@ -13,8 +13,9 @@ import com.fincy.fincy.background.Schedules
  * own PendingIntent reaches it.
  *
  * A swipe of the notification (Android 14+, `via = swipe`) says yes too, but only a single
- * one: it waits [SwipeJudge.SWIPE_HOLD_MS], and a swipe with another near it (a group swipe)
- * confirms nothing (#169, #170).
+ * one (#169, #170). Android hands broadcasts to a manifest receiver one at a time, so a hold
+ * in here would never see a neighbour: the receiver only records the swipe and finishes; the
+ * judging happens later in [SwipeSettleWorker], when the whole group has been recorded.
  */
 class AlertAcceptReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
@@ -27,24 +28,18 @@ class AlertAcceptReceiver : BroadcastReceiver() {
             val clearAt = intent.getLongExtra(AlertActions.EXTRA_CLEAR_AT, 0L)
             val locked = context.getSystemService(KeyguardManager::class.java)?.isDeviceLocked ?: true
             if (!SwipeJudge.accepts(locked, now, clearAt)) return
-            PendingSwipes.of(context).add(Swipe(txnId, category.orEmpty(), now))
         }
-        // The process may end once onReceive returns: finish only after the answer is stored
-        // and WorkManager has stored the read (bounded wait, off the main thread).
+        // The process may end once onReceive returns: finish only after the answer or the swipe
+        // is stored and WorkManager has stored the work (bounded wait, off the main thread).
         val pending = goAsync()
         Thread {
             try {
-                val accepted = if (swipe) {
-                    Thread.sleep(SwipeJudge.SWIPE_HOLD_MS)
-                    PendingSwipes.of(context).settle(System.currentTimeMillis()).accept
-                        .map { it.txnId to it.category }
+                if (swipe) {
+                    PendingSwipes.of(context).add(Swipe(txnId, category.orEmpty(), now))
+                    SwipeSettleWorker.schedule(context)
                 } else {
-                    listOf(txnId to category.orEmpty())
-                }
-                if (accepted.isNotEmpty()) {
-                    val queue = AcceptQueue.of(context)
-                    accepted.forEach { queue.add(it.first, it.second) }
-                    AndroidAlertPort(context).cancel(accepted.map { it.first })
+                    AcceptQueue.of(context).add(txnId, category.orEmpty())
+                    AndroidAlertPort(context).cancel(listOf(txnId))
                     Schedules.kickReadAndWait(context, ENQUEUE_WAIT_MS)
                 }
             } catch (_: Exception) {
