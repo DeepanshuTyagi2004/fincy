@@ -22,6 +22,20 @@ class _ThrowingKeys implements KeyStore {
       throw StateError('write');
 }
 
+/// Runs [onSnapshotWrite] when the copy is written, like an owner change that
+/// lands in the middle of a save.
+class _FlippingKeys extends MemoryKeyStore {
+  _FlippingKeys(this.onSnapshotWrite);
+
+  final void Function() onSnapshotWrite;
+
+  @override
+  Future<void> write(String name, List<int> value) async {
+    await super.write(name, value);
+    if (name == 'split_snapshot_me' && value.isNotEmpty) onSnapshotWrite();
+  }
+}
+
 const _flat = Group(id: 'g1', name: 'Flat', memberCount: 2);
 const _rohan = Member(userId: 'u2', name: 'Rohan', orbHue: 'cyan');
 const _priya = Member(userId: 'u3', name: 'Priya');
@@ -44,13 +58,14 @@ Future<void> _settle() async {
 
 ProviderContainer _container(
   KeyStore keys, {
+  Future<String> Function()? owner,
   Future<String> Function()? me,
   Future<List<Group>> Function()? groups,
   Future<List<Balance>> Function()? balances,
 }) {
   final List<Override> overrides = [
     keyStoreProvider.overrideWithValue(keys),
-    pendingOwnerProvider.overrideWith((ref) async => 'me'),
+    pendingOwnerProvider.overrideWith((ref) => (owner ?? () async => 'me')()),
     meIdProvider.overrideWith((ref) => (me ?? () async => 'me')()),
     groupsProvider.overrideWith(
       (ref) => (groups ?? () async => const [_flat])(),
@@ -294,5 +309,82 @@ void main() {
       ]);
       expect(keys.values, isEmpty);
     });
+  });
+
+  group('owner safety', () {
+    test('a copy saved for A is not read for B', () async {
+      final keys = MemoryKeyStore();
+      await SplitSnapshotStore(keys, 'a').write(_snap());
+      final never = Completer<Never>();
+      final c = _container(
+        keys,
+        owner: () async => 'b',
+        me: () => never.future,
+        groups: () => never.future,
+        balances: () => never.future,
+      );
+      expect(await c.read(splitSnapshotProvider.future), isNull);
+    });
+
+    test('a save for another user writes nothing', () async {
+      final keys = MemoryKeyStore();
+      final c = _container(keys, owner: () async => 'b');
+      await _settle();
+      // Fresh values arrive for user "me" while the phone's owner is "b".
+      expect(
+        keys.values.keys.where((k) => k.startsWith('split_snapshot')),
+        isEmpty,
+      );
+      await c.read(splitSnapshotProvider.notifier).save(_snap());
+      expect(
+        keys.values.keys.where((k) => k.startsWith('split_snapshot')),
+        isEmpty,
+      );
+    });
+
+    test('a save that races an owner change takes its write back', () async {
+      late ProviderContainer c;
+      var owner = 'me';
+      final keys = _FlippingKeys(() {
+        owner = 'other';
+        c.invalidate(pendingOwnerProvider);
+      });
+      c = _container(
+        keys,
+        owner: () async => owner,
+        me: () => Completer<String>().future,
+      );
+      await c.read(splitSnapshotProvider.future);
+      await c.read(splitSnapshotProvider.notifier).save(_snap());
+      expect(keys.values['split_snapshot_me'], isEmpty);
+    });
+
+    test('rememberGroup with no owner does not throw', () async {
+      final c = _container(
+        MemoryKeyStore(),
+        owner: () async => throw StateError('no owner'),
+      );
+      await c.read(splitSnapshotProvider.notifier).rememberGroup('g1', [
+        _rohan,
+      ]);
+    });
+
+    test(
+      'a failed refresh after fresh values carries no stale error',
+      () async {
+        var calls = 0;
+        final c = _container(
+          MemoryKeyStore(),
+          groups: () async =>
+              ++calls == 1 ? const [_flat] : throw StateError('down'),
+        );
+        await _settle();
+        c.invalidate(groupsProvider);
+        await _settle();
+        final data = c.read(splitDataProvider).requireValue;
+        expect(data.fresh, isTrue);
+        expect(data.error, isNull);
+      },
+    );
   });
 }

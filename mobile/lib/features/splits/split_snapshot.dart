@@ -110,6 +110,9 @@ class SplitSnapshotStore {
     await _keys.write(_name, utf8.encode(jsonEncode(snapshot.toJson())));
   }
 
+  /// Empties this owner's copy (an unlisted write is already indexed).
+  Future<void> erase() => _keys.write(_name, const []);
+
   static Future<List<String>> _names(KeyStore keys) async {
     try {
       final bytes = await keys.read(_index);
@@ -152,15 +155,20 @@ class SplitSnapshotNotifier extends AsyncNotifier<SplitSnapshot?> {
     return SplitSnapshotStore(ref.watch(keyStoreProvider), owner).read();
   }
 
-  /// Keeps [snapshot] as the copy. Best effort: a store that fails leaves the
-  /// old copy, and the form still has the fresh data.
+  /// Keeps [snapshot] as the copy, only while it belongs to the owner of this
+  /// phone's data (the owner is the user id, so it is `snapshot.meId`): a late
+  /// save after a sign-out or a user switch writes nothing, or takes back
+  /// what it wrote. Best effort: a store that fails leaves the old copy.
   Future<void> save(SplitSnapshot snapshot) async {
     try {
       final owner = await ref.read(pendingOwnerProvider.future);
-      await SplitSnapshotStore(
-        ref.read(keyStoreProvider),
-        owner,
-      ).write(snapshot);
+      if (owner != snapshot.meId) return;
+      final store = SplitSnapshotStore(ref.read(keyStoreProvider), owner);
+      await store.write(snapshot);
+      if (await ref.read(pendingOwnerProvider.future) != owner) {
+        await store.erase();
+        return;
+      }
       state = AsyncData(snapshot);
     } on Object {
       // Nothing more can be done; the next refresh saves again.
@@ -171,7 +179,13 @@ class SplitSnapshotNotifier extends AsyncNotifier<SplitSnapshot?> {
   /// popup shows that group's people at once. Does nothing without a copy or
   /// for a group the copy does not list, and skips a write that changes nothing.
   Future<void> rememberGroup(String groupId, List<Member> members) async {
-    final current = await future;
+    final SplitSnapshot? current;
+    try {
+      current = await future;
+    } on Object {
+      // No owner yet (offline, first run): nothing to add to.
+      return;
+    }
     if (current == null || !current.groups.any((g) => g.id == groupId)) return;
     final next = SplitSnapshot(
       meId: current.meId,
@@ -281,7 +295,6 @@ final splitDataProvider = Provider<AsyncValue<SplitData>>((ref) {
         people: server.people,
         groupMembers: _knownMembers(known, server.groups),
         fresh: true,
-        error: error,
       ),
     );
   }
