@@ -8,11 +8,11 @@ import 'support.dart';
 void main() {
   final words = loadShopWords();
   group('shop words', () {
-    test('kirana store names the first listed word', () {
+    test('kirana store names the longest strong entry', () {
       final g = guessCategory(words: words, counterparty: 'RAJU KIRANA STORE');
       expect(g.category, 'groceries');
       expect(g.reason, GuessReason.shopWord);
-      expect(g.word, 'Kirana');
+      expect(g.word, 'Kirana Store');
     });
 
     const cases = {

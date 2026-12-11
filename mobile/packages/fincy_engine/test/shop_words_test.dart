@@ -288,6 +288,21 @@ void main() {
       }
     });
 
+    // The full library made these strong: they sort on their own now.
+    const nowStrong = {
+      'food': ['SWEETS', 'BAKERY', 'TIFFIN'],
+      'health': ['CLINIC', 'HOSPITAL', 'DENTAL'],
+      'shopping': ['GARMENTS', 'ELECTRONICS'],
+      'other': ['SALON'],
+    };
+    nowStrong.forEach((category, list) {
+      for (final word in list) {
+        test('$word is strong in the full library', () {
+          expect(keywordCategory('RAJU $word', words), category);
+        });
+      }
+    });
+
     test('GENERAL STORE and PHARMACEUTICAL', () {
       expect(keywordCategory('RAJU GENERAL STORE', words), 'groceries');
       expect(keywordCategory('RAJU GENERAL', words), isNull);
@@ -296,17 +311,8 @@ void main() {
 
     const weak = {
       'groceries': ['STORE', 'GENERAL', 'PROVISION'],
-      'food': ['SWEETS', 'BAKERY', 'TIFFIN'],
-      'health': ['CLINIC', 'HOSPITAL', 'DENTAL'],
-      'shopping': [
-        'TRADERS',
-        'ENTERPRISES',
-        'GARMENTS',
-        'FASHION',
-        'ELECTRONICS',
-        'MOBILE',
-      ],
-      'other': ['SALON', 'PARLOUR'],
+      'shopping': ['TRADERS', 'ENTERPRISES', 'FASHION', 'MOBILE'],
+      'other': ['PARLOUR'],
       'transport': ['AUTO', 'CAB', 'TRAVELS'],
     };
     weak.forEach((category, list) {
