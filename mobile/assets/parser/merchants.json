@@ -4482,6 +4482,6081 @@
    "upi": [
     "goldsgym"
    ]
+  },
+  {
+   "id": "burger_singh",
+   "name": "Burger Singh",
+   "category": "food",
+   "aliases": [
+    "BURGER SINGH"
+   ],
+   "upi": []
+  },
+  {
+   "id": "wendys",
+   "name": "Wendy's",
+   "category": "food",
+   "aliases": [
+    "WENDYS"
+   ],
+   "upi": []
+  },
+  {
+   "id": "papa_johns",
+   "name": "Papa John's",
+   "category": "food",
+   "aliases": [
+    "PAPA JOHNS"
+   ],
+   "upi": []
+  },
+  {
+   "id": "popeyes",
+   "name": "Popeyes",
+   "category": "food",
+   "aliases": [
+    "POPEYES"
+   ],
+   "upi": []
+  },
+  {
+   "id": "dunkin",
+   "name": "Dunkin",
+   "category": "food",
+   "aliases": [
+    "DUNKIN"
+   ],
+   "upi": []
+  },
+  {
+   "id": "krispy_kreme",
+   "name": "Krispy Kreme",
+   "category": "food",
+   "aliases": [
+    "KRISPY KREME"
+   ],
+   "upi": []
+  },
+  {
+   "id": "tim_hortons",
+   "name": "Tim Hortons",
+   "category": "food",
+   "aliases": [
+    "TIM HORTONS"
+   ],
+   "upi": []
+  },
+  {
+   "id": "costa_coffee",
+   "name": "Costa Coffee",
+   "category": "food",
+   "aliases": [
+    "COSTA COFFEE"
+   ],
+   "upi": []
+  },
+  {
+   "id": "blue_tokai",
+   "name": "Blue Tokai",
+   "category": "food",
+   "aliases": [
+    "BLUE TOKAI"
+   ],
+   "upi": []
+  },
+  {
+   "id": "third_wave_coffee",
+   "name": "Third Wave Coffee",
+   "category": "food",
+   "aliases": [
+    "THIRD WAVE COFFEE"
+   ],
+   "upi": []
+  },
+  {
+   "id": "chai_sutta_bar",
+   "name": "Chai Sutta Bar",
+   "category": "food",
+   "aliases": [
+    "CHAI SUTTA BAR"
+   ],
+   "upi": []
+  },
+  {
+   "id": "mad_over_donuts",
+   "name": "Mad Over Donuts",
+   "category": "food",
+   "aliases": [
+    "MAD OVER DONUTS"
+   ],
+   "upi": []
+  },
+  {
+   "id": "cinnabon",
+   "name": "Cinnabon",
+   "category": "food",
+   "aliases": [
+    "CINNABON"
+   ],
+   "upi": []
+  },
+  {
+   "id": "pizza_express",
+   "name": "Pizza Express",
+   "category": "food",
+   "aliases": [
+    "PIZZA EXPRESS"
+   ],
+   "upi": []
+  },
+  {
+   "id": "la_pinoz_pizza",
+   "name": "La Pino'z Pizza",
+   "category": "food",
+   "aliases": [
+    "LA PINOZ PIZZA"
+   ],
+   "upi": []
+  },
+  {
+   "id": "sbarro",
+   "name": "Sbarro",
+   "category": "food",
+   "aliases": [
+    "SBARRO"
+   ],
+   "upi": []
+  },
+  {
+   "id": "oven_fresh",
+   "name": "Oven Fresh",
+   "category": "food",
+   "aliases": [
+    "OVEN FRESH"
+   ],
+   "upi": []
+  },
+  {
+   "id": "wah_ji_wah",
+   "name": "Wah Ji Wah",
+   "category": "food",
+   "aliases": [
+    "WAH JI WAH"
+   ],
+   "upi": []
+  },
+  {
+   "id": "wow_china",
+   "name": "Wow China",
+   "category": "food",
+   "aliases": [
+    "WOW CHINA"
+   ],
+   "upi": []
+  },
+  {
+   "id": "wow_chicken",
+   "name": "Wow Chicken",
+   "category": "food",
+   "aliases": [
+    "WOW CHICKEN"
+   ],
+   "upi": []
+  },
+  {
+   "id": "gianis_ice_cream",
+   "name": "Giani's Ice Cream",
+   "category": "food",
+   "aliases": [
+    "GIANIS ICE CREAM"
+   ],
+   "upi": []
+  },
+  {
+   "id": "havmor",
+   "name": "Havmor",
+   "category": "food",
+   "aliases": [
+    "HAVMOR"
+   ],
+   "upi": []
+  },
+  {
+   "id": "ibaco",
+   "name": "Ibaco",
+   "category": "food",
+   "aliases": [
+    "IBACO"
+   ],
+   "upi": []
+  },
+  {
+   "id": "kwality_walls",
+   "name": "Kwality Walls",
+   "category": "food",
+   "aliases": [
+    "KWALITY WALLS"
+   ],
+   "upi": []
+  },
+  {
+   "id": "vadilal",
+   "name": "Vadilal",
+   "category": "food",
+   "aliases": [
+    "VADILAL"
+   ],
+   "upi": []
+  },
+  {
+   "id": "death_by_chocolate",
+   "name": "Death By Chocolate",
+   "category": "food",
+   "aliases": [
+    "DEATH BY CHOCOLATE"
+   ],
+   "upi": []
+  },
+  {
+   "id": "chocolate_room",
+   "name": "Chocolate Room",
+   "category": "food",
+   "aliases": [
+    "CHOCOLATE ROOM"
+   ],
+   "upi": []
+  },
+  {
+   "id": "mainland_china",
+   "name": "Mainland China",
+   "category": "food",
+   "aliases": [
+    "MAINLAND CHINA"
+   ],
+   "upi": []
+  },
+  {
+   "id": "oh_calcutta",
+   "name": "Oh Calcutta",
+   "category": "food",
+   "aliases": [
+    "OH CALCUTTA"
+   ],
+   "upi": []
+  },
+  {
+   "id": "punjab_grill",
+   "name": "Punjab Grill",
+   "category": "food",
+   "aliases": [
+    "PUNJAB GRILL"
+   ],
+   "upi": []
+  },
+  {
+   "id": "barbeque_nation_hospitality",
+   "name": "Barbeque Nation Hospitality",
+   "category": "food",
+   "aliases": [
+    "BARBEQUE NATION HOSPITALITY"
+   ],
+   "upi": []
+  },
+  {
+   "id": "absolute_barbecues",
+   "name": "Absolute Barbecues",
+   "category": "food",
+   "aliases": [
+    "ABSOLUTE BARBECUES"
+   ],
+   "upi": []
+  },
+  {
+   "id": "mast_kalandar",
+   "name": "Mast Kalandar",
+   "category": "food",
+   "aliases": [
+    "MAST KALANDAR"
+   ],
+   "upi": []
+  },
+  {
+   "id": "biryani_by_kilo",
+   "name": "Biryani By Kilo",
+   "category": "food",
+   "aliases": [
+    "BIRYANI BY KILO"
+   ],
+   "upi": []
+  },
+  {
+   "id": "biryani_blues",
+   "name": "Biryani Blues",
+   "category": "food",
+   "aliases": [
+    "BIRYANI BLUES"
+   ],
+   "upi": []
+  },
+  {
+   "id": "paradise_biryani",
+   "name": "Paradise Biryani",
+   "category": "food",
+   "aliases": [
+    "PARADISE BIRYANI"
+   ],
+   "upi": []
+  },
+  {
+   "id": "behrouz_biryani",
+   "name": "Behrouz Biryani",
+   "category": "food",
+   "aliases": [
+    "BEHROUZ BIRYANI"
+   ],
+   "upi": []
+  },
+  {
+   "id": "biryani_pot",
+   "name": "Biryani Pot",
+   "category": "food",
+   "aliases": [
+    "BIRYANI POT"
+   ],
+   "upi": []
+  },
+  {
+   "id": "meghana_foods",
+   "name": "Meghana Foods",
+   "category": "food",
+   "aliases": [
+    "MEGHANA FOODS"
+   ],
+   "upi": []
+  },
+  {
+   "id": "empire_restaurant",
+   "name": "Empire Restaurant",
+   "category": "food",
+   "aliases": [
+    "EMPIRE RESTAURANT"
+   ],
+   "upi": []
+  },
+  {
+   "id": "vidyarthi_bhavan",
+   "name": "Vidyarthi Bhavan",
+   "category": "food",
+   "aliases": [
+    "VIDYARTHI BHAVAN"
+   ],
+   "upi": []
+  },
+  {
+   "id": "udupi_upahar",
+   "name": "Udupi Upahar",
+   "category": "food",
+   "aliases": [
+    "UDUPI UPAHAR"
+   ],
+   "upi": []
+  },
+  {
+   "id": "sukh_sagar",
+   "name": "Sukh Sagar",
+   "category": "food",
+   "aliases": [
+    "SUKH SAGAR"
+   ],
+   "upi": []
+  },
+  {
+   "id": "sagar_ratna_restaurant",
+   "name": "Sagar Ratna Restaurant",
+   "category": "food",
+   "aliases": [
+    "SAGAR RATNA RESTAURANT"
+   ],
+   "upi": []
+  },
+  {
+   "id": "adyar_ananda_bhavan",
+   "name": "Adyar Ananda Bhavan",
+   "category": "food",
+   "aliases": [
+    "ADYAR ANANDA BHAVAN"
+   ],
+   "upi": []
+  },
+  {
+   "id": "murugan_idli",
+   "name": "Murugan Idli",
+   "category": "food",
+   "aliases": [
+    "MURUGAN IDLI"
+   ],
+   "upi": []
+  },
+  {
+   "id": "anjappar",
+   "name": "Anjappar",
+   "category": "food",
+   "aliases": [
+    "ANJAPPAR"
+   ],
+   "upi": []
+  },
+  {
+   "id": "rameshwaram_cafe",
+   "name": "Rameshwaram Cafe",
+   "category": "food",
+   "aliases": [
+    "RAMESHWARAM CAFE"
+   ],
+   "upi": []
+  },
+  {
+   "id": "karachi_bakery",
+   "name": "Karachi Bakery",
+   "category": "food",
+   "aliases": [
+    "KARACHI BAKERY"
+   ],
+   "upi": []
+  },
+  {
+   "id": "iyengar_bakery",
+   "name": "Iyengar Bakery",
+   "category": "food",
+   "aliases": [
+    "IYENGAR BAKERY"
+   ],
+   "upi": []
+  },
+  {
+   "id": "monginis",
+   "name": "Monginis",
+   "category": "food",
+   "aliases": [
+    "MONGINIS"
+   ],
+   "upi": []
+  },
+  {
+   "id": "cake_walk",
+   "name": "Cake Walk",
+   "category": "food",
+   "aliases": [
+    "CAKE WALK"
+   ],
+   "upi": []
+  },
+  {
+   "id": "winni",
+   "name": "Winni",
+   "category": "food",
+   "aliases": [
+    "WINNI"
+   ],
+   "upi": []
+  },
+  {
+   "id": "ferns_n_petals",
+   "name": "Ferns N Petals",
+   "category": "food",
+   "aliases": [
+    "FERNS N PETALS"
+   ],
+   "upi": []
+  },
+  {
+   "id": "igp",
+   "name": "IGP",
+   "category": "food",
+   "aliases": [
+    "IGP"
+   ],
+   "upi": []
+  },
+  {
+   "id": "theobroma_bakery",
+   "name": "Theobroma Bakery",
+   "category": "food",
+   "aliases": [
+    "THEOBROMA BAKERY"
+   ],
+   "upi": []
+  },
+  {
+   "id": "merwans",
+   "name": "Merwans",
+   "category": "food",
+   "aliases": [
+    "MERWANS"
+   ],
+   "upi": []
+  },
+  {
+   "id": "britannia_bakery",
+   "name": "Britannia Bakery",
+   "category": "food",
+   "aliases": [
+    "BRITANNIA BAKERY"
+   ],
+   "upi": []
+  },
+  {
+   "id": "bakingo",
+   "name": "Bakingo",
+   "category": "food",
+   "aliases": [
+    "BAKINGO"
+   ],
+   "upi": []
+  },
+  {
+   "id": "hot_breads",
+   "name": "Hot Breads",
+   "category": "food",
+   "aliases": [
+    "HOT BREADS"
+   ],
+   "upi": []
+  },
+  {
+   "id": "paris_panini",
+   "name": "Paris Panini",
+   "category": "food",
+   "aliases": [
+    "PARIS PANINI"
+   ],
+   "upi": []
+  },
+  {
+   "id": "bombay_sweet_shop",
+   "name": "Bombay Sweet Shop",
+   "category": "food",
+   "aliases": [
+    "BOMBAY SWEET SHOP"
+   ],
+   "upi": []
+  },
+  {
+   "id": "bengali_sweet_house",
+   "name": "Bengali Sweet House",
+   "category": "food",
+   "aliases": [
+    "BENGALI SWEET HOUSE"
+   ],
+   "upi": []
+  },
+  {
+   "id": "ghasitaram",
+   "name": "Ghasitaram",
+   "category": "food",
+   "aliases": [
+    "GHASITARAM"
+   ],
+   "upi": []
+  },
+  {
+   "id": "kanti_sweets",
+   "name": "Kanti Sweets",
+   "category": "food",
+   "aliases": [
+    "KANTI SWEETS"
+   ],
+   "upi": []
+  },
+  {
+   "id": "chitale_bandhu",
+   "name": "Chitale Bandhu",
+   "category": "food",
+   "aliases": [
+    "CHITALE BANDHU"
+   ],
+   "upi": []
+  },
+  {
+   "id": "kayani_bakery",
+   "name": "Kayani Bakery",
+   "category": "food",
+   "aliases": [
+    "KAYANI BAKERY"
+   ],
+   "upi": []
+  },
+  {
+   "id": "prakash_dosa",
+   "name": "Prakash Dosa",
+   "category": "food",
+   "aliases": [
+    "PRAKASH DOSA"
+   ],
+   "upi": []
+  },
+  {
+   "id": "haldirams_nagpur",
+   "name": "Haldiram's Nagpur",
+   "category": "food",
+   "aliases": [
+    "HALDIRAMS NAGPUR"
+   ],
+   "upi": []
+  },
+  {
+   "id": "chokhi_dhani",
+   "name": "Chokhi Dhani",
+   "category": "food",
+   "aliases": [
+    "CHOKHI DHANI"
+   ],
+   "upi": []
+  },
+  {
+   "id": "big_bazaar",
+   "name": "Big Bazaar",
+   "category": "groceries",
+   "aliases": [
+    "BIG BAZAAR"
+   ],
+   "upi": []
+  },
+  {
+   "id": "star_quik",
+   "name": "Star Quik",
+   "category": "groceries",
+   "aliases": [
+    "STAR QUIK"
+   ],
+   "upi": []
+  },
+  {
+   "id": "star_market",
+   "name": "Star Market",
+   "category": "groceries",
+   "aliases": [
+    "STAR MARKET"
+   ],
+   "upi": []
+  },
+  {
+   "id": "nilgiris",
+   "name": "Nilgiris",
+   "category": "groceries",
+   "aliases": [
+    "NILGIRIS"
+   ],
+   "upi": []
+  },
+  {
+   "id": "foodworld",
+   "name": "Foodworld",
+   "category": "groceries",
+   "aliases": [
+    "FOODWORLD"
+   ],
+   "upi": []
+  },
+  {
+   "id": "food_bazaar",
+   "name": "Food Bazaar",
+   "category": "groceries",
+   "aliases": [
+    "FOOD BAZAAR"
+   ],
+   "upi": []
+  },
+  {
+   "id": "hypercity",
+   "name": "Hypercity",
+   "category": "groceries",
+   "aliases": [
+    "HYPERCITY"
+   ],
+   "upi": []
+  },
+  {
+   "id": "metro_cash_and_carry",
+   "name": "Metro Cash And Carry",
+   "category": "groceries",
+   "aliases": [
+    "METRO CASH AND CARRY"
+   ],
+   "upi": []
+  },
+  {
+   "id": "walmart_best_price",
+   "name": "Walmart Best Price",
+   "category": "groceries",
+   "aliases": [
+    "WALMART BEST PRICE"
+   ],
+   "upi": []
+  },
+  {
+   "id": "lulu_hypermarket",
+   "name": "Lulu Hypermarket",
+   "category": "groceries",
+   "aliases": [
+    "LULU HYPERMARKET"
+   ],
+   "upi": []
+  },
+  {
+   "id": "spar_hypermarket",
+   "name": "Spar Hypermarket",
+   "category": "groceries",
+   "aliases": [
+    "SPAR HYPERMARKET"
+   ],
+   "upi": []
+  },
+  {
+   "id": "modern_bazaar",
+   "name": "Modern Bazaar",
+   "category": "groceries",
+   "aliases": [
+    "MODERN BAZAAR"
+   ],
+   "upi": []
+  },
+  {
+   "id": "modern_bazar",
+   "name": "Modern Bazar",
+   "category": "groceries",
+   "aliases": [
+    "MODERN BAZAR"
+   ],
+   "upi": []
+  },
+  {
+   "id": "namdharis",
+   "name": "Namdhari's",
+   "category": "groceries",
+   "aliases": [
+    "NAMDHARIS"
+   ],
+   "upi": []
+  },
+  {
+   "id": "namdhari_fresh",
+   "name": "Namdhari Fresh",
+   "category": "groceries",
+   "aliases": [
+    "NAMDHARI FRESH"
+   ],
+   "upi": []
+  },
+  {
+   "id": "ninjacart",
+   "name": "Ninjacart",
+   "category": "groceries",
+   "aliases": [
+    "NINJACART"
+   ],
+   "upi": []
+  },
+  {
+   "id": "kisankonnect",
+   "name": "Kisankonnect",
+   "category": "groceries",
+   "aliases": [
+    "KISANKONNECT"
+   ],
+   "upi": []
+  },
+  {
+   "id": "otipy",
+   "name": "Otipy",
+   "category": "groceries",
+   "aliases": [
+    "OTIPY"
+   ],
+   "upi": []
+  },
+  {
+   "id": "jumbotail",
+   "name": "Jumbotail",
+   "category": "groceries",
+   "aliases": [
+    "JUMBOTAIL"
+   ],
+   "upi": []
+  },
+  {
+   "id": "zomato_hyperpure",
+   "name": "Zomato Hyperpure",
+   "category": "groceries",
+   "aliases": [
+    "ZOMATO HYPERPURE"
+   ],
+   "upi": []
+  },
+  {
+   "id": "bigbasket_daily",
+   "name": "Bigbasket Daily",
+   "category": "groceries",
+   "aliases": [
+    "BIGBASKET DAILY"
+   ],
+   "upi": []
+  },
+  {
+   "id": "swiggy_minis",
+   "name": "Swiggy Minis",
+   "category": "groceries",
+   "aliases": [
+    "SWIGGY MINIS"
+   ],
+   "upi": []
+  },
+  {
+   "id": "dunzo_daily",
+   "name": "Dunzo Daily",
+   "category": "groceries",
+   "aliases": [
+    "DUNZO DAILY"
+   ],
+   "upi": []
+  },
+  {
+   "id": "bb_now",
+   "name": "Bb Now",
+   "category": "groceries",
+   "aliases": [
+    "BB NOW"
+   ],
+   "upi": []
+  },
+  {
+   "id": "flipkart_minutes",
+   "name": "Flipkart Minutes",
+   "category": "groceries",
+   "aliases": [
+    "FLIPKART MINUTES"
+   ],
+   "upi": []
+  },
+  {
+   "id": "amazon_fresh",
+   "name": "Amazon Fresh",
+   "category": "groceries",
+   "aliases": [
+    "AMAZON FRESH"
+   ],
+   "upi": []
+  },
+  {
+   "id": "amazon_now",
+   "name": "Amazon Now",
+   "category": "groceries",
+   "aliases": [
+    "AMAZON NOW"
+   ],
+   "upi": []
+  },
+  {
+   "id": "dmart_ready",
+   "name": "Dmart Ready",
+   "category": "groceries",
+   "aliases": [
+    "DMART READY"
+   ],
+   "upi": []
+  },
+  {
+   "id": "natures_basket_gourmet",
+   "name": "Nature's Basket Gourmet",
+   "category": "groceries",
+   "aliases": [
+    "NATURES BASKET GOURMET"
+   ],
+   "upi": []
+  },
+  {
+   "id": "vegease",
+   "name": "Vegease",
+   "category": "groceries",
+   "aliases": [
+    "VEGEASE"
+   ],
+   "upi": []
+  },
+  {
+   "id": "kapiva",
+   "name": "Kapiva",
+   "category": "groceries",
+   "aliases": [
+    "KAPIVA"
+   ],
+   "upi": []
+  },
+  {
+   "id": "organic_india",
+   "name": "Organic India",
+   "category": "groceries",
+   "aliases": [
+    "ORGANIC INDIA"
+   ],
+   "upi": []
+  },
+  {
+   "id": "mother_dairy_fruit_and_veg",
+   "name": "Mother Dairy Fruit And Veg",
+   "category": "groceries",
+   "aliases": [
+    "MOTHER DAIRY FRUIT AND VEG"
+   ],
+   "upi": []
+  },
+  {
+   "id": "safal",
+   "name": "Safal",
+   "category": "groceries",
+   "aliases": [
+    "SAFAL"
+   ],
+   "upi": []
+  },
+  {
+   "id": "nandini_milk",
+   "name": "Nandini Milk",
+   "category": "groceries",
+   "aliases": [
+    "NANDINI MILK"
+   ],
+   "upi": []
+  },
+  {
+   "id": "aavin",
+   "name": "Aavin",
+   "category": "groceries",
+   "aliases": [
+    "AAVIN"
+   ],
+   "upi": []
+  },
+  {
+   "id": "verka",
+   "name": "Verka",
+   "category": "groceries",
+   "aliases": [
+    "VERKA"
+   ],
+   "upi": []
+  },
+  {
+   "id": "vijaya_dairy",
+   "name": "Vijaya Dairy",
+   "category": "groceries",
+   "aliases": [
+    "VIJAYA DAIRY"
+   ],
+   "upi": []
+  },
+  {
+   "id": "milma",
+   "name": "Milma",
+   "category": "groceries",
+   "aliases": [
+    "MILMA"
+   ],
+   "upi": []
+  },
+  {
+   "id": "parag_milk",
+   "name": "Parag Milk",
+   "category": "groceries",
+   "aliases": [
+    "PARAG MILK"
+   ],
+   "upi": []
+  },
+  {
+   "id": "sudha_dairy",
+   "name": "Sudha Dairy",
+   "category": "groceries",
+   "aliases": [
+    "SUDHA DAIRY"
+   ],
+   "upi": []
+  },
+  {
+   "id": "saras_dairy",
+   "name": "Saras Dairy",
+   "category": "groceries",
+   "aliases": [
+    "SARAS DAIRY"
+   ],
+   "upi": []
+  },
+  {
+   "id": "hatsun",
+   "name": "Hatsun",
+   "category": "groceries",
+   "aliases": [
+    "HATSUN"
+   ],
+   "upi": []
+  },
+  {
+   "id": "doodhwala",
+   "name": "Doodhwala",
+   "category": "groceries",
+   "aliases": [
+    "DOODHWALA"
+   ],
+   "upi": []
+  },
+  {
+   "id": "milkbasket_daily",
+   "name": "Milkbasket Daily",
+   "category": "groceries",
+   "aliases": [
+    "MILKBASKET DAILY"
+   ],
+   "upi": []
+  },
+  {
+   "id": "malabar_gold",
+   "name": "Malabar Gold",
+   "category": "shopping",
+   "aliases": [
+    "MALABAR GOLD"
+   ],
+   "upi": []
+  },
+  {
+   "id": "kalyan_jewellers",
+   "name": "Kalyan Jewellers",
+   "category": "shopping",
+   "aliases": [
+    "KALYAN JEWELLERS"
+   ],
+   "upi": []
+  },
+  {
+   "id": "joyalukkas",
+   "name": "Joyalukkas",
+   "category": "shopping",
+   "aliases": [
+    "JOYALUKKAS"
+   ],
+   "upi": []
+  },
+  {
+   "id": "senco_gold",
+   "name": "Senco Gold",
+   "category": "shopping",
+   "aliases": [
+    "SENCO GOLD"
+   ],
+   "upi": []
+  },
+  {
+   "id": "pc_jeweller",
+   "name": "PC Jeweller",
+   "category": "shopping",
+   "aliases": [
+    "PC JEWELLER"
+   ],
+   "upi": []
+  },
+  {
+   "id": "pn_gadgil",
+   "name": "PN Gadgil",
+   "category": "shopping",
+   "aliases": [
+    "PN GADGIL"
+   ],
+   "upi": []
+  },
+  {
+   "id": "bluestone",
+   "name": "Bluestone",
+   "category": "shopping",
+   "aliases": [
+    "BLUESTONE"
+   ],
+   "upi": []
+  },
+  {
+   "id": "melorra",
+   "name": "Melorra",
+   "category": "shopping",
+   "aliases": [
+    "MELORRA"
+   ],
+   "upi": []
+  },
+  {
+   "id": "candere",
+   "name": "Candere",
+   "category": "shopping",
+   "aliases": [
+    "CANDERE"
+   ],
+   "upi": []
+  },
+  {
+   "id": "tribhovandas_bhimji",
+   "name": "Tribhovandas Bhimji",
+   "category": "shopping",
+   "aliases": [
+    "TRIBHOVANDAS BHIMJI"
+   ],
+   "upi": []
+  },
+  {
+   "id": "reliance_jewels",
+   "name": "Reliance Jewels",
+   "category": "shopping",
+   "aliases": [
+    "RELIANCE JEWELS"
+   ],
+   "upi": []
+  },
+  {
+   "id": "pandora",
+   "name": "Pandora",
+   "category": "shopping",
+   "aliases": [
+    "PANDORA"
+   ],
+   "upi": []
+  },
+  {
+   "id": "swarovski",
+   "name": "Swarovski",
+   "category": "shopping",
+   "aliases": [
+    "SWAROVSKI"
+   ],
+   "upi": []
+  },
+  {
+   "id": "fastrack",
+   "name": "Fastrack",
+   "category": "shopping",
+   "aliases": [
+    "FASTRACK"
+   ],
+   "upi": []
+  },
+  {
+   "id": "timex",
+   "name": "Timex",
+   "category": "shopping",
+   "aliases": [
+    "TIMEX"
+   ],
+   "upi": []
+  },
+  {
+   "id": "helios",
+   "name": "Helios",
+   "category": "shopping",
+   "aliases": [
+    "HELIOS"
+   ],
+   "upi": []
+  },
+  {
+   "id": "ray_ban",
+   "name": "Ray-Ban",
+   "category": "shopping",
+   "aliases": [
+    "RAY BAN"
+   ],
+   "upi": []
+  },
+  {
+   "id": "specsmakers",
+   "name": "Specsmakers",
+   "category": "shopping",
+   "aliases": [
+    "SPECSMAKERS"
+   ],
+   "upi": []
+  },
+  {
+   "id": "vision_express",
+   "name": "Vision Express",
+   "category": "shopping",
+   "aliases": [
+    "VISION EXPRESS"
+   ],
+   "upi": []
+  },
+  {
+   "id": "john_jacobs",
+   "name": "John Jacobs",
+   "category": "shopping",
+   "aliases": [
+    "JOHN JACOBS"
+   ],
+   "upi": []
+  },
+  {
+   "id": "v_mart",
+   "name": "V-Mart",
+   "category": "shopping",
+   "aliases": [
+    "V MART"
+   ],
+   "upi": []
+  },
+  {
+   "id": "style_union",
+   "name": "Style Union",
+   "category": "shopping",
+   "aliases": [
+    "STYLE UNION"
+   ],
+   "upi": []
+  },
+  {
+   "id": "brand_factory",
+   "name": "Brand Factory",
+   "category": "shopping",
+   "aliases": [
+    "BRAND FACTORY"
+   ],
+   "upi": []
+  },
+  {
+   "id": "fabindia",
+   "name": "Fabindia",
+   "category": "shopping",
+   "aliases": [
+    "FABINDIA"
+   ],
+   "upi": []
+  },
+  {
+   "id": "w_for_woman",
+   "name": "W For Woman",
+   "category": "shopping",
+   "aliases": [
+    "W FOR WOMAN"
+   ],
+   "upi": []
+  },
+  {
+   "id": "global_desi",
+   "name": "Global Desi",
+   "category": "shopping",
+   "aliases": [
+    "GLOBAL DESI"
+   ],
+   "upi": []
+  },
+  {
+   "id": "aurelia",
+   "name": "Aurelia",
+   "category": "shopping",
+   "aliases": [
+    "AURELIA"
+   ],
+   "upi": []
+  },
+  {
+   "id": "manyavar",
+   "name": "Manyavar",
+   "category": "shopping",
+   "aliases": [
+    "MANYAVAR"
+   ],
+   "upi": []
+  },
+  {
+   "id": "peter_england",
+   "name": "Peter England",
+   "category": "shopping",
+   "aliases": [
+    "PETER ENGLAND"
+   ],
+   "upi": []
+  },
+  {
+   "id": "louis_philippe",
+   "name": "Louis Philippe",
+   "category": "shopping",
+   "aliases": [
+    "LOUIS PHILIPPE"
+   ],
+   "upi": []
+  },
+  {
+   "id": "van_heusen",
+   "name": "Van Heusen",
+   "category": "shopping",
+   "aliases": [
+    "VAN HEUSEN"
+   ],
+   "upi": []
+  },
+  {
+   "id": "allen_solly",
+   "name": "Allen Solly",
+   "category": "shopping",
+   "aliases": [
+    "ALLEN SOLLY"
+   ],
+   "upi": []
+  },
+  {
+   "id": "park_avenue",
+   "name": "Park Avenue",
+   "category": "shopping",
+   "aliases": [
+    "PARK AVENUE"
+   ],
+   "upi": []
+  },
+  {
+   "id": "colorplus",
+   "name": "ColorPlus",
+   "category": "shopping",
+   "aliases": [
+    "COLORPLUS"
+   ],
+   "upi": []
+  },
+  {
+   "id": "blackberrys",
+   "name": "Blackberrys",
+   "category": "shopping",
+   "aliases": [
+    "BLACKBERRYS"
+   ],
+   "upi": []
+  },
+  {
+   "id": "wills_lifestyle",
+   "name": "Wills Lifestyle",
+   "category": "shopping",
+   "aliases": [
+    "WILLS LIFESTYLE"
+   ],
+   "upi": []
+  },
+  {
+   "id": "van_heusen_innerwear",
+   "name": "Van Heusen Innerwear",
+   "category": "shopping",
+   "aliases": [
+    "VAN HEUSEN INNERWEAR"
+   ],
+   "upi": []
+  },
+  {
+   "id": "lux_cozi",
+   "name": "Lux Cozi",
+   "category": "shopping",
+   "aliases": [
+    "LUX COZI"
+   ],
+   "upi": []
+  },
+  {
+   "id": "dollar_industries",
+   "name": "Dollar Industries",
+   "category": "shopping",
+   "aliases": [
+    "DOLLAR INDUSTRIES"
+   ],
+   "upi": []
+  },
+  {
+   "id": "levis",
+   "name": "Levis",
+   "category": "shopping",
+   "aliases": [
+    "LEVIS"
+   ],
+   "upi": []
+  },
+  {
+   "id": "pepe_jeans",
+   "name": "Pepe Jeans",
+   "category": "shopping",
+   "aliases": [
+    "PEPE JEANS"
+   ],
+   "upi": []
+  },
+  {
+   "id": "flying_machine",
+   "name": "Flying Machine",
+   "category": "shopping",
+   "aliases": [
+    "FLYING MACHINE"
+   ],
+   "upi": []
+  },
+  {
+   "id": "spykar",
+   "name": "Spykar",
+   "category": "shopping",
+   "aliases": [
+    "SPYKAR"
+   ],
+   "upi": []
+  },
+  {
+   "id": "killer_jeans",
+   "name": "Killer Jeans",
+   "category": "shopping",
+   "aliases": [
+    "KILLER JEANS"
+   ],
+   "upi": []
+  },
+  {
+   "id": "numero_uno",
+   "name": "Numero Uno",
+   "category": "shopping",
+   "aliases": [
+    "NUMERO UNO"
+   ],
+   "upi": []
+  },
+  {
+   "id": "jack_and_jones",
+   "name": "Jack And Jones",
+   "category": "shopping",
+   "aliases": [
+    "JACK AND JONES"
+   ],
+   "upi": []
+  },
+  {
+   "id": "vero_moda",
+   "name": "Vero Moda",
+   "category": "shopping",
+   "aliases": [
+    "VERO MODA"
+   ],
+   "upi": []
+  },
+  {
+   "id": "us_polo",
+   "name": "US Polo",
+   "category": "shopping",
+   "aliases": [
+    "US POLO"
+   ],
+   "upi": []
+  },
+  {
+   "id": "tommy_hilfiger",
+   "name": "Tommy Hilfiger",
+   "category": "shopping",
+   "aliases": [
+    "TOMMY HILFIGER"
+   ],
+   "upi": []
+  },
+  {
+   "id": "calvin_klein",
+   "name": "Calvin Klein",
+   "category": "shopping",
+   "aliases": [
+    "CALVIN KLEIN"
+   ],
+   "upi": []
+  },
+  {
+   "id": "forever_21",
+   "name": "Forever 21",
+   "category": "shopping",
+   "aliases": [
+    "FOREVER 21"
+   ],
+   "upi": []
+  },
+  {
+   "id": "marks_and_spencer",
+   "name": "Marks And Spencer",
+   "category": "shopping",
+   "aliases": [
+    "MARKS AND SPENCER"
+   ],
+   "upi": []
+  },
+  {
+   "id": "superdry",
+   "name": "Superdry",
+   "category": "shopping",
+   "aliases": [
+    "SUPERDRY"
+   ],
+   "upi": []
+  },
+  {
+   "id": "puma",
+   "name": "Puma",
+   "category": "shopping",
+   "aliases": [
+    "PUMA"
+   ],
+   "upi": []
+  },
+  {
+   "id": "adidas",
+   "name": "Adidas",
+   "category": "shopping",
+   "aliases": [
+    "ADIDAS"
+   ],
+   "upi": []
+  },
+  {
+   "id": "nike",
+   "name": "Nike",
+   "category": "shopping",
+   "aliases": [
+    "NIKE"
+   ],
+   "upi": []
+  },
+  {
+   "id": "reebok",
+   "name": "Reebok",
+   "category": "shopping",
+   "aliases": [
+    "REEBOK"
+   ],
+   "upi": []
+  },
+  {
+   "id": "skechers",
+   "name": "Skechers",
+   "category": "shopping",
+   "aliases": [
+    "SKECHERS"
+   ],
+   "upi": []
+  },
+  {
+   "id": "asics",
+   "name": "Asics",
+   "category": "shopping",
+   "aliases": [
+    "ASICS"
+   ],
+   "upi": []
+  },
+  {
+   "id": "under_armour",
+   "name": "Under Armour",
+   "category": "shopping",
+   "aliases": [
+    "UNDER ARMOUR"
+   ],
+   "upi": []
+  },
+  {
+   "id": "new_balance",
+   "name": "New Balance",
+   "category": "shopping",
+   "aliases": [
+    "NEW BALANCE"
+   ],
+   "upi": []
+  },
+  {
+   "id": "red_tape",
+   "name": "Red Tape",
+   "category": "shopping",
+   "aliases": [
+    "RED TAPE"
+   ],
+   "upi": []
+  },
+  {
+   "id": "liberty_shoes",
+   "name": "Liberty Shoes",
+   "category": "shopping",
+   "aliases": [
+    "LIBERTY SHOES"
+   ],
+   "upi": []
+  },
+  {
+   "id": "campus_shoes",
+   "name": "Campus Shoes",
+   "category": "shopping",
+   "aliases": [
+    "CAMPUS SHOES"
+   ],
+   "upi": []
+  },
+  {
+   "id": "crocs",
+   "name": "Crocs",
+   "category": "shopping",
+   "aliases": [
+    "CROCS"
+   ],
+   "upi": []
+  },
+  {
+   "id": "hush_puppies",
+   "name": "Hush Puppies",
+   "category": "shopping",
+   "aliases": [
+    "HUSH PUPPIES"
+   ],
+   "upi": []
+  },
+  {
+   "id": "hidesign",
+   "name": "Hidesign",
+   "category": "shopping",
+   "aliases": [
+    "HIDESIGN"
+   ],
+   "upi": []
+  },
+  {
+   "id": "wildcraft",
+   "name": "Wildcraft",
+   "category": "shopping",
+   "aliases": [
+    "WILDCRAFT"
+   ],
+   "upi": []
+  },
+  {
+   "id": "american_tourister",
+   "name": "American Tourister",
+   "category": "shopping",
+   "aliases": [
+    "AMERICAN TOURISTER"
+   ],
+   "upi": []
+  },
+  {
+   "id": "vip_industries",
+   "name": "VIP Industries",
+   "category": "shopping",
+   "aliases": [
+    "VIP INDUSTRIES"
+   ],
+   "upi": []
+  },
+  {
+   "id": "safari_bags",
+   "name": "Safari Bags",
+   "category": "shopping",
+   "aliases": [
+    "SAFARI BAGS"
+   ],
+   "upi": []
+  },
+  {
+   "id": "nasher_miles",
+   "name": "Nasher Miles",
+   "category": "shopping",
+   "aliases": [
+    "NASHER MILES"
+   ],
+   "upi": []
+  },
+  {
+   "id": "michael_kors",
+   "name": "Michael Kors",
+   "category": "shopping",
+   "aliases": [
+    "MICHAEL KORS"
+   ],
+   "upi": []
+  },
+  {
+   "id": "biotique",
+   "name": "Biotique",
+   "category": "shopping",
+   "aliases": [
+    "BIOTIQUE"
+   ],
+   "upi": []
+  },
+  {
+   "id": "lakme",
+   "name": "Lakme",
+   "category": "shopping",
+   "aliases": [
+    "LAKME"
+   ],
+   "upi": []
+  },
+  {
+   "id": "maybelline",
+   "name": "Maybelline",
+   "category": "shopping",
+   "aliases": [
+    "MAYBELLINE"
+   ],
+   "upi": []
+  },
+  {
+   "id": "loreal",
+   "name": "Loreal",
+   "category": "shopping",
+   "aliases": [
+    "LOREAL"
+   ],
+   "upi": []
+  },
+  {
+   "id": "colorbar",
+   "name": "Colorbar",
+   "category": "shopping",
+   "aliases": [
+    "COLORBAR"
+   ],
+   "upi": []
+  },
+  {
+   "id": "sugar_cosmetics",
+   "name": "Sugar Cosmetics",
+   "category": "shopping",
+   "aliases": [
+    "SUGAR COSMETICS"
+   ],
+   "upi": []
+  },
+  {
+   "id": "kay_beauty",
+   "name": "Kay Beauty",
+   "category": "shopping",
+   "aliases": [
+    "KAY BEAUTY"
+   ],
+   "upi": []
+  },
+  {
+   "id": "minimalist",
+   "name": "Minimalist",
+   "category": "shopping",
+   "aliases": [
+    "MINIMALIST"
+   ],
+   "upi": []
+  },
+  {
+   "id": "wow_skin_science",
+   "name": "Wow Skin Science",
+   "category": "shopping",
+   "aliases": [
+    "WOW SKIN SCIENCE"
+   ],
+   "upi": []
+  },
+  {
+   "id": "mcaffeine",
+   "name": "Mcaffeine",
+   "category": "shopping",
+   "aliases": [
+    "MCAFFEINE"
+   ],
+   "upi": []
+  },
+  {
+   "id": "the_body_shop",
+   "name": "The Body Shop",
+   "category": "shopping",
+   "aliases": [
+    "THE BODY SHOP"
+   ],
+   "upi": []
+  },
+  {
+   "id": "forest_essentials",
+   "name": "Forest Essentials",
+   "category": "shopping",
+   "aliases": [
+    "FOREST ESSENTIALS"
+   ],
+   "upi": []
+  },
+  {
+   "id": "kama_ayurveda",
+   "name": "Kama Ayurveda",
+   "category": "shopping",
+   "aliases": [
+    "KAMA AYURVEDA"
+   ],
+   "upi": []
+  },
+  {
+   "id": "patanjali",
+   "name": "Patanjali",
+   "category": "shopping",
+   "aliases": [
+    "PATANJALI"
+   ],
+   "upi": []
+  },
+  {
+   "id": "dabur",
+   "name": "Dabur",
+   "category": "shopping",
+   "aliases": [
+    "DABUR"
+   ],
+   "upi": []
+  },
+  {
+   "id": "himalaya",
+   "name": "Himalaya",
+   "category": "shopping",
+   "aliases": [
+    "HIMALAYA"
+   ],
+   "upi": []
+  },
+  {
+   "id": "bombay_shaving",
+   "name": "Bombay Shaving",
+   "category": "shopping",
+   "aliases": [
+    "BOMBAY SHAVING"
+   ],
+   "upi": []
+  },
+  {
+   "id": "beardo",
+   "name": "Beardo",
+   "category": "shopping",
+   "aliases": [
+    "BEARDO"
+   ],
+   "upi": []
+  },
+  {
+   "id": "the_man_company",
+   "name": "The Man Company",
+   "category": "shopping",
+   "aliases": [
+    "THE MAN COMPANY"
+   ],
+   "upi": []
+  },
+  {
+   "id": "ustraa",
+   "name": "Ustraa",
+   "category": "shopping",
+   "aliases": [
+    "USTRAA"
+   ],
+   "upi": []
+  },
+  {
+   "id": "bath_and_body_works",
+   "name": "Bath And Body Works",
+   "category": "shopping",
+   "aliases": [
+    "BATH AND BODY WORKS"
+   ],
+   "upi": []
+  },
+  {
+   "id": "victorias_secret",
+   "name": "Victoria's Secret",
+   "category": "shopping",
+   "aliases": [
+    "VICTORIAS SECRET"
+   ],
+   "upi": []
+  },
+  {
+   "id": "clovia",
+   "name": "Clovia",
+   "category": "shopping",
+   "aliases": [
+    "CLOVIA"
+   ],
+   "upi": []
+  },
+  {
+   "id": "enamor",
+   "name": "Enamor",
+   "category": "shopping",
+   "aliases": [
+    "ENAMOR"
+   ],
+   "upi": []
+  },
+  {
+   "id": "amante",
+   "name": "Amante",
+   "category": "shopping",
+   "aliases": [
+    "AMANTE"
+   ],
+   "upi": []
+  },
+  {
+   "id": "poorvika",
+   "name": "Poorvika",
+   "category": "shopping",
+   "aliases": [
+    "POORVIKA"
+   ],
+   "upi": []
+  },
+  {
+   "id": "sangeetha_mobiles",
+   "name": "Sangeetha Mobiles",
+   "category": "shopping",
+   "aliases": [
+    "SANGEETHA MOBILES"
+   ],
+   "upi": []
+  },
+  {
+   "id": "quick_ride",
+   "name": "Quick Ride",
+   "category": "transport",
+   "aliases": [
+    "QUICK RIDE"
+   ],
+   "upi": []
+  },
+  {
+   "id": "blusmart_mobility",
+   "name": "BluSmart Mobility",
+   "category": "transport",
+   "aliases": [
+    "BLUSMART MOBILITY"
+   ],
+   "upi": []
+  },
+  {
+   "id": "zoomcar_self_drive",
+   "name": "Zoomcar Self Drive",
+   "category": "transport",
+   "aliases": [
+    "ZOOMCAR SELF DRIVE"
+   ],
+   "upi": []
+  },
+  {
+   "id": "drivezy",
+   "name": "Drivezy",
+   "category": "transport",
+   "aliases": [
+    "DRIVEZY"
+   ],
+   "upi": []
+  },
+  {
+   "id": "bounce_infinity",
+   "name": "Bounce Infinity",
+   "category": "transport",
+   "aliases": [
+    "BOUNCE INFINITY"
+   ],
+   "upi": []
+  },
+  {
+   "id": "ather",
+   "name": "Ather",
+   "category": "transport",
+   "aliases": [
+    "ATHER"
+   ],
+   "upi": []
+  },
+  {
+   "id": "ola_electric",
+   "name": "Ola Electric",
+   "category": "transport",
+   "aliases": [
+    "OLA ELECTRIC"
+   ],
+   "upi": []
+  },
+  {
+   "id": "uber_auto",
+   "name": "Uber Auto",
+   "category": "transport",
+   "aliases": [
+    "UBER AUTO"
+   ],
+   "upi": []
+  },
+  {
+   "id": "uber_moto",
+   "name": "Uber Moto",
+   "category": "transport",
+   "aliases": [
+    "UBER MOTO"
+   ],
+   "upi": []
+  },
+  {
+   "id": "mega_cabs",
+   "name": "Mega Cabs",
+   "category": "transport",
+   "aliases": [
+    "MEGA CABS"
+   ],
+   "upi": []
+  },
+  {
+   "id": "orix_auto",
+   "name": "Orix Auto",
+   "category": "transport",
+   "aliases": [
+    "ORIX AUTO"
+   ],
+   "upi": []
+  },
+  {
+   "id": "gozo_cabs",
+   "name": "Gozo Cabs",
+   "category": "transport",
+   "aliases": [
+    "GOZO CABS"
+   ],
+   "upi": []
+  },
+  {
+   "id": "cabify",
+   "name": "Cabify",
+   "category": "transport",
+   "aliases": [
+    "CABIFY"
+   ],
+   "upi": []
+  },
+  {
+   "id": "kolkata_metro",
+   "name": "Kolkata Metro",
+   "category": "transport",
+   "aliases": [
+    "KOLKATA METRO"
+   ],
+   "upi": []
+  },
+  {
+   "id": "pune_metro",
+   "name": "Pune Metro",
+   "category": "transport",
+   "aliases": [
+    "PUNE METRO"
+   ],
+   "upi": []
+  },
+  {
+   "id": "nagpur_metro",
+   "name": "Nagpur Metro",
+   "category": "transport",
+   "aliases": [
+    "NAGPUR METRO"
+   ],
+   "upi": []
+  },
+  {
+   "id": "jaipur_metro",
+   "name": "Jaipur Metro",
+   "category": "transport",
+   "aliases": [
+    "JAIPUR METRO"
+   ],
+   "upi": []
+  },
+  {
+   "id": "lucknow_metro",
+   "name": "Lucknow Metro",
+   "category": "transport",
+   "aliases": [
+    "LUCKNOW METRO"
+   ],
+   "upi": []
+  },
+  {
+   "id": "bhopal_metro",
+   "name": "Bhopal Metro",
+   "category": "transport",
+   "aliases": [
+    "BHOPAL METRO"
+   ],
+   "upi": []
+  },
+  {
+   "id": "ahmedabad_metro",
+   "name": "Ahmedabad Metro",
+   "category": "transport",
+   "aliases": [
+    "AHMEDABAD METRO"
+   ],
+   "upi": []
+  },
+  {
+   "id": "delhi_airport_metro",
+   "name": "Delhi Airport Metro",
+   "category": "transport",
+   "aliases": [
+    "DELHI AIRPORT METRO"
+   ],
+   "upi": []
+  },
+  {
+   "id": "mumbai_local",
+   "name": "Mumbai Local",
+   "category": "transport",
+   "aliases": [
+    "MUMBAI LOCAL"
+   ],
+   "upi": []
+  },
+  {
+   "id": "uts_ticket",
+   "name": "UTS Ticket",
+   "category": "transport",
+   "aliases": [
+    "UTS TICKET"
+   ],
+   "upi": []
+  },
+  {
+   "id": "mumbai_one",
+   "name": "Mumbai One",
+   "category": "transport",
+   "aliases": [
+    "MUMBAI ONE"
+   ],
+   "upi": []
+  },
+  {
+   "id": "tsrtc_bus",
+   "name": "TSRTC Bus",
+   "category": "transport",
+   "aliases": [
+    "TSRTC BUS"
+   ],
+   "upi": []
+  },
+  {
+   "id": "indian_oil_xtrapremium",
+   "name": "Indian Oil XtraPremium",
+   "category": "fuel",
+   "aliases": [
+    "INDIAN OIL XTRAPREMIUM"
+   ],
+   "upi": []
+  },
+  {
+   "id": "smart_fleet",
+   "name": "Smart Fleet",
+   "category": "fuel",
+   "aliases": [
+    "SMART FLEET"
+   ],
+   "upi": []
+  },
+  {
+   "id": "drive_track_plus",
+   "name": "Drive Track Plus",
+   "category": "fuel",
+   "aliases": [
+    "DRIVE TRACK PLUS"
+   ],
+   "upi": []
+  },
+  {
+   "id": "reliance_petroleum",
+   "name": "Reliance Petroleum",
+   "category": "fuel",
+   "aliases": [
+    "RELIANCE PETROLEUM"
+   ],
+   "upi": []
+  },
+  {
+   "id": "jio_bp_mobility",
+   "name": "Jio BP Mobility",
+   "category": "fuel",
+   "aliases": [
+    "JIO BP MOBILITY"
+   ],
+   "upi": []
+  },
+  {
+   "id": "gujarat_gas_limited",
+   "name": "Gujarat Gas Limited",
+   "category": "fuel",
+   "aliases": [
+    "GUJARAT GAS LIMITED"
+   ],
+   "upi": []
+  },
+  {
+   "id": "sabarmati_gas",
+   "name": "Sabarmati Gas",
+   "category": "fuel",
+   "aliases": [
+    "SABARMATI GAS"
+   ],
+   "upi": []
+  },
+  {
+   "id": "maharashtra_natural_gas",
+   "name": "Maharashtra Natural Gas",
+   "category": "fuel",
+   "aliases": [
+    "MAHARASHTRA NATURAL GAS"
+   ],
+   "upi": []
+  },
+  {
+   "id": "haryana_city_gas",
+   "name": "Haryana City Gas",
+   "category": "fuel",
+   "aliases": [
+    "HARYANA CITY GAS"
+   ],
+   "upi": []
+  },
+  {
+   "id": "central_up_gas",
+   "name": "Central UP Gas",
+   "category": "fuel",
+   "aliases": [
+    "CENTRAL UP GAS"
+   ],
+   "upi": []
+  },
+  {
+   "id": "bhagyanagar_gas",
+   "name": "Bhagyanagar Gas",
+   "category": "fuel",
+   "aliases": [
+    "BHAGYANAGAR GAS"
+   ],
+   "upi": []
+  },
+  {
+   "id": "megha_engineering_gas",
+   "name": "Megha Engineering Gas",
+   "category": "fuel",
+   "aliases": [
+    "MEGHA ENGINEERING GAS"
+   ],
+   "upi": []
+  },
+  {
+   "id": "vadodara_gas",
+   "name": "Vadodara Gas",
+   "category": "fuel",
+   "aliases": [
+    "VADODARA GAS"
+   ],
+   "upi": []
+  },
+  {
+   "id": "tata_power_ez_charge",
+   "name": "Tata Power EZ Charge",
+   "category": "fuel",
+   "aliases": [
+    "TATA POWER EZ CHARGE"
+   ],
+   "upi": []
+  },
+  {
+   "id": "ather_grid",
+   "name": "Ather Grid",
+   "category": "fuel",
+   "aliases": [
+    "ATHER GRID"
+   ],
+   "upi": []
+  },
+  {
+   "id": "jio_bp_pulse",
+   "name": "Jio BP Pulse",
+   "category": "fuel",
+   "aliases": [
+    "JIO BP PULSE"
+   ],
+   "upi": []
+  },
+  {
+   "id": "magenta_chargegrid",
+   "name": "Magenta ChargeGrid",
+   "category": "fuel",
+   "aliases": [
+    "MAGENTA CHARGEGRID"
+   ],
+   "upi": []
+  },
+  {
+   "id": "fortum_charge",
+   "name": "Fortum Charge",
+   "category": "fuel",
+   "aliases": [
+    "FORTUM CHARGE"
+   ],
+   "upi": []
+  },
+  {
+   "id": "servotech_ev",
+   "name": "Servotech EV",
+   "category": "fuel",
+   "aliases": [
+    "SERVOTECH EV"
+   ],
+   "upi": []
+  },
+  {
+   "id": "ola_hypercharger",
+   "name": "Ola Hypercharger",
+   "category": "fuel",
+   "aliases": [
+    "OLA HYPERCHARGER"
+   ],
+   "upi": []
+  },
+  {
+   "id": "ratan_petroleum",
+   "name": "Ratan Petroleum",
+   "category": "fuel",
+   "aliases": [
+    "RATAN PETROLEUM"
+   ],
+   "upi": []
+  },
+  {
+   "id": "karnataka_oil",
+   "name": "Karnataka Oil",
+   "category": "fuel",
+   "aliases": [
+    "KARNATAKA OIL"
+   ],
+   "upi": []
+  },
+  {
+   "id": "tata_power_delhi",
+   "name": "Tata Power Delhi",
+   "category": "utilities",
+   "aliases": [
+    "TATA POWER DELHI"
+   ],
+   "upi": []
+  },
+  {
+   "id": "adani_electricity_mumbai",
+   "name": "Adani Electricity Mumbai",
+   "category": "utilities",
+   "aliases": [
+    "ADANI ELECTRICITY MUMBAI"
+   ],
+   "upi": []
+  },
+  {
+   "id": "best_electricity",
+   "name": "BEST Electricity",
+   "category": "utilities",
+   "aliases": [
+    "BEST ELECTRICITY"
+   ],
+   "upi": []
+  },
+  {
+   "id": "msedcl_mahavitaran",
+   "name": "MSEDCL Mahavitaran",
+   "category": "utilities",
+   "aliases": [
+    "MSEDCL MAHAVITARAN"
+   ],
+   "upi": []
+  },
+  {
+   "id": "torrent_power_ahmedabad",
+   "name": "Torrent Power Ahmedabad",
+   "category": "utilities",
+   "aliases": [
+    "TORRENT POWER AHMEDABAD"
+   ],
+   "upi": []
+  },
+  {
+   "id": "ugvcl",
+   "name": "UGVCL",
+   "category": "utilities",
+   "aliases": [
+    "UGVCL"
+   ],
+   "upi": []
+  },
+  {
+   "id": "dgvcl",
+   "name": "DGVCL",
+   "category": "utilities",
+   "aliases": [
+    "DGVCL"
+   ],
+   "upi": []
+  },
+  {
+   "id": "mgvcl",
+   "name": "MGVCL",
+   "category": "utilities",
+   "aliases": [
+    "MGVCL"
+   ],
+   "upi": []
+  },
+  {
+   "id": "pgvcl",
+   "name": "PGVCL",
+   "category": "utilities",
+   "aliases": [
+    "PGVCL"
+   ],
+   "upi": []
+  },
+  {
+   "id": "jodhpur_vidyut",
+   "name": "Jodhpur Vidyut",
+   "category": "utilities",
+   "aliases": [
+    "JODHPUR VIDYUT"
+   ],
+   "upi": []
+  },
+  {
+   "id": "ajmer_vidyut",
+   "name": "Ajmer Vidyut",
+   "category": "utilities",
+   "aliases": [
+    "AJMER VIDYUT"
+   ],
+   "upi": []
+  },
+  {
+   "id": "rajasthan_discom",
+   "name": "Rajasthan Discom",
+   "category": "utilities",
+   "aliases": [
+    "RAJASTHAN DISCOM"
+   ],
+   "upi": []
+  },
+  {
+   "id": "uppcl_bijli",
+   "name": "UPPCL Bijli",
+   "category": "utilities",
+   "aliases": [
+    "UPPCL BIJLI"
+   ],
+   "upi": []
+  },
+  {
+   "id": "paschimanchal_vidyut",
+   "name": "Paschimanchal Vidyut",
+   "category": "utilities",
+   "aliases": [
+    "PASCHIMANCHAL VIDYUT"
+   ],
+   "upi": []
+  },
+  {
+   "id": "dakshinanchal_vidyut",
+   "name": "Dakshinanchal Vidyut",
+   "category": "utilities",
+   "aliases": [
+    "DAKSHINANCHAL VIDYUT"
+   ],
+   "upi": []
+  },
+  {
+   "id": "purvanchal_vidyut",
+   "name": "Purvanchal Vidyut",
+   "category": "utilities",
+   "aliases": [
+    "PURVANCHAL VIDYUT"
+   ],
+   "upi": []
+  },
+  {
+   "id": "madhyanchal_vidyut",
+   "name": "Madhyanchal Vidyut",
+   "category": "utilities",
+   "aliases": [
+    "MADHYANCHAL VIDYUT"
+   ],
+   "upi": []
+  },
+  {
+   "id": "kesco",
+   "name": "KESCO",
+   "category": "utilities",
+   "aliases": [
+    "KESCO"
+   ],
+   "upi": []
+  },
+  {
+   "id": "npcl",
+   "name": "NPCL",
+   "category": "utilities",
+   "aliases": [
+    "NPCL"
+   ],
+   "upi": []
+  },
+  {
+   "id": "dhbvn",
+   "name": "DHBVN",
+   "category": "utilities",
+   "aliases": [
+    "DHBVN"
+   ],
+   "upi": []
+  },
+  {
+   "id": "uhbvn",
+   "name": "UHBVN",
+   "category": "utilities",
+   "aliases": [
+    "UHBVN"
+   ],
+   "upi": []
+  },
+  {
+   "id": "hpsebl",
+   "name": "HPSEBL",
+   "category": "utilities",
+   "aliases": [
+    "HPSEBL"
+   ],
+   "upi": []
+  },
+  {
+   "id": "pspcl",
+   "name": "PSPCL",
+   "category": "utilities",
+   "aliases": [
+    "PSPCL"
+   ],
+   "upi": []
+  },
+  {
+   "id": "upcl",
+   "name": "UPCL",
+   "category": "utilities",
+   "aliases": [
+    "UPCL"
+   ],
+   "upi": []
+  },
+  {
+   "id": "brpl_electricity",
+   "name": "BRPL Electricity",
+   "category": "utilities",
+   "aliases": [
+    "BRPL ELECTRICITY"
+   ],
+   "upi": []
+  },
+  {
+   "id": "bsphcl",
+   "name": "BSPHCL",
+   "category": "utilities",
+   "aliases": [
+    "BSPHCL"
+   ],
+   "upi": []
+  },
+  {
+   "id": "jbvnl",
+   "name": "JBVNL",
+   "category": "utilities",
+   "aliases": [
+    "JBVNL"
+   ],
+   "upi": []
+  },
+  {
+   "id": "wbsedcl",
+   "name": "WBSEDCL",
+   "category": "utilities",
+   "aliases": [
+    "WBSEDCL"
+   ],
+   "upi": []
+  },
+  {
+   "id": "cesc_kolkata",
+   "name": "CESC Kolkata",
+   "category": "utilities",
+   "aliases": [
+    "CESC KOLKATA"
+   ],
+   "upi": []
+  },
+  {
+   "id": "optcl",
+   "name": "OPTCL",
+   "category": "utilities",
+   "aliases": [
+    "OPTCL"
+   ],
+   "upi": []
+  },
+  {
+   "id": "tpcodl",
+   "name": "TPCODL",
+   "category": "utilities",
+   "aliases": [
+    "TPCODL"
+   ],
+   "upi": []
+  },
+  {
+   "id": "tpnodl",
+   "name": "TPNODL",
+   "category": "utilities",
+   "aliases": [
+    "TPNODL"
+   ],
+   "upi": []
+  },
+  {
+   "id": "tpsodl",
+   "name": "TPSODL",
+   "category": "utilities",
+   "aliases": [
+    "TPSODL"
+   ],
+   "upi": []
+  },
+  {
+   "id": "tpwodl",
+   "name": "TPWODL",
+   "category": "utilities",
+   "aliases": [
+    "TPWODL"
+   ],
+   "upi": []
+  },
+  {
+   "id": "apcpdcl",
+   "name": "APCPDCL",
+   "category": "utilities",
+   "aliases": [
+    "APCPDCL"
+   ],
+   "upi": []
+  },
+  {
+   "id": "tsnpdcl",
+   "name": "TSNPDCL",
+   "category": "utilities",
+   "aliases": [
+    "TSNPDCL"
+   ],
+   "upi": []
+  },
+  {
+   "id": "bescom_bangalore",
+   "name": "BESCOM Bangalore",
+   "category": "utilities",
+   "aliases": [
+    "BESCOM BANGALORE"
+   ],
+   "upi": []
+  },
+  {
+   "id": "hescom",
+   "name": "HESCOM",
+   "category": "utilities",
+   "aliases": [
+    "HESCOM"
+   ],
+   "upi": []
+  },
+  {
+   "id": "gescom",
+   "name": "GESCOM",
+   "category": "utilities",
+   "aliases": [
+    "GESCOM"
+   ],
+   "upi": []
+  },
+  {
+   "id": "mescom",
+   "name": "MESCOM",
+   "category": "utilities",
+   "aliases": [
+    "MESCOM"
+   ],
+   "upi": []
+  },
+  {
+   "id": "chescom",
+   "name": "CHESCOM",
+   "category": "utilities",
+   "aliases": [
+    "CHESCOM"
+   ],
+   "upi": []
+  },
+  {
+   "id": "ksebl",
+   "name": "KSEBL",
+   "category": "utilities",
+   "aliases": [
+    "KSEBL"
+   ],
+   "upi": []
+  },
+  {
+   "id": "assam_power",
+   "name": "Assam Power",
+   "category": "utilities",
+   "aliases": [
+    "ASSAM POWER"
+   ],
+   "upi": []
+  },
+  {
+   "id": "meghalaya_power",
+   "name": "Meghalaya Power",
+   "category": "utilities",
+   "aliases": [
+    "MEGHALAYA POWER"
+   ],
+   "upi": []
+  },
+  {
+   "id": "goa_electricity",
+   "name": "Goa Electricity",
+   "category": "utilities",
+   "aliases": [
+    "GOA ELECTRICITY"
+   ],
+   "upi": []
+  },
+  {
+   "id": "mppkvvcl",
+   "name": "MPPKVVCL",
+   "category": "utilities",
+   "aliases": [
+    "MPPKVVCL"
+   ],
+   "upi": []
+  },
+  {
+   "id": "mp_poorv_kshetra",
+   "name": "MP Poorv Kshetra",
+   "category": "utilities",
+   "aliases": [
+    "MP POORV KSHETRA"
+   ],
+   "upi": []
+  },
+  {
+   "id": "mp_paschim_kshetra",
+   "name": "MP Paschim Kshetra",
+   "category": "utilities",
+   "aliases": [
+    "MP PASCHIM KSHETRA"
+   ],
+   "upi": []
+  },
+  {
+   "id": "mp_madhya_kshetra",
+   "name": "MP Madhya Kshetra",
+   "category": "utilities",
+   "aliases": [
+    "MP MADHYA KSHETRA"
+   ],
+   "upi": []
+  },
+  {
+   "id": "cspdcl",
+   "name": "CSPDCL",
+   "category": "utilities",
+   "aliases": [
+    "CSPDCL"
+   ],
+   "upi": []
+  },
+  {
+   "id": "jharkhand_bijli",
+   "name": "Jharkhand Bijli",
+   "category": "utilities",
+   "aliases": [
+    "JHARKHAND BIJLI"
+   ],
+   "upi": []
+  },
+  {
+   "id": "uttarakhand_power",
+   "name": "Uttarakhand Power",
+   "category": "utilities",
+   "aliases": [
+    "UTTARAKHAND POWER"
+   ],
+   "upi": []
+  },
+  {
+   "id": "tripura_power",
+   "name": "Tripura Power",
+   "category": "utilities",
+   "aliases": [
+    "TRIPURA POWER"
+   ],
+   "upi": []
+  },
+  {
+   "id": "chandigarh_electricity",
+   "name": "Chandigarh Electricity",
+   "category": "utilities",
+   "aliases": [
+    "CHANDIGARH ELECTRICITY"
+   ],
+   "upi": []
+  },
+  {
+   "id": "jk_power",
+   "name": "JK Power",
+   "category": "utilities",
+   "aliases": [
+    "JK POWER"
+   ],
+   "upi": []
+  },
+  {
+   "id": "puducherry_electricity",
+   "name": "Puducherry Electricity",
+   "category": "utilities",
+   "aliases": [
+    "PUDUCHERRY ELECTRICITY"
+   ],
+   "upi": []
+  },
+  {
+   "id": "tata_power_mumbai",
+   "name": "Tata Power Mumbai",
+   "category": "utilities",
+   "aliases": [
+    "TATA POWER MUMBAI"
+   ],
+   "upi": []
+  },
+  {
+   "id": "torrent_power_surat",
+   "name": "Torrent Power Surat",
+   "category": "utilities",
+   "aliases": [
+    "TORRENT POWER SURAT"
+   ],
+   "upi": []
+  },
+  {
+   "id": "ola_electric_charging",
+   "name": "Ola Electric Charging",
+   "category": "utilities",
+   "aliases": [
+    "OLA ELECTRIC CHARGING"
+   ],
+   "upi": []
+  },
+  {
+   "id": "delhi_jal_board_bill",
+   "name": "Delhi Jal Board Bill",
+   "category": "utilities",
+   "aliases": [
+    "DELHI JAL BOARD BILL"
+   ],
+   "upi": []
+  },
+  {
+   "id": "mumbai_bmc_water",
+   "name": "Mumbai BMC Water",
+   "category": "utilities",
+   "aliases": [
+    "MUMBAI BMC WATER"
+   ],
+   "upi": []
+  },
+  {
+   "id": "bwssb_water",
+   "name": "BWSSB Water",
+   "category": "utilities",
+   "aliases": [
+    "BWSSB WATER"
+   ],
+   "upi": []
+  },
+  {
+   "id": "hyderabad_water_board",
+   "name": "Hyderabad Water Board",
+   "category": "utilities",
+   "aliases": [
+    "HYDERABAD WATER BOARD"
+   ],
+   "upi": []
+  },
+  {
+   "id": "chennai_metrowater",
+   "name": "Chennai Metrowater",
+   "category": "utilities",
+   "aliases": [
+    "CHENNAI METROWATER"
+   ],
+   "upi": []
+  },
+  {
+   "id": "pune_municipal_water",
+   "name": "Pune Municipal Water",
+   "category": "utilities",
+   "aliases": [
+    "PUNE MUNICIPAL WATER"
+   ],
+   "upi": []
+  },
+  {
+   "id": "pune_municipal_corporation",
+   "name": "Pune Municipal Corporation",
+   "category": "utilities",
+   "aliases": [
+    "PUNE MUNICIPAL CORPORATION"
+   ],
+   "upi": []
+  },
+  {
+   "id": "bbmp",
+   "name": "BBMP",
+   "category": "utilities",
+   "aliases": [
+    "BBMP"
+   ],
+   "upi": []
+  },
+  {
+   "id": "bmc_mumbai",
+   "name": "BMC Mumbai",
+   "category": "utilities",
+   "aliases": [
+    "BMC MUMBAI"
+   ],
+   "upi": []
+  },
+  {
+   "id": "ghmc",
+   "name": "GHMC",
+   "category": "utilities",
+   "aliases": [
+    "GHMC"
+   ],
+   "upi": []
+  },
+  {
+   "id": "greater_chennai_corporation",
+   "name": "Greater Chennai Corporation",
+   "category": "utilities",
+   "aliases": [
+    "GREATER CHENNAI CORPORATION"
+   ],
+   "upi": []
+  },
+  {
+   "id": "disney_plus_hotstar",
+   "name": "Disney Plus Hotstar",
+   "category": "subscriptions",
+   "aliases": [
+    "DISNEY PLUS HOTSTAR"
+   ],
+   "upi": []
+  },
+  {
+   "id": "lionsgate_play",
+   "name": "Lionsgate Play",
+   "category": "subscriptions",
+   "aliases": [
+    "LIONSGATE PLAY"
+   ],
+   "upi": []
+  },
+  {
+   "id": "eros_now",
+   "name": "Eros Now",
+   "category": "subscriptions",
+   "aliases": [
+    "EROS NOW"
+   ],
+   "upi": []
+  },
+  {
+   "id": "shemaroome",
+   "name": "ShemarooMe",
+   "category": "subscriptions",
+   "aliases": [
+    "SHEMAROOME"
+   ],
+   "upi": []
+  },
+  {
+   "id": "curiosity_stream",
+   "name": "Curiosity Stream",
+   "category": "subscriptions",
+   "aliases": [
+    "CURIOSITY STREAM"
+   ],
+   "upi": []
+  },
+  {
+   "id": "zee5_premium",
+   "name": "ZEE5 Premium",
+   "category": "subscriptions",
+   "aliases": [
+    "ZEE5 PREMIUM"
+   ],
+   "upi": []
+  },
+  {
+   "id": "sony_liv_premium",
+   "name": "Sony LIV Premium",
+   "category": "subscriptions",
+   "aliases": [
+    "SONY LIV PREMIUM"
+   ],
+   "upi": []
+  },
+  {
+   "id": "apple_icloud",
+   "name": "Apple iCloud",
+   "category": "subscriptions",
+   "aliases": [
+    "APPLE ICLOUD"
+   ],
+   "upi": []
+  },
+  {
+   "id": "apple_arcade",
+   "name": "Apple Arcade",
+   "category": "subscriptions",
+   "aliases": [
+    "APPLE ARCADE"
+   ],
+   "upi": []
+  },
+  {
+   "id": "youtube_music",
+   "name": "Youtube Music",
+   "category": "subscriptions",
+   "aliases": [
+    "YOUTUBE MUSIC"
+   ],
+   "upi": []
+  },
+  {
+   "id": "amazon_kindle_unlimited",
+   "name": "Amazon Kindle Unlimited",
+   "category": "subscriptions",
+   "aliases": [
+    "AMAZON KINDLE UNLIMITED"
+   ],
+   "upi": []
+  },
+  {
+   "id": "netflix_india",
+   "name": "Netflix India",
+   "category": "subscriptions",
+   "aliases": [
+    "NETFLIX INDIA"
+   ],
+   "upi": []
+  },
+  {
+   "id": "hbo_max",
+   "name": "Hbo Max",
+   "category": "subscriptions",
+   "aliases": [
+    "HBO MAX"
+   ],
+   "upi": []
+  },
+  {
+   "id": "paramount_plus",
+   "name": "Paramount Plus",
+   "category": "subscriptions",
+   "aliases": [
+    "PARAMOUNT PLUS"
+   ],
+   "upi": []
+  },
+  {
+   "id": "resso",
+   "name": "Resso",
+   "category": "subscriptions",
+   "aliases": [
+    "RESSO"
+   ],
+   "upi": []
+  },
+  {
+   "id": "saavn_pro",
+   "name": "Saavn Pro",
+   "category": "subscriptions",
+   "aliases": [
+    "SAAVN PRO"
+   ],
+   "upi": []
+  },
+  {
+   "id": "spotify_india",
+   "name": "Spotify India",
+   "category": "subscriptions",
+   "aliases": [
+    "SPOTIFY INDIA"
+   ],
+   "upi": []
+  },
+  {
+   "id": "discord_nitro",
+   "name": "Discord Nitro",
+   "category": "subscriptions",
+   "aliases": [
+    "DISCORD NITRO"
+   ],
+   "upi": []
+  },
+  {
+   "id": "playstation_plus",
+   "name": "Playstation Plus",
+   "category": "subscriptions",
+   "aliases": [
+    "PLAYSTATION PLUS"
+   ],
+   "upi": []
+  },
+  {
+   "id": "nvidia_geforce",
+   "name": "Nvidia Geforce",
+   "category": "subscriptions",
+   "aliases": [
+    "NVIDIA GEFORCE"
+   ],
+   "upi": []
+  },
+  {
+   "id": "ea_play",
+   "name": "Ea Play",
+   "category": "subscriptions",
+   "aliases": [
+    "EA PLAY"
+   ],
+   "upi": []
+  },
+  {
+   "id": "chess_com",
+   "name": "Chess Com",
+   "category": "subscriptions",
+   "aliases": [
+    "CHESS COM"
+   ],
+   "upi": []
+  },
+  {
+   "id": "lichess",
+   "name": "Lichess",
+   "category": "subscriptions",
+   "aliases": [
+    "LICHESS"
+   ],
+   "upi": []
+  },
+  {
+   "id": "tinder_gold",
+   "name": "Tinder Gold",
+   "category": "subscriptions",
+   "aliases": [
+    "TINDER GOLD"
+   ],
+   "upi": []
+  },
+  {
+   "id": "linkedin_premium",
+   "name": "Linkedin Premium",
+   "category": "subscriptions",
+   "aliases": [
+    "LINKEDIN PREMIUM"
+   ],
+   "upi": []
+  },
+  {
+   "id": "great_learning",
+   "name": "Great Learning",
+   "category": "subscriptions",
+   "aliases": [
+    "GREAT LEARNING"
+   ],
+   "upi": []
+  },
+  {
+   "id": "masai_school",
+   "name": "Masai School",
+   "category": "subscriptions",
+   "aliases": [
+    "MASAI SCHOOL"
+   ],
+   "upi": []
+  },
+  {
+   "id": "coding_ninjas",
+   "name": "Coding Ninjas",
+   "category": "subscriptions",
+   "aliases": [
+    "CODING NINJAS"
+   ],
+   "upi": []
+  },
+  {
+   "id": "khan_academy",
+   "name": "Khan Academy",
+   "category": "subscriptions",
+   "aliases": [
+    "KHAN ACADEMY"
+   ],
+   "upi": []
+  },
+  {
+   "id": "adda247",
+   "name": "Adda247",
+   "category": "subscriptions",
+   "aliases": [
+    "ADDA247"
+   ],
+   "upi": []
+  },
+  {
+   "id": "gradeup",
+   "name": "Gradeup",
+   "category": "subscriptions",
+   "aliases": [
+    "GRADEUP"
+   ],
+   "upi": []
+  },
+  {
+   "id": "whitehat_jr",
+   "name": "Whitehat Jr",
+   "category": "subscriptions",
+   "aliases": [
+    "WHITEHAT JR"
+   ],
+   "upi": []
+  },
+  {
+   "id": "codingal",
+   "name": "Codingal",
+   "category": "subscriptions",
+   "aliases": [
+    "CODINGAL"
+   ],
+   "upi": []
+  },
+  {
+   "id": "leverage_edu",
+   "name": "Leverage Edu",
+   "category": "subscriptions",
+   "aliases": [
+    "LEVERAGE EDU"
+   ],
+   "upi": []
+  },
+  {
+   "id": "microsoft_azure",
+   "name": "Microsoft Azure",
+   "category": "subscriptions",
+   "aliases": [
+    "MICROSOFT AZURE"
+   ],
+   "upi": []
+  },
+  {
+   "id": "midjourney",
+   "name": "Midjourney",
+   "category": "subscriptions",
+   "aliases": [
+    "MIDJOURNEY"
+   ],
+   "upi": []
+  },
+  {
+   "id": "perplexity",
+   "name": "Perplexity",
+   "category": "subscriptions",
+   "aliases": [
+    "PERPLEXITY"
+   ],
+   "upi": []
+  },
+  {
+   "id": "webflow",
+   "name": "Webflow",
+   "category": "subscriptions",
+   "aliases": [
+    "WEBFLOW"
+   ],
+   "upi": []
+  },
+  {
+   "id": "squarespace",
+   "name": "Squarespace",
+   "category": "subscriptions",
+   "aliases": [
+    "SQUARESPACE"
+   ],
+   "upi": []
+  },
+  {
+   "id": "hostinger",
+   "name": "Hostinger",
+   "category": "subscriptions",
+   "aliases": [
+    "HOSTINGER"
+   ],
+   "upi": []
+  },
+  {
+   "id": "bigrock",
+   "name": "Bigrock",
+   "category": "subscriptions",
+   "aliases": [
+    "BIGROCK"
+   ],
+   "upi": []
+  },
+  {
+   "id": "bluehost",
+   "name": "Bluehost",
+   "category": "subscriptions",
+   "aliases": [
+    "BLUEHOST"
+   ],
+   "upi": []
+  },
+  {
+   "id": "hostgator",
+   "name": "Hostgator",
+   "category": "subscriptions",
+   "aliases": [
+    "HOSTGATOR"
+   ],
+   "upi": []
+  },
+  {
+   "id": "namecheap_domains",
+   "name": "Namecheap Domains",
+   "category": "subscriptions",
+   "aliases": [
+    "NAMECHEAP DOMAINS"
+   ],
+   "upi": []
+  },
+  {
+   "id": "godaddy_india",
+   "name": "Godaddy India",
+   "category": "subscriptions",
+   "aliases": [
+    "GODADDY INDIA"
+   ],
+   "upi": []
+  },
+  {
+   "id": "cinepolis_india",
+   "name": "Cinepolis India",
+   "category": "entertainment",
+   "aliases": [
+    "CINEPOLIS INDIA"
+   ],
+   "upi": []
+  },
+  {
+   "id": "movietime",
+   "name": "Movietime",
+   "category": "entertainment",
+   "aliases": [
+    "MOVIETIME"
+   ],
+   "upi": []
+  },
+  {
+   "id": "wave_cinemas",
+   "name": "Wave Cinemas",
+   "category": "entertainment",
+   "aliases": [
+    "WAVE CINEMAS"
+   ],
+   "upi": []
+  },
+  {
+   "id": "fun_cinemas",
+   "name": "Fun Cinemas",
+   "category": "entertainment",
+   "aliases": [
+    "FUN CINEMAS"
+   ],
+   "upi": []
+  },
+  {
+   "id": "mukta_a2_cinemas",
+   "name": "Mukta A2 Cinemas",
+   "category": "entertainment",
+   "aliases": [
+    "MUKTA A2 CINEMAS"
+   ],
+   "upi": []
+  },
+  {
+   "id": "asian_cinemas",
+   "name": "Asian Cinemas",
+   "category": "entertainment",
+   "aliases": [
+    "ASIAN CINEMAS"
+   ],
+   "upi": []
+  },
+  {
+   "id": "spi_cinemas",
+   "name": "SPI Cinemas",
+   "category": "entertainment",
+   "aliases": [
+    "SPI CINEMAS"
+   ],
+   "upi": []
+  },
+  {
+   "id": "ticketnew",
+   "name": "Ticketnew",
+   "category": "entertainment",
+   "aliases": [
+    "TICKETNEW"
+   ],
+   "upi": []
+  },
+  {
+   "id": "townscript",
+   "name": "Townscript",
+   "category": "entertainment",
+   "aliases": [
+    "TOWNSCRIPT"
+   ],
+   "upi": []
+  },
+  {
+   "id": "meraevents",
+   "name": "Meraevents",
+   "category": "entertainment",
+   "aliases": [
+    "MERAEVENTS"
+   ],
+   "upi": []
+  },
+  {
+   "id": "allevents",
+   "name": "Allevents",
+   "category": "entertainment",
+   "aliases": [
+    "ALLEVENTS"
+   ],
+   "upi": []
+  },
+  {
+   "id": "esselworld",
+   "name": "Esselworld",
+   "category": "entertainment",
+   "aliases": [
+    "ESSELWORLD"
+   ],
+   "upi": []
+  },
+  {
+   "id": "adlabs_imagica",
+   "name": "Adlabs Imagica",
+   "category": "entertainment",
+   "aliases": [
+    "ADLABS IMAGICA"
+   ],
+   "upi": []
+  },
+  {
+   "id": "kingdom_of_dreams",
+   "name": "Kingdom Of Dreams",
+   "category": "entertainment",
+   "aliases": [
+    "KINGDOM OF DREAMS"
+   ],
+   "upi": []
+  },
+  {
+   "id": "ramoji_film_city",
+   "name": "Ramoji Film City",
+   "category": "entertainment",
+   "aliases": [
+    "RAMOJI FILM CITY"
+   ],
+   "upi": []
+  },
+  {
+   "id": "nicco_park",
+   "name": "Nicco Park",
+   "category": "entertainment",
+   "aliases": [
+    "NICCO PARK"
+   ],
+   "upi": []
+  },
+  {
+   "id": "fun_and_food_village",
+   "name": "Fun And Food Village",
+   "category": "entertainment",
+   "aliases": [
+    "FUN AND FOOD VILLAGE"
+   ],
+   "upi": []
+  },
+  {
+   "id": "appu_ghar",
+   "name": "Appu Ghar",
+   "category": "entertainment",
+   "aliases": [
+    "APPU GHAR"
+   ],
+   "upi": []
+  },
+  {
+   "id": "kidzania",
+   "name": "Kidzania",
+   "category": "entertainment",
+   "aliases": [
+    "KIDZANIA"
+   ],
+   "upi": []
+  },
+  {
+   "id": "sky_zone",
+   "name": "Sky Zone",
+   "category": "entertainment",
+   "aliases": [
+    "SKY ZONE"
+   ],
+   "upi": []
+  },
+  {
+   "id": "ryan_adventure",
+   "name": "Ryan Adventure",
+   "category": "entertainment",
+   "aliases": [
+    "RYAN ADVENTURE"
+   ],
+   "upi": []
+  },
+  {
+   "id": "smaaash_entertainment",
+   "name": "Smaaash Entertainment",
+   "category": "entertainment",
+   "aliases": [
+    "SMAAASH ENTERTAINMENT"
+   ],
+   "upi": []
+  },
+  {
+   "id": "strike_bowling",
+   "name": "Strike Bowling",
+   "category": "entertainment",
+   "aliases": [
+    "STRIKE BOWLING"
+   ],
+   "upi": []
+  },
+  {
+   "id": "garena",
+   "name": "Garena",
+   "category": "entertainment",
+   "aliases": [
+    "GARENA"
+   ],
+   "upi": []
+  },
+  {
+   "id": "krafton",
+   "name": "Krafton",
+   "category": "entertainment",
+   "aliases": [
+    "KRAFTON"
+   ],
+   "upi": []
+  },
+  {
+   "id": "ludo_king",
+   "name": "Ludo King",
+   "category": "entertainment",
+   "aliases": [
+    "LUDO KING"
+   ],
+   "upi": []
+  },
+  {
+   "id": "rummy_circle",
+   "name": "Rummy Circle",
+   "category": "entertainment",
+   "aliases": [
+    "RUMMY CIRCLE"
+   ],
+   "upi": []
+  },
+  {
+   "id": "junglee_rummy",
+   "name": "Junglee Rummy",
+   "category": "entertainment",
+   "aliases": [
+    "JUNGLEE RUMMY"
+   ],
+   "upi": []
+  },
+  {
+   "id": "winzo",
+   "name": "Winzo",
+   "category": "entertainment",
+   "aliases": [
+    "WINZO"
+   ],
+   "upi": []
+  },
+  {
+   "id": "a23",
+   "name": "A23",
+   "category": "entertainment",
+   "aliases": [
+    "A23"
+   ],
+   "upi": []
+  },
+  {
+   "id": "adda52",
+   "name": "Adda52",
+   "category": "entertainment",
+   "aliases": [
+    "ADDA52"
+   ],
+   "upi": []
+  },
+  {
+   "id": "poker_baazi",
+   "name": "Poker Baazi",
+   "category": "entertainment",
+   "aliases": [
+    "POKER BAAZI"
+   ],
+   "upi": []
+  },
+  {
+   "id": "pokerstars",
+   "name": "Pokerstars",
+   "category": "entertainment",
+   "aliases": [
+    "POKERSTARS"
+   ],
+   "upi": []
+  },
+  {
+   "id": "games24x7",
+   "name": "Games24x7",
+   "category": "entertainment",
+   "aliases": [
+    "GAMES24X7"
+   ],
+   "upi": []
+  },
+  {
+   "id": "zupee",
+   "name": "Zupee",
+   "category": "entertainment",
+   "aliases": [
+    "ZUPEE"
+   ],
+   "upi": []
+  },
+  {
+   "id": "spicejet_airlines",
+   "name": "SpiceJet Airlines",
+   "category": "travel",
+   "aliases": [
+    "SPICEJET AIRLINES"
+   ],
+   "upi": []
+  },
+  {
+   "id": "indigo_airlines",
+   "name": "IndiGo Airlines",
+   "category": "travel",
+   "aliases": [
+    "INDIGO AIRLINES"
+   ],
+   "upi": []
+  },
+  {
+   "id": "air_asia_india",
+   "name": "Air Asia India",
+   "category": "travel",
+   "aliases": [
+    "AIR ASIA INDIA"
+   ],
+   "upi": []
+  },
+  {
+   "id": "qatar_airways",
+   "name": "Qatar Airways",
+   "category": "travel",
+   "aliases": [
+    "QATAR AIRWAYS"
+   ],
+   "upi": []
+  },
+  {
+   "id": "singapore_airlines",
+   "name": "Singapore Airlines",
+   "category": "travel",
+   "aliases": [
+    "SINGAPORE AIRLINES"
+   ],
+   "upi": []
+  },
+  {
+   "id": "british_airways",
+   "name": "British Airways",
+   "category": "travel",
+   "aliases": [
+    "BRITISH AIRWAYS"
+   ],
+   "upi": []
+  },
+  {
+   "id": "lufthansa",
+   "name": "Lufthansa",
+   "category": "travel",
+   "aliases": [
+    "LUFTHANSA"
+   ],
+   "upi": []
+  },
+  {
+   "id": "air_france",
+   "name": "Air France",
+   "category": "travel",
+   "aliases": [
+    "AIR FRANCE"
+   ],
+   "upi": []
+  },
+  {
+   "id": "klm",
+   "name": "KLM",
+   "category": "travel",
+   "aliases": [
+    "KLM"
+   ],
+   "upi": []
+  },
+  {
+   "id": "turkish_airlines",
+   "name": "Turkish Airlines",
+   "category": "travel",
+   "aliases": [
+    "TURKISH AIRLINES"
+   ],
+   "upi": []
+  },
+  {
+   "id": "thai_airways",
+   "name": "Thai Airways",
+   "category": "travel",
+   "aliases": [
+    "THAI AIRWAYS"
+   ],
+   "upi": []
+  },
+  {
+   "id": "cathay_pacific",
+   "name": "Cathay Pacific",
+   "category": "travel",
+   "aliases": [
+    "CATHAY PACIFIC"
+   ],
+   "upi": []
+  },
+  {
+   "id": "malaysia_airlines",
+   "name": "Malaysia Airlines",
+   "category": "travel",
+   "aliases": [
+    "MALAYSIA AIRLINES"
+   ],
+   "upi": []
+  },
+  {
+   "id": "virgin_atlantic",
+   "name": "Virgin Atlantic",
+   "category": "travel",
+   "aliases": [
+    "VIRGIN ATLANTIC"
+   ],
+   "upi": []
+  },
+  {
+   "id": "oman_air",
+   "name": "Oman Air",
+   "category": "travel",
+   "aliases": [
+    "OMAN AIR"
+   ],
+   "upi": []
+  },
+  {
+   "id": "gulf_air",
+   "name": "Gulf Air",
+   "category": "travel",
+   "aliases": [
+    "GULF AIR"
+   ],
+   "upi": []
+  },
+  {
+   "id": "kuwait_airways",
+   "name": "Kuwait Airways",
+   "category": "travel",
+   "aliases": [
+    "KUWAIT AIRWAYS"
+   ],
+   "upi": []
+  },
+  {
+   "id": "american_airlines",
+   "name": "American Airlines",
+   "category": "travel",
+   "aliases": [
+    "AMERICAN AIRLINES"
+   ],
+   "upi": []
+  },
+  {
+   "id": "united_airlines",
+   "name": "United Airlines",
+   "category": "travel",
+   "aliases": [
+    "UNITED AIRLINES"
+   ],
+   "upi": []
+  },
+  {
+   "id": "air_canada",
+   "name": "Air Canada",
+   "category": "travel",
+   "aliases": [
+    "AIR CANADA"
+   ],
+   "upi": []
+  },
+  {
+   "id": "ryanair",
+   "name": "Ryanair",
+   "category": "travel",
+   "aliases": [
+    "RYANAIR"
+   ],
+   "upi": []
+  },
+  {
+   "id": "easyjet",
+   "name": "Easyjet",
+   "category": "travel",
+   "aliases": [
+    "EASYJET"
+   ],
+   "upi": []
+  },
+  {
+   "id": "fly_dubai",
+   "name": "Fly Dubai",
+   "category": "travel",
+   "aliases": [
+    "FLY DUBAI"
+   ],
+   "upi": []
+  },
+  {
+   "id": "air_arabia",
+   "name": "Air Arabia",
+   "category": "travel",
+   "aliases": [
+    "AIR ARABIA"
+   ],
+   "upi": []
+  },
+  {
+   "id": "wizz_air",
+   "name": "Wizz Air",
+   "category": "travel",
+   "aliases": [
+    "WIZZ AIR"
+   ],
+   "upi": []
+  },
+  {
+   "id": "easemytrip_flights",
+   "name": "Easemytrip Flights",
+   "category": "travel",
+   "aliases": [
+    "EASEMYTRIP FLIGHTS"
+   ],
+   "upi": []
+  },
+  {
+   "id": "paytm_travel",
+   "name": "Paytm Travel",
+   "category": "travel",
+   "aliases": [
+    "PAYTM TRAVEL"
+   ],
+   "upi": []
+  },
+  {
+   "id": "ixigo_trains",
+   "name": "Ixigo Trains",
+   "category": "travel",
+   "aliases": [
+    "IXIGO TRAINS"
+   ],
+   "upi": []
+  },
+  {
+   "id": "confirmtkt",
+   "name": "Confirmtkt",
+   "category": "travel",
+   "aliases": [
+    "CONFIRMTKT"
+   ],
+   "upi": []
+  },
+  {
+   "id": "trainman",
+   "name": "Trainman",
+   "category": "travel",
+   "aliases": [
+    "TRAINMAN"
+   ],
+   "upi": []
+  },
+  {
+   "id": "railyatri",
+   "name": "Railyatri",
+   "category": "travel",
+   "aliases": [
+    "RAILYATRI"
+   ],
+   "upi": []
+  },
+  {
+   "id": "irctc_tourism",
+   "name": "IRCTC Tourism",
+   "category": "travel",
+   "aliases": [
+    "IRCTC TOURISM"
+   ],
+   "upi": []
+  },
+  {
+   "id": "irctc_ecatering",
+   "name": "IRCTC Ecatering",
+   "category": "travel",
+   "aliases": [
+    "IRCTC ECATERING"
+   ],
+   "upi": []
+  },
+  {
+   "id": "irctc_train_ticket",
+   "name": "IRCTC Train Ticket",
+   "category": "travel",
+   "aliases": [
+    "IRCTC TRAIN TICKET"
+   ],
+   "upi": []
+  },
+  {
+   "id": "railofy",
+   "name": "Railofy",
+   "category": "travel",
+   "aliases": [
+    "RAILOFY"
+   ],
+   "upi": []
+  },
+  {
+   "id": "redbus_travel",
+   "name": "Redbus Travel",
+   "category": "travel",
+   "aliases": [
+    "REDBUS TRAVEL"
+   ],
+   "upi": []
+  },
+  {
+   "id": "paytm_bus",
+   "name": "Paytm Bus",
+   "category": "travel",
+   "aliases": [
+    "PAYTM BUS"
+   ],
+   "upi": []
+  },
+  {
+   "id": "vrl_travels",
+   "name": "VRL Travels",
+   "category": "travel",
+   "aliases": [
+    "VRL TRAVELS"
+   ],
+   "upi": []
+  },
+  {
+   "id": "srs_travels",
+   "name": "SRS Travels",
+   "category": "travel",
+   "aliases": [
+    "SRS TRAVELS"
+   ],
+   "upi": []
+  },
+  {
+   "id": "orange_travels",
+   "name": "Orange Travels",
+   "category": "travel",
+   "aliases": [
+    "ORANGE TRAVELS"
+   ],
+   "upi": []
+  },
+  {
+   "id": "parveen_travels",
+   "name": "Parveen Travels",
+   "category": "travel",
+   "aliases": [
+    "PARVEEN TRAVELS"
+   ],
+   "upi": []
+  },
+  {
+   "id": "jabbar_travels",
+   "name": "Jabbar Travels",
+   "category": "travel",
+   "aliases": [
+    "JABBAR TRAVELS"
+   ],
+   "upi": []
+  },
+  {
+   "id": "sharma_travels",
+   "name": "Sharma Travels",
+   "category": "travel",
+   "aliases": [
+    "SHARMA TRAVELS"
+   ],
+   "upi": []
+  },
+  {
+   "id": "raj_travels",
+   "name": "Raj Travels",
+   "category": "travel",
+   "aliases": [
+    "RAJ TRAVELS"
+   ],
+   "upi": []
+  },
+  {
+   "id": "neeta_travels",
+   "name": "Neeta Travels",
+   "category": "travel",
+   "aliases": [
+    "NEETA TRAVELS"
+   ],
+   "upi": []
+  },
+  {
+   "id": "kpn_travels",
+   "name": "Kpn Travels",
+   "category": "travel",
+   "aliases": [
+    "KPN TRAVELS"
+   ],
+   "upi": []
+  },
+  {
+   "id": "national_travels",
+   "name": "National Travels",
+   "category": "travel",
+   "aliases": [
+    "NATIONAL TRAVELS"
+   ],
+   "upi": []
+  },
+  {
+   "id": "vijayanand_travels",
+   "name": "Vijayanand Travels",
+   "category": "travel",
+   "aliases": [
+    "VIJAYANAND TRAVELS"
+   ],
+   "upi": []
+  },
+  {
+   "id": "intrcity_smartbus",
+   "name": "IntrCity Smartbus",
+   "category": "travel",
+   "aliases": [
+    "INTRCITY SMARTBUS"
+   ],
+   "upi": []
+  },
+  {
+   "id": "flixbus_india",
+   "name": "Flixbus India",
+   "category": "travel",
+   "aliases": [
+    "FLIXBUS INDIA"
+   ],
+   "upi": []
+  },
+  {
+   "id": "oyo_hotels",
+   "name": "Oyo Hotels",
+   "category": "travel",
+   "aliases": [
+    "OYO HOTELS"
+   ],
+   "upi": []
+  },
+  {
+   "id": "goibibo_hotels",
+   "name": "Goibibo Hotels",
+   "category": "travel",
+   "aliases": [
+    "GOIBIBO HOTELS"
+   ],
+   "upi": []
+  },
+  {
+   "id": "makemytrip_hotels",
+   "name": "Makemytrip Hotels",
+   "category": "travel",
+   "aliases": [
+    "MAKEMYTRIP HOTELS"
+   ],
+   "upi": []
+  },
+  {
+   "id": "zo_rooms",
+   "name": "Zo Rooms",
+   "category": "travel",
+   "aliases": [
+    "ZO ROOMS"
+   ],
+   "upi": []
+  },
+  {
+   "id": "stayvista",
+   "name": "Stayvista",
+   "category": "travel",
+   "aliases": [
+    "STAYVISTA"
+   ],
+   "upi": []
+  },
+  {
+   "id": "vista_rooms",
+   "name": "Vista Rooms",
+   "category": "travel",
+   "aliases": [
+    "VISTA ROOMS"
+   ],
+   "upi": []
+  },
+  {
+   "id": "airbnb_india",
+   "name": "Airbnb India",
+   "category": "travel",
+   "aliases": [
+    "AIRBNB INDIA"
+   ],
+   "upi": []
+  },
+  {
+   "id": "lemon_tree_hotels",
+   "name": "Lemon Tree Hotels",
+   "category": "travel",
+   "aliases": [
+    "LEMON TREE HOTELS"
+   ],
+   "upi": []
+  },
+  {
+   "id": "red_fox_hotels",
+   "name": "Red Fox Hotels",
+   "category": "travel",
+   "aliases": [
+    "RED FOX HOTELS"
+   ],
+   "upi": []
+  },
+  {
+   "id": "ginger_hotels",
+   "name": "Ginger Hotels",
+   "category": "travel",
+   "aliases": [
+    "GINGER HOTELS"
+   ],
+   "upi": []
+  },
+  {
+   "id": "taj_mahal_hotel",
+   "name": "Taj Mahal Hotel",
+   "category": "travel",
+   "aliases": [
+    "TAJ MAHAL HOTEL"
+   ],
+   "upi": []
+  },
+  {
+   "id": "itc_hotels",
+   "name": "ITC Hotels",
+   "category": "travel",
+   "aliases": [
+    "ITC HOTELS"
+   ],
+   "upi": []
+  },
+  {
+   "id": "leela_palace",
+   "name": "Leela Palace",
+   "category": "travel",
+   "aliases": [
+    "LEELA PALACE"
+   ],
+   "upi": []
+  },
+  {
+   "id": "holiday_inn",
+   "name": "Holiday Inn",
+   "category": "travel",
+   "aliases": [
+    "HOLIDAY INN"
+   ],
+   "upi": []
+  },
+  {
+   "id": "crowne_plaza",
+   "name": "Crowne Plaza",
+   "category": "travel",
+   "aliases": [
+    "CROWNE PLAZA"
+   ],
+   "upi": []
+  },
+  {
+   "id": "apollo_24_7",
+   "name": "Apollo 24 7",
+   "category": "health",
+   "aliases": [
+    "APOLLO 24 7"
+   ],
+   "upi": []
+  },
+  {
+   "id": "fortis_escorts",
+   "name": "Fortis Escorts",
+   "category": "health",
+   "aliases": [
+    "FORTIS ESCORTS"
+   ],
+   "upi": []
+  },
+  {
+   "id": "max_super_speciality",
+   "name": "Max Super Speciality",
+   "category": "health",
+   "aliases": [
+    "MAX SUPER SPECIALITY"
+   ],
+   "upi": []
+  },
+  {
+   "id": "medanta_the_medicity",
+   "name": "Medanta The Medicity",
+   "category": "health",
+   "aliases": [
+    "MEDANTA THE MEDICITY"
+   ],
+   "upi": []
+  },
+  {
+   "id": "artemis_hospital",
+   "name": "Artemis Hospital",
+   "category": "health",
+   "aliases": [
+    "ARTEMIS HOSPITAL"
+   ],
+   "upi": []
+  },
+  {
+   "id": "blk_hospital",
+   "name": "BLK Hospital",
+   "category": "health",
+   "aliases": [
+    "BLK HOSPITAL"
+   ],
+   "upi": []
+  },
+  {
+   "id": "sir_ganga_ram_hospital",
+   "name": "Sir Ganga Ram Hospital",
+   "category": "health",
+   "aliases": [
+    "SIR GANGA RAM HOSPITAL"
+   ],
+   "upi": []
+  },
+  {
+   "id": "indraprastha_apollo",
+   "name": "Indraprastha Apollo",
+   "category": "health",
+   "aliases": [
+    "INDRAPRASTHA APOLLO"
+   ],
+   "upi": []
+  },
+  {
+   "id": "safdarjung_hospital",
+   "name": "Safdarjung Hospital",
+   "category": "health",
+   "aliases": [
+    "SAFDARJUNG HOSPITAL"
+   ],
+   "upi": []
+  },
+  {
+   "id": "aiims_delhi",
+   "name": "AIIMS Delhi",
+   "category": "health",
+   "aliases": [
+    "AIIMS DELHI"
+   ],
+   "upi": []
+  },
+  {
+   "id": "pgimer",
+   "name": "PGIMER",
+   "category": "health",
+   "aliases": [
+    "PGIMER"
+   ],
+   "upi": []
+  },
+  {
+   "id": "tata_memorial",
+   "name": "Tata Memorial",
+   "category": "health",
+   "aliases": [
+    "TATA MEMORIAL"
+   ],
+   "upi": []
+  },
+  {
+   "id": "kokilaben_hospital",
+   "name": "Kokilaben Hospital",
+   "category": "health",
+   "aliases": [
+    "KOKILABEN HOSPITAL"
+   ],
+   "upi": []
+  },
+  {
+   "id": "lilavati_hospital",
+   "name": "Lilavati Hospital",
+   "category": "health",
+   "aliases": [
+    "LILAVATI HOSPITAL"
+   ],
+   "upi": []
+  },
+  {
+   "id": "hinduja_hospital",
+   "name": "Hinduja Hospital",
+   "category": "health",
+   "aliases": [
+    "HINDUJA HOSPITAL"
+   ],
+   "upi": []
+  },
+  {
+   "id": "jaslok_hospital",
+   "name": "Jaslok Hospital",
+   "category": "health",
+   "aliases": [
+    "JASLOK HOSPITAL"
+   ],
+   "upi": []
+  },
+  {
+   "id": "breach_candy",
+   "name": "Breach Candy",
+   "category": "health",
+   "aliases": [
+    "BREACH CANDY"
+   ],
+   "upi": []
+  },
+  {
+   "id": "wockhardt_hospital",
+   "name": "Wockhardt Hospital",
+   "category": "health",
+   "aliases": [
+    "WOCKHARDT HOSPITAL"
+   ],
+   "upi": []
+  },
+  {
+   "id": "nanavati_hospital",
+   "name": "Nanavati Hospital",
+   "category": "health",
+   "aliases": [
+    "NANAVATI HOSPITAL"
+   ],
+   "upi": []
+  },
+  {
+   "id": "bombay_hospital",
+   "name": "Bombay Hospital",
+   "category": "health",
+   "aliases": [
+    "BOMBAY HOSPITAL"
+   ],
+   "upi": []
+  },
+  {
+   "id": "aster_hospital",
+   "name": "Aster Hospital",
+   "category": "health",
+   "aliases": [
+    "ASTER HOSPITAL"
+   ],
+   "upi": []
+  },
+  {
+   "id": "aster_medcity",
+   "name": "Aster Medcity",
+   "category": "health",
+   "aliases": [
+    "ASTER MEDCITY"
+   ],
+   "upi": []
+  },
+  {
+   "id": "manipal_hospitals",
+   "name": "Manipal Hospitals",
+   "category": "health",
+   "aliases": [
+    "MANIPAL HOSPITALS"
+   ],
+   "upi": []
+  },
+  {
+   "id": "sakra_world",
+   "name": "Sakra World",
+   "category": "health",
+   "aliases": [
+    "SAKRA WORLD"
+   ],
+   "upi": []
+  },
+  {
+   "id": "sparsh_hospital",
+   "name": "Sparsh Hospital",
+   "category": "health",
+   "aliases": [
+    "SPARSH HOSPITAL"
+   ],
+   "upi": []
+  },
+  {
+   "id": "cloudnine_hospital",
+   "name": "Cloudnine Hospital",
+   "category": "health",
+   "aliases": [
+    "CLOUDNINE HOSPITAL"
+   ],
+   "upi": []
+  },
+  {
+   "id": "motherhood_hospital",
+   "name": "Motherhood Hospital",
+   "category": "health",
+   "aliases": [
+    "MOTHERHOOD HOSPITAL"
+   ],
+   "upi": []
+  },
+  {
+   "id": "birla_fertility",
+   "name": "Birla Fertility",
+   "category": "health",
+   "aliases": [
+    "BIRLA FERTILITY"
+   ],
+   "upi": []
+  },
+  {
+   "id": "nova_ivf",
+   "name": "Nova IVF",
+   "category": "health",
+   "aliases": [
+    "NOVA IVF"
+   ],
+   "upi": []
+  },
+  {
+   "id": "indira_ivf",
+   "name": "Indira IVF",
+   "category": "health",
+   "aliases": [
+    "INDIRA IVF"
+   ],
+   "upi": []
+  },
+  {
+   "id": "kims_hospitals",
+   "name": "KIMS Hospitals",
+   "category": "health",
+   "aliases": [
+    "KIMS HOSPITALS"
+   ],
+   "upi": []
+  },
+  {
+   "id": "yashoda_hospitals",
+   "name": "Yashoda Hospitals",
+   "category": "health",
+   "aliases": [
+    "YASHODA HOSPITALS"
+   ],
+   "upi": []
+  },
+  {
+   "id": "continental_hospitals",
+   "name": "Continental Hospitals",
+   "category": "health",
+   "aliases": [
+    "CONTINENTAL HOSPITALS"
+   ],
+   "upi": []
+  },
+  {
+   "id": "sunshine_hospitals",
+   "name": "Sunshine Hospitals",
+   "category": "health",
+   "aliases": [
+    "SUNSHINE HOSPITALS"
+   ],
+   "upi": []
+  },
+  {
+   "id": "mgm_healthcare",
+   "name": "MGM Healthcare",
+   "category": "health",
+   "aliases": [
+    "MGM HEALTHCARE"
+   ],
+   "upi": []
+  },
+  {
+   "id": "sri_ramachandra",
+   "name": "Sri Ramachandra",
+   "category": "health",
+   "aliases": [
+    "SRI RAMACHANDRA"
+   ],
+   "upi": []
+  },
+  {
+   "id": "vijaya_hospital",
+   "name": "Vijaya Hospital",
+   "category": "health",
+   "aliases": [
+    "VIJAYA HOSPITAL"
+   ],
+   "upi": []
+  },
+  {
+   "id": "sims_hospital",
+   "name": "SIMS Hospital",
+   "category": "health",
+   "aliases": [
+    "SIMS HOSPITAL"
+   ],
+   "upi": []
+  },
+  {
+   "id": "dr_agarwals",
+   "name": "Dr Agarwals",
+   "category": "health",
+   "aliases": [
+    "DR AGARWALS"
+   ],
+   "upi": []
+  },
+  {
+   "id": "shroff_eye",
+   "name": "Shroff Eye",
+   "category": "health",
+   "aliases": [
+    "SHROFF EYE"
+   ],
+   "upi": []
+  },
+  {
+   "id": "lv_prasad",
+   "name": "LV Prasad",
+   "category": "health",
+   "aliases": [
+    "LV PRASAD"
+   ],
+   "upi": []
+  },
+  {
+   "id": "sankara_nethralaya",
+   "name": "Sankara Nethralaya",
+   "category": "health",
+   "aliases": [
+    "SANKARA NETHRALAYA"
+   ],
+   "upi": []
+  },
+  {
+   "id": "vasan_eye_care",
+   "name": "Vasan Eye Care",
+   "category": "health",
+   "aliases": [
+    "VASAN EYE CARE"
+   ],
+   "upi": []
+  },
+  {
+   "id": "centre_for_sight",
+   "name": "Centre For Sight",
+   "category": "health",
+   "aliases": [
+    "CENTRE FOR SIGHT"
+   ],
+   "upi": []
+  },
+  {
+   "id": "maxivision",
+   "name": "Maxivision",
+   "category": "health",
+   "aliases": [
+    "MAXIVISION"
+   ],
+   "upi": []
+  },
+  {
+   "id": "dr_batras",
+   "name": "Dr Batras",
+   "category": "health",
+   "aliases": [
+    "DR BATRAS"
+   ],
+   "upi": []
+  },
+  {
+   "id": "dr_lal_pathlabs",
+   "name": "Dr Lal Pathlabs",
+   "category": "health",
+   "aliases": [
+    "DR LAL PATHLABS"
+   ],
+   "upi": []
+  },
+  {
+   "id": "lal_path_labs",
+   "name": "Lal Path Labs",
+   "category": "health",
+   "aliases": [
+    "LAL PATH LABS"
+   ],
+   "upi": []
+  },
+  {
+   "id": "thyrocare_technologies",
+   "name": "Thyrocare Technologies",
+   "category": "health",
+   "aliases": [
+    "THYROCARE TECHNOLOGIES"
+   ],
+   "upi": []
+  },
+  {
+   "id": "metropolis_healthcare",
+   "name": "Metropolis Healthcare",
+   "category": "health",
+   "aliases": [
+    "METROPOLIS HEALTHCARE"
+   ],
+   "upi": []
+  },
+  {
+   "id": "vijaya_diagnostic",
+   "name": "Vijaya Diagnostic",
+   "category": "health",
+   "aliases": [
+    "VIJAYA DIAGNOSTIC"
+   ],
+   "upi": []
+  },
+  {
+   "id": "tata_1mg_labs",
+   "name": "Tata 1mg Labs",
+   "category": "health",
+   "aliases": [
+    "TATA 1MG LABS"
+   ],
+   "upi": []
+  },
+  {
+   "id": "healthians_diagnostics",
+   "name": "Healthians Diagnostics",
+   "category": "health",
+   "aliases": [
+    "HEALTHIANS DIAGNOSTICS"
+   ],
+   "upi": []
+  },
+  {
+   "id": "suburban_diagnostics",
+   "name": "Suburban Diagnostics",
+   "category": "health",
+   "aliases": [
+    "SUBURBAN DIAGNOSTICS"
+   ],
+   "upi": []
+  },
+  {
+   "id": "generic_aushadhi",
+   "name": "Generic Aushadhi",
+   "category": "health",
+   "aliases": [
+    "GENERIC AUSHADHI"
+   ],
+   "upi": []
+  },
+  {
+   "id": "jan_aushadhi_kendra",
+   "name": "Jan Aushadhi Kendra",
+   "category": "health",
+   "aliases": [
+    "JAN AUSHADHI KENDRA"
+   ],
+   "upi": []
+  },
+  {
+   "id": "pradhan_mantri_jan_aushadhi",
+   "name": "Pradhan Mantri Jan Aushadhi",
+   "category": "health",
+   "aliases": [
+    "PRADHAN MANTRI JAN AUSHADHI"
+   ],
+   "upi": []
+  },
+  {
+   "id": "sri_sri_tattva",
+   "name": "Sri Sri Tattva",
+   "category": "health",
+   "aliases": [
+    "SRI SRI TATTVA"
+   ],
+   "upi": []
+  },
+  {
+   "id": "kerala_ayurveda",
+   "name": "Kerala Ayurveda",
+   "category": "health",
+   "aliases": [
+    "KERALA AYURVEDA"
+   ],
+   "upi": []
+  },
+  {
+   "id": "kottakkal_arya_vaidya_sala",
+   "name": "Kottakkal Arya Vaidya Sala",
+   "category": "health",
+   "aliases": [
+    "KOTTAKKAL ARYA VAIDYA SALA"
+   ],
+   "upi": []
+  },
+  {
+   "id": "zerodha_kite",
+   "name": "Zerodha Kite",
+   "category": "investments",
+   "aliases": [
+    "ZERODHA KITE"
+   ],
+   "upi": []
+  },
+  {
+   "id": "zerodha_coin",
+   "name": "Zerodha Coin",
+   "category": "investments",
+   "aliases": [
+    "ZERODHA COIN"
+   ],
+   "upi": []
+  },
+  {
+   "id": "5paisa_capital",
+   "name": "5Paisa Capital",
+   "category": "investments",
+   "aliases": [
+    "5PAISA CAPITAL"
+   ],
+   "upi": []
+  },
+  {
+   "id": "paytm_money_invest",
+   "name": "Paytm Money Invest",
+   "category": "investments",
+   "aliases": [
+    "PAYTM MONEY INVEST"
+   ],
+   "upi": []
+  },
+  {
+   "id": "axis_direct",
+   "name": "Axis Direct",
+   "category": "investments",
+   "aliases": [
+    "AXIS DIRECT"
+   ],
+   "upi": []
+  },
+  {
+   "id": "sbi_securities",
+   "name": "SBI Securities",
+   "category": "investments",
+   "aliases": [
+    "SBI SECURITIES"
+   ],
+   "upi": []
+  },
+  {
+   "id": "motilal_oswal_financial",
+   "name": "Motilal Oswal Financial",
+   "category": "investments",
+   "aliases": [
+    "MOTILAL OSWAL FINANCIAL"
+   ],
+   "upi": []
+  },
+  {
+   "id": "iifl_securities",
+   "name": "IIFL Securities",
+   "category": "investments",
+   "aliases": [
+    "IIFL SECURITIES"
+   ],
+   "upi": []
+  },
+  {
+   "id": "iifl_finance",
+   "name": "IIFL Finance",
+   "category": "investments",
+   "aliases": [
+    "IIFL FINANCE"
+   ],
+   "upi": []
+  },
+  {
+   "id": "india_infoline",
+   "name": "India Infoline",
+   "category": "investments",
+   "aliases": [
+    "INDIA INFOLINE"
+   ],
+   "upi": []
+  },
+  {
+   "id": "religare_broking",
+   "name": "Religare Broking",
+   "category": "investments",
+   "aliases": [
+    "RELIGARE BROKING"
+   ],
+   "upi": []
+  },
+  {
+   "id": "anand_rathi",
+   "name": "Anand Rathi",
+   "category": "investments",
+   "aliases": [
+    "ANAND RATHI"
+   ],
+   "upi": []
+  },
+  {
+   "id": "nirmal_bang",
+   "name": "Nirmal Bang",
+   "category": "investments",
+   "aliases": [
+    "NIRMAL BANG"
+   ],
+   "upi": []
+  },
+  {
+   "id": "reliance_securities",
+   "name": "Reliance Securities",
+   "category": "investments",
+   "aliases": [
+    "RELIANCE SECURITIES"
+   ],
+   "upi": []
+  },
+  {
+   "id": "karvy",
+   "name": "Karvy",
+   "category": "investments",
+   "aliases": [
+    "KARVY"
+   ],
+   "upi": []
+  },
+  {
+   "id": "alice_blue",
+   "name": "Alice Blue",
+   "category": "investments",
+   "aliases": [
+    "ALICE BLUE"
+   ],
+   "upi": []
+  },
+  {
+   "id": "tradejini",
+   "name": "Tradejini",
+   "category": "investments",
+   "aliases": [
+    "TRADEJINI"
+   ],
+   "upi": []
+  },
+  {
+   "id": "sensibull",
+   "name": "Sensibull",
+   "category": "investments",
+   "aliases": [
+    "SENSIBULL"
+   ],
+   "upi": []
+  },
+  {
+   "id": "et_money",
+   "name": "ET Money",
+   "category": "investments",
+   "aliases": [
+    "ET MONEY"
+   ],
+   "upi": []
+  },
+  {
+   "id": "icici_prudential_mutual_fund",
+   "name": "ICICI Prudential Mutual Fund",
+   "category": "investments",
+   "aliases": [
+    "ICICI PRUDENTIAL MUTUAL FUND"
+   ],
+   "upi": []
+  },
+  {
+   "id": "nippon_india_mutual_fund",
+   "name": "Nippon India Mutual Fund",
+   "category": "investments",
+   "aliases": [
+    "NIPPON INDIA MUTUAL FUND"
+   ],
+   "upi": []
+  },
+  {
+   "id": "nippon_india",
+   "name": "Nippon India",
+   "category": "investments",
+   "aliases": [
+    "NIPPON INDIA"
+   ],
+   "upi": []
+  },
+  {
+   "id": "aditya_birla_sun_life_amc",
+   "name": "Aditya Birla Sun Life AMC",
+   "category": "investments",
+   "aliases": [
+    "ADITYA BIRLA SUN LIFE AMC"
+   ],
+   "upi": []
+  },
+  {
+   "id": "dsp_mutual_fund",
+   "name": "DSP Mutual Fund",
+   "category": "investments",
+   "aliases": [
+    "DSP MUTUAL FUND"
+   ],
+   "upi": []
+  },
+  {
+   "id": "franklin_templeton",
+   "name": "Franklin Templeton",
+   "category": "investments",
+   "aliases": [
+    "FRANKLIN TEMPLETON"
+   ],
+   "upi": []
+  },
+  {
+   "id": "tata_mutual_fund",
+   "name": "Tata Mutual Fund",
+   "category": "investments",
+   "aliases": [
+    "TATA MUTUAL FUND"
+   ],
+   "upi": []
+  },
+  {
+   "id": "invesco_mutual_fund",
+   "name": "Invesco Mutual Fund",
+   "category": "investments",
+   "aliases": [
+    "INVESCO MUTUAL FUND"
+   ],
+   "upi": []
+  },
+  {
+   "id": "sundaram_mutual_fund",
+   "name": "Sundaram Mutual Fund",
+   "category": "investments",
+   "aliases": [
+    "SUNDARAM MUTUAL FUND"
+   ],
+   "upi": []
+  },
+  {
+   "id": "edelweiss_mutual_fund",
+   "name": "Edelweiss Mutual Fund",
+   "category": "investments",
+   "aliases": [
+    "EDELWEISS MUTUAL FUND"
+   ],
+   "upi": []
+  },
+  {
+   "id": "bandhan_mutual_fund",
+   "name": "Bandhan Mutual Fund",
+   "category": "investments",
+   "aliases": [
+    "BANDHAN MUTUAL FUND"
+   ],
+   "upi": []
+  },
+  {
+   "id": "quant_mutual_fund",
+   "name": "Quant Mutual Fund",
+   "category": "investments",
+   "aliases": [
+    "QUANT MUTUAL FUND"
+   ],
+   "upi": []
+  },
+  {
+   "id": "motilal_oswal_amc",
+   "name": "Motilal Oswal AMC",
+   "category": "investments",
+   "aliases": [
+    "MOTILAL OSWAL AMC"
+   ],
+   "upi": []
+  },
+  {
+   "id": "canara_robeco",
+   "name": "Canara Robeco",
+   "category": "investments",
+   "aliases": [
+    "CANARA ROBECO"
+   ],
+   "upi": []
+  },
+  {
+   "id": "hsbc_mutual_fund",
+   "name": "HSBC Mutual Fund",
+   "category": "investments",
+   "aliases": [
+    "HSBC MUTUAL FUND"
+   ],
+   "upi": []
+  },
+  {
+   "id": "baroda_bnp_paribas",
+   "name": "Baroda BNP Paribas",
+   "category": "investments",
+   "aliases": [
+    "BARODA BNP PARIBAS"
+   ],
+   "upi": []
+  },
+  {
+   "id": "lic_mutual_fund",
+   "name": "LIC Mutual Fund",
+   "category": "investments",
+   "aliases": [
+    "LIC MUTUAL FUND"
+   ],
+   "upi": []
+  },
+  {
+   "id": "navi_mutual_fund",
+   "name": "Navi Mutual Fund",
+   "category": "investments",
+   "aliases": [
+    "NAVI MUTUAL FUND"
+   ],
+   "upi": []
+  },
+  {
+   "id": "cams",
+   "name": "CAMS",
+   "category": "investments",
+   "aliases": [
+    "CAMS"
+   ],
+   "upi": []
+  },
+  {
+   "id": "kfintech",
+   "name": "KFintech",
+   "category": "investments",
+   "aliases": [
+    "KFINTECH"
+   ],
+   "upi": []
+  },
+  {
+   "id": "nsdl",
+   "name": "NSDL",
+   "category": "investments",
+   "aliases": [
+    "NSDL"
+   ],
+   "upi": []
+  },
+  {
+   "id": "cdsl",
+   "name": "CDSL",
+   "category": "investments",
+   "aliases": [
+    "CDSL"
+   ],
+   "upi": []
+  },
+  {
+   "id": "sebi",
+   "name": "SEBI",
+   "category": "investments",
+   "aliases": [
+    "SEBI"
+   ],
+   "upi": []
+  },
+  {
+   "id": "mcx",
+   "name": "MCX",
+   "category": "investments",
+   "aliases": [
+    "MCX"
+   ],
+   "upi": []
+  },
+  {
+   "id": "sovereign_gold_bond",
+   "name": "Sovereign Gold Bond",
+   "category": "investments",
+   "aliases": [
+    "SOVEREIGN GOLD BOND"
+   ],
+   "upi": []
+  },
+  {
+   "id": "public_provident_fund",
+   "name": "Public Provident Fund",
+   "category": "investments",
+   "aliases": [
+    "PUBLIC PROVIDENT FUND"
+   ],
+   "upi": []
+  },
+  {
+   "id": "sukanya_samriddhi",
+   "name": "Sukanya Samriddhi",
+   "category": "investments",
+   "aliases": [
+    "SUKANYA SAMRIDDHI"
+   ],
+   "upi": []
+  },
+  {
+   "id": "national_savings_certificate",
+   "name": "National Savings Certificate",
+   "category": "investments",
+   "aliases": [
+    "NATIONAL SAVINGS CERTIFICATE"
+   ],
+   "upi": []
+  },
+  {
+   "id": "atal_pension_yojana",
+   "name": "Atal Pension Yojana",
+   "category": "investments",
+   "aliases": [
+    "ATAL PENSION YOJANA"
+   ],
+   "upi": []
+  },
+  {
+   "id": "employees_provident_fund",
+   "name": "Employees Provident Fund",
+   "category": "investments",
+   "aliases": [
+    "EMPLOYEES PROVIDENT FUND"
+   ],
+   "upi": []
+  },
+  {
+   "id": "bajaj_finance_fd",
+   "name": "Bajaj Finance FD",
+   "category": "investments",
+   "aliases": [
+    "BAJAJ FINANCE FD"
+   ],
+   "upi": []
+  },
+  {
+   "id": "nobroker_rent",
+   "name": "Nobroker Rent",
+   "category": "rent",
+   "aliases": [
+    "NOBROKER RENT"
+   ],
+   "upi": []
+  },
+  {
+   "id": "nobroker_pay",
+   "name": "Nobroker Pay",
+   "category": "rent",
+   "aliases": [
+    "NOBROKER PAY"
+   ],
+   "upi": []
+  },
+  {
+   "id": "housing_rent",
+   "name": "Housing Rent",
+   "category": "rent",
+   "aliases": [
+    "HOUSING RENT"
+   ],
+   "upi": []
+  },
+  {
+   "id": "magicbricks_rent",
+   "name": "Magicbricks Rent",
+   "category": "rent",
+   "aliases": [
+    "MAGICBRICKS RENT"
+   ],
+   "upi": []
+  },
+  {
+   "id": "magicbricks_pay",
+   "name": "Magicbricks Pay",
+   "category": "rent",
+   "aliases": [
+    "MAGICBRICKS PAY"
+   ],
+   "upi": []
+  },
+  {
+   "id": "99acres",
+   "name": "99acres",
+   "category": "rent",
+   "aliases": [
+    "99ACRES"
+   ],
+   "upi": []
+  },
+  {
+   "id": "commonfloor",
+   "name": "Commonfloor",
+   "category": "rent",
+   "aliases": [
+    "COMMONFLOOR"
+   ],
+   "upi": []
+  },
+  {
+   "id": "sulekha_homes",
+   "name": "Sulekha Homes",
+   "category": "rent",
+   "aliases": [
+    "SULEKHA HOMES"
+   ],
+   "upi": []
+  },
+  {
+   "id": "hdfc_life_insurance",
+   "name": "HDFC Life Insurance",
+   "category": "other",
+   "aliases": [
+    "HDFC LIFE INSURANCE"
+   ],
+   "upi": []
+  },
+  {
+   "id": "icici_prudential_life",
+   "name": "ICICI Prudential Life",
+   "category": "other",
+   "aliases": [
+    "ICICI PRUDENTIAL LIFE"
+   ],
+   "upi": []
+  },
+  {
+   "id": "sbi_life_insurance",
+   "name": "SBI Life Insurance",
+   "category": "other",
+   "aliases": [
+    "SBI LIFE INSURANCE"
+   ],
+   "upi": []
+  },
+  {
+   "id": "max_life_insurance",
+   "name": "Max Life Insurance",
+   "category": "other",
+   "aliases": [
+    "MAX LIFE INSURANCE"
+   ],
+   "upi": []
+  },
+  {
+   "id": "tata_aia_life",
+   "name": "Tata AIA Life",
+   "category": "other",
+   "aliases": [
+    "TATA AIA LIFE"
+   ],
+   "upi": []
+  },
+  {
+   "id": "bajaj_allianz_life",
+   "name": "Bajaj Allianz Life",
+   "category": "other",
+   "aliases": [
+    "BAJAJ ALLIANZ LIFE"
+   ],
+   "upi": []
+  },
+  {
+   "id": "aditya_birla_sun_life_insurance",
+   "name": "Aditya Birla Sun Life Insurance",
+   "category": "other",
+   "aliases": [
+    "ADITYA BIRLA SUN LIFE INSURANCE"
+   ],
+   "upi": []
+  },
+  {
+   "id": "kotak_life_insurance",
+   "name": "Kotak Life Insurance",
+   "category": "other",
+   "aliases": [
+    "KOTAK LIFE INSURANCE"
+   ],
+   "upi": []
+  },
+  {
+   "id": "pnb_metlife",
+   "name": "PNB MetLife",
+   "category": "other",
+   "aliases": [
+    "PNB METLIFE"
+   ],
+   "upi": []
+  },
+  {
+   "id": "canara_hsbc_life",
+   "name": "Canara HSBC Life",
+   "category": "other",
+   "aliases": [
+    "CANARA HSBC LIFE"
+   ],
+   "upi": []
+  },
+  {
+   "id": "aviva_life",
+   "name": "Aviva Life",
+   "category": "other",
+   "aliases": [
+    "AVIVA LIFE"
+   ],
+   "upi": []
+  },
+  {
+   "id": "reliance_nippon_life",
+   "name": "Reliance Nippon Life",
+   "category": "other",
+   "aliases": [
+    "RELIANCE NIPPON LIFE"
+   ],
+   "upi": []
+  },
+  {
+   "id": "exide_life",
+   "name": "Exide Life",
+   "category": "other",
+   "aliases": [
+    "EXIDE LIFE"
+   ],
+   "upi": []
+  },
+  {
+   "id": "indiafirst_life",
+   "name": "IndiaFirst Life",
+   "category": "other",
+   "aliases": [
+    "INDIAFIRST LIFE"
+   ],
+   "upi": []
+  },
+  {
+   "id": "edelweiss_tokio_life",
+   "name": "Edelweiss Tokio Life",
+   "category": "other",
+   "aliases": [
+    "EDELWEISS TOKIO LIFE"
+   ],
+   "upi": []
+  },
+  {
+   "id": "pramerica_life",
+   "name": "Pramerica Life",
+   "category": "other",
+   "aliases": [
+    "PRAMERICA LIFE"
+   ],
+   "upi": []
+  },
+  {
+   "id": "bharti_axa_life",
+   "name": "Bharti AXA Life",
+   "category": "other",
+   "aliases": [
+    "BHARTI AXA LIFE"
+   ],
+   "upi": []
+  },
+  {
+   "id": "star_union_dai_ichi",
+   "name": "Star Union Dai-ichi",
+   "category": "other",
+   "aliases": [
+    "STAR UNION DAI ICHI"
+   ],
+   "upi": []
+  },
+  {
+   "id": "shriram_life",
+   "name": "Shriram Life",
+   "category": "other",
+   "aliases": [
+    "SHRIRAM LIFE"
+   ],
+   "upi": []
+  },
+  {
+   "id": "future_generali",
+   "name": "Future Generali",
+   "category": "other",
+   "aliases": [
+    "FUTURE GENERALI"
+   ],
+   "upi": []
+  },
+  {
+   "id": "sahara_life",
+   "name": "Sahara Life",
+   "category": "other",
+   "aliases": [
+    "SAHARA LIFE"
+   ],
+   "upi": []
+  },
+  {
+   "id": "go_digit_general_insurance",
+   "name": "Go Digit General Insurance",
+   "category": "other",
+   "aliases": [
+    "GO DIGIT GENERAL INSURANCE"
+   ],
+   "upi": []
+  },
+  {
+   "id": "care_health_insurance",
+   "name": "Care Health Insurance",
+   "category": "other",
+   "aliases": [
+    "CARE HEALTH INSURANCE"
+   ],
+   "upi": []
+  },
+  {
+   "id": "star_health_insurance",
+   "name": "Star Health Insurance",
+   "category": "other",
+   "aliases": [
+    "STAR HEALTH INSURANCE"
+   ],
+   "upi": []
+  },
+  {
+   "id": "manipal_cigna",
+   "name": "Manipal Cigna",
+   "category": "other",
+   "aliases": [
+    "MANIPAL CIGNA"
+   ],
+   "upi": []
+  },
+  {
+   "id": "aditya_birla_health_insurance",
+   "name": "Aditya Birla Health Insurance",
+   "category": "other",
+   "aliases": [
+    "ADITYA BIRLA HEALTH INSURANCE"
+   ],
+   "upi": []
+  },
+  {
+   "id": "manipalcigna_health",
+   "name": "ManipalCigna Health",
+   "category": "other",
+   "aliases": [
+    "MANIPALCIGNA HEALTH"
+   ],
+   "upi": []
+  },
+  {
+   "id": "religare_health_insurance",
+   "name": "Religare Health Insurance",
+   "category": "other",
+   "aliases": [
+    "RELIGARE HEALTH INSURANCE"
+   ],
+   "upi": []
+  },
+  {
+   "id": "bajaj_allianz_general",
+   "name": "Bajaj Allianz General",
+   "category": "other",
+   "aliases": [
+    "BAJAJ ALLIANZ GENERAL"
+   ],
+   "upi": []
+  },
+  {
+   "id": "national_insurance",
+   "name": "National Insurance",
+   "category": "other",
+   "aliases": [
+    "NATIONAL INSURANCE"
+   ],
+   "upi": []
+  },
+  {
+   "id": "united_india_insurance",
+   "name": "United India Insurance",
+   "category": "other",
+   "aliases": [
+    "UNITED INDIA INSURANCE"
+   ],
+   "upi": []
+  },
+  {
+   "id": "oriental_insurance",
+   "name": "Oriental Insurance",
+   "category": "other",
+   "aliases": [
+    "ORIENTAL INSURANCE"
+   ],
+   "upi": []
+  },
+  {
+   "id": "reliance_general_insurance",
+   "name": "Reliance General Insurance",
+   "category": "other",
+   "aliases": [
+    "RELIANCE GENERAL INSURANCE"
+   ],
+   "upi": []
+  },
+  {
+   "id": "sbi_general_insurance",
+   "name": "SBI General Insurance",
+   "category": "other",
+   "aliases": [
+    "SBI GENERAL INSURANCE"
+   ],
+   "upi": []
+  },
+  {
+   "id": "royal_sundaram",
+   "name": "Royal Sundaram",
+   "category": "other",
+   "aliases": [
+    "ROYAL SUNDARAM"
+   ],
+   "upi": []
+  },
+  {
+   "id": "cholamandalam_ms",
+   "name": "Cholamandalam MS",
+   "category": "other",
+   "aliases": [
+    "CHOLAMANDALAM MS"
+   ],
+   "upi": []
+  },
+  {
+   "id": "iffco_tokio",
+   "name": "Iffco Tokio",
+   "category": "other",
+   "aliases": [
+    "IFFCO TOKIO"
+   ],
+   "upi": []
+  },
+  {
+   "id": "zuno_general",
+   "name": "Zuno General",
+   "category": "other",
+   "aliases": [
+    "ZUNO GENERAL"
+   ],
+   "upi": []
+  },
+  {
+   "id": "kotak_general_insurance",
+   "name": "Kotak General Insurance",
+   "category": "other",
+   "aliases": [
+    "KOTAK GENERAL INSURANCE"
+   ],
+   "upi": []
+  },
+  {
+   "id": "liberty_general",
+   "name": "Liberty General",
+   "category": "other",
+   "aliases": [
+    "LIBERTY GENERAL"
+   ],
+   "upi": []
+  },
+  {
+   "id": "raheja_qbe",
+   "name": "Raheja QBE",
+   "category": "other",
+   "aliases": [
+    "RAHEJA QBE"
+   ],
+   "upi": []
+  },
+  {
+   "id": "magma_hdi",
+   "name": "Magma HDI",
+   "category": "other",
+   "aliases": [
+    "MAGMA HDI"
+   ],
+   "upi": []
+  },
+  {
+   "id": "universal_sompo",
+   "name": "Universal Sompo",
+   "category": "other",
+   "aliases": [
+    "UNIVERSAL SOMPO"
+   ],
+   "upi": []
+  },
+  {
+   "id": "navi_general_insurance",
+   "name": "Navi General Insurance",
+   "category": "other",
+   "aliases": [
+    "NAVI GENERAL INSURANCE"
+   ],
+   "upi": []
+  },
+  {
+   "id": "acko_general",
+   "name": "Acko General",
+   "category": "other",
+   "aliases": [
+    "ACKO GENERAL"
+   ],
+   "upi": []
+  },
+  {
+   "id": "insurancedekho",
+   "name": "Insurancedekho",
+   "category": "other",
+   "aliases": [
+    "INSURANCEDEKHO"
+   ],
+   "upi": []
+  },
+  {
+   "id": "coverfox",
+   "name": "Coverfox",
+   "category": "other",
+   "aliases": [
+    "COVERFOX"
+   ],
+   "upi": []
+  },
+  {
+   "id": "turtlemint",
+   "name": "Turtlemint",
+   "category": "other",
+   "aliases": [
+    "TURTLEMINT"
+   ],
+   "upi": []
+  },
+  {
+   "id": "renewbuy",
+   "name": "Renewbuy",
+   "category": "other",
+   "aliases": [
+    "RENEWBUY"
+   ],
+   "upi": []
+  },
+  {
+   "id": "probus",
+   "name": "Probus",
+   "category": "other",
+   "aliases": [
+    "PROBUS"
+   ],
+   "upi": []
+  },
+  {
+   "id": "insurance_samadhan",
+   "name": "Insurance Samadhan",
+   "category": "other",
+   "aliases": [
+    "INSURANCE SAMADHAN"
+   ],
+   "upi": []
+  },
+  {
+   "id": "hdfc_bank",
+   "name": "Hdfc Bank",
+   "category": "other",
+   "aliases": [
+    "HDFC BANK"
+   ],
+   "upi": []
+  },
+  {
+   "id": "icici_bank",
+   "name": "ICICI Bank",
+   "category": "other",
+   "aliases": [
+    "ICICI BANK"
+   ],
+   "upi": []
+  },
+  {
+   "id": "state_bank_of_india",
+   "name": "State Bank Of India",
+   "category": "other",
+   "aliases": [
+    "STATE BANK OF INDIA"
+   ],
+   "upi": []
+  },
+  {
+   "id": "axis_bank",
+   "name": "Axis Bank",
+   "category": "other",
+   "aliases": [
+    "AXIS BANK"
+   ],
+   "upi": []
+  },
+  {
+   "id": "kotak_mahindra_bank",
+   "name": "Kotak Mahindra Bank",
+   "category": "other",
+   "aliases": [
+    "KOTAK MAHINDRA BANK"
+   ],
+   "upi": []
+  },
+  {
+   "id": "indusind_bank",
+   "name": "IndusInd Bank",
+   "category": "other",
+   "aliases": [
+    "INDUSIND BANK"
+   ],
+   "upi": []
+  },
+  {
+   "id": "yes_bank",
+   "name": "Yes Bank",
+   "category": "other",
+   "aliases": [
+    "YES BANK"
+   ],
+   "upi": []
+  },
+  {
+   "id": "idfc_first_bank",
+   "name": "IDFC First Bank",
+   "category": "other",
+   "aliases": [
+    "IDFC FIRST BANK"
+   ],
+   "upi": []
+  },
+  {
+   "id": "bank_of_baroda",
+   "name": "Bank Of Baroda",
+   "category": "other",
+   "aliases": [
+    "BANK OF BARODA"
+   ],
+   "upi": []
+  },
+  {
+   "id": "punjab_national_bank",
+   "name": "Punjab National Bank",
+   "category": "other",
+   "aliases": [
+    "PUNJAB NATIONAL BANK"
+   ],
+   "upi": []
+  },
+  {
+   "id": "canara_bank",
+   "name": "Canara Bank",
+   "category": "other",
+   "aliases": [
+    "CANARA BANK"
+   ],
+   "upi": []
+  },
+  {
+   "id": "union_bank_of_india",
+   "name": "Union Bank Of India",
+   "category": "other",
+   "aliases": [
+    "UNION BANK OF INDIA"
+   ],
+   "upi": []
+  },
+  {
+   "id": "bank_of_india",
+   "name": "Bank Of India",
+   "category": "other",
+   "aliases": [
+    "BANK OF INDIA"
+   ],
+   "upi": []
+  },
+  {
+   "id": "indian_bank",
+   "name": "Indian Bank",
+   "category": "other",
+   "aliases": [
+    "INDIAN BANK"
+   ],
+   "upi": []
+  },
+  {
+   "id": "central_bank_of_india",
+   "name": "Central Bank Of India",
+   "category": "other",
+   "aliases": [
+    "CENTRAL BANK OF INDIA"
+   ],
+   "upi": []
+  },
+  {
+   "id": "idbi_bank",
+   "name": "IDBI Bank",
+   "category": "other",
+   "aliases": [
+    "IDBI BANK"
+   ],
+   "upi": []
+  },
+  {
+   "id": "uco_bank",
+   "name": "UCO Bank",
+   "category": "other",
+   "aliases": [
+    "UCO BANK"
+   ],
+   "upi": []
+  },
+  {
+   "id": "bank_of_maharashtra",
+   "name": "Bank Of Maharashtra",
+   "category": "other",
+   "aliases": [
+    "BANK OF MAHARASHTRA"
+   ],
+   "upi": []
+  },
+  {
+   "id": "federal_bank",
+   "name": "Federal Bank",
+   "category": "other",
+   "aliases": [
+    "FEDERAL BANK"
+   ],
+   "upi": []
+  },
+  {
+   "id": "south_indian_bank",
+   "name": "South Indian Bank",
+   "category": "other",
+   "aliases": [
+    "SOUTH INDIAN BANK"
+   ],
+   "upi": []
+  },
+  {
+   "id": "karur_vysya_bank",
+   "name": "Karur Vysya Bank",
+   "category": "other",
+   "aliases": [
+    "KARUR VYSYA BANK"
+   ],
+   "upi": []
+  },
+  {
+   "id": "rbl_bank",
+   "name": "RBL Bank",
+   "category": "other",
+   "aliases": [
+    "RBL BANK"
+   ],
+   "upi": []
+  },
+  {
+   "id": "bandhan_bank",
+   "name": "Bandhan Bank",
+   "category": "other",
+   "aliases": [
+    "BANDHAN BANK"
+   ],
+   "upi": []
+  },
+  {
+   "id": "au_small_finance_bank",
+   "name": "AU Small Finance Bank",
+   "category": "other",
+   "aliases": [
+    "AU SMALL FINANCE BANK"
+   ],
+   "upi": []
+  },
+  {
+   "id": "equitas_small_finance_bank",
+   "name": "Equitas Small Finance Bank",
+   "category": "other",
+   "aliases": [
+    "EQUITAS SMALL FINANCE BANK"
+   ],
+   "upi": []
+  },
+  {
+   "id": "ujjivan_small_finance_bank",
+   "name": "Ujjivan Small Finance Bank",
+   "category": "other",
+   "aliases": [
+    "UJJIVAN SMALL FINANCE BANK"
+   ],
+   "upi": []
+  },
+  {
+   "id": "jana_small_finance_bank",
+   "name": "Jana Small Finance Bank",
+   "category": "other",
+   "aliases": [
+    "JANA SMALL FINANCE BANK"
+   ],
+   "upi": []
+  },
+  {
+   "id": "suryoday_small_finance_bank",
+   "name": "Suryoday Small Finance Bank",
+   "category": "other",
+   "aliases": [
+    "SURYODAY SMALL FINANCE BANK"
+   ],
+   "upi": []
+  },
+  {
+   "id": "utkarsh_small_finance_bank",
+   "name": "Utkarsh Small Finance Bank",
+   "category": "other",
+   "aliases": [
+    "UTKARSH SMALL FINANCE BANK"
+   ],
+   "upi": []
   }
  ]
 }
