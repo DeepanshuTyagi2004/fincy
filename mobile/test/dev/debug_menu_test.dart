@@ -43,6 +43,7 @@ void main() {
       executor: NativeDatabase.memory(),
       parserBundleJson: File('assets/parser/bundle.json').readAsStringSync(),
       merchantsJson: File('assets/parser/merchants.json').readAsStringSync(),
+      shopWordsJson: File('assets/parser/shop_words.json').readAsStringSync(),
       fingerprintKey: List<int>.filled(32, 7),
       fullClassifyDelay: Duration.zero,
     );

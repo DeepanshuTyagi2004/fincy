@@ -6,6 +6,7 @@ import 'category_questions.dart';
 import 'category_rank.dart';
 import 'classifier.dart' show CategorySource;
 import 'guess.dart';
+import 'shop_words.dart' show ShopWords;
 
 /// How the user dealt with a today payment, as stored in `payment_prompts`.
 enum HandledHow { split, sorted, yes }
@@ -60,6 +61,7 @@ List<TodayPayment> buildTodayPayments({
   required Map<int, String> payeeKeys,
   required Set<String> categoryKeys,
   required DateTime now,
+  required ShopWords words,
 }) {
   // The same ranking every picker and the Just paid chips use (#152).
   final popular = rankCategoriesByUse(
@@ -76,6 +78,7 @@ List<TodayPayment> buildTodayPayments({
           popular,
           notified.contains(e.id),
           snoozes[e.id],
+          words,
         ),
   ];
   final unsnoozed = payments.where((p) => !p.snoozed).toList()
@@ -97,6 +100,7 @@ TodayPayment? buildPaymentById({
   required Map<int, String> payeeKeys,
   required Set<String> categoryKeys,
   required DateTime now,
+  required ShopWords words,
 }) {
   final entry = entries.where((e) => e.id == id).firstOrNull;
   if (entry == null) return null;
@@ -106,6 +110,7 @@ TodayPayment? buildPaymentById({
     rankCategoriesByUse(entries: entries, categoryKeys: categoryKeys, now: now),
     false,
     null,
+    words,
   );
 }
 
@@ -115,12 +120,17 @@ TodayPayment _paymentOf(
   List<String> popular,
   bool notified,
   DateTime? snoozedAt,
+  ShopWords words,
 ) {
   final sorted = e.categorySource != CategorySource.none;
   // A sorted payment is not guessed about: its category leads the chips.
   final guess = sorted
       ? const CategoryGuess(reason: GuessReason.none)
-      : guessCategory(counterparty: e.counterparty, upiId: e.upiId);
+      : guessCategory(
+          counterparty: e.counterparty,
+          upiId: e.upiId,
+          words: words,
+        );
   return TodayPayment(
     question: CategoryQuestion(
       key: 'txn:${e.id}',

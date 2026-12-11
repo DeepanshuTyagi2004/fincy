@@ -595,7 +595,25 @@ data class PaymentAlertMsg (
   val title: String,
   val body: String,
   val splitLabel: String,
-  val changeLabel: String
+  val changeLabel: String,
+  /** When the payment happened, UTC epoch milliseconds: the notification's time. */
+  val occurredAtMillis: Long,
+  /** The category label under the app name; empty when there is none. */
+  val subText: String,
+  /** The large icon's letter: the payee's first, upper-case; `₹` with no payee. */
+  val badgeLetter: String,
+  /** The large icon's circle colour, as ARGB. */
+  val badgeArgb: Long,
+  /**
+   * The Yes button's label; null (with [acceptCategory]) when there is no
+   * suggested category and so no Yes button.
+   */
+  val acceptLabel: String? = null,
+  /**
+   * The category key the Yes button answers: the category the payment is
+   * sorted into, else Fincy's guess.
+   */
+  val acceptCategory: String? = null
 )
  {
   companion object {
@@ -605,7 +623,13 @@ data class PaymentAlertMsg (
       val body = pigeonVar_list[2] as String
       val splitLabel = pigeonVar_list[3] as String
       val changeLabel = pigeonVar_list[4] as String
-      return PaymentAlertMsg(txnId, title, body, splitLabel, changeLabel)
+      val occurredAtMillis = pigeonVar_list[5] as Long
+      val subText = pigeonVar_list[6] as String
+      val badgeLetter = pigeonVar_list[7] as String
+      val badgeArgb = pigeonVar_list[8] as Long
+      val acceptLabel = pigeonVar_list[9] as String?
+      val acceptCategory = pigeonVar_list[10] as String?
+      return PaymentAlertMsg(txnId, title, body, splitLabel, changeLabel, occurredAtMillis, subText, badgeLetter, badgeArgb, acceptLabel, acceptCategory)
     }
   }
   fun toList(): List<Any?> {
@@ -615,6 +639,12 @@ data class PaymentAlertMsg (
       body,
       splitLabel,
       changeLabel,
+      occurredAtMillis,
+      subText,
+      badgeLetter,
+      badgeArgb,
+      acceptLabel,
+      acceptCategory,
     )
   }
   override fun equals(other: Any?): Boolean {
@@ -625,7 +655,7 @@ data class PaymentAlertMsg (
       return true
     }
     val other = other as PaymentAlertMsg
-    return PlatformContractPigeonUtils.deepEquals(this.txnId, other.txnId) && PlatformContractPigeonUtils.deepEquals(this.title, other.title) && PlatformContractPigeonUtils.deepEquals(this.body, other.body) && PlatformContractPigeonUtils.deepEquals(this.splitLabel, other.splitLabel) && PlatformContractPigeonUtils.deepEquals(this.changeLabel, other.changeLabel)
+    return PlatformContractPigeonUtils.deepEquals(this.txnId, other.txnId) && PlatformContractPigeonUtils.deepEquals(this.title, other.title) && PlatformContractPigeonUtils.deepEquals(this.body, other.body) && PlatformContractPigeonUtils.deepEquals(this.splitLabel, other.splitLabel) && PlatformContractPigeonUtils.deepEquals(this.changeLabel, other.changeLabel) && PlatformContractPigeonUtils.deepEquals(this.occurredAtMillis, other.occurredAtMillis) && PlatformContractPigeonUtils.deepEquals(this.subText, other.subText) && PlatformContractPigeonUtils.deepEquals(this.badgeLetter, other.badgeLetter) && PlatformContractPigeonUtils.deepEquals(this.badgeArgb, other.badgeArgb) && PlatformContractPigeonUtils.deepEquals(this.acceptLabel, other.acceptLabel) && PlatformContractPigeonUtils.deepEquals(this.acceptCategory, other.acceptCategory)
   }
 
   override fun hashCode(): Int {
@@ -635,10 +665,62 @@ data class PaymentAlertMsg (
     result = 31 * result + PlatformContractPigeonUtils.deepHash(this.body)
     result = 31 * result + PlatformContractPigeonUtils.deepHash(this.splitLabel)
     result = 31 * result + PlatformContractPigeonUtils.deepHash(this.changeLabel)
+    result = 31 * result + PlatformContractPigeonUtils.deepHash(this.occurredAtMillis)
+    result = 31 * result + PlatformContractPigeonUtils.deepHash(this.subText)
+    result = 31 * result + PlatformContractPigeonUtils.deepHash(this.badgeLetter)
+    result = 31 * result + PlatformContractPigeonUtils.deepHash(this.badgeArgb)
+    result = 31 * result + PlatformContractPigeonUtils.deepHash(this.acceptLabel)
+    result = 31 * result + PlatformContractPigeonUtils.deepHash(this.acceptCategory)
     return result
   }
   override fun toString(): String {
-    return "PaymentAlertMsg(txnId=$txnId, title=$title, body=$body, splitLabel=$splitLabel, changeLabel=$changeLabel)"
+    return "PaymentAlertMsg(txnId=$txnId, title=$title, body=$body, splitLabel=$splitLabel, changeLabel=$changeLabel, occurredAtMillis=$occurredAtMillis, subText=$subText, badgeLetter=$badgeLetter, badgeArgb=$badgeArgb, acceptLabel=$acceptLabel, acceptCategory=$acceptCategory)"
+  }
+}
+
+/**
+ * One Yes tapped on a notification, waiting for the app to apply it. Holds a
+ * ledger id and a category key, never text.
+ *
+ * Generated class from Pigeon that represents data sent in messages.
+ */
+data class AlertAcceptMsg (
+  val txnId: Long,
+  val category: String
+)
+ {
+  companion object {
+    fun fromList(pigeonVar_list: List<Any?>): AlertAcceptMsg {
+      val txnId = pigeonVar_list[0] as Long
+      val category = pigeonVar_list[1] as String
+      return AlertAcceptMsg(txnId, category)
+    }
+  }
+  fun toList(): List<Any?> {
+    return listOf(
+      txnId,
+      category,
+    )
+  }
+  override fun equals(other: Any?): Boolean {
+    if (other == null || other.javaClass != javaClass) {
+      return false
+    }
+    if (this === other) {
+      return true
+    }
+    val other = other as AlertAcceptMsg
+    return PlatformContractPigeonUtils.deepEquals(this.txnId, other.txnId) && PlatformContractPigeonUtils.deepEquals(this.category, other.category)
+  }
+
+  override fun hashCode(): Int {
+    var result = javaClass.hashCode()
+    result = 31 * result + PlatformContractPigeonUtils.deepHash(this.txnId)
+    result = 31 * result + PlatformContractPigeonUtils.deepHash(this.category)
+    return result
+  }
+  override fun toString(): String {
+    return "AlertAcceptMsg(txnId=$txnId, category=$category)"
   }
 }
 
@@ -762,6 +844,11 @@ private open class PlatformContractPigeonCodec : StandardMessageCodec() {
       }
       139.toByte() -> {
         return (readValue(buffer) as? List<Any?>)?.let {
+          AlertAcceptMsg.fromList(it)
+        }
+      }
+      140.toByte() -> {
+        return (readValue(buffer) as? List<Any?>)?.let {
           AlertBatchMsg.fromList(it)
         }
       }
@@ -810,8 +897,12 @@ private open class PlatformContractPigeonCodec : StandardMessageCodec() {
         stream.write(138)
         writeValue(stream, value.toList())
       }
-      is AlertBatchMsg -> {
+      is AlertAcceptMsg -> {
         stream.write(139)
+        writeValue(stream, value.toList())
+      }
+      is AlertBatchMsg -> {
+        stream.write(140)
         writeValue(stream, value.toList())
       }
       else -> super.writeValue(stream, value)
@@ -905,6 +996,17 @@ interface FincyHostApi {
    * (re)posts the group summary. iOS: no-op.
    */
   fun postPaymentAlerts(batch: AlertBatchMsg)
+  /**
+   * Android: the Yes taps made on notifications and not yet acknowledged,
+   * oldest first. Does not clear them: an answer stays queued until
+   * [ackAlertAccepts], so a crash or a failed write loses none. iOS: empty.
+   */
+  fun pendingAlertAccepts(): List<AlertAcceptMsg>
+  /**
+   * Android: removes the queued Yes taps equal to these (same id and same
+   * category; a newer tap for the id with another category stays). iOS: no-op.
+   */
+  fun ackAlertAccepts(accepts: List<AlertAcceptMsg>)
   /**
    * Android: cancels the payment notifications with these ledger ids; the
    * summary goes when the last child does. iOS: no-op.
@@ -1289,6 +1391,39 @@ interface FincyHostApi {
             val batchArg = args[0] as AlertBatchMsg
             val wrapped: List<Any?> = try {
               api.postPaymentAlerts(batchArg)
+              listOf(null)
+            } catch (exception: Throwable) {
+              PlatformContractPigeonUtils.wrapError(exception)
+            }
+            reply.reply(wrapped)
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
+      run {
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.fincy.FincyHostApi.pendingAlertAccepts$separatedMessageChannelSuffix", codec, taskQueue)
+        if (api != null) {
+          channel.setMessageHandler { _, reply ->
+            val wrapped: List<Any?> = try {
+              listOf(api.pendingAlertAccepts())
+            } catch (exception: Throwable) {
+              PlatformContractPigeonUtils.wrapError(exception)
+            }
+            reply.reply(wrapped)
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
+      run {
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.fincy.FincyHostApi.ackAlertAccepts$separatedMessageChannelSuffix", codec, taskQueue)
+        if (api != null) {
+          channel.setMessageHandler { message, reply ->
+            val args = message as List<Any?>
+            val acceptsArg = args[0] as List<AlertAcceptMsg>
+            val wrapped: List<Any?> = try {
+              api.ackAlertAccepts(acceptsArg)
               listOf(null)
             } catch (exception: Throwable) {
               PlatformContractPigeonUtils.wrapError(exception)

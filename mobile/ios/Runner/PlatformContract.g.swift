@@ -564,6 +564,20 @@ struct PaymentAlertMsg: Hashable, CustomStringConvertible {
   var body: String
   var splitLabel: String
   var changeLabel: String
+  /// When the payment happened, UTC epoch milliseconds: the notification's time.
+  var occurredAtMillis: Int64
+  /// The category label under the app name; empty when there is none.
+  var subText: String
+  /// The large icon's letter: the payee's first, upper-case; `₹` with no payee.
+  var badgeLetter: String
+  /// The large icon's circle colour, as ARGB.
+  var badgeArgb: Int64
+  /// The Yes button's label; null (with [acceptCategory]) when there is no
+  /// suggested category and so no Yes button.
+  var acceptLabel: String? = nil
+  /// The category key the Yes button answers: the category the payment is
+  /// sorted into, else Fincy's guess.
+  var acceptCategory: String? = nil
 
 
   // swift-format-ignore: AlwaysUseLowerCamelCase
@@ -573,13 +587,25 @@ struct PaymentAlertMsg: Hashable, CustomStringConvertible {
     let body = pigeonVar_list[2] as! String
     let splitLabel = pigeonVar_list[3] as! String
     let changeLabel = pigeonVar_list[4] as! String
+    let occurredAtMillis = pigeonVar_list[5] as! Int64
+    let subText = pigeonVar_list[6] as! String
+    let badgeLetter = pigeonVar_list[7] as! String
+    let badgeArgb = pigeonVar_list[8] as! Int64
+    let acceptLabel: String? = nilOrValue(pigeonVar_list[9])
+    let acceptCategory: String? = nilOrValue(pigeonVar_list[10])
 
     return PaymentAlertMsg(
       txnId: txnId,
       title: title,
       body: body,
       splitLabel: splitLabel,
-      changeLabel: changeLabel
+      changeLabel: changeLabel,
+      occurredAtMillis: occurredAtMillis,
+      subText: subText,
+      badgeLetter: badgeLetter,
+      badgeArgb: badgeArgb,
+      acceptLabel: acceptLabel,
+      acceptCategory: acceptCategory
     )
   }
   func toList() -> [Any?] {
@@ -589,13 +615,19 @@ struct PaymentAlertMsg: Hashable, CustomStringConvertible {
       body,
       splitLabel,
       changeLabel,
+      occurredAtMillis,
+      subText,
+      badgeLetter,
+      badgeArgb,
+      acceptLabel,
+      acceptCategory,
     ]
   }
   static func == (lhs: PaymentAlertMsg, rhs: PaymentAlertMsg) -> Bool {
     if Swift.type(of: lhs) != Swift.type(of: rhs) {
       return false
     }
-    return PlatformContractPigeonInternal.deepEquals(lhs.txnId, rhs.txnId) && PlatformContractPigeonInternal.deepEquals(lhs.title, rhs.title) && PlatformContractPigeonInternal.deepEquals(lhs.body, rhs.body) && PlatformContractPigeonInternal.deepEquals(lhs.splitLabel, rhs.splitLabel) && PlatformContractPigeonInternal.deepEquals(lhs.changeLabel, rhs.changeLabel)
+    return PlatformContractPigeonInternal.deepEquals(lhs.txnId, rhs.txnId) && PlatformContractPigeonInternal.deepEquals(lhs.title, rhs.title) && PlatformContractPigeonInternal.deepEquals(lhs.body, rhs.body) && PlatformContractPigeonInternal.deepEquals(lhs.splitLabel, rhs.splitLabel) && PlatformContractPigeonInternal.deepEquals(lhs.changeLabel, rhs.changeLabel) && PlatformContractPigeonInternal.deepEquals(lhs.occurredAtMillis, rhs.occurredAtMillis) && PlatformContractPigeonInternal.deepEquals(lhs.subText, rhs.subText) && PlatformContractPigeonInternal.deepEquals(lhs.badgeLetter, rhs.badgeLetter) && PlatformContractPigeonInternal.deepEquals(lhs.badgeArgb, rhs.badgeArgb) && PlatformContractPigeonInternal.deepEquals(lhs.acceptLabel, rhs.acceptLabel) && PlatformContractPigeonInternal.deepEquals(lhs.acceptCategory, rhs.acceptCategory)
   }
 
   func hash(into hasher: inout Hasher) {
@@ -605,10 +637,59 @@ struct PaymentAlertMsg: Hashable, CustomStringConvertible {
     PlatformContractPigeonInternal.deepHash(value: body, hasher: &hasher)
     PlatformContractPigeonInternal.deepHash(value: splitLabel, hasher: &hasher)
     PlatformContractPigeonInternal.deepHash(value: changeLabel, hasher: &hasher)
+    PlatformContractPigeonInternal.deepHash(value: occurredAtMillis, hasher: &hasher)
+    PlatformContractPigeonInternal.deepHash(value: subText, hasher: &hasher)
+    PlatformContractPigeonInternal.deepHash(value: badgeLetter, hasher: &hasher)
+    PlatformContractPigeonInternal.deepHash(value: badgeArgb, hasher: &hasher)
+    PlatformContractPigeonInternal.deepHash(value: acceptLabel, hasher: &hasher)
+    PlatformContractPigeonInternal.deepHash(value: acceptCategory, hasher: &hasher)
   }
 
   public var description: String {
-    return "PaymentAlertMsg(txnId: \(String(describing: txnId)), title: \(String(describing: title)), body: \(String(describing: body)), splitLabel: \(String(describing: splitLabel)), changeLabel: \(String(describing: changeLabel)))"
+    return "PaymentAlertMsg(txnId: \(String(describing: txnId)), title: \(String(describing: title)), body: \(String(describing: body)), splitLabel: \(String(describing: splitLabel)), changeLabel: \(String(describing: changeLabel)), occurredAtMillis: \(String(describing: occurredAtMillis)), subText: \(String(describing: subText)), badgeLetter: \(String(describing: badgeLetter)), badgeArgb: \(String(describing: badgeArgb)), acceptLabel: \(String(describing: acceptLabel)), acceptCategory: \(String(describing: acceptCategory)))"
+  }
+}
+
+/// One Yes tapped on a notification, waiting for the app to apply it. Holds a
+/// ledger id and a category key, never text.
+///
+/// Generated class from Pigeon that represents data sent in messages.
+struct AlertAcceptMsg: Hashable, CustomStringConvertible {
+  var txnId: Int64
+  var category: String
+
+
+  // swift-format-ignore: AlwaysUseLowerCamelCase
+  static func fromList(_ pigeonVar_list: [Any?]) -> AlertAcceptMsg? {
+    let txnId = pigeonVar_list[0] as! Int64
+    let category = pigeonVar_list[1] as! String
+
+    return AlertAcceptMsg(
+      txnId: txnId,
+      category: category
+    )
+  }
+  func toList() -> [Any?] {
+    return [
+      txnId,
+      category,
+    ]
+  }
+  static func == (lhs: AlertAcceptMsg, rhs: AlertAcceptMsg) -> Bool {
+    if Swift.type(of: lhs) != Swift.type(of: rhs) {
+      return false
+    }
+    return PlatformContractPigeonInternal.deepEquals(lhs.txnId, rhs.txnId) && PlatformContractPigeonInternal.deepEquals(lhs.category, rhs.category)
+  }
+
+  func hash(into hasher: inout Hasher) {
+    hasher.combine("AlertAcceptMsg")
+    PlatformContractPigeonInternal.deepHash(value: txnId, hasher: &hasher)
+    PlatformContractPigeonInternal.deepHash(value: category, hasher: &hasher)
+  }
+
+  public var description: String {
+    return "AlertAcceptMsg(txnId: \(String(describing: txnId)), category: \(String(describing: category)))"
   }
 }
 
@@ -712,6 +793,8 @@ private class PlatformContractPigeonCodecReader: FlutterStandardReader {
     case 138:
       return PaymentAlertMsg.fromList(self.readValue() as! [Any?])
     case 139:
+      return AlertAcceptMsg.fromList(self.readValue() as! [Any?])
+    case 140:
       return AlertBatchMsg.fromList(self.readValue() as! [Any?])
     default:
       return super.readValue(ofType: type)
@@ -751,8 +834,11 @@ private class PlatformContractPigeonCodecWriter: FlutterStandardWriter {
     } else if let value = value as? PaymentAlertMsg {
       super.writeByte(138)
       super.writeValue(value.toList())
-    } else if let value = value as? AlertBatchMsg {
+    } else if let value = value as? AlertAcceptMsg {
       super.writeByte(139)
+      super.writeValue(value.toList())
+    } else if let value = value as? AlertBatchMsg {
+      super.writeByte(140)
       super.writeValue(value.toList())
     } else {
       super.writeValue(value)
@@ -834,6 +920,13 @@ protocol FincyHostApi {
   /// Android: posts [AlertBatchMsg.alerts] as new child notifications and
   /// (re)posts the group summary. iOS: no-op.
   func postPaymentAlerts(batch: AlertBatchMsg) throws
+  /// Android: the Yes taps made on notifications and not yet acknowledged,
+  /// oldest first. Does not clear them: an answer stays queued until
+  /// [ackAlertAccepts], so a crash or a failed write loses none. iOS: empty.
+  func pendingAlertAccepts() throws -> [AlertAcceptMsg]
+  /// Android: removes the queued Yes taps equal to these (same id and same
+  /// category; a newer tap for the id with another category stays). iOS: no-op.
+  func ackAlertAccepts(accepts: [AlertAcceptMsg]) throws
   /// Android: cancels the payment notifications with these ledger ids; the
   /// summary goes when the last child does. iOS: no-op.
   func cancelPaymentAlerts(txnIds: [Int64]) throws
@@ -1221,6 +1314,43 @@ class FincyHostApiSetup {
       }
     } else {
       postPaymentAlertsChannel.setMessageHandler(nil)
+    }
+    /// Android: the Yes taps made on notifications and not yet acknowledged,
+    /// oldest first. Does not clear them: an answer stays queued until
+    /// [ackAlertAccepts], so a crash or a failed write loses none. iOS: empty.
+    let pendingAlertAcceptsChannel = taskQueue == nil
+      ? FlutterBasicMessageChannel(name: "dev.flutter.pigeon.fincy.FincyHostApi.pendingAlertAccepts\(channelSuffix)", binaryMessenger: binaryMessenger, codec: codec)
+      : FlutterBasicMessageChannel(name: "dev.flutter.pigeon.fincy.FincyHostApi.pendingAlertAccepts\(channelSuffix)", binaryMessenger: binaryMessenger, codec: codec, taskQueue: taskQueue)
+    if let api = api {
+      pendingAlertAcceptsChannel.setMessageHandler { _, reply in
+        do {
+          let result = try api.pendingAlertAccepts()
+          reply(wrapResult(result))
+        } catch {
+          reply(wrapError(error))
+        }
+      }
+    } else {
+      pendingAlertAcceptsChannel.setMessageHandler(nil)
+    }
+    /// Android: removes the queued Yes taps equal to these (same id and same
+    /// category; a newer tap for the id with another category stays). iOS: no-op.
+    let ackAlertAcceptsChannel = taskQueue == nil
+      ? FlutterBasicMessageChannel(name: "dev.flutter.pigeon.fincy.FincyHostApi.ackAlertAccepts\(channelSuffix)", binaryMessenger: binaryMessenger, codec: codec)
+      : FlutterBasicMessageChannel(name: "dev.flutter.pigeon.fincy.FincyHostApi.ackAlertAccepts\(channelSuffix)", binaryMessenger: binaryMessenger, codec: codec, taskQueue: taskQueue)
+    if let api = api {
+      ackAlertAcceptsChannel.setMessageHandler { message, reply in
+        let args = message as! [Any?]
+        let acceptsArg = args[0] as! [AlertAcceptMsg]
+        do {
+          try api.ackAlertAccepts(accepts: acceptsArg)
+          reply(wrapResult(nil))
+        } catch {
+          reply(wrapError(error))
+        }
+      }
+    } else {
+      ackAlertAcceptsChannel.setMessageHandler(nil)
     }
     /// Android: cancels the payment notifications with these ledger ids; the
     /// summary goes when the last child does. iOS: no-op.

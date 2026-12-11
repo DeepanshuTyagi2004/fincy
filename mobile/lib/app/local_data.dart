@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../features/alerts/alerts_providers.dart';
+import '../features/alerts/notification_nudge.dart';
 import '../features/alerts/receive_sms.dart';
 import '../features/splits/pending_people.dart';
 import 'gmail/gmail_link.dart';
@@ -72,6 +73,19 @@ Future<void> _stopAlerts(Ref ref) async {
   } on Object {
     // Never logged: nothing here carries text.
   }
+  // Last, once the notifications are cancelled: a Yes tap before that would
+  // otherwise stay queued for the new ledger, whose ids start again.
+  await _dropAlertAccepts(ref);
+}
+
+/// Empties the native queue of Yes taps: they belong to the wiped account.
+Future<void> _dropAlertAccepts(Ref ref) async {
+  try {
+    final host = ref.read(hostApiProvider);
+    await host.ackAlertAccepts(await host.pendingAlertAccepts());
+  } on Object {
+    // Best effort, and the rest of the stop must still run.
+  }
 }
 
 Future<void> _wipe(Ref ref) async {
@@ -88,6 +102,9 @@ Future<void> _wipe(Ref ref) async {
   await wipePendingPeople(keys);
   await ref.read(entitlementControllerProvider.notifier).clear();
   await clearOnboarded(keys);
+  // The next account to sign in on this phone starts with the nudge showing.
+  await keys.write(notifNudgeDismissedKey, const []);
+  ref.invalidate(notifNudgeDismissedProvider);
   await _wipeLegacyPendingSettle(keys);
   await _wipeSavedUserName(ref, keys);
   if (gmail != null) await _revokeGmail(ref, gmail);

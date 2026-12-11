@@ -2,6 +2,7 @@ import 'dart:ui' show Locale, PlatformDispatcher;
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../app/categories.dart' show CustomCategories;
 import '../../app/clock.dart';
 import '../../app/gmail/gmail_state.dart';
 import '../../app/mask_amounts.dart';
@@ -81,6 +82,13 @@ class PaymentAlerts {
       // The summary goes with the last alert.
       if (plan.clear.isNotEmpty) await host.cancelAllPaymentAlerts();
       return;
+    }
+    // The headless engine never watches the provider that fills this: the
+    // labels and colours of custom categories need it.
+    // Merged, not replaced: the live registry may have taken a newer list
+    // while this read was in flight.
+    for (final c in await engine.customCategories()) {
+      CustomCategories.put(c);
     }
     await host.postPaymentAlerts(
       buildAlertBatch(

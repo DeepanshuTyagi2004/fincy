@@ -46,6 +46,12 @@ class NotificationAccess extends Notifier<bool?> {
 
   bool get _android => ref.read(platformProvider) == TargetPlatform.android;
 
+  /// Signed in, whatever the lock: signed out, the host is never called.
+  bool get _allowed {
+    final auth = ref.read(authStateProvider);
+    return auth is Ready || auth is Locked || auth is Onboarding;
+  }
+
   @override
   bool? build() =>
       ref.read(platformProvider) == TargetPlatform.android ? null : false;
@@ -54,14 +60,26 @@ class NotificationAccess extends Notifier<bool?> {
   Future<void> openSettings() =>
       ref.read(hostApiProvider).openNotificationAccessSettings();
 
+  /// Re-reads only whether access is on, with no drain: the cheap check on
+  /// resume, so Home and Settings follow a switch made in Android's screen
+  /// even when the full read was skipped (#160). A platform failure leaves the
+  /// state as it was.
+  Future<void> recheck() async {
+    if (!_android || !_allowed) return;
+    try {
+      final access = await ref.read(hostApiProvider).notificationAccessState();
+      if (ref.mounted) state = access;
+    } on Object {
+      // The next resume or read checks again.
+    }
+  }
+
   /// Does nothing on iPhone, while signed out, or while a run is going. A
   /// locked app drains too: the background alerts need it, and the drain needs
   /// no key the lock withholds. A platform failure leaves the state and the
   /// queue as they were.
   Future<void> sync() async {
-    final auth = ref.read(authStateProvider);
-    final allowed = auth is Ready || auth is Locked || auth is Onboarding;
-    if (!_android || _running || !allowed) return;
+    if (!_android || _running || !_allowed) return;
     _running = true;
     final run = _drain();
     _inFlight = run;

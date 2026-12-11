@@ -3,8 +3,10 @@ import 'dart:convert';
 import 'package:drift/drift.dart';
 
 import '../classify/classifier.dart';
+import '../classify/learned_words.dart';
 import '../classify/linked_groups.dart';
 import '../classify/merchants.dart';
+import '../classify/shop_words.dart';
 import '../classify/transfers.dart';
 import '../domain/money.dart';
 import '../domain/transaction.dart';
@@ -37,6 +39,7 @@ const _insightKinds = {
 Future<void> classifyAll(
   FincyDatabase db, {
   required MerchantDirectory merchants,
+  required ShopWords words,
   required Map<String, BankTemplate> templates,
   String? userName,
   required DateTime nowUtc,
@@ -61,6 +64,7 @@ Future<void> classifyAll(
       classInputOf(
         r,
         decisions: decisions[r.id],
+        templateIds: templateIds[r.id],
         mark: marks[r.id],
         merchant: merchantOf[r.id],
         ruleCategory: resolver.ruleCategoryOf(
@@ -86,12 +90,23 @@ Future<void> classifyAll(
   }
   await _savePatterns(db, detected, nowUtc);
   final confirmed = await confirmedPatterns(db);
+  final learned = learnBySide(learnSamplesOf(inputs), words);
+  final customNames = await customNamesOf(db, words);
 
   final computed = [
     for (final i in inputs)
       classRowOf(
         i,
-        classify(i, patterns: confirmed, payeeCounts: payeeCounts),
+        classify(
+          i,
+          patterns: confirmed,
+          payeeCounts: payeeCounts,
+          words: words,
+          learned: learned.spend,
+          learnedIncome: learned.income,
+          learnedPayers: learned.payers,
+          customNames: customNames,
+        ),
         decisions: decisions,
         templateIds: templateIds,
         ambiguous: ambiguous,
@@ -133,6 +148,53 @@ Future<void> classifyAll(
   }
 });
 
+/// The spend and income payments the user sorted, by hand or by a rule, as
+/// learning samples. A payment's own earlier `learned` category is never among
+/// them: only the user's choices on [inputs] count.
+Iterable<LearnSample> learnSamplesOf(Iterable<ClassInput> inputs) => [
+  for (final i in inputs)
+    if ((effectiveClass(i) == LedgerClass.spend ||
+            effectiveClass(i) == LedgerClass.income) &&
+        (i.counterparty != null || i.upiId != null) &&
+        (i.userCategory ?? i.ruleCategory) != null)
+      ?sampleOf(
+        name: i.counterparty,
+        upiId: i.upiId,
+        category: (i.userCategory ?? i.ruleCategory)!,
+        income: effectiveClass(i) == LedgerClass.income,
+      ),
+];
+
+/// One learning sample, or null for a payee with no usable key, or a category
+/// of the other direction than [income].
+LearnSample? sampleOf({
+  required String? name,
+  required String? upiId,
+  required String category,
+  required bool income,
+}) {
+  final key = payeeKeyOf(upiId: upiId, counterparty: name);
+  // A person is never a shop: never learn into the transfer label.
+  return key == null ||
+          category == transferCategory ||
+          incomeCategoryKeys.contains(category) != income
+      ? null
+      : LearnSample(
+          payeeKey: key,
+          cleanedName: name == null ? '' : cleanPayee(name),
+          category: category,
+        );
+}
+
+/// The name words of the user's own categories, by custom category id.
+Future<Map<String, String>> customNamesOf(
+  FincyDatabase db,
+  ShopWords words,
+) async => customNameWords([
+  for (final c in await db.select(db.customCategories).get())
+    (id: c.id, name: c.name),
+], words);
+
 /// One merchant lookup per distinct payee, not per row.
 Map<int, Merchant?> merchantsOf(
   Iterable<TxnRow> rows,
@@ -162,7 +224,7 @@ Map<int, TransferMark> transferMarksOf(
   String? userName,
 }) => findTransfers([
   for (final r in rows)
-    if (pairsAsTransfer(r, decisions[r.id]))
+    if (pairsAsTransfer(r, decisions[r.id], templateIds[r.id]))
       TransferTxn(
         id: r.id,
         amount: Paise(r.amountPaise),
@@ -181,15 +243,20 @@ Map<int, TransferMark> transferMarksOf(
 ], userName: userName);
 
 /// True when [r] takes part in transfer detection (see [transferMarksOf]).
-bool pairsAsTransfer(TxnRow r, Map<String, String>? decided) =>
+bool pairsAsTransfer(
+  TxnRow r,
+  Map<String, String>? decided,
+  List<String?>? templateIds,
+) =>
     decided?[decisionTransfer] == null &&
     decided?[decisionExclude] == null &&
-    _ingestClassOf(r, decided) != LedgerClass.needsReview;
+    _ingestClassOf(r, decided, templateIds) != LedgerClass.needsReview;
 
 /// What the classifier reads of [r], before scan and group marks.
 ClassInput classInputOf(
   TxnRow r, {
   required Map<String, String>? decisions,
+  required List<String?>? templateIds,
   required TransferMark? mark,
   required Merchant? merchant,
   required String? ruleCategory,
@@ -197,10 +264,11 @@ ClassInput classInputOf(
   id: r.id,
   amount: Paise(r.amountPaise),
   direction: Direction.values.byName(r.direction),
-  ingestClass: _ingestClassOf(r, decisions),
+  ingestClass: _ingestClassOf(r, decisions, templateIds),
   occurredAt: r.occurredAt.toUtc(),
   counterparty: r.counterparty,
   upiId: r.upiId,
+  creditHint: CreditHint.values.asNameMap()[r.creditHint],
   userCategory: decisions?[decisionCategory],
   userTransfer: switch (decisions?[decisionTransfer]) {
     null => null,
@@ -223,7 +291,7 @@ ClassRow classRowOf(
   final ids = templateIds[i.id] ?? const [];
   final unsure =
       (ambiguous.contains(i.id) ||
-          ids.isNotEmpty && ids.every((id) => id == genericTemplateId)) &&
+          ids.isNotEmpty && ids.every(isGenericTemplateId)) &&
       decisions[i.id]?[decisionLooksRight] == null &&
       !i.excluded;
   return ClassRow(
@@ -500,12 +568,37 @@ Future<List<_ActiveClub>> _activeClubs(
 /// The class ingest stored. A guessed read from a sender the bank list does
 /// not know is stored as `needsReview`; once the user says it looks right it
 /// counts as its read direction.
-LedgerClass _ingestClassOf(TxnRow r, Map<String, String>? decided) {
+///
+/// A row only generic readings made that is not clear enough to count alone
+/// (#166) is `needsReview` too, whatever an older bundle stored, unless the
+/// user has already decided anything about it.
+LedgerClass _ingestClassOf(
+  TxnRow r,
+  Map<String, String>? decided,
+  List<String?>? templateIds,
+) {
   final stored = LedgerClass.values.byName(r.ledgerClass);
-  return stored == LedgerClass.needsReview &&
-          decided?[decisionLooksRight] != null
-      ? ledgerClassOf(Direction.values.byName(r.direction))
-      : stored;
+  final direction = Direction.values.byName(r.direction);
+  if (stored == LedgerClass.needsReview) {
+    return decided?[decisionLooksRight] != null
+        ? ledgerClassOf(direction)
+        : stored;
+  }
+  final guessOnly =
+      templateIds != null &&
+      templateIds.isNotEmpty &&
+      templateIds.every(isGenericTemplateId);
+  if (!guessOnly || (decided != null && decided.isNotEmpty)) return stored;
+  return genericCountsAlone(
+        direction: direction,
+        accountLast4: r.accountLast4,
+        counterparty: r.counterparty,
+        upiId: r.upiId,
+        reference: r.reference,
+        creditHint: r.creditHint,
+      )
+      ? stored
+      : LedgerClass.needsReview;
 }
 
 bool _isCardPayment(List<String?>? ids, Map<String, BankTemplate> templates) =>

@@ -108,6 +108,7 @@ flutter:
   assets:
     - assets/parser/bundle.json
     - assets/parser/merchants.json
+    - assets/parser/shop_words.json
     - assets/images/
     - assets/merchants/logos/
     - assets/merchants/logos/full/

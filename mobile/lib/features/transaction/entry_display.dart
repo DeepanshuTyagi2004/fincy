@@ -76,7 +76,26 @@ extension EntryDisplay on LedgerEntry {
   bool get isClubbedMember =>
       groupStatus == GroupStatus.clubbed && groupRole == GroupRole.member;
 
-  /// The coloured word on a row: the category for a spend, else the type.
+  /// The income category of a received payment, or null when it has none to
+  /// show: a credit nobody sorted is `other_income` (or the old `other`) with
+  /// source none, and that is "no category", not "Other income".
+  String? get incomeCategory =>
+      ledgerClass == LedgerClass.income &&
+          kIncomeCategories.contains(category) &&
+          !(category == 'other_income' && categorySource == CategorySource.none)
+      ? category
+      : null;
+
+  /// The category a payment shows: a spend's, or a received payment's income
+  /// category when it has one.
+  String? get shownCategory => switch (ledgerClass) {
+    LedgerClass.spend => category,
+    LedgerClass.income => incomeCategory,
+    _ => null,
+  };
+
+  /// The coloured word on a row: the category for a spend or a sorted credit,
+  /// else the type.
   ///
   /// A linked group says how many payments it holds when [linkedCount] is known.
   String typeLabel(AppLocalizations l10n, {int? linkedCount}) {
@@ -88,7 +107,10 @@ extension EntryDisplay on LedgerEntry {
             : isManual
             ? l10n.txnTypeSpendManual(name)
             : name,
-      TxnKind.received => l10n.txnTypeReceived,
+      TxnKind.received =>
+        incomeCategory == null
+            ? l10n.txnTypeReceived
+            : categoryLabel(l10n, incomeCategory!),
       TxnKind.selfTransfer || TxnKind.cardBill => transferLabel(l10n),
       TxnKind.check => l10n.txnTypeCheck,
       TxnKind.linked =>
@@ -126,6 +148,14 @@ extension EntryDisplay on LedgerEntry {
   String? whyCategory(AppLocalizations l10n, {PatternCandidate? pattern}) {
     return switch (categorySource) {
       CategorySource.userRule => l10n.txnWhyRule,
+      CategorySource.keyword =>
+        ledgerClass == LedgerClass.income
+            ? l10n.txnWhyIncomeWording
+            : l10n.txnWhyName,
+      CategorySource.learned =>
+        ledgerClass == LedgerClass.income
+            ? l10n.txnWhyLearnedIncome(categoryLabel(l10n, category))
+            : l10n.txnWhyLearned(categoryLabel(l10n, category)),
       CategorySource.scan => l10n.txnWhyScan(categoryLabel(l10n, category)),
       CategorySource.merchant when merchantName != null => l10n.txnWhyMerchant(
         merchantName!,

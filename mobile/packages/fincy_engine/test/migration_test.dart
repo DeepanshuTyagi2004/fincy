@@ -17,6 +17,7 @@ import 'drift/fincy/generated/schema_v8.dart' as v8;
 import 'drift/fincy/generated/schema_v10.dart' as v10;
 import 'drift/fincy/generated/schema_v11.dart' as v11;
 import 'drift/fincy/generated/schema_v12.dart' as v12;
+import 'drift/fincy/generated/schema_v13.dart' as v13;
 import 'drift/fincy/generated/schema_v9.dart' as v9;
 
 void main() {
@@ -344,10 +345,38 @@ void main() {
     );
   });
 
-  test('upgrades v1 to v12 with a matching schema', () async {
+  test('v12 to v13 adds credit_hint, empty for kept rows', () async {
+    await verifier.testWithDataIntegrity(
+      oldVersion: 12,
+      newVersion: 13,
+      createOld: v12.DatabaseAtV12.new,
+      createNew: v13.DatabaseAtV13.new,
+      openTestedDatabase: FincyDatabase.new,
+      createItems: (batch, oldDb) {
+        batch.insert(
+          oldDb.transactions,
+          v12.TransactionsCompanion.insert(
+            amountPaise: 1200,
+            direction: 'credit',
+            ledgerClass: 'income',
+            occurredAt: 1700000000,
+            bank: 'HDFC',
+            method: 'other',
+          ),
+        );
+      },
+      validateItems: (newDb) async {
+        final row = (await newDb.select(newDb.transactions).get()).single;
+        expect(row.amountPaise, 1200);
+        expect(row.creditHint, isNull);
+      },
+    );
+  });
+
+  test('upgrades v1 to v13 with a matching schema', () async {
     final schema = await verifier.schemaAt(1);
     final db = FincyDatabase(schema.newConnection());
-    await verifier.migrateAndValidate(db, 12);
+    await verifier.migrateAndValidate(db, 13);
     await db.close();
   });
 

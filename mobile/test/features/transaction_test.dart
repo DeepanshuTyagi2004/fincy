@@ -596,6 +596,35 @@ void main() {
         expect(await _decisions(tester, engine), ['1:looksRight=true']);
       });
 
+      shellTest('a held credit guess is fixed with an income category', (
+        tester,
+      ) async {
+        final engine = await _open(tester, [
+          entry(
+            direction: Direction.credit,
+            ledgerClass: LedgerClass.needsReview,
+            unsure: true,
+            counterparty: 'ACME TECH SOLUTIONS PVT LTD',
+          ),
+        ]);
+        await tester.tap(find.byKey(const ValueKey('txn-fix')));
+        await tester.pumpAndSettle();
+        expect(find.byKey(const ValueKey('cat-food')), findsNothing);
+        expect(find.text("Fincy's guess"), findsOneWidget);
+        await tester.tap(find.byKey(const ValueKey('cat-salary')));
+        await tester.pumpAndSettle();
+        expect(await _decisions(tester, engine), [
+          '1:category=salary',
+          '1:looksRight=true',
+        ]);
+        expect(
+          find.text(
+            'Saved. This payment is now Salary and counted in your totals.',
+          ),
+          findsOneWidget,
+        );
+      });
+
       shellTest('Fix on a held guess also confirms it and says so', (
         tester,
       ) async {
@@ -818,6 +847,24 @@ void main() {
           entry(category: 'food', categorySource: CategorySource.userRule),
         ]);
         expect(find.text('Your rule'), findsOneWidget);
+      });
+
+      shellTest('the detail says when the shop\'s name sorted it', (
+        tester,
+      ) async {
+        await _open(tester, [
+          entry(category: 'food', categorySource: CategorySource.keyword),
+        ]);
+        expect(find.text('Sorted from the shop\'s name'), findsOneWidget);
+      });
+
+      shellTest('the detail says when the category was learned', (
+        tester,
+      ) async {
+        await _open(tester, [
+          entry(category: 'food', categorySource: CategorySource.learned),
+        ]);
+        expect(find.text('Like other payees you put in Food'), findsOneWidget);
       });
 
       shellTest('no reason shows for a guess it cannot name', (tester) async {

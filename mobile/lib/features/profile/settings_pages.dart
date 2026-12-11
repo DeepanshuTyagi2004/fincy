@@ -11,6 +11,7 @@ import '../../app/mask_amounts.dart';
 import '../../app/notification_ingest.dart';
 import '../../app/premium/purchase_controller.dart';
 import '../alerts/alerts_providers.dart';
+import '../alerts/notification_nudge.dart';
 import '../alerts/payment_alerts.dart';
 import '../alerts/receive_sms.dart';
 import '../onboarding/notification_permission.dart';
@@ -232,17 +233,7 @@ class SettingsPage extends ConsumerWidget {
             const _PaymentAlertsRow(),
             // Android only: iPhone has no notification listener.
             if (ref.watch(platformProvider) == TargetPlatform.android)
-              navRow(
-                context,
-                icon: Icons.notifications_active_outlined,
-                title: l10n.notifAccessTitle,
-                subtitle: switch (ref.watch(notificationAccessProvider)) {
-                  true => l10n.settingsPaymentNotificationsOn,
-                  false => l10n.settingsPaymentNotificationsOff,
-                  null => null,
-                },
-                route: Routes.settingsOf(SettingsSections.paymentNotifications),
-              ),
+              const _NotificationAccessRow(),
           ],
         ),
         if (ref.watch(scanToPayAvailableProvider))
@@ -273,6 +264,46 @@ class SettingsPage extends ConsumerWidget {
               SettingsSections.deleteAccount,
             ),
           ],
+        ),
+      ],
+    );
+  }
+}
+
+/// The Notification access row (Android): the On or Off state, a tap for the
+/// page that explains it, and a button that opens Android's Notification
+/// access screen at once (the disclosure first while access is off).
+class _NotificationAccessRow extends ConsumerWidget {
+  const _NotificationAccessRow();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        navRow(
+          context,
+          icon: Icons.notifications_active_outlined,
+          title: l10n.notifAccessTitle,
+          subtitle: switch (ref.watch(notificationAccessProvider)) {
+            true => l10n.settingsPaymentNotificationsOn,
+            false => l10n.settingsPaymentNotificationsOff,
+            null => null,
+          },
+          route: Routes.settingsOf(SettingsSections.paymentNotifications),
+        ),
+        Padding(
+          padding: const EdgeInsets.only(left: Sizes.tile + Space.s12),
+          child: TextButton(
+            key: const ValueKey('notif-access-open'),
+            onPressed: () => unawaited(openNotificationAccess(context, ref)),
+            style: TextButton.styleFrom(
+              minimumSize: const Size(0, Space.minTarget),
+              padding: EdgeInsets.zero,
+            ),
+            child: Text(l10n.settingsNotificationAccessOpen),
+          ),
         ),
       ],
     );
@@ -382,21 +413,34 @@ class _PaymentAlertsRowState extends ConsumerState<_PaymentAlertsRow>
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final granted = ref.watch(osNotificationsGrantedProvider).value ?? false;
-    final on = ref.watch(paymentAlertsEnabledProvider) && granted;
+    final on = ref.watch(paymentAlertsOnProvider);
     // Alerts also post as email and app notifications, so the switch shows
-    // the choice. Without RECEIVE_SMS only the bank SMS part is missing: say
-    // so and offer the permission. Nothing is said until the check answers,
-    // so the line never flashes.
+    // the choice. Without RECEIVE_SMS only the bank SMS part is missing, and
+    // without Notification access (Android) instant alerts are: say so and
+    // offer each. Nothing is said until the check answers, so the line never
+    // flashes. Both needs: the SMS line first, access second.
     final needsSms = on && ref.watch(receiveSmsMissingProvider).value == true;
+    final needsAccess = ref.watch(notificationAccessNeededProvider);
+    final allowAccess = l10n.settingsPaymentAlertsAllowAccess;
+    final accessSub = l10n.settingsPaymentAlertsNeedsAccess;
+    void openAccess() => unawaited(openNotificationAccess(context, ref));
     return SwitchRow(
       icon: Icons.notifications_none,
       title: l10n.settingsPaymentAlerts,
       subtitle: needsSms
           ? l10n.settingsPaymentAlertsNeedsSms
+          : needsAccess
+          ? accessSub
           : l10n.settingsPaymentAlertsSub,
-      action: needsSms ? l10n.settingsPaymentAlertsAllow : null,
-      onAction: () => unawaited(_allowSms()),
+      action: needsSms
+          ? l10n.settingsPaymentAlertsAllow
+          : needsAccess
+          ? allowAccess
+          : null,
+      onAction: needsSms ? () => unawaited(_allowSms()) : openAccess,
+      extraSubtitle: needsSms && needsAccess ? accessSub : null,
+      extraAction: needsSms && needsAccess ? allowAccess : null,
+      onExtraAction: openAccess,
       value: on,
       onChanged: (v) => unawaited(_change(v)),
     );

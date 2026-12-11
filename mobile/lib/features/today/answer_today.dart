@@ -25,6 +25,8 @@ Future<bool> answerToday(
   TodayPayment p, {
   String? category,
   bool always = true,
+  // Only picks the category (the payment's own); [writeTodayAnswer] decides
+  // between confirming and setting it.
   bool yes = false,
 }) async {
   final id = p.entry.id;
@@ -40,8 +42,9 @@ Future<bool> answerToday(
   final l10n = AppLocalizations.of(messenger.context);
   final payee = p.entry.payeeLabelText(l10n);
   final name = categoryLabel(l10n, chosen);
-  if (yes) {
-    await engine.markHandled(id, HandledHow.yes);
+  final how = await writeTodayAnswer(engine, p, chosen, always: always);
+  final pattern = p.question.rulePattern;
+  if (how == TodayWrite.confirmed) {
     showFincySnack(
       messenger,
       l10n.todayAnsweredYes(payee, name),
@@ -50,13 +53,7 @@ Future<bool> answerToday(
     );
     return true;
   }
-  final pattern = p.question.rulePattern;
-  final everyPayment = always && pattern != null;
-  if (everyPayment) {
-    await engine.upsertRule(pattern, chosen, handledTxnId: id);
-  } else {
-    await engine.setCategory(id, chosen);
-  }
+  final everyPayment = how == TodayWrite.rule;
   showFincySnack(
     messenger,
     everyPayment
@@ -64,10 +61,47 @@ Future<bool> answerToday(
         : l10n.justPaidAnsweredOnce(payee, name),
     actionLabel: l10n.justPaidUndo,
     onAction: () => everyPayment
-        ? engine.removeRule(pattern, handledTxnId: id)
+        ? engine.removeRule(pattern!, handledTxnId: id)
         : engine.clearCategory(id),
   );
   return true;
+}
+
+/// How [writeTodayAnswer] wrote an answer.
+enum TodayWrite {
+  /// The payment was already sorted into the category: only marked handled.
+  confirmed,
+
+  /// A rule for the payee was written and the payment marked handled.
+  rule,
+
+  /// Just this payment got the category (which marks it handled too).
+  once,
+}
+
+/// Writes the answer [category] for the today payment [p], the one write
+/// behind a deck swipe and a notification's Yes: confirming the category the
+/// payment is already sorted into only marks it handled; else, with [always]
+/// and a payee, a rule is written (and the payment marked handled); else just
+/// this payment gets the category.
+Future<TodayWrite> writeTodayAnswer(
+  FincyEngine engine,
+  TodayPayment p,
+  String category, {
+  required bool always,
+}) async {
+  final id = p.entry.id;
+  if (p.sorted && category == p.category) {
+    await engine.markHandled(id, HandledHow.yes);
+    return TodayWrite.confirmed;
+  }
+  final pattern = p.question.rulePattern;
+  if (always && pattern != null) {
+    await engine.upsertRule(pattern, category, handledTxnId: id);
+    return TodayWrite.rule;
+  }
+  await engine.setCategory(id, category);
+  return TodayWrite.once;
 }
 
 /// What a right swipe or **Yes** says yes to: the category the payment is

@@ -1264,6 +1264,48 @@ abstract class AppLocalizations {
   /// **'Other'**
   String get categoryOther;
 
+  /// Name of the salary income category.
+  ///
+  /// In en, this message translates to:
+  /// **'Salary'**
+  String get categorySalary;
+
+  /// Name of the refund income category.
+  ///
+  /// In en, this message translates to:
+  /// **'Refund'**
+  String get categoryRefund;
+
+  /// Name of the interest income category.
+  ///
+  /// In en, this message translates to:
+  /// **'Interest'**
+  String get categoryInterest;
+
+  /// Name of the cashback income category.
+  ///
+  /// In en, this message translates to:
+  /// **'Cashback'**
+  String get categoryCashback;
+
+  /// Name of the investment returns income category.
+  ///
+  /// In en, this message translates to:
+  /// **'Investment returns'**
+  String get categoryInvestmentReturns;
+
+  /// Name of the income category for money from people.
+  ///
+  /// In en, this message translates to:
+  /// **'From friends & family'**
+  String get categoryFromPeople;
+
+  /// Name of the other income category.
+  ///
+  /// In en, this message translates to:
+  /// **'Other income'**
+  String get categoryOtherIncome;
+
   /// No description provided for @profileTitle.
   ///
   /// In en, this message translates to:
@@ -4744,6 +4786,12 @@ abstract class AppLocalizations {
   /// **'Every payment to {payee} will use the category you pick from now on.'**
   String txnCategorySheetNote(String payee);
 
+  /// Note on the category sheet of a received payment: Fincy learns the payer from one choice.
+  ///
+  /// In en, this message translates to:
+  /// **'Next time {payee} pays you, Fincy sorts it the same way.'**
+  String txnCategorySheetNoteIncome(String payee);
+
   /// Add screen: the date the expense is saved under.
   ///
   /// In en, this message translates to:
@@ -5115,6 +5163,24 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Your rule'**
   String get txnWhyRule;
+
+  /// Detail: why the category, from a word in the payee's name (a shop word or a word of the user's own category).
+  ///
+  /// In en, this message translates to:
+  /// **'Sorted from the shop\'s name'**
+  String get txnWhyName;
+
+  /// Detail: why the income category of a received payment, from the words of the message or the payer's name.
+  ///
+  /// In en, this message translates to:
+  /// **'Sorted from the payment\'s wording'**
+  String get txnWhyIncomeWording;
+
+  /// Detail: why the category, learned from the user's own sorting of payees with the same word in their name.
+  ///
+  /// In en, this message translates to:
+  /// **'Like other payees you put in {category}'**
+  String txnWhyLearned(String category);
 
   /// Category sheet scope: only this payment.
   ///
@@ -6584,6 +6650,24 @@ abstract class AppLocalizations {
   /// **'{payee}, {type}, {when}'**
   String txnRowSemantics(String payee, String type, String when);
 
+  /// Spoken label of a received payment's row that has an income category, before its amount: the direction first, then the category.
+  ///
+  /// In en, this message translates to:
+  /// **'{payee}, received, {type}, {when}'**
+  String txnRowSemanticsReceived(String payee, String type, String when);
+
+  /// Detail: why the income category of a received payment, learned from the user's own sorting of the same payer or of payers with the same word in their name.
+  ///
+  /// In en, this message translates to:
+  /// **'Like earlier payments you sorted as {category}'**
+  String txnWhyLearnedIncome(String category);
+
+  /// Category sheet for a received payment: the search matches none of its income categories.
+  ///
+  /// In en, this message translates to:
+  /// **'No category matches \"{query}\"'**
+  String categoryChoicesNoMatch(String query);
+
   /// Title of the full-screen month calendar.
   ///
   /// In en, this message translates to:
@@ -7830,11 +7914,35 @@ abstract class AppLocalizations {
   /// **'New payment'**
   String get alertPublicText;
 
-  /// Payment alerts: the notification body start when the payment has no category yet. A time follows.
+  /// Payment alerts: the notification body start when the payment has no category and no guess.
   ///
   /// In en, this message translates to:
   /// **'Not sorted yet'**
   String get alertNotSorted;
+
+  /// Payment alerts: the notification title. The amount may be masked.
+  ///
+  /// In en, this message translates to:
+  /// **'{amount} to {payee}'**
+  String alertTitle(String amount, String payee);
+
+  /// Payment alerts: the notification body when the payment already has a category.
+  ///
+  /// In en, this message translates to:
+  /// **'Sorted as {category}'**
+  String alertSortedAs(String category);
+
+  /// Payment alerts: the notification body when Fincy only guesses the category.
+  ///
+  /// In en, this message translates to:
+  /// **'Looks like {category}'**
+  String alertLooksLike(String category);
+
+  /// Payment alerts: notification button that accepts the suggested category without opening the app.
+  ///
+  /// In en, this message translates to:
+  /// **'Yes, {category}'**
+  String alertYes(String category);
 
   /// Payment alerts: notification action that splits the payment.
   ///
@@ -7949,6 +8057,42 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Allow'**
   String get settingsPaymentAlertsAllow;
+
+  /// Subtitle of the Payment alerts switch (Android) while alerts are on but Notification access is off, so alerts from app notifications and bank emails wait for the next background check.
+  ///
+  /// In en, this message translates to:
+  /// **'Notification access is needed for instant alerts'**
+  String get settingsPaymentAlertsNeedsAccess;
+
+  /// Action under the Notification access subtitle of the Payment alerts switch: opens the Notification access disclosure, then Android's Notification access screen.
+  ///
+  /// In en, this message translates to:
+  /// **'Allow'**
+  String get settingsPaymentAlertsAllowAccess;
+
+  /// Button on the Settings Notification access row that opens Android's Notification access screen (the disclosure first while access is off), so access can be switched on or off in one tap.
+  ///
+  /// In en, this message translates to:
+  /// **'Open Notification access'**
+  String get settingsNotificationAccessOpen;
+
+  /// Notice on Home (Android) while payment alerts are on but Notification access is off.
+  ///
+  /// In en, this message translates to:
+  /// **'Get instant payment alerts · Turn on Notification access'**
+  String get homeNotifNudgeMessage;
+
+  /// Button of the Notification access notice on Home: opens the Notification access disclosure, then Android's Notification access screen.
+  ///
+  /// In en, this message translates to:
+  /// **'Allow'**
+  String get homeNotifNudgeAction;
+
+  /// Tooltip and spoken label of the close button on the Notification access notice on Home. It hides the notice for 7 days.
+  ///
+  /// In en, this message translates to:
+  /// **'Hide for 7 days'**
+  String get homeNotifNudgeDismiss;
 
   /// Payment popup: the reason the phone's unlock prompt shows before the popup works on a payment (app lock is on).
   ///

@@ -117,6 +117,12 @@ class PaymentAlertMsg {
     required this.body,
     required this.splitLabel,
     required this.changeLabel,
+    required this.occurredAtMillis,
+    required this.subText,
+    required this.badgeLetter,
+    required this.badgeArgb,
+    this.acceptLabel,
+    this.acceptCategory,
   });
 
   int txnId;
@@ -124,6 +130,35 @@ class PaymentAlertMsg {
   String body;
   String splitLabel;
   String changeLabel;
+
+  /// When the payment happened, UTC epoch milliseconds: the notification's time.
+  int occurredAtMillis;
+
+  /// The category label under the app name; empty when there is none.
+  String subText;
+
+  /// The large icon's letter: the payee's first, upper-case; `₹` with no payee.
+  String badgeLetter;
+
+  /// The large icon's circle colour, as ARGB.
+  int badgeArgb;
+
+  /// The Yes button's label; null (with [acceptCategory]) when there is no
+  /// suggested category and so no Yes button.
+  String? acceptLabel;
+
+  /// The category key the Yes button answers: the category the payment is
+  /// sorted into, else Fincy's guess.
+  String? acceptCategory;
+}
+
+/// One Yes tapped on a notification, waiting for the app to apply it. Holds a
+/// ledger id and a category key, never text.
+class AlertAcceptMsg {
+  AlertAcceptMsg({required this.txnId, required this.category});
+
+  int txnId;
+  String category;
 }
 
 /// A batch of payment notifications under one group. Carries text.
@@ -241,6 +276,17 @@ abstract class FincyHostApi {
   /// Android: posts [AlertBatchMsg.alerts] as new child notifications and
   /// (re)posts the group summary. iOS: no-op.
   void postPaymentAlerts(AlertBatchMsg batch);
+
+  /// Android: the Yes taps made on notifications and not yet acknowledged,
+  /// oldest first. Does not clear them: an answer stays queued until
+  /// [ackAlertAccepts], so a crash or a failed write loses none. iOS: empty.
+  @TaskQueue(type: TaskQueueType.serialBackgroundThread)
+  List<AlertAcceptMsg> pendingAlertAccepts();
+
+  /// Android: removes the queued Yes taps equal to these (same id and same
+  /// category; a newer tap for the id with another category stays). iOS: no-op.
+  @TaskQueue(type: TaskQueueType.serialBackgroundThread)
+  void ackAlertAccepts(List<AlertAcceptMsg> accepts);
 
   /// Android: cancels the payment notifications with these ledger ids; the
   /// summary goes when the last child does. iOS: no-op.

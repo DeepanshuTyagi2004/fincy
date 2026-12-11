@@ -1,9 +1,10 @@
 package com.fincy.fincy.alerts
 
 import com.fincy.fincy.contract.AlertBatchMsg
+import com.fincy.fincy.contract.PaymentAlertMsg
 
-/** One button on a notification: [action] is `split` or `change`. */
-class ActionSpec(val label: String, val action: String)
+/** One button on a notification: [action] is `accept`, `split` or `change`; [category] is the accept's answer. */
+class ActionSpec(val label: String, val action: String, val category: String? = null)
 
 /**
  * One notification, as plain values. Holds message text: a plain class, never a
@@ -26,11 +27,18 @@ class AlertSpec(
     val autoCancel: Boolean = false,
     val onlyAlertOnce: Boolean = true,
     val visibilityPrivate: Boolean = true,
+    /** UTC epoch millis the header time shows; 0 for the summary (the system time). */
+    val whenMillis: Long = 0L,
+    val subText: String = "",
+    /** The large icon: a circle in [badgeArgb] with [badgeLetter]; none for the summary. */
+    val badgeLetter: String = "",
+    val badgeArgb: Int = 0,
 )
 
 class AlertLayout(val children: List<AlertSpec>, val summary: AlertSpec) {
     companion object {
         const val SUMMARY_ID = -1
+        const val ACTION_ACCEPT = "accept"
         const val ACTION_SPLIT = "split"
         const val ACTION_CHANGE = "change"
 
@@ -39,6 +47,21 @@ class AlertLayout(val children: List<AlertSpec>, val summary: AlertSpec) {
          * time out. The children share the summary's timeout, so this covers both.
          */
         fun shouldPost(layout: AlertLayout): Boolean = layout.summary.timeoutAfterMs > 0
+
+        /**
+         * The summary stands for children: post it only when a child is being posted now or
+         * one is still on screen, so a swiped-away group never comes back as a bare summary.
+         */
+        fun shouldPostSummary(postingChildren: Int, activeChildren: Int): Boolean =
+            postingChildren > 0 || activeChildren > 0
+
+        /** Yes first (when there is a suggestion), then Split and Change. */
+        private fun actionsOf(alert: PaymentAlertMsg): List<ActionSpec> {
+            val label = alert.acceptLabel
+            val category = alert.acceptCategory
+            val yes = if (label != null && category != null) listOf(ActionSpec(label, ACTION_ACCEPT, category)) else emptyList()
+            return yes + listOf(ActionSpec(alert.splitLabel, ACTION_SPLIT), ActionSpec(alert.changeLabel, ACTION_CHANGE))
+        }
 
         /** Pure: maps the batch onto notification specs; the poster only draws them. */
         fun layout(batch: AlertBatchMsg, nowMillis: Long): AlertLayout {
@@ -54,10 +77,11 @@ class AlertLayout(val children: List<AlertSpec>, val summary: AlertSpec) {
                     lines = emptyList(),
                     publicTitle = batch.publicText,
                     timeoutAfterMs = timeout,
-                    actions = listOf(
-                        ActionSpec(it.splitLabel, ACTION_SPLIT),
-                        ActionSpec(it.changeLabel, ACTION_CHANGE),
-                    ),
+                    actions = actionsOf(it),
+                    whenMillis = it.occurredAtMillis,
+                    subText = it.subText,
+                    badgeLetter = it.badgeLetter,
+                    badgeArgb = it.badgeArgb.toInt(),
                 )
             }
             val summary = AlertSpec(

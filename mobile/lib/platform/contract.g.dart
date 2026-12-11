@@ -545,6 +545,12 @@ class PaymentAlertMsg {
     required this.body,
     required this.splitLabel,
     required this.changeLabel,
+    required this.occurredAtMillis,
+    required this.subText,
+    required this.badgeLetter,
+    required this.badgeArgb,
+    this.acceptLabel,
+    this.acceptCategory,
   });
 
   int txnId;
@@ -557,6 +563,26 @@ class PaymentAlertMsg {
 
   String changeLabel;
 
+  /// When the payment happened, UTC epoch milliseconds: the notification's time.
+  int occurredAtMillis;
+
+  /// The category label under the app name; empty when there is none.
+  String subText;
+
+  /// The large icon's letter: the payee's first, upper-case; `₹` with no payee.
+  String badgeLetter;
+
+  /// The large icon's circle colour, as ARGB.
+  int badgeArgb;
+
+  /// The Yes button's label; null (with [acceptCategory]) when there is no
+  /// suggested category and so no Yes button.
+  String? acceptLabel;
+
+  /// The category key the Yes button answers: the category the payment is
+  /// sorted into, else Fincy's guess.
+  String? acceptCategory;
+
   List<Object?> _toList() {
     return <Object?>[
       txnId,
@@ -564,6 +590,12 @@ class PaymentAlertMsg {
       body,
       splitLabel,
       changeLabel,
+      occurredAtMillis,
+      subText,
+      badgeLetter,
+      badgeArgb,
+      acceptLabel,
+      acceptCategory,
     ];
   }
 
@@ -578,6 +610,12 @@ class PaymentAlertMsg {
       body: result[2]! as String,
       splitLabel: result[3]! as String,
       changeLabel: result[4]! as String,
+      occurredAtMillis: result[5]! as int,
+      subText: result[6]! as String,
+      badgeLetter: result[7]! as String,
+      badgeArgb: result[8]! as int,
+      acceptLabel: result[9] as String?,
+      acceptCategory: result[10] as String?,
     );
   }
 
@@ -590,7 +628,7 @@ class PaymentAlertMsg {
     if (identical(this, other)) {
       return true;
     }
-    return _deepEquals(txnId, other.txnId) && _deepEquals(title, other.title) && _deepEquals(body, other.body) && _deepEquals(splitLabel, other.splitLabel) && _deepEquals(changeLabel, other.changeLabel);
+    return _deepEquals(txnId, other.txnId) && _deepEquals(title, other.title) && _deepEquals(body, other.body) && _deepEquals(splitLabel, other.splitLabel) && _deepEquals(changeLabel, other.changeLabel) && _deepEquals(occurredAtMillis, other.occurredAtMillis) && _deepEquals(subText, other.subText) && _deepEquals(badgeLetter, other.badgeLetter) && _deepEquals(badgeArgb, other.badgeArgb) && _deepEquals(acceptLabel, other.acceptLabel) && _deepEquals(acceptCategory, other.acceptCategory);
   }
 
   @override
@@ -599,7 +637,59 @@ class PaymentAlertMsg {
 
   @override
   String toString() {
-    return 'PaymentAlertMsg(txnId: $txnId, title: $title, body: $body, splitLabel: $splitLabel, changeLabel: $changeLabel)';
+    return 'PaymentAlertMsg(txnId: $txnId, title: $title, body: $body, splitLabel: $splitLabel, changeLabel: $changeLabel, occurredAtMillis: $occurredAtMillis, subText: $subText, badgeLetter: $badgeLetter, badgeArgb: $badgeArgb, acceptLabel: $acceptLabel, acceptCategory: $acceptCategory)';
+  }
+}
+
+/// One Yes tapped on a notification, waiting for the app to apply it. Holds a
+/// ledger id and a category key, never text.
+class AlertAcceptMsg {
+  AlertAcceptMsg({
+    required this.txnId,
+    required this.category,
+  });
+
+  int txnId;
+
+  String category;
+
+  List<Object?> _toList() {
+    return <Object?>[
+      txnId,
+      category,
+    ];
+  }
+
+  Object encode() {
+    return _toList();  }
+
+  static AlertAcceptMsg decode(Object result) {
+    result as List<Object?>;
+    return AlertAcceptMsg(
+      txnId: result[0]! as int,
+      category: result[1]! as String,
+    );
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  bool operator ==(Object other) {
+    if (other is! AlertAcceptMsg || other.runtimeType != runtimeType) {
+      return false;
+    }
+    if (identical(this, other)) {
+      return true;
+    }
+    return _deepEquals(txnId, other.txnId) && _deepEquals(category, other.category);
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  int get hashCode => _deepHash(<Object?>[runtimeType, ..._toList()]);
+
+  @override
+  String toString() {
+    return 'AlertAcceptMsg(txnId: $txnId, category: $category)';
   }
 }
 
@@ -718,8 +808,11 @@ class _PigeonCodec extends StandardMessageCodec {
     }    else if (value is PaymentAlertMsg) {
       buffer.putUint8(138);
       writeValue(buffer, value.encode());
-    }    else if (value is AlertBatchMsg) {
+    }    else if (value is AlertAcceptMsg) {
       buffer.putUint8(139);
+      writeValue(buffer, value.encode());
+    }    else if (value is AlertBatchMsg) {
+      buffer.putUint8(140);
       writeValue(buffer, value.encode());
     } else {
       super.writeValue(buffer, value);
@@ -752,6 +845,8 @@ class _PigeonCodec extends StandardMessageCodec {
       case 138:
         return PaymentAlertMsg.decode(readValue(buffer)!);
       case 139:
+        return AlertAcceptMsg.decode(readValue(buffer)!);
+      case 140:
         return AlertBatchMsg.decode(readValue(buffer)!);
       default:
         return super.readValueOfType(type, buffer);
@@ -1172,6 +1267,48 @@ class FincyHostApi {
       binaryMessenger: pigeonVar_binaryMessenger,
     );
     final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(<Object?>[batch]);
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+
+    _extractReplyValueOrThrow(
+        pigeonVar_replyList,
+        pigeonVar_channelName,
+        isNullValid: true,
+    )
+    ;
+  }
+
+  /// Android: the Yes taps made on notifications and not yet acknowledged,
+  /// oldest first. Does not clear them: an answer stays queued until
+  /// [ackAlertAccepts], so a crash or a failed write loses none. iOS: empty.
+  Future<List<AlertAcceptMsg>> pendingAlertAccepts() async {
+    final pigeonVar_channelName = 'dev.flutter.pigeon.fincy.FincyHostApi.pendingAlertAccepts$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(null);
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+
+    final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
+        pigeonVar_replyList,
+        pigeonVar_channelName,
+        isNullValid: false,
+    )
+    ;
+    return (pigeonVar_replyValue! as List<Object?>).cast<AlertAcceptMsg>();
+  }
+
+  /// Android: removes the queued Yes taps equal to these (same id and same
+  /// category; a newer tap for the id with another category stays). iOS: no-op.
+  Future<void> ackAlertAccepts(List<AlertAcceptMsg> accepts) async {
+    final pigeonVar_channelName = 'dev.flutter.pigeon.fincy.FincyHostApi.ackAlertAccepts$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(<Object?>[accepts]);
     final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
 
     _extractReplyValueOrThrow(

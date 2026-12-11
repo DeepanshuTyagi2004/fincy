@@ -190,6 +190,25 @@ void main() {
     expect(host.notificationQueue, hasLength(1));
   });
 
+  shellTest('recheck does nothing while signed out', (tester) async {
+    final engine = await openEngine(tester);
+    final host = FakeHostApi(inbox: [])..notificationAccess = true;
+    await pumpApp(
+      tester,
+      engine,
+      host: host,
+      importOnOpen: true,
+      initialLocation: '/signin',
+      settle: false,
+      overrides: [
+        initialAuthStateProvider.overrideWithValue(const SignedOut()),
+      ],
+    );
+    final c = _container(tester);
+    await c.read(notificationAccessProvider.notifier).recheck();
+    expect(c.read(notificationAccessProvider), isNull);
+  });
+
   shellTest('a host failure is swallowed', (tester) async {
     final engine = await openEngine(tester);
     final host = FakeHostApi(inbox: [])
@@ -209,6 +228,25 @@ void main() {
     final wipe = FutureProvider<void>(wipeLocalData);
     await tester.runAsync(() => _container(tester).read(wipe.future));
     expect(host.notificationQueue, isEmpty);
+  });
+
+  shellTest('a wipe empties the queued Yes taps', (tester) async {
+    final engine = await openEngine(tester);
+    final host = FakeHostApi(inbox: [])
+      ..accepts.add(AlertAcceptMsg(txnId: 7, category: 'food'));
+    await pumpApp(tester, engine, host: host);
+    final wipe = FutureProvider<void>(wipeLocalData);
+    await tester.runAsync(() => _container(tester).read(wipe.future));
+    expect(host.accepts, isEmpty);
+  });
+
+  shellTest('a wipe goes on when the Yes taps cannot be read', (tester) async {
+    final engine = await openEngine(tester);
+    final host = FakeHostApi(inbox: [])..acceptsFail = true;
+    await pumpApp(tester, engine, host: host);
+    final wipe = FutureProvider<void>(wipeLocalData);
+    await tester.runAsync(() => _container(tester).read(wipe.future));
+    expect(host.acceptTakes, 1);
   });
 
   shellTest('openSettings goes to the host', (tester) async {

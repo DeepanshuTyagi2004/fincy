@@ -3,6 +3,7 @@ import 'dart:io';
 
 import 'package:drift/native.dart';
 import 'package:fincy_engine/fincy_engine.dart';
+import 'package:fincy_engine/src/classify/shop_words.dart';
 import 'package:fincy_engine/src/parse/bundle.dart';
 
 /// Raw text of the shipped parser bundle (path is relative to the package root).
@@ -12,6 +13,13 @@ String bundleJson() =>
 /// Raw text of the shipped merchant directory.
 String merchantsJson() =>
     File('../../assets/parser/merchants.json').readAsStringSync();
+
+/// Raw text of the shipped shop-word library.
+String shopWordsJson() =>
+    File('../../assets/parser/shop_words.json').readAsStringSync();
+
+/// The shipped shop-word library, parsed.
+ShopWords loadShopWords() => ShopWords.fromJson(shopWordsJson());
 
 ParserBundle loadBundle() => ParserBundle.fromJson(bundleJson());
 
@@ -41,6 +49,7 @@ Future<FincyEngine> openTestEngine({
   executor: NativeDatabase.memory(),
   parserBundleJson: bundleJson(),
   merchantsJson: merchantsJson(),
+  shopWordsJson: shopWordsJson(),
   fingerprintKey: List<int>.generate(32, (i) => i),
 );
 

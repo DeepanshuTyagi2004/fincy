@@ -202,6 +202,7 @@ void _entryTests() {
       dataDir: dir,
       bundleJson: File('assets/parser/bundle.json').readAsStringSync(),
       merchantsJson: File('assets/parser/merchants.json').readAsStringSync(),
+      shopWordsJson: File('assets/parser/shop_words.json').readAsStringSync(),
       host: FakeHostApi(),
     );
     await start.engine.close();
@@ -221,6 +222,8 @@ void _entryTests() {
         : File('assets/parser/bundle.json').readAsStringSync(),
     merchantsJson: () async =>
         File('assets/parser/merchants.json').readAsStringSync(),
+    shopWordsJson: () async =>
+        File('assets/parser/shop_words.json').readAsStringSync(),
   );
 
   test('the entry opens the ledger, reads once (signed out: nothing) and '

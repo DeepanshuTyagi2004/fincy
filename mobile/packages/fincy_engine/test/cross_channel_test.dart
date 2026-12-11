@@ -40,6 +40,325 @@ void main() {
     expect(entry.unsure, isFalse);
   });
 
+  test('an HDFC NEFT credit SMS and its email alert are one row', () async {
+    await engine.ingest([
+      smsOf(
+        'Update! INR 93,089.00 deposited in HDFC Bank A/c XX1234 on '
+        '02-DEC-26 for NEFT Cr-ICIC0099999-ACME TECH SOLUTIONS PVT LTD-'
+        'Ravi Kumar-INXXXXXXXXXX0353.Avl bal INR 93,160.80. Cheque deposits '
+        'in A/C are subject to clearing',
+        t(10, 0),
+        sender: 'AD-HDFCBK-S',
+      ),
+    ]);
+    await engine.ingestEmails([
+      emailOf(
+        body:
+            'Dear Customer, Amount of INR 93,089.00 has been credited to A/c '
+            'XX1234 at MUMBAI on account of NEFT on 02-DEC-2026.',
+        at: t(10, 5),
+      ),
+    ]);
+    final entry = (await ledger()).single;
+    expect(entry.channels, {Channel.sms, Channel.email});
+    expect(entry.amount.value, 9308900);
+    expect(entry.counterparty, 'ACME TECH SOLUTIONS PVT LTD');
+  });
+
+  group('a generic SMS and the bank\'s own alert for one payment', () {
+    IncomingSms alert(int h, int m) => smsOf(
+      'Sent Rs.1200.00\nFrom HDFC Bank A/C *1234\nTo BESCOM\nOn 08/12/26\n'
+      'Ref 634512345678\nNot You?',
+      t(h, m),
+    );
+    IncomingSms thanks(int h, int m, {String amount = '1,200.00'}) => smsOf(
+      'Thank you! Your bill payment of Rs $amount for BESCOM is successful',
+      t(h, m),
+    );
+
+    test('alert first, then the thank-you: one row', () async {
+      await engine.ingest([alert(10, 0)]);
+      await engine.ingest([thanks(10, 2)]);
+      final entry = (await ledger()).single;
+      expect(entry.amount.value, 120000);
+      expect(entry.counterparty, 'BESCOM');
+    });
+
+    test('thank-you first, then the alert: one row, alert facts win', () async {
+      await engine.ingest([thanks(10, 2)]);
+      await engine.ingest([alert(10, 0)]);
+      final entry = (await ledger()).single;
+      expect(entry.occurredAt, t(10, 0));
+      expect(entry.counterparty, 'BESCOM');
+      expect(entry.unsure, isFalse);
+    });
+
+    test('a different amount stays apart', () async {
+      await engine.ingest([alert(10, 0), thanks(10, 2, amount: '999.00')]);
+      expect(await ledger(), hasLength(2));
+    });
+
+    IncomingSms sent(String to, int h, int m, {String ref = '634512345678'}) =>
+        smsOf(
+          'Sent Rs.100.00\nFrom HDFC Bank A/C *1234\nTo $to\nOn 08/12/26\n'
+          'Ref $ref\nNot You?',
+          t(h, m),
+        );
+    IncomingSms paid(String to, int h, int m) =>
+        smsOf('Rs 100.00 paid to $to from A/c XX1234 on 08-12-26', t(h, m));
+
+    test('a different payee is a different payment, in either order', () async {
+      await engine.ingest([sent('RAVI', 10, 0)]);
+      await engine.ingest([paid('SURESH', 10, 3)]);
+      expect(await ledger(), hasLength(2));
+    });
+
+    test('a different payee, generic first, is two payments', () async {
+      await engine.ingest([paid('SURESH', 10, 0)]);
+      await engine.ingest([sent('RAVI', 10, 3)]);
+      expect(await ledger(), hasLength(2));
+    });
+
+    test('a different reference is a different payment', () async {
+      await engine.ingest([sent('RAVI', 10, 0)]);
+      await engine.ingest([
+        smsOf(
+          'Rs 100.00 debited from A/c XX1234 on 08-12-26. UPI Ref 999999999',
+          t(10, 2),
+        ),
+      ]);
+      expect(await ledger(), hasLength(2));
+    });
+
+    test('generic C, template A, generic B are three payments', () async {
+      await engine.ingest([paid('CAROL', 10, 0)]);
+      await engine.ingest([sent('ALICE', 10, 1)]);
+      await engine.ingest([paid('BOB', 10, 2)]);
+      expect(await ledger(), hasLength(3));
+    });
+
+    test('a second generic SMS never joins a row that has one', () async {
+      await engine.ingest([sent('RAVI', 10, 0)]);
+      await engine.ingest([thanks(10, 1)]);
+      await engine.ingest([thanks(10, 2)]);
+      expect(await ledger(), hasLength(2));
+    });
+
+    group('a UPI payment and the bank\'s "payment successful" text', () {
+      IncomingSms kotakSent() => smsOf(
+        'Sent Rs.1200.00 from Kotak Bank AC X1234 to bescom@hdfcbank on '
+        '08-12-26.UPI Ref 634512345678. Not you? Call 1800',
+        t(10, 0),
+        sender: 'AD-KOTAKB',
+      );
+      for (final wording in [
+        'Your payment of Rs 1,200.00 to BESCOM via Kotak UPI is successful',
+        'Rs 1,200.00 paid towards BESCOM electricity bill via Kotak UPI',
+      ]) {
+        IncomingSms generic() => smsOf(wording, t(10, 3), sender: 'AD-KOTAKB');
+
+        test('template first: one row, spend 1200', () async {
+          await engine.ingest([kotakSent()]);
+          await engine.ingest([generic()]);
+          expect(await ledger(), hasLength(1));
+          expect((await engine.monthSummary(2026, 12)).spend.value, 120000);
+        });
+
+        test('generic first: one row, spend 1200', () async {
+          await engine.ingest([generic()]);
+          await engine.ingest([kotakSent()]);
+          expect(await ledger(), hasLength(1));
+          expect((await engine.monthSummary(2026, 12)).spend.value, 120000);
+        });
+      }
+    });
+
+    test(
+      'two different UPI ids are two payments, the second in review',
+      () async {
+        await engine.ingest([
+          smsOf(
+            'Sent Rs.1200.00 from Kotak Bank AC X1234 to bescom@hdfcbank on '
+            '08-12-26.UPI Ref 634512345678. Not you? Call 1800',
+            t(10, 0),
+            sender: 'AD-KOTAKB',
+          ),
+        ]);
+        await engine.ingest([
+          smsOf(
+            'Rs 1,200.00 paid to VPA suresh@ybl from A/c XX1234 successful',
+            t(10, 3),
+            sender: 'AD-KOTAKB',
+          ),
+        ]);
+        final summary = await engine.monthSummary(2026, 12);
+        expect(await ledger(), hasLength(2));
+        expect(summary.spend.value, 120000);
+        expect(summary.needsReview, 1);
+      },
+    );
+
+    test('a conflicting payee is held for review, out of the totals', () async {
+      await engine.ingest([sent('RAVI', 10, 0)]);
+      await engine.ingest([paid('SURESH', 10, 3)]);
+      final summary = await engine.monthSummary(2026, 12);
+      expect(await ledger(), hasLength(2));
+      expect(summary.spend.value, 10000);
+      expect(summary.needsReview, 1);
+    });
+
+    test('generic first, then a conflicting template: one counts', () async {
+      await engine.ingest([paid('SURESH', 10, 0)]);
+      await engine.ingest([sent('RAVI', 10, 3)]);
+      final summary = await engine.monthSummary(2026, 12);
+      expect(summary.spend.value, 10000);
+      expect(summary.needsReview, 1);
+    });
+
+    test('two alerts that fit: the thank-you does not pick one', () async {
+      await engine.ingest([
+        alert(10, 0),
+        smsOf(
+          'Sent Rs.1200.00\nFrom HDFC Bank A/C *1234\nTo BESCOM\n'
+          'On 08/12/26\nRef 634500000001\nNot You?',
+          t(10, 3),
+        ),
+      ]);
+      await engine.ingest([thanks(10, 4)]);
+      expect(await ledger(), hasLength(3));
+    });
+
+    group('joins only on evidence that it is one payment', () {
+      IncomingSms kotakTo(String upi, int h, int m) => smsOf(
+        'Sent Rs.100.00 from Kotak Bank AC X1234 to $upi on 08-12-26.UPI Ref '
+        '400000000015. Not you? Call 1800',
+        t(h, m),
+        sender: 'AD-KOTAKB',
+      );
+      IncomingSms kotak(String body, int h, int m) =>
+          smsOf(body, t(h, m), sender: 'AD-KOTAKB');
+      Future<(int, int, int)> totals() async {
+        final s = await engine.monthSummary(2026, 12);
+        return ((await ledger()).length, s.spend.value, s.needsReview);
+      }
+
+      test('a name not in the UPI id: two rows, one in review', () async {
+        await engine.ingest([kotakTo('ravi.k@okbank', 10, 0)]);
+        await engine.ingest([
+          kotak('Rs 100.00 paid to SURESH via UPI. Thank you', 10, 3),
+        ]);
+        expect(await totals(), (2, 10000, 1));
+      });
+
+      test('generic first, a name not in the UPI id: the alert keeps its '
+          'own payee', () async {
+        await engine.ingest([
+          kotak('Rs 100.00 paid to SURESH via UPI. Thank you', 10, 0),
+        ]);
+        await engine.ingest([kotakTo('ravi.k@okbank', 10, 3)]);
+        expect(await totals(), (2, 10000, 1));
+        final alert = (await ledger()).firstWhere(
+          (e) => e.upiId == 'ravi.k@okbank',
+        );
+        expect(alert.counterparty, isNull);
+        expect(alert.ledgerClass, LedgerClass.spend);
+      });
+
+      test('a name inside the UPI id: one row', () async {
+        await engine.ingest([kotakTo('ravi.k@okbank', 10, 0)]);
+        await engine.ingest([
+          kotak('Rs 100.00 paid to Ravi via UPI. Thank you', 10, 3),
+        ]);
+        expect(await totals(), (1, 10000, 0));
+      });
+
+      test(
+        'generic first, a name inside the UPI id: one row that counts',
+        () async {
+          await engine.ingest([
+            kotak('Rs 100.00 paid to Ravi via UPI. Thank you', 10, 0),
+          ]);
+          await engine.ingest([kotakTo('ravi.k@okbank', 10, 3)]);
+          expect(await totals(), (1, 10000, 0));
+        },
+      );
+
+      test('an account-less debit with no payee is not joined', () async {
+        await engine.ingest([kotakTo('ravi.k@okbank', 10, 0)]);
+        await engine.ingest([kotak('Rs 100.00 debited via UPI', 10, 3)]);
+        expect(await totals(), (2, 10000, 1));
+      });
+
+      test('the same account and no payee is not enough', () async {
+        await engine.ingest([kotakTo('ravi.k@okbank', 10, 0)]);
+        await engine.ingest([
+          kotak('Rs 100.00 debited from A/c XX1234 via UPI', 10, 3),
+        ]);
+        expect(await totals(), (2, 10000, 1));
+      });
+
+      test('the same reference joins', () async {
+        await engine.ingest([kotakTo('ravi.k@okbank', 10, 0)]);
+        await engine.ingest([
+          kotak(
+            'Rs 100.00 debited from A/c XX1234. UPI Ref 400000000015',
+            10,
+            3,
+          ),
+        ]);
+        expect(await totals(), (1, 10000, 0));
+      });
+
+      test('"Dr Ravi" and "Dr Suresh" are two payees', () async {
+        await engine.ingest([sent('Dr Ravi', 10, 0)]);
+        await engine.ingest([
+          smsOf('Rs 100.00 paid to Dr Suresh. Thank you', t(10, 3)),
+        ]);
+        expect(await totals(), (2, 10000, 1));
+      });
+
+      test('"Dr Ravi" and "Dr. Ravi Kumar" are one payee', () async {
+        await engine.ingest([sent('Dr Ravi', 10, 0)]);
+        await engine.ingest([
+          smsOf('Rs 100.00 paid to Dr. Ravi Kumar. Thank you', t(10, 3)),
+        ]);
+        expect(await totals(), (1, 10000, 0));
+      });
+
+      test('two alerts with the same payee: the thank-you is held', () async {
+        await engine.ingest([sent('RAVI', 10, 0)]);
+        await engine.ingest([sent('RAVI', 10, 1, ref: '634500000002')]);
+        await engine.ingest([
+          smsOf('Rs 100.00 paid to RAVI from A/c XX1234. Thank you', t(10, 3)),
+        ]);
+        expect(await totals(), (3, 20000, 1));
+      });
+
+      test('a template over two fitting guesses holds both', () async {
+        await engine.ingest([
+          smsOf('Rs 100.00 paid to RAVI from A/c XX1234', t(10, 0)),
+          smsOf('Rs 100.00 sent to RAVI from A/c XX1234', t(10, 1)),
+        ]);
+        expect((await totals()).$2, 20000);
+        await engine.ingest([sent('RAVI', 10, 3)]);
+        expect(await totals(), (3, 10000, 2));
+      });
+
+      test('a bare thank-you joins either way, and counts', () async {
+        await engine.ingest([
+          smsOf(
+            'Thank you! Your bill payment of Rs 100.00 for Bescom Ltd is '
+            'successful',
+            t(10, 0),
+          ),
+        ]);
+        expect(await totals(), (1, 0, 1));
+        await engine.ingest([sent('BESCOM', 10, 2)]);
+        expect(await totals(), (1, 10000, 0));
+      });
+    });
+  });
+
   test('merges SMS into an email-first row, and SMS facts win', () async {
     await engine.ingestEmails([
       emailOf(
@@ -71,6 +390,52 @@ void main() {
     // Confirming it clears the doubt and survives the next import.
     await engine.confirmLooksRight(fromEmail.id);
     expect((await ledger()).where((e) => e.unsure), isEmpty);
+  });
+
+  group('a held generic guess is not a cross-channel candidate', () {
+    IncomingSms rival(int h, int m) =>
+        smsOf('Rs 499.00 paid to ZOMATO from A/c XX1234', t(h, m));
+    Future<(int, int)> totals() async => (
+      (await ledger()).length,
+      (await engine.monthSummary(2026, 12)).spend.value,
+    );
+
+    test(
+      'card alert, rival guess, then the email: spend counts once',
+      () async {
+        await engine.ingest([cardSms(10, 0)]);
+        await engine.ingest([rival(10, 2)]);
+        await engine.ingestEmails([cardEmail(10, 20)]);
+        expect(await totals(), (2, 49900));
+        final card = (await ledger()).singleWhere(
+          (e) => e.channels.contains(Channel.email),
+        );
+        expect(card.channels, {Channel.sms, Channel.email});
+      },
+    );
+
+    test('email first, then the card alert and the rival guess', () async {
+      await engine.ingestEmails([cardEmail(10, 20)]);
+      await engine.ingest([cardSms(10, 0)]);
+      await engine.ingest([rival(10, 2)]);
+      expect(await totals(), (2, 49900));
+    });
+
+    test('rival guess first, then the card alert and the email', () async {
+      await engine.ingest([rival(10, 0)]);
+      await engine.ingest([cardSms(10, 2)]);
+      await engine.ingestEmails([cardEmail(10, 20)]);
+      expect(await totals(), (2, 49900));
+    });
+
+    test('an ambiguous arrival waits in review, out of the totals', () async {
+      await engine.ingest([cardSms(10, 0), cardSms(10, 5)]);
+      await engine.ingestEmails([cardEmail(10, 20)]);
+      final summary = await engine.monthSummary(2026, 12);
+      expect(await ledger(), hasLength(3));
+      expect(summary.spend.value, 99800);
+      expect(summary.needsReview, 1);
+    });
   });
 
   test('a second email finds the one SMS row left without an email', () async {

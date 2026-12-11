@@ -15,6 +15,12 @@ interface AlertPort {
 
     fun cancelAll()
 
+    /** The Yes taps queued and not yet acknowledged (ledger id, category key), oldest first. */
+    fun pendingAccepts(): List<Pair<Long, String>>
+
+    /** Removes the acknowledged Yes taps (same id and category). */
+    fun ackAccepts(done: List<Pair<Long, String>>)
+
     /** The payment-alerts switch, kept for when the app is closed. */
     fun setEnabled(enabled: Boolean)
 
@@ -33,6 +39,8 @@ interface AlertPort {
         override fun post(batch: AlertBatchMsg) {}
         override fun cancel(txnIds: List<Long>) {}
         override fun cancelAll() {}
+        override fun pendingAccepts() = emptyList<Pair<Long, String>>()
+        override fun ackAccepts(done: List<Pair<Long, String>>) {}
         override fun setEnabled(enabled: Boolean) {}
         override fun setGmailBackground(enabled: Boolean) {}
         override fun receiveSmsGranted() = false

@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 
 import 'package:drift/drift.dart'
     show TableUpdateQuery, Value, driftRuntimeOptions;
@@ -79,6 +80,72 @@ void main() {
     expect(row.categorySource, CategorySource.merchant);
     await expectSameAsFull();
   });
+
+  test('credits from a payee do not make it seen: the new-payee pattern '
+      'agrees in both tiers', () async {
+    final db = engine.database;
+    const rule = PatternRule(
+      weekdays: {1, 2, 3, 4, 5, 6, 7},
+      startHour: 0,
+      endHour: 24,
+      minPaise: 0,
+      maxPaise: 100000000,
+      scope: PayeeScope.newPayees,
+    );
+    await db
+        .into(db.patternCandidates)
+        .insert(
+          PatternCandidatesCompanion.insert(
+            id: 'rides-test',
+            kind: 'rides',
+            category: const Value('transport'),
+            status: 'confirmed',
+            evidence: 9,
+            factsJson: '{}',
+            ruleJson: Value(jsonEncode(rule.toJson())),
+            updatedAt: at,
+          ),
+        );
+    await engine.ingest([
+      for (var d = 0; d < 3; d++)
+        sms(
+          credit(100 + d * 37, 'payer@okicici'),
+          at.subtract(Duration(days: 20 * (d + 1))),
+        ),
+    ]);
+    await engine.reclassify();
+    await engine.ingest([sms(debit(150, 'payer@okicici'), at)]);
+
+    final row = (await ledger()).singleWhere((e) => e.amount.value == 15000);
+    expect(
+      (row.category, row.categorySource),
+      ('transport', CategorySource.pattern),
+    );
+    await expectSameAsFull();
+  });
+
+  test(
+    'a UPI-only payer the user sorted is learned by the fast tier',
+    () async {
+      await engine.ingest([sms(credit(300, 'who@okicici'), at)]);
+      await engine.reclassify();
+      final first = (await ledger()).singleWhere(
+        (e) => e.amount.value == 30000,
+      );
+      await engine.setCategory(first.id, 'salary');
+      final fullRuns = engine.classifyRuns;
+      await engine.ingest([
+        sms(credit(310, 'who@okicici'), at.add(const Duration(days: 30))),
+      ]);
+      final row = (await ledger()).singleWhere((e) => e.amount.value == 31000);
+      expect(
+        (row.category, row.categorySource),
+        ('salary', CategorySource.learned),
+      );
+      expect(engine.classifyRuns, fullRuns);
+      await expectSameAsFull();
+    },
+  );
 
   test('a payee rule applies to a new row in the fast tier', () async {
     await engine.upsertRule('KIOSK', 'snacks');

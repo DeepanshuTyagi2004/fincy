@@ -120,6 +120,7 @@ void main() {
       Map<int, String>? payeeKeys,
       ({DateTime fromUtc, DateTime toUtc})? period,
     }) => buildCategoryQuestions(
+      words: loadShopWords(),
       entries: entries,
       payeeKeys:
           payeeKeys ??

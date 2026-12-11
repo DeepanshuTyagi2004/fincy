@@ -12,6 +12,7 @@ import 'classify/category_rank.dart';
 import 'classify/classifier.dart';
 import 'classify/linked_groups.dart' show linkMaxSpan, linkMinMembers;
 import 'classify/merchants.dart';
+import 'classify/shop_words.dart';
 import 'classify/today_payments.dart';
 import 'classify/transfers.dart';
 import 'domain/money.dart';
@@ -310,6 +311,7 @@ final class FincyEngine {
     this._gatePolicy,
     this._banks,
     this._merchants,
+    this._shopWords,
     this._templates,
     this._key,
     this._bundleVersion,
@@ -321,6 +323,7 @@ final class FincyEngine {
   final GatePolicy _gatePolicy;
   final List<BankInfo> _banks;
   final MerchantDirectory _merchants;
+  final ShopWords _shopWords;
   final Map<String, BankTemplate> _templates;
   final List<int> _key;
   final int _bundleVersion;
@@ -336,6 +339,7 @@ final class FincyEngine {
     required QueryExecutor executor,
     required String parserBundleJson,
     required String merchantsJson,
+    required String shopWordsJson,
     required List<int> fingerprintKey,
     Duration fullClassifyDelay = const Duration(seconds: 3),
   }) async {
@@ -349,12 +353,14 @@ final class FincyEngine {
     // Parse first: bad data must throw before the executor is used.
     final bundle = ParserBundle.fromJson(parserBundleJson);
     final merchants = MerchantDirectory.fromJson(merchantsJson);
+    final shopWords = ShopWords.fromJson(shopWordsJson);
     return FincyEngine._(
       FincyDatabase(executor),
       Parser(bundle),
       GatePolicy.fromBundle(bundle),
       List.unmodifiable(bundle.banks),
       merchants,
+      shopWords,
       {for (final t in bundle.templates) t.id: t},
       List.unmodifiable(fingerprintKey),
       bundle.version,
@@ -886,6 +892,7 @@ final class FincyEngine {
           final custom = await _db.select(_db.customCategories).get();
           final snoozes = await _db.select(_db.questionSnoozes).get();
           return buildCategoryQuestions(
+            words: _shopWords,
             entries: await _entriesOf(rows),
             // Rules match the stored row's own payee, not a scan's.
             payeeKeys: {
@@ -972,6 +979,7 @@ final class FincyEngine {
     final rows = await _db.classifiedTransactions();
     final custom = await _db.select(_db.customCategories).get();
     return buildPaymentById(
+      words: _shopWords,
       entries: await _entriesOf(rows),
       id: txnId,
       payeeKeys: {
@@ -1005,6 +1013,7 @@ final class FincyEngine {
         if (p.notifiedAt != null) p.txnId,
     };
     final show = buildTodayPayments(
+      words: _shopWords,
       entries: entries,
       handled: handled,
       notified: notified,
@@ -1725,10 +1734,29 @@ final class FincyEngine {
       _decide(txnId, decisionTransfer, isTransfer.toString());
 
   /// The user's category for one payment; it beats every rule. A today
-  /// payment is also marked handled, in the same transaction.
+  /// payment is also marked handled, in the same transaction. Throws
+  /// [ArgumentError] for an empty key, or a key of the wrong direction: a
+  /// credit takes only income categories, a debit only the others. A payee
+  /// rule ([upsertRule]) has no direction; the classifier ignores its key on a
+  /// payment of the other direction.
   Future<void> setCategory(int txnId, String category) async {
     final value = category.trim().toLowerCase();
     if (value.isEmpty) throw ArgumentError.value(category, 'category', 'empty');
+    final row = await (_db.select(
+      _db.transactions,
+    )..where((t) => t.id.equals(txnId))).getSingleOrNull();
+    final cls = await (_db.select(
+      _db.txnClassification,
+    )..where((c) => c.txnId.equals(txnId))).getSingleOrNull();
+    // The anchor of a clubbed group counts as its net's direction.
+    final direction = cls?.effectiveDirection ?? row?.direction;
+    // A credit takes only income categories, a debit only the others.
+    if (direction == Direction.credit.name &&
+            !incomeCategoryKeys.contains(value) ||
+        direction == Direction.debit.name &&
+            incomeCategoryKeys.contains(value)) {
+      throw ArgumentError.value(category, 'category', 'wrong direction');
+    }
     await _db.transaction(() async {
       await _storeDecision(txnId, decisionCategory, value);
       await markHandled(txnId, HandledHow.sorted);
@@ -1903,6 +1931,7 @@ final class FincyEngine {
       classifyAll(
         _db,
         merchants: _merchants,
+        words: _shopWords,
         templates: _templates,
         userName: _userName,
         nowUtc: DateTime.now().toUtc(),
@@ -1920,6 +1949,7 @@ final class FincyEngine {
         _db,
         ids,
         merchants: _merchants,
+        words: _shopWords,
         templates: _templates,
         userName: _userName,
         nowUtc: DateTime.now().toUtc(),

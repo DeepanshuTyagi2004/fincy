@@ -499,6 +499,7 @@ void main() {
           executor: NativeDatabase(file),
           parserBundleJson: jsonEncode(bundle),
           merchantsJson: merchantsJson(),
+          shopWordsJson: shopWordsJson(),
           fingerprintKey: List<int>.generate(32, (i) => i),
         );
       }
@@ -551,6 +552,7 @@ void main() {
           executor: NativeDatabase(file),
           parserBundleJson: jsonEncode(bundle),
           merchantsJson: merchantsJson(),
+          shopWordsJson: shopWordsJson(),
           fingerprintKey: List<int>.generate(32, (i) => i),
         );
       }

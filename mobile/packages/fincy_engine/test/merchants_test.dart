@@ -7,6 +7,7 @@ import 'support.dart';
 
 void main() {
   final dir = MerchantDirectory.fromJson(merchantsJson());
+  final words = loadShopWords();
 
   test('gateway prefixes and company suffixes are cleaned', () {
     expect(cleanPayee('RAZ*SWIGGY'), 'SWIGGY');
@@ -117,11 +118,11 @@ void main() {
   });
 
   test('keywords categorise unknown shops', () {
-    expect(keywordCategory('MOINUR VEGETABLE SUPPLIER'), 'groceries');
-    expect(keywordCategory('MAGGI HOTSPOT CAFE'), 'food');
-    expect(keywordCategory('SHIV MEDICAL STORE'), 'health');
-    expect(keywordCategory('Om Fuels'), 'fuel');
-    expect(keywordCategory('RAVI KUMAR'), isNull);
+    expect(keywordCategory('MOINUR VEGETABLE SUPPLIER', words), 'groceries');
+    expect(keywordCategory('MAGGI HOTSPOT CAFE', words), 'food');
+    expect(keywordCategory('SHIV MEDICAL STORE', words), 'health');
+    expect(keywordCategory('Om Fuels', words), 'fuel');
+    expect(keywordCategory('RAVI KUMAR', words), isNull);
   });
 
   test('the merchant list is well formed', () {

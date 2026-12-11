@@ -1,7 +1,10 @@
 import '../domain/money.dart';
 import '../domain/transaction.dart';
 import '../patterns/patterns.dart';
+import 'income_words.dart';
+import 'learned_words.dart';
 import 'merchants.dart';
+import 'shop_words.dart';
 import 'transfers.dart';
 
 /// Who chose a transaction's category, strongest first.
@@ -12,6 +15,7 @@ enum CategorySource {
   scan,
   merchant,
   pattern,
+  learned,
   keyword,
   none,
 }
@@ -20,6 +24,7 @@ enum CategorySource {
 const transferCategory = 'personal_transfer';
 
 const _otherCategory = 'other';
+const _otherIncomeCategory = 'other_income';
 const _istShift = Duration(hours: 5, minutes: 30);
 
 /// A pattern the user confirmed, ready to match payments.
@@ -74,6 +79,7 @@ final class ClassInput {
     this.ruleCategory,
     this.scanCategory,
     this.group,
+    this.creditHint,
   });
 
   final int id;
@@ -109,6 +115,9 @@ final class ClassInput {
   /// The group this payment belongs to, if it is suggested or clubbed.
   final GroupMark? group;
 
+  /// What the credit's own wording says it is, if it said.
+  final CreditHint? creditHint;
+
   /// This input with [scanCategory] set.
   ClassInput withScanCategory(String? category) =>
       _copy(scanCategory: category);
@@ -132,6 +141,7 @@ final class ClassInput {
     ruleCategory: ruleCategory,
     scanCategory: scanCategory ?? this.scanCategory,
     group: group ?? this.group,
+    creditHint: creditHint,
   );
 }
 
@@ -219,13 +229,22 @@ PatternTxn? patternTxnOf(ClassInput i) {
 /// Classifies one transaction. Category precedence, highest first: the
 /// user's category for this payment, the user's payee rule, transfer,
 /// the category of a matching scan, merchant, a confirmed pattern (P2P spend
-/// only), a name keyword, `other`.
-/// Credits get a category only from the first two.
+/// only), a learned word, a custom category's name word, a strong shop word,
+/// `other`.
+/// A credit takes only income categories: the user's choice or payee rule,
+/// an income word in the payer's name, a payer or word learned from the user's
+/// income choices, else
+/// `other_income`. A key of the wrong direction is ignored at every level.
 ClassResult classify(
   ClassInput i, {
   List<ConfirmedPattern> patterns = const [],
   Map<String, int> payeeCounts = const {},
   int newPayeeMaxSeen = 2,
+  required ShopWords words,
+  Map<String, String> learned = const {},
+  Map<String, String> learnedIncome = const {},
+  Map<String, String> learnedPayers = const {},
+  Map<String, String> customNames = const {},
 }) {
   final mark = _effectiveMark(i);
   final ledgerClass = effectiveClass(i);
@@ -241,11 +260,37 @@ ClassResult classify(
         linkedTxnId: mark?.linkedId,
       );
 
+  final isIncome = ledgerClass == LedgerClass.income;
+  // A key's direction is the payment's own (a clubbed anchor's is its net's),
+  // so a held or transfer credit takes no spend key either.
+  final isCredit = (i.group?.direction ?? i.direction) == Direction.credit;
+  bool fits(String key) => incomeCategoryKeys.contains(key) == isCredit;
   final user = i.userCategory;
-  if (user != null) return result(user, CategorySource.userTxn);
+  if (user != null && fits(user)) return result(user, CategorySource.userTxn);
   final rule = i.ruleCategory;
-  if (rule != null) return result(rule, CategorySource.userRule);
+  if (rule != null && fits(rule)) {
+    return result(rule, CategorySource.userRule);
+  }
   if (mark != null) return result(transferCategory, CategorySource.transfer);
+  if (isIncome) {
+    final hint = i.creditHint;
+    // The bank's own wording beats a guess from the payer's name.
+    if (hint != null) return result(hint.category, CategorySource.keyword);
+    final payer = i.counterparty;
+    final none = result(_otherIncomeCategory, CategorySource.none);
+    // The user's own sorting of this very payer (by name or UPI id) beats a
+    // word in its name.
+    final same = learnedPayers[payeeKeyOf(upiId: i.upiId, counterparty: payer)];
+    if (same != null) return result(same, CategorySource.learned);
+    if (payer == null) return none;
+    final word = incomeWordCategory(payer);
+    if (word != null) return result(word, CategorySource.keyword);
+    final taught = longestWordCategory(
+      cleanPayee(payer).split(' '),
+      learnedIncome,
+    );
+    return taught == null ? none : result(taught, CategorySource.learned);
+  }
   if (ledgerClass != LedgerClass.spend) {
     return result(_otherCategory, CategorySource.none);
   }
@@ -269,8 +314,28 @@ ClassResult classify(
     }
   }
   final name = i.counterparty;
-  final keyword = name == null ? null : keywordCategory(cleanPayee(name));
+  if (name == null) return result(_otherCategory, CategorySource.none);
+  final cleaned = cleanPayee(name);
+  final nameWords = cleaned.split(' ');
+  final taught = longestWordCategory(nameWords, learned);
+  if (taught != null) return result(taught, CategorySource.learned);
+  final keyword = keywordCategory(cleaned, words);
+  // A strong phrase of two or more words ("FAMILY RESTAURANT") is more
+  // specific than one word of a custom category's name.
+  final phrase = keyword != null && words.strongWordCount(cleaned) >= 2;
+  final named = phrase ? null : longestWordCategory(nameWords, customNames);
+  if (named != null) return result(named, CategorySource.keyword);
   return keyword == null
       ? result(_otherCategory, CategorySource.none)
       : result(keyword, CategorySource.keyword);
+}
+
+extension on CreditHint {
+  String get category => switch (this) {
+    CreditHint.refund => 'refund',
+    CreditHint.interest => 'interest',
+    CreditHint.cashback => 'cashback',
+    CreditHint.salary => 'salary',
+    CreditHint.dividend => 'investment_returns',
+  };
 }

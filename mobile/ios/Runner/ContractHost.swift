@@ -58,6 +58,8 @@ final class ContractHost: FincyHostApi {
   // ingest lease: those calls are no-ops. summaryTitle, summaryLines,
   // channelName and clearAtMillis are Android concepts and are ignored.
   func postPaymentAlerts(batch: AlertBatchMsg) throws { PaymentAlerts.post(batch) }
+  func pendingAlertAccepts() throws -> [AlertAcceptMsg] { [] }
+  func ackAlertAccepts(accepts: [AlertAcceptMsg]) throws {}
   func cancelPaymentAlerts(txnIds: [Int64]) throws { PaymentAlerts.cancel(txnIds: txnIds) }
   func cancelAllPaymentAlerts() throws { PaymentAlerts.cancelAll() }
   func setPaymentAlerts(enabled: Bool) throws { if !enabled { PaymentAlerts.cancelAll() } }

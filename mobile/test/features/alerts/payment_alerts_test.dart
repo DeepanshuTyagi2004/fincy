@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:fincy/app/categories.dart' show CustomCategories;
 import 'package:fincy/app/mask_amounts.dart';
 import 'package:fincy/features/alerts/alerts_providers.dart';
 import 'package:fincy/features/alerts/payment_alerts.dart';
@@ -264,4 +265,29 @@ void main() {
       expect(rig.container.read(paymentAlertsEnabledProvider), false);
     });
   });
+
+  test(
+    'a custom category is named in the text without any screen open',
+    () async {
+      final rig = await openRig(todaySms([5, 6]));
+      await _on(rig);
+      final plan = await rig.engine.alertPlan(now: () => alertsNow);
+      final p = plan.show.firstWhere((p) => !p.sorted);
+      final pets = await rig.engine.createCategory(
+        name: 'Pets',
+        icon: 'pets',
+        colorIndex: 2,
+      );
+      await rig.engine.upsertRule(p.question.rulePattern!, pets.id);
+      // Nothing watches customCategoriesProvider here, as in the headless engine.
+      CustomCategories.clear();
+      addTearDown(CustomCategories.clear);
+      await rig.container.read(paymentAlertsProvider).sync();
+      final a = rig.host.postedBatches.single.alerts.firstWhere(
+        (a) => a.txnId == p.entry.id,
+      );
+      expect(a.body, 'Sorted as Pets');
+      expect(a.acceptLabel, 'Yes, Pets');
+    },
+  );
 }

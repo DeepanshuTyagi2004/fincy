@@ -94,3 +94,9 @@ abstract final class ShellTokens {
   static const Duration snackDuration = Duration(seconds: 4);
   static const Duration snackActionDuration = Duration(seconds: 6);
 }
+
+/// The Home Notification access nudge (#160).
+abstract final class NudgeTokens {
+  /// How long a dismissal hides the Home nudge.
+  static const Duration snooze = Duration(days: 7);
+}
