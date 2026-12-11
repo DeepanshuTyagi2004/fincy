@@ -89,7 +89,7 @@ Future<void> classifyAll(
   }
   await _savePatterns(db, detected, nowUtc);
   final confirmed = await confirmedPatterns(db);
-  final learned = learnWords(learnSamplesOf(inputs), words);
+  final learned = learnBySide(learnSamplesOf(inputs), words);
   final customNames = await customNamesOf(db, words);
 
   final computed = [
@@ -101,7 +101,9 @@ Future<void> classifyAll(
           patterns: confirmed,
           payeeCounts: payeeCounts,
           words: words,
-          learned: learned,
+          learned: learned.spend,
+          learnedIncome: learned.income,
+          learnedPayers: learned.payers,
           customNames: customNames,
         ),
         decisions: decisions,
@@ -145,30 +147,36 @@ Future<void> classifyAll(
   }
 });
 
-/// The spend payments the user sorted, by hand or by a rule, as learning
-/// samples. A payment's own earlier `learned` category is never among them:
-/// only the user's choices on [inputs] count.
+/// The spend and income payments the user sorted, by hand or by a rule, as
+/// learning samples. A payment's own earlier `learned` category is never among
+/// them: only the user's choices on [inputs] count.
 Iterable<LearnSample> learnSamplesOf(Iterable<ClassInput> inputs) => [
   for (final i in inputs)
-    if (effectiveClass(i) == LedgerClass.spend &&
+    if ((effectiveClass(i) == LedgerClass.spend ||
+            effectiveClass(i) == LedgerClass.income) &&
         i.counterparty != null &&
         (i.userCategory ?? i.ruleCategory) != null)
       ?sampleOf(
         name: i.counterparty!,
         upiId: i.upiId,
         category: (i.userCategory ?? i.ruleCategory)!,
+        income: effectiveClass(i) == LedgerClass.income,
       ),
 ];
 
-/// One learning sample, or null for a payee with no usable key.
+/// One learning sample, or null for a payee with no usable key, or a category
+/// of the other direction than [income].
 LearnSample? sampleOf({
   required String name,
   required String? upiId,
   required String category,
+  required bool income,
 }) {
   final key = payeeKeyOf(upiId: upiId, counterparty: name);
   // A person is never a shop: never learn into the transfer label.
-  return key == null || category == transferCategory
+  return key == null ||
+          category == transferCategory ||
+          incomeCategoryKeys.contains(category) != income
       ? null
       : LearnSample(
           payeeKey: key,

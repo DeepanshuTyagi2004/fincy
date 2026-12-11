@@ -1734,10 +1734,25 @@ final class FincyEngine {
       _decide(txnId, decisionTransfer, isTransfer.toString());
 
   /// The user's category for one payment; it beats every rule. A today
-  /// payment is also marked handled, in the same transaction.
+  /// payment is also marked handled, in the same transaction. Throws
+  /// [ArgumentError] for an empty key, or a key of the wrong direction: a
+  /// credit takes only income categories, a debit only the others. A payee
+  /// rule ([upsertRule]) has no direction; the classifier ignores its key on a
+  /// payment of the other direction.
   Future<void> setCategory(int txnId, String category) async {
     final value = category.trim().toLowerCase();
     if (value.isEmpty) throw ArgumentError.value(category, 'category', 'empty');
+    final row = await (_db.select(
+      _db.transactions,
+    )..where((t) => t.id.equals(txnId))).getSingleOrNull();
+    final direction = row?.direction;
+    // A credit takes only income categories, a debit only the others.
+    if (direction == Direction.credit.name &&
+            !incomeCategoryKeys.contains(value) ||
+        direction == Direction.debit.name &&
+            incomeCategoryKeys.contains(value)) {
+      throw ArgumentError.value(category, 'category', 'wrong direction');
+    }
     await _db.transaction(() async {
       await _storeDecision(txnId, decisionCategory, value);
       await markHandled(txnId, HandledHow.sorted);

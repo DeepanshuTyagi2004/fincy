@@ -1,6 +1,7 @@
 import '../domain/money.dart';
 import '../domain/transaction.dart';
 import '../patterns/patterns.dart';
+import 'income_words.dart';
 import 'learned_words.dart';
 import 'merchants.dart';
 import 'shop_words.dart';
@@ -23,6 +24,7 @@ enum CategorySource {
 const transferCategory = 'personal_transfer';
 
 const _otherCategory = 'other';
+const _otherIncomeCategory = 'other_income';
 const _istShift = Duration(hours: 5, minutes: 30);
 
 /// A pattern the user confirmed, ready to match payments.
@@ -224,7 +226,10 @@ PatternTxn? patternTxnOf(ClassInput i) {
 /// the category of a matching scan, merchant, a confirmed pattern (P2P spend
 /// only), a learned word, a custom category's name word, a strong shop word,
 /// `other`.
-/// Credits get a category only from the first two.
+/// A credit takes only income categories: the user's choice or payee rule,
+/// an income word in the payer's name, a payer or word learned from the user's
+/// income choices, else
+/// `other_income`. A key of the wrong direction is ignored at every level.
 ClassResult classify(
   ClassInput i, {
   List<ConfirmedPattern> patterns = const [],
@@ -232,6 +237,8 @@ ClassResult classify(
   int newPayeeMaxSeen = 2,
   required ShopWords words,
   Map<String, String> learned = const {},
+  Map<String, String> learnedIncome = const {},
+  Map<String, String> learnedPayers = const {},
   Map<String, String> customNames = const {},
 }) {
   final mark = _effectiveMark(i);
@@ -248,11 +255,26 @@ ClassResult classify(
         linkedTxnId: mark?.linkedId,
       );
 
+  final isIncome = ledgerClass == LedgerClass.income;
+  bool fits(String key) => incomeCategoryKeys.contains(key) == isIncome;
   final user = i.userCategory;
-  if (user != null) return result(user, CategorySource.userTxn);
+  if (user != null && fits(user)) return result(user, CategorySource.userTxn);
   final rule = i.ruleCategory;
-  if (rule != null) return result(rule, CategorySource.userRule);
+  if (rule != null && fits(rule)) {
+    return result(rule, CategorySource.userRule);
+  }
   if (mark != null) return result(transferCategory, CategorySource.transfer);
+  if (isIncome) {
+    final payer = i.counterparty;
+    final none = result(_otherIncomeCategory, CategorySource.none);
+    if (payer == null) return none;
+    final word = incomeWordCategory(payer);
+    if (word != null) return result(word, CategorySource.keyword);
+    final taught =
+        learnedPayers[payeeKeyOf(upiId: i.upiId, counterparty: payer)] ??
+        longestWordCategory(cleanPayee(payer).split(' '), learnedIncome);
+    return taught == null ? none : result(taught, CategorySource.learned);
+  }
   if (ledgerClass != LedgerClass.spend) {
     return result(_otherCategory, CategorySource.none);
   }

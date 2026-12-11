@@ -1,5 +1,9 @@
+import 'merchants.dart' show incomeCategoryKeys;
 import 'name_words.dart';
 import 'shop_words.dart';
+
+/// The income category of money from friends and family.
+const fromPeopleCategory = 'from_people';
 
 /// Shortest word that can be learned or matched against a custom name.
 const minWordLetters = 4;
@@ -33,6 +37,41 @@ bool _usable(String word, ShopWords words) =>
 /// Whether [word] may be learned: [_usable], and not a weak shop word.
 bool _learnable(String word, ShopWords words) =>
     _usable(word, words) && !words.isWeak(word);
+
+/// What the user's sorting teaches, spend and income kept apart: a spend
+/// sample never teaches an income category, nor the other way round.
+///
+/// [payers] maps a whole income payer (by payee key) to the one income
+/// category the user put it in, so the same payer's next credit follows it.
+/// A payer's name is not learned as words for `from_people`: a person's name
+/// is not a mark of the next person.
+typedef Learned = ({
+  Map<String, String> spend,
+  Map<String, String> income,
+  Map<String, String> payers,
+});
+
+/// Splits [samples] by direction and learns each side.
+Learned learnBySide(Iterable<LearnSample> samples, ShopWords words) {
+  final list = samples.toList();
+  bool income(LearnSample s) => incomeCategoryKeys.contains(s.category);
+  final incomeSamples = list.where(income).toList();
+  final byPayer = <String, Set<String>>{};
+  for (final s in incomeSamples) {
+    byPayer.putIfAbsent(s.payeeKey, () => {}).add(s.category);
+  }
+  return (
+    spend: learnWords(list.where((s) => !income(s)), words),
+    income: learnWords(
+      incomeSamples.where((s) => s.category != fromPeopleCategory),
+      words,
+    ),
+    payers: {
+      for (final MapEntry(key: k, value: cats) in byPayer.entries)
+        if (cats.length == 1) k: cats.single,
+    },
+  );
+}
 
 /// The words the user's own sorting teaches: a word maps to category C when at
 /// least 2 distinct payees with that word were put in C and none was put in

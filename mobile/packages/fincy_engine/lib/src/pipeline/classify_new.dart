@@ -103,7 +103,7 @@ Future<bool> classifyNew(
 
   final payeeCounts = await _payeeCounts(db, inputs, rowIds);
   final confirmed = await confirmedPatterns(db);
-  final learned = learnWords(await _storedSamples(db), words);
+  final learned = learnBySide(await _storedSamples(db), words);
   final customNames = await customNamesOf(db, words);
   final changed = <ClassRow>[];
   for (final i in inputs) {
@@ -114,7 +114,9 @@ Future<bool> classifyNew(
         patterns: confirmed,
         payeeCounts: payeeCounts,
         words: words,
-        learned: learned,
+        learned: learned.spend,
+        learnedIncome: learned.income,
+        learnedPayers: learned.payers,
         customNames: customNames,
       ),
       decisions: decisions,
@@ -135,15 +137,17 @@ Future<bool> classifyNew(
   return true;
 });
 
-/// The spend payments the user sorted, as the last classify stored them: the
-/// fast tier does not load the whole ledger, so it learns from the stored
-/// verdicts (`userTxn` and `userRule` only, never an earlier `learned`).
+/// The spend and income payments the user sorted, as the last classify stored
+/// them: the fast tier does not load the whole ledger, so it learns from the
+/// stored verdicts (`userTxn` and `userRule` only, never an earlier `learned`).
 Future<List<LearnSample>> _storedSamples(FincyDatabase db) async {
   final rows = await db
       .customSelect(
-        'SELECT t.counterparty AS name, t.upi_id AS upi, c.category AS cat '
+        'SELECT t.counterparty AS name, t.upi_id AS upi, c.category AS cat, '
+        'c.ledger_class AS cls '
         'FROM transactions t JOIN txn_classification c ON c.txn_id = t.id '
-        "WHERE c.ledger_class = 'spend' AND t.counterparty IS NOT NULL "
+        "WHERE c.ledger_class IN ('spend', 'income') "
+        'AND t.counterparty IS NOT NULL '
         'AND c.category_source IN (?, ?)',
         variables: [
           Variable.withString(CategorySource.userTxn.name),
@@ -158,6 +162,7 @@ Future<List<LearnSample>> _storedSamples(FincyDatabase db) async {
         name: r.read<String>('name'),
         upiId: r.readNullable<String>('upi'),
         category: r.read<String>('cat'),
+        income: r.read<String>('cls') == LedgerClass.income.name,
       ),
   ];
 }
@@ -269,7 +274,7 @@ Future<Map<String, int>> _payeeCounts(
         'SELECT lower(trim(coalesce(t.upi_id, t.counterparty))) AS k, '
         'COUNT(*) AS n FROM transactions t '
         'JOIN txn_classification c ON c.txn_id = t.id '
-        "WHERE c.ledger_class = 'spend' AND t.id NOT IN "
+        "WHERE c.ledger_class IN ('spend', 'income') AND t.id NOT IN "
         '(${List.filled(rowIds.length, '?').join(',')}) '
         'AND lower(trim(coalesce(t.upi_id, t.counterparty))) IN '
         '(${List.filled(keys.length, '?').join(',')}) GROUP BY k',

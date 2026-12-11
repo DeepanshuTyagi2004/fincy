@@ -20,6 +20,18 @@ const categoryKeys = {
   'other',
 };
 
+/// The category keys for received money. A credit takes only these and a
+/// debit never does.
+const incomeCategoryKeys = {
+  'salary',
+  'refund',
+  'interest',
+  'cashback',
+  'investment_returns',
+  'from_people',
+  'other_income',
+};
+
 /// One known brand or service.
 final class Merchant {
   const Merchant({
