@@ -34,6 +34,14 @@ void main() {
       );
     });
 
+    test('salary account, div and other lookalikes are no hint', () {
+      expect(
+        creditHintOf('Rs 5 credited to your salary a/c', Direction.credit),
+        isNull,
+      );
+      expect(creditHintOf('Rs 5 credited, div', Direction.credit), isNull);
+    });
+
     test('a debit or unknown direction never has a hint', () {
       expect(creditHintOf('refund salary', Direction.debit), isNull);
       expect(creditHintOf('refund salary', Direction.unknown), isNull);

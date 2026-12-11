@@ -1745,7 +1745,11 @@ final class FincyEngine {
     final row = await (_db.select(
       _db.transactions,
     )..where((t) => t.id.equals(txnId))).getSingleOrNull();
-    final direction = row?.direction;
+    final cls = await (_db.select(
+      _db.txnClassification,
+    )..where((c) => c.txnId.equals(txnId))).getSingleOrNull();
+    // The anchor of a clubbed group counts as its net's direction.
+    final direction = cls?.effectiveDirection ?? row?.direction;
     // A credit takes only income categories, a debit only the others.
     if (direction == Direction.credit.name &&
             !incomeCategoryKeys.contains(value) ||

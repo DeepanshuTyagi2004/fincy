@@ -274,7 +274,7 @@ Future<Map<String, int>> _payeeCounts(
         'SELECT lower(trim(coalesce(t.upi_id, t.counterparty))) AS k, '
         'COUNT(*) AS n FROM transactions t '
         'JOIN txn_classification c ON c.txn_id = t.id '
-        "WHERE c.ledger_class IN ('spend', 'income') AND t.id NOT IN "
+        "WHERE c.ledger_class = 'spend' AND t.id NOT IN "
         '(${List.filled(rowIds.length, '?').join(',')}) '
         'AND lower(trim(coalesce(t.upi_id, t.counterparty))) IN '
         '(${List.filled(keys.length, '?').join(',')}) GROUP BY k',

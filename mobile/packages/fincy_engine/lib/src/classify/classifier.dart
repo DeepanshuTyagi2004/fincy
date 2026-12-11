@@ -276,11 +276,15 @@ ClassResult classify(
     final payer = i.counterparty;
     final none = result(_otherIncomeCategory, CategorySource.none);
     if (payer == null) return none;
+    // The user's own sorting of this very payer beats a word in its name.
+    final same = learnedPayers[payeeKeyOf(upiId: i.upiId, counterparty: payer)];
+    if (same != null) return result(same, CategorySource.learned);
     final word = incomeWordCategory(payer);
     if (word != null) return result(word, CategorySource.keyword);
-    final taught =
-        learnedPayers[payeeKeyOf(upiId: i.upiId, counterparty: payer)] ??
-        longestWordCategory(cleanPayee(payer).split(' '), learnedIncome);
+    final taught = longestWordCategory(
+      cleanPayee(payer).split(' '),
+      learnedIncome,
+    );
     return taught == null ? none : result(taught, CategorySource.learned);
   }
   if (ledgerClass != LedgerClass.spend) {

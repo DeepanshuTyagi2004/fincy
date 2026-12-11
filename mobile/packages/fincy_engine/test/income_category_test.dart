@@ -59,8 +59,9 @@ void main() {
       'HDFC MUTUAL FUND': 'investment_returns',
       'ZERODHA DIVIDEND': 'investment_returns',
       'SBI MF REDEMPTION': 'investment_returns',
+      'MUTUAL FUND': 'investment_returns',
       'ACME SALARY': 'salary',
-      'ACME SAL DEC': 'salary',
+      'ACME SAL CR': 'salary',
     };
     cases.forEach((name, category) {
       test('$name is $category', () async {
@@ -82,6 +83,20 @@ void main() {
       final id = await add('REFUND DESK', direction: Direction.debit);
       await engine.reclassify();
       expect((await sorted(id)).$1, isNot(anyOf(incomeCategoryKeys)));
+    });
+
+    test('a bare SAL or MF is a name, not a word', () {
+      expect(incomeWordCategory('Sal Khan'), isNull);
+      expect(incomeWordCategory('MF Husain'), isNull);
+      expect(incomeWordCategory('SALARY'), 'salary');
+    });
+
+    test('a learned payer beats a name word, the hint beats both', () async {
+      final a = await add('SALARY CLUB');
+      await engine.setCategory(a, 'from_people');
+      final b = await add('SALARY CLUB');
+      await engine.reclassify();
+      expect(await sorted(b), ('from_people', CategorySource.learned));
     });
 
     test('a tie across categories matches none', () {

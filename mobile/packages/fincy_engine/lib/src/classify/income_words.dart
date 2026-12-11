@@ -24,11 +24,12 @@ const _incomePhrases = <String, List<List<String>>>{
     ['DIVIDEND'],
     ['REDEMPTION'],
     ['MUTUAL', 'FUND'],
-    ['MF'],
+    ['MF', 'REDEMPTION'],
   ],
   'salary': [
     ['SALARY'],
-    ['SAL'],
+    ['SAL', 'CR'],
+    ['SAL', 'CREDIT'],
   ],
 };
 

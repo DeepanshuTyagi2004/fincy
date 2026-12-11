@@ -273,6 +273,24 @@ void main() {
 
     Future<MonthSummary> december() => engine.monthSummary(2026, 12);
 
+    test('a clubbed anchor takes categories of its net direction', () async {
+      // +900, -500, -500: the anchor is the credit, but the net is a spend.
+      final ids = [
+        await add(900, ist(2026, 12, 3, 10), direction: 'credit'),
+        await add(500, ist(2026, 12, 4, 10)),
+        await add(500, ist(2026, 12, 5, 10)),
+      ];
+      await engine.reclassify();
+      await engine.clubGroup((await suggestions()).single.id);
+      expect((await entry(ids[0])).direction, Direction.debit);
+      await expectLater(
+        engine.setCategory(ids[0], 'salary'),
+        throwsArgumentError,
+      );
+      await engine.setCategory(ids[0], 'food');
+      expect((await entry(ids[0])).category, 'food');
+    });
+
     test('owner example forms one suggestion', () async {
       final ids = await ownerExample();
       await engine.reclassify();

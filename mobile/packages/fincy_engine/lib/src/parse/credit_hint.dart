@@ -7,11 +7,14 @@ final _hints = <(CreditHint, RegExp)>[
   ),
   (
     CreditHint.salary,
-    RegExp(r'\b(?:salary|payroll|sal\.?\s*cr)\b', caseSensitive: false),
+    RegExp(
+      r'\bsalary\b(?!\s+(?:a/c|account))|\bpayroll\b|\bsal\.?\s*cr\b',
+      caseSensitive: false,
+    ),
   ),
   (
     CreditHint.dividend,
-    RegExp(r'\b(?:dividend|div|redemption)\b', caseSensitive: false),
+    RegExp(r'\b(?:dividend|redemption)\b', caseSensitive: false),
   ),
   (CreditHint.cashback, RegExp(r'\bcash\s?back\b', caseSensitive: false)),
   (
