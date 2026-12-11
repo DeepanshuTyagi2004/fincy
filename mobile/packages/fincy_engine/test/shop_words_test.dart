@@ -293,7 +293,6 @@ void main() {
       'food': ['SWEETS', 'BAKERY', 'TIFFIN'],
       'health': ['CLINIC', 'HOSPITAL', 'DENTAL'],
       'shopping': ['GARMENTS', 'ELECTRONICS'],
-      'other': ['SALON'],
     };
     nowStrong.forEach((category, list) {
       for (final word in list) {
@@ -312,7 +311,7 @@ void main() {
     const weak = {
       'groceries': ['STORE', 'GENERAL', 'PROVISION'],
       'shopping': ['TRADERS', 'ENTERPRISES', 'FASHION', 'MOBILE'],
-      'other': ['PARLOUR'],
+      'other': ['PARLOUR', 'SALON', 'BARBER', 'LAUNDRY'],
       'transport': ['AUTO', 'CAB', 'TRAVELS'],
     };
     weak.forEach((category, list) {

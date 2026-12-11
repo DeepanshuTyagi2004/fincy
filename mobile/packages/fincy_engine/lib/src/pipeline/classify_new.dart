@@ -144,7 +144,11 @@ Future<List<LearnSample>> _storedSamples(FincyDatabase db) async {
         'SELECT t.counterparty AS name, t.upi_id AS upi, c.category AS cat '
         'FROM transactions t JOIN txn_classification c ON c.txn_id = t.id '
         "WHERE c.ledger_class = 'spend' AND t.counterparty IS NOT NULL "
-        "AND c.category_source IN ('userTxn', 'userRule')",
+        'AND c.category_source IN (?, ?)',
+        variables: [
+          Variable.withString(CategorySource.userTxn.name),
+          Variable.withString(CategorySource.userRule.name),
+        ],
         readsFrom: {db.transactions, db.txnClassification},
       )
       .get();

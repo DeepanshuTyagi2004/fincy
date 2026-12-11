@@ -147,4 +147,54 @@ void main() {
     );
     expect((e.category, e.categorySource), ('food', CategorySource.learned));
   });
+
+  test('the fast tier agrees with the full classify', () async {
+    await engine.close();
+    await open(delay: const Duration(hours: 1));
+    await twoTaught();
+    await engine.ingest([
+      IncomingSms(
+        sender: 'AD-HDFCBK',
+        body: RawText(
+          'Sent Rs.77.00\nFrom HDFC Bank A/C *1111\nTo ZORBLATT NINE\n'
+          'On 05/12/26\nRef 400000000098\nNot You?\n'
+          'Call 18002586161/SMS BLOCK UPI to 7308080808',
+        ),
+        receivedAt: noon,
+        inboxId: 2,
+      ),
+    ]);
+    Future<LedgerEntry> nine() async => (await engine.watchLedger().first)
+        .firstWhere((e) => e.counterparty == 'ZORBLATT NINE');
+    final fast = await nine();
+    await engine.reclassify();
+    final full = await nine();
+    expect(
+      (fast.category, fast.categorySource),
+      ('food', CategorySource.learned),
+    );
+    expect(
+      (full.category, full.categorySource),
+      (fast.category, fast.categorySource),
+    );
+  });
+
+  test('deleting a custom category leaves no learned word on its id', () async {
+    final custom = await engine.createCategory(
+      name: 'Pets',
+      icon: 'pets',
+      colorIndex: 0,
+    );
+    final a = await add('ZORBLATT ONE');
+    final b = await add('ZORBLATT TWO');
+    final c = await add('ZORBLATT THREE');
+    await engine.setCategory(a, custom.id);
+    await engine.setCategory(b, custom.id);
+    expect(await sorted(c), (custom.id, CategorySource.learned));
+    await engine.deleteCategory(custom.id, moveTo: 'health');
+    await engine.reclassify();
+    expect(await sorted(c), ('health', CategorySource.learned));
+    final all = await engine.watchLedger().first;
+    expect(all.where((e) => e.category == custom.id), isEmpty);
+  });
 }
