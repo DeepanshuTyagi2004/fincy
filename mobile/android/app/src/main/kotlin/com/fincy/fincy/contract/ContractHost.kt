@@ -88,6 +88,11 @@ class ContractHost(
     // The batch carries text: handed to the port as is, never logged here.
     override fun postPaymentAlerts(batch: AlertBatchMsg) = alerts.post(batch)
 
+    // Ids and category keys only: no text in the queue.
+    override fun takeAlertAccepts(callback: (Result<List<AlertAcceptMsg>>) -> Unit) {
+        callback(Result.success(alerts.takeAccepts().map { (id, category) -> AlertAcceptMsg(id, category) }))
+    }
+
     override fun cancelPaymentAlerts(txnIds: List<Long>) = alerts.cancel(txnIds)
 
     override fun cancelAllPaymentAlerts() = alerts.cancelAll()

@@ -4839,6 +4839,11 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String alertYes(String category) {
+    return 'Yes, $category';
+  }
+
+  @override
   String get alertSplit => 'Split';
 
   @override

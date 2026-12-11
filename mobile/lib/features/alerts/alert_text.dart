@@ -50,6 +50,8 @@ AlertBatchMsg buildAlertBatch(
             subText: _categoryTextOf(l10n, p),
             badgeLetter: _badgeLetterOf(p.entry),
             badgeArgb: _badgeColorOf(p).toARGB32(),
+            acceptLabel: _acceptLabelOf(l10n, p),
+            acceptCategory: todayAnswerOf(p),
           ),
     ],
     groupKey: 'payments-$day',
@@ -70,6 +72,12 @@ String _bodyOf(AppLocalizations l10n, TodayPayment p) {
   if (answer == null) return l10n.alertNotSorted;
   final label = categoryLabel(l10n, answer);
   return p.sorted ? l10n.alertSortedAs(label) : l10n.alertLooksLike(label);
+}
+
+/// The Yes button: only when there is a category to say yes to.
+String? _acceptLabelOf(AppLocalizations l10n, TodayPayment p) {
+  final answer = todayAnswerOf(p);
+  return answer == null ? null : l10n.alertYes(categoryLabel(l10n, answer));
 }
 
 String _categoryTextOf(AppLocalizations l10n, TodayPayment p) {

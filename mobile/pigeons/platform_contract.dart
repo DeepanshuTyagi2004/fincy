@@ -121,6 +121,8 @@ class PaymentAlertMsg {
     required this.subText,
     required this.badgeLetter,
     required this.badgeArgb,
+    this.acceptLabel,
+    this.acceptCategory,
   });
 
   int txnId;
@@ -140,6 +142,23 @@ class PaymentAlertMsg {
 
   /// The large icon's circle colour, as ARGB.
   int badgeArgb;
+
+  /// The Yes button's label; null (with [acceptCategory]) when there is no
+  /// suggested category and so no Yes button.
+  String? acceptLabel;
+
+  /// The category key the Yes button answers: the category the payment is
+  /// sorted into, else Fincy's guess.
+  String? acceptCategory;
+}
+
+/// One Yes tapped on a notification, waiting for the app to apply it. Holds a
+/// ledger id and a category key, never text.
+class AlertAcceptMsg {
+  AlertAcceptMsg({required this.txnId, required this.category});
+
+  int txnId;
+  String category;
 }
 
 /// A batch of payment notifications under one group. Carries text.
@@ -257,6 +276,11 @@ abstract class FincyHostApi {
   /// Android: posts [AlertBatchMsg.alerts] as new child notifications and
   /// (re)posts the group summary. iOS: no-op.
   void postPaymentAlerts(AlertBatchMsg batch);
+
+  /// Android: the Yes taps made on notifications since the last call, oldest
+  /// first, removed from the native queue as they are handed over. iOS: empty.
+  @async
+  List<AlertAcceptMsg> takeAlertAccepts();
 
   /// Android: cancels the payment notifications with these ledger ids; the
   /// summary goes when the last child does. iOS: no-op.

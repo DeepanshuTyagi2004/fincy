@@ -238,6 +238,22 @@ class FakeHostApi extends FincyHostApi {
     postedBatches.add(batch);
   }
 
+  /// The Yes taps [takeAlertAccepts] hands out once; [acceptsFail] makes it throw.
+  final accepts = <AlertAcceptMsg>[];
+  bool acceptsFail = false;
+
+  /// How often [takeAlertAccepts] was called.
+  int acceptTakes = 0;
+
+  @override
+  Future<List<AlertAcceptMsg>> takeAlertAccepts() async {
+    acceptTakes++;
+    if (acceptsFail) throw StateError('accepts');
+    final taken = [...accepts];
+    accepts.clear();
+    return taken;
+  }
+
   @override
   Future<void> cancelPaymentAlerts(List<int> txnIds) async =>
       alertCalls.add('cancel:${txnIds.join(',')}');

@@ -15,6 +15,9 @@ interface AlertPort {
 
     fun cancelAll()
 
+    /** The Yes taps queued since the last call (ledger id, category key), oldest first; clears them. */
+    fun takeAccepts(): List<Pair<Long, String>>
+
     /** The payment-alerts switch, kept for when the app is closed. */
     fun setEnabled(enabled: Boolean)
 
@@ -33,6 +36,7 @@ interface AlertPort {
         override fun post(batch: AlertBatchMsg) {}
         override fun cancel(txnIds: List<Long>) {}
         override fun cancelAll() {}
+        override fun takeAccepts() = emptyList<Pair<Long, String>>()
         override fun setEnabled(enabled: Boolean) {}
         override fun setGmailBackground(enabled: Boolean) {}
         override fun receiveSmsGranted() = false

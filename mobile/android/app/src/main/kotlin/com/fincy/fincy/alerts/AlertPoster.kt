@@ -55,6 +55,8 @@ class AndroidAlertPort(
         for (n in manager.activeNotifications) if (n.tag == TAG) manager.cancel(TAG, n.id)
     }
 
+    override fun takeAccepts(): List<Pair<Long, String>> = AcceptQueue.of(context).takeAll()
+
     override fun setEnabled(enabled: Boolean) = onEnabled(enabled)
 
     override fun setGmailBackground(enabled: Boolean) = onGmailBackground(enabled)
@@ -98,7 +100,14 @@ class AndroidAlertPort(
             if (spec.subText.isNotEmpty()) b.setSubText(spec.subText)
             b.setLargeIcon(badge(spec.badgeLetter, spec.badgeArgb))
             b.setContentIntent(AlertActions.body(context, spec.txnId))
-            for (a in spec.actions) b.addAction(0, a.label, AlertActions.popup(context, spec.txnId, a.action))
+            for (a in spec.actions) {
+                val intent = if (a.action == AlertLayout.ACTION_ACCEPT) {
+                    AlertActions.accept(context, spec.txnId, a.category.orEmpty())
+                } else {
+                    AlertActions.popup(context, spec.txnId, a.action)
+                }
+                b.addAction(0, a.label, intent)
+            }
         }
         return b.build()
     }

@@ -34,6 +34,17 @@ class AlertLayoutTest {
     }
 
     @Test
+    fun anAcceptComesFirstWithItsCategory() {
+        val withYes = PaymentAlertMsg(7, "t", "b", "Split", "Change", 5_000L, "Food", "A", 0xFF0A7363, "Yes, Food", "food")
+        val layout = AlertLayout.layout(batch().let { AlertBatchMsg(listOf(withYes), it.groupKey, it.summaryTitle, it.summaryLines, it.publicText, it.channelName, it.clearAtMillis) }, 1_000L)
+        val actions = layout.children.single().actions
+        assertEquals(listOf("accept", "split", "change"), actions.map { it.action })
+        assertEquals(listOf("Yes, Food", "Split", "Change"), actions.map { it.label })
+        assertEquals("food", actions[0].category)
+        assertEquals(null, actions[1].category)
+    }
+
+    @Test
     fun childrenCarryLookFields() {
         val layout = AlertLayout.layout(batch(), 1_000L)
         val first = layout.children[0]

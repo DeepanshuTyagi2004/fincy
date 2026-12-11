@@ -7854,6 +7854,12 @@ abstract class AppLocalizations {
   /// **'Looks like {category}'**
   String alertLooksLike(String category);
 
+  /// Payment alerts: notification button that accepts the suggested category without opening the app.
+  ///
+  /// In en, this message translates to:
+  /// **'Yes, {category}'**
+  String alertYes(String category);
+
   /// Payment alerts: notification action that splits the payment.
   ///
   /// In en, this message translates to:

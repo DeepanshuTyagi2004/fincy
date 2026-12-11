@@ -6290,6 +6290,13 @@
       "category": {"type": "String"}
     }
   },
+  "alertYes": "Yes, {category}",
+  "@alertYes": {
+    "description": "Payment alerts: notification button that accepts the suggested category without opening the app.",
+    "placeholders": {
+      "category": {"type": "String"}
+    }
+  },
   "alertSplit": "Split",
   "@alertSplit": {
     "description": "Payment alerts: notification action that splits the payment."

@@ -134,8 +134,24 @@ void main() {
       expect(a.title, endsWith(' to swiggy'));
     });
 
+    test('a guess offers Yes with its category', () {
+      final a = alertOf(payment(guess: 'food'));
+      expect(a.acceptLabel, 'Yes, Food');
+      expect(a.acceptCategory, 'food');
+    });
+
+    test('a sorted payment offers Yes with its own category', () {
+      final a = alertOf(
+        payment(source: CategorySource.userTxn, category: 'shopping'),
+      );
+      expect(a.acceptLabel, 'Yes, ${categoryLabel(l10n, 'shopping')}');
+      expect(a.acceptCategory, 'shopping');
+    });
+
     test('no guess and not sorted says so, with no sub text', () {
       final a = alertOf(payment());
+      expect(a.acceptLabel, isNull);
+      expect(a.acceptCategory, isNull);
       expect(a.body, 'Not sorted yet');
       expect(a.subText, '');
       expect(a.badgeArgb, FincyColors.light.accent.toARGB32());

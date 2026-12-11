@@ -70,6 +70,10 @@
                 <action android:name="android.provider.Telephony.SMS_RECEIVED"/>
             </intent-filter>
         </receiver>
+        <!-- The Yes button of a payment notification: only its own PendingIntent reaches it. -->
+        <receiver
+            android:name=".alerts.AlertAcceptReceiver"
+            android:exported="false"/>
         <!-- Payment popup (notification buttons): not reachable from other apps. -->
         <activity
             android:name=".popup.PopupActivity"

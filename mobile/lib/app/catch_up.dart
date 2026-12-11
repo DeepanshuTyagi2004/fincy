@@ -7,6 +7,7 @@ import 'auth/auth_state.dart';
 import 'clock.dart';
 import 'gmail/gmail_state.dart';
 import 'gmail/gmail_sync.dart';
+import '../features/alerts/alert_accepts.dart';
 import '../features/alerts/payment_alerts.dart';
 import 'import_controller.dart';
 import 'notification_ingest.dart';
@@ -156,7 +157,8 @@ class CatchUp {
     }, kind: 'background');
   }
 
-  /// Runs [body] under the native ingest lease, then syncs the payment
+  /// Runs [body] under the native ingest lease (after applying the Yes taps
+  /// of the notifications, [applyAlertAccepts]), then syncs the payment
   /// alerts, so two engines never read the inbox at once and every catch-up
   /// ends with the alerts equal to the ledger. A lease that is not granted
   /// skips the whole catch-up and answers false. The lease is always
@@ -184,6 +186,13 @@ class CatchUp {
     final host = _ref.read(hostApiProvider);
     if (!await host.acquireIngestLease(ingestLeaseWait)) return false;
     try {
+      try {
+        // First: the Yes taps made on notifications since the last catch-up,
+        // so the alerts sync below already sees those payments as handled.
+        await applyAlertAccepts(_ref);
+      } on Object {
+        // Never logged; a failing answer never fails the read.
+      }
       await body();
       try {
         await _ref.read(paymentAlertsProvider).sync();
