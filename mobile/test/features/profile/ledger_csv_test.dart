@@ -79,6 +79,17 @@ void main() {
       expect(lines(csv, 1), contains(',Needs review,Credit,486.00,,'));
     });
 
+    test('a self-transfer credit keeps its transfer category', () {
+      final csv = ledgerCsv([
+        entry(
+          direction: Direction.credit,
+          ledgerClass: LedgerClass.transfer,
+          category: 'personal_transfer',
+        ),
+      ]).split('\r\n');
+      expect(lines(csv, 1), contains(',Credit,486.00,personal_transfer,'));
+    });
+
     test('the class labels the row, so a transfer is a Transfer', () {
       final csv = ledgerCsv([
         entry(ledgerClass: LedgerClass.transfer),

@@ -154,10 +154,10 @@ Iterable<LearnSample> learnSamplesOf(Iterable<ClassInput> inputs) => [
   for (final i in inputs)
     if ((effectiveClass(i) == LedgerClass.spend ||
             effectiveClass(i) == LedgerClass.income) &&
-        i.counterparty != null &&
+        (i.counterparty != null || i.upiId != null) &&
         (i.userCategory ?? i.ruleCategory) != null)
       ?sampleOf(
-        name: i.counterparty!,
+        name: i.counterparty,
         upiId: i.upiId,
         category: (i.userCategory ?? i.ruleCategory)!,
         income: effectiveClass(i) == LedgerClass.income,
@@ -167,7 +167,7 @@ Iterable<LearnSample> learnSamplesOf(Iterable<ClassInput> inputs) => [
 /// One learning sample, or null for a payee with no usable key, or a category
 /// of the other direction than [income].
 LearnSample? sampleOf({
-  required String name,
+  required String? name,
   required String? upiId,
   required String category,
   required bool income,
@@ -180,7 +180,7 @@ LearnSample? sampleOf({
       ? null
       : LearnSample(
           payeeKey: key,
-          cleanedName: cleanPayee(name),
+          cleanedName: name == null ? '' : cleanPayee(name),
           category: category,
         );
 }

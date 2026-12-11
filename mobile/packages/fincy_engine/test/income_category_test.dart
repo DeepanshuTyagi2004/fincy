@@ -199,6 +199,24 @@ void main() {
       expect((await sorted(acmeDebit)).$1, 'other');
     });
 
+    test('a held credit takes no spend key from a payee rule', () async {
+      await engine.upsertRule('swiggy', 'food');
+      final id = await add('SWIGGY');
+      await (db.update(db.transactions)..where((t) => t.id.equals(id))).write(
+        TransactionsCompanion(ledgerClass: Value(LedgerClass.needsReview.name)),
+      );
+      await engine.reclassify();
+      expect((await sorted(id)).$1, isNot('food'));
+    });
+
+    test('a UPI-only payer is learned', () async {
+      final a = await add(null, upiId: 'who@okicici');
+      await engine.setCategory(a, 'salary');
+      final b = await add(null, upiId: 'who@okicici');
+      await engine.reclassify();
+      expect(await sorted(b), ('salary', CategorySource.learned));
+    });
+
     test('an unknown id is left to the later steps', () async {
       await engine.setCategory(9999, 'food');
     });

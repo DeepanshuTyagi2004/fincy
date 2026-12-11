@@ -124,6 +124,29 @@ void main() {
     await expectSameAsFull();
   });
 
+  test(
+    'a UPI-only payer the user sorted is learned by the fast tier',
+    () async {
+      await engine.ingest([sms(credit(300, 'who@okicici'), at)]);
+      await engine.reclassify();
+      final first = (await ledger()).singleWhere(
+        (e) => e.amount.value == 30000,
+      );
+      await engine.setCategory(first.id, 'salary');
+      final fullRuns = engine.classifyRuns;
+      await engine.ingest([
+        sms(credit(310, 'who@okicici'), at.add(const Duration(days: 30))),
+      ]);
+      final row = (await ledger()).singleWhere((e) => e.amount.value == 31000);
+      expect(
+        (row.category, row.categorySource),
+        ('salary', CategorySource.learned),
+      );
+      expect(engine.classifyRuns, fullRuns);
+      await expectSameAsFull();
+    },
+  );
+
   test('a payee rule applies to a new row in the fast tier', () async {
     await engine.upsertRule('KIOSK', 'snacks');
     final fullRuns = engine.classifyRuns;

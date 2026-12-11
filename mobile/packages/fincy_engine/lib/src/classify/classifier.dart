@@ -261,7 +261,10 @@ ClassResult classify(
       );
 
   final isIncome = ledgerClass == LedgerClass.income;
-  bool fits(String key) => incomeCategoryKeys.contains(key) == isIncome;
+  // A key's direction is the payment's own (a clubbed anchor's is its net's),
+  // so a held or transfer credit takes no spend key either.
+  final isCredit = (i.group?.direction ?? i.direction) == Direction.credit;
+  bool fits(String key) => incomeCategoryKeys.contains(key) == isCredit;
   final user = i.userCategory;
   if (user != null && fits(user)) return result(user, CategorySource.userTxn);
   final rule = i.ruleCategory;
@@ -275,10 +278,11 @@ ClassResult classify(
     if (hint != null) return result(hint.category, CategorySource.keyword);
     final payer = i.counterparty;
     final none = result(_otherIncomeCategory, CategorySource.none);
-    if (payer == null) return none;
-    // The user's own sorting of this very payer beats a word in its name.
+    // The user's own sorting of this very payer (by name or UPI id) beats a
+    // word in its name.
     final same = learnedPayers[payeeKeyOf(upiId: i.upiId, counterparty: payer)];
     if (same != null) return result(same, CategorySource.learned);
+    if (payer == null) return none;
     final word = incomeWordCategory(payer);
     if (word != null) return result(word, CategorySource.keyword);
     final taught = longestWordCategory(

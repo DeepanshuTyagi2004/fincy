@@ -446,6 +446,39 @@ void main() {
       expect(_row(2), findsNothing);
     });
 
+    shellTest('held or transfer credits do not show them; Other income only '
+        'when the user set it', (tester) async {
+      await open(tester, [
+        entry(
+          id: 1,
+          direction: Direction.credit,
+          ledgerClass: LedgerClass.needsReview,
+          at: DateTime.utc(2026, 12, 8),
+        ),
+        entry(
+          id: 2,
+          direction: Direction.credit,
+          ledgerClass: LedgerClass.transfer,
+          at: DateTime.utc(2026, 12, 8),
+        ),
+      ]);
+      expect(pill('salary'), findsNothing);
+      expect(pill('other_income'), findsNothing);
+    });
+
+    shellTest('Other income has a pill once the user set it', (tester) async {
+      await open(tester, [
+        entry(
+          id: 1,
+          direction: Direction.credit,
+          category: 'other_income',
+          categorySource: CategorySource.userTxn,
+          at: DateTime.utc(2026, 12, 8),
+        ),
+      ]);
+      expect(pill('other_income'), findsOneWidget);
+    });
+
     shellTest('hidden with no credits, shown on the Received chip', (
       tester,
     ) async {

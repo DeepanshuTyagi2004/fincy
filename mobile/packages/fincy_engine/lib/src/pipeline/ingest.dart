@@ -231,7 +231,14 @@ Future<Ingested> _ingest(
             facts,
           );
         }
-        if (eventId == null) return _noRow(IngestResult.duplicate);
+        if (eventId == null) {
+          // An already-read message has no new row, but a rescan may now see
+          // what its wording says (the credit hint of a row read before it).
+          if (rescan) {
+            await _fillHintOfDuplicate(db, fingerprintKey, source, facts);
+          }
+          return _noRow(IngestResult.duplicate);
+        }
         final txnId = await _recordTransaction(
           db,
           parser,
@@ -338,6 +345,41 @@ Future<int?> _insertNewEvent(
       );
 }
 
+/// Sets the credit hint of row [txnId] from [facts] when the row has none.
+/// Every path that adds a message to a row calls it, so a merge never loses a
+/// hint the first message did not have.
+Future<void> fillCreditHint(
+  FincyDatabase db,
+  int txnId,
+  TransactionFacts facts,
+) async {
+  final hint = facts.creditHint;
+  if (hint == null) return;
+  await (db.update(db.transactions)
+        ..where((t) => t.id.equals(txnId) & t.creditHint.isNull()))
+      .write(TransactionsCompanion(creditHint: Value(hint.name)));
+}
+
+/// A rescan reads a message again; if its event already made a payment, that
+/// payment gets the hint the message now gives.
+Future<void> _fillHintOfDuplicate(
+  FincyDatabase db,
+  List<int> fingerprintKey,
+  _Source source,
+  TransactionFacts facts,
+) async {
+  if (facts.creditHint == null) return;
+  final fingerprint = fingerprintOf(fingerprintKey, source.code!, source.text);
+  final event = await _duplicateOf(db, fingerprint, source);
+  if (event == null) return;
+  final links = await (db.select(
+    db.txnEvents,
+  )..where((l) => l.eventId.equals(event.id))).get();
+  for (final l in links) {
+    await fillCreditHint(db, l.txnId, facts);
+  }
+}
+
 /// Turns the stored `unknown` or `rejected` event of [source] into a parsed
 /// one and returns its id; null if the message has no such event.
 Future<int?> _upgradeSkeleton(
@@ -438,6 +480,8 @@ Future<int> _recordTransaction(
   await db
       .into(db.txnEvents)
       .insert(TxnEventsCompanion.insert(txnId: txnId, eventId: eventId));
+  // Whichever path made or found the row, it keeps the first hint it had.
+  await fillCreditHint(db, txnId, facts);
   // Another payment of the same amount fits as well: Fincy cannot tell which
   // this one is, so the new row stays apart and is asked about.
   if (ambiguous) {
@@ -545,7 +589,6 @@ Future<void> _fillFrom(
     reference: Value(facts.reference ?? row.reference),
     accountLast4: Value(_longer(row.accountLast4, facts.accountLast4)),
     method: Value(facts.method.name),
-    creditHint: Value(facts.creditHint?.name ?? row.creditHint),
     bank: takeBank ? Value(facts.bank) : const Value.absent(),
   ),
 );
@@ -571,7 +614,6 @@ Future<void> _fillMissing(
     method: Value(
       row.method == PaymentMethod.other.name ? facts.method.name : row.method,
     ),
-    creditHint: Value(row.creditHint ?? facts.creditHint?.name),
   ),
 );
 

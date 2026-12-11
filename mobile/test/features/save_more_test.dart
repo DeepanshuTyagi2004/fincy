@@ -527,10 +527,7 @@ void main() {
         fromUtc: istDayStartUtc(2026, 11, 1),
         toUtc: istDayStartUtc(2026, 12, 1),
       ));
-      expect(
-        find.textContaining('4 left to categorise in Nov 2026'),
-        findsOneWidget,
-      );
+      expect(find.textContaining('4 left to categorise in Nov 2026'), findsOneWidget);
     });
 
     shellTest('stays pinned at the top of the page while it scrolls', (

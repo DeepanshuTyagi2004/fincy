@@ -365,3 +365,8 @@ A normal `AnimationController` runs about 20 times faster under reduced motion, 
 ## Learned words must come from the user's choices only (2026-12-11)
 
 A word learned from stored rows that include `learned` ones feeds itself: undoing the user's choices would leave the word alive. `learnWords` reads only `userTxn`/`userRule` verdicts. `classifyAll` takes them from this run's inputs (a decision just written is not in the stored rows yet, so reading the stored rows would lag a run), and the fast tier `classifyNew` takes them from the stored rows by one query. Both tiers must pass `learned` and `customNames` to `classify`, or a payment sorts differently by tier until the full pass.
+
+## A rescan does not refresh the facts of already-parsed events (2026-12-11)
+
+- **Trap:** a rescan reads each message again, but a message whose event is already `parsed` is a duplicate: `ingest` returns before `_recordTransaction`, so a fact added to the parser later (such as `credit_hint`) never reaches the stored rows.
+- **Fix:** in the `Parsed` case of `_ingest`, a rescan duplicate calls `_fillHintOfDuplicate`, which finds the event's rows through `txn_events` and sets the hint only where it is null. Every path that merges a message into a row (new row, reference link, companion merge, cross-channel) calls `fillCreditHint(db, txnId, facts)`. A new derived fact needs the same two hooks, and a test that rescans an old row.

@@ -147,7 +147,7 @@ Future<List<LearnSample>> _storedSamples(FincyDatabase db) async {
         'c.ledger_class AS cls '
         'FROM transactions t JOIN txn_classification c ON c.txn_id = t.id '
         "WHERE c.ledger_class IN ('spend', 'income') "
-        'AND t.counterparty IS NOT NULL '
+        'AND (t.counterparty IS NOT NULL OR t.upi_id IS NOT NULL) '
         'AND c.category_source IN (?, ?)',
         variables: [
           Variable.withString(CategorySource.userTxn.name),
@@ -159,7 +159,7 @@ Future<List<LearnSample>> _storedSamples(FincyDatabase db) async {
   return [
     for (final r in rows)
       ?sampleOf(
-        name: r.read<String>('name'),
+        name: r.readNullable<String>('name'),
         upiId: r.readNullable<String>('upi'),
         category: r.read<String>('cat'),
         income: r.read<String>('cls') == LedgerClass.income.name,

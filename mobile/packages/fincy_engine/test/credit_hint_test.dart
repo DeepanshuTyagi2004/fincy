@@ -1,9 +1,13 @@
+import 'package:drift/drift.dart' show Value;
 import 'package:fincy_engine/fincy_engine.dart';
+import 'package:fincy_engine/src/store/database.dart'
+    show TransactionsCompanion;
 import 'package:fincy_engine/src/classify/classifier.dart';
 import 'package:fincy_engine/src/domain/transaction.dart';
 import 'package:fincy_engine/src/parse/credit_hint.dart';
 import 'package:test/test.dart';
 
+import 'history_archive.dart';
 import 'support.dart';
 
 /// What a credit's own wording says it is: parsed, stored, classified.
@@ -40,6 +44,20 @@ void main() {
         isNull,
       );
       expect(creditHintOf('Rs 5 credited, div', Direction.credit), isNull);
+    });
+
+    test('only the first sentence counts: footers say nothing', () {
+      for (final text in [
+        'Rs 100 credited to a/c XX1234. Get cashback on UPI payments',
+        'Rs 100 credited to a/c XX1234\nFor refund queries call 1800',
+        'Rs 100.00 credited to A/c. XX1234 on 05-12-26. Earn interest on FD',
+      ]) {
+        expect(creditHintOf(text, Direction.credit), isNull, reason: text);
+      }
+      expect(
+        creditHintOf('Rs 100.50 credited to A/c. XX1 SAL CR', Direction.credit),
+        CreditHint.salary,
+      );
     });
 
     test('a debit or unknown direction never has a hint', () {
@@ -112,6 +130,40 @@ void main() {
         await read('Rs 80.00 refund credited to a/c XX1234 from ACME SALARY'),
         ('refund', CategorySource.keyword),
       );
+    });
+
+    test('a rescan fills the hint of a row read before it existed', () async {
+      final message = smsOf('Interest credited Rs 12.00 to a/c XX1234', at);
+      await engine.ingest([message]);
+      final db = engine.database;
+      await db
+          .update(db.transactions)
+          .write(const TransactionsCompanion(creditHint: Value(null)));
+      await engine.reclassify();
+      expect(
+        (await engine.watchLedger().first).single.category,
+        'other_income',
+      );
+      await engine.rescan(FakeArchive([(id: 1, sms: message)])).drain<void>();
+      final e = (await engine.watchLedger().first).single;
+      expect(
+        (e.category, e.categorySource),
+        ('interest', CategorySource.keyword),
+      );
+    });
+
+    test('a second message of the row fills a missing hint', () async {
+      await engine.ingest([
+        smsOf('Rs 12.00 credited to a/c XX1234 UPI Ref 4000000001', at),
+        smsOf(
+          'Interest credited Rs 12.00 to a/c XX1234 UPI Ref 4000000001',
+          at.add(const Duration(minutes: 1)),
+        ),
+      ]);
+      await engine.reclassify();
+      final rows = await engine.watchLedger().first;
+      expect(rows, hasLength(1));
+      expect(rows.single.category, 'interest');
     });
 
     test('a debit never gets a hint', () async {

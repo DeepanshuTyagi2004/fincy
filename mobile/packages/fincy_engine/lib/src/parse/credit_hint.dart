@@ -26,11 +26,22 @@ final _hints = <(CreditHint, RegExp)>[
   ),
 ];
 
+/// The first sentence: up to a newline or a full stop that ends a sentence (not
+/// one inside an amount or after "a/c"). What follows is a footer ("Get
+/// cashback on ...", "For refund queries call ...") and says nothing about this
+/// payment.
+final _sentenceEnd = RegExp(
+  r'\n|(?<!a/c)(?<!acct)(?<!rs)(?<!inr)\.(?!\d)\s',
+  caseSensitive: false,
+);
+
 /// What a credit's wording says it is, or null: always null for a debit.
 CreditHint? creditHintOf(String text, Direction direction) {
   if (direction != Direction.credit) return null;
+  final end = _sentenceEnd.firstMatch(text)?.start ?? text.length;
+  final clause = text.substring(0, end);
   for (final (hint, pattern) in _hints) {
-    if (pattern.hasMatch(text)) return hint;
+    if (pattern.hasMatch(clause)) return hint;
   }
   return null;
 }
