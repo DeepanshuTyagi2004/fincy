@@ -41,6 +41,8 @@ final class Merchant {
     this.transfer,
     this.color,
     this.ambiguous = false,
+    this.intermediary = false,
+    this.parent,
   });
 
   final String id;
@@ -56,6 +58,14 @@ final class Merchant {
   /// The name is also a common given name, surname or everyday word, so it
   /// matches only in strict forms (see [MerchantDirectory.match]).
   final bool ambiguous;
+
+  /// The merchant pays others on the user's behalf (a wallet, app store,
+  /// bill-pay or card-bill service), so its name says nothing about who was
+  /// finally paid.
+  final bool intermediary;
+
+  /// The id of the merchant this one belongs to ("instamart" is Swiggy's).
+  final String? parent;
 }
 
 /// Words that may follow an ambiguous brand name and still mean the brand.
@@ -143,7 +153,12 @@ final class MerchantDirectory {
   MerchantDirectory._(this._byAlias, this._byHint)
     : _byId = {
         for (final m in [..._byAlias.values, ..._byHint.values]) m.id: m,
-      };
+      },
+      _aliasesOf = {for (final e in _byAlias.entries) e.value.id: []} {
+    for (final e in _byAlias.entries) {
+      _aliasesOf[e.value.id]!.add(e.key);
+    }
+  }
 
   /// Throws [FormatException] on bad JSON, a missing or mistyped key, an
   /// unknown category or an alias that two entries share.
@@ -164,6 +179,8 @@ final class MerchantDirectory {
         transfer: entry['transfer'] as String?,
         color: _parseColor(entry['color']),
         ambiguous: entry['ambiguous'] == true,
+        intermediary: entry['intermediary'] == true,
+        parent: entry['parent'] as String?,
       );
       for (final alias in _expect<List<Object?>>(entry['aliases'], 'aliases')) {
         final key = _tidy(_expect<String>(alias, 'alias'));
@@ -176,12 +193,38 @@ final class MerchantDirectory {
         byHint[_expect<String>(hint, 'upi hint').toLowerCase()] = merchant;
       }
     }
-    return MerchantDirectory._(byAlias, byHint);
+    final directory = MerchantDirectory._(byAlias, byHint);
+    directory._checkParents();
+    return directory;
   }
 
   final Map<String, Merchant> _byAlias;
   final Map<String, Merchant> _byHint;
   final Map<String, Merchant> _byId;
+  final Map<String, List<String>> _aliasesOf;
+
+  /// Throws [FormatException] on a parent that is not in the directory or a
+  /// parent chain that loops.
+  void _checkParents() {
+    for (final m in _byId.values) {
+      final seen = {m.id};
+      for (var p = m.parent; p != null; p = _byId[p]!.parent) {
+        if (!_byId.containsKey(p)) {
+          throw FormatException('${m.id}: unknown parent $p');
+        }
+        if (!seen.add(p)) throw FormatException('${m.id}: parent loop');
+      }
+    }
+  }
+
+  /// The id of the top of [merchant]'s family: itself when it has no parent.
+  String rootId(Merchant merchant) {
+    var m = merchant;
+    while (m.parent != null) {
+      m = _byId[m.parent]!;
+    }
+    return m.id;
+  }
 
   /// The merchant with this directory id, or null.
   Merchant? byId(String id) => _byId[id];
@@ -191,11 +234,7 @@ final class MerchantDirectory {
   bool mentions(String? counterparty, Merchant merchant) {
     if (counterparty == null) return false;
     final name = ' ${_tidy(counterparty)} ';
-    return [
-      merchant.name,
-      for (final e in _byAlias.entries)
-        if (e.value.id == merchant.id) e.key,
-    ].any((alias) {
+    return [merchant.name, ...?_aliasesOf[merchant.id]].any((alias) {
       final tidy = _tidy(alias);
       return tidy.isNotEmpty && name.contains(' $tidy ');
     });

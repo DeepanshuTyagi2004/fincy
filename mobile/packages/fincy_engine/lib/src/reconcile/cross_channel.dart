@@ -84,7 +84,10 @@ CrossDecision matchAcrossChannels({
   required PayeeBook payees,
 }) {
   if (facts.direction == Direction.unknown) return const NoMatch();
-  final incoming = (name: facts.counterparty?.value, upi: facts.upiId?.value);
+  final incoming = payees.resolve((
+    name: facts.counterparty?.value,
+    upi: facts.upiId?.value,
+  ));
   final fitting = [
     for (final c in candidates)
       // No events: a typed-in entry, which no message describes.
@@ -97,7 +100,15 @@ CrossDecision matchAcrossChannels({
             c.channels,
             c.occurredAt.difference(facts.occurredAt).abs(),
           ) &&
-          !payees.conflict(incoming, (name: c.counterparty, upi: c.upiId)))
+          !payees.conflict(
+            incoming,
+            payees.resolve((name: c.counterparty, upi: c.upiId)),
+            // A notification app shows the name from the user's contacts.
+            people:
+                channel != Channel.notification &&
+                (c.channels.contains(Channel.sms) ||
+                    c.channels.contains(Channel.email)),
+          ))
         c,
   ];
   return switch (fitting.length) {

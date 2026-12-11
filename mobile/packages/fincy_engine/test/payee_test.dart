@@ -9,8 +9,17 @@ void main() {
     MerchantDirectory.fromJson(merchantsJson()),
     loadShopWords(),
   );
-  bool conflict(String? n1, String? u1, String? n2, String? u2) =>
-      book.conflict((name: n1, upi: u1), (name: n2, upi: u2));
+  bool conflict(
+    String? n1,
+    String? u1,
+    String? n2,
+    String? u2, {
+    bool people = true,
+  }) => book.conflict(
+    book.resolve((name: n1, upi: u1)),
+    book.resolve((name: n2, upi: u2)),
+    people: people,
+  );
 
   test('two different directory merchants conflict', () {
     expect(conflict('ZOMATO', null, 'SWIGGY', null), isTrue);
@@ -48,5 +57,43 @@ void main() {
     expect(conflict('Swigy', null, 'Zomatoo', null), isFalse);
     expect(conflict('SHARMAJI', null, 'Sharma Ji Stores', null), isFalse);
     expect(conflict('Ravi Stores', null, 'Suresh', null), isFalse);
+  });
+
+  test(
+    'an intermediary (wallet, app store, bill pay, CRED) never conflicts',
+    () {
+      expect(conflict('AMAZON PAY INDIA', null, 'Airtel', null), isFalse);
+      expect(conflict(null, 'amazonpaybills@apl', 'Airtel', null), isFalse);
+      expect(conflict('GOOGLE PLAY', null, 'Netflix', null), isFalse);
+      expect(conflict('CRED CLUB', null, 'HDFC Credit Card', null), isFalse);
+      expect(conflict('Freecharge', null, 'Zomato', null), isFalse);
+      expect(conflict('Amazon', null, 'Zomato', null), isTrue);
+    },
+  );
+
+  test('a merchant family shares a root', () {
+    expect(conflict(null, 'swiggy@icici', 'Instamart', null), isFalse);
+    expect(conflict('District', null, 'Zomato', null), isFalse);
+    expect(conflict('Blinkit', null, 'Zomato Hyperpure', null), isFalse);
+    expect(conflict('Zomato', null, 'Swiggy', null), isTrue);
+    expect(conflict('Youtube Music', null, 'Google One', null), isFalse);
+  });
+
+  test('one person under another word order or spelling is no conflict', () {
+    expect(conflict('SHARMA RAHUL', null, 'Rahul Sharma', null), isFalse);
+    expect(conflict('KUMAR RAVI', null, 'Ravi Kumar', null), isFalse);
+    expect(conflict('MOHD ARIF', null, 'Mohammed Arif', null), isFalse);
+    expect(conflict('MD ARIF', null, 'Mohammad Arif', null), isFalse);
+    expect(conflict('RAVI KUMAR', null, 'SURESH SINGH', null), isTrue);
+    expect(
+      conflict('Ravi Kumar', null, 'Suresh Singh', 'ravi@okbank'),
+      isFalse,
+    );
+  });
+
+  test('the person rule can be switched off', () {
+    expect(conflict('RAVI', null, 'SURESH', null, people: false), isFalse);
+    expect(conflict('a@ybl', null, null, null, people: false), isFalse);
+    expect(conflict(null, 'a@ybl', null, 'b@ybl', people: false), isTrue);
   });
 }
