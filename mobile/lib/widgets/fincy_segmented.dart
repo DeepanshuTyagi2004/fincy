@@ -9,7 +9,8 @@ import 'fincy_card.dart';
 /// slides to the chosen segment (#80, the prototype's `.tabs` and `.ti`).
 /// Segments share the width equally; a long label shrinks to fit. Each
 /// segment is keyed `'$keyPrefix-<index>'` and the sliding pill
-/// `'$keyPrefix-pill'`.
+/// `'$keyPrefix-pill'`. [semanticLabels], when set, is what a screen reader
+/// says for each segment in place of [labels] (for symbol labels such as `%`).
 class FincySegmented extends StatelessWidget {
   const FincySegmented({
     super.key,
@@ -17,12 +18,14 @@ class FincySegmented extends StatelessWidget {
     required this.selected,
     required this.onChanged,
     this.keyPrefix = 'segment',
+    this.semanticLabels,
   });
 
   final List<String> labels;
   final int selected;
   final ValueChanged<int> onChanged;
   final String keyPrefix;
+  final List<String>? semanticLabels;
 
   @override
   Widget build(BuildContext context) {
@@ -64,7 +67,7 @@ class FincySegmented extends StatelessWidget {
                           button: true,
                           selected: i == selected,
                           excludeSemantics: true,
-                          label: labels[i],
+                          label: (semanticLabels ?? labels)[i],
                           child: InkWell(
                             key: ValueKey('$keyPrefix-$i'),
                             customBorder: const StadiumBorder(),

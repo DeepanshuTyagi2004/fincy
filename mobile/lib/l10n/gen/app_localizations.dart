@@ -8171,6 +8171,150 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Categorise'**
   String get uncategorisedLineAction;
+
+  /// Split step: title of the How to split screen.
+  ///
+  /// In en, this message translates to:
+  /// **'How to split'**
+  String get splitHowTitle;
+
+  /// Split step: label above the chips that pick who paid.
+  ///
+  /// In en, this message translates to:
+  /// **'Paid by'**
+  String get splitPaidBy;
+
+  /// Split sheet: summary of the default how-to-split choice.
+  ///
+  /// In en, this message translates to:
+  /// **'Paid by you · split equally'**
+  String get splitHowYouEqually;
+
+  /// Split sheet: summary of the how-to-split choice, for example Paid by Asha · by exact amounts.
+  ///
+  /// In en, this message translates to:
+  /// **'Paid by {payer} · {type}'**
+  String splitHowSummary(String payer, String type);
+
+  /// Split summary: the type word for an equal split.
+  ///
+  /// In en, this message translates to:
+  /// **'split equally'**
+  String get splitTypeEqually;
+
+  /// Split summary: the type word for a split by exact amounts.
+  ///
+  /// In en, this message translates to:
+  /// **'by exact amounts'**
+  String get splitTypeExact;
+
+  /// Split summary: the type word for a split by percentages.
+  ///
+  /// In en, this message translates to:
+  /// **'by percentages'**
+  String get splitTypePercent;
+
+  /// Split summary: the type word for a split by shares.
+  ///
+  /// In en, this message translates to:
+  /// **'by shares'**
+  String get splitTypeShares;
+
+  /// Split summary: the type word for an equal split with adjustments.
+  ///
+  /// In en, this message translates to:
+  /// **'with adjustments'**
+  String get splitTypeAdjust;
+
+  /// Split step: screen-reader label of the = tab.
+  ///
+  /// In en, this message translates to:
+  /// **'Equally'**
+  String get splitTabEqually;
+
+  /// Split step: screen-reader label of the rupee tab.
+  ///
+  /// In en, this message translates to:
+  /// **'Exact amounts'**
+  String get splitTabExact;
+
+  /// Split step: screen-reader label of the percent tab.
+  ///
+  /// In en, this message translates to:
+  /// **'Percentages'**
+  String get splitTabPercent;
+
+  /// Split step: label of the shares tab.
+  ///
+  /// In en, this message translates to:
+  /// **'Shares'**
+  String get splitTabShares;
+
+  /// Split step: screen-reader label of the plus-minus tab.
+  ///
+  /// In en, this message translates to:
+  /// **'Adjustments'**
+  String get splitTabAdjust;
+
+  /// Split step: money still to give out, for example ₹100 left.
+  ///
+  /// In en, this message translates to:
+  /// **'{amount} left'**
+  String splitLeftPaise(String amount);
+
+  /// Split step: money given out beyond the total, for example ₹100 over.
+  ///
+  /// In en, this message translates to:
+  /// **'{amount} over'**
+  String splitOverPaise(String amount);
+
+  /// Split step: percentage still to give out.
+  ///
+  /// In en, this message translates to:
+  /// **'{percent}% left'**
+  String splitLeftPercent(String percent);
+
+  /// Split step: percentage given out beyond 100.
+  ///
+  /// In en, this message translates to:
+  /// **'{percent}% over'**
+  String splitOverPercent(String percent);
+
+  /// Split step: shown when nobody has a share yet.
+  ///
+  /// In en, this message translates to:
+  /// **'Give at least one person a share'**
+  String get splitNeedShare;
+
+  /// Split step: shown when an adjustment pushes a share below zero.
+  ///
+  /// In en, this message translates to:
+  /// **'A share can\'t go below ₹0'**
+  String get splitBelowZero;
+
+  /// Split step: preset button, the other person pays nothing back to you and owes the whole amount.
+  ///
+  /// In en, this message translates to:
+  /// **'You\'re owed the full amount'**
+  String get splitPresetYouOwed;
+
+  /// Split step: preset button, you owe the other person the whole amount.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} is owed the full amount'**
+  String splitPresetTheyOwed(String name);
+
+  /// Split step: shown when someone not on Fincy has a share but another person is the payer.
+  ///
+  /// In en, this message translates to:
+  /// **'People not on Fincy can only be in splits you paid'**
+  String get splitPayerNotOnFincy;
+
+  /// Split step: button that confirms the how-to-split choice.
+  ///
+  /// In en, this message translates to:
+  /// **'Done'**
+  String get splitDone;
 }
 
 class _AppLocalizationsDelegate

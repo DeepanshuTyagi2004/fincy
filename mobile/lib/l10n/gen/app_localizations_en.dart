@@ -5038,4 +5038,89 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get uncategorisedLineAction => 'Categorise';
+
+  @override
+  String get splitHowTitle => 'How to split';
+
+  @override
+  String get splitPaidBy => 'Paid by';
+
+  @override
+  String get splitHowYouEqually => 'Paid by you · split equally';
+
+  @override
+  String splitHowSummary(String payer, String type) {
+    return 'Paid by $payer · $type';
+  }
+
+  @override
+  String get splitTypeEqually => 'split equally';
+
+  @override
+  String get splitTypeExact => 'by exact amounts';
+
+  @override
+  String get splitTypePercent => 'by percentages';
+
+  @override
+  String get splitTypeShares => 'by shares';
+
+  @override
+  String get splitTypeAdjust => 'with adjustments';
+
+  @override
+  String get splitTabEqually => 'Equally';
+
+  @override
+  String get splitTabExact => 'Exact amounts';
+
+  @override
+  String get splitTabPercent => 'Percentages';
+
+  @override
+  String get splitTabShares => 'Shares';
+
+  @override
+  String get splitTabAdjust => 'Adjustments';
+
+  @override
+  String splitLeftPaise(String amount) {
+    return '$amount left';
+  }
+
+  @override
+  String splitOverPaise(String amount) {
+    return '$amount over';
+  }
+
+  @override
+  String splitLeftPercent(String percent) {
+    return '$percent% left';
+  }
+
+  @override
+  String splitOverPercent(String percent) {
+    return '$percent% over';
+  }
+
+  @override
+  String get splitNeedShare => 'Give at least one person a share';
+
+  @override
+  String get splitBelowZero => 'A share can\'t go below ₹0';
+
+  @override
+  String get splitPresetYouOwed => 'You\'re owed the full amount';
+
+  @override
+  String splitPresetTheyOwed(String name) {
+    return '$name is owed the full amount';
+  }
+
+  @override
+  String get splitPayerNotOnFincy =>
+      'People not on Fincy can only be in splits you paid';
+
+  @override
+  String get splitDone => 'Done';
 }
