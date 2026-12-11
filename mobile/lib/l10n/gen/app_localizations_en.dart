@@ -4002,7 +4002,22 @@ class AppLocalizationsEn extends AppLocalizations {
   String get habitFactsPeople => 'goes to people, not shops';
 
   @override
-  String get txnTypeReceived => 'Received';
+  String txnTypeIncomeGuess(String category) {
+    return '$category?';
+  }
+
+  @override
+  String txnLooksLike(String category) {
+    return 'Looks like $category';
+  }
+
+  @override
+  String get txnGuessYes => 'Yes';
+
+  @override
+  String txnConfirmCategory(String category) {
+    return 'Confirm $category';
+  }
 
   @override
   String get txnTypeCheck => 'Check this';

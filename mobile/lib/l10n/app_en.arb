@@ -5019,9 +5019,36 @@
   "@habitFactsPeople": {
     "description": "Habit card sentence under the share of spend that goes to people."
   },
-  "txnTypeReceived": "Received",
-  "@txnTypeReceived": {
-    "description": "Type label of a received payment on a transaction row."
+  "txnTypeIncomeGuess": "{category}?",
+  "@txnTypeIncomeGuess": {
+    "description": "Row word of a received payment nobody sorted: Fincy's unconfirmed guess at its category, shown muted.",
+    "placeholders": {
+      "category": {
+        "type": "String"
+      }
+    }
+  },
+  "txnLooksLike": "Looks like {category}",
+  "@txnLooksLike": {
+    "description": "Pill on the transaction page of a received payment nobody sorted: Fincy's unconfirmed guess at its category.",
+    "placeholders": {
+      "category": {
+        "type": "String"
+      }
+    }
+  },
+  "txnGuessYes": "Yes",
+  "@txnGuessYes": {
+    "description": "Small button next to the Looks like pill: confirms the guessed income category."
+  },
+  "txnConfirmCategory": "Confirm {category}",
+  "@txnConfirmCategory": {
+    "description": "Spoken label of the small check button on a row that confirms the guessed income category.",
+    "placeholders": {
+      "category": {
+        "type": "String"
+      }
+    }
   },
   "txnTypeCheck": "Check this",
   "@txnTypeCheck": {

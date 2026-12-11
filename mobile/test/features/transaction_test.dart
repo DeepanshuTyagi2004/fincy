@@ -412,6 +412,88 @@ void main() {
     });
   });
 
+  group('income guess (#173)', () {
+    LedgerEntry unsorted({String? payer = 'ACME TECH SOLUTIONS PVT LTD'}) =>
+        entry(
+          id: 4,
+          direction: Direction.credit,
+          category: 'other_income',
+          counterparty: payer,
+        );
+    final yes = find.byKey(const ValueKey('guess-yes'));
+
+    shellTest('a company credit shows Looks like Salary with Yes', (
+      tester,
+    ) async {
+      await _open(tester, [unsorted()], location: '/txn/4');
+      expect(find.text('Looks like Salary'), findsOneWidget);
+      expect(yes, findsOneWidget);
+    });
+
+    shellTest('Yes sets the category, says so, and the CTA goes', (
+      tester,
+    ) async {
+      final engine = await openEngine(
+        tester,
+        messages: [
+          fixtureSms(
+            'hdfc_upi_credit',
+            rename: {'rahul.k@okicici': '9876543210@ybl'},
+          ),
+        ],
+      );
+      await pumpApp(tester, engine, initialLocation: '/txn/1');
+      expect(find.text('Looks like From friends & family'), findsOneWidget);
+      await tester.tap(yes);
+      await tester.pumpAndSettle();
+      expect(await _decisions(tester, engine), ['1:category=from_people']);
+      expect(
+        find.text('Saved. This payment is now From friends & family.'),
+        findsOneWidget,
+      );
+      expect(yes, findsNothing);
+      expect(find.textContaining('Looks like'), findsNothing);
+      expect(find.text('From friends & family'), findsOneWidget);
+    });
+
+    shellTest('a sorted credit shows its category and no pill', (tester) async {
+      await _open(tester, [
+        entry(
+          id: 4,
+          direction: Direction.credit,
+          category: 'salary',
+          categorySource: CategorySource.userTxn,
+        ),
+      ], location: '/txn/4');
+      expect(find.text('Salary'), findsOneWidget);
+      expect(find.textContaining('Looks like'), findsNothing);
+      expect(yes, findsNothing);
+    });
+
+    shellTest('no guess shows Other income and no Yes', (tester) async {
+      await _open(tester, [unsorted(payer: null)], location: '/txn/4');
+      expect(find.text('Other income'), findsOneWidget);
+      expect(yes, findsNothing);
+    });
+
+    shellTest('the pills wrap at 320 dp and 1.5 text scale', (tester) async {
+      final engine = await openEngine(tester);
+      await pumpApp(
+        tester,
+        engine,
+        textScale: 1.5,
+        size: smallPhone,
+        initialLocation: '/txn/4',
+        overrides: [
+          ledgerOf([unsorted()]),
+        ],
+      );
+      expect(find.text('Looks like Salary'), findsOneWidget);
+      expect(yes, findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+  });
+
   group('edge cases', () {
     final huge = entry(paise: 99999999999, counterparty: 'P' * 60);
     for (final dark in [true, false]) {

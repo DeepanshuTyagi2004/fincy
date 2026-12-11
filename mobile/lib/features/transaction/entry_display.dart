@@ -86,6 +86,21 @@ extension EntryDisplay on LedgerEntry {
       ? category
       : null;
 
+  /// Fincy's guess at the category of a credit nobody sorted: a company-like
+  /// payer is salary, a person is from friends and family. Null for any other
+  /// payment. Includes a credit held for review; the category sheet marks it.
+  String? get creditGuess =>
+      direction == Direction.credit && categorySource == CategorySource.none
+      ? guessIncomeCategory(counterparty: counterparty, upiId: upiId).category
+      : null;
+
+  /// The unconfirmed guess a received payment shows (#173): [creditGuess] on a
+  /// received payment that has no income category yet. Null otherwise.
+  String? get incomeGuess =>
+      txnKind == TxnKind.received && incomeCategory == null
+      ? creditGuess
+      : null;
+
   /// The category a payment shows: a spend's, or a received payment's income
   /// category when it has one.
   String? get shownCategory => switch (ledgerClass) {
@@ -95,6 +110,7 @@ extension EntryDisplay on LedgerEntry {
   };
 
   /// The coloured word on a row: the category for a spend or a sorted credit,
+  /// "{category}?" for a credit with a guess, "Other income" for one without,
   /// else the type.
   ///
   /// A linked group says how many payments it holds when [linkedCount] is known.
@@ -108,9 +124,11 @@ extension EntryDisplay on LedgerEntry {
             ? l10n.txnTypeSpendManual(name)
             : name,
       TxnKind.received =>
-        incomeCategory == null
-            ? l10n.txnTypeReceived
-            : categoryLabel(l10n, incomeCategory!),
+        incomeCategory != null
+            ? categoryLabel(l10n, incomeCategory!)
+            : incomeGuess != null
+            ? l10n.txnTypeIncomeGuess(categoryLabel(l10n, incomeGuess!))
+            : categoryLabel(l10n, 'other_income'),
       TxnKind.selfTransfer || TxnKind.cardBill => transferLabel(l10n),
       TxnKind.check => l10n.txnTypeCheck,
       TxnKind.linked =>

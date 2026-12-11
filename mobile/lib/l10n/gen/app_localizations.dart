@@ -6626,11 +6626,29 @@ abstract class AppLocalizations {
   /// **'goes to people, not shops'**
   String get habitFactsPeople;
 
-  /// Type label of a received payment on a transaction row.
+  /// Row word of a received payment nobody sorted: Fincy's unconfirmed guess at its category, shown muted.
   ///
   /// In en, this message translates to:
-  /// **'Received'**
-  String get txnTypeReceived;
+  /// **'{category}?'**
+  String txnTypeIncomeGuess(String category);
+
+  /// Pill on the transaction page of a received payment nobody sorted: Fincy's unconfirmed guess at its category.
+  ///
+  /// In en, this message translates to:
+  /// **'Looks like {category}'**
+  String txnLooksLike(String category);
+
+  /// Small button next to the Looks like pill: confirms the guessed income category.
+  ///
+  /// In en, this message translates to:
+  /// **'Yes'**
+  String get txnGuessYes;
+
+  /// Spoken label of the small check button on a row that confirms the guessed income category.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirm {category}'**
+  String txnConfirmCategory(String category);
 
   /// Type label of a payment Fincy could not place.
   ///
