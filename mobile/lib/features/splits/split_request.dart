@@ -8,6 +8,7 @@ enum SplitBlock {
   pendingNeedsYouAsPayer,
   zeroShareNeedsGroup,
   nobody,
+  needsAccount,
 }
 
 /// What saving a split does: a [server] request (null when nothing goes to
@@ -32,10 +33,11 @@ bool _isPending(String id) => id.startsWith(pendingIdPrefix);
 /// request is built only when a Fincy person other than the user has a share,
 /// or someone else paid. Otherwise the split is local only (`server == null`,
 /// no block). When [meUserId] is null (the server's part could not be loaded)
-/// `server` stays null even if a request would be needed: the caller decides,
-/// today the form never offers Fincy people then.
+/// and a request would be needed, the draft is blocked with needsAccount and
+/// nothing is saved.
 ///
-/// Blocks, in order: nobody, notAddingUp, pendingNeedsYouAsPayer (someone
+/// Blocks, in order: nobody, notAddingUp, needsAccount,
+/// pendingNeedsYouAsPayer (someone
 /// else paid and a pending person has a share, or the payer is pending),
 /// zeroShareNeedsGroup (someone else paid, your share is 0, no group).
 SplitDraft buildSplitDraft({
@@ -64,7 +66,7 @@ SplitDraft buildSplitDraft({
   var myShare = 0;
   var pendingShare = false;
   var fincyOther = false;
-  final server = <Share>[];
+  final serverShares = <Share>[];
   final local = <PendingEntry>[];
   for (var i = 0; i < ids.length; i++) {
     final id = ids[i];
@@ -87,27 +89,33 @@ SplitDraft buildSplitDraft({
       fincyOther = true;
     }
   }
+  final needsServer = !payerIsMe || fincyOther;
+  if (needsServer && meUserId == null) {
+    return const SplitDraft(block: SplitBlock.needsAccount);
+  }
   if (!payerIsMe && (pendingShare || _isPending(payerId))) {
     return const SplitDraft(block: SplitBlock.pendingNeedsYouAsPayer);
   }
   if (!payerIsMe && myShare == 0 && groupId == null) {
     return const SplitDraft(block: SplitBlock.zeroShareNeedsGroup);
   }
-  if ((payerIsMe && !fincyOther) || meUserId == null) {
+  if (!needsServer) {
     return SplitDraft(local: local);
   }
   for (var i = 0; i < ids.length; i++) {
     final id = ids[i];
     if (_isPending(id) || shares[i] == 0) continue;
-    server.add(Share(userId: id == _me ? meUserId : id, paise: shares[i]));
+    serverShares.add(
+      Share(userId: id == _me ? meUserId! : id, paise: shares[i]),
+    );
   }
   return SplitDraft(
     server: SplitRequest(
       groupId: groupId,
-      paise: server.fold(0, (a, s) => a + s.paise),
+      paise: serverShares.fold(0, (a, s) => a + s.paise),
       note: note,
-      payerUserId: payerIsMe ? meUserId : payerId,
-      shares: server,
+      payerUserId: payerIsMe ? meUserId! : payerId,
+      shares: serverShares,
     ),
     local: local,
   );

@@ -112,13 +112,29 @@ void main() {
     expect(d.local.single.note, isNull);
   });
 
-  test('meUserId null: local-only splits still work, others get no server', () {
-    final local = draft(meUserId: null, ids: ['me', 'p-1'], shares: [500, 500]);
-    expect(local.server, isNull);
-    expect(local.local, hasLength(1));
-    final needs = draft(meUserId: null);
-    expect(needs.server, isNull);
-    expect(needs.block, isNull);
+  test('meUserId null: local-only splits still work', () {
+    final d = draft(meUserId: null, ids: ['me', 'p-1'], shares: [500, 500]);
+    expect(d.server, isNull);
+    expect(d.block, isNull);
+    expect(d.local, hasLength(1));
+  });
+
+  test('meUserId null and a server request needed: needsAccount', () {
+    final d = draft(meUserId: null);
+    expect(d.block, SplitBlock.needsAccount);
+    expect(d.server, isNull);
+    expect(d.local, isEmpty);
+  });
+
+  test('meUserId null with a non-me payer: needsAccount', () {
+    final d = draft(
+      meUserId: null,
+      payerId: 'a',
+      ids: ['me', 'a'],
+      shares: [500, 500],
+    );
+    expect(d.block, SplitBlock.needsAccount);
+    expect(d.local, isEmpty);
   });
 
   test('withTicket keeps the request and adds the ticket', () {
