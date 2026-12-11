@@ -363,4 +363,53 @@ void main() {
       }
     });
   });
+
+  group('a category word glued into a brand name', () {
+    final glued = ShopWords.fromJson(
+      _lib(
+        strong: {
+          'food': ['PIZZA', 'CHAI', 'BURGERS'],
+          'rent': ['RENT'],
+        },
+        weak: {
+          'food': ['FOOD'],
+          'groceries': ['STORE'],
+        },
+        names: ['CHAITANYA'],
+      ),
+    );
+
+    test('is a guess, never a sort', () {
+      expect(glued.weakOrStrongGuess('FOODCODE'), (
+        category: 'food',
+        word: 'Food',
+      ));
+      expect(glued.weakOrStrongGuess('PIZZAHUB'), (
+        category: 'food',
+        word: 'Pizza',
+      ));
+      expect(glued.weakOrStrongGuess('GOODFOOD')?.category, 'food');
+      expect(glued.strongCategory('FOODCODE'), isNull);
+      expect(_sort('FOODCODE', glued).source, CategorySource.none);
+    });
+
+    test('the longest glued word wins', () {
+      expect(glued.weakOrStrongGuess('BURGERSINGH')?.word, 'Burgers');
+    });
+
+    test('needs 3 more letters, a safe stem and no given name', () {
+      // Too few letters left over.
+      expect(glued.weakOrStrongGuess('PIZZAS'), isNull);
+      // A stem that starts too many unrelated words.
+      expect(glued.weakOrStrongGuess('RENTOKIL'), isNull);
+      // Weak words other than FOOD are not read inside a word.
+      expect(glued.weakOrStrongGuess('STOREYS'), isNull);
+      expect(glued.weakOrStrongGuess('CHAITANYA'), isNull);
+    });
+
+    test('the bundled library guesses FOODCODE as food', () {
+      expect(words.weakOrStrongGuess('FOODCODE')?.category, 'food');
+      expect(words.weakOrStrongGuess('RENTOKIL'), isNull);
+    });
+  });
 }

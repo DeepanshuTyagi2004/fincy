@@ -34,6 +34,31 @@ final class _Entry {
 /// Every entry is a whole word or a space-joined phrase of whole words, and
 /// is matched against a payee name as whole words only. The input is upper
 /// cased on the way in, so a raw name works as well as `cleanPayee` output.
+/// The shortest strong word read inside a longer word.
+const _minStem = 4;
+
+/// Letters a glued word must have beyond the strong word inside it.
+const _minRest = 3;
+
+/// Strong words too short or too common as word parts to read inside a
+/// longer word.
+const _riskyStems = {
+  'MART',
+  'RENT',
+  'TOUR',
+  'TOURS',
+  'CARE',
+  'MILK',
+  'BUSES',
+  'CHAI',
+  'MESS',
+  'ROLLS',
+};
+
+/// Weak words that still name a category when glued into a brand
+/// ("FOODCODE"); on their own they stay a weak guess.
+const _weakStems = {'FOOD'};
+
 final class ShopWords {
   ShopWords._(this._strong, this._weak, this.names)
     : _weakWords = {for (final e in _weak.values) ...e.phrase.split(' ')},
@@ -91,6 +116,18 @@ final class ShopWords {
   final int _maxStrong;
   final int _maxWeak;
 
+  /// Strong single words that can sit glued inside a brand name ("FOODCODE",
+  /// "PIZZAHUB"), longest first. Short or ambiguous stems are left out: they
+  /// start too many unrelated words ("RENTOKIL", "MARTINEZ", "CAREERS").
+  late final List<_Entry> _stems = [
+    for (final e in _strong.values)
+      if (e.words == 1 &&
+          e.letters >= _minStem &&
+          !_riskyStems.contains(e.phrase))
+        e,
+    for (final w in _weakStems) ?_weak[w],
+  ]..sort((a, b) => b.letters.compareTo(a.letters));
+
   /// Common given names and surnames; a payee word in it is never a shop word.
   final Set<String> names;
 
@@ -143,9 +180,27 @@ final class ShopWords {
         best = entry;
       }
     }
-    return best == null
-        ? null
-        : (category: best.category, word: _titleCase(best.phrase));
+    if (best != null) {
+      return (category: best.category, word: _titleCase(best.phrase));
+    }
+    return _compoundGuess(words);
+  }
+
+  /// A strong word glued to the start or end of one longer word, with at
+  /// least [_minRest] letters left over ("FOODCODE" → food): a guess only,
+  /// never a sort, since the brand may mean something else. A given name is
+  /// never read this way.
+  ({String category, String word})? _compoundGuess(List<String> words) {
+    for (final word in words) {
+      if (names.contains(word)) continue;
+      for (final stem in _stems) {
+        if (word.length - stem.letters < _minRest) continue;
+        if (word.startsWith(stem.phrase) || word.endsWith(stem.phrase)) {
+          return (category: stem.category, word: _titleCase(stem.phrase));
+        }
+      }
+    }
+    return null;
   }
 
   /// Whether [word] is a word of a weak entry.
