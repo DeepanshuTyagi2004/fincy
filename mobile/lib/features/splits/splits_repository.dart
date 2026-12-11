@@ -24,6 +24,16 @@ class SplitRequest {
   final List<Share> shares;
   final String? ticket;
 
+  /// The same request with the [ticket] from a finished countdown.
+  SplitRequest withTicket(String ticket) => SplitRequest(
+    groupId: groupId,
+    paise: paise,
+    note: note,
+    payerUserId: payerUserId,
+    shares: shares,
+    ticket: ticket,
+  );
+
   Map<String, Object?> toJson() => {
     'groupId': ?groupId,
     'paise': paise,
