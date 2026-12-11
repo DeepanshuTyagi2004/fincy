@@ -11,6 +11,7 @@ import com.fincy.fincy.scan.LaunchRouteStore
 import io.flutter.embedding.android.FlutterActivityLaunchConfigs.BackgroundMode
 import io.flutter.embedding.android.FlutterFragmentActivity
 import io.flutter.embedding.engine.FlutterEngine
+import io.flutter.embedding.engine.FlutterEngine.EngineLifecycleListener
 
 /**
  * The Split or Change popup of a payment notification: a translucent activity over whatever the
@@ -25,6 +26,7 @@ import io.flutter.embedding.engine.FlutterEngine
 class PopupActivity : FlutterFragmentActivity() {
     private val leaseOwner = LeaseOwnerSlot()
     private var engine: FlutterEngine? = null
+    private val destroyOnce = DestroyOnce()
 
     // Fully transparent: the popup draws its own scrim.
     override fun getBackgroundMode(): BackgroundMode = BackgroundMode.transparent
@@ -51,16 +53,22 @@ class PopupActivity : FlutterFragmentActivity() {
             spawned.destroy()
             throw e
         }
+        // The fragment destroys this engine itself with the host; hear it so we never do it twice.
+        spawned.addEngineLifecycleListener(object : EngineLifecycleListener {
+            override fun onPreEngineRestart() = Unit
+
+            override fun onEngineWillDestroy() = destroyOnce.markDestroyed()
+        })
         engine = spawned
         return spawned
     }
 
-    // The engine is the activity's own, not the framework's: destroyed here, after the fragment
-    // let go of it.
+    // The engine is the activity's own, but the fragment destroys it too (see [DestroyOnce]): here
+    // only when it has not.
     override fun onDestroy() {
         super.onDestroy()
         leaseOwner.release()
-        engine?.destroy()
+        engine?.let { e -> destroyOnce.destroyUnlessDone { e.destroy() } }
         engine = null
     }
 

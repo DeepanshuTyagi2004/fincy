@@ -397,3 +397,8 @@ A word learned from stored rows that include `learned` ones feeds itself: undoin
 - **Request codes:** each notification's PendingIntents use `txnId*5+slot`, so two actions or the delete intent never share a request code and replace each other.
 - **Serial delivery:** Android hands broadcasts to a manifest receiver one at a time and waits for `finish()`, so a `goAsync` hold (sleep, then judge) never sees a parallel neighbour: every swipe of a group would be accepted. The receiver only records the swipe (`PendingSwipes.add`) and finishes; `SwipeSettleWorker` (unique `fincy-swipe-settle`, `REPLACE`, delay hold + 200 ms) judges later, when the whole group is recorded. Never judge neighbours inside a receiver.
 - **Upgrade day:** an old `txnId*4+slot` PendingIntent can collide with a new `txnId*5+slot` one. `FLAG_UPDATE_CURRENT` then overwrites that old notification's extras. Rare, and harmless once the day's notifications clear at midnight.
+
+## An engine from `provideFlutterEngine` is still destroyed by its fragment (2026-12-11)
+
+- **Trap:** `PopupActivity` gave its own spawned engine to the FlutterFragmentActivity, then called `engine.destroy()` in `onDestroy`. The fragment builds with the new-engine arguments, whose `destroyEngineWithFragment` defaults to `true`, so it already destroyed the engine in `super.onDestroy()`. The second destroy threw "FlutterJNI is not attached to native" and crashed on every close.
+- **Fix:** never destroy such an engine unconditionally. `DestroyOnce` is marked from the engine's `onEngineWillDestroy` listener, and the activity destroys only if it is not set. Keep a direct `destroy()` only where the engine never reached the fragment (the attach-failure path).
