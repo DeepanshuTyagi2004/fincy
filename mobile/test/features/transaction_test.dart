@@ -820,6 +820,24 @@ void main() {
         expect(find.text('Your rule'), findsOneWidget);
       });
 
+      shellTest('the detail says when the shop\'s name sorted it', (
+        tester,
+      ) async {
+        await _open(tester, [
+          entry(category: 'food', categorySource: CategorySource.keyword),
+        ]);
+        expect(find.text('Sorted from the shop\'s name'), findsOneWidget);
+      });
+
+      shellTest('the detail says when the category was learned', (
+        tester,
+      ) async {
+        await _open(tester, [
+          entry(category: 'food', categorySource: CategorySource.learned),
+        ]);
+        expect(find.text('Like other payees you put in Food'), findsOneWidget);
+      });
+
       shellTest('no reason shows for a guess it cannot name', (tester) async {
         await _open(tester, [
           entry(categorySource: CategorySource.pattern, patternId: 'mystery:1'),

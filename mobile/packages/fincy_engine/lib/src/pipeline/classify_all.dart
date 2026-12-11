@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:drift/drift.dart';
 
 import '../classify/classifier.dart';
+import '../classify/learned_words.dart';
 import '../classify/linked_groups.dart';
 import '../classify/merchants.dart';
 import '../classify/shop_words.dart';
@@ -88,6 +89,8 @@ Future<void> classifyAll(
   }
   await _savePatterns(db, detected, nowUtc);
   final confirmed = await confirmedPatterns(db);
+  final learned = learnWords(learnSamplesOf(inputs), words);
+  final customNames = await customNamesOf(db, words);
 
   final computed = [
     for (final i in inputs)
@@ -98,6 +101,8 @@ Future<void> classifyAll(
           patterns: confirmed,
           payeeCounts: payeeCounts,
           words: words,
+          learned: learned,
+          customNames: customNames,
         ),
         decisions: decisions,
         templateIds: templateIds,
@@ -139,6 +144,46 @@ Future<void> classifyAll(
     );
   }
 });
+
+/// The spend payments the user sorted, by hand or by a rule, as learning
+/// samples. A payment's own earlier `learned` category is never among them:
+/// only the user's choices on [inputs] count.
+Iterable<LearnSample> learnSamplesOf(Iterable<ClassInput> inputs) => [
+  for (final i in inputs)
+    if (effectiveClass(i) == LedgerClass.spend &&
+        i.counterparty != null &&
+        (i.userCategory ?? i.ruleCategory) != null)
+      ?sampleOf(
+        name: i.counterparty!,
+        upiId: i.upiId,
+        category: (i.userCategory ?? i.ruleCategory)!,
+      ),
+];
+
+/// One learning sample, or null for a payee with no usable key.
+LearnSample? sampleOf({
+  required String name,
+  required String? upiId,
+  required String category,
+}) {
+  final key = payeeKeyOf(upiId: upiId, counterparty: name);
+  return key == null
+      ? null
+      : LearnSample(
+          payeeKey: key,
+          cleanedName: cleanPayee(name),
+          category: category,
+        );
+}
+
+/// The name words of the user's own categories, by custom category id.
+Future<Map<String, String>> customNamesOf(
+  FincyDatabase db,
+  ShopWords words,
+) async => customNameWords([
+  for (final c in await db.select(db.customCategories).get())
+    (id: c.id, name: c.name),
+], words);
 
 /// One merchant lookup per distinct payee, not per row.
 Map<int, Merchant?> merchantsOf(

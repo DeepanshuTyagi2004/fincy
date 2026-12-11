@@ -1,6 +1,7 @@
 import 'package:drift/drift.dart';
 
 import '../classify/classifier.dart';
+import '../classify/learned_words.dart';
 import '../classify/merchants.dart';
 import '../classify/shop_words.dart';
 import '../classify/transfers.dart';
@@ -102,11 +103,20 @@ Future<bool> classifyNew(
 
   final payeeCounts = await _payeeCounts(db, inputs, rowIds);
   final confirmed = await confirmedPatterns(db);
+  final learned = learnWords(await _storedSamples(db), words);
+  final customNames = await customNamesOf(db, words);
   final changed = <ClassRow>[];
   for (final i in inputs) {
     final row = classRowOf(
       i,
-      classify(i, patterns: confirmed, payeeCounts: payeeCounts, words: words),
+      classify(
+        i,
+        patterns: confirmed,
+        payeeCounts: payeeCounts,
+        words: words,
+        learned: learned,
+        customNames: customNames,
+      ),
       decisions: decisions,
       templateIds: templateIds,
       ambiguous: ambiguous,
@@ -124,6 +134,29 @@ Future<bool> classifyNew(
   }
   return true;
 });
+
+/// The spend payments the user sorted, as the last classify stored them: the
+/// fast tier does not load the whole ledger, so it learns from the stored
+/// verdicts (`userTxn` and `userRule` only, never an earlier `learned`).
+Future<List<LearnSample>> _storedSamples(FincyDatabase db) async {
+  final rows = await db
+      .customSelect(
+        'SELECT t.counterparty AS name, t.upi_id AS upi, c.category AS cat '
+        'FROM transactions t JOIN txn_classification c ON c.txn_id = t.id '
+        "WHERE c.ledger_class = 'spend' AND t.counterparty IS NOT NULL "
+        "AND c.category_source IN ('userTxn', 'userRule')",
+        readsFrom: {db.transactions, db.txnClassification},
+      )
+      .get();
+  return [
+    for (final r in rows)
+      ?sampleOf(
+        name: r.read<String>('name'),
+        upiId: r.readNullable<String>('upi'),
+        category: r.read<String>('cat'),
+      ),
+  ];
+}
 
 /// The rows that could pair as own-account transfers with any of [rows]: the
 /// same amount, and within [transferPairWindow] or sharing a reference. A

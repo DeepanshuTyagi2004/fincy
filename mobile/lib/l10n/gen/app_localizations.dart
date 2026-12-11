@@ -5116,6 +5116,18 @@ abstract class AppLocalizations {
   /// **'Your rule'**
   String get txnWhyRule;
 
+  /// Detail: why the category, from a word in the payee's name (a shop word or a word of the user's own category).
+  ///
+  /// In en, this message translates to:
+  /// **'Sorted from the shop\'s name'**
+  String get txnWhyName;
+
+  /// Detail: why the category, learned from the user's own sorting of payees with the same word in their name.
+  ///
+  /// In en, this message translates to:
+  /// **'Like other payees you put in {category}'**
+  String txnWhyLearned(String category);
+
   /// Category sheet scope: only this payment.
   ///
   /// In en, this message translates to:

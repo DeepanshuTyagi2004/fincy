@@ -1,6 +1,7 @@
 import '../domain/money.dart';
 import '../domain/transaction.dart';
 import '../patterns/patterns.dart';
+import 'learned_words.dart';
 import 'merchants.dart';
 import 'shop_words.dart';
 import 'transfers.dart';
@@ -13,6 +14,7 @@ enum CategorySource {
   scan,
   merchant,
   pattern,
+  learned,
   keyword,
   none,
 }
@@ -220,7 +222,8 @@ PatternTxn? patternTxnOf(ClassInput i) {
 /// Classifies one transaction. Category precedence, highest first: the
 /// user's category for this payment, the user's payee rule, transfer,
 /// the category of a matching scan, merchant, a confirmed pattern (P2P spend
-/// only), a name keyword, `other`.
+/// only), a learned word, a custom category's name word, a strong shop word,
+/// `other`.
 /// Credits get a category only from the first two.
 ClassResult classify(
   ClassInput i, {
@@ -228,6 +231,8 @@ ClassResult classify(
   Map<String, int> payeeCounts = const {},
   int newPayeeMaxSeen = 2,
   required ShopWords words,
+  Map<String, String> learned = const {},
+  Map<String, String> customNames = const {},
 }) {
   final mark = _effectiveMark(i);
   final ledgerClass = effectiveClass(i);
@@ -271,9 +276,14 @@ ClassResult classify(
     }
   }
   final name = i.counterparty;
-  final keyword = name == null
-      ? null
-      : keywordCategory(cleanPayee(name), words);
+  if (name == null) return result(_otherCategory, CategorySource.none);
+  final cleaned = cleanPayee(name);
+  final nameWords = cleaned.split(' ');
+  final taught = longestWordCategory(nameWords, learned);
+  if (taught != null) return result(taught, CategorySource.learned);
+  final named = longestWordCategory(nameWords, customNames);
+  if (named != null) return result(named, CategorySource.keyword);
+  final keyword = keywordCategory(cleaned, words);
   return keyword == null
       ? result(_otherCategory, CategorySource.none)
       : result(keyword, CategorySource.keyword);

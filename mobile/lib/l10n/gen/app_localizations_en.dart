@@ -2987,6 +2987,14 @@ class AppLocalizationsEn extends AppLocalizations {
   String get txnWhyRule => 'Your rule';
 
   @override
+  String get txnWhyName => 'Sorted from the shop\'s name';
+
+  @override
+  String txnWhyLearned(String category) {
+    return 'Like other payees you put in $category';
+  }
+
+  @override
   String get txnCategoryJustThis => 'Just this payment';
 
   @override
