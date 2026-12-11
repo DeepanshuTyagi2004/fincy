@@ -85,7 +85,11 @@ class PaymentAlerts {
     }
     // The headless engine never watches the provider that fills this: the
     // labels and colours of custom categories need it.
-    CustomCategories.replace(await engine.customCategories());
+    // Merged, not replaced: the live registry may have taken a newer list
+    // while this read was in flight.
+    for (final c in await engine.customCategories()) {
+      CustomCategories.put(c);
+    }
     await host.postPaymentAlerts(
       buildAlertBatch(
         _ref.read(alertLocalizationsProvider),

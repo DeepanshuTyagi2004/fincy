@@ -62,7 +62,6 @@ Future<void> _releaseLease(Ref ref) async {
 /// forgets the flags, so a background read cannot post the wiped account's
 /// payments. Best effort: the engine wipe below clears the ledger anyway.
 Future<void> _stopAlerts(Ref ref) async {
-  await _dropAlertAccepts(ref);
   try {
     await ref.read(paymentAlertsEnabledProvider.notifier).set(false);
     await ref.read(hostApiProvider).setGmailBackground(false);
@@ -74,6 +73,9 @@ Future<void> _stopAlerts(Ref ref) async {
   } on Object {
     // Never logged: nothing here carries text.
   }
+  // Last, once the notifications are cancelled: a Yes tap before that would
+  // otherwise stay queued for the new ledger, whose ids start again.
+  await _dropAlertAccepts(ref);
 }
 
 /// Empties the native queue of Yes taps: they belong to the wiped account.
