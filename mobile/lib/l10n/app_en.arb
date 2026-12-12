@@ -3953,6 +3953,14 @@
   },
   "notifyPatterns": "Your patterns",
   "notifyPatternsSub": "A routine Fincy wants you to confirm",
+  "notifySplits": "Split updates",
+  "@notifySplits": {
+    "description": "Settings, Notifications: switch title for push notifications about invites, splits and settlements."
+  },
+  "notifySplitsSub": "Invites, new splits and settlements from your people",
+  "@notifySplitsSub": {
+    "description": "Settings, Notifications: subtitle of the Split updates switch."
+  },
   "chooserScan": "Scan to pay",
   "@chooserScan": {
     "description": "Chooser action: open the UPI QR scanner."

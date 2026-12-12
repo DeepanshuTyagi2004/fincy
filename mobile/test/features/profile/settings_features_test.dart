@@ -391,7 +391,7 @@ void main() {
     shellTest('switches are saved and filter the inbox', (tester) async {
       final keys = MemoryKeyStore();
       await _open(tester, '/settings/notifications', keys: keys);
-      expect(find.byType(Switch), findsNWidgets(2));
+      expect(find.byType(Switch), findsNWidgets(3));
       await tester.tap(
         find.descendant(
           of: find.widgetWithText(SwitchRow, 'Payments'),

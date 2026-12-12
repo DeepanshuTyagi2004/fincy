@@ -1,0 +1,221 @@
+import 'dart:async';
+
+import 'package:fincy/app/api/api_providers.dart';
+import 'package:fincy/app/api/session_store.dart' show DeviceId;
+import 'package:fincy/app/auth/auth_state.dart';
+import 'package:fincy/app/push.dart';
+import 'package:fincy/app/providers.dart' show keyStoreProvider;
+import 'package:fincy/features/profile/profile_providers.dart';
+import 'package:fincy/features/splits/people_repository.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter/material.dart' show Switch;
+import 'package:flutter_test/flutter_test.dart';
+
+import '../support/fake_api.dart';
+import '../support/profile_harness.dart';
+import '../support/shell_harness.dart';
+
+class _FakeMessaging implements PushMessaging {
+  String? current = 'tok-1';
+  final refresh = StreamController<String>.broadcast();
+  final messages = StreamController<PushMessage>.broadcast();
+  final opened = StreamController<PushMessage>.broadcast();
+  PushMessage? initial;
+  int deleted = 0;
+
+  @override
+  Future<bool> requestPermission() async => true;
+
+  @override
+  Future<String?> token() async => current;
+
+  @override
+  Stream<String> get onTokenRefresh => refresh.stream;
+
+  @override
+  Stream<PushMessage> get onMessage => messages.stream;
+
+  @override
+  Stream<PushMessage> get onOpened => opened.stream;
+
+  @override
+  Future<PushMessage?> initialMessage() async => initial;
+
+  @override
+  Future<void> deleteToken() async => deleted++;
+}
+
+class _FakeUi implements PushUi {
+  final bodies = <String>[];
+  final opens = <(String, String?)>[];
+
+  @override
+  void showBody(String body) => bodies.add(body);
+
+  @override
+  void open(String route, {String? splitId}) => opens.add((route, splitId));
+}
+
+class _Rig {
+  _Rig() {
+    api = FakeApi()
+      ..on('PUT', '/v1/me/push-token', (_) => const FakeReply(204))
+      ..on('DELETE', '/v1/me/push-token', (_) => const FakeReply(204))
+      ..on('POST', '/v1/auth/logout', (_) => const FakeReply(204))
+      ..on(
+        'GET',
+        '/v1/invites',
+        (_) => const FakeReply(200, {
+          'incoming': <Object>[],
+          'outgoing': <Object>[],
+        }),
+      );
+    harness = ApiHarness(api, session: oldSession);
+    container = ProviderContainer(
+      overrides: [
+        apiClientProvider.overrideWithValue(harness.client),
+        deviceIdProvider.overrideWithValue(DeviceId(harness.keys)),
+        keyStoreProvider.overrideWithValue(harness.keys),
+        pushMessagingProvider.overrideWithValue(messaging),
+        initialAuthStateProvider.overrideWithValue(const Ready()),
+      ],
+    );
+    service = container.read(pushServiceProvider)..ui = ui;
+  }
+
+  late final FakeApi api;
+  late final ApiHarness harness;
+  late final ProviderContainer container;
+  late final PushService service;
+  final messaging = _FakeMessaging();
+  final ui = _FakeUi();
+
+  List<SeenRequest> puts() =>
+      api.requests.where((r) => r.method == 'PUT').toList();
+}
+
+Future<void> _drain() => Future<void>.delayed(const Duration(milliseconds: 20));
+
+void main() {
+  test('token registered after sign-in and on refresh', () async {
+    final rig = _Rig();
+    await rig.service.start();
+    await _drain();
+    final first = rig.puts().single;
+    expect(first.path, '/v1/me/push-token');
+    final body = first.body! as Map<String, Object?>;
+    expect(body['token'], 'tok-1');
+    expect(body['platform'], 'android');
+    expect(body['deviceId'], isNotEmpty);
+
+    rig.messaging.refresh.add('tok-2');
+    await _drain();
+    expect(rig.puts(), hasLength(2));
+    expect((rig.puts().last.body! as Map<String, Object?>)['token'], 'tok-2');
+    // A second start is a no-op: still one listener, no extra register.
+    await rig.service.start();
+    await _drain();
+    expect(rig.puts(), hasLength(2));
+  });
+
+  test('unregistered on sign-out', () async {
+    final rig = _Rig();
+    await rig.service.start();
+    await rig.container.read(accountActionsProvider).leave();
+    final deletes = rig.api.requests.where((r) => r.method == 'DELETE');
+    expect(deletes, hasLength(1));
+    expect(
+      (deletes.single.body! as Map<String, Object?>)['deviceId'],
+      (rig.puts().single.body! as Map<String, Object?>)['deviceId'],
+    );
+    expect(rig.messaging.deleted, 1);
+    // The token call went out before the session was dropped.
+    expect(deletes.single.authorization, isNotNull);
+    // Nothing registers after sign-out.
+    rig.messaging.refresh.add('late');
+    await _drain();
+    expect(rig.puts(), hasLength(1));
+  });
+
+  test('a failed unregister never blocks sign-out', () async {
+    final rig = _Rig();
+    rig.api.on('DELETE', '/v1/me/push-token', (_) => const FakeReply(500));
+    await rig.service.start();
+    await rig.service.unregister();
+    expect(rig.messaging.deleted, 1);
+  });
+
+  test('routeFor maps each kind', () {
+    String? route(String kind, {String? group}) =>
+        PushService.routeFor({'kind': kind, 'groupId': ?group});
+    expect(route('invite'), '/splits');
+    expect(route('invite_accepted'), '/splits');
+    expect(route('settlement'), '/splits');
+    expect(route('split_added', group: 'g1'), '/group/g1');
+    expect(route('split_edited', group: 'g1'), '/group/g1');
+    expect(route('split_deleted', group: 'g1'), '/group/g1');
+    expect(route('split_added'), '/splits');
+    expect(route('mystery'), isNull);
+    expect(PushService.routeFor(const {}), isNull);
+  });
+
+  test('a tap opens the route, and the split for a split kind', () async {
+    final rig = _Rig();
+    await rig.service.start();
+    rig.messaging.opened.add(
+      const PushMessage(
+        data: {'kind': 'split_added', 'groupId': 'g1', 'splitId': 's9'},
+      ),
+    );
+    rig.messaging.opened.add(
+      const PushMessage(data: {'kind': 'invite', 'inviteId': 'i1'}),
+    );
+    rig.messaging.opened.add(const PushMessage(data: {'kind': 'unknown'}));
+    await _drain();
+    expect(rig.ui.opens, [('/group/g1', 's9'), ('/splits', null)]);
+  });
+
+  test('the tap that started the app is followed', () async {
+    final rig = _Rig();
+    rig.messaging.initial = const PushMessage(
+      data: {'kind': 'settlement', 'groupId': 'g1'},
+    );
+    await rig.service.start();
+    expect(rig.ui.opens, [('/splits', null)]);
+  });
+
+  test('foreground message refreshes invites and shows the body', () async {
+    final rig = _Rig();
+    await rig.service.start();
+    final sub = rig.container.listen(invitesProvider, (_, _) {});
+    await rig.container.read(invitesProvider.future);
+    expect(rig.api.count('GET', '/v1/invites'), 1);
+    rig.messaging.messages.add(
+      const PushMessage(body: 'Asha invited you', data: {'kind': 'invite'}),
+    );
+    await _drain();
+    await rig.container.read(invitesProvider.future);
+    expect(rig.api.count('GET', '/v1/invites'), 2);
+    expect(rig.ui.bodies, ['Asha invited you']);
+    sub.close();
+  });
+
+  shellTest('split updates switch calls setSplitPush', (tester) async {
+    final engine = await openEngine(tester);
+    final api = FakeApi()
+      ..on('PATCH', '/v1/me', (r) {
+        final on = (r.body! as Map<String, Object?>)['splitPush'];
+        return FakeReply(200, userJson()..['splitPush'] = on);
+      });
+    final rig = ProfileRig(api)..user = (userJson()..['splitPush'] = true);
+    await rig.pump(tester, engine, location: '/settings/notifications');
+    await see(tester, find.text('Split updates'));
+    expect(tester.widget<Switch>(find.byType(Switch).last).value, isTrue);
+    await tester.tap(find.text('Split updates'));
+    await settleReal(tester);
+    final patch = api.requests.singleWhere((r) => r.method == 'PATCH');
+    expect(patch.path, '/v1/me');
+    expect(patch.body, {'splitPush': false});
+    expect(tester.widget<Switch>(find.byType(Switch).last).value, isFalse);
+  });
+}

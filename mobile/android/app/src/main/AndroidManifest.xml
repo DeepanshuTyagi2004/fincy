@@ -22,6 +22,10 @@
         android:label="fincy"
         android:name=".FincyApplication"
         android:icon="@mipmap/ic_launcher">
+        <!-- Split pushes name the channel themselves; this is the fallback. -->
+        <meta-data
+            android:name="com.google.firebase.messaging.default_notification_channel_id"
+            android:value="splits" />
         <activity
             android:name=".MainActivity"
             android:exported="true"
