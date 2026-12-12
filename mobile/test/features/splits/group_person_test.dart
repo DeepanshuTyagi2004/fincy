@@ -254,8 +254,9 @@ void main() {
     shellTest('shows who owes what and opens settle', (tester) async {
       await openSplits(tester, splitsApi(), location: '/person/$rohanId');
       expect(find.text('Rohan Mehta'), findsOneWidget);
-      expect(find.text('Rohan Mehta owes you ₹1,240'), findsOneWidget);
-      expect(find.text('+₹1,240', findRichText: true), findsWidgets);
+      // The amount is in the orbit pill and the big figure, not a third time.
+      expect(find.text('Rohan Mehta owes you ₹1,240'), findsNothing);
+      expect(find.text('+₹1,240', findRichText: true), findsNWidgets(2));
       await tester.tap(find.text('Settle up'));
       await tester.pumpAndSettle();
       expect(find.byType(SettlePage), findsOneWidget);
@@ -263,7 +264,7 @@ void main() {
 
     shellTest('shows what the user owes', (tester) async {
       await openSplits(tester, splitsApi(), location: '/person/$priyaId');
-      expect(find.text('You owe Priya Nair ₹350'), findsOneWidget);
+      expect(find.text('You owe Priya Nair ₹350'), findsNothing);
       expect(find.text('−₹350', findRichText: true), findsWidgets);
     });
 
@@ -360,7 +361,8 @@ void main() {
       );
       expect(find.text('Kabir Shah'), findsOneWidget);
       expect(find.text('Not on Fincy yet · +919811111111'), findsOneWidget);
-      expect(find.text('Kabir Shah owes you ₹810'), findsOneWidget);
+      // Phone line only: the amount is not said in words too.
+      expect(find.text('Kabir Shah owes you ₹810'), findsNothing);
       expect(find.text('History'), findsOneWidget);
       expect(find.text('BESCOM electricity'), findsOneWidget);
     });
@@ -412,7 +414,7 @@ void main() {
         splitsApi(detail: detail),
         location: '/person/$rohanId?group=$flatId',
       );
-      expect(find.text('You owe Rohan Mehta ₹500'), findsOneWidget);
+      expect(find.text('−₹500', findRichText: true), findsWidgets);
       await tester.tap(find.text('Settle up'));
       await tester.pumpAndSettle();
       expect(find.widgetWithText(TextField, '500'), findsOneWidget);
@@ -427,7 +429,7 @@ void main() {
         location: '/person/$rohanId?group=$flatId',
       );
       expect(find.text('Not found'), findsNothing);
-      expect(find.text('Rohan Mehta owes you ₹1,240'), findsOneWidget);
+      expect(find.text('+₹1,240', findRichText: true), findsWidgets);
     });
 
     shellTest('an unknown pending person is not found', (tester) async {

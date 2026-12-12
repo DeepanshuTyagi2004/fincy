@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
+import '../../app/routes.dart';
 import '../../app/theme/fincy_colors.dart';
 import '../../app/theme/splits_tokens.dart';
 import '../../app/theme/tokens.dart';
@@ -23,10 +25,8 @@ import 'splits_widgets.dart';
 /// New group, a full screen: a name and the people to start with. Fincy users
 /// are picked from the people the user already splits with and go to
 /// `POST /v1/groups`; a person not on Fincy yet is added here and stays on
-/// this device. A group of only the user is fine: others join later.
-/// The orb a new group shows until it has a photo (it has no id yet).
-const _newGroupOrb = 'new-group';
-
+/// this device. A group of only the user is fine: others join later. Once it
+/// is made its own page opens.
 class NewGroupPage extends ConsumerStatefulWidget {
   const NewGroupPage({super.key});
 
@@ -136,7 +136,8 @@ class _NewGroupPageState extends ConsumerState<NewGroupPage> {
       ref.invalidate(invitesProvider);
       refreshSplits(ref);
       if (!mounted) return;
-      leave(context);
+      // The new group's page replaces this one, so back goes to Splits.
+      context.pushReplacement(Routes.groupOf(_createdId!));
     } on Object {
       if (mounted) {
         setState(() {
@@ -194,8 +195,21 @@ class _NewGroupPageState extends ConsumerState<NewGroupPage> {
                           dimension: SplitsTokens.personOrb,
                           child: Center(child: CircularProgressIndicator()),
                         )
+                      : _photoId == null
+                      // A new group has no id yet, so no orb: its orb would
+                      // differ from the one the created group gets.
+                      ? FincyCard(
+                          radius: Radii.pill,
+                          child: SizedBox.square(
+                            dimension: SplitsTokens.personOrb,
+                            child: Icon(
+                              Icons.photo_camera_outlined,
+                              color: colors.text2,
+                            ),
+                          ),
+                        )
                       : GroupAvatar(
-                          groupId: _newGroupOrb,
+                          groupId: _photoId!,
                           photoFileId: _photoId,
                           size: SplitsTokens.personOrb,
                         ),
@@ -203,7 +217,9 @@ class _NewGroupPageState extends ConsumerState<NewGroupPage> {
                 const SizedBox(width: Space.s16),
                 Expanded(
                   child: FincyButton(
-                    label: l10n.splitsGroupPhotoChange,
+                    label: _photoId == null
+                        ? l10n.splitsGroupPhotoAdd
+                        : l10n.splitsGroupPhotoChange,
                     kind: FincyButtonKind.secondary,
                     onPressed: _busy || _photoUploading ? null : _pickPhoto,
                   ),
@@ -239,13 +255,6 @@ class _NewGroupPageState extends ConsumerState<NewGroupPage> {
                 ),
               ],
             ),
-            if (_picked.isEmpty && _invitees.isEmpty) ...[
-              const SizedBox(height: Space.s12),
-              Text(
-                l10n.splitsGroupOnlyYou,
-                style: text.bodySmall!.copyWith(color: colors.text3),
-              ),
-            ],
           ],
         ),
         actions: Column(

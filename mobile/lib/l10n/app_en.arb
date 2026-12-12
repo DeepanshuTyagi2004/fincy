@@ -2683,10 +2683,6 @@
   "@splitsGroupFailed": {
     "description": "Splits: Could not create the group. Try again."
   },
-  "splitsGroupOnlyYou": "Only you for now. People who join Fincy later can be added.",
-  "@splitsGroupOnlyYou": {
-    "description": "Splits: Only you for now. People who join Fincy later can be added."
-  },
   "splitsCategoryTitle": "Choose a category",
   "@splitsCategoryTitle": {
     "description": "Splits: Choose a category"
@@ -6974,6 +6970,10 @@
   "splitsPhotoClose": "Close photo",
   "@splitsPhotoClose": {
     "description": "Splits: close the full-screen photo (tooltip)"
+  },
+  "splitsGroupPhotoAdd": "Add photo",
+  "@splitsGroupPhotoAdd": {
+    "description": "Splits: new group and group settings, pick the group photo while it has none"
   },
   "splitsGroupPhotoChange": "Change photo",
   "@splitsGroupPhotoChange": {

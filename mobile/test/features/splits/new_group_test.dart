@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:fincy/features/splits/contact_picker.dart';
 import 'package:fincy/features/splits/new_group_page.dart';
+import 'package:fincy/features/splits/group_page.dart';
 import 'package:fincy/features/splits/splits_page.dart';
 import 'package:fincy/widgets/states.dart';
 import 'package:flutter/material.dart';
@@ -31,6 +32,19 @@ FakeApi _api({List<FakeReply>? posts}) {
     };
     groups.add(group);
     return FakeReply(201, group);
+  });
+  // The page the created group opens on.
+  api.on('GET', '/v1/groups/g-new', (_) {
+    final g = groups.last! as Map;
+    return FakeReply(200, {
+      'id': 'g-new',
+      'name': g['name'],
+      'members': [
+        {'userId': meId, 'name': 'Me'},
+      ],
+      'expenses': <Object?>[],
+      'balances': <Object?>[],
+    });
   });
   return api;
 }
@@ -63,7 +77,12 @@ void main() {
         'name': 'Goa trip',
         'memberUserIds': [rohanId],
       });
-      // Back on the tab, with the group in the list (read again).
+      // The new group's page opens; back goes to the tab, with the group in
+      // the list (read again).
+      expect(find.byType(GroupPage), findsOneWidget);
+      expect(find.text('Goa trip'), findsOneWidget);
+      await tester.pageBack();
+      await tester.pumpAndSettle();
       expect(find.byType(SplitsPage), findsOneWidget);
       expect(find.text('Goa trip'), findsOneWidget);
       expect(find.text('2 people'), findsOneWidget);
@@ -72,12 +91,7 @@ void main() {
     shellTest('a group of only the user is allowed', (tester) async {
       final api = _api();
       await openSplits(tester, api, location: '/groups/new');
-      expect(
-        find.text(
-          'Only you for now. People who join Fincy later can be added.',
-        ),
-        findsOneWidget,
-      );
+      expect(find.textContaining('Only you for now'), findsNothing);
       await _fill(tester, 'Group name', 'Solo');
       await _tap(tester, find.text('Create group'));
       expect(
@@ -85,8 +99,8 @@ void main() {
             as Map)['memberUserIds'],
         isEmpty,
       );
+      expect(find.byType(GroupPage), findsOneWidget);
       expect(find.text('Solo'), findsOneWidget);
-      expect(find.text('1 person'), findsOneWidget);
     });
 
     shellTest('people not on Fincy join on this device only', (tester) async {
@@ -190,7 +204,7 @@ void main() {
             .body,
         {'userId': aditi},
       );
-      expect(find.byType(SplitsPage), findsOneWidget);
+      expect(find.byType(GroupPage), findsOneWidget);
     });
 
     shellTest('invitees can be dropped, and refused invites are skipped', (
@@ -241,7 +255,7 @@ void main() {
       await _tap(tester, find.text('Create group'));
       // Both refusals are skipped: the group is made, no error, one try each.
       expect(api.count('POST', '/v1/groups/g-new/invites/users'), 2);
-      expect(find.byType(SplitsPage), findsOneWidget);
+      expect(find.byType(GroupPage), findsOneWidget);
     });
 
     shellTest('a group needs a name; a failure can be retried', (tester) async {
@@ -260,7 +274,7 @@ void main() {
         findsOneWidget,
       );
       await _tap(tester, find.text('Create group'));
-      expect(find.byType(SplitsPage), findsOneWidget);
+      expect(find.byType(GroupPage), findsOneWidget);
     });
 
     shellTest('a failure after the group was made does not make a second', (
@@ -280,7 +294,7 @@ void main() {
       keys.fail = false;
       await _tap(tester, find.text('Create group'));
       expect(api.count('POST', '/v1/groups'), 1);
-      expect(find.byType(SplitsPage), findsOneWidget);
+      expect(find.byType(GroupPage), findsOneWidget);
       final saved = jsonDecode(
         utf8.decode(keys.values['pending_people_$meId']!),
       );

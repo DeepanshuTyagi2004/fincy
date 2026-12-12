@@ -2364,10 +2364,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get splitsGroupFailed => 'Could not create the group. Try again.';
 
   @override
-  String get splitsGroupOnlyYou =>
-      'Only you for now. People who join Fincy later can be added.';
-
-  @override
   String get splitsCategoryTitle => 'Choose a category';
 
   @override
@@ -5367,6 +5363,9 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get splitsPhotoClose => 'Close photo';
+
+  @override
+  String get splitsGroupPhotoAdd => 'Add photo';
 
   @override
   String get splitsGroupPhotoChange => 'Change photo';

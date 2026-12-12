@@ -212,6 +212,8 @@ void main() {
       final api = _api(detail: _detail()..['photoFileId'] = 'f1')
         ..on('PATCH', _group, (_) => FakeReply(200, _detail()));
       await _openSettings(tester, api);
+      expect(find.text('Change photo'), findsOneWidget);
+      expect(find.text('Add photo'), findsNothing);
       await _tap(tester, find.text('Remove photo'));
       final patch = api.requests.singleWhere((r) => r.method == 'PATCH');
       expect(patch.body, {'photoFileId': null});

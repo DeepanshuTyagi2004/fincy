@@ -4054,12 +4054,6 @@ abstract class AppLocalizations {
   /// **'Could not create the group. Try again.'**
   String get splitsGroupFailed;
 
-  /// Splits: Only you for now. People who join Fincy later can be added.
-  ///
-  /// In en, this message translates to:
-  /// **'Only you for now. People who join Fincy later can be added.'**
-  String get splitsGroupOnlyYou;
-
   /// Splits: Choose a category
   ///
   /// In en, this message translates to:
@@ -8681,6 +8675,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Close photo'**
   String get splitsPhotoClose;
+
+  /// Splits: new group and group settings, pick the group photo while it has none
+  ///
+  /// In en, this message translates to:
+  /// **'Add photo'**
+  String get splitsGroupPhotoAdd;
 
   /// Splits: group settings and new group, pick or change the group photo
   ///

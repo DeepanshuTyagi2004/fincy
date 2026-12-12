@@ -154,11 +154,12 @@ class _ContentState extends ConsumerState<_Content> {
     final colors = context.fincyColors;
     final text = Theme.of(context).textTheme;
     final net = person.net;
-    final sentence = net > 0
-        ? l10n.splitsOwesYouAmount(person.name, formatRupees(Paise(net)))
-        : net < 0
-        ? l10n.splitsYouOweAmount(person.name, formatRupees(Paise(-net)))
-        : l10n.splitsSettledWith(person.name);
+    // The amount is in the orbit pill and the big figure, so a line under the
+    // name only says what they do not: a person with nothing owed.
+    final lines = [
+      if (person.pending) l10n.splitsPendingPhone(person.phone!),
+      if (net == 0) l10n.splitsSettledWith(person.name),
+    ];
 
     return NotificationListener<ScrollNotification>(
       onNotification: (n) {
@@ -230,20 +231,12 @@ class _ContentState extends ConsumerState<_Content> {
               style: text.titleLarge,
             ),
             const SizedBox(height: Space.s4),
-            Text(
-              person.pending
-                  ? l10n.splitsPendingPhone(person.phone!)
-                  : sentence,
-              textAlign: TextAlign.center,
-              style: text.bodyMedium!.copyWith(color: colors.text2),
-            ),
-            if (person.pending) ...[
+            for (final line in lines)
               Text(
-                sentence,
+                line,
                 textAlign: TextAlign.center,
                 style: text.bodyMedium!.copyWith(color: colors.text2),
               ),
-            ],
             const SizedBox(height: Space.s12),
             Center(
               child: BalanceAmount(
