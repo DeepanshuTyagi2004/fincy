@@ -40,6 +40,72 @@ void main() {
       expect(find.text('You owe Priya Nair ₹350'), findsOneWidget);
     });
 
+    shellTest('group rows show what you get back in the group', (tester) async {
+      final parts = [
+        {
+          'userId': rohanId,
+          'name': 'Rohan Mehta',
+          'orbHue': 'cyan',
+          'netPaise': 82000,
+          'parts': [
+            {'groupId': flatId, 'groupName': 'Flat 302', 'netPaise': 56000},
+            {'groupId': null, 'groupName': null, 'netPaise': 26000},
+          ],
+        },
+        {
+          'userId': priyaId,
+          'name': 'Priya Nair',
+          'orbHue': 'azure',
+          'netPaise': -12000,
+          'parts': [
+            {'groupId': flatId, 'groupName': 'Flat 302', 'netPaise': -12000},
+          ],
+        },
+      ];
+      await openSplits(tester, splitsApi(breakdown: parts));
+      expect(find.text('You get back ₹440'), findsOneWidget);
+    });
+
+    shellTest('group balance: you owe', (tester) async {
+      await openSplits(
+        tester,
+        splitsApi(
+          breakdown: [
+            {
+              'userId': rohanId,
+              'name': 'Rohan Mehta',
+              'orbHue': 'cyan',
+              'netPaise': -35050,
+              'parts': [
+                {
+                  'groupId': flatId,
+                  'groupName': 'Flat 302',
+                  'netPaise': -35050,
+                },
+              ],
+            },
+          ],
+        ),
+      );
+      expect(find.text('You owe ₹350.50'), findsOneWidget);
+    });
+
+    shellTest('group balance is Settled at zero', (tester) async {
+      await openSplits(tester, splitsApi(breakdown: []));
+      expect(find.text('Settled'), findsOneWidget);
+    });
+
+    shellTest('no group balance while the breakdown fails (#95)', (
+      tester,
+    ) async {
+      final api = splitsApi()
+        ..on('GET', '/v1/balances/breakdown', (_) => const FakeReply(500, {}));
+      await openSplits(tester, api);
+      expect(find.text('Flat 302'), findsOneWidget);
+      expect(find.textContaining('You get back'), findsNothing);
+      expect(find.text('Settled'), findsNothing);
+    });
+
     shellTest('opening Splits saves the copy the popup draws from', (
       tester,
     ) async {
@@ -118,7 +184,7 @@ void main() {
       await openSplits(tester, splitsApi(groups: [], balances: []));
       expect(find.text('No splits yet'), findsOneWidget);
       // Nothing to get back or owe: plain ₹0, no + or − sign.
-      expect(find.text('₹0', findRichText: true), findsNWidgets(2));
+      expect(find.text('₹0', findRichText: true), findsNWidgets(3));
       expect(find.text('+₹0', findRichText: true), findsNothing);
       expect(find.text('−₹0', findRichText: true), findsNothing);
       // No groups: a line and one outline New group button, and no header

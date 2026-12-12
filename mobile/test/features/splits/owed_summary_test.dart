@@ -22,22 +22,30 @@ FakeApi _api({int owed = 124000, int owe = 0, int lent = 50000}) =>
     );
 
 void main() {
-  shellTest('splits header shows owed, lent this month, hides you owe at 0', (
+  shellTest('hero leads with the net, then owed, owe and lent this month', (
     tester,
   ) async {
-    await openSplits(tester, _api());
+    await openSplits(tester, _api(owe: 35000));
     expect(find.byType(SplitsPage), findsOneWidget);
+    expect(find.text('Net with you'), findsOneWidget);
+    expect(find.text('+₹890', findRichText: true), findsOneWidget);
     expect(find.text('Owed to you'), findsOneWidget);
+    expect(find.text('+₹1,240', findRichText: true), findsOneWidget);
+    expect(find.text('You owe'), findsOneWidget);
+    expect(find.text('−₹350', findRichText: true), findsOneWidget);
     expect(find.text('Lent this month'), findsOneWidget);
-    expect(find.text('+₹1,240', findRichText: true), findsWidgets);
-    expect(find.text('₹500', findRichText: true), findsWidgets);
-    // The header's You owe row is hidden at 0.
-    expect(find.text('You owe'), findsNothing);
+    expect(find.text('₹500', findRichText: true), findsOneWidget);
   });
 
-  shellTest('splits header shows you owe when above 0', (tester) async {
-    await openSplits(tester, _api(owe: 35000));
-    expect(find.text('You owe'), findsOneWidget);
+  shellTest('a negative net is plain with a minus', (tester) async {
+    await openSplits(tester, _api(owed: 20000, owe: 35000));
+    expect(find.text('−₹150', findRichText: true), findsOneWidget);
+    expect(find.text('Settled up'), findsNothing);
+  });
+
+  shellTest('a zero net reads Settled up', (tester) async {
+    await openSplits(tester, _api(owed: 35000, owe: 35000));
+    expect(find.text('Settled up'), findsOneWidget);
   });
 
   shellTest('home chip shows when owed > 0 and opens splits', (tester) async {
@@ -91,6 +99,6 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byType(SplitsPage), findsOneWidget);
     expect(find.text('Owed to you'), findsOneWidget);
-    expect(find.text('–'), findsNWidgets(2));
+    expect(find.text('–'), findsNWidgets(4));
   });
 }
