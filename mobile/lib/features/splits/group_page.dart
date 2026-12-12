@@ -12,6 +12,7 @@ import '../../app/theme/splits_tokens.dart';
 import '../../app/theme/tokens.dart';
 import '../../l10n/gen/app_localizations.dart';
 import '../../widgets/amount_text.dart';
+import '../../widgets/fincy_bottom_sheet.dart';
 import '../../widgets/fincy_button.dart';
 import '../../widgets/fincy_scaffold.dart';
 import '../../widgets/fincy_card.dart';
@@ -22,6 +23,7 @@ import 'group_avatar.dart';
 import 'group_settings_sheet.dart';
 import 'new_split_page.dart';
 import 'pending_people.dart';
+import 'person_grid.dart';
 import 'split_detail_sheet.dart';
 import 'split_drawer.dart';
 import 'split_snapshot.dart';
@@ -172,6 +174,88 @@ class _ContentState extends ConsumerState<_Content> {
     return false;
   }
 
+  String _signed(int net) =>
+      '${net > 0 ? '+' : '−'}${formatRupees(Paise(net.abs()))}';
+
+  /// The total, and under it what it means for the user: their share, or what
+  /// the others owe them when they paid.
+  Widget _expenseTrailing(AppLocalizations l10n, Expense e) {
+    final mine = e.shares
+        .where((x) => x.userId == me)
+        .fold(0, (a, x) => a + x.paise);
+    final others = e.shares
+        .where((x) => x.userId != me)
+        .fold(0, (a, x) => a + x.paise);
+    final line = e.payerUserId == me
+        ? (others > 0
+              ? l10n.splitsGroupGetBack(formatRupees(Paise(others)))
+              : null)
+        : (mine > 0
+              ? l10n.splitsGroupYourShare(formatRupees(Paise(mine)))
+              : null);
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.end,
+      children: [
+        AmountText(Paise(e.paise)),
+        if (line != null)
+          Text(
+            line,
+            style: Theme.of(
+              context,
+            ).textTheme.labelSmall!.copyWith(color: context.fincyColors.text2),
+          ),
+      ],
+    );
+  }
+
+  /// People the user can settle with here: a balance that is not zero.
+  List<({String id, String name, String? hue, int net})> _owing() => [
+    for (final b in group.balances)
+      if (b.userId != me && b.netPaise != 0)
+        (id: b.userId, name: b.name, hue: b.orbHue, net: b.netPaise),
+    for (final m in pending.inGroup(group.id))
+      if (pending.net(m.id) != 0)
+        (id: m.id, name: m.name, hue: null, net: pending.net(m.id)),
+  ];
+
+  String _settleRoute(String id) => id.startsWith(pendingIdPrefix)
+      ? Routes.settleOf(id)
+      : Routes.settleOf(id, groupId: group.id);
+
+  /// One person owing: settle with them. Several: pick who first.
+  Future<void> _settle() async {
+    final owing = _owing();
+    if (owing.length == 1) {
+      await context.push(_settleRoute(owing.single.id));
+      return;
+    }
+    final l10n = AppLocalizations.of(context);
+    final id = await showFincyBottomSheet<String>(
+      context,
+      title: l10n.splitsGroupSettlePick,
+      builder: (sheet) => Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          for (final p in owing)
+            OrbRow(
+              key: ValueKey('settle-${p.id}'),
+              leading: PersonOrb(
+                id: p.id,
+                hue: p.hue,
+                size: SplitsTokens.rowOrb,
+              ),
+              title: p.name,
+              subtitle: balanceCaption(l10n, p.net),
+              trailing: BalanceAmount(p.net),
+              onTap: () => Navigator.of(sheet).pop(p.id),
+            ),
+        ],
+      ),
+    );
+    if (id != null && mounted) await context.push(_settleRoute(id));
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
@@ -266,54 +350,50 @@ class _ContentState extends ConsumerState<_Content> {
             SectionHeader(title: l10n.splitsMembers),
             const SizedBox(height: Space.s12),
             FincyCard(
-              child: Column(
-                children: separated([
+              padding: FincyCard.inset,
+              child: PersonGrid(
+                children: [
                   // The user is a member too: listed first, as "You".
                   for (final m in group.members.where((m) => m.userId == me))
-                    OrbRow(
-                      leading: PersonOrb(
-                        id: m.userId,
-                        hue: m.orbHue,
-                        size: SplitsTokens.rowOrb,
-                      ),
-                      title: l10n.profileGroupYou,
+                    PersonGridTile(
+                      id: m.userId,
+                      name: l10n.profileGroupYou,
+                      hue: m.orbHue,
                     ),
                   for (final m in others)
-                    OrbRow(
-                      leading: PersonOrb(
-                        id: m.userId,
-                        hue: m.orbHue,
-                        size: SplitsTokens.rowOrb,
-                      ),
-                      title: m.name,
-                      subtitle: balanceCaption(l10n, netOf(m.userId)),
-                      trailing: netOf(m.userId) == 0
-                          ? null
-                          : BalanceAmount(netOf(m.userId)),
+                    PersonGridTile(
+                      id: m.userId,
+                      name: m.name,
+                      hue: m.orbHue,
+                      note: netOf(m.userId) == 0
+                          ? l10n.splitsSettledUp
+                          : _signed(netOf(m.userId)),
                       onTap: () => context.push(
                         Routes.personOf(m.userId, groupId: group.id),
                       ),
                     ),
                   for (final m in pending.inGroup(group.id))
-                    OrbRow(
-                      leading: PersonOrb(id: m.id, size: SplitsTokens.rowOrb),
-                      title: m.name,
-                      subtitle: l10n.splitsNotOnFincy,
-                      trailing: BalanceAmount(pending.net(m.id)),
+                    PersonGridTile(
+                      id: m.id,
+                      name: m.name,
+                      note: pending.net(m.id) == 0
+                          ? l10n.splitsNotOnFincy
+                          : _signed(pending.net(m.id)),
+                      dimmed: true,
+                      dashed: true,
                       onTap: () => context.push(Routes.personOf(m.id)),
                     ),
                   for (final p in group.pendingInvites)
-                    OrbRow(
+                    PersonGridTile(
                       key: ValueKey('invited-${p.userId}'),
-                      leading: PersonOrb(
-                        id: p.userId,
-                        hue: p.orbHue,
-                        size: SplitsTokens.rowOrb,
-                      ),
-                      title: p.name,
-                      subtitle: l10n.addPersonInvitedWaiting,
+                      id: p.userId,
+                      name: p.name,
+                      hue: p.orbHue,
+                      note: l10n.addPersonInvitedWaiting,
+                      dimmed: true,
+                      dashed: true,
                     ),
-                ]),
+                ],
               ),
             ),
             const SizedBox(height: Space.s24),
@@ -367,7 +447,7 @@ class _ContentState extends ConsumerState<_Content> {
                                         formatIstDate(e.createdAt),
                                       ),
                               ),
-                              trailing: AmountText(Paise(e.paise)),
+                              trailing: _expenseTrailing(l10n, e),
                               onTap: () => showSplitDetail(context, e.id),
                             ),
                           ),
@@ -398,6 +478,13 @@ class _ContentState extends ConsumerState<_Content> {
               label: l10n.splitsGroupSplit,
               onPressed: () =>
                   showSplitDrawer(context, SplitNewArgs(groupId: group.id)),
+            ),
+            const SizedBox(height: Space.s12),
+            FincyButton(
+              key: const ValueKey('group-settle'),
+              kind: FincyButtonKind.secondary,
+              label: l10n.splitsSettleUp,
+              onPressed: _owing().isEmpty ? null : _settle,
             ),
           ],
         ),

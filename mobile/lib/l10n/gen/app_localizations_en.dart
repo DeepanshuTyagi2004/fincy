@@ -5620,4 +5620,65 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get splitSearchNoMatch => 'No match';
+
+  @override
+  String get splitsWhosIn => 'Who\'s in?';
+
+  @override
+  String splitsPickedCount(int count) {
+    return '$count picked';
+  }
+
+  @override
+  String get splitsOnFincy => 'On Fincy';
+
+  @override
+  String get splitsInviteTag => 'Invite';
+
+  @override
+  String get splitsContactsTile => 'Contacts';
+
+  @override
+  String get splitsNumberTile => 'Number';
+
+  @override
+  String splitsGroupCreateInvite(int count) {
+    return 'Create and invite $count';
+  }
+
+  @override
+  String splitsGroupYourShare(String amount) {
+    return 'your share $amount';
+  }
+
+  @override
+  String splitsGroupGetBack(String amount) {
+    return 'you get back $amount';
+  }
+
+  @override
+  String get splitsGroupSettlePick => 'Settle up with';
+
+  @override
+  String splitsPersonOwesYou(String name) {
+    return '$name owes you';
+  }
+
+  @override
+  String splitsPersonYouOwe(String name) {
+    return 'You owe $name';
+  }
+
+  @override
+  String splitsWithName(String name) {
+    return 'Splits with $name';
+  }
+
+  @override
+  String get splitsJustYouTwo => 'Just you two';
+
+  @override
+  String splitsTagDate(String tag, String date) {
+    return '$tag · $date';
+  }
 }
