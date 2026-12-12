@@ -184,7 +184,9 @@ class SplitsRepository {
   Future<Expense> expense(String id) async =>
       Expense.fromJson(await api.get('/v1/splits/$id') as Map<String, Object?>);
 
-  /// Edits a split; the countdown ticket is never sent.
+  /// Edits a split; the countdown ticket is never sent. The request's
+  /// `fileIds` replace the split's photo set exactly, so callers must pass
+  /// the expense's current `fileIds` (an empty list removes every photo).
   Future<Expense> updateSplit(String id, SplitRequest request) async =>
       Expense.fromJson(
         await api.patch('/v1/splits/$id', body: request.toPatchJson())
