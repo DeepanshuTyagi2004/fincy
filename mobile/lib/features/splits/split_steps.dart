@@ -4,30 +4,36 @@ import '../../app/theme/fincy_colors.dart';
 import '../../app/theme/tokens.dart';
 import '../../l10n/gen/app_localizations.dart';
 
-/// The three steps of the split drawer, in order.
-enum SplitStep { who, how, details }
+/// The steps of the split drawer. A split started without a payment begins
+/// with [payment]; the others are Who, How and Details, in that order.
+enum SplitStep { payment, who, how, details }
 
 /// Height of the progress line's segments.
 const double _progressHeight = 3;
 
 /// The drawer's step header: a back button (from the second step on), the
-/// three step names and a progress line under them. A name is tappable when
+/// step names and a progress line under them. A name is tappable when
 /// [canGo] says its step can be entered; the current one never is.
 class SplitStepHeader extends StatelessWidget {
   const SplitStepHeader({
     super.key,
     required this.step,
+    required this.steps,
     required this.canGo,
     required this.onStep,
   });
 
   final SplitStep step;
 
+  /// The steps this drawer has, in order.
+  final List<SplitStep> steps;
+
   /// Whether the user may jump to a step from here.
   final bool Function(SplitStep) canGo;
   final ValueChanged<SplitStep> onStep;
 
   String _label(AppLocalizations l10n, SplitStep s) => switch (s) {
+    SplitStep.payment => l10n.splitStepPayment,
     SplitStep.who => l10n.splitStepWho,
     SplitStep.how => l10n.splitStepHow,
     SplitStep.details => l10n.splitStepDetails,
@@ -38,19 +44,20 @@ class SplitStepHeader extends StatelessWidget {
     final l10n = AppLocalizations.of(context);
     final colors = context.fincyColors;
     final text = Theme.of(context).textTheme;
+    final at = steps.indexOf(step);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Row(
           children: [
-            if (step != SplitStep.who)
+            if (at > 0)
               IconButton(
                 key: const ValueKey('split-step-back'),
                 tooltip: l10n.splitStepBack,
                 icon: const Icon(Icons.arrow_back_rounded),
-                onPressed: () => onStep(SplitStep.values[step.index - 1]),
+                onPressed: () => onStep(steps[at - 1]),
               ),
-            for (final s in SplitStep.values)
+            for (final s in steps)
               Expanded(
                 child: Semantics(
                   selected: s == step,
@@ -64,7 +71,7 @@ class SplitStepHeader extends StatelessWidget {
                       ),
                       child: Center(
                         child: Text(
-                          '${s.index + 1}  ${_label(l10n, s)}',
+                          '${steps.indexOf(s) + 1}  ${_label(l10n, s)}',
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: text.labelLarge!.copyWith(
@@ -80,13 +87,13 @@ class SplitStepHeader extends StatelessWidget {
         ),
         Row(
           children: [
-            for (final s in SplitStep.values)
+            for (final s in steps)
               Expanded(
                 child: Container(
                   height: _progressHeight,
                   margin: const EdgeInsets.symmetric(horizontal: Space.s4),
                   decoration: BoxDecoration(
-                    color: s.index <= step.index ? colors.accent : colors.line,
+                    color: steps.indexOf(s) <= at ? colors.accent : colors.line,
                     borderRadius: BorderRadius.circular(_progressHeight),
                   ),
                 ),

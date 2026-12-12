@@ -17,6 +17,7 @@ import { Migration20261212000200_group_manage } from './Migration20261212000200_
 import { Migration20261212000300_files } from './Migration20261212000300_files.js';
 import { Migration20261212000400_member_invites } from './Migration20261212000400_member_invites.js';
 import { Migration20261212000500_push } from './Migration20261212000500_push.js';
+import { Migration20261212000600_settlement_payment } from './Migration20261212000600_settlement_payment.js';
 
 /**
  * Explicit list (no glob), so it works the same under tsx, vitest and the
@@ -42,4 +43,5 @@ export const migrationsList = [
   { name: 'Migration20261212000300_files', class: Migration20261212000300_files },
   { name: 'Migration20261212000400_member_invites', class: Migration20261212000400_member_invites },
   { name: 'Migration20261212000500_push', class: Migration20261212000500_push },
+  { name: 'Migration20261212000600_settlement_payment', class: Migration20261212000600_settlement_payment },
 ];

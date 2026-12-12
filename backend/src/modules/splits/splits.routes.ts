@@ -25,12 +25,14 @@ import {
   createGroup,
   createSettlement,
   createSplit,
+  deleteSettlement,
   deleteSplit,
   deleteGroup,
   getGroup,
   getSplit,
   issueTicket,
   listGroups,
+  listSettlements,
   listSplits,
   removeMember,
   updateGroup,
@@ -110,7 +112,14 @@ const lookupBody = z.object({ phone: z.string().max(40) }).strict();
 const userBody = z.object({ userId: z.uuid() }).strict();
 
 const settlementBody = z
-  .object({ withUserId: z.uuid(), groupId: z.uuid().optional(), paise: PAISE, direction: z.enum(['paid', 'received']) })
+  .object({
+    withUserId: z.uuid(),
+    groupId: z.uuid().optional(),
+    paise: PAISE,
+    direction: z.enum(['paid', 'received']),
+    occurredOn: z.string().max(10).optional(),
+    note: z.string().trim().max(200).optional(),
+  })
   .strict();
 
 function parse<T>(schema: z.ZodType<T>, data: unknown): T {
@@ -214,7 +223,18 @@ export function splitsRouter(deps: SplitsRouterDeps): Router {
 
   router.post('/settlements', async (req, res) => {
     const body = parse(settlementBody, req.body);
-    res.status(201).json(await createSettlement(req.em, req.userId!, body.withUserId, body.paise, body.direction, body.groupId, splitEvents));
+    res.status(201).json(await createSettlement(req.em, req.userId!, body, now(), splitEvents));
+  });
+
+  router.get('/settlements', async (req, res) => {
+    const q = parse(listQuery, req.query);
+    if (q.groupId === undefined && q.withUserId === undefined) throw new HttpError(400, 'bad_request');
+    res.json(await listSettlements(req.em, req.userId!, q));
+  });
+
+  router.delete('/settlements/:id', async (req, res) => {
+    await deleteSettlement(req.em, req.userId!, splitId(req.params.id), now(), splitEvents);
+    res.status(204).end();
   });
 
   // The phone number is a request body field and is never logged (the app has no request logger; errors log codes only).

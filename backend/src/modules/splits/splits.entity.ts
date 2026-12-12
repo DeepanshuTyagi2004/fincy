@@ -139,13 +139,28 @@ export const SettlementSchema = defineEntity({
   name: 'Settlement',
   tableName: 'settlements',
   extends: BaseSchema,
-  indexes: [{ properties: ['user'] }, { properties: ['withUser'] }, { properties: ['group'] }],
+  indexes: [
+    { properties: ['user'] },
+    { properties: ['withUser'] },
+    { properties: ['group'] },
+    { properties: ['deletedBy'] },
+    {
+      name: 'settlements_group_id_occurred_on_created_at_index',
+      expression:
+        'create index "settlements_group_id_occurred_on_created_at_index" on "settlements" ("group_id", "occurred_on" desc, "created_at" desc)',
+    },
+  ],
   properties: {
     user: () => p.manyToOne(UserSchema).deleteRule('cascade').updateRule('cascade'),
     withUser: () => p.manyToOne(UserSchema).deleteRule('cascade').updateRule('cascade'),
     group: () => p.manyToOne(GroupSchema).deleteRule('cascade').updateRule('cascade').nullable(),
     paise: p.integer(),
     direction: p.enum(SETTLEMENT_DIRECTIONS),
+    /** IST calendar day the payment happened (YYYY-MM-DD). */
+    occurredOn: p.string().columnType('date').defaultRaw("((now() AT TIME ZONE 'Asia/Kolkata'::text))::date"),
+    note: p.string().length(200).nullable(),
+    deletedAt: p.datetime().nullable(),
+    deletedBy: () => p.manyToOne(UserSchema).deleteRule('set null').updateRule('cascade').nullable(),
   },
 });
 

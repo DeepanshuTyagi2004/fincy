@@ -359,8 +359,8 @@ void main() {
       expect(find.byType(LimitPage), findsNothing);
       expect(tester.widget<FilterChip>(_chip('Kabir Shah')).selected, isTrue);
     });
-    shellTest('a person not on Fincy put in a group before is left out unless '
-        'picked', (tester) async {
+    shellTest('a person not on Fincy put in a group before is hidden when the '
+        'group is picked', (tester) async {
       final api = _api();
       final keys = await keysWithKabir(owes: 0);
       final store = PendingStore(keys, meId);
@@ -377,7 +377,7 @@ void main() {
       await openSplits(tester, api, location: '/split/new', keys: keys);
       await _fill(tester, 'Amount (₹)', '1200');
       await _tap(tester, _chip('Flat 302'));
-      expect(tester.widget<FilterChip>(_chip('Kabir Shah')).selected, isFalse);
+      expect(_chip('Kabir Shah'), findsNothing);
       await _tap(tester, find.text('Save split'));
       final body = _body(_posts(api).single);
       expect(body['groupId'], flatId);
@@ -385,22 +385,27 @@ void main() {
       expect(body['paise'], 120000);
       expect((body['shares']! as List), hasLength(3));
     });
-    shellTest('a person picked before choosing a group stays picked', (
-      tester,
-    ) async {
+    shellTest('picking a group clears individuals picked before and hides '
+        'everyone but its members', (tester) async {
       final api = _api();
       final keys = await keysWithKabir(owes: 0);
       await openSplits(tester, api, location: '/split/new', keys: keys);
       await _fill(tester, 'Amount (₹)', '900');
       await _tap(tester, _chip('Kabir Shah'));
       await _tap(tester, _chip('Flat 302'));
-      expect(tester.widget<FilterChip>(_chip('Kabir Shah')).selected, isTrue);
+      expect(_chip('Kabir Shah'), findsNothing);
+      expect(find.text('Add person'), findsNothing);
+      for (final name in ['Rohan Mehta', 'Priya Nair']) {
+        expect(tester.widget<FilterChip>(_chip(name)).selected, isTrue);
+      }
       await _tap(tester, find.text('Save split'));
       expect(
         find.text('Kabir Shah needs to join Fincy first. Invite them.'),
-        findsOneWidget,
+        findsNothing,
       );
-      expect(_posts(api), isEmpty);
+      final body = _body(_posts(api).single);
+      expect(body['groupId'], flatId);
+      expect(body['shares']! as List, hasLength(3));
     });
     shellTest('a group split sends the group and every member', (tester) async {
       final api = _api();
@@ -424,6 +429,8 @@ void main() {
       await _tap(tester, _chip('Flat 302'));
       await _tap(tester, _chip('Flat 302'));
       expect(tester.widget<FilterChip>(_chip('Rohan Mehta')).selected, isFalse);
+      // Free choice again: Add person is back.
+      expect(find.text('Add person'), findsOneWidget);
     });
 
     shellTest('a network error shows a message and can retry', (tester) async {
