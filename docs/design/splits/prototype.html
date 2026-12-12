@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Fincy · Splits prototype</title>
-<meta name="claude:search" content="A clickable phone prototype of a personal finance app's bill-splitting flow in a dark theme with teal outline buttons. Tap and swipe through payments, a split bottom sheet, ways to divide a bill, groups, people, invites and settling up, and switch each screen between design options A, B and C.">
+<meta name="claude:search" content="A clickable phone prototype of a personal finance app's bill-splitting flow in a dark theme with teal outline buttons. Swipe a payment to open a three-step split sheet (who, how, details), see balances by group and per person, and open groups, people, invites and settling up. Each screen opens on the chosen design and can be switched to the other options A, B and C.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -75,7 +75,7 @@ box-shadow:0 0 0 10px #161619,0 0 0 11px #2B2B30,0 40px 120px rgba(0,0,0,.8)}
 .pill.on{background:rgba(92,200,178,.10);box-shadow:0 0 0 1px var(--ac);color:var(--ac);font-weight:600}
 .pill.av{padding-left:6px}
 .seg{display:grid;gap:4px;padding:4px;border-radius:999px;background:var(--cbg);box-shadow:var(--cring)}
-.seg>button{height:40px;border-radius:999px;color:var(--t2);font-size:14px;font-weight:500}
+.seg>button{height:40px;border-radius:999px;color:var(--t2);font-size:14px;font-weight:500;text-align:center}
 .seg>button.on{background:rgba(92,200,178,.10);box-shadow:0 0 0 1px rgba(92,200,178,.45);color:var(--ac);font-weight:600}
 .utabs{display:flex;gap:18px;border-bottom:1px solid var(--hair);overflow-x:auto;scrollbar-width:none}
 .utabs button{height:40px;color:var(--t2);font-size:14px;font-weight:500;white-space:nowrap}
@@ -176,8 +176,8 @@ input[type=range]::-moz-range-thumb{width:24px;height:24px;border:0;border-radiu
 .flow button.on{background:rgba(92,200,178,.08);box-shadow:0 0 0 1px rgba(92,200,178,.35);color:var(--t1)}
 .flow button span{width:18px;font-size:11px;color:var(--t3);font-variant-numeric:tabular-nums}
 .opt{display:flex;align-items:center;gap:10px;justify-content:space-between}
-.opt .lab{font-size:13px;color:var(--t1)}.opt .lab small{display:block;font-size:11px;color:var(--t3);margin-top:1px}
-.opt .seg{padding:3px;flex:none}.opt .seg>button{height:30px;width:34px;font-size:13px}
+.opt{flex-wrap:wrap;row-gap:4px}.opt .lab{font-size:13px;color:var(--t1)}.opt .od{flex-basis:100%;font-size:11px;color:var(--t3)}
+.opt .seg{padding:3px;flex:none}.opt .seg>button{height:30px;width:30px;font-size:13px}
 .hint{font-size:13px;line-height:1.45;color:var(--t1);padding:12px 14px;border-radius:14px;background:var(--sbg);box-shadow:0 0 0 1px rgba(92,200,178,.3)}
 .hint b{color:var(--ac);font-weight:600}
 @media (max-width:780px){.stage{flex-direction:column;padding:16px 0 32px;gap:20px}.panel{width:min(390px,calc(100vw - 24px));max-height:none}}
@@ -262,8 +262,15 @@ const pOrb = (id, s = 40, inner = '') => { const p = who(id); return orb(p.orb, 
 const gOrb = (g, s = 40, inner = '') => orb(g.orb, s, g.photo ? 'photo' : '', inner);
 
 /* ================= state ================= */
-const OPT_DEF = { splits:'A', drawer:'A', how:'A', swipe:'A', add:'A', invite:'A', group:'A', person:'A', newgroup:'A', detail:'A' };
-let OPT = Object.assign({}, OPT_DEF, (() => { try { return JSON.parse(localStorage.getItem(LS)) || {}; } catch (e) { return {}; } })());
+// 'X' = the owner's pick (decision #185). CH maps it to the option it builds on; isCh() marks the reworked screens.
+const CH = { splits:'B', drawer:'C', how:'B', swipe:'A', add:'A', invite:'B', group:'A', person:'A', newgroup:'B', detail:'B' };
+const N_OPTS = { splits:3, drawer:3, how:3, swipe:2, add:2, invite:2, group:2, person:2, newgroup:2, detail:2 };
+const OPT_DEF = { splits:'X', drawer:'X', how:'X', swipe:'X', add:'X', invite:'X', group:'X', person:'X', newgroup:'X', detail:'X' };
+let OPT = Object.assign({}, OPT_DEF, (() => { try { const s = JSON.parse(localStorage.getItem(LS)) || {}, o = {};
+  for (const k in OPT_DEF) { const v = s[k]; if (v === 'X' || (typeof v === 'string' && v.length === 1 && v.charCodeAt(0) - 65 >= 0 && v.charCodeAt(0) - 65 < N_OPTS[k])) o[k] = v; }
+  return o; } catch (e) { return {}; } })());
+const O = k => OPT[k] === 'X' ? CH[k] : OPT[k];
+const isCh = k => OPT[k] === 'X';
 let S, scrollMem = {}, timers = [];
 
 function mkSplit(id, title, total, payer, group, date, shares, extra = {}) {
@@ -309,7 +316,7 @@ function resetDemo() {
   timers.forEach(clearTimeout); timers = [];
   S = seed();
   S.stack = [{ r:'home' }]; S.sheets = []; S.confirm = null; S.menu = null; S.contacts = null;
-  S.ui = { openSw:null, stab:'all', gtab:'activity' }; S.anim = false; S.slide = false; S.ng = null;
+  S.ui = { openSw:null, stab:'all', ctab:'groups', gtab:'activity' }; S.anim = false; S.slide = false; S.ng = null;
   scrollMem = {};
 }
 
@@ -380,7 +387,7 @@ function alloc(T, ids, w) {
 }
 function parts(d) {
   const ids = ['me'];
-  if (d.group) { const g = grpById(d.group); if (g) g.members.forEach(id => { if (!ids.includes(id)) ids.push(id); }); }
+  if (d.group) { const g = grpById(d.group), out = d.gout || []; if (g) g.members.forEach(id => { if (!ids.includes(id) && !out.includes(id)) ids.push(id); }); }
   d.people.forEach(id => { if (!ids.includes(id)) ids.push(id); });
   return ids;
 }
@@ -388,7 +395,7 @@ function calc(d) {
   const ids = parts(d), T = d.amount, sh = {}; ids.forEach(id => sh[id] = 0);
   const R = (ok, msg, x = {}) => Object.assign({ ok, msg, sh }, x);
   if (T <= 0) return R(false, 'Enter an amount');
-  if (ids.length < 2) return R(false, d.group ? `Nobody in ${grpById(d.group).name} has joined yet` : 'Pick a group or people');
+  if (ids.length < 2) return R(false, d.group && !(d.gout || []).length ? `Nobody in ${grpById(d.group).name} has joined yet` : 'Pick a group or people');
   switch (d.mode) {
     case 'equal': { const inc = ids.filter(id => !d.excl.includes(id)); if (inc.length < 2) return R(false, 'Pick at least 2 people'); Object.assign(sh, even(T, inc)); return R(true, ''); }
     case 'full': { Object.assign(sh, even(T, ids.filter(id => id !== d.payer))); return R(true, ''); }
@@ -435,13 +442,14 @@ function drawerSum(d) {
 function newDraft({ txn = null, group = null, people = [] } = {}) {
   const t = txn && txnById(txn);
   return { txn, edit:null, title: t ? t.name : '', amount: t ? t.amt : 0, amtStr: '', amtEdit: !t, group, people: people.slice(), payer:'me', mode:'equal',
-    v:{ exact:{}, pct:{}, shares:{}, adj:{} }, lock:[], excl:[], date: t ? t.date : TODAY, note: t ? t.name : '', photos:[], dateOpen:false, view:'main', step:1, q:'', more:false };
+    v:{ exact:{}, pct:{}, shares:{}, adj:{} }, lock:[], excl:[], gout:[], gq:'', pq:'', date: t ? t.date : TODAY, note: t ? t.name : '', photos:[], dateOpen:false, view:'main', step:1, q:'', more:false };
 }
 function draftFromSplit(sp) {
   const g = sp.group && grpById(sp.group);
   const ids = Object.keys(sp.shares).concat(sp.payer);
   const people = [...new Set(ids)].filter(id => id !== 'me' && !(g && g.members.includes(id)));
   const d = newDraft({ txn: sp.txn, group: sp.group, people });
+  if (g) d.gout = g.members.filter(id => id !== 'me' && !ids.includes(id));
   Object.assign(d, { edit: sp.id, title: sp.title, amount: sp.total, amtEdit:false, payer: sp.payer, date: sp.date, note: sp.txn ? sp.note : sp.title, photos: sp.photos.slice() });
   const cfg = sp.cfg || {};
   const all = parts(d); const vals = all.map(id => sp.shares[id] || 0);
@@ -534,7 +542,7 @@ function vHome() {
 }
 function inviteShort(iv) { return iv.kind === 'group' ? `${iv.payload.group.name} from ${first(iv.from)}` : `${iv.person.name}`; }
 function txnRow(t) {
-  const sp = t.split && splitById(t.split), key = 'tx-' + t.id, open = S.ui.openSw === key, B = OPT.swipe === 'B';
+  const sp = t.split && splitById(t.split), key = 'tx-' + t.id, open = S.ui.openSw === key, B = O('swipe') === 'B';
   const amt = sp ? `<span class="col end g2"><span class="f15 b6 tn">${M(-myShare(sp))}</span><span class="rw g4 f12 t2 tn">${ic('split', 12, 2)}of ${M(t.amt)}</span></span>` : `<span class="f15 b6 tn">${M(-t.amt)}</span>`;
   const sub = `${esc(sp && sp.group ? grpById(sp.group).name : t.cat)} · ${t.date === TODAY ? t.time : dayLbl(t.date)}`;
   const trail = B ? `<button data-a="splitTxn" data-x="${t.id}" aria-label="${sp ? 'View split for ' : 'Split '}${esc(t.name)}" style="width:48px;height:48px;display:flex;align-items:center;justify-content:center;flex:none;margin-right:-8px"><span style="width:38px;height:38px;border-radius:12px;display:flex;align-items:center;justify-content:center;${sp ? 'background:rgba(92,200,178,.10);box-shadow:0 0 0 1px #5CC8B2;color:#5CC8B2' : 'background:var(--cbg);box-shadow:0 0 0 1px rgba(255,255,255,.1);color:var(--t2)'}">${ic('split', 18)}</span></button>` : '';
@@ -626,20 +634,56 @@ function vSplitsA() {
   </div></div>${navBar('splits')}`;
 }
 function vSplitsB() {
-  const { T, groups, people } = splitsData(); const all = T.owed - T.owe; const f = S.ui.stab;
+  const { T, groups, people } = splitsData(); const f = S.ui.stab;
   let items = [];
   if (f !== 'people') items = items.concat(groups.map(x => ({ k: Math.abs(x.net), h: groupRow(x.g, x.net, 'Group · ') })));
   if (f !== 'groups') items = items.concat(people.map(x => ({ k: Math.abs(x.net), h: personRow(x.id, x.net, 'Person · ') })));
   items.sort((a, b) => b.k - a.k);
-  const iv = S.invites[0];
   return `<div class="scr" data-sk="splits"><div class="glow" style="left:-60px;right:auto;top:-120px"></div><div class="pad col g16" style="position:relative">${splitsHead()}
-    <section class="card sel col ctr" style="padding:20px 20px 0"><span class="f13 t2">Balances</span><span class="big mt4 ${all >= 0 ? 'pos' : ''}">${M(all, { sign: all > 0 ? '+' : '' })}</span><span class="f13 t2">${all >= 0 ? 'you get back overall' : 'you owe overall'}</span>
-      <div style="margin-top:16px;align-self:stretch;display:grid;grid-template-columns:1fr 1fr;border-top:1px solid var(--hair)"><div class="col g2" style="padding:12px 0 14px"><span class="f12 t2">Owed to you</span><span class="f16 b6 pos tn">${M(T.owed, { sign:'+' })}</span></div>
-      <div class="col g2" style="padding:12px 0 14px;border-left:1px solid var(--hair)"><span class="f12 t2">You owe</span><span class="f16 b6 tn">${M(T.owe)}</span></div></div></section>
-    ${iv ? `<button class="card rw g12" style="height:52px;padding:0 12px 0 14px;border-radius:14px" data-a="go" data-x="invites"><span style="width:8px;height:8px;border-radius:999px;background:var(--ac);flex:none"></span><span class="f1 f14 ell" style="text-align:left">${iv.kind === 'group' ? `${who(iv.from).name} added you to <b class="b6">${esc(iv.payload.group.name)}</b>` : `<b class="b6">${esc(iv.person.name)}</b> wants to split with you`}${S.invites.length > 1 ? ` <span class="t2">+${S.invites.length - 1}</span>` : ''}</span><span class="f14 b6 pos">Review</span><span class="pos">${ic('chev', 18)}</span></button>` : ''}
+    ${heroB(T)}${invBannerB()}
     <div class="seg" role="tablist" aria-label="Show" style="grid-template-columns:repeat(3,1fr)">${['all', 'groups', 'people'].map(k => `<button role="tab" aria-selected="${f === k}" class="${f === k ? 'on' : ''}" data-a="stab" data-x="${k}">${k[0].toUpperCase() + k.slice(1)}</button>`).join('')}</div>
     ${items.length ? `<div class="card list">${items.map(i => i.h).join('')}</div>` : emptyNote('Nothing here yet.')}
     <button class="btn" data-a="newGroup">${ic('users')}New group</button>
+  </div></div>${navBar('splits')}`;
+}
+function heroB(T) {
+  const all = T.owed - T.owe;
+  return `<section class="card sel col ctr" style="padding:20px 20px 0"><span class="f13 t2">Balances</span><span class="big mt4 ${all >= 0 ? 'pos' : ''}">${M(all, { sign: all > 0 ? '+' : '' })}</span><span class="f13 t2">${all >= 0 ? 'you get back overall' : 'you owe overall'}</span>
+      <div style="margin-top:16px;align-self:stretch;display:grid;grid-template-columns:1fr 1fr;border-top:1px solid var(--hair)"><div class="col g2" style="padding:12px 0 14px"><span class="f12 t2">Owed to you</span><span class="f16 b6 pos tn">${M(T.owed, { sign:'+' })}</span></div>
+      <div class="col g2" style="padding:12px 0 14px;border-left:1px solid var(--hair)"><span class="f12 t2">You owe</span><span class="f16 b6 tn">${M(T.owe)}</span></div></div></section>`;
+}
+function invBannerB() {
+  const iv = S.invites[0]; if (!iv) return '';
+  return `<button class="card rw g12" style="height:52px;padding:0 12px 0 14px;border-radius:14px" data-a="go" data-x="invites"><span style="width:8px;height:8px;border-radius:999px;background:var(--ac);flex:none"></span><span class="f1 f14 ell" style="text-align:left">${iv.kind === 'group' ? `${who(iv.from).name} added you to <b class="b6">${esc(iv.payload.group.name)}</b>` : `<b class="b6">${esc(iv.person.name)}</b> wants to split with you`}${S.invites.length > 1 ? ` <span class="t2">+${S.invites.length - 1}</span>` : ''}</span><span class="f14 b6 pos">Review</span><span class="pos">${ic('chev', 18)}</span></button>`;
+}
+/* chosen (#185): B with two tabs, Groups and Overview */
+function netByGroup() { // { pid: { groupId or '' (one-to-one): net } }, same sign rule as netMap
+  const o = {}, add = (pid, g, v) => { const k = g || ''; (o[pid] = o[pid] || {})[k] = (o[pid][k] || 0) + v; };
+  for (const sp of S.splits) for (const [q, s] of Object.entries(sp.shares)) { if (q === sp.payer || !s) continue;
+    if (sp.payer === 'me') add(q, sp.group, s); else if (q === 'me') add(sp.payer, sp.group, -s); }
+  for (const st of S.settles) { if (st.to === 'me') add(st.from, st.group, -st.amt); else if (st.from === 'me') add(st.to, st.group, st.amt); }
+  return o;
+}
+function overviewRow(id, net, by) {
+  const p = who(id), f = esc(first(id));
+  const head = Math.abs(net) < 1 ? `${f} · settled up` : net > 0 ? `${f} owes you` : `You owe ${f}`;
+  const lines = Object.entries(by || {}).filter(([, v]) => Math.abs(v) >= 1).sort((a, b) => (a[0] === '' ? 1 : 0) - (b[0] === '' ? 1 : 0))
+    .map(([gid, v]) => { const g = gid && grpById(gid);
+      return `<span class="rw g6 f13 t2 tn">${g ? gOrb(g, 14) : `<span style="width:14px;height:14px;display:inline-flex;align-items:center;justify-content:center;flex:none">${ic('users', 13)}</span>`}<span class="ell">${g ? esc(g.name) : 'Just you two'} · <span class="${v > 0 ? 'pos' : ''} b5">${M(v, { sign: v > 0 ? '+' : '-' })}</span></span></span>`; }).join('');
+  return `<button class="li" style="align-items:flex-start;padding:14px 16px" data-a="openPerson" data-x="${id}">${pOrb(id, 40)}<span class="col g6 f1" style="padding-top:1px">
+    <span class="rw g8"><span class="f15 b5 f1 ell">${head}</span>${Math.abs(net) < 1 ? '' : `<span class="f15 b6 tn ${net > 0 ? 'pos' : ''}">${M(Math.abs(net))}</span>`}</span>
+    ${p.st !== 'fincy' ? `<span class="f12 t2" style="margin-top:-4px">${p.st === 'off' ? 'Not on Fincy yet' : 'Invited, waiting'}</span>` : ''}
+    ${lines ? `<span class="col g4">${lines}</span>` : ''}</span></button>`;
+}
+function vSplitsChosen() {
+  const { T, groups, people } = splitsData(), t = S.ui.ctab, by = netByGroup();
+  const body = t === 'overview'
+    ? (people.length ? `<div class="card list">${people.map(x => overviewRow(x.id, x.net, by[x.id])).join('')}</div>` : emptyNote('Split with someone to see who owes what.'))
+    : `${groups.length ? `<div class="card list">${groups.map(x => groupRow(x.g, x.net)).join('')}</div>` : emptyNote('No groups yet. Make one for your flat or a trip.')}<button class="btn" data-a="newGroup">${ic('users')}New group</button>`;
+  return `<div class="scr" data-sk="splits"><div class="glow" style="left:-60px;right:auto;top:-120px"></div><div class="pad col g16" style="position:relative">${splitsHead()}
+    ${heroB(T)}${invBannerB()}
+    <div class="seg" role="tablist" aria-label="Show" style="grid-template-columns:1fr 1fr">${[['groups', 'Groups'], ['overview', 'Overview']].map(([k, l]) => `<button role="tab" aria-selected="${t === k}" class="${t === k ? 'on' : ''}" data-a="ctab" data-x="${k}">${l}</button>`).join('')}</div>
+    ${body}
   </div></div>${navBar('splits')}`;
 }
 function activityItems() {
@@ -857,7 +901,7 @@ function vSettle(rt) {
 }
 
 /* ================= NEW GROUP (page, option A) ================= */
-function ngDraft() { if (!S.ng) S.ng = { name:'', orb: ORB_KEYS[Math.floor(Math.random() * ORB_KEYS.length)], photo:false, picked:[] }; return S.ng; }
+function ngDraft() { if (!S.ng) S.ng = { name:'', q:'', orb: ORB_KEYS[Math.floor(Math.random() * ORB_KEYS.length)], photo:false, picked:[] }; return S.ng; }
 function vNewGroupA(rt) {
   const n = ngDraft();
   return `<div class="scr nn" data-sk="newgroup"><div class="pad col g16">
@@ -874,7 +918,8 @@ function vNewGroupA(rt) {
 }
 function vNewGroupSheet() {
   const n = ngDraft();
-  const cands = knownPeople().filter(p => p.st !== 'waiting' || n.picked.includes(p.id));
+  const ch = isCh('newgroup'), q = ch ? (n.q || '').trim().toLowerCase() : '', qd = q.replace(/\s/g, '');
+  const cands = knownPeople().filter(p => (p.st !== 'waiting' || n.picked.includes(p.id)) && (!q || p.name.toLowerCase().includes(q) || (qd && (p.phone || '').replace(/\s/g, '').includes(qd))));
   const tiles = cands.map(p => { const on = n.picked.includes(p.id);
     if (p.st === 'off') return `<button class="col ctr g6" data-a="invite" data-x="${p.id}" aria-label="Invite ${esc(p.name)} to Fincy"><span style="opacity:.5;display:inline-flex">${orb(p.orb, 58)}</span><span class="f13 b5 mt4 ell" style="max-width:76px">${esc(first(p.id))}</span><span class="f11 pos" style="margin-top:-4px">Invite</span></button>`;
     return `<button class="col ctr g6" role="checkbox" aria-checked="${on}" data-a="ngToggle" data-x="${p.id}"><span style="border-radius:999px;display:inline-flex;${on ? 'box-shadow:0 0 0 2px #141416,0 0 0 3.5px #5CC8B2' : ''}">${pOrb(p.id, 58, on ? `<span class="badge" style="width:22px;height:22px;right:-4px;bottom:-4px">${ic('check', 12, 2.5)}</span>` : '')}</span><span class="f13 b5 mt4 ell" style="max-width:76px">${esc(first(p.id))}</span><span class="f11 t2" style="margin-top:-4px">${p.st === 'fincy' ? 'On Fincy' : 'Invited'}</span></button>`; });
@@ -886,6 +931,7 @@ function vNewGroupSheet() {
       <div class="f1 col g6"><input type="text" data-i="ngName" data-k="ngname" value="${esc(n.name)}" placeholder="Group name" aria-label="Group name" style="width:100%;padding:0 0 8px;border-bottom:1.5px solid var(--ac);font-size:28px;font-weight:600;letter-spacing:-.4px">
       <span class="f13 t2">Tap the orb to shuffle · <button class="b5" style="color:var(--t1);min-height:32px" data-a="ngPhoto">${n.photo ? 'Remove photo' : 'Add photo'}</button></span></div></div>
     <div class="col g14"><div class="rw sb-j" style="align-items:baseline"><h2 class="h2">Who's in?</h2><span class="f13 ${k ? 'pos' : 't2'}">${k} picked</span></div>
+      ${ch ? `<label class="inrow" style="min-height:48px;border-radius:14px">${ic('search', 18)}<input data-i="ngQ" data-k="ngq" value="${esc(n.q || '')}" placeholder="Search name or number" aria-label="Search people" style="height:46px"></label>${q && tiles.length === 2 ? `<div class="f13 t2" style="margin-top:-4px">No one called "${esc(n.q.trim())}". Pick from contacts or type a number.</div>` : ''}` : ''}
       <div style="display:grid;grid-template-columns:repeat(4,1fr);row-gap:18px">${tiles.join('')}</div></div>
   </div><div class="sf col g10" style="border-top:0;background:none"><div class="f12 t2" style="text-align:center">${k ? `${esc(names(n.picked))} ${k > 1 ? 'join' : 'joins'} when they accept.` : 'You can add people later too.'}</div><button class="btn pri" data-a="ngCreate" aria-disabled="${!n.name.trim()}">${k ? `Create and invite ${k}` : 'Create group'}</button></div>`, { label:'New group', top: 200 });
 }
@@ -945,7 +991,7 @@ function quickCards(d) {
   const o = P[1], f = first(o), T = d.amount, half = even(T, ['me', o]);
   const q = quickIdx(d);
   const opts = [['You paid, split equally', `${f} owes ${M(half[o])}`], ['You are owed the full amount', `${f} owes ${M(T)}`], [`${f} paid, split equally`, `You owe ${M(half.me)}`], [`${f} is owed the full amount`, `You owe ${M(T)}`]];
-  return `<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px" role="radiogroup" aria-label="Quick choices">${opts.map((x, i) => `<button role="radio" aria-checked="${q === i}" class="card ${q === i ? 'sel' : ''} col sb-j f14 b5" style="height:84px;padding:12px 14px;align-items:flex-start;text-align:left" data-a="hQuick" data-x="${i}"><span>${x[0]}</span><span class="f13 tn ${q === i ? 'pos b6' : 't2'}">${x[1]}</span></button>`).join('')}</div>`;
+  return `<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px" role="radiogroup" aria-label="Quick choices">${opts.map((x, i) => `<button role="radio" aria-checked="${q === i}" class="card ${q === i ? 'sel' : ''} col sb-j f14 b5" style="height:84px;${q === i ? 'box-shadow:var(--pring);' : ''}padding:12px 14px;align-items:flex-start;text-align:left" data-a="hQuick" data-x="${i}"><span>${x[0]}</span><span class="f13 tn ${q === i ? 'pos b6' : 't2'}">${x[1]}</span></button>`).join('')}</div>`;
 }
 function quickIdx(d) {
   const P = parts(d); if (P.length !== 2 || d.excl.length) return -1;
@@ -969,11 +1015,48 @@ function vDrawerB(d) {
     ${d.more ? `<div class="col g12 slide">${P.length === 2 ? `<button class="inrow f15 b5" style="color:var(--t1)" data-a="dHow"><span class="t2">${ic('users')}</span><span class="f1">More ways to split</span><span class="t2">${ic('chev')}</span></button>` : ''}${dateBlock(d)}${noteBlock(d)}</div>` : ''}
   </div>${drawerFoot(d)}`;
 }
+/* chosen Who step (#185): Groups (single choice) and People, each with search, most used first */
+function usage() {
+  const g = {}, p = {};
+  for (const sp of S.splits) { if (sp.group) g[sp.group] = (g[sp.group] || 0) + 1;
+    new Set(Object.keys(sp.shares).concat(sp.payer)).forEach(id => { if (id !== 'me') p[id] = (p[id] || 0) + 1; }); }
+  return { g, p };
+}
+const rd = on => `<span aria-hidden="true" style="width:24px;height:24px;border-radius:999px;flex:none;display:flex;align-items:center;justify-content:center;box-shadow:0 0 0 1.5px ${on ? 'var(--ac)' : 'rgba(255,255,255,.22)'};${on ? 'background:rgba(92,200,178,.12)' : ''}">${on ? '<span style="width:10px;height:10px;border-radius:999px;background:var(--ac)"></span>' : ''}</span>`;
+const srch = (k, i, v, ph) => `<label class="inrow" style="min-height:48px;border-radius:14px">${ic('search', 18)}<input data-i="${i}" data-k="${k}" value="${esc(v)}" placeholder="${ph}" aria-label="${ph}" style="height:46px"></label>`;
+function whoChosen(d) {
+  const u = usage(), P = parts(d), g0 = d.group && grpById(d.group), gm = g0 ? g0.members : [];
+  const gq = d.gq.trim().toLowerCase(), pq = d.pq.trim().toLowerCase(), pqd = pq.replace(/\s/g, '');
+  const gl = S.groups.filter(g => !gq || g.name.toLowerCase().includes(gq)).sort((a, b) => (u.g[b.id] || 0) - (u.g[a.id] || 0));
+  const pl = knownPeople().filter(p => !pq || p.name.toLowerCase().includes(pq) || (pqd && (p.phone || '').replace(/\s/g, '').includes(pqd)))
+    .sort((a, b) => (gm.includes(b.id) ? 1 : 0) - (gm.includes(a.id) ? 1 : 0) || (u.p[b.id] || 0) - (u.p[a.id] || 0));
+  const grows = gl.map(g => { const on = d.group === g.id;
+    return `<button class="li" style="min-height:60px;padding:10px 16px" role="radio" aria-checked="${on}" data-a="dGroup" data-x="${g.id}">${gOrb(g, 40)}<span class="f1 col g2"><span class="f15 b5 ${on ? 'pos' : ''}">${esc(g.name)}</span><span class="f13 t2 ell">${esc(names(g.members))}</span></span>${rd(on)}</button>`; }).join('');
+  const prows = pl.map(p => { const inG = gm.includes(p.id), on = inG ? !d.gout.includes(p.id) : d.people.includes(p.id);
+    const sub = inG ? `In ${esc(g0.name)}` : p.st === 'off' ? 'Not on Fincy yet' : p.st === 'waiting' ? 'Invited, waiting' : 'On Fincy';
+    return `<button class="li" style="min-height:60px;padding:10px 16px" role="checkbox" aria-checked="${on}" data-a="dPerson" data-x="${p.id}">${pOrb(p.id, 40)}<span class="f1 col g2"><span class="f15 b5 ell">${esc(p.name)}</span><span class="f13 ${on && p.st !== 'fincy' ? 'err' : 't2'}">${on && p.st !== 'fincy' ? esc(blockMsg(p.id).replace(first(p.id) + ' ', '').replace(/^./, c => c.toUpperCase())) : sub}</span></span>${cb(on)}</button>`; }).join('');
+  const np = P.length - 1;
+  const body = `${d.txn ? '' : `<div class="card rw g8" style="padding:8px 16px;min-height:56px"><span class="f14 t2 f1">Amount</span>${amountInline(d)}</div>`}
+    <div class="col g10"><div class="rw sb-j"><h3 class="f14 b6 t2" style="margin:0">Groups</h3><span class="f12 t2">${g0 ? `<span class="pos b6">${esc(g0.name)}</span>` : 'Pick one, or none'}</span></div>
+      ${srch('dgq', 'dGQ', d.gq, 'Search groups')}
+      <div class="card list" role="radiogroup" aria-label="Group">${grows || `<div class="li f14 t2">${S.groups.length ? 'No group matches.' : 'No groups yet.'}</div>`}</div></div>
+    <div class="col g10"><div class="rw sb-j"><h3 class="f14 b6 t2" style="margin:0">People</h3><span class="f12 b6 ${np ? 'pos' : 't2'}">You + ${np} ${np === 1 ? 'person' : 'people'}</span></div>
+      ${srch('dpq', 'dPQ', d.pq, 'Search name or number')}
+      ${g0 ? `<div class="f12 t2" style="margin-top:-2px">Everyone in ${esc(g0.name)} is ticked. Untick anyone who was not in it.</div>` : ''}
+      <div class="card list">${prows || `<div class="li f14 t2">No match. <button class="lnk ac" data-a="dAddPerson">Add someone</button></div>`}</div>
+      ${warnLines(d)}
+      <button class="lnk" style="align-self:flex-start" data-a="dAddPerson">${ic('userPlus', 18)}Add someone new</button></div>`;
+  const iss = blockedIn(d).length ? blockMsg(blockedIn(d)[0]) : P.length < 2 ? 'Pick a group or people' : !d.amount ? 'Enter an amount' : null;
+  const sum = iss ? `<span class="f13 ell ${blockedIn(d).length ? 'err' : 't2'}">${esc(iss)}</span>` : `<span class="f13 t2">Splitting ${M(d.amount)}</span><span class="f15 b6 ell">You + ${np} ${np === 1 ? 'person' : 'people'}</span>`;
+  const foot = `<div class="sf rw g12" style="padding-top:12px"><div class="col g2 f1" style="min-width:0">${sum}</div><button class="btn pri" style="width:150px" data-a="dStep" data-x="2" aria-disabled="${!!iss}">Next${ic('chev', 18)}</button></div>`;
+  return { body, foot };
+}
 function vDrawerC(d) {
   const st = d.step, P = parts(d);
   const steps = ['Who', 'How', 'Details'].map((l, i) => `<li ${st === i + 1 ? 'aria-current="step"' : ''} class="col g8"><span style="height:4px;border-radius:999px;background:${st >= i + 1 ? '#5CC8B2' : 'rgba(255,255,255,.1)'}"></span><span class="f13 ${st === i + 1 ? 'b6 pos' : 't2'}">${i + 1} · ${l}</span></li>`).join('');
   let body = '', foot = '';
-  if (st === 1) {
+  if (st === 1 && isCh('drawer')) ({ body, foot } = whoChosen(d));
+  else if (st === 1) {
     const q = d.q.trim().toLowerCase();
     const gl = S.groups.filter(g => !q || g.name.toLowerCase().includes(q)), pl = knownPeople().filter(p => !q || p.name.toLowerCase().includes(q) || (p.phone || '').replace(/\s/g, '').includes(q.replace(/\s/g, '')));
     const gm = d.group ? grpById(d.group).members : [];
@@ -992,7 +1075,7 @@ function vDrawerC(d) {
   } else if (st === 2) {
     body = howBody(d, true);
     const c = calc(d);
-    foot = `<div class="sf rw g12" style="padding-top:12px">${OPT.how === 'B' ? `<button class="ibtn" data-a="dStep" data-x="1" aria-label="Back">${ic('back')}</button><div class="col g8 f1">${progress(d, c)}</div>` : `<button class="btn" style="width:120px" data-a="dStep" data-x="1">${ic('back', 18)}Back</button>`}<button class="btn pri" style="width:150px" data-a="dStep" data-x="3" aria-disabled="${!c.ok}">Next${ic('chev', 18)}</button></div>`;
+    foot = `<div class="sf rw g12" style="padding-top:12px">${O('how') === 'B' ? `<button class="ibtn" data-a="dStep" data-x="1" aria-label="Back">${ic('back')}</button><div class="col g8 f1" style="min-width:0">${progress(d, c)}</div>` : `<button class="btn" style="width:120px" data-a="dStep" data-x="1">${ic('back', 18)}Back</button>`}<button class="btn pri" style="width:${O('how') === 'B' ? 116 : 150}px" data-a="dStep" data-x="3" aria-disabled="${!c.ok}">Next${ic('chev', 18)}</button></div>`;
   } else {
     const [l, v] = drawerSum(d);
     body = `<div class="card col g4" style="padding:16px"><div class="rw g8"><span class="f13 t2 f1">Amount</span>${d.amtEdit ? `<button class="lnk ac" data-a="dAmtDone">Done</button>` : `<button class="ibtn gh" style="width:40px;height:40px" data-a="dAmtEdit" aria-label="Edit amount">${ic('pencil', 18)}</button>`}</div>${d.amtEdit ? amountInline(d) : `<span class="tn b6" style="font-size:28px">${M(d.amount)}</span>`}
@@ -1014,7 +1097,7 @@ function statusLine(d, c) {
 function progress(d, c) {
   const P = parts(d); let got = 0; P.forEach(id => got += c.sh[id] || 0); if (d.mode === 'equal' || d.mode === 'full') got = c.ok ? d.amount : 0;
   const pct = d.amount ? Math.min(100, got / d.amount * 100) : 0, over = got > d.amount;
-  return `<div role="status" class="rw sb-j f13 tn"><span class="t2">${M(got, { full:1 })} of ${M(d.amount, { full:1 })}</span><span class="b6 ${c.ok ? 'pos' : over ? 'err' : ''}">${c.ok ? 'Adds up' : esc(c.msg)}</span></div><div class="bar ${over ? 'over' : ''}"><i style="width:${pct}%"></i></div>`;
+  return `<div role="status" class="rw sb-j g8 f13 tn"><span class="t2 nw">${M(got)} of ${M(d.amount)}</span><span class="b6 nw ell ${c.ok ? 'pos' : over ? 'err' : ''}">${c.ok ? 'Adds up' : esc(c.msg)}</span></div><div class="bar ${over ? 'over' : ''}"><i style="width:${pct}%"></i></div>`;
 }
 function rowAmt(c, id) { return `<span class="f13 t2 tn" style="width:76px;text-align:right" data-pa="${id}">${M(c.sh[id] || 0)}</span>`; }
 function hRows(d, opt) {
@@ -1046,7 +1129,7 @@ function howHead(d, title) {
 }
 function modeOf(d) { return d.mode === 'full' ? 'equal' : d.mode; }
 function howBody(d, embedded) {
-  const opt = OPT.how, c = calc(d), P = parts(d), m = modeOf(d);
+  const opt = O('how'), c = calc(d), P = parts(d), m = modeOf(d);
   if (opt === 'A') {
     return `${embedded ? '' : howHead(d, 'How to split')}
       ${P.length === 2 ? `${quickPills(d)}<div class="rw g12 f13 t2"><span class="f1 hr1"></span>More ways<span class="f1 hr1"></span></div>` : ''}
@@ -1055,10 +1138,12 @@ function howBody(d, embedded) {
       <div class="card list">${hRows(d, 'A')}</div>${statusLine(d, c)}`;
   }
   if (opt === 'B') {
+    const two = P.length === 2, ch = isCh('how'); // chosen: 2x2 quick cards on top, B controls under "More ways"
     return `${embedded ? '' : howHead(d, 'How to split')}
+      ${ch && two ? `${quickCards(d)}<div class="rw g12 f13 t2"><span class="f1 hr1"></span>More ways<span class="f1 hr1"></span></div>` : ''}
       <div class="col g12"><span class="f14 b6 t2">Who paid?</span><div class="hs g20" role="radiogroup" aria-label="Paid by" style="margin:0 -20px;padding:6px 20px">${P.map(id => { const on = d.payer === id;
         return `<button role="radio" aria-checked="${on}" class="col ctr g8" style="width:72px;flex:none;color:${on ? 'var(--ac)' : 'var(--t2)'};font-size:13px;font-weight:${on ? 600 : 500}" data-a="hPayer" data-x="${id}"><span style="border-radius:999px;display:inline-flex;${on ? 'box-shadow:0 0 0 3px #151517,0 0 0 4.5px #5CC8B2,0 12px 30px -10px rgba(92,200,178,.55)' : 'opacity:.75'}">${pOrb(id, 64)}</span>${esc(first(id))}</button>`; }).join('')}</div></div>
-      ${P.length === 2 ? `<div class="hs g8" style="margin:0 -20px;padding:2px 20px">${['You paid, split equally', 'You are owed the full amount', `${first(P[1])} paid, split equally`, `${first(P[1])} is owed the full amount`].map((x, i) => `<button class="pill nw ${quickIdx(d) === i ? 'on' : ''}" data-a="hQuick" data-x="${i}">${x}</button>`).join('')}</div>` : ''}
+      ${two && !ch ? `<div class="hs g8" style="margin:0 -20px;padding:2px 20px">${['You paid, split equally', 'You are owed the full amount', `${first(P[1])} paid, split equally`, `${first(P[1])} is owed the full amount`].map((x, i) => `<button class="pill nw ${quickIdx(d) === i ? 'on' : ''}" data-a="hQuick" data-x="${i}">${x}</button>`).join('')}</div>` : ''}
       <div class="col g12"><div class="utabs" role="tablist" aria-label="Split by">${MODES.map(([k, , l]) => `<button role="tab" aria-selected="${m === k}" class="${m === k ? 'on' : ''}" data-a="hMode" data-x="${k}">${l}</button>`).join('')}</div>
       <div class="card list">${hRows(d, 'B')}</div>
       ${m === 'exact' ? `<span class="f12 t2">Type an amount to lock it; the others share what is left.</span>` : ''}</div>`;
@@ -1084,7 +1169,7 @@ function donutInner(d, c, segs, L, R) {
 }
 function vHowSheet(d) {
   const c = calc(d);
-  const foot = OPT.how === 'B' ? `<div class="sf col g14">${progress(d, c)}<button class="btn pri" data-a="hDone" aria-disabled="${!c.ok}">Done</button></div>` : `<div class="sf" style="padding-top:12px"><button class="btn pri" data-a="hDone" aria-disabled="${!c.ok}">Done</button></div>`;
+  const foot = O('how') === 'B' ? `<div class="sf col g14">${progress(d, c)}<button class="btn pri" data-a="hDone" aria-disabled="${!c.ok}">Done</button></div>` : `<div class="sf" style="padding-top:12px"><button class="btn pri" data-a="hDone" aria-disabled="${!c.ok}">Done</button></div>`;
   return `<div class="sb ${S.slide ? 'slide' : ''}" data-sk="sh-how" style="padding-top:20px">${howBody(d, false)}</div>${foot}`;
 }
 
@@ -1103,7 +1188,7 @@ function vDetail(sh) {
   const sp = splitById(sh.id); if (!sp) return '';
   const g = sp.group && grpById(sp.group), where = g ? g.name : 'With ' + names(Object.keys(sp.shares).concat(sp.payer).filter((v, i, a) => v !== 'me' && a.indexOf(v) === i));
   const t = sp.txn && txnById(sp.txn);
-  if (OPT.detail === 'B') {
+  if (O('detail') === 'B') {
     return sheetWrap(`<div class="sb" data-sk="sh-detail" style="padding-top:32px"><div class="card" style="position:relative;background:linear-gradient(180deg,#141417,#0D0D0F);box-shadow:0 0 0 1px rgba(255,255,255,.07),inset 0 1px 0 rgba(255,255,255,.09)">
       <div class="col ctr g6" style="padding:22px 20px 20px"><span class="sq" style="width:44px;height:44px;margin-bottom:6px">${ic(expIcon(sp.title))}</span><div class="f17 b6">${esc(sp.title)}</div><div class="f13 t2">${dayFull(sp.date)} · ${esc(where)}</div><div class="tn b6" style="font-size:40px;letter-spacing:-.8px;margin-top:8px;line-height:1">${M(sp.total)}</div></div>
       <div style="position:relative;height:20px"><span style="position:absolute;left:-11px;top:0;width:20px;height:20px;border-radius:50%;background:#131315"></span><span style="position:absolute;right:-11px;top:0;width:20px;height:20px;border-radius:50%;background:#131315"></span><span style="position:absolute;left:18px;right:18px;top:9px;border-top:2px dashed rgba(255,255,255,.12)"></span></div>
@@ -1174,7 +1259,7 @@ function vAdd(sh) {
     return sheetWrap(`<div class="sb" style="padding-top:28px"><div class="card sel col g14" style="padding:18px"><div class="rw g12">${pOrb(p.id, 44)}<div class="f1"><div class="f15 b6">Invite sent</div><div class="f13 t2 mt4" style="line-height:1.4">${esc(p.name)} is on Fincy. They show as Invited, waiting until they accept.</div></div><span class="pos">${ic('check', 22, 2)}</span></div></div>
       <button class="btn pri" data-a="closeSheet">Done</button><div style="height:8px"></div></div>`, { label:'Invite sent' });
   }
-  if (OPT.add === 'B') {
+  if (O('add') === 'B') {
     const known = knownPeople();
     return sheetWrap(`<div class="sb" data-sk="sh-add" style="padding-top:28px">
       <div class="h20">Add someone</div>
@@ -1207,7 +1292,7 @@ function vContacts() {
 function inviteMsg(pid) { return `Hi ${first(pid)}! Deepanshu Tyagi uses Fincy to split bills and track spending. Join me on Fincy: https://deepanshutyagi2004.github.io/fincy/?ref=DEEPA4`; }
 function vInvite(sh) {
   const p = who(sh.pid), msg = sh.msg == null ? inviteMsg(p.id) : sh.msg;
-  if (OPT.invite === 'B') {
+  if (O('invite') === 'B') {
     const sel = sh.sel || 'wa'; const opts = [['sms', 'sms', 'SMS'], ['wa', 'wa', 'WhatsApp'], ['mail', 'mail', 'Email'], ['copy', 'copy', 'Copy']];
     const lbl = { sms:`${ic('sms', 18)}Send as SMS`, wa:`${ic('wa', 18)}Send on WhatsApp`, mail:`${ic('mail', 18)}Send by email`, copy:`${ic('copy', 18)}Copy message` }[sel];
     return sheetWrap(`<div class="sb" data-sk="sh-inv" style="padding-top:28px;gap:20px">
@@ -1242,10 +1327,10 @@ function vScreen() {
   const rt = cur();
   switch (rt.r) {
     case 'home': return vHome();
-    case 'splits': return OPT.splits === 'B' ? vSplitsB() : OPT.splits === 'C' ? vSplitsC() : vSplitsA();
+    case 'splits': return isCh('splits') ? vSplitsChosen() : O('splits') === 'B' ? vSplitsB() : O('splits') === 'C' ? vSplitsC() : vSplitsA();
     case 'txn': return vTxn(rt);
-    case 'group': return OPT.group === 'B' ? vGroupB(rt) : vGroupA(rt);
-    case 'person': return OPT.person === 'B' ? vPersonB(rt) : vPersonA(rt);
+    case 'group': return O('group') === 'B' ? vGroupB(rt) : vGroupA(rt);
+    case 'person': return O('person') === 'B' ? vPersonB(rt) : vPersonA(rt);
     case 'settle': return vSettle(rt);
     case 'newgroup': return vNewGroupA(rt);
     case 'invites': return vInvites(rt);
@@ -1257,9 +1342,9 @@ function vSheet(sh) {
     case 'chooser': return vChooser();
     case 'drawer': {
       const d = sh.d;
-      if (d.view === 'how') return sheetWrap(vHowSheet(d), { label:'How to split', top: OPT.how === 'A' ? 64 : 104 });
-      const inner = OPT.drawer === 'B' ? vDrawerB(d) : OPT.drawer === 'C' ? vDrawerC(d) : vDrawerA(d);
-      return sheetWrap(inner, { label:`Split ${dTitle(d)}`, top: OPT.drawer === 'C' ? 104 : OPT.drawer === 'B' ? 124 : 150 });
+      if (d.view === 'how') return sheetWrap(vHowSheet(d), { label:'How to split', top: O('how') === 'A' ? 64 : 104 });
+      const inner = O('drawer') === 'B' ? vDrawerB(d) : O('drawer') === 'C' ? vDrawerC(d) : vDrawerA(d);
+      return sheetWrap(inner, { label:`Split ${dTitle(d)}`, top: O('drawer') === 'C' ? 104 : O('drawer') === 'B' ? 124 : 150 });
     }
     case 'detail': return vDetail(sh);
     case 'gset': return vGSet(sh);
@@ -1304,16 +1389,19 @@ const ACT = {
   openDetail(id) { if (!splitById(id)) return; S.ui.openSw = null; const t = topSheet(); if (t && t.type === 'detail') S.sheets.pop(); pushSheet('detail', { id }); },
   openGroup(id) { S.ui.gtab = 'activity'; go('group', { id }); },
   openPerson(id) { if (id === 'me') return; go('person', { id }); },
-  stab(x) { S.ui.stab = x; render(); }, gTab(x) { S.ui.gtab = x; render(); },
-  newGroup() { S.ng = null; ngDraft(); if (OPT.newgroup === 'B') pushSheet('newgroup'); else go('newgroup'); },
+  stab(x) { S.ui.stab = x; render(); }, ctab(x) { S.ui.ctab = x; render(); }, gTab(x) { S.ui.gtab = x; render(); },
+  newGroup() { S.ng = null; ngDraft(); if (O('newgroup') === 'B') pushSheet('newgroup'); else go('newgroup'); },
   accept(id) { const iv = S.invites.find(i => i.id === id); if (!iv) return; S.invites = S.invites.filter(i => i !== iv);
     if (iv.kind === 'group') { const pl = clone(iv.payload); S.groups.push(pl.group); pl.splits.forEach(s => { s.seq = 0; S.splits.push(s); }); pl.settles.forEach(s => S.settles.push(s)); render(); snack(`You joined ${pl.group.name}`); }
     else { S.people[iv.person.id] = clone(iv.person); render(); snack(`You can now split with ${iv.person.name}`); } },
   reject(id) { const iv = S.invites.find(i => i.id === id); S.invites = S.invites.filter(i => i.id !== id); render(); snack(iv && iv.kind === 'group' ? `Invite to ${iv.payload.group.name} rejected` : 'Invite rejected', 'close'); },
   cancelInv(x) { const [gid, pid] = x.split(':'); const g = grpById(gid); if (!g) return; g.invited = g.invited.filter(i => i.pid !== pid); render(); snack(`Invite to ${nm(pid)} cancelled`, 'close'); },
   /* drawer */
-  dGroup(id) { const d = drawerSheet().d; d.group = d.group === id ? null : id; if (d.group) { const m = grpById(id).members; d.people = d.people.filter(p => !m.includes(p)); } fixPayer(d); render(); },
-  dPerson(id) { const d = drawerSheet().d; d.people = d.people.includes(id) ? d.people.filter(p => p !== id) : d.people.concat(id); fixPayer(d); render(); },
+  dGroup(id) { const d = drawerSheet().d; d.group = d.group === id ? null : id; d.gout = []; if (d.group) { const m = grpById(id).members; d.people = d.people.filter(p => !m.includes(p)); } fixPayer(d); render(); },
+  dPerson(id) { const d = drawerSheet().d, g = d.group && grpById(d.group);
+    if (g && g.members.includes(id)) d.gout = d.gout.includes(id) ? d.gout.filter(p => p !== id) : d.gout.concat(id); // group member: tick / untick
+    else d.people = d.people.includes(id) ? d.people.filter(p => p !== id) : d.people.concat(id);
+    fixPayer(d); render(); },
   dAddPerson() { pushSheet('add', { ctx:{ kind:'drawer' }, view:'list', q:'', name:'', phone:'' }); },
   dHow() { const d = drawerSheet().d; if (parts(d).length < 2) return snack('Pick a group or people first', 'info'); d.snap = clone({ payer:d.payer, mode:d.mode, v:d.v, lock:d.lock, excl:d.excl }); d.view = 'how'; S.slide = true; render(); },
   dDate() { const d = drawerSheet().d; d.dateOpen = !d.dateOpen; render(); },
@@ -1409,7 +1497,7 @@ const ACT = {
   ngShuffle() { const n = ngDraft(); n.photo = false; n.orb = ORB_KEYS[(ORB_KEYS.indexOf(n.orb) + 1) % ORB_KEYS.length]; render(); },
   ngToggle(pid) { const n = ngDraft(); n.picked = n.picked.includes(pid) ? n.picked.filter(x => x !== pid) : n.picked.concat(pid); render(); },
   ngRemove(pid) { const n = ngDraft(); n.picked = n.picked.filter(x => x !== pid); render(); },
-  ngAdd(x) { pushSheet('add', { ctx:{ kind:'newgroup' }, view: x === 'num' && OPT.add === 'A' ? 'number' : 'list', q:'', name:'', phone:'' }); },
+  ngAdd(x) { pushSheet('add', { ctx:{ kind:'newgroup' }, view: x === 'num' && O('add') === 'A' ? 'number' : 'list', q:'', name:'', phone:'' }); },
   ngCreate() { const n = ngDraft(); if (!n.name.trim()) return snack('Give the group a name', 'info');
     const g = { id: nid('g'), name: n.name.trim(), orb: n.orb, photo: n.photo, members:['me'], invited: n.picked.map(pid => ({ pid, on: TODAY })) };
     S.groups.push(g); n.picked.forEach(pid => scheduleJoin(pid, g.id)); S.ng = null;
@@ -1418,13 +1506,15 @@ const ACT = {
     S.sheets = []; S.ui.gtab = 'activity'; go('group', { id: g.id }); snack(msg); }
 };
 const INP = {
-  dAmt(v) { const d = drawerSheet().d; d.amtStr = v; d.amount = Math.max(0, parseRs(v)); if (d.mode === 'exact' && OPT.how === 'B') rebalance(d); render(); },
+  dAmt(v) { const d = drawerSheet().d; d.amtStr = v; d.amount = Math.max(0, parseRs(v)); if (d.mode === 'exact' && O('how') === 'B') rebalance(d); render(); },
   dNote(v) { const d = drawerSheet().d; d.note = v; },
   dQ(v) { drawerSheet().d.q = v; render(); },
-  hExact(v, id) { const d = drawerSheet().d; d.v.exact[id] = v; if (OPT.how === 'B') { if (!d.lock.includes(id)) d.lock.push(id); rebalance(d, id); } render(); },
+  dGQ(v) { drawerSheet().d.gq = v; render(); }, dPQ(v) { drawerSheet().d.pq = v; render(); },
+  hExact(v, id) { const d = drawerSheet().d; d.v.exact[id] = v; if (O('how') === 'B') { if (!d.lock.includes(id)) d.lock.push(id); rebalance(d, id); } render(); },
   hPct(v, id) { drawerSheet().d.v.pct[id] = v; render(); },
   hAdj(v, id) { drawerSheet().d.v.adj[id] = v; render(); },
   sAmt(v) { cur().amt = v; render(); }, sNote(v) { cur().note = v; },
+  ngQ(v) { ngDraft().q = v; render(); },
   ngName(v) { const n = ngDraft(), was = !!n.name.trim(); n.name = v; if (was !== !!v.trim()) render(); else { const b = $('#phone [data-a="ngCreate"]'); if (b) b.setAttribute('aria-disabled', String(!v.trim())); } },
   gName(v) { const g = grpById(topSheet().gid); if (v.trim()) g.name = v; render(); },
   aQ(v) { topSheet().q = v; render(); }, aName(v) { topSheet().name = v; render(); }, aPhone(v) { topSheet().phone = v; render(); },
@@ -1444,7 +1534,7 @@ function rebalance(d, keep) {
   if (!free.length) return; const used = locked.reduce((a, id) => a + Math.max(0, parseRs(d.v.exact[id])), 0);
   const ev = even(Math.max(0, d.amount - used), free); free.forEach(id => d.v.exact[id] = toStr(ev[id]));
 }
-function openDrawer(d) { if (OPT.drawer === 'C') d.step = 1; S.sheets = S.sheets.filter(s => s.type !== 'chooser'); pushSheet('drawer', { d }); }
+function openDrawer(d) { if (O('drawer') === 'C') d.step = 1; S.sheets = S.sheets.filter(s => s.type !== 'chooser'); pushSheet('drawer', { d }); }
 function removeGroup(gid) { S.groups = S.groups.filter(g => g.id !== gid); S.splits = S.splits.filter(s => { if (s.group === gid) { S.txns.forEach(t => { if (t.split === s.id) t.split = null; }); return false; } return true; }); S.settles = S.settles.filter(s => s.group !== gid); }
 function addPicked(pid, ctx) {
   const p = who(pid);
@@ -1458,7 +1548,7 @@ function addPicked(pid, ctx) {
 function newContact(name, phone, ctx) {
   let p = Object.values(S.people).find(x => (x.phone || '').replace(/\s/g, '') === phone.replace(/\s/g, ''));
   const onF = Number(phone.replace(/\D/g, '').slice(-1)) % 2 === 0;
-  if (p) { const t = topSheet(); if (t && t.type === 'add' && OPT.add === 'A') t.view = 'list'; render(); return addPicked(p.id, ctx); }
+  if (p) { const t = topSheet(); if (t && t.type === 'add' && O('add') === 'A') t.view = 'list'; render(); return addPicked(p.id, ctx); }
   const id = nid('p'); p = S.people[id] = { id, name, phone, orb: ORB_KEYS[S.seq % ORB_KEYS.length], st: onF ? 'waiting' : 'off' };
   if (!onF) { if (topSheet() && topSheet().type === 'add') replaceSheet('invite', { pid:id }); else pushSheet('invite', { pid:id }); return; }
   let gid = null;
@@ -1568,29 +1658,35 @@ const OPTS = [
   ['add', 'Add person', ['Search list', 'Number first']], ['invite', 'Invite to Fincy', ['Message + list', 'Pick an app']],
   ['group', 'Group page', ['Orbit', 'Header + tabs']], ['person', 'Person page', ['Orbit', 'Card']], ['newgroup', 'New group', ['Full page', 'Sheet']], ['detail', 'Split detail', ['Sheet', 'Receipt']]
 ];
+const CH_DESC = { splits:'B with Groups and Overview tabs', drawer:'C with Groups and People in Who', how:'B with quick cards on top', swipe:'A · Swipe action', add:'A · Search list',
+  invite:'B · Pick an app', group:'A · Orbit', person:'A · Orbit', newgroup:'B · Sheet with search', detail:'B · Receipt' };
 const FLOW = [
   ['home', 'Home', () => tabTo('home')],
   ['chooser', 'Add / split chooser', () => { tabTo('home'); S.sheets = [{ type:'chooser' }]; }],
   ['txn', 'Transaction page', () => { tabTo('home'); S.stack.push({ r:'txn', id: (S.txns.find(t => t.split) || S.txns[0]).id }); }],
-  ['drawer', 'Split drawer', () => { tabTo('home'); const t = S.txns.find(x => !x.split); S.sheets = [{ type:'drawer', d: Object.assign(newDraft(t ? { txn:t.id } : {}), { step:1 }) }]; }],
-  ['how', 'How to split', () => { tabTo('home'); const t = S.txns.find(x => !x.split); const d = newDraft(t ? { txn:t.id, people:['rohan'] } : { people:['rohan'] }); if (!t) d.amount = 51700; d.amtEdit = false; d.view = OPT.drawer === 'C' ? 'main' : 'how'; d.step = 2; S.sheets = [{ type:'drawer', d }]; }],
+  ['drawer', 'Split · 1 Who', () => { tabTo('home'); const t = S.txns.find(x => !x.split); S.sheets = [{ type:'drawer', d: Object.assign(newDraft(t ? { txn:t.id } : {}), { step:1 }) }]; }],
+  ['how', 'Split · 2 How', () => { tabTo('home'); const d = flowDraft(); d.view = O('drawer') === 'C' ? 'main' : 'how'; d.step = 2; S.sheets = [{ type:'drawer', d }]; }],
+  ['details', 'Split · 3 Details', () => { tabTo('home'); const d = flowDraft(); d.step = 3; d.more = true; S.sheets = [{ type:'drawer', d }]; }],
   ['invite', 'Invite to Fincy', () => { tabTo('home'); S.sheets = [{ type:'invite', pid:'aditya' }]; }],
-  ['splits', 'Splits tab', () => tabTo('splits')],
+  ['splits', 'Splits tab · Groups', () => { tabTo('splits'); S.ui.ctab = 'groups'; }],
+  ['overview', 'Splits tab · Overview', () => { tabTo('splits'); S.ui.ctab = 'overview'; }],
   ['invites', 'Invites inbox', () => { tabTo('splits'); S.stack.push({ r:'invites' }); }],
   ['group', 'Group page', () => { tabTo('splits'); S.stack.push({ r:'group', id: S.groups[0] ? S.groups[0].id : 'flat' }); }],
   ['detail', 'Split detail', () => { tabTo('splits'); const g = S.groups[0]; if (g) S.stack.push({ r:'group', id:g.id }); const sp = S.splits.find(s => g && s.group === g.id) || S.splits[0]; if (sp) S.sheets = [{ type:'detail', id: sp.id }]; }],
   ['gset', 'Group settings', () => { tabTo('splits'); const g = S.groups[0]; if (!g) return; S.stack.push({ r:'group', id:g.id }); S.sheets = [{ type:'gset', gid:g.id }]; }],
   ['add', 'Add person', () => { tabTo('splits'); const g = S.groups[0]; if (g) S.stack.push({ r:'group', id:g.id }); S.sheets = [{ type:'add', ctx: g ? { kind:'group', gid:g.id } : { kind:'drawer' }, view:'list', q:'', name:'', phone:'' }]; }],
-  ['newgroup', 'New group', () => { tabTo('splits'); S.ng = null; ngDraft(); if (OPT.newgroup === 'B') S.sheets = [{ type:'newgroup' }]; else S.stack.push({ r:'newgroup' }); }],
+  ['newgroup', 'New group', () => { tabTo('splits'); S.ng = null; ngDraft(); if (O('newgroup') === 'B') S.sheets = [{ type:'newgroup' }]; else S.stack.push({ r:'newgroup' }); }],
   ['person', 'Person · on Fincy', () => { tabTo('splits'); S.stack.push({ r:'person', id:'rohan' }); }],
   ['person2', 'Person · not on Fincy', () => { tabTo('splits'); S.stack.push({ r:'person', id:'aditya' }); }],
   ['settle', 'Settle up', () => { tabTo('splits'); S.stack.push({ r:'person', id:'rohan' }, { r:'settle', id:'rohan' }); }]
 ];
+function flowDraft() { const t = S.txns.find(x => !x.split); const d = newDraft(t ? { txn:t.id, people:['rohan'] } : { people:['rohan'] }); if (!t) d.amount = 51700; d.amtEdit = false; return d; }
 function tabTo(r) { S.stack = [{ r }]; S.sheets = []; S.menu = null; S.confirm = null; S.contacts = null; S.ui.openSw = null; }
 function screenKey() {
   const t = topSheet(), r = cur().r;
   if (S.contacts) return 'add';
-  if (t) { if (t.type === 'drawer') return t.d.view === 'how' || (OPT.drawer === 'C' && t.d.step === 2) ? 'how' : 'drawer'; if (t.type === 'newgroup') return 'newgroup'; if (t.type === 'settlePick') return 'settle'; return t.type; }
+  if (t) { if (t.type === 'drawer') return t.d.view === 'how' || (O('drawer') === 'C' && t.d.step === 2) ? 'how' : O('drawer') === 'C' && t.d.step === 3 ? 'details' : 'drawer'; if (t.type === 'newgroup') return 'newgroup'; if (t.type === 'settlePick') return 'settle'; return t.type; }
+  if (r === 'splits' && isCh('splits') && S.ui.ctab === 'overview') return 'overview';
   if (r === 'person') return cur().id === 'rohan' || who(cur().id).st === 'fincy' ? 'person' : 'person2';
   return r;
 }
@@ -1602,22 +1698,26 @@ function hint() {
   if (t) {
     if (t.type === 'chooser') return 'Tap a recent payment, or <b>Split</b> for a manual split.';
     if (t.type === 'drawer') { const d = t.d;
-      if (d.view === 'how' || (OPT.drawer === 'C' && d.step === 2)) return parts(d).length === 2 ? 'Try a quick choice, or a tab (<b>₹ % Shares ±</b>) and edit the numbers. <b>Done</b> when it adds up.' : 'Switch tabs and edit amounts; the status line shows what is left. <b>Done</b> when it adds up.';
+      if ((d.view === 'how' || (O('drawer') === 'C' && d.step === 2)) && isCh('how')) return parts(d).length === 2 ? 'Tap a quick card, or under <b>More ways</b> pick who paid and a tab. On <b>Exact ₹</b> a typed amount locks; the rest share what is left. <b>Next</b> when it adds up.' : 'Pick who paid and a tab. On <b>Exact ₹</b> a typed amount locks; the rest share what is left. <b>Next</b> when the meter says <b>Adds up</b>.';
+      if (d.view === 'how' || (O('drawer') === 'C' && d.step === 2)) return parts(d).length === 2 ? 'Try a quick choice, or a tab (<b>₹ % Shares ±</b>) and edit the numbers. <b>Done</b> when it adds up.' : 'Switch tabs and edit amounts; the status line shows what is left. <b>Done</b> when it adds up.';
       if (blockedIn(d).length) return `${esc(first(blockedIn(d)[0]))} cannot be split with yet. Tap <b>Invite</b>, or remove them.`;
+      if (O('drawer') === 'C' && d.step === 3) return 'Set the date, a note and up to 4 photos, then <b>Save split</b>. Totals update.';
+      if (isCh('drawer') && d.step === 1) return d.group ? `Everyone in <b>${esc(grpById(d.group).name)}</b> is ticked. Untick someone, add people, then <b>Next</b>.` : parts(d).length < 2 ? 'Pick <b>Flat 302</b> to fill People with its members, or tick people. Try <b>Aditya</b> to see the "not on Fincy" rule.' : 'Tap <b>Next</b> to choose how to split.';
       if (parts(d).length < 2) return 'Pick <b>Flat 302</b> or a person. Try <b>Aditya</b> to see the "not on Fincy" rule.';
-      if (OPT.drawer === 'C' && d.step === 1) return 'Tap <b>Next</b> to choose how, or <b>Save as equal split</b>.';
+      if (O('drawer') === 'C' && d.step === 1) return 'Tap <b>Next</b> to choose how, or <b>Save as equal split</b>.';
       return 'Tap the how-to-split row, the date, the camera; then <b>Save split</b>.'; }
     if (t.type === 'detail') return '<b>Edit</b> opens the drawer prefilled. <b>Delete</b> asks to confirm.';
     if (t.type === 'gset') return 'Rename, add a photo, add people, cancel an invite. Delete needs everyone settled.';
     if (t.type === 'add') return 'Search, <b>Pick from contacts</b>, or <b>Type a number</b> (even last digit = on Fincy).';
     if (t.type === 'invite') return 'Tap <b>WhatsApp</b> or <b>Copy message</b>.';
-    if (t.type === 'newgroup') return 'Name it, tap people to pick them, then <b>Create</b>.';
+    if (t.type === 'newgroup') return isCh('newgroup') ? 'Name it, search or tap people to pick them, then <b>Create</b>.' : 'Name it, tap people to pick them, then <b>Create</b>.';
     if (t.type === 'settlePick') return 'Pick who to settle up with.';
   }
   switch (r) {
     case 'home': { const b = txnById('t1'); return b && !b.split ? 'Drag the <b>Blinkit</b> row left to split it, or tap <b>Split</b>.' : 'Tap the split <b>Blinkit</b> row to see your share, or open <b>Splits</b>.'; }
     case 'txn': return txnById(cur().id) && txnById(cur().id).split ? 'Tap the <b>Your share</b> card to open the split.' : 'Tap <b>Split</b> to split this payment.';
-    case 'splits': return S.invites.length ? 'Accept the <b>Goa trip</b> invite, or open <b>Flat 302</b>.' : 'Open a group or person, or tap <b>+</b> for a manual split.';
+    case 'splits': if (isCh('splits')) return S.ui.ctab === 'overview' ? 'Each person shows what they owe you or you owe them, broken down by group and one-to-one. Tap a person to open them.' : `Tap <b>Overview</b> for balances per person.${S.invites.length ? ' Review the <b>Goa trip</b> invite, or open' : ' Open'} <b>Flat 302</b>.`;
+      return S.invites.length ? 'Accept the <b>Goa trip</b> invite, or open <b>Flat 302</b>.' : 'Open a group or person, or tap <b>+</b> for a manual split.';
     case 'group': return 'Swipe an expense left to delete, long-press for Edit/Delete, tap for detail. Gear = settings.';
     case 'person': return who(cur().id).st === 'off' ? 'Tap <b>Invite to Fincy</b>, or <b>Settle up</b>.' : 'Swipe a split to delete it; <b>Settle up</b> records a payment.';
     case 'settle': return 'Pick who paid, set the amount, then <b>Record payment</b>.';
@@ -1631,8 +1731,8 @@ function renderPanel() {
   $('#panel').innerHTML = `<div class="brand">${orb('teal', 28)}<div><div class="f15 b6">Fincy splits</div><div class="f12 t2">Clickable prototype · in-memory data</div></div></div>
     <div class="hint" role="status" aria-live="polite">${hint()}</div>
     <div class="col g8"><h3>Flow</h3><div class="flow">${FLOW.map(([id, l], i) => `<button class="${id === k ? 'on' : ''}" data-j="${i}"><span>${i + 1}</span>${l}</button>`).join('')}</div></div>
-    <div class="col g12"><h3>Options</h3>${OPTS.map(([key, l, names]) => { const v = OPT[key]; return `<div class="opt"><div class="lab">${l}<small>${v} · ${names[v.charCodeAt(0) - 65]}</small></div><div class="seg" role="radiogroup" aria-label="${l}" style="grid-template-columns:repeat(${names.length},1fr)">${names.map((n, i) => { const L = String.fromCharCode(65 + i); return `<button role="radio" aria-checked="${v === L}" title="${n}" class="${v === L ? 'on' : ''}" data-o="${key}:${L}">${L}</button>`; }).join('')}</div></div>`; }).join('')}</div>
-    <button class="btn sm" data-reset="1">${ic('reset', 18)}Reset demo</button>
+    <div class="col g12"><h3>Options</h3><div class="f12 t2" style="margin-top:-4px;line-height:1.45"><b class="pos b6">Chosen</b> is the owner's pick per screen (decision #185). A, B and C are the other designs.</div>${OPTS.map(([key, l, names]) => { const v = OPT[key]; return `<div class="opt"><div class="lab">${l}</div><div class="seg" role="radiogroup" aria-label="${l}" style="grid-template-columns:auto repeat(${names.length},1fr)"><button role="radio" aria-checked="${v === 'X'}" title="Owner's pick: ${CH_DESC[key]}" class="${v === 'X' ? 'on' : ''}" style="width:58px" data-o="${key}:X">Chosen</button>${names.map((n, i) => { const L = String.fromCharCode(65 + i); return `<button role="radio" aria-checked="${v === L}" title="${n}" class="${v === L ? 'on' : ''}" data-o="${key}:${L}">${L}</button>`; }).join('')}</div><small class="od">${v === 'X' ? 'Chosen · ' + CH_DESC[key] : v + ' · ' + names[v.charCodeAt(0) - 65]}</small></div>`; }).join('')}</div>
+    <button class="btn sm" style="flex:none" data-reset="1">${ic('reset', 18)}Reset demo</button>
     <div class="f12 t3" style="line-height:1.5">Drag rows with the mouse to swipe. Hold a split for its menu. Esc closes sheets. Options are saved in this browser.</div>`;
 }
 $('#panel').addEventListener('click', e => {
