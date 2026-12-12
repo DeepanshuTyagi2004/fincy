@@ -14,7 +14,7 @@ const DEV_DATABASE_URL = 'postgres://fincy:fincy@localhost:5433/fincy';
 /** Dev and test only; production must set REGISTRY_PEPPER. */
 const DEV_REGISTRY_PEPPER = 'dev-only-registry-pepper-not-secret-0000';
 
-const REQUIRED_IN_PRODUCTION = ['DATABASE_URL', 'JWT_PRIVATE_KEY', 'JWT_PUBLIC_KEY', 'REGISTRY_SALT', 'REGISTRY_PEPPER', 'TRUST_PROXY_HOPS'] as const;
+const REQUIRED_IN_PRODUCTION = ['DATABASE_URL', 'JWT_PRIVATE_KEY', 'JWT_PUBLIC_KEY', 'REGISTRY_SALT', 'REGISTRY_PEPPER', 'TRUST_PROXY_HOPS', 'BLOB_BUCKET'] as const;
 
 const EnvSchema = z
   .object({

@@ -1,4 +1,4 @@
-import { DeleteObjectCommand, GetObjectCommand, PutObjectCommand, S3Client } from '@aws-sdk/client-s3';
+import { DeleteObjectCommand, GetObjectCommand, PutObjectCommand } from '@aws-sdk/client-s3';
 import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -91,6 +91,5 @@ describe('createBlobStore', () => {
     const s3 = loadConfig({ NODE_ENV: 'test', BLOB_BUCKET: 'b', BLOB_REGION: 'eu-west-1', BLOB_DIR: '/tmp/x' });
     expect(s3.BLOB_REGION).toBe('eu-west-1');
     expect(createBlobStore(s3)).toBeInstanceOf(S3BlobStore);
-    expect(S3Client).toBeDefined();
   });
 });

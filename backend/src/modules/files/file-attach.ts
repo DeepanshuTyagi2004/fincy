@@ -56,27 +56,38 @@ export async function removeFiles(em: EntityManager, blobs: BlobStore, fileIds: 
 
 const idsOf = async (em: EntityManager, sql: string, params: unknown[]) => (await rows(em, sql, params)).map((r) => r.id as string);
 
-/** Removes every file of a split (soft delete keeps the split row, not its photos). */
-export async function removeSplitFiles(em: EntityManager, blobs: BlobStore, splitId: string): Promise<void> {
-  await removeFiles(em, blobs, await idsOf(em, 'select id from files where split_id = ?', [splitId]));
+/** Frees every file of a split (inside the delete transaction); returns their ids for `removeFilesQuietly` after commit. */
+export async function detachSplitFiles(em: EntityManager, splitId: string): Promise<string[]> {
+  return idsOf(em, 'update files set split_id = null, updated_at = now() where split_id = ? returning id', [splitId]);
 }
 
-/** Removes a group's photo and the files of all its splits, and clears the group's photo id. */
-export async function removeGroupFiles(em: EntityManager, blobs: BlobStore, groupId: string): Promise<void> {
-  const ids = await idsOf(
+/** Frees a group's photo and its splits' files, and clears the photo id (inside the delete transaction). */
+export async function detachGroupFiles(em: EntityManager, groupId: string): Promise<string[]> {
+  await rows(em, 'update groups set photo_file_id = null where id = ?', [groupId]);
+  return idsOf(
     em,
-    'select id from files where group_id = ? or split_id in (select id from splits where group_id = ?)',
+    `update files set group_id = null, split_id = null, updated_at = now()
+      where group_id = ? or split_id in (select id from splits where group_id = ?) returning id`,
     [groupId, groupId],
   );
-  await removeFiles(em, blobs, ids);
-  await rows(em, 'update groups set photo_file_id = null where id = ? and photo_file_id is not null', [groupId]);
+}
+
+/**
+ * Removes files already detached from their split or group, after the delete committed. A storage failure
+ * is logged (a count, no ids) and never changes the response: the rows stay unattached, so the purge job retries.
+ */
+export async function removeFilesQuietly(em: EntityManager, blobs: BlobStore, fileIds: string[]): Promise<void> {
+  try {
+    await removeFiles(em, blobs, fileIds);
+  } catch {
+    console.error('files_remove_failed', { count: fileIds.length });
+  }
 }
 
 /** Account deletion: every file the user uploaded goes, and no group keeps pointing at one. */
 export async function removeOwnedFiles(em: EntityManager, blobs: BlobStore, userId: string): Promise<void> {
-  const ids = await idsOf(em, 'select id from files where owner_id = ?', [userId]);
-  if (ids.length > 0) await rows(em, `update groups set photo_file_id = null where photo_file_id in (${marks(ids.length)})`, ids);
-  await removeFiles(em, blobs, ids);
+  await rows(em, 'update groups set photo_file_id = null where photo_file_id in (select id from files where owner_id = ?)', [userId]);
+  await removeFiles(em, blobs, await idsOf(em, 'select id from files where owner_id = ?', [userId]));
 }
 
 export const PURGE_AFTER_HOURS = 24;
@@ -88,13 +99,16 @@ const PURGE_BATCH = 1000;
  */
 export async function purgeUnattachedFiles(em: EntityManager, blobs: BlobStore, now: Date): Promise<number> {
   const cutoff = new Date(now.getTime() - PURGE_AFTER_HOURS * 60 * 60 * 1000).toISOString();
-  const ids = await idsOf(
-    em,
-    `select f.id from files f join users u on u.id = f.owner_id
-      where f.group_id is null and f.split_id is null and (f.created_at < ? or u.deleted_at is not null)
-      limit ${PURGE_BATCH}`,
-    [cutoff],
-  );
-  await removeFiles(em, blobs, ids);
-  return ids.length;
+  // Row locks (skip locked) so a file being attached right now is left alone; attach waits for the lock and then finds it gone.
+  return em.transactional(async (tem) => {
+    const ids = await idsOf(
+      tem,
+      `select f.id from files f join users u on u.id = f.owner_id
+        where f.group_id is null and f.split_id is null and (f.created_at < ? or u.deleted_at is not null)
+        limit ${PURGE_BATCH} for update of f skip locked`,
+      [cutoff],
+    );
+    await removeFiles(tem, blobs, ids);
+    return ids.length;
+  });
 }
