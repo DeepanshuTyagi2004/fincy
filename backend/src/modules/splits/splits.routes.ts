@@ -9,7 +9,6 @@ import { billingEntitlements } from '../billing/entitlements.js';
 import type { EntitlementPort } from '../ports.js';
 import type { SplitEvents } from '../push/push.service.js';
 import { referralsRouter } from '../referrals/referrals.routes.js';
-import { createInvite, joinByCode, revokeInvite } from './invites.service.js';
 import {
   acceptInvite,
   cancelInvite,
@@ -109,8 +108,6 @@ const splitBody = z
 const lookupBody = z.object({ phone: z.string().max(40) }).strict();
 const userBody = z.object({ userId: z.uuid() }).strict();
 
-const joinBody = z.object({ code: z.string().trim().min(1).max(32) }).strict();
-
 const settlementBody = z
   .object({ withUserId: z.uuid(), groupId: z.uuid().optional(), paise: PAISE, direction: z.enum(['paid', 'received']) })
   .strict();
@@ -147,33 +144,9 @@ export function splitsRouter(deps: SplitsRouterDeps): Router {
     res.status(201).json(await createGroup(req.em, req.userId!, body.name, body.memberUserIds, body.photoFileId, events));
   });
 
-  // Per user and per IP: stops code guessing from one account or one network.
-  router.post(
-    '/groups/join',
-    rateLimit('group_join_user', 10, 60, (req) => req.userId!),
-    rateLimit('group_join_ip', 60, 60),
-    async (req, res) => {
-      const body = parse(joinBody, req.body);
-      res.json(await joinByCode(req.em, req.userId!, body.code, now()));
-    },
-  );
-
-  router.post('/groups/:id/invites', rateLimit('group_invite', 30, 60, (req) => req.userId!), async (req, res) => {
-    const id = z.uuid().safeParse(req.params.id);
-    if (!id.success) throw new HttpError(404, 'not_found');
-    res.status(201).json(await createInvite(req.em, req.userId!, id.data, now()));
-  });
-
   router.post('/groups/:id/invites/users', rateLimit('invite_send', 30, 60, (req) => req.userId!), async (req, res) => {
     const body = parse(userBody, req.body);
     res.status(201).json(await inviteToGroup(req.em, req.userId!, splitId(req.params.id), body.userId, now(), events));
-  });
-
-  router.delete('/groups/:id/invites/:code', async (req, res) => {
-    const id = z.uuid().safeParse(req.params.id);
-    if (!id.success) throw new HttpError(404, 'not_found');
-    await revokeInvite(req.em, req.userId!, id.data, String(req.params.code).toUpperCase(), now());
-    res.status(204).end();
   });
 
   router.get('/groups/:id', async (req, res) => {

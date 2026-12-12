@@ -3,8 +3,8 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { createApp } from '../../../src/app.js';
 import { signAccessToken } from '../../../src/http/access-token.js';
 import { HttpError } from '../../../src/http/errors.js';
-import { MAX_GROUP_MEMBERS } from '../../../src/modules/splits/invites.service.js';
 import {
+  MAX_GROUP_MEMBERS,
   REINVITE_COOLDOWN_MS,
   acceptInvite,
   insertPending,
@@ -406,11 +406,9 @@ describe('account deletion', () => {
     const gid = await groupOf(a.id);
     await addMember(db.orm.em.fork(), gid, b.id);
     await send('delete', `/v1/groups/${gid}/members/${b.id}`, b.id);
-    const code = (await send('post', `/v1/groups/${gid}/invites`, a.id)).body.code as string;
     await cleanupDeletedAccount(db.orm.em.fork(), a.id);
     expect(await sql('select 1 from groups where id = ?', [gid])).toHaveLength(0);
-    const join = await send('post', '/v1/groups/join', b.id, { code });
-    expect(join.status).toBe(404);
+    expect((await send('get', `/v1/groups/${gid}`, b.id)).status).toBe(404);
   });
 
   it('a group that still has a current member is kept', async () => {

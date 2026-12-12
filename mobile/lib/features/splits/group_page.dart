@@ -224,6 +224,14 @@ class _ContentState extends ConsumerState<_Content> {
                 center: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
+                    ExcludeSemantics(
+                      child: GroupAvatar(
+                        groupId: group.id,
+                        photoFileId: group.photoFileId,
+                        size: SplitsTokens.centreOrb,
+                      ),
+                    ),
+                    const SizedBox(height: Space.s4),
                     Text(
                       caption,
                       style: text.bodyMedium!.copyWith(color: colors.text2),
@@ -254,33 +262,22 @@ class _ContentState extends ConsumerState<_Content> {
                 ],
               ),
             ),
-            // Clear of the node travelling on the outer ring.
-            const SizedBox(height: Space.s8),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                ExcludeSemantics(
-                  child: GroupAvatar(
-                    groupId: group.id,
-                    photoFileId: group.photoFileId,
-                    size: SplitsTokens.stackOrb,
-                  ),
-                ),
-                const SizedBox(width: Space.s8),
-                Flexible(
-                  child: Text(
-                    '${group.name} · ${l10n.splitsMembersCount(group.members.length)}',
-                    style: text.bodyMedium!.copyWith(color: colors.text3),
-                  ),
-                ),
-              ],
-            ),
             const SizedBox(height: Space.s24),
             SectionHeader(title: l10n.splitsMembers),
             const SizedBox(height: Space.s12),
             FincyCard(
               child: Column(
                 children: separated([
+                  // The user is a member too: listed first, as "You".
+                  for (final m in group.members.where((m) => m.userId == me))
+                    OrbRow(
+                      leading: PersonOrb(
+                        id: m.userId,
+                        hue: m.orbHue,
+                        size: SplitsTokens.rowOrb,
+                      ),
+                      title: l10n.profileGroupYou,
+                    ),
                   for (final m in others)
                     OrbRow(
                       leading: PersonOrb(
@@ -304,6 +301,17 @@ class _ContentState extends ConsumerState<_Content> {
                       subtitle: l10n.splitsNotOnFincy,
                       trailing: BalanceAmount(pending.net(m.id)),
                       onTap: () => context.push(Routes.personOf(m.id)),
+                    ),
+                  for (final p in group.pendingInvites)
+                    OrbRow(
+                      key: ValueKey('invited-${p.userId}'),
+                      leading: PersonOrb(
+                        id: p.userId,
+                        hue: p.orbHue,
+                        size: SplitsTokens.rowOrb,
+                      ),
+                      title: p.name,
+                      subtitle: l10n.addPersonInvitedWaiting,
                     ),
                 ]),
               ),
@@ -386,16 +394,10 @@ class _ContentState extends ConsumerState<_Content> {
           mainAxisSize: MainAxisSize.min,
           children: [
             FincyButton(
+              kind: FincyButtonKind.outline,
               label: l10n.splitsGroupSplit,
               onPressed: () =>
                   showSplitDrawer(context, SplitNewArgs(groupId: group.id)),
-            ),
-            const SizedBox(height: Space.s12),
-            FincyButton(
-              label: l10n.splitsInviteWithCode,
-              icon: Icons.group_add_outlined,
-              kind: FincyButtonKind.secondary,
-              onPressed: () => context.push(Routes.groupInviteOf(group.id)),
             ),
           ],
         ),

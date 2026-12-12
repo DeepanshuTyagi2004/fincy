@@ -261,11 +261,35 @@ class _Content extends StatelessWidget {
                 index: 1,
                 child: SectionHeader(
                   title: l10n.splitsGroups,
-                  actionLabel: l10n.splitsNewGroup,
-                  onAction: () => context.push(Routes.groupNew),
+                  // With no groups the button below is the one way in.
+                  actionLabel: groups.isEmpty ? null : l10n.splitsNewGroup,
+                  onAction: groups.isEmpty
+                      ? null
+                      : () => context.push(Routes.groupNew),
                 ),
               ),
-              if (groups.isNotEmpty) ...[
+              if (groups.isEmpty) ...[
+                Entrance(
+                  index: 2,
+                  child: Text(
+                    l10n.splitsGroupsEmpty,
+                    style: Theme.of(context).textTheme.bodyMedium!.copyWith(
+                      color: context.fincyColors.text2,
+                    ),
+                  ),
+                ),
+                const SizedBox(height: Space.s12),
+                Entrance(
+                  index: 2,
+                  child: FincyButton(
+                    key: const ValueKey('groups-empty-new'),
+                    label: l10n.splitsNewGroup,
+                    icon: Icons.group_add_outlined,
+                    kind: FincyButtonKind.outline,
+                    onPressed: () => context.push(Routes.groupNew),
+                  ),
+                ),
+              ] else ...[
                 Entrance(
                   index: 2,
                   child: FincyCard(
@@ -286,17 +310,7 @@ class _Content extends StatelessWidget {
                     ),
                   ),
                 ),
-                const SizedBox(height: Space.s8),
               ],
-              Entrance(
-                index: 2,
-                child: FincyButton(
-                  label: l10n.splitsJoinGroup,
-                  icon: Icons.login_rounded,
-                  kind: FincyButtonKind.text,
-                  onPressed: () => context.push(Routes.groupJoin),
-                ),
-              ),
             ],
             if ((balances?.isNotEmpty ?? false) ||
                 pending.members.isNotEmpty) ...[

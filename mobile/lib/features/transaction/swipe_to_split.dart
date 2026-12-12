@@ -101,7 +101,6 @@ class SwipeToSplit extends StatelessWidget {
       icon: Icons.call_split_rounded,
       label: AppLocalizations.of(context).swipeSplitLabel,
       color: colors.accent,
-      onColor: colors.onAccent,
       verticalInset: verticalInset,
       child: child,
     );

@@ -254,6 +254,7 @@ class _Detail extends StatelessWidget {
           ],
           const SizedBox(height: Space.s24),
           FincyButton(
+            kind: FincyButtonKind.outline,
             label: l10n.splitsDetailEdit,
             onPressed: busy ? null : onEdit,
           ),

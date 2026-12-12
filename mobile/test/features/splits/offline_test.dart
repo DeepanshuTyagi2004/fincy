@@ -59,7 +59,7 @@ void main() {
       expect(find.byType(OfflineState), findsOneWidget);
       // The server's parts are not drawn.
       expect(find.text('Groups'), findsNothing);
-      expect(find.text('Join a group'), findsNothing);
+      expect(find.text('New group'), findsNothing);
     });
 
     shellTest('the Splits tab with nothing on the device shows only the '
@@ -186,7 +186,7 @@ void main() {
     ) async {
       final api = splitsApi();
       await openSplits(tester, api, location: '/person/$rohanId');
-      expect(find.text('Rohan Mehta owes you ₹1,240'), findsOneWidget);
+      expect(find.text('+₹1,240', findRichText: true), findsWidgets);
       api.gate = Completer<void>().future;
       _container(
         tester,
@@ -195,7 +195,7 @@ void main() {
       await tester.pump();
       await tester.pump();
       expect(find.byType(LoadingState), findsOneWidget);
-      expect(find.text('Rohan Mehta owes you ₹1,240'), findsNothing);
+      expect(find.text('+₹1,240', findRichText: true), findsNothing);
     });
   });
 

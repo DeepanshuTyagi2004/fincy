@@ -1,6 +1,9 @@
 import 'dart:async';
 
+import 'package:fincy/app/theme/fincy_colors.dart';
+import 'package:fincy/app/theme/tokens.dart';
 import 'package:fincy/features/splits/split_detail_sheet.dart';
+import 'package:fincy/widgets/fincy_card.dart';
 import 'package:fincy/features/splits/split_form.dart';
 import 'package:fincy/features/splits/splits_models.dart';
 import 'package:fincy/features/splits/splits_repository.dart';
@@ -133,13 +136,14 @@ void main() {
       final box = tester.widget<Container>(
         find
             .ancestor(
-              of: find.byIcon(Icons.call_split_rounded),
+              of: find.byType(FincyCard),
               matching: find.byType(Container),
             )
             .first,
       );
-      final deco = box.decoration! as BoxDecoration;
-      expect(deco.borderRadius, isNotNull);
+      final card = tester.widget<FincyCard>(find.byType(FincyCard));
+      expect(card.radius, Radii.card);
+      expect(card.style!.ring, FincyColors.dark.accent);
       expect(box.margin, const EdgeInsets.symmetric(vertical: 4));
       await g.up();
       await tester.pumpAndSettle();

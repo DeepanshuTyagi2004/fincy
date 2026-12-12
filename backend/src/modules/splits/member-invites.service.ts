@@ -1,9 +1,10 @@
 import type { EntityManager } from '@mikro-orm/postgresql';
 import { HttpError } from '../../http/errors.js';
-import { MAX_GROUP_MEMBERS } from './invites.service.js';
 import { connectedAmong, isCurrentMember, liveUserExists } from './splits.service.js';
 
 /** A rejected invite cannot be sent again for this long. */
+/** A group holds at most this many current members. */
+export const MAX_GROUP_MEMBERS = 50;
 export const REINVITE_COOLDOWN_MS = 24 * 60 * 60 * 1000;
 const UNIQUE_VIOLATION = '23505';
 

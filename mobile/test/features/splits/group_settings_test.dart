@@ -146,7 +146,8 @@ void main() {
       final api = _api(detail: _detail(invites: true))
         ..on('DELETE', '/v1/invites/$_invite', (_) => _noContent);
       await _openSettings(tester, api);
-      expect(find.text('Kabir Shah'), findsOneWidget);
+      // On the sheet and, behind it, on the group page.
+      expect(find.text('Kabir Shah'), findsNWidgets(2));
       await _tap(tester, find.widgetWithText(TextButton, 'Cancel'));
       expect(api.count('DELETE', '/v1/invites/$_invite'), 1);
     });
@@ -212,6 +213,8 @@ void main() {
       final api = _api(detail: _detail()..['photoFileId'] = 'f1')
         ..on('PATCH', _group, (_) => FakeReply(200, _detail()));
       await _openSettings(tester, api);
+      expect(find.text('Change photo'), findsOneWidget);
+      expect(find.text('Add photo'), findsNothing);
       await _tap(tester, find.text('Remove photo'));
       final patch = api.requests.singleWhere((r) => r.method == 'PATCH');
       expect(patch.body, {'photoFileId': null});

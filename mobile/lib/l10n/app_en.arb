@@ -2313,6 +2313,10 @@
   "@splitsYouOwe": {
     "description": "Splits: You owe"
   },
+  "splitsGroupsEmpty": "Make a group for trips, flats or anything you share.",
+  "@splitsGroupsEmpty": {
+    "description": "Splits tab: the line under Groups while the user has no groups."
+  },
   "splitsGroups": "Groups",
   "@splitsGroups": {
     "description": "Splits: Groups"
@@ -2679,10 +2683,6 @@
   "@splitsGroupFailed": {
     "description": "Splits: Could not create the group. Try again."
   },
-  "splitsGroupOnlyYou": "Only you for now. People who join Fincy later can be added.",
-  "@splitsGroupOnlyYou": {
-    "description": "Splits: Only you for now. People who join Fincy later can be added."
-  },
   "splitsCategoryTitle": "Choose a category",
   "@splitsCategoryTitle": {
     "description": "Splits: Choose a category"
@@ -2690,109 +2690,6 @@
   "reverifyTitle": "Confirm it is you",
   "@reverifyTitle": {
     "description": "Re-verify screen title (account deletion step-up)."
-  },
-  "splitsInviteWithCode": "Invite with a code",
-  "@splitsInviteWithCode": {
-    "description": "Group screen: button that makes an invite code."
-  },
-  "splitsInviteTitle": "Invite to your group",
-  "@splitsInviteTitle": {
-    "description": "Invite screen title."
-  },
-  "splitsInviteBody": "Share this code. Anyone who has it can join this group on Fincy.",
-  "@splitsInviteBody": {
-    "description": "Invite screen explanation."
-  },
-  "splitsInviteExpires": "Expires {date}",
-  "@splitsInviteExpires": {
-    "description": "Invite screen: when the code stops working.",
-    "placeholders": {
-      "date": {
-        "type": "String"
-      }
-    }
-  },
-  "splitsInviteCodeLabel": "Invite code {code}",
-  "@splitsInviteCodeLabel": {
-    "description": "Invite screen: screen reader label of the code.",
-    "placeholders": {
-      "code": {
-        "type": "String"
-      }
-    }
-  },
-  "splitsInviteCopy": "Copy code",
-  "@splitsInviteCopy": {
-    "description": "Invite screen: copy button."
-  },
-  "splitsInviteCopied": "Code copied",
-  "@splitsInviteCopied": {
-    "description": "Invite screen: copied message."
-  },
-  "splitsInviteShare": "Share",
-  "@splitsInviteShare": {
-    "description": "Invite screen: share button."
-  },
-  "splitsInviteShareText": "Join my group on Fincy. Open Fincy, go to Splits, tap Join a group and enter the code {code}.",
-  "@splitsInviteShareText": {
-    "description": "Text shared with the invite code.",
-    "placeholders": {
-      "code": {
-        "type": "String"
-      }
-    }
-  },
-  "splitsInviteRevoke": "Revoke code",
-  "@splitsInviteRevoke": {
-    "description": "Invite screen: stops the code working."
-  },
-  "splitsInviteLoading": "Making your code",
-  "@splitsInviteLoading": {
-    "description": "Invite screen: loading."
-  },
-  "splitsInviteErrorTitle": "That did not work",
-  "@splitsInviteErrorTitle": {
-    "description": "Invite and join: error title."
-  },
-  "splitsInviteErrorOffline": "No connection. Check your internet and try again.",
-  "@splitsInviteErrorOffline": {
-    "description": "Invite and join: offline."
-  },
-  "splitsInviteErrorRate": "Too many tries. Wait a minute and try again.",
-  "@splitsInviteErrorRate": {
-    "description": "Invite and join: rate limited."
-  },
-  "splitsInviteErrorFailed": "Something went wrong. Try again.",
-  "@splitsInviteErrorFailed": {
-    "description": "Invite and join: other failure."
-  },
-  "splitsJoinGroup": "Join a group",
-  "@splitsJoinGroup": {
-    "description": "Splits tab: join with a code."
-  },
-  "splitsJoinTitle": "Enter the code",
-  "@splitsJoinTitle": {
-    "description": "Join screen title."
-  },
-  "splitsJoinBody": "Ask a group member for their 8-character code.",
-  "@splitsJoinBody": {
-    "description": "Join screen explanation."
-  },
-  "splitsJoinField": "Invite code",
-  "@splitsJoinField": {
-    "description": "Join screen: field label."
-  },
-  "splitsJoinAction": "Join",
-  "@splitsJoinAction": {
-    "description": "Join screen: submit."
-  },
-  "splitsJoinInvalid": "That code is not valid, or it has expired. Ask for a new one.",
-  "@splitsJoinInvalid": {
-    "description": "Join screen: invite_invalid."
-  },
-  "splitsJoinFull": "This group is full, so no one else can join.",
-  "@splitsJoinFull": {
-    "description": "Join screen: group_full."
   },
   "reverifyBody": "Type the mobile number on your Fincy account. We send it a code to confirm it is you.",
   "@reverifyBody": {
@@ -6820,6 +6717,11 @@
     "description": "Confirmation title for deleting a split from a list: its name and amount.",
     "placeholders": {"note": {"type": "String"}, "amount": {"type": "String"}}
   },
+  "splitRowMenuTitle": "{note} · {amount}",
+  "@splitRowMenuTitle": {
+    "description": "Title of the long-press menu on a split row: its name and amount.",
+    "placeholders": {"note": {"type": "String"}, "amount": {"type": "String"}}
+  },
   "splitDeleteLocalMessage": "It is removed from this phone only.",
   "@splitDeleteLocalMessage": {
     "description": "Confirmation text for deleting an amount kept on this phone for someone not on Fincy."
@@ -7073,6 +6975,10 @@
   "splitsPhotoClose": "Close photo",
   "@splitsPhotoClose": {
     "description": "Splits: close the full-screen photo (tooltip)"
+  },
+  "splitsGroupPhotoAdd": "Add photo",
+  "@splitsGroupPhotoAdd": {
+    "description": "Splits: new group and group settings, pick the group photo while it has none"
   },
   "splitsGroupPhotoChange": "Change photo",
   "@splitsGroupPhotoChange": {

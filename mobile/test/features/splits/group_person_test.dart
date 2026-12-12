@@ -8,6 +8,8 @@ import 'package:fincy/features/splits/split_form.dart';
 import 'package:fincy/features/splits/pending_people.dart';
 import 'package:fincy/features/splits/person_page.dart';
 import 'package:fincy/features/splits/settle_page.dart';
+import 'package:fincy/widgets/orb.dart';
+import 'package:fincy/widgets/rings.dart';
 import 'package:fincy/widgets/states.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -30,7 +32,65 @@ void main() {
       expect(find.text('+₹1,240', findRichText: true), findsWidgets);
       expect(find.text('BESCOM electricity'), findsOneWidget);
       expect(find.text('You paid · 5 Dec 2026'), findsOneWidget);
-      expect(find.text('Flat 302 · 3 people'), findsOneWidget);
+      // The group's avatar is the centre of the orbit, with no separate
+      // "group · N people" line under it.
+      expect(find.text('Flat 302 · 3 people'), findsNothing);
+      expect(
+        find.descendant(of: find.byType(Rings), matching: find.byType(Orb)),
+        findsWidgets,
+      );
+      expect(
+        find.descendant(
+          of: find.byType(Rings),
+          matching: find.text('You get back'),
+        ),
+        findsOneWidget,
+      );
+    });
+
+    shellTest('lists the user as You, then members, then who is invited', (
+      tester,
+    ) async {
+      final detail = groupDetail()
+        ..['pendingInvites'] = [
+          {
+            'inviteId': 'i1',
+            'userId': '00000000-0000-4000-8000-0000000000aa',
+            'name': 'Kabir Shah',
+          },
+        ];
+      await openSplits(
+        tester,
+        splitsApi(detail: detail),
+        location: '/group/$flatId',
+      );
+      expect(find.text('You'), findsOneWidget);
+      final you = tester.getTopLeft(find.text('You')).dy;
+      expect(tester.getTopLeft(find.text('Rohan Mehta')).dy, greaterThan(you));
+      expect(find.text('Kabir Shah'), findsOneWidget);
+      expect(find.text('Invited, waiting'), findsOneWidget);
+      expect(
+        tester.getTopLeft(find.text('Kabir Shah')).dy,
+        greaterThan(tester.getTopLeft(find.text('Priya Nair')).dy),
+      );
+    });
+
+    shellTest('a group with only the user still lists the user', (
+      tester,
+    ) async {
+      final detail = groupDetail()
+        ..['members'] = [
+          {'userId': meId, 'name': 'Aarav', 'orbHue': 'violet'},
+        ]
+        ..['balances'] = <Object?>[]
+        ..['expenses'] = <Object?>[];
+      await openSplits(
+        tester,
+        splitsApi(detail: detail),
+        location: '/group/$flatId',
+      );
+      expect(find.text('You'), findsOneWidget);
+      expect(find.text('Settled up'), findsOneWidget);
     });
 
     shellTest('names the payer, a fallback title, owe and settled states', (
@@ -254,8 +314,9 @@ void main() {
     shellTest('shows who owes what and opens settle', (tester) async {
       await openSplits(tester, splitsApi(), location: '/person/$rohanId');
       expect(find.text('Rohan Mehta'), findsOneWidget);
-      expect(find.text('Rohan Mehta owes you ₹1,240'), findsOneWidget);
-      expect(find.text('+₹1,240', findRichText: true), findsWidgets);
+      // The amount is in the orbit pill and the big figure, not a third time.
+      expect(find.text('Rohan Mehta owes you ₹1,240'), findsNothing);
+      expect(find.text('+₹1,240', findRichText: true), findsNWidgets(2));
       await tester.tap(find.text('Settle up'));
       await tester.pumpAndSettle();
       expect(find.byType(SettlePage), findsOneWidget);
@@ -263,7 +324,7 @@ void main() {
 
     shellTest('shows what the user owes', (tester) async {
       await openSplits(tester, splitsApi(), location: '/person/$priyaId');
-      expect(find.text('You owe Priya Nair ₹350'), findsOneWidget);
+      expect(find.text('You owe Priya Nair ₹350'), findsNothing);
       expect(find.text('−₹350', findRichText: true), findsWidgets);
     });
 
@@ -360,7 +421,8 @@ void main() {
       );
       expect(find.text('Kabir Shah'), findsOneWidget);
       expect(find.text('Not on Fincy yet · +919811111111'), findsOneWidget);
-      expect(find.text('Kabir Shah owes you ₹810'), findsOneWidget);
+      // Phone line only: the amount is not said in words too.
+      expect(find.text('Kabir Shah owes you ₹810'), findsNothing);
       expect(find.text('History'), findsOneWidget);
       expect(find.text('BESCOM electricity'), findsOneWidget);
     });
@@ -412,7 +474,7 @@ void main() {
         splitsApi(detail: detail),
         location: '/person/$rohanId?group=$flatId',
       );
-      expect(find.text('You owe Rohan Mehta ₹500'), findsOneWidget);
+      expect(find.text('−₹500', findRichText: true), findsWidgets);
       await tester.tap(find.text('Settle up'));
       await tester.pumpAndSettle();
       expect(find.widgetWithText(TextField, '500'), findsOneWidget);
@@ -427,7 +489,7 @@ void main() {
         location: '/person/$rohanId?group=$flatId',
       );
       expect(find.text('Not found'), findsNothing);
-      expect(find.text('Rohan Mehta owes you ₹1,240'), findsOneWidget);
+      expect(find.text('+₹1,240', findRichText: true), findsWidgets);
     });
 
     shellTest('an unknown pending person is not found', (tester) async {

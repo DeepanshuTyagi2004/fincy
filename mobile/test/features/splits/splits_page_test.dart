@@ -4,9 +4,11 @@ import 'package:fincy/app/theme/tokens.dart';
 import 'package:fincy/features/splits/countdown_page.dart';
 import 'package:fincy/features/splits/group_page.dart';
 import 'package:fincy/features/splits/split_form.dart';
+import 'package:fincy/features/splits/new_group_page.dart';
 import 'package:fincy/features/splits/person_page.dart';
 import 'package:fincy/features/splits/split_snapshot.dart';
 import 'package:fincy/features/splits/splits_page.dart';
+import 'package:fincy/widgets/fincy_button.dart';
 import 'package:fincy/widgets/states.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -114,10 +116,23 @@ void main() {
       expect(find.text('₹0', findRichText: true), findsNWidgets(2));
       expect(find.text('+₹0', findRichText: true), findsNothing);
       expect(find.text('−₹0', findRichText: true), findsNothing);
-      // No groups: Join sits right under the Groups header, no empty band.
-      final header = tester.getRect(find.text('Groups'));
-      final join = tester.getRect(find.text('Join a group'));
-      expect(join.top - header.bottom, lessThan(Space.s48));
+      // No groups: a line and one outline New group button, and no header
+      // action beside the title (#183).
+      expect(
+        find.text('Make a group for trips, flats or anything you share.'),
+        findsOneWidget,
+      );
+      expect(find.text('New group'), findsOneWidget);
+      final newGroup = tester.widget<FincyButton>(
+        find.byKey(const ValueKey('groups-empty-new')),
+      );
+      expect(newGroup.kind, FincyButtonKind.outline);
+      expect(find.text('Join a group'), findsNothing);
+      await tester.tap(find.text('New group'));
+      await tester.pumpAndSettle();
+      expect(find.byType(NewGroupPage), findsOneWidget);
+      await tester.pageBack();
+      await tester.pumpAndSettle();
       await tester.tap(find.text('Split a bill'));
       await tester.pumpAndSettle();
       expect(find.byType(SplitForm), findsOneWidget);

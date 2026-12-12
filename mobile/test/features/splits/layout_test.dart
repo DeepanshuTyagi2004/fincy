@@ -48,13 +48,6 @@ void main() {
       expect(tester.takeException(), isNull);
     });
 
-    shellTest('join: the code field and Join sit above the keyboard', (
-      tester,
-    ) async {
-      await openSplits(tester, splitsApi(), location: '/groups/join');
-      expect(tester.getRect(find.text('Join')).bottom, greaterThan(844 - 120));
-    });
-
     FakeApi waitApi() => splitsApi()
       ..on(
         'POST',
@@ -113,7 +106,6 @@ void main() {
         '/person/$rohanId',
         '/settle/$rohanId',
         '/group/$flatId',
-        '/groups/join',
         '/groups/new',
         '/split/new',
         '/split/limit',
@@ -192,15 +184,6 @@ void main() {
       // An empty box (no layout yet) gives no fade band at all.
       tester.widget<ShaderMask>(mask).shaderCallback(Rect.zero);
       expect(tester.takeException(), isNull);
-    });
-
-    shellTest('join: the field label is centred over the code', (tester) async {
-      await openSplits(tester, splitsApi(), location: '/groups/join');
-      final field = tester.widget<TextField>(find.byType(TextField));
-      expect(
-        field.decoration!.floatingLabelAlignment,
-        FloatingLabelAlignment.center,
-      );
     });
 
     test('firstName keeps the first word', () {

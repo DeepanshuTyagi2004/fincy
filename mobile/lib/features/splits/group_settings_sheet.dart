@@ -301,7 +301,9 @@ class _SettingsBodyState extends ConsumerState<_SettingsBody> {
               const SizedBox(width: Space.s16),
               Expanded(
                 child: FincyButton(
-                  label: l10n.splitsGroupPhotoChange,
+                  label: _group.photoFileId == null
+                      ? l10n.splitsGroupPhotoAdd
+                      : l10n.splitsGroupPhotoChange,
                   kind: FincyButtonKind.secondary,
                   onPressed: _busy ? null : _changePhoto,
                 ),

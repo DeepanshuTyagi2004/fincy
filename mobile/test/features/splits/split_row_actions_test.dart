@@ -62,6 +62,8 @@ void main() {
       final api = _api();
       await openSplits(tester, api, location: '/group/$flatId');
       await _hold(tester, 'BESCOM electricity');
+      // The menu is titled with the split's note and amount.
+      expect(find.text('BESCOM electricity · ₹3,240'), findsOneWidget);
       expect(find.byKey(const ValueKey('split-row-edit')), findsOneWidget);
       await tester.tap(find.byKey(const ValueKey('split-row-delete')));
       await tester.pumpAndSettle();
@@ -169,13 +171,15 @@ void main() {
         location: '/person/p-kabir',
         keys: keys,
       );
-      expect(find.text('Kabir Shah owes you ₹810'), findsOneWidget);
+      expect(find.text('+₹810', findRichText: true), findsWidgets);
+      expect(find.text('Kabir Shah owes you ₹810'), findsNothing);
       await _swipe(tester, 'BESCOM electricity');
       expect(find.text('Delete "BESCOM electricity" ₹810?'), findsOneWidget);
       expect(find.text('It is removed from this phone only.'), findsOneWidget);
       await _tapText(tester, 'Delete');
       expect(find.text('BESCOM electricity'), findsNothing);
-      expect(find.text('Kabir Shah owes you ₹810'), findsNothing);
+      expect(find.text('+₹810', findRichText: true), findsNothing);
+      expect(find.text('You are settled up with Kabir Shah.'), findsOneWidget);
       final saved = await PendingStore(keys, meId).read();
       expect(saved.entries, isEmpty);
       expect(saved.members, hasLength(1));
