@@ -146,3 +146,15 @@ Check this in every final review, not only for the screens a change touches.
 
 ## Payment notification swipe (#169, #170)
 - [ ] A swipe means yes on Android 14+ only; a group swipe confirms nothing (`SwipeJudge`, decided swipes stay as neighbours); Android 13 keeps the Yes button; `PendingSwipes` stores no message text.
+
+## Splits full (#175-#181)
+- [ ] Every split entry (swipe, transaction page, + chooser, Just paid, Today, group page, popup) opens the same drawer; the amount agrees on the row, the page, Home and Insights.
+- [ ] A payment the user split counts only their share in the month, budgets and Insights; edit relinks the share and delete clears it; a payment paid by someone else links nothing.
+- [ ] Swipe: a leftward drag past 30% or a fling opens the drawer; a vertical drag scrolls; a rightward drag does nothing; credits, linked and excluded rows are not swipeable; screen readers get a "Split" action.
+- [ ] Removing a member, leaving or deleting a group with an unsettled balance is refused with a clear message.
+- [ ] A split with someone not on Fincy is blocked ("needs to join Fincy first"); the invite message is sent by the user; no select-all, no list upload, no `READ_CONTACTS`.
+- [ ] Phone numbers never appear in logs, errors or push bodies; the add-person note is shown.
+- [ ] A file is read only by the people in its group or split (404 otherwise, including a member who left); S3 stays private with SSE; `BLOB_BUCKET` is set in production.
+- [ ] Photos: type, size and 4-per-split limits hold; a failed upload does not lose the split.
+- [ ] Push: the token is registered on sign-in and removed on sign-out and account deletion; the "Split updates" switch is respected; a tap opens the invite, group or split.
+- [ ] Tab order: any order keeps the selected tab, the + slot and the first-tab start; invalid stored data falls back to the default.

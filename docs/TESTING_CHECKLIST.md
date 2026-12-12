@@ -193,3 +193,14 @@ These behaviours depend on real OS and OEM behaviour that unit and integration t
 
 ## Payment notification swipe (#169, #170)
 - [ ] Android 14+: one swipe on a payment notification confirms the shown category; a group swipe or "clear all" confirms nothing; a swipe while locked or at the self-clear time confirms nothing. Android 13 and older keep the Yes button.
+
+## Splits full (unit, widget and integration tests; #175-#181)
+- [ ] Backend: split create with date, note and `fileIds`; edit and delete; list paging and cursor; month summary; group rename, member removal, leave and delete with `balance_not_settled`; invites (accept, reject, cancel, 24 h re-invite, `group_full`); connections; lookup (formats, deleted user, rate limits, body not logged); files (type, size, ownership, one attach, 404 outside the group or split, left member, purge, S3 adapter against a fake client); push (token upsert and move, events, `split_push` off, invalid tokens, account deletion).
+- [ ] Engine: `splitShare` sets `effectiveAmountPaise`; `monthSummary`, `budgetUsage` and `summarizePeriod` use it; a decision just written counts in the same run.
+- [ ] App: the drawer from every entry; swipe (leftward opens, vertical scrolls, rightward does nothing); two-person quick choices; date and note; share relink on edit and delete; owed and lent figures on Splits and Home (the chip hides when offline); invites inbox; group settings; tab order and reset.
+- [ ] Widget tests override engine streams and providers with fixed values; no emulator.
+
+### Splits full: release QA (devices)
+- [ ] Android and iOS: the system contact picker returns one contact with no permission prompt; the camera and photo picker work; a photo uploads and shows for the other member only; an invite message opens SMS, WhatsApp and the share sheet.
+- [ ] iOS (APNs key in Firebase) and Android push: invite, accepted, split added, edited, deleted, settlement; foreground, background and killed app; tap targets.
+- [ ] A network capture shows no contact list and no number other than the one in the lookup.
