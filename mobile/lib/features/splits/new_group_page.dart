@@ -12,7 +12,10 @@ import '../../widgets/fincy_scaffold.dart';
 import '../../widgets/fincy_card.dart';
 import '../../widgets/section_header.dart';
 import '../../widgets/states.dart';
+import 'files_repository.dart';
+import 'group_avatar.dart';
 import 'pending_people.dart';
+import 'photo_picker.dart';
 import 'splits_repository.dart';
 import 'splits_widgets.dart';
 
@@ -20,6 +23,9 @@ import 'splits_widgets.dart';
 /// are picked from the people the user already has a balance with and go to
 /// `POST /v1/groups`; a person not on Fincy yet is added here and stays on
 /// this device. A group of only the user is fine: others join later.
+/// The orb a new group shows until it has a photo (it has no id yet).
+const _newGroupOrb = 'new-group';
+
 class NewGroupPage extends ConsumerStatefulWidget {
   const NewGroupPage({super.key});
 
@@ -41,12 +47,34 @@ class _NewGroupPageState extends ConsumerState<NewGroupPage> {
   String? _error;
   bool _notConnected = false;
 
+  /// The group's picture, uploaded as soon as it is picked.
+  String? _photoId;
+  bool _photoUploading = false;
+
   @override
   void dispose() {
     _group.dispose();
     _name.dispose();
     _phone.dispose();
     super.dispose();
+  }
+
+  Future<void> _pickPhoto() async {
+    final l10n = AppLocalizations.of(context);
+    setState(() => _error = null);
+    try {
+      final bytes = await ref.read(photoPickerProvider)(context, square: true);
+      if (bytes == null || !mounted) return;
+      setState(() => _photoUploading = true);
+      final id = await ref
+          .read(filesRepositoryProvider)
+          .upload(bytes, kind: FileKind.groupPhoto);
+      if (mounted) setState(() => _photoId = id);
+    } on Object {
+      if (mounted) setState(() => _error = l10n.splitsPhotoPickFailed);
+    } finally {
+      if (mounted) setState(() => _photoUploading = false);
+    }
   }
 
   void _toggle(String id) => setState(() {
@@ -101,6 +129,7 @@ class _NewGroupPageState extends ConsumerState<NewGroupPage> {
           for (final id in _picked)
             if (!id.startsWith(pendingIdPrefix)) id,
         ],
+        photoFileId: _photoId,
       )).id;
       await ref.read(pendingPeopleProvider.notifier).addToGroup(_createdId!, [
         for (final id in _picked)
@@ -160,6 +189,32 @@ class _NewGroupPageState extends ConsumerState<NewGroupPage> {
                 textCapitalization: TextCapitalization.sentences,
                 decoration: InputDecoration(labelText: l10n.splitsGroupName),
               ),
+            ),
+            const SizedBox(height: Space.s16),
+            Row(
+              children: [
+                Semantics(
+                  label: l10n.splitsGroupPhotoLabel,
+                  child: _photoUploading
+                      ? const SizedBox.square(
+                          dimension: SplitsTokens.personOrb,
+                          child: Center(child: CircularProgressIndicator()),
+                        )
+                      : GroupAvatar(
+                          groupId: _newGroupOrb,
+                          photoFileId: _photoId,
+                          size: SplitsTokens.personOrb,
+                        ),
+                ),
+                const SizedBox(width: Space.s16),
+                Expanded(
+                  child: FincyButton(
+                    label: l10n.splitsGroupPhotoChange,
+                    kind: FincyButtonKind.secondary,
+                    onPressed: _busy || _photoUploading ? null : _pickPhoto,
+                  ),
+                ),
+              ],
             ),
             const SizedBox(height: Space.s24),
             SectionHeader(title: l10n.splitsGroupMembers),
@@ -241,7 +296,7 @@ class _NewGroupPageState extends ConsumerState<NewGroupPage> {
             ],
             FincyButton(
               label: l10n.splitsGroupCreate,
-              onPressed: _busy ? null : _create,
+              onPressed: _busy || _photoUploading ? null : _create,
             ),
           ],
         ),

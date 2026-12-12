@@ -4,8 +4,10 @@
 <dict>
 	<key>NSFaceIDUsageDescription</key>
 	<string>Fincy uses Face ID to unlock the app when the app lock is on.</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>Fincy uses photos you choose for group pictures and bill receipts.</string>
 	<key>NSCameraUsageDescription</key>
-	<string>Fincy uses the camera only to read a UPI QR code when you scan to pay. Nothing is saved or sent.</string>
+	<string>Fincy uses the camera to scan payment QR codes and to photograph bills and receipts for splits.</string>
 	<key>FlutterDeepLinkingEnabled</key>
 	<false/>
 	<key>CADisableMinimumFrameDurationOnPhone</key>

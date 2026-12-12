@@ -85,7 +85,12 @@ class SplitSnapshot {
       'meId': meId,
       'groups': [
         for (final g in kept)
-          {'id': g.id, 'name': g.name, 'memberCount': g.memberCount},
+          {
+            'id': g.id,
+            'name': g.name,
+            'memberCount': g.memberCount,
+            'photoFileId': g.photoFileId,
+          },
       ],
       'people': [for (final m in people.take(_maxPeople)) member(m)],
       'groupMembers': {

@@ -48,4 +48,16 @@ abstract final class SplitsTokens {
 
   /// Lines the split popup's pinned message may take before it is cut.
   static const int pinnedMessageLines = 2;
+
+  /// Photos: most on one split, a thumbnail's side and its corner badge, the
+  /// pixel caps and JPEG quality of a pick (a group photo is smaller).
+  static const int maxPhotos = 4;
+  static const double photoThumb = 64;
+  static const double photoBadge = 24;
+  static const double photoBadgeIcon = 16;
+  static const double photoBadgeInset = 4;
+  static const double photoRingStroke = 3;
+  static const double photoMaxSide = 1600;
+  static const double groupPhotoMaxSide = 512;
+  static const int photoQuality = 80;
 }
