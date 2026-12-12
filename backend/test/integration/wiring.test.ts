@@ -111,6 +111,7 @@ describe('account deletion', () => {
     await link(del.id, pal.id);
     const group = await request(t.app).post('/v1/groups').set(del.auth).send({ name: 'Trip', memberUserIds: [pal.id] });
     expect(group.status).toBe(201);
+    await sql('insert into group_members (id, created_at, updated_at, group_id, user_id) values (gen_random_uuid(), now(), now(), ?, ?)', [group.body.id, pal.id]);
     const sp = await request(t.app).post('/v1/splits').set(del.auth).send({
       groupId: group.body.id,
       paise: 1000,

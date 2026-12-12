@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:fincy_engine/fincy_engine.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -7,6 +9,7 @@ import '../../app/async_keep.dart';
 import '../../app/categories.dart';
 import '../../app/format.dart';
 import '../../app/providers.dart';
+import '../../app/theme/fincy_colors.dart';
 import '../../app/theme/tokens.dart';
 import '../../l10n/gen/app_localizations.dart';
 import '../../widgets/entrance.dart';
@@ -14,13 +17,15 @@ import '../../widgets/fincy_button.dart';
 import '../../widgets/fincy_scaffold.dart';
 import '../../widgets/fincy_card.dart';
 import '../../widgets/states.dart';
-import '../../app/routes.dart';
 import '../linked/linked_providers.dart';
 import '../splits/more_sheet.dart';
-import '../splits/new_split_page.dart';
+import '../splits/settlement_detail_sheet.dart' show openLinkedSettlement;
+import '../splits/split_detail_sheet.dart';
+import '../splits/splits_repository.dart';
 import 'category_sheet.dart';
 import 'entry_display.dart';
 import 'payment_detail_parts.dart';
+import 'swipe_to_split.dart';
 import '../shell/fincy_snack.dart';
 
 /// One transaction, pushed above the shell. An id that is not in the ledger
@@ -83,6 +88,9 @@ class TransactionPage extends ConsumerWidget {
         }
         return _Detail(
           entry: shown,
+          // A clubbed member is shown as its own payment, but it stays part of
+          // the group: no split from it.
+          canSplit: canSwipeToSplit(matches.first),
           onChangeCategory: () => _changeCategory(context, ref, matches.first),
           onLooksRight: () => _looksRight(context, ref, matches.first),
           onNotPayment: (excluded) =>
@@ -170,7 +178,7 @@ extension on TransactionPage {
       case MoreAction.changeCategory:
         await _changeCategory(context, ref, found);
       case MoreAction.split:
-        _startSplit(context, found);
+        startSplit(context, found);
       case MoreAction.markTransfer:
         await _save(
           context,
@@ -261,15 +269,89 @@ Future<void> _changeCategory(
   showFincySnack(messenger, message);
 }
 
-/// Opens the split screen with this payment's amount and payee.
-void _startSplit(BuildContext context, LedgerEntry entry) => context.push(
-  Routes.splitNew,
-  extra: SplitNewArgs(
-    paise: entry.amount.value,
-    note: entry.payeeLabelText(AppLocalizations.of(context)),
-    txnId: entry.id,
-  ),
-);
+/// "Your share ₹X of ₹Y · group" on a split payment; a tap opens the split.
+class _YourShare extends ConsumerWidget {
+  const _YourShare({required this.entry});
+
+  final LedgerEntry entry;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
+    final colors = context.fincyColors;
+    final groupId = ref
+        .watch(splitDetailProvider(entry.splitId!))
+        .value
+        ?.groupId;
+    final group = groupId == null
+        ? null
+        : ref
+              .watch(groupsProvider)
+              .value
+              ?.where((g) => g.id == groupId)
+              .firstOrNull
+              ?.name;
+    final share = formatRupees(entry.amount, paise: true);
+    final paid = formatRupees(entry.paidAmount, paise: true);
+    return FincyCard(
+      key: const ValueKey('txn-your-share'),
+      padding: FincyCard.inset,
+      onTap: () => showSplitDetail(context, entry.splitId!),
+      child: Row(
+        children: [
+          ExcludeSemantics(
+            child: Icon(Icons.call_split_rounded, color: colors.accent),
+          ),
+          const SizedBox(width: Space.s12),
+          Expanded(
+            child: Text(
+              group == null
+                  ? l10n.txnYourShare(share, paid)
+                  : l10n.txnYourShareGroup(share, paid, group),
+              style: Theme.of(context).textTheme.titleSmall,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// "Settle-up ₹820" on a payment linked to a settle-up (#187).
+class _SettleUp extends ConsumerWidget {
+  const _SettleUp({required this.entry});
+
+  final LedgerEntry entry;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final colors = context.fincyColors;
+    return FincyCard(
+      key: const ValueKey('txn-settle-up'),
+      padding: FincyCard.inset,
+      onTap: () => unawaited(openLinkedSettlement(context, ref, entry)),
+      child: Row(
+        children: [
+          ExcludeSemantics(
+            child: Icon(Icons.link_rounded, color: colors.accent),
+          ),
+          const SizedBox(width: Space.s12),
+          Expanded(
+            child: Text(
+              AppLocalizations.of(
+                context,
+              ).txnSettleUp(formatRupees(entry.settledPaise!, paise: true)),
+              style: Theme.of(context).textTheme.titleSmall,
+            ),
+          ),
+          ExcludeSemantics(
+            child: Icon(Icons.chevron_right_rounded, color: colors.text2),
+          ),
+        ],
+      ),
+    );
+  }
+}
 
 /// What a held guess was read as, in words.
 String _heldReading(AppLocalizations l10n, LedgerEntry entry) {
@@ -288,6 +370,7 @@ String _heldConfirmLabel(AppLocalizations l10n, LedgerEntry entry) =>
 class _Detail extends StatelessWidget {
   const _Detail({
     required this.entry,
+    required this.canSplit,
     required this.onChangeCategory,
     required this.onLooksRight,
     required this.onNotPayment,
@@ -301,6 +384,9 @@ class _Detail extends StatelessWidget {
 
   final LedgerEntry entry;
 
+  /// Whether the payment can be split by swiping it.
+  final bool canSplit;
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
@@ -308,90 +394,111 @@ class _Detail extends StatelessWidget {
     return Column(
       children: [
         Expanded(
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.fromLTRB(
-              Space.screen,
-              Space.s16,
-              Space.screen,
-              Space.s16,
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Entrance(index: 0, child: PaymentHero(entry: entry)),
-                if (entry.showsUnsure) ...[
-                  const SizedBox(height: Space.s16),
-                  FincyCard(
-                    padding: FincyCard.inset,
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        Text(l10n.txnUnsure, style: text.titleSmall),
-                        if (entry.isHeldGuess) ...[
-                          const SizedBox(height: Space.s8),
-                          Text(
-                            _heldReading(l10n, entry),
-                            key: const ValueKey('txn-held-reading'),
-                            style: text.bodyMedium,
+          // The whole page swipes left to split (#176, #189), not only the hero.
+          child: SwipeToSplit(
+            enabled: canSplit,
+            onSplit: () => startSplit(context, entry),
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.fromLTRB(
+                Space.screen,
+                Space.s16,
+                Space.screen,
+                Space.s16,
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Entrance(
+                    index: 0,
+                    child: PaymentHero(
+                      entry: entry,
+                      customSemanticsActions: canSplit
+                          ? splitSemanticsActions(context, entry)
+                          : null,
+                    ),
+                  ),
+                  if (entry.splitId != null) ...[
+                    const SizedBox(height: Space.s16),
+                    _YourShare(entry: entry),
+                  ],
+                  if (entry.settledPaise != null) ...[
+                    const SizedBox(height: Space.s16),
+                    _SettleUp(entry: entry),
+                  ],
+                  if (entry.showsUnsure) ...[
+                    const SizedBox(height: Space.s16),
+                    FincyCard(
+                      padding: FincyCard.inset,
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          Text(l10n.txnUnsure, style: text.titleSmall),
+                          if (entry.isHeldGuess) ...[
+                            const SizedBox(height: Space.s8),
+                            Text(
+                              _heldReading(l10n, entry),
+                              key: const ValueKey('txn-held-reading'),
+                              style: text.bodyMedium,
+                            ),
+                          ],
+                          const SizedBox(height: Space.s12),
+                          _ButtonPair(
+                            first: FincyButton(
+                              key: const ValueKey('txn-looks-right'),
+                              label: entry.isHeldGuess
+                                  ? _heldConfirmLabel(l10n, entry)
+                                  : l10n.txnLooksRight,
+                              onPressed: onLooksRight,
+                            ),
+                            second: FincyButton(
+                              key: const ValueKey('txn-fix'),
+                              label: l10n.txnFix,
+                              kind: FincyButtonKind.secondary,
+                              onPressed: onChangeCategory,
+                            ),
+                          ),
+                          const SizedBox(height: Space.s12),
+                          FincyButton(
+                            key: const ValueKey('txn-not-payment'),
+                            label: l10n.txnNotPayment,
+                            kind: FincyButtonKind.text,
+                            onPressed: () => onNotPayment(true),
                           ),
                         ],
-                        const SizedBox(height: Space.s12),
-                        _ButtonPair(
-                          first: FincyButton(
-                            key: const ValueKey('txn-looks-right'),
-                            label: entry.isHeldGuess
-                                ? _heldConfirmLabel(l10n, entry)
-                                : l10n.txnLooksRight,
-                            onPressed: onLooksRight,
-                          ),
-                          second: FincyButton(
-                            key: const ValueKey('txn-fix'),
-                            label: l10n.txnFix,
+                      ),
+                    ),
+                  ],
+                  if (entry.excluded) ...[
+                    const SizedBox(height: Space.s16),
+                    FincyCard(
+                      padding: FincyCard.inset,
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          Text(l10n.txnNotPaymentNote, style: text.titleSmall),
+                          const SizedBox(height: Space.s12),
+                          FincyButton(
+                            key: const ValueKey('txn-not-payment-undo'),
+                            label: l10n.txnNotPaymentUndo,
                             kind: FincyButtonKind.secondary,
-                            onPressed: onChangeCategory,
+                            onPressed: () => onNotPayment(false),
                           ),
-                        ),
-                        const SizedBox(height: Space.s12),
-                        FincyButton(
-                          key: const ValueKey('txn-not-payment'),
-                          label: l10n.txnNotPayment,
-                          kind: FincyButtonKind.text,
-                          onPressed: () => onNotPayment(true),
-                        ),
-                      ],
+                        ],
+                      ),
                     ),
+                  ],
+                  const SizedBox(height: Space.s24),
+                  Entrance(
+                    index: 1,
+                    child: FincyCard(child: PaymentDetailRows(entry: entry)),
                   ),
+                  ViewOriginalSms(entry: entry),
+                  if (entry.payee != null) ...[
+                    const SizedBox(height: Space.s12),
+                    Entrance(index: 2, child: PayeeMonth(entry: entry)),
+                  ],
                 ],
-                if (entry.excluded) ...[
-                  const SizedBox(height: Space.s16),
-                  FincyCard(
-                    padding: FincyCard.inset,
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        Text(l10n.txnNotPaymentNote, style: text.titleSmall),
-                        const SizedBox(height: Space.s12),
-                        FincyButton(
-                          key: const ValueKey('txn-not-payment-undo'),
-                          label: l10n.txnNotPaymentUndo,
-                          kind: FincyButtonKind.secondary,
-                          onPressed: () => onNotPayment(false),
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
-                const SizedBox(height: Space.s24),
-                Entrance(
-                  index: 1,
-                  child: FincyCard(child: PaymentDetailRows(entry: entry)),
-                ),
-                ViewOriginalSms(entry: entry),
-                if (entry.payee != null) ...[
-                  const SizedBox(height: Space.s12),
-                  Entrance(index: 2, child: PayeeMonth(entry: entry)),
-                ],
-              ],
+              ),
             ),
           ),
         ),
@@ -414,7 +521,8 @@ class _Detail extends StatelessWidget {
                   ),
                   second: FincyButton(
                     label: l10n.txnSplitThis,
-                    onPressed: () => _startSplit(context, entry),
+                    kind: FincyButtonKind.outline,
+                    onPressed: () => startSplit(context, entry),
                   ),
                 ),
               ],

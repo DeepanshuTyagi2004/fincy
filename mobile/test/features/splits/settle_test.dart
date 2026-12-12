@@ -13,11 +13,12 @@ import '../../support/splits_app.dart';
 import '../../support/splits_harness.dart';
 
 FakeApi _api() =>
-    splitsApi()..on('POST', '/v1/settlements', (_) => const FakeReply(201, {}));
+    splitsApi()
+      ..on('POST', '/v1/settlements', (_) => FakeReply(201, settlementJson()));
 
 List<Object?> _settlements(FakeApi api) => [
   for (final r in api.requests)
-    if (r.path == '/v1/settlements') r.body,
+    if (r.method == 'POST' && r.path == '/v1/settlements') r.body,
 ];
 
 void main() {
@@ -36,7 +37,7 @@ void main() {
       await tester.tap(find.text('Record a payment I received'));
       await tester.pumpAndSettle();
       expect(_settlements(api), [
-        {'withUserId': rohanId, 'paise': 124000, 'direction': 'received'},
+        {'withUserId': rohanId, 'paise': 124000, 'direction': 'received', 'occurredOn': '2026-12-09'},
       ]);
       // Back on the person, and the balances were asked for again.
       expect(find.byType(PersonPage), findsOneWidget);
@@ -71,12 +72,12 @@ void main() {
     shellTest('a partial amount is sent, a bad one is refused', (tester) async {
       final api = _api();
       await openSplits(tester, api, location: '/settle/$rohanId');
-      await tester.enterText(find.byType(TextField).first, '0');
+      await tester.enterText(find.byKey(const ValueKey('settle-amount')), '0');
       await tester.tap(find.text('Record a payment I received'));
       await tester.pumpAndSettle();
       expect(find.text('Enter an amount above zero.'), findsOneWidget);
       expect(_settlements(api), isEmpty);
-      await tester.enterText(find.byType(TextField).first, '500.50');
+      await tester.enterText(find.byKey(const ValueKey('settle-amount')), '500.50');
       await tester.tap(find.text('Record a payment I received'));
       await tester.pumpAndSettle();
       expect((_settlements(api).single! as Map)['paise'], 50050);
@@ -105,7 +106,7 @@ void main() {
       expect(find.text('Record a payment'), findsOneWidget);
       expect(find.text('Pay via UPI'), findsNothing);
       expect(find.text('Their UPI ID'), findsNothing);
-      expect(find.byType(TextField), findsOneWidget);
+      expect(find.byType(TextField), findsNWidgets(3));
       expect(opened, 0);
     });
 
@@ -115,7 +116,7 @@ void main() {
       await openSplits(tester, _api(), location: '/settle/$rohanId');
       expect(find.text('Record a payment I received'), findsOneWidget);
       expect(find.text('Pay via UPI'), findsNothing);
-      expect(find.byType(TextField), findsOneWidget);
+      expect(find.byType(TextField), findsNWidgets(3));
     });
 
     shellTest('recording a payment I made posts paid and never opens UPI', (
@@ -134,7 +135,7 @@ void main() {
       await tester.tap(find.text('Record a payment'));
       await tester.pumpAndSettle();
       expect(_settlements(api), [
-        {'withUserId': priyaId, 'paise': 35000, 'direction': 'paid'},
+        {'withUserId': priyaId, 'paise': 35000, 'direction': 'paid', 'occurredOn': '2026-12-09'},
       ]);
       expect(opened, 0);
     });
@@ -143,9 +144,9 @@ void main() {
       tester,
     ) async {
       final api = splitsApi()
-        ..reply('POST', '/v1/settlements', const [
+        ..reply('POST', '/v1/settlements', [
           FakeReply(500, {'error': 'x'}),
-          FakeReply(201, {}),
+          FakeReply(201, settlementJson()),
         ]);
       await openSplits(tester, api, location: '/settle/$priyaId');
       await tester.tap(find.text('Record a payment'));

@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:fincy/app/auth/auth_state.dart';
+import 'package:fincy/app/format.dart' show istDay;
 import 'package:fincy/app/providers.dart';
 import 'package:fincy/app/routes.dart';
 import 'package:fincy/features/alerts/payment_alerts.dart';
@@ -72,7 +73,7 @@ class _Rig {
 }
 
 FakeApi _api() => splitsApi()
-  ..reply('POST', '/v1/splits', const [FakeReply(201, {})])
+  ..reply('POST', '/v1/splits', [splitSaved])
   ..reply('POST', '/v1/splits/ticket', const [
     FakeReply(200, {'ticket': 'tk-1'}),
   ]);
@@ -189,6 +190,8 @@ Future<_Rig> _open(
 Future<void> _saveWithRohan(WidgetTester tester) async {
   for (final f in [
     find.widgetWithText(FilterChip, 'Rohan Mehta'),
+    find.text('Next'),
+    find.byKey(const ValueKey('split-how-done')),
     find.text('Save split'),
   ]) {
     await tester.ensureVisible(f);
@@ -461,6 +464,18 @@ void main() {
       );
       expect(find.textContaining('Loading'), findsNothing);
       expect(find.byType(CircularProgressIndicator), findsNothing);
+    });
+
+    shellTest('split: starts from the bank amount and the payment day', (
+      tester,
+    ) async {
+      final rig = await _open(tester, PopupAction.split);
+      final entry = (await tester.runAsync(
+        () => rig.engine.watchLedger().first,
+      ))!.first;
+      final args = tester.widget<SplitForm>(find.byType(SplitForm)).args;
+      expect(args.paise, entry.paidAmount.value);
+      expect(args.occurredOn, istDay(entry.occurredAt));
     });
 
     shellTest('split: paise in the header only when not whole rupees', (

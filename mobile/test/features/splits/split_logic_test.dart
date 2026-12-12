@@ -4,6 +4,7 @@ import 'package:fincy/app/api/api_exception.dart';
 import 'package:fincy/app/live_inbox.dart';
 import 'package:fincy/features/splits/pending_people.dart';
 import 'package:fincy/features/splits/split_math.dart';
+import 'package:fincy/features/splits/split_plan.dart';
 import 'package:fincy/features/splits/splits_models.dart';
 import 'package:fincy/features/splits/splits_repository.dart';
 import 'package:fincy/app/key_store.dart';
@@ -31,6 +32,19 @@ SplitRequest _request({String? ticket, String? note = 'Dinner'}) =>
     );
 
 void main() {
+  test('an owed-everything plan follows the amount until edited by hand', () {
+    const plan = SplitPlan(type: SplitType.exact, owedBy: 'r');
+    final ids = ['me', 'r'];
+    expect(plan.rebased(500, ids).inputs, {'me': 0, 'r': 500});
+    // A payer change keeps the choice; a new input or type clears it.
+    expect(plan.copyWith(payerId: 'r').owedBy, 'r');
+    expect(plan.copyWith(inputs: {'me': 1}).owedBy, isNull);
+    expect(plan.copyWith(type: SplitType.percent).owedBy, isNull);
+    // Not exact, or the person left: the plan stays as it is.
+    expect(const SplitPlan(owedBy: 'r').rebased(500, ids).inputs, isEmpty);
+    expect(plan.rebased(500, ['me']).inputs, isEmpty);
+  });
+
   group('split math', () {
     test('equal shares sum exactly and give the remainder to the first', () {
       expect(equalShares(1000, 3), [334, 333, 333]);
@@ -272,8 +286,7 @@ void main() {
     test(
       'createSplit sends the body, with ticket and waited when given',
       () async {
-        final api = splitsApi()
-          ..on('POST', '/v1/splits', (_) => const FakeReply(201, {}));
+        final api = splitsApi()..on('POST', '/v1/splits', (_) => splitSaved);
         final repo = _repo(api);
         expect(await repo.createSplit(_request()), isA<SplitSaved>());
         expect(
@@ -348,7 +361,11 @@ void main() {
           '/v1/splits/ticket',
           (_) => const FakeReply(200, {'ticket': 'abc'}),
         )
-        ..on('POST', '/v1/settlements', (_) => const FakeReply(201, {}));
+        ..on(
+          'POST',
+          '/v1/settlements',
+          (_) => FakeReply(201, settlementJson()),
+        );
       final repo = _repo(api);
       expect(await repo.ticket(), 'abc');
       await repo.settle(withUserId: rohanId, paise: 500, paid: true);

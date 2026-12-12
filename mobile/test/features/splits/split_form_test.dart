@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:convert';
 
 import 'package:fincy/app/local_data.dart' show dataOwnerKeyName;
 import 'package:fincy/app/providers.dart';
@@ -7,6 +6,8 @@ import 'package:fincy/app/routes.dart';
 import 'package:fincy/features/splits/split_form.dart';
 import 'package:fincy/features/splits/split_form_popup.dart';
 import 'package:fincy/features/splits/split_how.dart';
+import 'package:fincy/features/splits/people_repository.dart'
+    show peopleProvider;
 import 'package:fincy/features/splits/split_snapshot.dart';
 import 'package:fincy/features/splits/splits_widgets.dart'
     show NotConnectedNotice, ServerPartNotice;
@@ -25,13 +26,14 @@ import '../../support/fake_api.dart';
 import '../../support/memory_key_store.dart';
 import '../../support/shell_harness.dart';
 import '../../support/splits_app.dart';
+import '../../support/split_steps.dart';
 import '../../support/splits_harness.dart';
 
 const _post = '/v1/splits';
 const _ticket = '/v1/splits/ticket';
 
 FakeApi _api({
-  List<FakeReply> posts = const [FakeReply(201, {})],
+  List<FakeReply> posts = const [splitSaved],
   List<FakeReply> tickets = const [
     FakeReply(200, {'ticket': 'tk-1'}),
   ],
@@ -51,10 +53,23 @@ Future<void> _fill(WidgetTester tester, String label, String value) async {
   await tester.pumpAndSettle();
 }
 
+/// The popup's steps: Who, then How, then Details. Does nothing on the page
+/// or once past Who.
+Future<void> _details(WidgetTester tester) async {
+  if (splitNextButton().evaluate().isNotEmpty) await splitToDetails(tester);
+}
+
+/// Makes the amount a field: the pencil on Who, already a field on Details.
+Future<void> _editAmount(WidgetTester tester) async {
+  final pencil = find.byKey(const ValueKey('split-edit-amount'));
+  if (pencil.evaluate().isNotEmpty) await _tap(tester, pencil);
+}
+
 /// Amount 100 shared with Rohan, then Save.
 Future<void> _saveWithRohan(WidgetTester tester) async {
   await _fill(tester, 'Amount (₹)', '100');
   await _tap(tester, find.widgetWithText(FilterChip, 'Rohan Mehta'));
+  await _details(tester);
   await _tap(tester, find.text('Save split'));
 }
 
@@ -95,6 +110,7 @@ Future<void> _howStep(
   int? tab,
   Map<String, String> amounts = const {},
 }) async {
+  await _details(tester);
   await _tap(tester, find.byType(SplitHowRow));
   if (payer != null) {
     await _tap(tester, find.byKey(ValueKey('split-how-payer-$payer')));
@@ -129,19 +145,19 @@ Future<MemoryKeyStore> _keysWithCopy(List<Member> people) async {
   return keys;
 }
 
-/// Everything hangs; with [balances] given, me and groups answer at once and
-/// balances answer when it completes.
-List<Override> _hanging([Completer<List<Balance>>? balances]) => [
+/// Everything hangs; with [people] given, me and groups answer at once and
+/// people answer when it completes.
+List<Override> _hanging([Completer<List<Member>>? people]) => [
   meIdProvider.overrideWith(
-    (ref) => balances == null ? Completer<String>().future : Future.value(meId),
+    (ref) => people == null ? Completer<String>().future : Future.value(meId),
   ),
   groupsProvider.overrideWith(
-    (ref) => balances == null
+    (ref) => people == null
         ? Completer<List<Group>>().future
         : Future.value(const <Group>[]),
   ),
-  balancesProvider.overrideWith(
-    (ref) => (balances ?? Completer<List<Balance>>()).future,
+  peopleProvider.overrideWith(
+    (ref) => (people ?? Completer<List<Member>>()).future,
   ),
 ];
 
@@ -202,43 +218,6 @@ void main() {
       expect(results, [SplitResult.saved]);
     });
 
-    shellTest('a local-only split also marks the payment handled', (
-      tester,
-    ) async {
-      final api = _api();
-      final results = <SplitResult>[];
-      await openSplits(
-        tester,
-        api,
-        keys: await keysWithKabir(),
-        messages: [
-          fixtureSms('icici_upi_debit', receivedAt: DateTime.utc(2026, 12, 8)),
-        ],
-      );
-      final engine = ProviderScope.containerOf(
-        _context(tester),
-      ).read(engineProvider);
-      DateTime now() => DateTime.utc(2026, 12, 8, 12);
-      final id = (await tester.runAsync(
-        () => engine.watchTodayPayments(now: now).first,
-      ))!.single.entry.id;
-      await _openPopup(
-        tester,
-        results: results,
-        opened: [],
-        args: SplitNewArgs(txnId: id),
-      );
-      await _fill(tester, 'Amount (₹)', '100');
-      await _tap(tester, find.widgetWithText(FilterChip, 'Kabir Shah'));
-      await _tap(tester, find.text('Save split'));
-      expect(results, [SplitResult.savedLocal]);
-      expect(api.count('POST', _post), 0);
-      final left = (await tester.runAsync(
-        () => engine.watchTodayPayments(now: now).first,
-      ))!;
-      expect(left, isEmpty);
-    });
-
     shellTest('popup countdown and limit fit 320 dp at 200% text', (
       tester,
     ) async {
@@ -277,7 +256,7 @@ void main() {
       expect(results, [SplitResult.saved]);
     });
 
-    shellTest('a split with only people not on Fincy reports savedLocal', (
+    shellTest('a person not on Fincy blocks the split and offers the invite', (
       tester,
     ) async {
       final api = _api();
@@ -286,9 +265,16 @@ void main() {
       await _openPopup(tester, results: results, opened: []);
       await _fill(tester, 'Amount (₹)', '100');
       await _tap(tester, find.widgetWithText(FilterChip, 'Kabir Shah'));
+      await _details(tester);
       await _tap(tester, find.text('Save split'));
-      expect(results, [SplitResult.savedLocal]);
+      expect(
+        find.text('Kabir Shah needs to join Fincy first. Invite them.'),
+        findsOneWidget,
+      );
+      expect(results, isEmpty);
       expect(api.count('POST', _post), 0);
+      await _tap(tester, find.text('Invite'));
+      expect(find.text('Invite to Fincy'), findsOneWidget);
     });
 
     shellTest('popup countdown runs inline then retries with ticket', (
@@ -297,7 +283,7 @@ void main() {
       final api = _api(
         posts: const [
           FakeReply(409, {'error': 'countdown_required'}),
-          FakeReply(201, {}),
+          splitSaved,
         ],
       );
       final results = <SplitResult>[];
@@ -447,7 +433,7 @@ void main() {
     });
 
     shellTest('fresh data replaces the saved copy', (tester) async {
-      final fresh = Completer<List<Balance>>();
+      final fresh = Completer<List<Member>>();
       await openSplits(
         tester,
         splitsApi(),
@@ -458,7 +444,7 @@ void main() {
       await _openPopup(tester, results: [], opened: []);
       expect(_chip('Old'), findsOneWidget);
       fresh.complete(const [
-        Balance(userId: rohanId, name: 'New', orbHue: 'cyan', netPaise: 1),
+        Member(userId: rohanId, name: 'New', orbHue: 'cyan'),
       ]);
       await tester.pumpAndSettle();
       expect(_chip('New'), findsOneWidget);
@@ -468,27 +454,17 @@ void main() {
     shellTest('a picked person missing from fresh data is unpicked', (
       tester,
     ) async {
-      final first = Completer<List<Balance>>();
+      final first = Completer<List<Member>>();
       var calls = 0;
       final overrides = [
         meIdProvider.overrideWith((ref) async => meId),
         groupsProvider.overrideWith((ref) async => const <Group>[]),
-        balancesProvider.overrideWith(
+        peopleProvider.overrideWith(
           (ref) => ++calls == 1
               ? first.future
               : Future.value(const [
-                  Balance(
-                    userId: rohanId,
-                    name: 'Rohan Mehta',
-                    orbHue: 'cyan',
-                    netPaise: 1,
-                  ),
-                  Balance(
-                    userId: priyaId,
-                    name: 'Priya Nair',
-                    orbHue: 'azure',
-                    netPaise: 1,
-                  ),
+                  Member(userId: rohanId, name: 'Rohan Mehta', orbHue: 'cyan'),
+                  Member(userId: priyaId, name: 'Priya Nair', orbHue: 'azure'),
                 ]),
         ),
       ];
@@ -505,16 +481,11 @@ void main() {
       await _tap(tester, _chip('Rohan Mehta'));
       expect(tester.widget<FilterChip>(_chip('Rohan Mehta')).selected, isTrue);
       first.complete(const [
-        Balance(
-          userId: priyaId,
-          name: 'Priya Nair',
-          orbHue: 'azure',
-          netPaise: 1,
-        ),
+        Member(userId: priyaId, name: 'Priya Nair', orbHue: 'azure'),
       ]);
       await tester.pumpAndSettle();
       expect(_chip('Rohan Mehta'), findsNothing);
-      ProviderScope.containerOf(_context(tester)).invalidate(balancesProvider);
+      ProviderScope.containerOf(_context(tester)).invalidate(peopleProvider);
       await tester.pumpAndSettle();
       expect(tester.widget<FilterChip>(_chip('Rohan Mehta')).selected, isFalse);
     });
@@ -522,7 +493,7 @@ void main() {
     shellTest('a person who leaves the split leaves its exact inputs', (
       tester,
     ) async {
-      final fresh = Completer<List<Balance>>();
+      final fresh = Completer<List<Member>>();
       await openSplits(
         tester,
         splitsApi(),
@@ -665,6 +636,29 @@ void main() {
       return fake;
     }
 
+    shellTest('a quick "owed the full amount" choice follows the amount', (
+      tester,
+    ) async {
+      final api = await open(tester);
+      await _tap(tester, _chip('Rohan Mehta'));
+      await splitNext(tester);
+      await _tap(
+        tester,
+        find.byKey(const ValueKey('split-how-quick-you-owed')),
+      );
+      await _editAmount(tester);
+      await _fill(tester, 'Amount (₹)', '200');
+      await _details(tester);
+      await _tap(tester, find.text('Save split'));
+      // The new amount, not the one the choice was made at.
+      expect(
+        posts(api).single.body,
+        containsPair('shares', [
+          {'userId': rohanId, 'paise': 20000},
+        ]),
+      );
+    });
+
     shellTest('one sheet with the header, source line and chips', (
       tester,
     ) async {
@@ -678,13 +672,15 @@ void main() {
       );
       expect(inSheet('Groups'), findsOneWidget);
       expect(inSheet('People'), findsOneWidget);
-      expect(find.text('Paid by you · split equally'), findsOneWidget);
-      expect(find.byType(TextField), findsNothing);
+      // The Who step: a search field for each section, no amount field.
+      expect(find.byType(TextField), findsNWidgets(2));
+      expect(find.widgetWithText(TextField, 'Amount (₹)'), findsNothing);
+      expect(find.text('Next'), findsOneWidget);
     });
 
     shellTest('the pencil turns the amount into a field', (tester) async {
       await open(tester);
-      await _tap(tester, find.byKey(const ValueKey('split-edit-amount')));
+      await _editAmount(tester);
       final field = tester.widget<TextField>(
         find.widgetWithText(TextField, 'Amount (₹)'),
       );
@@ -702,18 +698,23 @@ void main() {
       expect(posts(api), isEmpty);
     });
 
-    shellTest('the how row opens the step in the same sheet and back keeps '
-        'the plan', (tester) async {
+    shellTest('the steps keep the plan going back and forth', (tester) async {
       await open(tester);
       await _tap(tester, _chip('Rohan Mehta'));
-      await _tap(tester, find.byType(SplitHowRow));
+      await splitNext(tester);
       expect(find.byType(SplitHow), findsOneWidget);
       expect(find.byType(FincyBottomSheet), findsOneWidget);
-      await _tap(tester, find.byKey(const ValueKey('split-how-preset-you')));
+      await _tap(
+        tester,
+        find.byKey(const ValueKey('split-how-quick-you-owed')),
+      );
       expect(find.byType(SplitHow), findsNothing);
       expect(find.text('Paid by you · by exact amounts'), findsOneWidget);
       await _tap(tester, find.byType(SplitHowRow));
       await _tap(tester, find.byKey(const ValueKey('split-how-back')));
+      // Back from How is Who, with Rohan still picked.
+      expect(tester.widget<FilterChip>(_chip('Rohan Mehta')).selected, isTrue);
+      await splitToDetails(tester);
       expect(find.text('Paid by you · by exact amounts'), findsOneWidget);
       expect(find.text('Split ₹1,200 · Diya Gupta'), findsOneWidget);
     });
@@ -730,6 +731,7 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
+      await _details(tester);
       expect(_pinnedLine('3 people · ₹400 each'), findsOneWidget);
       await _howStep(
         tester,
@@ -758,24 +760,20 @@ void main() {
       await open(tester);
       await _tap(tester, _chip('Rohan Mehta'));
       await _howStep(tester, tab: 1, amounts: {'me': '600', rohanId: '600'});
-      await _tap(tester, find.byKey(const ValueKey('split-edit-amount')));
+      await _editAmount(tester);
       await _fill(tester, 'Amount (₹)', '900');
       expect(find.text('₹300 over'), findsOneWidget);
     });
 
-    shellTest('a block error goes once the people change', (tester) async {
+    shellTest('Next waits for a person', (tester) async {
       await open(tester);
-      await _tap(tester, find.text('Save split'));
-      expect(
-        find.text('Pick at least one person to split with.'),
-        findsOneWidget,
-      );
+      FincyButton next() =>
+          tester.widget<FincyButton>(find.widgetWithText(FincyButton, 'Next'));
+      expect(next().onPressed, isNull);
       await _tap(tester, _chip('Rohan Mehta'));
-      expect(
-        find.text('Pick at least one person to split with.'),
-        findsNothing,
-      );
-      expect(_pinnedLine('2 people · ₹600 each'), findsOneWidget);
+      expect(next().onPressed, isNotNull);
+      await _tap(tester, _chip('Rohan Mehta'));
+      expect(next().onPressed, isNull);
     });
 
     shellTest('the pinned line says 1 person for a split of one', (
@@ -783,6 +781,7 @@ void main() {
     ) async {
       await open(tester);
       await _tap(tester, _chip('Rohan Mehta'));
+      await _details(tester);
       await _tap(tester, find.byType(SplitHowRow));
       await _tap(tester, find.byKey(const ValueKey('split-how-in-me')));
       await _tap(tester, find.byKey(const ValueKey('split-how-done')));
@@ -795,8 +794,9 @@ void main() {
       final api = await open(tester);
       await _tap(tester, _chip('Rohan Mehta'));
       await _howStep(tester, tab: 1, amounts: {'me': '600', rohanId: '600'});
-      await _tap(tester, find.byKey(const ValueKey('split-edit-amount')));
+      await _editAmount(tester);
       await _fill(tester, 'Amount (₹)', '900');
+      await _details(tester);
       await _tap(tester, find.text('Save split'));
       expect(find.text('₹300 over'), findsOneWidget);
       expect(posts(api), isEmpty);
@@ -834,6 +834,7 @@ void main() {
       );
       await tester.pumpAndSettle();
       await _tap(tester, _chip('Rohan Mehta'));
+      await _details(tester);
       await _tap(tester, find.text('Save split'));
       expect(
         find.text('People changed. Check and save again.'),
@@ -860,6 +861,7 @@ void main() {
       final api = await open(tester);
       await _tap(tester, _chip('Rohan Mehta'));
       await _howStep(tester, tab: 2, amounts: {'me': '25', rohanId: '75'});
+      await _details(tester);
       await _tap(tester, find.text('Save split'));
       expect(body(api)['payerUserId'], meId);
       expect((body(api)['shares']! as List).map((s) => (s as Map)['paise']), [
@@ -879,6 +881,7 @@ void main() {
         tab: 1,
         amounts: {'me': '400', rohanId: '800', priyaId: '0'},
       );
+      await _details(tester);
       await _tap(tester, find.text('Save split'));
       expect(body(api)['payerUserId'], rohanId);
       expect(body(api)['groupId'], flatId);
@@ -899,6 +902,7 @@ void main() {
         tab: 1,
         amounts: {'me': '0', rohanId: '600', priyaId: '600'},
       );
+      await _details(tester);
       await _tap(tester, find.text('Save split'));
       expect((body(api)['shares']! as List).map((s) => (s as Map)['userId']), [
         rohanId,
@@ -915,21 +919,10 @@ void main() {
         tab: 1,
         amounts: {'me': '0', rohanId: '1200'},
       );
+      await _details(tester);
       await _tap(tester, find.text('Save split'));
       expect(
         find.text("Pick a group to add a split you're not part of"),
-        findsOneWidget,
-      );
-      expect(posts(api), isEmpty);
-    });
-
-    shellTest('saving with nobody picked says so and sends nothing', (
-      tester,
-    ) async {
-      final api = await open(tester);
-      await _tap(tester, find.text('Save split'));
-      expect(
-        find.text('Pick at least one person to split with.'),
         findsOneWidget,
       );
       expect(posts(api), isEmpty);
@@ -942,25 +935,16 @@ void main() {
       shellTest(
         'a stale person makes save say people changed (${reply.status})',
         (tester) async {
-          final keys = await keysWithKabir(owes: 0);
-          final api = await open(
-            tester,
-            api: _api(posts: [reply]),
-            keys: keys,
-          );
+          final api = await open(tester, api: _api(posts: [reply]));
           await _tap(tester, _chip('Rohan Mehta'));
-          await _tap(tester, _chip('Kabir Shah'));
-          final before = api.count('GET', '/v1/balances');
+          final before = api.count('GET', '/v1/people');
+          await _details(tester);
           await _tap(tester, find.text('Save split'));
           expect(
             find.text('People changed. Check and save again.'),
             findsOneWidget,
           );
-          expect(api.count('GET', '/v1/balances'), greaterThan(before));
-          final saved = jsonDecode(
-            utf8.decode(keys.values['pending_people_$meId']!),
-          );
-          expect((saved as Map)['entries'], isEmpty);
+          expect(api.count('GET', '/v1/people'), greaterThan(before));
         },
       );
     }
@@ -996,7 +980,10 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      await _tap(tester, find.byKey(const ValueKey('split-edit-amount')));
+      await _editAmount(tester);
+      expect(find.text('Next').hitTestable(), findsOneWidget);
+      await _tap(tester, _chip('Rohan Mehta'));
+      await _details(tester);
       expect(find.text('Save split').hitTestable(), findsOneWidget);
       expect(tester.takeException(), isNull);
     });

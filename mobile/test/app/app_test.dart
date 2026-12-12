@@ -7,7 +7,9 @@ import 'package:fincy/app/app.dart';
 import 'package:fincy/app/import_controller.dart';
 import 'package:fincy/app/key_store.dart';
 import 'package:fincy/app/onboarding_flag.dart';
+import 'package:fincy/app/auth/auth_state.dart';
 import 'package:fincy/app/providers.dart';
+import 'package:fincy/app/push.dart';
 import 'package:fincy/app/scan_to_pay.dart';
 import 'package:fincy/features/scan/scan_camera.dart';
 import 'package:fincy/features/scan/scan_page.dart';
@@ -16,7 +18,10 @@ import 'package:fincy/features/home/home_page.dart';
 import 'package:fincy/features/lock/app_lock.dart';
 import 'package:fincy/features/lock/lock_page.dart';
 import 'package:fincy/features/onboarding/name_page.dart';
+import 'package:fincy/features/splits/group_page.dart';
 import 'package:fincy/features/splits/pending_people.dart';
+import 'package:fincy/features/splits/split_detail_sheet.dart';
+import 'package:fincy/features/splits/splits_page.dart';
 import 'package:fincy/features/splits/split_snapshot.dart';
 import 'package:fincy/widgets/fincy_button.dart';
 import 'package:fincy/platform/contract.g.dart' show SmsPermissionStateMsg;
@@ -50,6 +55,30 @@ Future<void> _importSettles(WidgetTester tester) async {
   await tester.pumpAndSettle();
 }
 
+/// A push plugin whose streams the test drives; it has no token, so nothing
+/// reaches the server.
+class _FakePush implements PushMessaging {
+  final messages = StreamController<PushMessage>.broadcast();
+  final opened = StreamController<PushMessage>.broadcast();
+  PushMessage? initial;
+  int deleted = 0;
+
+  @override
+  Future<bool> requestPermission() async => false;
+  @override
+  Future<String?> token() async => null;
+  @override
+  Stream<String> get onTokenRefresh => const Stream.empty();
+  @override
+  Stream<PushMessage> get onMessage => messages.stream;
+  @override
+  Stream<PushMessage> get onOpened => opened.stream;
+  @override
+  Future<PushMessage?> initialMessage() async => initial;
+  @override
+  Future<void> deleteToken() async => deleted++;
+}
+
 const oldSessionForTests = Session(accessToken: 'a', refreshToken: 'r');
 
 void main() {
@@ -81,6 +110,7 @@ void main() {
     Authenticator? lock,
     FakeHostApi? host,
     List<Override> more = const [],
+    PushMessaging push = const UnavailablePushMessaging(),
   }) async {
     final app = (await tester.runAsync(
       () => startApp(
@@ -93,6 +123,7 @@ void main() {
         bundleJson: () async => bundleJson,
         merchantsJson: () async => merchantsJson,
         shopWordsJson: () async => shopWordsJson,
+        push: push,
         host: host ?? FakeHostApi(permission: SmsPermissionStateMsg.denied),
         authenticator: lock ?? const UnavailableAuthenticator(),
       ),
@@ -233,6 +264,30 @@ void main() {
     await finish(tester);
   });
 
+  testWidgets('coming back to the app from a scan entry opens the scanner', (
+    tester,
+  ) async {
+    await _signIn(keys);
+    await markOnboarded(keys);
+    final host = _denied();
+    await run(
+      tester,
+      host: host,
+      more: [
+        scanToPayAvailableProvider.overrideWithValue(true),
+        scanCameraFactoryProvider.overrideWithValue(FakeScanCamera.new),
+      ],
+    );
+    expect(find.byType(ScanPage), findsNothing);
+    host.launchRoute = '/scan';
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    await tester.pumpAndSettle();
+    expect(find.byType(ScanPage), findsOneWidget);
+    await _importSettles(tester);
+    await finish(tester);
+  });
+
   testWidgets('a cold start from a payment alert button opens its popup over '
       'the first screen; Open Fincy closes it', (tester) async {
     await run(tester, host: _denied()..launchRoute = 'fincy://popup/change/5');
@@ -263,6 +318,64 @@ void main() {
     expect(find.byType(HomePage), findsOneWidget);
     expect(find.textContaining('started fresh'), findsNothing);
     await finish(tester);
+  });
+
+  group('split pushes', () {
+    Future<_FakePush> start(WidgetTester tester, {PushMessage? initial}) async {
+      await _signIn(keys);
+      await markOnboarded(keys);
+      final push = _FakePush()..initial = initial;
+      await run(tester, push: push);
+      return push;
+    }
+
+    testWidgets('a message while the app is open shows its text', (
+      tester,
+    ) async {
+      final push = await start(tester);
+      push.messages.add(const PushMessage(body: 'Asha invited you'));
+      await tester.pump(const Duration(milliseconds: 500));
+      expect(find.text('Asha invited you'), findsOneWidget);
+      await _importSettles(tester);
+      await finish(tester);
+    });
+
+    testWidgets('a tap on an invite opens the Splits tab', (tester) async {
+      final push = await start(tester);
+      expect(find.byType(SplitsPage), findsNothing);
+      push.opened.add(const PushMessage(data: {'kind': 'invite'}));
+      await tester.pumpAndSettle();
+      expect(find.byType(SplitsPage), findsOneWidget);
+      await _importSettles(tester);
+      await finish(tester);
+    });
+
+    testWidgets('the tap that started the app opens the group and the split', (
+      tester,
+    ) async {
+      await start(
+        tester,
+        initial: const PushMessage(
+          data: {'kind': 'split_added', 'groupId': 'g1', 'splitId': 's1'},
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.byType(GroupPage), findsOneWidget);
+      expect(find.byType(SplitDetailSheet), findsOneWidget);
+      await _importSettles(tester);
+      await finish(tester);
+    });
+
+    testWidgets('signing out drops this device\'s push token', (tester) async {
+      final push = await start(tester);
+      final container = ProviderScope.containerOf(
+        tester.element(find.byType(FincyApp)),
+      );
+      container.read(authStateProvider.notifier).signOut();
+      await tester.pumpAndSettle();
+      expect(push.deleted, 1);
+      await finish(tester);
+    });
   });
 
   testWidgets('a lost key shows the fresh-start notice once', (tester) async {
@@ -397,6 +510,8 @@ void main() {
         'session',
         'app_lock',
         'scan_to_pay',
+        // The tab order picks the first tab (#181).
+        'tab_order',
         // The saved name for the own-name transfer rule (#86).
         'user_name',
         'theme_choice',

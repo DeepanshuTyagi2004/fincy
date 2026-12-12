@@ -2,11 +2,9 @@ import 'package:fincy/features/splits/split_request.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
-  final at = DateTime(2026, 12, 11, 10);
-
   SplitDraft draft({
     int total = 1000,
-    List<String> ids = const ['me', 'a', 'p-1'],
+    List<String> ids = const ['me', 'a', 'b'],
     List<int>? shares = const [400, 300, 300],
     String payerId = 'me',
     String? meUserId = 'u-me',
@@ -20,42 +18,52 @@ void main() {
     meUserId: meUserId,
     groupId: groupId,
     note: note,
-    at: at,
   );
 
-  test('payer me: server gets the Fincy shares, pending stays local', () {
+  test('payer me: server gets every Fincy share', () {
     final d = draft();
     expect(d.block, isNull);
-    expect(d.server!.paise, 700);
+    expect(d.server!.paise, 1000);
     expect(d.server!.payerUserId, 'u-me');
     expect(d.server!.note, 'dinner');
     expect(
       [for (final s in d.server!.shares) (s.userId, s.paise)],
-      [('u-me', 400), ('a', 300)],
+      [('u-me', 400), ('a', 300), ('b', 300)],
     );
-    expect(d.local, hasLength(1));
-    expect(d.local.single.memberId, 'p-1');
-    expect(d.local.single.paise, 300);
-    expect(d.local.single.note, 'dinner');
-    expect(d.local.single.at, at);
   });
 
   test('zero rows are dropped', () {
     final d = draft(shares: [500, 500, 0]);
     expect(d.server!.shares.map((s) => s.userId), ['u-me', 'a']);
-    expect(d.local, isEmpty);
   });
 
-  test('pending person with a share needs you as payer', () {
-    final d = draft(payerId: 'a');
-    expect(d.block, SplitBlock.pendingNeedsYouAsPayer);
+  test('draft with pending person blocked needsJoin', () {
+    final d = draft(ids: ['me', 'a', 'p-1']);
+    expect(d.block, SplitBlock.needsJoin);
     expect(d.server, isNull);
   });
 
-  test('pending payer is blocked too', () {
+  test('needsJoin also for only pending people, a pending payer or no id', () {
     expect(
-      draft(payerId: 'p-1', shares: [500, 500, 0]).block,
-      SplitBlock.pendingNeedsYouAsPayer,
+      draft(ids: ['me', 'p-1', 'p-2'], shares: [400, 300, 300]).block,
+      SplitBlock.needsJoin,
+    );
+    expect(
+      draft(ids: ['me', 'p-1'], shares: [0, 1000]).block,
+      SplitBlock.needsJoin,
+    );
+    expect(
+      draft(ids: ['me', 'a', 'p-1'], payerId: 'p-1').block,
+      SplitBlock.needsJoin,
+    );
+    expect(
+      draft(ids: ['me', 'a', 'p-1'], payerId: 'a').block,
+      SplitBlock.needsJoin,
+    );
+    // The meUserId check does not come first.
+    expect(
+      draft(ids: ['me', 'p-1'], meUserId: null).block,
+      SplitBlock.needsJoin,
     );
   });
 
@@ -93,37 +101,10 @@ void main() {
     expect(draft(ids: ['me'], shares: null).block, SplitBlock.nobody);
   });
 
-  test('every pending, payer me: local only, no block', () {
-    final d = draft(ids: ['me', 'p-1', 'p-2'], shares: [400, 300, 300]);
-    expect(d.block, isNull);
-    expect(d.server, isNull);
-    expect(d.local.map((e) => e.paise), [300, 300]);
-  });
-
-  test('owed the full amount by a pending person is local only', () {
-    final d = draft(ids: ['me', 'p-1'], shares: [0, 1000]);
-    expect(d.block, isNull);
-    expect(d.server, isNull);
-    expect(d.local.single.paise, 1000);
-  });
-
-  test('no note gives null note on entries', () {
-    final d = draft(ids: ['me', 'p-1'], shares: [500, 500], note: null);
-    expect(d.local.single.note, isNull);
-  });
-
-  test('meUserId null: local-only splits still work', () {
-    final d = draft(meUserId: null, ids: ['me', 'p-1'], shares: [500, 500]);
-    expect(d.server, isNull);
-    expect(d.block, isNull);
-    expect(d.local, hasLength(1));
-  });
-
   test('meUserId null and a server request needed: needsAccount', () {
     final d = draft(meUserId: null);
     expect(d.block, SplitBlock.needsAccount);
     expect(d.server, isNull);
-    expect(d.local, isEmpty);
   });
 
   test('meUserId null with a non-me payer: needsAccount', () {
@@ -134,14 +115,13 @@ void main() {
       shares: [500, 500],
     );
     expect(d.block, SplitBlock.needsAccount);
-    expect(d.local, isEmpty);
   });
 
   test('withTicket keeps the request and adds the ticket', () {
     final r = draft().server!.withTicket('t1');
     expect(r.ticket, 't1');
-    expect(r.paise, 700);
-    expect(r.shares, hasLength(2));
+    expect(r.paise, 1000);
+    expect(r.shares, hasLength(3));
     expect(r.toJson()['ticket'], 't1');
   });
 }

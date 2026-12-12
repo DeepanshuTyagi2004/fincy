@@ -100,7 +100,8 @@ Play Console > App content > Data safety. Declare, consistently with the privacy
 - **Gmail (optional, `DECISIONS.md` #103):** bank and card alert emails are read and processed on the device with the user's consent (`gmail.readonly`). Raw email text is not collected (not transmitted off the device). The transaction details derived from it are Financial info, stored on the phone only (encrypted ledger) and never synced to the backend (`DECISIONS.md` #110), so no Gmail-derived data reaches a server. The linked address and the last-sync time are stored on the phone only. Re-check Google's definition of "collected" when filling this in. Google's API Services User Data Policy applies: the Limited Use statement is in `site/privacy.html`, and the restricted-scope verification is an owner action (`GMAIL_SETUP.md`).
 - The UPI registry contribution, as optional.
 - **Scan to pay (section 3.2):** no photos or video are collected or transmitted. The camera frame is read on the device and discarded. The scanned payee, UPI ID and category are stored on the phone only (the encrypted ledger). The ML Kit SDK inside `mobile_scanner` does collect diagnostics, so declare, as collected by the SDK, used for analytics and app functionality only, not shared for advertising: **Device or other IDs** (per-installation identifiers), **App info and performance > Diagnostics**, and device information as Google's ML Kit disclosure lists it. Re-read `https://developers.google.com/ml-kit/android-data-disclosure` when filling the form.
-- Phone numbers, if splits with non-users store them (pending the DPDP check, `DECISIONS.md` #25).
+- Phone numbers: a number the user picks is sent once for the Fincy lookup and not stored; numbers of non-users are never stored on the server (section 3.3, `DECISIONS.md` #177).
+- Photos and the FCM token (section 3.3).
 
 ### 2.7 Financial features declaration
 
@@ -168,6 +169,20 @@ None of these SDKs receives SMS-derived data. Before the first release: add the 
 - **Entry points:** a home-screen widget, a Quick Settings tile and a static shortcut open the scan screen. None declares a permission beyond `CAMERA`.
 - **iOS:** `NSCameraUsageDescription` states the same purpose. The App Intent opens the app to the scan screen.
 
+### 3.3 Splits full: contacts, photos, camera and push (added 2026-12-12, `DECISIONS.md` #177-#179)
+
+- **Contacts:** "Pick from contacts" uses the system contact picker (`flutter_native_contact_picker`, out of process). The user picks one contact and Fincy gets only that name and number. No `READ_CONTACTS` is declared and the app never reads the address book. The number goes once to `POST /v1/people/lookup` to see whether the person is on Fincy; the server stores and logs nothing. The number of a person who is not on Fincy stays on the phone. A prominent disclosure is probably not required for one user-picked contact, but the add-person sheet shows a one-line note: "Fincy checks the number you pick to see if they're on Fincy. Numbers of people not on Fincy stay on your phone." No select-all and no bulk upload. Re-check this reading of the policy before release.
+- **Photos:** group and split photos (receipts, bills) come from `image_picker`'s Android Photo Picker (no `READ_MEDIA_*`, no `READ_EXTERNAL_STORAGE`), are resized on the phone and uploaded to Fincy's private storage (AWS Mumbai, encrypted at rest, served only to the people in the group or split).
+- **Camera:** a photo is taken through `image_picker`'s system camera intent, so Fincy needs no `CAMERA` permission. Keep `CAMERA` stripped (`tools:node="remove"`, section 3.2) and check the merged manifest.
+- **Push:** `firebase_messaging` registers an FCM token (a device or other ID) for split and invite notifications; the user can switch them off in Settings. Android 13+ uses the existing `POST_NOTIFICATIONS` prompt; channel "Splits".
+- **Invite messages:** "Invite to Fincy" opens SMS, WhatsApp or the share sheet with a message the user sees and sends (the inviter's name and a download link). Fincy sends nothing to the invited person.
+- **Data safety additions:**
+  - **Phone number** (another person's, picked by the user): collected, ephemeral (used for the lookup, not stored), app functionality, encrypted in transit, not shared.
+  - **Photos:** collected, app functionality, encrypted in transit; the user can delete them (delete the split, the group or the account).
+  - **Device or other IDs:** the FCM token, app functionality.
+- **iOS App Store:** `CNContactPickerViewController` needs no contacts permission and no `NSContactsUsageDescription`. Guideline 5.1.2(iv) (no contact database, no select-all) is met. 5.1.2(v) is met by a user-started invite with the message shown before it is sent (share sheet or prefilled SMS). Keys: `NSPhotoLibraryUsageDescription` (new), `NSCameraUsageDescription` (text updated for receipts and group photos), the Push Notifications capability and the `remote-notification` background mode. Privacy labels: Photos, Device ID, Phone Number (not stored). Check that the Firebase Messaging version ships its privacy manifest.
+- **DPDP:** the Rules were notified on 2025-11-13; notice, consent and safeguard duties apply from 2027-05-13. A non-user's number is personal data. Fincy sends it nowhere except the transient lookup and stores nothing about that person. Counsel to confirm the lookup and the invite message (`STATUS.md`, Waiting on owner).
+
 ## 4. Submission checklist
 
 Before the first submission, and again before any release that changes how SMS data is used:
@@ -184,6 +199,7 @@ Before the first submission, and again before any release that changes how SMS d
 - [ ] Every SDK in the build checked: no SMS-derived data reaches analytics, crash reporting or ads SDKs, and no SDK resells data.
 - [ ] Notification listener allowlist contains no SMS apps.
 - [ ] Scan to pay is switched off (#94): the merged release manifest has no `CAMERA`, no camera `uses-feature`, no `ScanWidgetProvider`, no `ScanTileService` and no `android.app.shortcuts`. Only if it is turned on again (section 3.2): `CAMERA` is requested only when the scanner first opens (never at onboarding); `uses-feature camera required=false`; no storage or media permission merged; Data safety and privacy policy say images never leave the phone; only `upi://` is handed over.
+- [ ] Splits full (section 3.3): no `READ_CONTACTS`, `READ_MEDIA_*` or `CAMERA` in the merged manifest; the add-person note is shown; Data safety lists Phone number (ephemeral), Photos and Device or other IDs (FCM token); the privacy policy matches.
 - [ ] No `QUERY_ALL_PACKAGES`; UPI apps found through `<queries>`.
 - [ ] Submitted to an internal or closed testing track first, with weeks of slack before launch.
 

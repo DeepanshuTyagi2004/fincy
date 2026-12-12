@@ -11,6 +11,7 @@ import '../support/fake_api.dart';
 import '../support/fake_host_api.dart';
 import '../support/shell_harness.dart';
 import '../support/splits_app.dart';
+import '../support/split_steps.dart';
 import '../support/splits_harness.dart';
 
 Future<void> _resume(WidgetTester tester) async {
@@ -152,15 +153,17 @@ void main() {
         '100',
       );
       await tester.pumpAndSettle();
-      for (final f in [
-        find.widgetWithText(FilterChip, 'Rohan Mehta'),
-        find.text('Save split'),
-      ]) {
-        await tester.ensureVisible(f);
-        await tester.pumpAndSettle();
-        await tester.tap(f);
-        await tester.pumpAndSettle();
-      }
+      final rohan = find.widgetWithText(FilterChip, 'Rohan Mehta');
+      await tester.ensureVisible(rohan);
+      await tester.pumpAndSettle();
+      await tester.tap(rohan);
+      await tester.pumpAndSettle();
+      await splitToDetails(tester);
+      final save = find.text('Save split');
+      await tester.ensureVisible(save);
+      await tester.pumpAndSettle();
+      await tester.tap(save);
+      await tester.pumpAndSettle();
       await tester.tap(find.text('See Premium'));
       await tester.pumpAndSettle();
       expect(find.byType(PaymentPopup), findsNothing);

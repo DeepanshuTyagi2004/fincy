@@ -1828,6 +1828,30 @@ abstract class AppLocalizations {
   /// **'Theme'**
   String get settingsTheme;
 
+  /// Settings row and page title: choose the order of the bottom tabs.
+  ///
+  /// In en, this message translates to:
+  /// **'Tab order'**
+  String get settingsTabOrder;
+
+  /// Tab order page: how to reorder.
+  ///
+  /// In en, this message translates to:
+  /// **'Hold and drag a tab to move it. The first tab is where the app opens.'**
+  String get tabOrderHint;
+
+  /// Tab order page: button that puts the tabs back in the original order.
+  ///
+  /// In en, this message translates to:
+  /// **'Reset to default'**
+  String get tabOrderReset;
+
+  /// Tab order page: screen reader label of a row's drag handle.
+  ///
+  /// In en, this message translates to:
+  /// **'Drag to move {tab}'**
+  String tabOrderDragTooltip(String tab);
+
   /// No description provided for @themeSystem.
   ///
   /// In en, this message translates to:
@@ -3544,17 +3568,101 @@ abstract class AppLocalizations {
   /// **'You get back'**
   String get splitsGetBack;
 
+  /// Splits header: what friends owe you
+  ///
+  /// In en, this message translates to:
+  /// **'Owed to you'**
+  String get splitsOwedToYou;
+
+  /// Splits header: what you paid for others this month
+  ///
+  /// In en, this message translates to:
+  /// **'Lent this month'**
+  String get splitsLentThisMonth;
+
+  /// Home chip: what friends owe you in total
+  ///
+  /// In en, this message translates to:
+  /// **'Owed to you {amount}'**
+  String homeOwedToYou(String amount);
+
   /// Splits: You owe
   ///
   /// In en, this message translates to:
   /// **'You owe'**
   String get splitsYouOwe;
 
+  /// Splits tab: the line under Groups while the user has no groups.
+  ///
+  /// In en, this message translates to:
+  /// **'Make a group for trips, flats or anything you share.'**
+  String get splitsGroupsEmpty;
+
   /// Splits: Groups
   ///
   /// In en, this message translates to:
   /// **'Groups'**
   String get splitsGroups;
+
+  /// Splits hero: the label over the net figure.
+  ///
+  /// In en, this message translates to:
+  /// **'Net with you'**
+  String get splitsNetWithYou;
+
+  /// Splits Groups row: what you get back in the group.
+  ///
+  /// In en, this message translates to:
+  /// **'You get back {amount}'**
+  String splitsYouGetBack(String amount);
+
+  /// Splits Groups row: what you owe in the group.
+  ///
+  /// In en, this message translates to:
+  /// **'You owe {amount}'**
+  String splitsGroupYouOwe(String amount);
+
+  /// Splits Groups row: nothing owed either way in the group.
+  ///
+  /// In en, this message translates to:
+  /// **'Settled'**
+  String get splitsGroupSettled;
+
+  /// Splits tab: the second tab, one row per person with where the balance comes from.
+  ///
+  /// In en, this message translates to:
+  /// **'Overview'**
+  String get splitsOverview;
+
+  /// Splits Overview tab: shown when there are no people to list.
+  ///
+  /// In en, this message translates to:
+  /// **'No one owes anything yet. Split a bill and it shows here.'**
+  String get splitsOverviewEmpty;
+
+  /// Splits Overview: the breakdown line of a person who is not on Fincy yet.
+  ///
+  /// In en, this message translates to:
+  /// **'Only on your phone'**
+  String get splitsOnlyOnPhone;
+
+  /// Person page: tag on a split outside any group
+  ///
+  /// In en, this message translates to:
+  /// **'Just you two'**
+  String get splitsJustYouTwo;
+
+  /// Splits Overview: a breakdown line for a group that no longer exists.
+  ///
+  /// In en, this message translates to:
+  /// **'Deleted group'**
+  String get splitsDeletedGroup;
+
+  /// Splits Overview: one breakdown line, a group or one-to-one label and a signed amount.
+  ///
+  /// In en, this message translates to:
+  /// **'{label} · {amount}'**
+  String splitsPartLine(String label, String amount);
 
   /// Splits: People
   ///
@@ -3778,10 +3886,10 @@ abstract class AppLocalizations {
   /// **'People'**
   String get splitsPickPeople;
 
-  /// Splits: Add someone not on Fincy
+  /// Splits: Add person
   ///
   /// In en, this message translates to:
-  /// **'Add someone not on Fincy'**
+  /// **'Add person'**
   String get splitsAddPerson;
 
   /// Splits: Name
@@ -4006,12 +4114,6 @@ abstract class AppLocalizations {
   /// **'Could not create the group. Try again.'**
   String get splitsGroupFailed;
 
-  /// Splits: Only you for now. People who join Fincy later can be added.
-  ///
-  /// In en, this message translates to:
-  /// **'Only you for now. People who join Fincy later can be added.'**
-  String get splitsGroupOnlyYou;
-
   /// Splits: Choose a category
   ///
   /// In en, this message translates to:
@@ -4023,138 +4125,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Confirm it is you'**
   String get reverifyTitle;
-
-  /// Group screen: button that makes an invite code.
-  ///
-  /// In en, this message translates to:
-  /// **'Invite with a code'**
-  String get splitsInviteWithCode;
-
-  /// Invite screen title.
-  ///
-  /// In en, this message translates to:
-  /// **'Invite to your group'**
-  String get splitsInviteTitle;
-
-  /// Invite screen explanation.
-  ///
-  /// In en, this message translates to:
-  /// **'Share this code. Anyone who has it can join this group on Fincy.'**
-  String get splitsInviteBody;
-
-  /// Invite screen: when the code stops working.
-  ///
-  /// In en, this message translates to:
-  /// **'Expires {date}'**
-  String splitsInviteExpires(String date);
-
-  /// Invite screen: screen reader label of the code.
-  ///
-  /// In en, this message translates to:
-  /// **'Invite code {code}'**
-  String splitsInviteCodeLabel(String code);
-
-  /// Invite screen: copy button.
-  ///
-  /// In en, this message translates to:
-  /// **'Copy code'**
-  String get splitsInviteCopy;
-
-  /// Invite screen: copied message.
-  ///
-  /// In en, this message translates to:
-  /// **'Code copied'**
-  String get splitsInviteCopied;
-
-  /// Invite screen: share button.
-  ///
-  /// In en, this message translates to:
-  /// **'Share'**
-  String get splitsInviteShare;
-
-  /// Text shared with the invite code.
-  ///
-  /// In en, this message translates to:
-  /// **'Join my group on Fincy. Open Fincy, go to Splits, tap Join a group and enter the code {code}.'**
-  String splitsInviteShareText(String code);
-
-  /// Invite screen: stops the code working.
-  ///
-  /// In en, this message translates to:
-  /// **'Revoke code'**
-  String get splitsInviteRevoke;
-
-  /// Invite screen: loading.
-  ///
-  /// In en, this message translates to:
-  /// **'Making your code'**
-  String get splitsInviteLoading;
-
-  /// Invite and join: error title.
-  ///
-  /// In en, this message translates to:
-  /// **'That did not work'**
-  String get splitsInviteErrorTitle;
-
-  /// Invite and join: offline.
-  ///
-  /// In en, this message translates to:
-  /// **'No connection. Check your internet and try again.'**
-  String get splitsInviteErrorOffline;
-
-  /// Invite and join: rate limited.
-  ///
-  /// In en, this message translates to:
-  /// **'Too many tries. Wait a minute and try again.'**
-  String get splitsInviteErrorRate;
-
-  /// Invite and join: other failure.
-  ///
-  /// In en, this message translates to:
-  /// **'Something went wrong. Try again.'**
-  String get splitsInviteErrorFailed;
-
-  /// Splits tab: join with a code.
-  ///
-  /// In en, this message translates to:
-  /// **'Join a group'**
-  String get splitsJoinGroup;
-
-  /// Join screen title.
-  ///
-  /// In en, this message translates to:
-  /// **'Enter the code'**
-  String get splitsJoinTitle;
-
-  /// Join screen explanation.
-  ///
-  /// In en, this message translates to:
-  /// **'Ask a group member for their 8-character code.'**
-  String get splitsJoinBody;
-
-  /// Join screen: field label.
-  ///
-  /// In en, this message translates to:
-  /// **'Invite code'**
-  String get splitsJoinField;
-
-  /// Join screen: submit.
-  ///
-  /// In en, this message translates to:
-  /// **'Join'**
-  String get splitsJoinAction;
-
-  /// Join screen: invite_invalid.
-  ///
-  /// In en, this message translates to:
-  /// **'That code is not valid, or it has expired. Ask for a new one.'**
-  String get splitsJoinInvalid;
-
-  /// Join screen: group_full.
-  ///
-  /// In en, this message translates to:
-  /// **'This group is full, so no one else can join.'**
-  String get splitsJoinFull;
 
   /// Re-verify screen: asks for the phone number.
   ///
@@ -5523,6 +5493,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'A routine Fincy wants you to confirm'**
   String get notifyPatternsSub;
+
+  /// Settings, Notifications: switch title for push notifications about invites, splits and settlements.
+  ///
+  /// In en, this message translates to:
+  /// **'Split updates'**
+  String get notifySplits;
+
+  /// Settings, Notifications: subtitle of the Split updates switch.
+  ///
+  /// In en, this message translates to:
+  /// **'Invites, new splits and settlements from your people'**
+  String get notifySplitsSub;
 
   /// Chooser action: open the UPI QR scanner.
   ///
@@ -8328,17 +8310,137 @@ abstract class AppLocalizations {
   /// **'A share can\'t go below ₹0'**
   String get splitBelowZero;
 
-  /// Split step: preset button, the other person pays nothing back to you and owes the whole amount.
+  /// Split step: quick choice for two people, you paid and each pays half.
   ///
   /// In en, this message translates to:
-  /// **'You\'re owed the full amount'**
-  String get splitPresetYouOwed;
+  /// **'You paid, split equally'**
+  String get splitQuickYouPaid;
 
-  /// Split step: preset button, you owe the other person the whole amount.
+  /// Split step: quick choice for two people, you paid and the other person owes the whole amount.
+  ///
+  /// In en, this message translates to:
+  /// **'You are owed the full amount'**
+  String get splitQuickYouOwed;
+
+  /// Split step: quick choice for two people, the other person paid and each pays half.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} paid, split equally'**
+  String splitQuickTheyPaid(String name);
+
+  /// Split step: quick choice for two people, the other person paid and you owe the whole amount.
   ///
   /// In en, this message translates to:
   /// **'{name} is owed the full amount'**
-  String splitPresetTheyOwed(String name);
+  String splitQuickTheyOwed(String name);
+
+  /// Split step: sub-line of a quick card, what the other person owes.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} owes {amount}'**
+  String splitQuickOwes(String name, String amount);
+
+  /// Split step: sub-line of a quick card, what you owe the other person.
+  ///
+  /// In en, this message translates to:
+  /// **'You owe {amount}'**
+  String splitQuickYouOwe(String amount);
+
+  /// Split step: label above the orbs that pick who paid.
+  ///
+  /// In en, this message translates to:
+  /// **'Who paid?'**
+  String get splitWhoPaid;
+
+  /// Split step: text tab for an equal split.
+  ///
+  /// In en, this message translates to:
+  /// **'Equal'**
+  String get splitTabEqualShort;
+
+  /// Split step: text tab for exact rupee amounts.
+  ///
+  /// In en, this message translates to:
+  /// **'Exact ₹'**
+  String get splitTabExactShort;
+
+  /// Split step: text tab for percentages.
+  ///
+  /// In en, this message translates to:
+  /// **'Percent'**
+  String get splitTabPercentShort;
+
+  /// Split step: text tab for an equal split with adjustments.
+  ///
+  /// In en, this message translates to:
+  /// **'Adjust'**
+  String get splitTabAdjustShort;
+
+  /// Split step: the meter above Done when the split adds up to the total.
+  ///
+  /// In en, this message translates to:
+  /// **'Adds up to {amount}'**
+  String splitAddsUp(String amount);
+
+  /// Split step: label of a row's lock button; a locked amount stays put when the others rebalance.
+  ///
+  /// In en, this message translates to:
+  /// **'Lock {name}\'s amount'**
+  String splitLockRow(String name);
+
+  /// Split step: label of a locked row's lock button.
+  ///
+  /// In en, this message translates to:
+  /// **'Unlock {name}\'s amount'**
+  String splitUnlockRow(String name);
+
+  /// Split step: divider between the quick choices and the full set of ways to split.
+  ///
+  /// In en, this message translates to:
+  /// **'More ways'**
+  String get splitMoreWays;
+
+  /// Split drawer: title when an existing split is being edited.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit split'**
+  String get splitEditTitle;
+
+  /// Split drawer: label of the date row, read by screen readers before the date.
+  ///
+  /// In en, this message translates to:
+  /// **'Date'**
+  String get splitDateLabel;
+
+  /// Split drawer: the date row when the split is dated today.
+  ///
+  /// In en, this message translates to:
+  /// **'Today'**
+  String get splitDateToday;
+
+  /// Split drawer: the date row when the split is dated yesterday.
+  ///
+  /// In en, this message translates to:
+  /// **'Yesterday'**
+  String get splitDateYesterday;
+
+  /// Split drawer: the date row for an earlier day this year, like 6 Dec.
+  ///
+  /// In en, this message translates to:
+  /// **'{day} {month}'**
+  String splitDateDay(int day, String month);
+
+  /// Split drawer: the date row for a day in another year, like 6 Dec 2025.
+  ///
+  /// In en, this message translates to:
+  /// **'{day} {month} {year}'**
+  String splitDateDayYear(int day, String month, int year);
+
+  /// Split drawer: the note row when there is no note yet; tapping it opens a text field.
+  ///
+  /// In en, this message translates to:
+  /// **'Add note'**
+  String get splitAddNote;
 
   /// Split step: shown when someone not on Fincy has a share but another person is the payer.
   ///
@@ -8357,6 +8459,36 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'you'**
   String get splitPayerYou;
+
+  /// Split drawer header when the payment has no payee: the amount being split.
+  ///
+  /// In en, this message translates to:
+  /// **'Split {amount}'**
+  String splitAmountTitle(String amount);
+
+  /// Confirmation title for deleting a split from a list: its name and amount.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete \"{note}\" {amount}?'**
+  String splitDeleteRowTitle(String note, String amount);
+
+  /// Title of the long-press menu on a split row: its name and amount.
+  ///
+  /// In en, this message translates to:
+  /// **'{note} · {amount}'**
+  String splitRowMenuTitle(String note, String amount);
+
+  /// Confirmation text for deleting an amount kept on this phone for someone not on Fincy.
+  ///
+  /// In en, this message translates to:
+  /// **'It is removed from this phone only.'**
+  String get splitDeleteLocalMessage;
+
+  /// Shown when deleting a split from a list fails; the list is read again.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not delete that split. It may already be gone.'**
+  String get splitDeleteFailed;
 
   /// Split popup header: the amount being split and who it was paid to.
   ///
@@ -8411,6 +8543,935 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Close'**
   String get splitsClose;
+
+  /// Panel revealed by swiping a payment left, and the screen reader action that opens the split drawer.
+  ///
+  /// In en, this message translates to:
+  /// **'Split'**
+  String get swipeSplitLabel;
+
+  /// Under the amount of a split payment on a list row: the user's share is the amount, this is what the bank took.
+  ///
+  /// In en, this message translates to:
+  /// **'of {paid}'**
+  String txnRowOfPaid(String paid);
+
+  /// Line on a split payment's page, no group.
+  ///
+  /// In en, this message translates to:
+  /// **'Your share {share} of {paid}'**
+  String txnYourShare(String share, String paid);
+
+  /// Line on a split payment's page, with the group's name.
+  ///
+  /// In en, this message translates to:
+  /// **'Your share {share} of {paid} · {group}'**
+  String txnYourShareGroup(String share, String paid, String group);
+
+  /// Splits: group settings title and the icon label
+  ///
+  /// In en, this message translates to:
+  /// **'Group settings'**
+  String get splitsGroupSettings;
+
+  /// Splits: group settings, photo row label
+  ///
+  /// In en, this message translates to:
+  /// **'Group photo'**
+  String get splitsGroupPhotoLabel;
+
+  /// Splits: group settings, remove the group photo
+  ///
+  /// In en, this message translates to:
+  /// **'Remove photo'**
+  String get splitsRemovePhoto;
+
+  /// Splits: group settings, remove icon label for a member
+  ///
+  /// In en, this message translates to:
+  /// **'Remove {name}'**
+  String splitsRemoveMember(String name);
+
+  /// Splits: remove a member dialog title
+  ///
+  /// In en, this message translates to:
+  /// **'Remove {name}?'**
+  String splitsRemoveMemberTitle(String name);
+
+  /// Splits: remove a member dialog text
+  ///
+  /// In en, this message translates to:
+  /// **'{name} will no longer be in this group.'**
+  String splitsRemoveMemberMessage(String name);
+
+  /// Splits: remove a member dialog confirm
+  ///
+  /// In en, this message translates to:
+  /// **'Remove'**
+  String get splitsRemoveConfirm;
+
+  /// Splits: a member with a balance cannot be removed
+  ///
+  /// In en, this message translates to:
+  /// **'{name} has an unsettled balance in this group. Settle up first.'**
+  String splitsMemberUnsettled(String name);
+
+  /// Splits: group settings, people invited but not joined
+  ///
+  /// In en, this message translates to:
+  /// **'Invited'**
+  String get splitsPendingInvites;
+
+  /// Splits: group settings, leave the group
+  ///
+  /// In en, this message translates to:
+  /// **'Leave group'**
+  String get splitsLeaveGroup;
+
+  /// Splits: leave group dialog title
+  ///
+  /// In en, this message translates to:
+  /// **'Leave {group}?'**
+  String splitsLeaveTitle(String group);
+
+  /// Splits: leave group dialog text
+  ///
+  /// In en, this message translates to:
+  /// **'You will no longer see this group or its expenses.'**
+  String get splitsLeaveMessage;
+
+  /// Splits: leave group dialog confirm
+  ///
+  /// In en, this message translates to:
+  /// **'Leave'**
+  String get splitsLeaveConfirm;
+
+  /// Splits: group settings, delete the group
+  ///
+  /// In en, this message translates to:
+  /// **'Delete group'**
+  String get splitsDeleteGroup;
+
+  /// Splits: delete group dialog title
+  ///
+  /// In en, this message translates to:
+  /// **'Delete {group}?'**
+  String splitsDeleteGroupTitle(String group);
+
+  /// Splits: delete group dialog text
+  ///
+  /// In en, this message translates to:
+  /// **'The group and all its expenses are deleted for everyone. This cannot be undone.'**
+  String get splitsDeleteGroupMessage;
+
+  /// Splits: delete dialog confirm
+  ///
+  /// In en, this message translates to:
+  /// **'Delete'**
+  String get splitsDeleteConfirm;
+
+  /// Splits: a group with balances cannot be deleted
+  ///
+  /// In en, this message translates to:
+  /// **'Everyone must be settled up before the group can be deleted.'**
+  String get splitsGroupNotSettled;
+
+  /// Splits: a person whose name is not known
+  ///
+  /// In en, this message translates to:
+  /// **'Someone'**
+  String get splitsSomeone;
+
+  /// Splits: split detail, who paid
+  ///
+  /// In en, this message translates to:
+  /// **'Paid by {name}'**
+  String splitsDetailPaidBy(String name);
+
+  /// Splits: split detail, who added it and when
+  ///
+  /// In en, this message translates to:
+  /// **'Added by {name} · {date}'**
+  String splitsDetailAddedBy(String name, String date);
+
+  /// Splits: split detail, who edited it last
+  ///
+  /// In en, this message translates to:
+  /// **'Edited by {name}'**
+  String splitsDetailEditedBy(String name);
+
+  /// Splits: split detail, who deleted it
+  ///
+  /// In en, this message translates to:
+  /// **'Deleted by {name}'**
+  String splitsDetailDeletedBy(String name);
+
+  /// Splits: split detail, edit action
+  ///
+  /// In en, this message translates to:
+  /// **'Edit'**
+  String get splitsDetailEdit;
+
+  /// Splits: split detail, delete action
+  ///
+  /// In en, this message translates to:
+  /// **'Delete'**
+  String get splitsDetailDelete;
+
+  /// Splits: delete split dialog title
+  ///
+  /// In en, this message translates to:
+  /// **'Delete this split?'**
+  String get splitsDetailDeleteTitle;
+
+  /// Splits: delete split dialog text
+  ///
+  /// In en, this message translates to:
+  /// **'It is removed for everyone in it.'**
+  String get splitsDetailDeleteMessage;
+
+  /// Splits: split detail receipt, total line
+  ///
+  /// In en, this message translates to:
+  /// **'Total'**
+  String get splitsDetailTotal;
+
+  /// Splits: split detail, photo count
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 photo} other{{count} photos}}'**
+  String splitsDetailPhotos(int count);
+
+  /// Splits: split detail, share action
+  ///
+  /// In en, this message translates to:
+  /// **'Share'**
+  String get splitsDetailShare;
+
+  /// Splits: first line of a split shared as text
+  ///
+  /// In en, this message translates to:
+  /// **'{title}, {total}. Paid by {payer} on {date}.'**
+  String splitsShareHeader(
+    String title,
+    String total,
+    String payer,
+    String date,
+  );
+
+  /// Splits: one person's share in a split shared as text
+  ///
+  /// In en, this message translates to:
+  /// **'{name}: {amount}'**
+  String splitsShareLine(String name, String amount);
+
+  /// Splits: the user cannot leave a group with a balance
+  ///
+  /// In en, this message translates to:
+  /// **'You have an unsettled balance in this group. Settle up first.'**
+  String get splitsLeaveUnsettled;
+
+  /// Splits: photo sheet, open the camera
+  ///
+  /// In en, this message translates to:
+  /// **'Take photo'**
+  String get splitsPhotoTake;
+
+  /// Splits: photo sheet, pick a photo from the gallery
+  ///
+  /// In en, this message translates to:
+  /// **'Choose from gallery'**
+  String get splitsPhotoGallery;
+
+  /// Splits: the add tile in a split's photos, also the photo sheet title
+  ///
+  /// In en, this message translates to:
+  /// **'Add photo'**
+  String get splitsPhotoAdd;
+
+  /// Splits: remove one photo from a split (tooltip)
+  ///
+  /// In en, this message translates to:
+  /// **'Remove photo'**
+  String get splitsPhotoRemove;
+
+  /// Splits: a photo did not upload; tap to try again (tooltip)
+  ///
+  /// In en, this message translates to:
+  /// **'Retry upload'**
+  String get splitsPhotoRetry;
+
+  /// Splits: semantics for the progress ring on a photo being uploaded
+  ///
+  /// In en, this message translates to:
+  /// **'Uploading photo'**
+  String get splitsPhotoUploading;
+
+  /// Splits: Save is blocked while a photo has not uploaded
+  ///
+  /// In en, this message translates to:
+  /// **'A photo didn\'t upload. Retry or remove it.'**
+  String get splitsPhotoFailed;
+
+  /// Splits: the picker or camera failed
+  ///
+  /// In en, this message translates to:
+  /// **'Could not open that photo.'**
+  String get splitsPhotoPickFailed;
+
+  /// Splits: a split's photo thumbnail (semantics); opens it full screen
+  ///
+  /// In en, this message translates to:
+  /// **'Open photo'**
+  String get splitsPhotoOpen;
+
+  /// Splits: close the full-screen photo (tooltip)
+  ///
+  /// In en, this message translates to:
+  /// **'Close photo'**
+  String get splitsPhotoClose;
+
+  /// Splits: new group and group settings, pick the group photo while it has none
+  ///
+  /// In en, this message translates to:
+  /// **'Add photo'**
+  String get splitsGroupPhotoAdd;
+
+  /// Splits: group settings and new group, pick or change the group photo
+  ///
+  /// In en, this message translates to:
+  /// **'Change photo'**
+  String get splitsGroupPhotoChange;
+
+  /// Add person sheet title
+  ///
+  /// In en, this message translates to:
+  /// **'Add someone'**
+  String get addPersonTitle;
+
+  /// Add person sheet: search field label
+  ///
+  /// In en, this message translates to:
+  /// **'Search people'**
+  String get addPersonSearch;
+
+  /// Add person sheet: opens the system contact picker
+  ///
+  /// In en, this message translates to:
+  /// **'Pick from contacts'**
+  String get addPersonContacts;
+
+  /// Add person sheet: shows the name and number fields
+  ///
+  /// In en, this message translates to:
+  /// **'Type a number'**
+  String get addPersonType;
+
+  /// Add person sheet: privacy note
+  ///
+  /// In en, this message translates to:
+  /// **'Fincy checks the number you pick to see if they\'re on Fincy. Numbers of people not on Fincy stay on your phone.'**
+  String get addPersonNote;
+
+  /// Add person sheet: title when a contact has several numbers
+  ///
+  /// In en, this message translates to:
+  /// **'Which number?'**
+  String get addPersonNumberChoose;
+
+  /// Add person sheet: button that looks the typed number up
+  ///
+  /// In en, this message translates to:
+  /// **'Check number'**
+  String get addPersonCheck;
+
+  /// Add person sheet: empty search
+  ///
+  /// In en, this message translates to:
+  /// **'No one matches.'**
+  String get addPersonNoPeople;
+
+  /// Add person sheet: lookup failed
+  ///
+  /// In en, this message translates to:
+  /// **'Could not check that number. Try again.'**
+  String get addPersonLookupFailed;
+
+  /// Add person sheet: contact picker failed
+  ///
+  /// In en, this message translates to:
+  /// **'Could not open your contacts. Type the number instead.'**
+  String get addPersonPickFailed;
+
+  /// Add person: shown after an invite or request was sent
+  ///
+  /// In en, this message translates to:
+  /// **'Invite sent to {name}. They\'ll join once they accept.'**
+  String addPersonInvited(String name);
+
+  /// Add person: row note for someone a request or invite was sent to and who has not answered yet
+  ///
+  /// In en, this message translates to:
+  /// **'Invited, waiting'**
+  String get addPersonInvitedWaiting;
+
+  /// Add person: the person declined a day ago or less
+  ///
+  /// In en, this message translates to:
+  /// **'{name} declined recently. Try again tomorrow.'**
+  String addPersonDeclined(String name);
+
+  /// Add person: already a member
+  ///
+  /// In en, this message translates to:
+  /// **'{name} is already in this group.'**
+  String addPersonAlreadyMember(String name);
+
+  /// Add person: already connected
+  ///
+  /// In en, this message translates to:
+  /// **'You and {name} are already connected.'**
+  String addPersonConnected(String name);
+
+  /// Add person: the number is the user's own
+  ///
+  /// In en, this message translates to:
+  /// **'That is your own number.'**
+  String get addPersonYourself;
+
+  /// Invite to Fincy sheet title
+  ///
+  /// In en, this message translates to:
+  /// **'Invite to Fincy'**
+  String get inviteToFincyTitle;
+
+  /// Invite message text
+  ///
+  /// In en, this message translates to:
+  /// **'Hi {name}! {me} uses Fincy to split bills and track spending. Join me on Fincy: {link}'**
+  String inviteToFincyMessage(String name, String me, String link);
+
+  /// Invite to Fincy row
+  ///
+  /// In en, this message translates to:
+  /// **'SMS'**
+  String get inviteViaSms;
+
+  /// Invite to Fincy row
+  ///
+  /// In en, this message translates to:
+  /// **'WhatsApp'**
+  String get inviteViaWhatsApp;
+
+  /// Invite to Fincy: channel tile
+  ///
+  /// In en, this message translates to:
+  /// **'Email'**
+  String get inviteViaEmail;
+
+  /// Invite to Fincy: channel tile that copies the message
+  ///
+  /// In en, this message translates to:
+  /// **'Copy'**
+  String get inviteViaCopy;
+
+  /// Invite to Fincy: send button; channel is SMS, WhatsApp or Email
+  ///
+  /// In en, this message translates to:
+  /// **'Send on {channel}'**
+  String inviteSendOn(String channel);
+
+  /// Invite to Fincy: opens the share sheet
+  ///
+  /// In en, this message translates to:
+  /// **'More ways'**
+  String get inviteMoreWays;
+
+  /// Invite to Fincy: header, the person being invited
+  ///
+  /// In en, this message translates to:
+  /// **'Invite {name}'**
+  String inviteName(String name);
+
+  /// Invite to Fincy: the editable message field
+  ///
+  /// In en, this message translates to:
+  /// **'Message'**
+  String get inviteMessageLabel;
+
+  /// Invite to Fincy: screen reader name of the channel group
+  ///
+  /// In en, this message translates to:
+  /// **'Send with'**
+  String get inviteSendWith;
+
+  /// Invite to Fincy row
+  ///
+  /// In en, this message translates to:
+  /// **'Copy message'**
+  String get inviteCopyMessage;
+
+  /// Invite to Fincy: snackbar
+  ///
+  /// In en, this message translates to:
+  /// **'Message copied'**
+  String get inviteMessageCopied;
+
+  /// Invite to Fincy: snackbar
+  ///
+  /// In en, this message translates to:
+  /// **'Could not open that app.'**
+  String get inviteOpenFailed;
+
+  /// Split form: a person not on Fincy is in the split
+  ///
+  /// In en, this message translates to:
+  /// **'{name} needs to join Fincy first. Invite them.'**
+  String splitNeedsJoin(String name);
+
+  /// Split form: opens the invite sheet
+  ///
+  /// In en, this message translates to:
+  /// **'Invite'**
+  String get splitNeedsJoinAction;
+
+  /// Invites card row
+  ///
+  /// In en, this message translates to:
+  /// **'{inviter} added you to {group}'**
+  String invitesAddedYou(String inviter, String group);
+
+  /// Invites card row
+  ///
+  /// In en, this message translates to:
+  /// **'{inviter} wants to split with you'**
+  String invitesWantsToSplit(String inviter);
+
+  /// Invites card
+  ///
+  /// In en, this message translates to:
+  /// **'Accept'**
+  String get invitesAccept;
+
+  /// Invites card
+  ///
+  /// In en, this message translates to:
+  /// **'Reject'**
+  String get invitesReject;
+
+  /// Invites card error
+  ///
+  /// In en, this message translates to:
+  /// **'Could not answer the invite. Try again.'**
+  String get invitesFailed;
+
+  /// Home banner: pending split invites
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 split invite} other{{count} split invites}}'**
+  String homeInvitesBanner(int count);
+
+  /// Group settings button
+  ///
+  /// In en, this message translates to:
+  /// **'Add people'**
+  String get splitsAddPeople;
+
+  /// Person page: server splits with this person
+  ///
+  /// In en, this message translates to:
+  /// **'Splits'**
+  String get splitsPersonSplitsHeader;
+
+  /// Invite message: the sender name when the profile has none
+  ///
+  /// In en, this message translates to:
+  /// **'A friend'**
+  String get inviteSenderFallback;
+
+  /// Split drawer step header: who is in the split
+  ///
+  /// In en, this message translates to:
+  /// **'Who'**
+  String get splitStepWho;
+
+  /// Split drawer step header: how it is divided
+  ///
+  /// In en, this message translates to:
+  /// **'How'**
+  String get splitStepHow;
+
+  /// Split drawer step header: amount, date, note and photos
+  ///
+  /// In en, this message translates to:
+  /// **'Details'**
+  String get splitStepDetails;
+
+  /// Split drawer: back to the previous step (button tooltip)
+  ///
+  /// In en, this message translates to:
+  /// **'Previous step'**
+  String get splitStepBack;
+
+  /// Split drawer: go to the next step
+  ///
+  /// In en, this message translates to:
+  /// **'Next'**
+  String get splitsNext;
+
+  /// Split drawer Who step: search field hint for groups
+  ///
+  /// In en, this message translates to:
+  /// **'Search groups'**
+  String get splitSearchGroups;
+
+  /// Split drawer Who step: search field hint for people
+  ///
+  /// In en, this message translates to:
+  /// **'Search people'**
+  String get splitSearchPeople;
+
+  /// Split drawer Who step: nothing matches the search
+  ///
+  /// In en, this message translates to:
+  /// **'No match'**
+  String get splitSearchNoMatch;
+
+  /// Split drawer step header: pick the payment to split or enter an amount
+  ///
+  /// In en, this message translates to:
+  /// **'Payment'**
+  String get splitStepPayment;
+
+  /// Split drawer Payment step: search field hint
+  ///
+  /// In en, this message translates to:
+  /// **'Search payments'**
+  String get splitPaySearch;
+
+  /// Split drawer Payment step: title of the list of recent payments
+  ///
+  /// In en, this message translates to:
+  /// **'Recent payments'**
+  String get splitPayRecent;
+
+  /// Split drawer Payment step: no recent payment can be split
+  ///
+  /// In en, this message translates to:
+  /// **'No recent payments to split.'**
+  String get splitPayNone;
+
+  /// Split drawer Payment step: switch to typing the amount by hand
+  ///
+  /// In en, this message translates to:
+  /// **'Enter an amount instead'**
+  String get splitPayEnterAmount;
+
+  /// Split drawer Payment step: switch back to the list of payments
+  ///
+  /// In en, this message translates to:
+  /// **'Pick a payment instead'**
+  String get splitPayPick;
+
+  /// Split date picker: show the month before (button tooltip)
+  ///
+  /// In en, this message translates to:
+  /// **'Previous month'**
+  String get splitCalPrev;
+
+  /// Split date picker: show the month after (button tooltip)
+  ///
+  /// In en, this message translates to:
+  /// **'Next month'**
+  String get splitCalNext;
+
+  /// Split date picker: confirm the chosen day
+  ///
+  /// In en, this message translates to:
+  /// **'Done'**
+  String get splitCalDone;
+
+  /// Split date picker: spoken label of the day the payment was made.
+  ///
+  /// In en, this message translates to:
+  /// **'{day}, payment day'**
+  String splitCalPaymentDay(String day);
+
+  /// New group: section title for the people to start with
+  ///
+  /// In en, this message translates to:
+  /// **'Who\'s in?'**
+  String get splitsWhosIn;
+
+  /// New group: how many people are picked
+  ///
+  /// In en, this message translates to:
+  /// **'{count} picked'**
+  String splitsPickedCount(int count);
+
+  /// New group: tag under a person who is on Fincy
+  ///
+  /// In en, this message translates to:
+  /// **'On Fincy'**
+  String get splitsOnFincy;
+
+  /// New group: tag under a person not on Fincy yet, who gets an invite
+  ///
+  /// In en, this message translates to:
+  /// **'Invite'**
+  String get splitsInviteTag;
+
+  /// New group: tile that adds a person from the contacts
+  ///
+  /// In en, this message translates to:
+  /// **'Contacts'**
+  String get splitsContactsTile;
+
+  /// New group: tile that adds a person by phone number
+  ///
+  /// In en, this message translates to:
+  /// **'Number'**
+  String get splitsNumberTile;
+
+  /// New group: button when people are picked
+  ///
+  /// In en, this message translates to:
+  /// **'Create and invite {count}'**
+  String splitsGroupCreateInvite(int count);
+
+  /// Group page: what the user owes on an expense
+  ///
+  /// In en, this message translates to:
+  /// **'your share {amount}'**
+  String splitsGroupYourShare(String amount);
+
+  /// Group page: what the user gets back on an expense they paid
+  ///
+  /// In en, this message translates to:
+  /// **'you get back {amount}'**
+  String splitsGroupGetBack(String amount);
+
+  /// Group page: title of the sheet that picks who to settle with
+  ///
+  /// In en, this message translates to:
+  /// **'Settle up with'**
+  String get splitsGroupSettlePick;
+
+  /// Person page: caption above the big figure
+  ///
+  /// In en, this message translates to:
+  /// **'{name} owes you'**
+  String splitsPersonOwesYou(String name);
+
+  /// Person page: caption above the big figure
+  ///
+  /// In en, this message translates to:
+  /// **'You owe {name}'**
+  String splitsPersonYouOwe(String name);
+
+  /// Person page: section title
+  ///
+  /// In en, this message translates to:
+  /// **'Splits with {name}'**
+  String splitsWithName(String name);
+
+  /// Person page: group tag and date on a split row
+  ///
+  /// In en, this message translates to:
+  /// **'{tag} · {date}'**
+  String splitsTagDate(String tag, String date);
+
+  /// Group and person history: a settle-up row title.
+  ///
+  /// In en, this message translates to:
+  /// **'Settled {amount} · {date}'**
+  String settleRowTitle(String amount, String date);
+
+  /// Settle-up row subtitle: the user paid.
+  ///
+  /// In en, this message translates to:
+  /// **'You paid {name}'**
+  String settleRowPaid(String name);
+
+  /// Settle-up row subtitle: the user was paid.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} paid you'**
+  String settleRowReceived(String name);
+
+  /// Settle-up detail receipt heading.
+  ///
+  /// In en, this message translates to:
+  /// **'Settle-up'**
+  String get settleDetailTitle;
+
+  /// Settle-up detail: label of the payment on this phone.
+  ///
+  /// In en, this message translates to:
+  /// **'Linked payment'**
+  String get settleLinkedPayment;
+
+  /// Settle-up detail: the linked payment.
+  ///
+  /// In en, this message translates to:
+  /// **'{payee} · {amount} · {date}'**
+  String settleLinkedLine(String payee, String amount, String date);
+
+  /// Settle-up detail: how much of the payment counted.
+  ///
+  /// In en, this message translates to:
+  /// **'{amount} used'**
+  String settleUsed(String amount);
+
+  /// Settle-up detail: label of the note.
+  ///
+  /// In en, this message translates to:
+  /// **'Note'**
+  String get settleNote;
+
+  /// Confirm title.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete this settle-up?'**
+  String get settleDeleteTitle;
+
+  /// Confirm message.
+  ///
+  /// In en, this message translates to:
+  /// **'It is removed for both of you and the balance changes back. A linked payment counts in full again.'**
+  String get settleDeleteMessage;
+
+  /// Settle-up detail: delete failed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not delete this. Try again.'**
+  String get settleDeleteFailed;
+
+  /// Settle page section title.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick a payment'**
+  String get settlePickTitle;
+
+  /// Settle page: label over the suggested payments.
+  ///
+  /// In en, this message translates to:
+  /// **'Suggested'**
+  String get settleSuggested;
+
+  /// Settle page: search field label.
+  ///
+  /// In en, this message translates to:
+  /// **'Search all payments'**
+  String get settleSearchPayments;
+
+  /// Settle page: nothing to pick.
+  ///
+  /// In en, this message translates to:
+  /// **'No payments to pick. Type an amount below.'**
+  String get settleNoPayments;
+
+  /// Settle page: search found nothing.
+  ///
+  /// In en, this message translates to:
+  /// **'No payment matches.'**
+  String get settleNoMatch;
+
+  /// Settle page: tooltip of the clear button on the picked payment.
+  ///
+  /// In en, this message translates to:
+  /// **'Change payment'**
+  String get settleChangePayment;
+
+  /// Settle page: typed amount is more than the payment.
+  ///
+  /// In en, this message translates to:
+  /// **'This payment was {max}. Use at most that.'**
+  String settleAmountOver(String max);
+
+  /// Settle-up row subtitle in a group when the user is not a party.
+  ///
+  /// In en, this message translates to:
+  /// **'{from} paid {to}'**
+  String settleRowFromTo(String from, String to);
+
+  /// Transaction page and row: a payment linked to a settle-up.
+  ///
+  /// In en, this message translates to:
+  /// **'Settle-up {amount}'**
+  String txnSettleUp(String amount);
+
+  /// Transaction page: opening the settle-up behind a linked payment failed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not open this settle-up. Try again.'**
+  String get settleOpenFailed;
+
+  /// Transaction page: the linked settle-up was deleted, so the link was cleared.
+  ///
+  /// In en, this message translates to:
+  /// **'That settle-up was removed. The payment counts in full again.'**
+  String get settleLinkCleared;
+
+  /// Transaction page: title of the dialog when the linked settle-up cannot be found.
+  ///
+  /// In en, this message translates to:
+  /// **'Settle-up not found'**
+  String get settleLinkMissingTitle;
+
+  /// Transaction page: message of that dialog.
+  ///
+  /// In en, this message translates to:
+  /// **'This settle-up is no longer there. Remove the link so the payment counts in full again.'**
+  String get settleLinkMissingMessage;
+
+  /// Transaction page: button that clears the link between a payment and a settle-up.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove link'**
+  String get settleRemoveLink;
+
+  /// Split drawer, Payment step: segmented choice to pick a payment from the list.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick a payment'**
+  String get splitPayModePick;
+
+  /// Split drawer, Payment step: segmented choice to type an amount by hand.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter amount'**
+  String get splitPayModeEnter;
+
+  /// Split drawer, Who step: under the name of a person on the split who is no longer in its group.
+  ///
+  /// In en, this message translates to:
+  /// **'Left group'**
+  String get splitsLeftGroup;
+
+  /// Person page and Overview menu: removes someone kept only on this phone.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove {name}'**
+  String splitsRemovePerson(String name);
+
+  /// Confirmation title for removing someone kept only on this phone.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove {name}?'**
+  String splitsRemovePersonTitle(String name);
+
+  /// Confirmation text for removing someone kept only on this phone.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =0{Nothing else is kept for them on this phone. This can\'t be undone.} =1{Their 1 entry on this phone is deleted. This can\'t be undone.} other{Their {count} entries on this phone are deleted. This can\'t be undone.}}'**
+  String splitsRemovePersonMessage(int count);
+
+  /// Confirm button for removing someone kept only on this phone.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove'**
+  String get splitsRemovePersonConfirm;
 }
 
 class _AppLocalizationsDelegate

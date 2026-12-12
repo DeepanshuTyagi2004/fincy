@@ -22,6 +22,10 @@
         android:label="fincy"
         android:name=".FincyApplication"
         android:icon="@mipmap/ic_launcher">
+        <!-- Split pushes name the channel themselves; this is the fallback. -->
+        <meta-data
+            android:name="com.google.firebase.messaging.default_notification_channel_id"
+            android:value="splits" />
         <activity
             android:name=".MainActivity"
             android:exported="true"
@@ -114,6 +118,16 @@
         <intent>
             <action android:name="android.intent.action.VIEW"/>
             <data android:scheme="upi" android:host="pay"/>
+        </intent>
+        <!-- Invite to Fincy: the SMS app, and a browser or WhatsApp for wa.me
+             links, so canLaunchUrl can tell whether they can be opened. -->
+        <intent>
+            <action android:name="android.intent.action.VIEW"/>
+            <data android:scheme="sms"/>
+        </intent>
+        <intent>
+            <action android:name="android.intent.action.VIEW"/>
+            <data android:scheme="https"/>
         </intent>
     </queries>
 </manifest>

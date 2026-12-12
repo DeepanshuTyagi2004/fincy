@@ -6,6 +6,22 @@ import '../../app/theme/tokens.dart';
 import '../../l10n/gen/app_localizations.dart';
 import '../../widgets/fincy_card.dart';
 
+/// The icon of each tab, by branch index.
+const tabIcons = [
+  Icons.home_rounded,
+  Icons.bar_chart_rounded,
+  Icons.track_changes_rounded,
+  Icons.call_split_rounded,
+];
+
+/// The label of each tab, by branch index.
+List<String> tabLabels(AppLocalizations l10n) => [
+  l10n.tabHome,
+  l10n.tabInsights,
+  l10n.tabBudgets,
+  l10n.tabSplits,
+];
+
 const int _slots = 5;
 const int _plusSlot = 2;
 
@@ -16,13 +32,20 @@ class FincyNavBar extends StatelessWidget {
   const FincyNavBar({
     super.key,
     required this.currentIndex,
+    required this.order,
     required this.onTab,
     required this.onPlus,
     required this.plusTurns,
     required this.plusOpen,
   });
 
+  /// The branch index of the tab on show.
   final int currentIndex;
+
+  /// The branch shown at each tab position, left to right (Settings, #181).
+  final List<int> order;
+
+  /// Called with a branch index.
   final ValueChanged<int> onTab;
   final VoidCallback onPlus;
   final Animation<double> plusTurns;
@@ -34,15 +57,15 @@ class FincyNavBar extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final reduced = MediaQuery.disableAnimationsOf(context);
-    final tabs = [
-      (Icons.home_rounded, l10n.tabHome),
-      (Icons.bar_chart_rounded, l10n.tabInsights),
-      (Icons.track_changes_rounded, l10n.tabBudgets),
-      (Icons.call_split_rounded, l10n.tabSplits),
-    ];
-    // Tabs 0 and 1 sit left of the + slot, 2 and 3 right of it.
-    int slotOf(int tab) => tab < _plusSlot ? tab : tab + 1;
-    int tabOf(int slot) => slot < _plusSlot ? slot : slot - 1;
+    final labels = tabLabels(l10n);
+    // Positions 0 and 1 sit left of the + slot, 2 and 3 right of it; the
+    // branch at each position comes from [order].
+    int slotOf(int tab) {
+      final position = order.indexOf(tab);
+      return position < _plusSlot ? position : position + 1;
+    }
+
+    int tabOf(int slot) => order[slot < _plusSlot ? slot : slot - 1];
 
     return Padding(
       padding: const EdgeInsets.fromLTRB(
@@ -97,8 +120,8 @@ class FincyNavBar extends StatelessWidget {
                                   )
                                 : _NavItem(
                                     tab: tabOf(slotIndex),
-                                    icon: tabs[tabOf(slotIndex)].$1,
-                                    label: tabs[tabOf(slotIndex)].$2,
+                                    icon: tabIcons[tabOf(slotIndex)],
+                                    label: labels[tabOf(slotIndex)],
                                     selected: currentIndex == tabOf(slotIndex),
                                     onTap: onTab,
                                   ),

@@ -68,6 +68,9 @@ abstract final class Sizes {
   /// Widest share of a list row the trailing amount takes before it scales down.
   static const double rowTrailingShare = .45;
 
+  /// Text scale above which a list row puts its amount under the title.
+  static const double rowStackScale = 1.3;
+
   /// Height of the empty-state card that stands in for a chart or a list.
   static const double emptyCardHeight = 280;
 

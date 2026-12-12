@@ -403,6 +403,10 @@ class LitStyle {
   final Color? tint;
   final BoxShadow? glow;
 
+  /// The same box with its ring in [color]: the outline look (#184).
+  LitStyle withRing(Color color) =>
+      LitStyle(top: top, bottom: bottom, ring: color, edge: edge);
+
   static LitStyle lerp(LitStyle a, LitStyle b, double t) {
     Color mix(Color x, Color y) => Color.lerp(x, y, t)!;
     return LitStyle(

@@ -8,6 +8,10 @@ const _excluded = {
   'lib/app/key_store.dart':
       'SecureKeyStore wraps the flutter_secure_storage plugin, which needs a '
       'device; KeyStore is faked at the platform boundary in tests',
+  'lib/app/firebase_push_messaging.dart':
+      'only the raw firebase_core and firebase_messaging calls, which need a '
+      'device and the owner\'s config; PushMessaging is faked at the platform '
+      'boundary in tests and the data mapping lives in PushMessage.fromRaw',
   'lib/app/platform_services.dart':
       'only the raw Firebase, Truecaller, Google, Apple, sms_autofill and '
       'permission_handler calls, which need a device and the owner\'s '
@@ -23,6 +27,12 @@ const _excluded = {
   'lib/features/splits/share_text.dart':
       'one call into the share_plus plugin, which needs a device; the sharer '
       'is faked at the platform boundary in tests',
+  'lib/features/splits/system_contact.dart':
+      'one call into the flutter_native_contact_picker plugin, which needs a '
+      'device; the picker is faked at the platform boundary in tests',
+  'lib/features/splits/system_photo.dart':
+      'the image_picker camera and gallery call, which needs a device; the '
+      'picker is faked at the platform boundary in tests',
   'lib/features/profile/share_csv.dart':
       'one call into the share_plus plugin, which needs a device; the CSV '
       'sharer is faked at the platform boundary in tests',

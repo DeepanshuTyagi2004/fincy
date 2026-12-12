@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../features/splits/files_repository.dart';
 import '../../features/splits/pending_people.dart';
 import '../../features/splits/split_snapshot.dart';
 import '../providers.dart';
@@ -66,6 +67,7 @@ class AuthNotifier extends Notifier<AuthState> {
       final keys = ref.read(keyStoreProvider);
       unawaited(wipePendingPeople(keys));
       unawaited(wipeSplitSnapshots(keys));
+      unawaited(wipePhotoCache());
     } on Object {
       // No key store in this scope (a test); nothing to wipe.
     }

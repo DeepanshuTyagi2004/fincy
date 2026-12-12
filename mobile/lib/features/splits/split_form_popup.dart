@@ -21,6 +21,7 @@ class SplitPopupHeader extends StatelessWidget {
     required this.title,
     required this.sourceLine,
     required this.editing,
+    this.canEditAmount = true,
     required this.amountField,
     required this.onEdit,
     required this.onClose,
@@ -29,6 +30,9 @@ class SplitPopupHeader extends StatelessWidget {
   final String title;
   final String? sourceLine;
   final bool editing;
+
+  /// Whether the edit button shows (not while the field is out of the header).
+  final bool canEditAmount;
   final Widget amountField;
   final VoidCallback onEdit;
   final VoidCallback onClose;
@@ -60,7 +64,7 @@ class SplitPopupHeader extends StatelessWidget {
                 ],
               ),
             ),
-            if (!editing)
+            if (!editing && canEditAmount)
               IconButton(
                 key: const ValueKey('split-edit-amount'),
                 tooltip: l10n.splitEditAmount,
@@ -121,6 +125,8 @@ class SplitPinnedBar extends StatelessWidget {
     required this.error,
     required this.label,
     required this.onSave,
+    this.errorActionLabel,
+    this.onErrorAction,
   });
 
   final String? line;
@@ -130,21 +136,31 @@ class SplitPinnedBar extends StatelessWidget {
   final String label;
   final VoidCallback? onSave;
 
+  /// An action beside the [error] ("Invite" when someone must join Fincy).
+  final String? errorActionLabel;
+  final VoidCallback? onErrorAction;
+
   @override
   Widget build(BuildContext context) {
     final colors = context.fincyColors;
     final text = Theme.of(context).textTheme;
     // An error takes the line's place, so the footer never grows.
     final message = error ?? line;
-    final lineText = message == null
+    final action = errorActionLabel;
+    final messageText = message == null
         ? const SizedBox.shrink()
         : Semantics(
             liveRegion: error != null,
             child: Text(
               message,
               // Two lines at most, so the footer never outgrows the sheet.
-              maxLines: SplitsTokens.pinnedMessageLines,
-              overflow: TextOverflow.ellipsis,
+              // An error with an action is read in full, never cut.
+              maxLines: action != null && error != null
+                  ? null
+                  : SplitsTokens.pinnedMessageLines,
+              overflow: action != null && error != null
+                  ? null
+                  : TextOverflow.ellipsis,
               style: text.bodyLarge!.copyWith(
                 color: error != null || lineIsError
                     ? colors.error
@@ -152,15 +168,32 @@ class SplitPinnedBar extends StatelessWidget {
               ),
             ),
           );
-    final save = FincyButton(label: label, expand: false, onPressed: onSave);
+    final lineText = error != null && action != null
+        ? Row(
+            children: [
+              Flexible(child: messageText),
+              TextButton(onPressed: onErrorAction, child: Text(action)),
+            ],
+          )
+        : messageText;
+    final save = FincyButton(
+      kind: FincyButtonKind.outline,
+      label: label,
+      expand: false,
+      onPressed: onSave,
+    );
     return Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        if (stackButtons(context)) ...[
+        if (stackButtons(context) || (error != null && action != null)) ...[
           lineText,
           const SizedBox(height: Space.s8),
-          FincyButton(label: label, onPressed: onSave),
+          FincyButton(
+            kind: FincyButtonKind.outline,
+            label: label,
+            onPressed: onSave,
+          ),
         ] else
           Row(
             children: [
@@ -268,6 +301,7 @@ class SplitPopupWait extends StatelessWidget {
                 const SizedBox(height: Space.s24),
                 if (onOpenApp != null) ...[
                   FincyButton(
+                    kind: FincyButtonKind.outline,
                     label: l10n.splitsGoUnlimited,
                     onPressed: () => onOpenApp(Routes.paywall),
                   ),
@@ -341,6 +375,7 @@ class SplitPopupLimit extends StatelessWidget {
         const SizedBox(height: Space.s24),
         if (onOpenApp != null) ...[
           FincyButton(
+            kind: FincyButtonKind.outline,
             label: l10n.splitsSeePremium,
             onPressed: () => onOpenApp(Routes.paywall),
           ),

@@ -7,6 +7,8 @@ import '../../app/auth/auth_state.dart';
 import '../../app/key_store.dart';
 import '../../app/local_data.dart';
 import '../../app/providers.dart';
+import 'phone_number.dart';
+import 'splits_models.dart';
 import 'splits_repository.dart';
 
 /// Someone who is not on Fincy yet. Kept on this device only: the name and
@@ -217,7 +219,7 @@ class PendingNotifier extends AsyncNotifier<PendingState> {
     final member = PendingMember(
       id: '$pendingIdPrefix${const Uuid().v4()}',
       name: name.trim(),
-      phone: phone.trim(),
+      phone: normalizeIndianPhone(phone.trim()) ?? phone.trim(),
     );
     await _save(
       PendingState(
@@ -238,6 +240,53 @@ class PendingNotifier extends AsyncNotifier<PendingState> {
         members: current.members,
         entries: [...current.entries, ...added],
         groups: current.groups,
+      ),
+    );
+  }
+
+  /// Takes one entry off this device (the first that matches).
+  Future<void> removeEntry(PendingEntry entry) async {
+    final current = await _current();
+    final entries = [...current.entries];
+    final i = entries.indexWhere(
+      (e) =>
+          e.memberId == entry.memberId &&
+          e.paise == entry.paise &&
+          e.note == entry.note &&
+          e.at == entry.at,
+    );
+    if (i < 0) return;
+    entries.removeAt(i);
+    await _save(
+      PendingState(
+        members: current.members,
+        entries: entries,
+        groups: current.groups,
+      ),
+    );
+  }
+
+  /// Removes a person kept only on this phone: the member, every entry with
+  /// them and their place in any group (#191).
+  Future<void> removeMember(String memberId) async {
+    final current = await _current();
+    await _save(
+      PendingState(
+        members: [
+          for (final m in current.members)
+            if (m.id != memberId) m,
+        ],
+        entries: [
+          for (final e in current.entries)
+            if (e.memberId != memberId) e,
+        ],
+        groups: {
+          for (final g in current.groups.entries)
+            g.key: [
+              for (final id in g.value)
+                if (id != memberId) id,
+            ],
+        },
       ),
     );
   }
@@ -264,3 +313,24 @@ class PendingNotifier extends AsyncNotifier<PendingState> {
 
 final pendingPeopleProvider =
     AsyncNotifierProvider<PendingNotifier, PendingState>(PendingNotifier.new);
+
+/// The summary to show, or null. Riverpod keeps the last data on an error, so a
+/// failed refresh must not show it (#95); a plain reload keeps the last figure
+/// (#115).
+BalanceSummary? shownSummary(AsyncValue<BalanceSummary> summary) =>
+    summary.hasError ? null : summary.value;
+
+/// What friends owe you this month: the server total plus the legacy
+/// device-only people (#21). Null until both have loaded, so neither screen
+/// shows a half figure. The Splits header and the Home chip both call this
+/// with the same two providers' values (a derived provider would rebuild
+/// during a tab switch).
+int? owedToYouTotal(BalanceSummary? summary, PendingState? pending) {
+  if (summary == null || pending == null) return null;
+  var local = 0;
+  for (final m in pending.members) {
+    final net = pending.net(m.id);
+    if (net > 0) local += net;
+  }
+  return summary.owedToYou + local;
+}

@@ -179,6 +179,22 @@ void main() {
     expect(find.text('Wednesday, 9 December'), findsOneWidget);
   });
 
+  testWidgets('a leftward drag on a row pages the month, never splits', (
+    tester,
+  ) async {
+    await _pump(tester);
+    await tester.drag(find.byType(PageView), const Offset(300, 0));
+    await tester.pumpAndSettle();
+    await tester.tap(_date(20));
+    await tester.pumpAndSettle();
+    expect(find.text('November 2026'), findsOneWidget);
+    expect(find.byType(TransactionRow), findsOneWidget);
+    await tester.drag(find.byType(TransactionRow), const Offset(-300, 0));
+    await tester.pumpAndSettle();
+    expect(find.text('December 2026'), findsOneWidget);
+    expect(find.text('Split'), findsNothing);
+  });
+
   testWidgets('the arrows change month and stop at the current one', (
     tester,
   ) async {
@@ -298,7 +314,10 @@ void main() {
       final seen = <QuestionPeriod>[];
       await _pump(tester, overrides: counted(seen));
       expect(line, findsOneWidget);
-      expect(find.textContaining('3 left to categorise in Dec 2026'), findsOneWidget);
+      expect(
+        find.textContaining('3 left to categorise in Dec 2026'),
+        findsOneWidget,
+      );
       expect(seen.last, month(12));
     });
 
@@ -313,7 +332,10 @@ void main() {
       await tester.drag(find.byType(PageView), const Offset(300, 0));
       await tester.pumpAndSettle();
       expect(seen.last, month(11));
-      expect(find.textContaining('left to categorise in Nov 2026'), findsOneWidget);
+      expect(
+        find.textContaining('left to categorise in Nov 2026'),
+        findsOneWidget,
+      );
       await tester.tap(find.byTooltip('Next month'));
       await tester.pumpAndSettle();
       expect(seen.last, month(12));

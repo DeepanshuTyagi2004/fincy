@@ -10,6 +10,9 @@ export const GroupSchema = defineEntity({
   properties: {
     name: p.string(),
     createdBy: () => p.manyToOne(UserSchema).deleteRule('cascade').updateRule('cascade'),
+    /** Set in the files task; no FK so a removed file never blocks the group. */
+    photoFileId: p.uuid().nullable(),
+    deletedAt: p.datetime().nullable(),
   },
 });
 
@@ -23,6 +26,8 @@ export const GroupMemberSchema = defineEntity({
   properties: {
     group: () => p.manyToOne(GroupSchema).deleteRule('cascade').updateRule('cascade'),
     user: () => p.manyToOne(UserSchema).deleteRule('cascade').updateRule('cascade'),
+    /** Set when the member leaves or is removed; null while they are in the group. */
+    leftAt: p.datetime().nullable(),
   },
 });
 
@@ -42,17 +47,75 @@ export const GroupInviteSchema = defineEntity({
   },
 });
 
+export const MEMBER_INVITE_STATUSES = ['pending', 'accepted', 'rejected', 'cancelled'] as const;
+
+/** An invite by user id: to a group, or (`group` null) a one-to-one connection request. */
+export const GroupMemberInviteSchema = defineEntity({
+  name: 'GroupMemberInvite',
+  tableName: 'group_member_invites',
+  extends: BaseSchema,
+  indexes: [
+    { properties: ['group'] },
+    { properties: ['inviter'] },
+    { properties: ['invitee'] },
+    {
+      name: 'group_member_invites_pending_group_index',
+      expression: `create unique index "group_member_invites_pending_group_index" on "group_member_invites" ("group_id", "invitee_id") where "status" = 'pending' and "group_id" is not null`,
+    },
+    {
+      name: 'group_member_invites_pending_pair_index',
+      expression: `create unique index "group_member_invites_pending_pair_index" on "group_member_invites" (least("inviter_id", "invitee_id"), greatest("inviter_id", "invitee_id")) where "status" = 'pending' and "group_id" is null`,
+    },
+  ],
+  properties: {
+    group: () => p.manyToOne(GroupSchema).deleteRule('cascade').updateRule('cascade').nullable(),
+    inviter: () => p.manyToOne(UserSchema).deleteRule('cascade').updateRule('cascade'),
+    invitee: () => p.manyToOne(UserSchema).deleteRule('cascade').updateRule('cascade'),
+    status: p.enum(MEMBER_INVITE_STATUSES),
+    respondedAt: p.datetime().nullable(),
+  },
+});
+
+/** An accepted one-to-one connection: each pair once, `userA` < `userB`. */
+export const ConnectionSchema = defineEntity({
+  name: 'Connection',
+  tableName: 'connections',
+  extends: BaseSchema,
+  uniques: [{ properties: ['userA', 'userB'] }],
+  indexes: [{ properties: ['userB'] }],
+  checks: [{ name: 'connections_ordered_check', expression: '"user_a_id" < "user_b_id"' }],
+  properties: {
+    userA: () => p.manyToOne(UserSchema).deleteRule('cascade').updateRule('cascade'),
+    userB: () => p.manyToOne(UserSchema).deleteRule('cascade').updateRule('cascade'),
+  },
+});
+
 export const SplitSchema = defineEntity({
   name: 'Split',
   tableName: 'splits',
   extends: BaseSchema,
-  indexes: [{ properties: ['group'] }, { properties: ['createdBy'] }, { properties: ['payer'] }],
+  indexes: [
+    { properties: ['group'] },
+    { properties: ['createdBy'] },
+    { properties: ['payer'] },
+    { properties: ['updatedBy'] },
+    { properties: ['deletedBy'] },
+    {
+      name: 'splits_group_id_occurred_on_created_at_index',
+      expression: 'create index "splits_group_id_occurred_on_created_at_index" on "splits" ("group_id", "occurred_on" desc, "created_at" desc)',
+    },
+  ],
   properties: {
     group: () => p.manyToOne(GroupSchema).deleteRule('cascade').updateRule('cascade').nullable(),
     createdBy: () => p.manyToOne(UserSchema).deleteRule('cascade').updateRule('cascade'),
     payer: () => p.manyToOne(UserSchema).deleteRule('cascade').updateRule('cascade'),
     paise: p.integer(),
-    note: p.string().nullable(),
+    note: p.string().length(1000).nullable(),
+    /** IST calendar day the expense happened (YYYY-MM-DD). */
+    occurredOn: p.string().columnType('date').defaultRaw("((now() AT TIME ZONE 'Asia/Kolkata'::text))::date"),
+    updatedBy: () => p.manyToOne(UserSchema).deleteRule('set null').updateRule('cascade').nullable(),
+    deletedAt: p.datetime().nullable(),
+    deletedBy: () => p.manyToOne(UserSchema).deleteRule('set null').updateRule('cascade').nullable(),
   },
 });
 
@@ -76,13 +139,28 @@ export const SettlementSchema = defineEntity({
   name: 'Settlement',
   tableName: 'settlements',
   extends: BaseSchema,
-  indexes: [{ properties: ['user'] }, { properties: ['withUser'] }, { properties: ['group'] }],
+  indexes: [
+    { properties: ['user'] },
+    { properties: ['withUser'] },
+    { properties: ['group'] },
+    { properties: ['deletedBy'] },
+    {
+      name: 'settlements_group_id_occurred_on_created_at_index',
+      expression:
+        'create index "settlements_group_id_occurred_on_created_at_index" on "settlements" ("group_id", "occurred_on" desc, "created_at" desc)',
+    },
+  ],
   properties: {
     user: () => p.manyToOne(UserSchema).deleteRule('cascade').updateRule('cascade'),
     withUser: () => p.manyToOne(UserSchema).deleteRule('cascade').updateRule('cascade'),
     group: () => p.manyToOne(GroupSchema).deleteRule('cascade').updateRule('cascade').nullable(),
     paise: p.integer(),
     direction: p.enum(SETTLEMENT_DIRECTIONS),
+    /** IST calendar day the payment happened (YYYY-MM-DD). */
+    occurredOn: p.string().columnType('date').defaultRaw("((now() AT TIME ZONE 'Asia/Kolkata'::text))::date"),
+    note: p.string().length(200).nullable(),
+    deletedAt: p.datetime().nullable(),
+    deletedBy: () => p.manyToOne(UserSchema).deleteRule('set null').updateRule('cascade').nullable(),
   },
 });
 

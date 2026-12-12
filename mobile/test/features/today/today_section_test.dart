@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:fincy/app/mask_amounts.dart';
 import 'package:fincy/app/providers.dart';
+import 'package:fincy/features/splits/split_form.dart';
 import 'package:fincy/app/theme/swipe_tokens.dart';
 import 'package:fincy/app/theme/tokens.dart';
 import 'package:fincy/features/sorting/just_paid_section.dart';
@@ -417,21 +418,15 @@ void main() {
     expect(await todayOf(t, engine), hasLength(1));
   });
 
-  shellTest('Split pushes the split page with the payment id', (t) async {
+  shellTest('Split opens the split drawer with the payment id', (t) async {
     final engine = await openEngine(t, messages: [guessed()]);
-    Object? extra;
-    await mountToday(
-      t,
-      const TodaySection(),
-      engine: engine,
-      onSplitNew: (e) => extra = e,
-    );
+    await mountToday(t, const TodaySection(), engine: engine);
     final p = (await todayOf(t, engine)).single;
     await t.tap(_inTop(find.byKey(const ValueKey('pill-split'))));
     await t.pumpAndSettle();
-    expect(find.text('split page'), findsOneWidget);
-    expect(splitArgs(extra).txnId, p.entry.id);
-    expect(splitArgs(extra).paise, p.entry.amount.value);
+    final args = t.widget<SplitForm>(find.byType(SplitForm)).args;
+    expect(args.txnId, p.entry.id);
+    expect(args.paise, p.entry.amount.value);
   });
 
   shellTest('a tap on the card opens /today at that payment', (t) async {

@@ -48,7 +48,14 @@
     <p>A payment notification waits in a queue on your phone until Fincy reads it, and is then deleted. The notification text never leaves your phone. Fincy keeps only the transaction details (amount, debit or credit, date, bank, the merchant or person) in the encrypted ledger on your phone.</p>
     <p>To switch it off, turn Fincy off in Android Settings, Notification access, or use Fincy's Settings, Your data, Payment app notifications, which opens that screen. Fincy then stops reading notifications.</p>
     <h3>Not built yet</h3>
-    <p>Reading new messages as they arrive and picking split people from your contacts are planned. Each will ask for its own permission and be added to this policy before it ships.</p>
+    <h2>Contacts, photos and notifications for splits</h2>
+    <ul>
+      <li><strong>Contacts:</strong> when you add a person to a split you can pick one contact with the phone's own contact picker. Fincy does not ask for contacts permission and never reads your address book. Fincy sends the number you pick to our server once, to check whether that person is on Fincy, and does not keep or log it. If they are not on Fincy, their name and number stay on your phone only.</li>
+      <li><strong>Photos:</strong> you can add a photo to a group or a split (for example a receipt), from your gallery or the camera. Fincy gets only the photo you choose. It is stored on our server in India (AWS Mumbai), encrypted, and shown only to the people in that group or split. Deleting the split, the group or your account deletes the photo.</li>
+      <li><strong>Notifications:</strong> to tell you about invites and split activity, Fincy keeps a push token for your device. You can switch these notifications off in Settings, and the token is removed when you sign out (also when you are signed out because the session stopped working) or delete your account.</li>
+      <li><strong>Invites:</strong> "Invite to Fincy" opens your own messaging app with a message you can read and edit before you send it. Fincy does not send anything to the person you invite.</li>
+    </ul>
+    <p>Reading new messages as they arrive is planned and will be added to this policy before it ships.</p>
 
     <h2>What stays on your phone</h2>
     <ul>
@@ -63,7 +70,8 @@
       <li><strong>Account:</strong> your phone number, name and, if you sign in with Google or Apple, your email. Identifiers from the sign-in provider (Firebase, Google, Apple or Truecaller).</li>
       <li><strong>Devices and sessions:</strong> a device identifier, platform and sign-in sessions, so you stay signed in and can sign out other devices.</li>
       <li><strong>Profile:</strong> language and display preferences.</li>
-      <li><strong>Splits and groups</strong> with other Fincy users: amounts, who paid, who owes, settlements and notes.</li>
+      <li><strong>Splits and groups</strong> with other Fincy users: amounts, who paid, who owes, dates, settlements, notes, group names and invites, and any photos you attach.</li>
+      <li><strong>Push tokens:</strong> an identifier for your device so we can send split and invite notifications.</li>
       <li><strong>Subscription:</strong> purchase and renewal records from Google Play or the App Store.</li>
       <li><strong>Referrals:</strong> your referral code and, for redeemed codes, a one-way hash so a code is not used twice.</li>
       <li><strong>Bank requests:</strong> if you ask us to support a bank, only the bank name you typed, linked to your account. It is deleted with your account.</li>

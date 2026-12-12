@@ -6,7 +6,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../app/key_store.dart';
 import '../../app/providers.dart';
 import 'pending_people.dart';
+import 'people_repository.dart' show peopleProvider;
 import 'splits_models.dart';
+import 'split_usage.dart';
 import 'splits_repository.dart';
 
 /// Most people and groups one saved copy keeps; a bigger list is cut on write.
@@ -23,6 +25,8 @@ class SplitSnapshot {
     required this.groups,
     required this.people,
     required this.groupMembers,
+    this.lastUsedAt = const {},
+    this.useCount = const {},
   });
 
   factory SplitSnapshot.fromJson(Map<String, Object?> json) {
@@ -41,6 +45,18 @@ class SplitSnapshot {
         for (final e in (json['groupMembers']! as Map<String, Object?>).entries)
           e.key: members(e.value),
       },
+      lastUsedAt: {
+        for (final e
+            in (json['lastUsedAt'] as Map<String, Object?>? ?? const {})
+                .entries)
+          e.key: DateTime.parse(e.value! as String),
+      },
+      // Absent in copies saved before use counts existed.
+      useCount: {
+        for (final e
+            in (json['useCount'] as Map<String, Object?>? ?? const {}).entries)
+          e.key: e.value! as int,
+      },
     );
   }
 
@@ -49,6 +65,27 @@ class SplitSnapshot {
   final List<Member> people;
   final Map<String, List<Member>> groupMembers;
 
+  /// When the user last split with each group or person (by id), so the form
+  /// lists the ones used most recently first.
+  final Map<String, DateTime> lastUsedAt;
+
+  /// How many splits the user made with each group or person (by id).
+  final Map<String, int> useCount;
+
+  SplitUsage get usage => SplitUsage(lastUsedAt: lastUsedAt, counts: useCount);
+
+  SplitSnapshot withUsage(
+    Map<String, DateTime> lastUsedAt,
+    Map<String, int> useCount,
+  ) => SplitSnapshot(
+    meId: meId,
+    groups: groups,
+    people: people,
+    groupMembers: groupMembers,
+    lastUsedAt: lastUsedAt,
+    useCount: useCount,
+  );
+
   Map<String, Object?> toJson() {
     Map<String, Object?> member(Member m) => {
       'userId': m.userId,
@@ -56,11 +93,29 @@ class SplitSnapshot {
       'orbHue': m.orbHue,
     };
     final kept = groups.take(_maxGroups).toList();
+    final recent = lastUsedAt.entries.toList()
+      ..sort((a, b) => b.value.compareTo(a.value));
+    final keptUsed = recent.take(_maxPeople + _maxGroups).toList();
     return {
+      'lastUsedAt': {
+        for (final e in keptUsed) e.key: e.value.toUtc().toIso8601String(),
+      },
+      'useCount': {
+        for (final e
+            in (useCount.entries.toList()
+                  ..sort((a, b) => b.value.compareTo(a.value)))
+                .take(_maxPeople + _maxGroups))
+          e.key: e.value,
+      },
       'meId': meId,
       'groups': [
         for (final g in kept)
-          {'id': g.id, 'name': g.name, 'memberCount': g.memberCount},
+          {
+            'id': g.id,
+            'name': g.name,
+            'memberCount': g.memberCount,
+            'photoFileId': g.photoFileId,
+          },
       ],
       'people': [for (final m in people.take(_maxPeople)) member(m)],
       'groupMembers': {
@@ -192,9 +247,35 @@ class SplitSnapshotNotifier extends AsyncNotifier<SplitSnapshot?> {
       groups: current.groups,
       people: current.people,
       groupMembers: {...current.groupMembers, groupId: members},
+      lastUsedAt: current.lastUsedAt,
+      useCount: current.useCount,
     );
     if (jsonEncode(next.toJson()) == jsonEncode(current.toJson())) return;
     await save(next);
+  }
+
+  /// Notes that the user just split with the group and the people in [ids]
+  /// (ids of groups and of people), at [at], and counts one more use for each.
+  /// Does nothing without a copy.
+  Future<void> markUsed(Iterable<String> ids, DateTime at) async {
+    final SplitSnapshot? current;
+    try {
+      current = await future;
+    } on Object {
+      // No owner yet (offline, first run): nothing to add to.
+      return;
+    }
+    if (current == null) return;
+    final used = ids.toSet();
+    await save(
+      current.withUsage(
+        {...current.lastUsedAt, for (final id in used) id: at},
+        {
+          ...current.useCount,
+          for (final id in used) id: current.usage.countOf(id) + 1,
+        },
+      ),
+    );
   }
 }
 
@@ -215,6 +296,8 @@ class SplitData {
     required this.groupMembers,
     required this.fresh,
     this.error,
+    this.lastUsedAt = const {},
+    this.useCount = const {},
   });
 
   final String? meId;
@@ -223,25 +306,30 @@ class SplitData {
   final Map<String, List<Member>> groupMembers;
   final bool fresh;
 
-  /// The first error of me, groups and balances; null when none failed.
+  /// See [SplitSnapshot.lastUsedAt].
+  final Map<String, DateTime> lastUsedAt;
+
+  /// See [SplitSnapshot.useCount].
+  final Map<String, int> useCount;
+
+  SplitUsage get usage => SplitUsage(lastUsedAt: lastUsedAt, counts: useCount);
+
+  /// The first error of me, groups and people; null when none failed.
   final Object? error;
 }
 
 typedef _Server = ({String meId, List<Group> groups, List<Member> people});
 
-/// The server's answer, once me, groups and balances all have values.
+/// The server's answer, once me, groups and people all have values.
 final _serverSplitData = Provider<_Server?>((ref) {
   final me = ref.watch(meIdProvider);
   final groups = ref.watch(groupsProvider);
-  final balances = ref.watch(balancesProvider);
-  if (!me.hasValue || !groups.hasValue || !balances.hasValue) return null;
+  final people = ref.watch(peopleProvider);
+  if (!me.hasValue || !groups.hasValue || !people.hasValue) return null;
   return (
     meId: me.requireValue,
     groups: groups.requireValue,
-    people: [
-      for (final b in balances.requireValue)
-        Member(userId: b.userId, name: b.name, orbHue: b.orbHue),
-    ],
+    people: people.requireValue,
   );
 });
 
@@ -263,6 +351,8 @@ final _snapshotWriter = Provider<void>((ref) {
         groups: server.groups,
         people: server.people,
         groupMembers: _knownMembers(known, server.groups),
+        lastUsedAt: known?.lastUsedAt ?? const {},
+        useCount: known?.useCount ?? const {},
       ),
     );
   }, fireImmediately: true);
@@ -276,17 +366,17 @@ Map<String, List<Member>> _knownMembers(
     if (known?.groupMembers[g.id] != null) g.id: known!.groupMembers[g.id]!,
 };
 
-/// The split form's data: fresh server values when me, groups and balances
+/// The split form's data: fresh server values when me, groups and people
 /// all have values (and saves them as the copy); else the saved copy; else
 /// loading. A failed refresh leaves the copy in place and carries the error.
 final splitDataProvider = Provider<AsyncValue<SplitData>>((ref) {
   ref.watch(_snapshotWriter);
   final me = ref.watch(meIdProvider);
   final groups = ref.watch(groupsProvider);
-  final balances = ref.watch(balancesProvider);
+  final people = ref.watch(peopleProvider);
   final server = ref.watch(_serverSplitData);
   final known = ref.watch(splitSnapshotProvider).value;
-  final error = me.error ?? groups.error ?? balances.error;
+  final error = me.error ?? groups.error ?? people.error;
   if (server != null) {
     return AsyncData(
       SplitData(
@@ -295,6 +385,8 @@ final splitDataProvider = Provider<AsyncValue<SplitData>>((ref) {
         people: server.people,
         groupMembers: _knownMembers(known, server.groups),
         fresh: true,
+        lastUsedAt: known?.lastUsedAt ?? const {},
+        useCount: known?.useCount ?? const {},
       ),
     );
   }
@@ -307,6 +399,8 @@ final splitDataProvider = Provider<AsyncValue<SplitData>>((ref) {
         groupMembers: known.groupMembers,
         fresh: false,
         error: error,
+        lastUsedAt: known.lastUsedAt,
+        useCount: known.useCount,
       ),
     );
   }

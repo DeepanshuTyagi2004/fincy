@@ -12,14 +12,25 @@ import '../../widgets/fincy_scaffold.dart';
 import '../../widgets/fincy_card.dart';
 import '../../widgets/section_header.dart';
 import '../../widgets/states.dart';
+import 'files_repository.dart';
+import 'group_avatar.dart';
+import 'add_person_sheet.dart';
 import 'pending_people.dart';
+import 'people_repository.dart';
+import 'photo_picker.dart';
+import 'person_grid.dart';
+import 'split_snapshot.dart';
+import 'split_usage.dart';
+import 'splits_models.dart';
 import 'splits_repository.dart';
 import 'splits_widgets.dart';
 
-/// New group, a full screen: a name and the people to start with. Fincy users
-/// are picked from the people the user already has a balance with and go to
+/// New group, a full screen: a photo orb, a name and the people to start with
+/// (searchable, used most first). Fincy users are picked from the people the
+/// user already splits with and go to
 /// `POST /v1/groups`; a person not on Fincy yet is added here and stays on
-/// this device. A group of only the user is fine: others join later.
+/// this device. A group of only the user is fine: others join later. Once it
+/// is made its own page opens.
 class NewGroupPage extends ConsumerStatefulWidget {
   const NewGroupPage({super.key});
 
@@ -29,24 +40,46 @@ class NewGroupPage extends ConsumerStatefulWidget {
 
 class _NewGroupPageState extends ConsumerState<NewGroupPage> {
   final _group = TextEditingController();
-  final _name = TextEditingController();
-  final _phone = TextEditingController();
+  final _search = TextEditingController();
   final _picked = <String>{};
+
+  /// People on Fincy added with the sheet who are not connected yet: once the
+  /// group exists each gets an invite and joins when they accept.
+  final _invitees = <Member>[];
 
   /// The group once the server made it: a retry after a later failure goes on
   /// from here instead of creating a second group.
   String? _createdId;
-  bool _adding = false;
   bool _busy = false;
   String? _error;
-  bool _notConnected = false;
+
+  /// The group's picture, uploaded as soon as it is picked.
+  String? _photoId;
+  bool _photoUploading = false;
 
   @override
   void dispose() {
     _group.dispose();
-    _name.dispose();
-    _phone.dispose();
+    _search.dispose();
     super.dispose();
+  }
+
+  Future<void> _pickPhoto() async {
+    final l10n = AppLocalizations.of(context);
+    setState(() => _error = null);
+    try {
+      final bytes = await ref.read(photoPickerProvider)(context, square: true);
+      if (bytes == null || !mounted) return;
+      setState(() => _photoUploading = true);
+      final id = await ref
+          .read(filesRepositoryProvider)
+          .upload(bytes, kind: FileKind.groupPhoto);
+      if (mounted) setState(() => _photoId = id);
+    } on Object {
+      if (mounted) setState(() => _error = l10n.splitsPhotoPickFailed);
+    } finally {
+      if (mounted) setState(() => _photoUploading = false);
+    }
   }
 
   void _toggle(String id) => setState(() {
@@ -54,35 +87,22 @@ class _NewGroupPageState extends ConsumerState<NewGroupPage> {
   });
 
   Future<void> _addPerson() async {
-    final l10n = AppLocalizations.of(context);
-    if (_name.text.trim().isEmpty || _phone.text.trim().isEmpty) {
-      setState(() => _error = l10n.splitsPersonInvalid);
-      return;
-    }
-    final member = await ref
-        .read(pendingPeopleProvider.notifier)
-        .add(_name.text, _phone.text);
-    _name.clear();
-    _phone.clear();
-    if (!mounted) return;
+    final picked = await showAddPersonSheet(context, deferInvite: true);
+    if (!mounted || picked == null) return;
     setState(() {
       _error = null;
-      _adding = false;
-      _picked.add(member.id);
+      switch (picked) {
+        case LocalPerson(:final member):
+          _picked.add(member.id);
+        case FincyPerson(:final member):
+          if (!_invitees.any((m) => m.userId == member.userId)) {
+            _invitees.add(member);
+          }
+      }
     });
   }
 
-  /// The server refused the people picked (no group in common): make the
-  /// group with only the people on this phone, then go to its invite code.
-  Future<void> _inviteInstead() {
-    setState(() {
-      _picked.removeWhere((id) => !id.startsWith(pendingIdPrefix));
-      _notConnected = false;
-    });
-    return _create(thenInvite: true);
-  }
-
-  Future<void> _create({bool thenInvite = false}) async {
+  Future<void> _create() async {
     final l10n = AppLocalizations.of(context);
     final name = _group.text.trim();
     if (name.isEmpty) {
@@ -92,7 +112,6 @@ class _NewGroupPageState extends ConsumerState<NewGroupPage> {
     setState(() {
       _busy = true;
       _error = null;
-      _notConnected = false;
     });
     try {
       _createdId ??= (await ref.read(splitsRepositoryProvider).createGroup(
@@ -101,27 +120,83 @@ class _NewGroupPageState extends ConsumerState<NewGroupPage> {
           for (final id in _picked)
             if (!id.startsWith(pendingIdPrefix)) id,
         ],
+        photoFileId: _photoId,
       )).id;
       await ref.read(pendingPeopleProvider.notifier).addToGroup(_createdId!, [
         for (final id in _picked)
           if (id.startsWith(pendingIdPrefix)) id,
       ]);
+      // Fincy people who are not connected yet are invited, one by one: a
+      // person who declined recently or is in already is simply skipped.
+      final people = ref.read(peopleRepositoryProvider);
+      for (final m in [..._invitees]) {
+        try {
+          await people.inviteToGroup(_createdId!, m.userId);
+        } on ReinviteTooSoon {
+          // Skipped, see above.
+        } on AlreadyMember {
+          // Skipped, see above.
+        }
+        _invitees.remove(m);
+      }
+      ref.invalidate(invitesProvider);
       refreshSplits(ref);
       if (!mounted) return;
-      if (thenInvite) {
-        context.pushReplacement(Routes.groupInviteOf(_createdId!));
-      } else {
-        leave(context);
-      }
-    } on Object catch (e) {
+      // The new group's page replaces this one, so back goes to Splits.
+      context.pushReplacement(Routes.groupOf(_createdId!));
+    } on Object {
       if (mounted) {
         setState(() {
           _busy = false;
-          _notConnected = isNotConnected(e);
-          _error = _notConnected ? null : l10n.splitsGroupFailed;
+          _error = l10n.splitsGroupFailed;
         });
       }
     }
+  }
+
+  bool _matches(String name) =>
+      name.toLowerCase().contains(_search.text.trim().toLowerCase());
+
+  Widget _photoOrb(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final colors = context.fincyColors;
+    final Widget orb = _photoUploading
+        ? const SizedBox.square(
+            dimension: SplitsTokens.newGroupOrb,
+            child: Center(child: CircularProgressIndicator()),
+          )
+        : _photoId == null
+        // A new group has no id yet, so no orb: its orb would differ from the
+        // one the created group gets.
+        ? FincyCard(
+            radius: Radii.pill,
+            child: SizedBox.square(
+              dimension: SplitsTokens.newGroupOrb,
+              child: Icon(
+                Icons.photo_camera_outlined,
+                size: Sizes.tileIcon * 1.5,
+                color: colors.text2,
+              ),
+            ),
+          )
+        : GroupAvatar(
+            groupId: _photoId!,
+            photoFileId: _photoId,
+            size: SplitsTokens.newGroupOrb,
+          );
+    final enabled = !_busy && !_photoUploading;
+    return Semantics(
+      button: true,
+      label: l10n.splitsGroupPhotoLabel,
+      onTap: enabled ? _pickPhoto : null,
+      child: ExcludeSemantics(
+        child: InkWell(
+          customBorder: const CircleBorder(),
+          onTap: enabled ? _pickPhoto : null,
+          child: orb,
+        ),
+      ),
+    );
   }
 
   @override
@@ -129,96 +204,128 @@ class _NewGroupPageState extends ConsumerState<NewGroupPage> {
     final l10n = AppLocalizations.of(context);
     final colors = context.fincyColors;
     final text = Theme.of(context).textTheme;
-    final balances = ref.watch(balancesProvider);
+    final people = ref.watch(peopleProvider);
     final pending = ref.watch(pendingPeopleProvider).value;
+    final usage =
+        ref.watch(splitDataProvider).value?.usage ?? const SplitUsage();
+    final picked = _picked.length + _invitees.length;
 
     final Widget body;
-    if (balances.hasError) {
+    if (people.hasError) {
       body = ErrorState(
         title: l10n.splitsErrorTitle,
         message: l10n.splitsErrorMessage,
         actionLabel: l10n.splitsErrorRetry,
-        onAction: () => ref.invalidate(balancesProvider),
+        onAction: () => ref.invalidate(peopleProvider),
       );
-    } else if (!balances.hasValue) {
+    } else if (!people.hasValue) {
       body = LoadingState(message: l10n.splitsLoading);
     } else {
-      Widget chip(String id, String name, String? hue) => FilterChip(
-        avatar: PersonOrb(id: id, hue: hue, size: SplitsTokens.chipOrb),
-        label: Text(name),
-        selected: _picked.contains(id),
-        onSelected: (_) => _toggle(id),
+      // Fincy people and the ones kept on this device, used most first.
+      final everyone = orderByUsage<_Entry>(
+        [
+          for (final m in people.requireValue)
+            (id: m.userId, name: m.name, hue: m.orbHue, pending: false),
+          for (final m in pending?.members ?? const <PendingMember>[])
+            (id: m.id, name: m.name, hue: null, pending: true),
+        ],
+        (e) => e.id,
+        (e) => e.name,
+        usage,
       );
+      final tiles = <Widget>[
+        for (final e in everyone)
+          if (_matches(e.name))
+            PersonGridTile(
+              key: ValueKey('pick-${e.id}'),
+              id: e.id,
+              name: e.name,
+              hue: e.hue,
+              note: e.pending ? l10n.splitsInviteTag : l10n.splitsOnFincy,
+              selected: _picked.contains(e.id),
+              dimmed: e.pending && !_picked.contains(e.id),
+              onTap: () => _toggle(e.id),
+            ),
+        for (final m in _invitees)
+          if (_matches(m.name))
+            PersonGridTile(
+              key: ValueKey('pick-${m.userId}'),
+              id: m.userId,
+              name: m.name,
+              hue: m.orbHue,
+              note: l10n.splitsOnFincy,
+              selected: true,
+              onTap: () => setState(() => _invitees.remove(m)),
+            ),
+      ];
       body = PinnedBody(
         body: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            FincyCard(
-              padding: FincyCard.inset,
-              child: TextField(
-                controller: _group,
-                textCapitalization: TextCapitalization.sentences,
-                decoration: InputDecoration(labelText: l10n.splitsGroupName),
+            const SizedBox(height: Space.s8),
+            Center(child: _photoOrb(context)),
+            Center(
+              child: TextButton(
+                onPressed: _busy || _photoUploading ? null : _pickPhoto,
+                child: Text(
+                  _photoId == null
+                      ? l10n.splitsGroupPhotoAdd
+                      : l10n.splitsGroupPhotoChange,
+                ),
               ),
             ),
+            const SizedBox(height: Space.s8),
+            TextField(
+              controller: _group,
+              textAlign: TextAlign.center,
+              textCapitalization: TextCapitalization.sentences,
+              decoration: InputDecoration(labelText: l10n.splitsGroupName),
+            ),
             const SizedBox(height: Space.s24),
-            SectionHeader(title: l10n.splitsGroupMembers),
-            const SizedBox(height: Space.s12),
-            Wrap(
-              spacing: Space.s8,
-              runSpacing: Space.s8,
+            Row(
               children: [
-                for (final b in balances.requireValue)
-                  chip(b.userId, b.name, b.orbHue),
-                for (final m in pending?.members ?? const <PendingMember>[])
-                  chip(m.id, m.name, null),
-                ActionChip(
-                  avatar: const Icon(Icons.person_add_alt_1_rounded),
-                  label: Text(l10n.splitsAddPerson),
-                  onPressed: () => setState(() => _adding = !_adding),
+                Expanded(child: SectionHeader(title: l10n.splitsWhosIn)),
+                Text(
+                  l10n.splitsPickedCount(picked),
+                  style: text.bodyMedium!.copyWith(color: colors.text2),
                 ),
               ],
             ),
-            if (_picked.isEmpty) ...[
-              const SizedBox(height: Space.s12),
+            const SizedBox(height: Space.s12),
+            TextField(
+              key: const ValueKey('new-group-search'),
+              controller: _search,
+              textInputAction: TextInputAction.search,
+              decoration: InputDecoration(
+                hintText: l10n.splitSearchPeople,
+                prefixIcon: const Icon(Icons.search_rounded),
+              ),
+              onChanged: (_) => setState(() {}),
+            ),
+            const SizedBox(height: Space.s12),
+            if (tiles.isEmpty && _search.text.trim().isNotEmpty)
               Text(
-                l10n.splitsGroupOnlyYou,
-                style: text.bodySmall!.copyWith(color: colors.text3),
-              ),
-            ],
-            if (_adding) ...[
-              const SizedBox(height: Space.s12),
-              FincyCard(
-                padding: FincyCard.inset,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    TextField(
-                      controller: _name,
-                      textCapitalization: TextCapitalization.words,
-                      decoration: InputDecoration(
-                        labelText: l10n.splitsNameLabel,
-                      ),
-                    ),
-                    const SizedBox(height: Space.s12),
-                    TextField(
-                      controller: _phone,
-                      keyboardType: TextInputType.phone,
-                      decoration: InputDecoration(
-                        labelText: l10n.splitsPhoneLabel,
-                        helperText: l10n.splitsPhoneLocal,
-                      ),
-                    ),
-                    const SizedBox(height: Space.s12),
-                    FincyButton(
-                      label: l10n.splitsPersonSave,
-                      kind: FincyButtonKind.secondary,
-                      onPressed: _addPerson,
-                    ),
-                  ],
+                l10n.splitSearchNoMatch,
+                style: text.bodyMedium!.copyWith(color: colors.text2),
+              )
+            else
+              PersonGrid(children: tiles),
+            const SizedBox(height: Space.s12),
+            Wrap(
+              spacing: Space.s8,
+              children: [
+                AddTile(
+                  icon: Icons.contacts_outlined,
+                  label: l10n.splitsContactsTile,
+                  onTap: _addPerson,
                 ),
-              ),
-            ],
+                AddTile(
+                  icon: Icons.dialpad_rounded,
+                  label: l10n.splitsNumberTile,
+                  onTap: _addPerson,
+                ),
+              ],
+            ),
           ],
         ),
         actions: Column(
@@ -235,13 +342,12 @@ class _NewGroupPageState extends ConsumerState<NewGroupPage> {
               ),
               const SizedBox(height: Space.s12),
             ],
-            if (_notConnected) ...[
-              NotConnectedNotice(onInvite: _busy ? null : _inviteInstead),
-              const SizedBox(height: Space.s12),
-            ],
             FincyButton(
-              label: l10n.splitsGroupCreate,
-              onPressed: _busy ? null : _create,
+              kind: FincyButtonKind.outline,
+              label: picked == 0
+                  ? l10n.splitsGroupCreate
+                  : l10n.splitsGroupCreateInvite(picked),
+              onPressed: _busy || _photoUploading ? null : _create,
             ),
           ],
         ),
@@ -258,3 +364,5 @@ class _NewGroupPageState extends ConsumerState<NewGroupPage> {
     );
   }
 }
+
+typedef _Entry = ({String id, String name, String? hue, bool pending});

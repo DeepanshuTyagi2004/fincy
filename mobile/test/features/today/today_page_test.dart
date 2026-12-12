@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:fincy/features/sorting/full_question_card.dart';
+import 'package:fincy/features/splits/split_form.dart';
 import 'package:fincy/features/today/today_page.dart';
 import 'package:fincy/features/today/today_providers.dart';
 import 'package:fincy_engine/fincy_engine.dart';
@@ -156,13 +157,12 @@ void main() {
     expect(find.text('All caught up for today'), findsOneWidget);
   });
 
-  shellTest('Split opens the split page with the payment', (t) async {
-    Object? extra;
-    final engine = await _open(t, [guessed()], onSplitNew: (e) => extra = e);
+  shellTest('Split opens the split drawer with the payment', (t) async {
+    final engine = await _open(t, [guessed()]);
     await t.tap(_inCard(find.byKey(const ValueKey('pill-split'))));
     await t.pumpAndSettle();
-    expect(find.text('split page'), findsOneWidget);
-    expect(splitArgs(extra).txnId, (await todayOf(t, engine)).single.entry.id);
+    final args = t.widget<SplitForm>(find.byType(SplitForm)).args;
+    expect(args.txnId, (await todayOf(t, engine)).single.entry.id);
   });
 
   shellTest('a payment handled elsewhere leaves the deck', (t) async {

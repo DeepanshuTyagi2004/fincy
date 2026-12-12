@@ -5,7 +5,7 @@ import '../app/theme/fincy_motion.dart';
 import '../app/theme/tokens.dart';
 import 'fincy_card.dart';
 
-enum FincyButtonKind { primary, secondary, text, destructive }
+enum FincyButtonKind { primary, secondary, outline, text, destructive }
 
 /// True when the text is large enough that buttons meant to sit side by side
 /// should stack (see [TextScaling.stackButtons]).
@@ -65,12 +65,18 @@ class _FincyButtonState extends State<FincyButton> {
     final enabled = widget.onPressed != null && !busy;
     final reduced = MediaQuery.disableAnimationsOf(context);
 
-    // Primary is the lit teal gradient and secondary a lit card (#80); the
-    // text and destructive kinds stay clear.
+    // Primary is the lit teal gradient and secondary a lit card (#80); outline
+    // is that card with an accent ring and label (#184); the text and
+    // destructive kinds stay clear.
     final clear = colors.bg.withValues(alpha: 0);
     final (lit, foreground, border) = switch (widget.kind) {
       FincyButtonKind.primary => (colors.litButton, colors.onAccent, clear),
       FincyButtonKind.secondary => (colors.litCard, colors.text, clear),
+      FincyButtonKind.outline => (
+        colors.litCard.withRing(colors.accent),
+        colors.accent,
+        clear,
+      ),
       FincyButtonKind.text => (null, colors.accent, clear),
       FincyButtonKind.destructive => (null, colors.error, colors.error),
     };

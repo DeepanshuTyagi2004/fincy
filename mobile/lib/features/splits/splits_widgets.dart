@@ -3,6 +3,7 @@ import 'dart:math' as math;
 
 import 'package:fincy_engine/fincy_engine.dart' show Paise;
 import 'package:flutter/material.dart';
+import 'package:flutter/semantics.dart' show CustomSemanticsAction;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
@@ -221,7 +222,11 @@ class OrbRow extends StatelessWidget {
     this.subtitle,
     this.trailing,
     this.onTap,
+    this.actions,
   });
+
+  /// Screen reader actions on the row's own node.
+  final Map<CustomSemanticsAction, VoidCallback>? actions;
 
   final Widget leading;
   final String title;
@@ -241,40 +246,55 @@ class OrbRow extends StatelessWidget {
           vertical: Space.s12,
         ),
         child: LayoutBuilder(
-          builder: (context, box) => Row(
-            children: [
-              ExcludeSemantics(child: leading),
-              const SizedBox(width: Space.s12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(title, style: text.titleMedium),
-                    if (subtitle != null)
-                      Text(
-                        subtitle!,
-                        style: text.bodySmall!.copyWith(color: colors.text3),
-                      ),
-                  ],
-                ),
-              ),
-              if (trailing != null) ...[
+          builder: (context, box) {
+            // At large text the amount drops under the title, so the title
+            // keeps its width instead of wrapping letter by letter.
+            final stacked =
+                MediaQuery.textScalerOf(context).scale(1) > Sizes.rowStackScale;
+            final amount = trailing == null
+                ? null
+                : ConstrainedBox(
+                    constraints: BoxConstraints(
+                      maxWidth: box.maxWidth * Sizes.rowTrailingShare,
+                    ),
+                    child: trailing,
+                  );
+            return Row(
+              children: [
+                ExcludeSemantics(child: leading),
                 const SizedBox(width: Space.s12),
-                ConstrainedBox(
-                  constraints: BoxConstraints(
-                    maxWidth: box.maxWidth * Sizes.rowTrailingShare,
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(title, style: text.titleMedium),
+                      if (subtitle != null)
+                        Text(
+                          subtitle!,
+                          style: text.bodySmall!.copyWith(color: colors.text3),
+                        ),
+                      if (stacked && trailing != null)
+                        ConstrainedBox(
+                          constraints: BoxConstraints(maxWidth: box.maxWidth),
+                          child: trailing,
+                        ),
+                    ],
                   ),
-                  child: trailing,
                 ),
+                if (!stacked && amount != null) ...[
+                  const SizedBox(width: Space.s12),
+                  amount,
+                ],
               ],
-            ],
-          ),
+            );
+          },
         ),
       ),
     );
     return Semantics(
       container: true,
       button: onTap != null,
+      customSemanticsActions: actions,
       child: Material(
         type: MaterialType.transparency,
         child: onTap == null ? row : InkWell(onTap: onTap, child: row),
@@ -312,55 +332,28 @@ String firstName(String name) => name.trim().split(RegExp(r'\s+')).first;
 const double actionsShare = .5;
 
 /// A full-screen body: [body] scrolls, [actions] stay pinned at the bottom
-/// above the gesture bar and the keyboard (inputs and actions at the bottom,
-/// the hero on top). Bottom padding keeps the actions off the edge.
+/// above the gesture bar and the keyboard (inputs and actions at the bottom).
+/// Bottom padding keeps the actions off the edge.
 class PinnedBody extends StatelessWidget {
-  const PinnedBody({
-    super.key,
-    required this.body,
-    required this.actions,
-    this.hero,
-  });
+  const PinnedBody({super.key, required this.body, required this.actions});
 
   final Widget body;
   final Widget actions;
 
-  /// Kept at the top; a short [body] is then centred in the space between it
-  /// and the actions, so the room left splits into two even gaps instead of
-  /// one large one.
-  final Widget? hero;
-
   @override
   Widget build(BuildContext context) {
-    final hero = this.hero;
     return Column(
       children: [
         Expanded(
           child: ScrollEdgeFade(
-            child: LayoutBuilder(
-              builder: (context, box) => SingleChildScrollView(
-                padding: const EdgeInsets.fromLTRB(
-                  Space.screen,
-                  Space.s8,
-                  Space.screen,
-                  Space.s16,
-                ),
-                child: hero == null
-                    ? body
-                    : ConstrainedBox(
-                        constraints: BoxConstraints(
-                          minHeight: math.max(
-                            0,
-                            box.maxHeight - Space.s8 - Space.s16,
-                          ),
-                        ),
-                        child: Column(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: [hero, body, const SizedBox.shrink()],
-                        ),
-                      ),
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.fromLTRB(
+                Space.screen,
+                Space.s8,
+                Space.screen,
+                Space.s16,
               ),
+              child: body,
             ),
           ),
         ),

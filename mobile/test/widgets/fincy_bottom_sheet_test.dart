@@ -165,6 +165,23 @@ void main() {
       expect(popped, 1);
     });
 
+    testWidgets('a drag cancelled past the dismiss point springs back', (
+      tester,
+    ) async {
+      var popped = 0;
+      await open(tester, onResult: (_) => popped++);
+      final top = tester.getTopLeft(find.byType(FincyCard)).dy;
+      final g = await tester.startGesture(tester.getCenter(grab));
+      await g.moveBy(const Offset(0, 50));
+      await g.moveBy(const Offset(0, 350));
+      await tester.pump();
+      expect(tester.getTopLeft(find.byType(FincyCard)).dy, greaterThan(top));
+      await g.cancel();
+      await tester.pumpAndSettle();
+      expect(tester.getTopLeft(find.byType(FincyCard)).dy, top);
+      expect(popped, 0);
+    });
+
     testWidgets('a short pull at the top springs back', (tester) async {
       var popped = 0;
       await open(tester, onResult: (_) => popped++);

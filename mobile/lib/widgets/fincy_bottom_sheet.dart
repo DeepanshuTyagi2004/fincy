@@ -11,10 +11,13 @@ import 'fincy_card.dart';
 
 /// Opens a Fincy bottom sheet: rises on the spring curve (560 ms, 300 ms
 /// back), appears at once under reduced motion, and lifts above the keyboard.
+/// With [framed] false the builder draws its own [FincyBottomSheet] (to give
+/// it a pinned footer).
 Future<T?> showFincyBottomSheet<T>(
   BuildContext context, {
   required WidgetBuilder builder,
   String? title,
+  bool framed = true,
 }) {
   final reduced = MediaQuery.disableAnimationsOf(context);
   // The sheet lives on the root navigator, above a provider scope nested
@@ -40,7 +43,9 @@ Future<T?> showFincyBottomSheet<T>(
             reverseCurve: FincyCurves.accelerate,
           ),
     builder: (context) {
-      final sheet = FincyBottomSheet(title: title, child: builder(context));
+      final sheet = framed
+          ? FincyBottomSheet(title: title, child: builder(context))
+          : builder(context);
       return scope == null
           ? sheet
           : UncontrolledProviderScope(container: scope, child: sheet);
@@ -116,6 +121,9 @@ class _FincyBottomSheetState extends State<FincyBottomSheet>
   // scroll view, which reports no velocity of its own.
   VelocityTracker _velocity = VelocityTracker.withKind(PointerDeviceKind.touch);
   bool _leaving = false;
+  // The last touch was cancelled by the system (not lifted): it answers
+  // nothing, so the sheet springs back whatever the pull was.
+  bool _cancelled = false;
   // Whether the current drag began on the handle or with the content at the top.
   bool _fromTop = true;
 
@@ -134,10 +142,12 @@ class _FincyBottomSheetState extends State<FincyBottomSheet>
     if (_leaving || _offset.value == 0) return;
     final height = context.size!.height;
     final flung =
+        !_cancelled &&
         _fromTop &&
         _offset.value >= SheetDrag.minFlingPull &&
         velocity > SheetDrag.dismissVelocity;
-    if (_offset.value > height * SheetDrag.dismissFraction || flung) {
+    if (!_cancelled &&
+        (_offset.value > height * SheetDrag.dismissFraction || flung)) {
       _leave(height);
     } else {
       _animate(0, FincyDurations.sheetOpen, FincyCurves.spring);
@@ -197,7 +207,9 @@ class _FincyBottomSheetState extends State<FincyBottomSheet>
     final title = widget.title;
     final pinned = widget.pinned;
     return Listener(
+      onPointerCancel: (_) => _cancelled = true,
       onPointerDown: (e) {
+        _cancelled = false;
         _velocity = VelocityTracker.withKind(e.kind)
           ..addPosition(e.timeStamp, e.position);
       },

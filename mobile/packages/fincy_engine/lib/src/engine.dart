@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:math' show min;
 
 import 'package:drift/drift.dart';
 import 'package:meta/meta.dart';
@@ -126,7 +127,12 @@ final class LedgerEntry {
     this.groupId,
     this.groupStatus,
     this.groupRole,
-  });
+    this.myShare,
+    this.splitId,
+    this.settledPaise,
+    this.settlementId,
+    Paise? paidAmount,
+  }) : _paidAmount = paidAmount;
 
   final int id;
 
@@ -231,6 +237,24 @@ final class LedgerEntry {
 
   /// Anchor or member, once the group is clubbed.
   final GroupRole? groupRole;
+
+  /// The user's share when they split this payment; [amount] is then this
+  /// share. Null for a payment that is not split.
+  final Paise? myShare;
+
+  /// The split this payment belongs to; null when it is not split.
+  final String? splitId;
+
+  /// The part of this payment the user settled up with; null when it is not
+  /// linked to a settle-up. For a credit, [amount] excludes it.
+  final Paise? settledPaise;
+
+  /// The settle-up this payment is linked to; null when it is not linked.
+  final String? settlementId;
+
+  /// What the bank took: the payment's original amount, before any split.
+  Paise get paidAmount => _paidAmount ?? amount;
+  final Paise? _paidAmount;
 }
 
 /// The rule behind [LedgerEntry.showsUnsure], on the raw fields so the month
@@ -1171,6 +1195,15 @@ final class FincyEngine {
       for (final d in decisions)
         if (d.kind == decisionExclude) d.txnId,
     };
+    final splits = {
+      for (final d in decisions)
+        if (d.kind == decisionSplitShare) d.txnId: ?parseSplitShare(d.value),
+    };
+    final settles = {
+      for (final d in decisions)
+        if (d.kind == decisionSettlementLink)
+          d.txnId: ?parseSettlementLink(d.value),
+    };
     final scans = await _matchedScans();
     final channels = await _db.channelsByTxn();
     final byId = {for (final (txn, _) in rows) txn.id: txn};
@@ -1183,6 +1216,8 @@ final class FincyEngine {
           _merchants,
           looksRight: confirmed.contains(txn.id),
           excluded: excluded.contains(txn.id),
+          split: splits[txn.id],
+          settle: settles[txn.id],
           scan: scans[txn.id],
           channels: channels[txn.id],
           original: original,
@@ -1812,6 +1847,120 @@ final class FincyEngine {
     await reclassify();
   }
 
+  /// Records that this payment is split and only [myShare] of it is the
+  /// user's: spend, budgets and Insights count [myShare]. One per payment; a
+  /// new call replaces the old. Throws [ArgumentError] unless 0 <= [myShare]
+  /// <= the payment's amount (a 0 share keeps the payment listed at 0), or
+  /// when the payment is in a clubbed group.
+  Future<void> setSplitShare(
+    int txnId, {
+    required String splitId,
+    required Paise myShare,
+  }) async {
+    final row = await (_db.select(
+      _db.transactions,
+    )..where((t) => t.id.equals(txnId))).getSingleOrNull();
+    if (row == null) throw ArgumentError.value(txnId, 'txnId', 'unknown');
+    if (row.direction != Direction.debit.name) {
+      throw ArgumentError.value(txnId, 'txnId', 'not a debit');
+    }
+    if (myShare.value < 0 || myShare.value > row.amountPaise) {
+      throw ArgumentError.value(myShare.value, 'myShare', 'out of range');
+    }
+    if (await _hasDecision(txnId, decisionSettlementLink)) {
+      throw ArgumentError.value(txnId, 'txnId', 'already settled up');
+    }
+    await _requireNotClubbed(txnId);
+    await _decide(txnId, decisionSplitShare, '${myShare.value}:$splitId');
+  }
+
+  /// Undoes [setSplitShare]: the full payment counts again.
+  Future<void> clearSplitShare(int txnId) async {
+    await (_db.delete(_db.userDecisions)..where(
+          (d) => d.txnId.equals(txnId) & d.kind.equals(decisionSplitShare),
+        ))
+        .go();
+    await reclassify();
+  }
+
+  /// The payment behind [splitId], or null when none carries it.
+  Future<int?> txnForSplit(String splitId) async {
+    final rows = await (_db.select(
+      _db.userDecisions,
+    )..where((d) => d.kind.equals(decisionSplitShare))).get();
+    for (final d in rows) {
+      if (parseSplitShare(d.value)?.splitId == splitId) return d.txnId;
+    }
+    return null;
+  }
+
+  /// A payment inside a clubbed group is only part of the group's net, so it
+  /// cannot be split or settled on its own.
+  Future<void> _requireNotClubbed(int txnId) async {
+    final rows = await _db.classifiedTransactions(
+      where: (t) => t.id.equals(txnId),
+    );
+    if (rows.isNotEmpty && rows.first.$2?.groupRole != null) {
+      throw ArgumentError.value(txnId, 'txnId', 'in a clubbed group');
+    }
+  }
+
+  Future<bool> _hasDecision(int txnId, String kind) async =>
+      await (_db.select(_db.userDecisions)
+            ..where((d) => d.txnId.equals(txnId) & d.kind.equals(kind)))
+          .getSingleOrNull() !=
+      null;
+
+  /// Records that [settled] of this payment is a settle-up with [settlementId]
+  /// (#187). For a credit that part stops counting as income; a debit stays
+  /// spend. One per payment; a new call replaces the old. Throws
+  /// [ArgumentError] unless 0 < [settled] <= the payment's amount, or when the
+  /// payment is already split or in a clubbed group.
+  Future<void> setSettlementLink(
+    int txnId, {
+    required String settlementId,
+    required Paise settled,
+  }) async {
+    final row = await (_db.select(
+      _db.transactions,
+    )..where((t) => t.id.equals(txnId))).getSingleOrNull();
+    if (row == null) throw ArgumentError.value(txnId, 'txnId', 'unknown');
+    if (settled.value <= 0 || settled.value > row.amountPaise) {
+      throw ArgumentError.value(settled.value, 'settled', 'out of range');
+    }
+    if (await _hasDecision(txnId, decisionSplitShare)) {
+      throw ArgumentError.value(txnId, 'txnId', 'already split');
+    }
+    await _requireNotClubbed(txnId);
+    await _decide(
+      txnId,
+      decisionSettlementLink,
+      '${settled.value}:$settlementId',
+    );
+  }
+
+  /// Undoes [setSettlementLink]: the full payment counts again.
+  Future<void> clearSettlementLink(int txnId) async {
+    await (_db.delete(_db.userDecisions)..where(
+          (d) => d.txnId.equals(txnId) & d.kind.equals(decisionSettlementLink),
+        ))
+        .go();
+    await reclassify();
+  }
+
+  /// The payment linked to [settlementId], or null when none is.
+  Future<int?> txnForSettlement(String settlementId) async {
+    final rows = await (_db.select(
+      _db.userDecisions,
+    )..where((d) => d.kind.equals(decisionSettlementLink))).get();
+    for (final d in rows) {
+      if (parseSettlementLink(d.value)?.settlementId == settlementId) {
+        return d.txnId;
+      }
+    }
+    return null;
+  }
+
   Future<void> _decide(int txnId, String kind, String value) async {
     await _storeDecision(txnId, kind, value);
     await reclassify();
@@ -2024,6 +2173,8 @@ LedgerEntry _entryOf(
   MerchantDirectory merchants, {
   required bool looksRight,
   required bool excluded,
+  ({int share, String splitId})? split,
+  ({int settled, String settlementId})? settle,
   ScanRow? scan,
   TxnRow? linked,
   Set<Channel>? channels,
@@ -2036,6 +2187,7 @@ LedgerEntry _entryOf(
   final merchantId = cls?.merchantId;
   final merchant = merchantId == null ? null : merchants.byId(merchantId);
   final payee = payeeOf(row, scan);
+  final visibleSplit = row.direction == Direction.debit.name ? split : null;
   return LedgerEntry(
     id: row.id,
     amount: Paise(original ? row.amountPaise : effectiveAmountOf(row, cls)),
@@ -2067,6 +2219,15 @@ LedgerEntry _entryOf(
     unsure: cls?.unsure ?? false,
     looksRightConfirmed: looksRight,
     excluded: excluded,
+    myShare: visibleSplit == null
+        ? null
+        : Paise(min(visibleSplit.share, row.amountPaise)),
+    splitId: visibleSplit?.splitId,
+    settledPaise: settle == null
+        ? null
+        : Paise(min(settle.settled, row.amountPaise)),
+    settlementId: settle?.settlementId,
+    paidAmount: Paise(row.amountPaise),
     channels: channels ?? const {Channel.sms},
     groupId: cls?.groupId,
     groupStatus: cls?.groupId == null

@@ -59,6 +59,10 @@ class _FincyRefreshState extends State<FincyRefresh>
   bool _dragging = false;
   bool _busy = false;
   bool _ticked = false;
+
+  /// The last touch was cancelled by the system (not lifted): it refreshes
+  /// nothing, however far it pulled.
+  bool _cancelled = false;
   _Hint _hint = _Hint.none;
   Curve _curve = FincyCurves.spring;
 
@@ -158,7 +162,7 @@ class _FincyRefreshState extends State<FincyRefresh>
     _from = d;
     _curve = _reduced ? FincyCurves.standard : FincyCurves.spring;
     _back.forward(from: 0);
-    if (d < RefreshTokens.stage1) return;
+    if (_cancelled || d < RefreshTokens.stage1) return;
     final hard = d >= RefreshTokens.stage2 ? widget.onHardRefresh : null;
     _busy = true;
     unawaited(
@@ -174,27 +178,31 @@ class _FincyRefreshState extends State<FincyRefresh>
       ).copyWith(physics: const ClampingScrollPhysics(), overscroll: false),
       child: NotificationListener<ScrollNotification>(
         onNotification: _onScroll,
-        child: Stack(
-          children: [
-            ValueListenableBuilder<double>(
-              valueListenable: _offset,
-              // Its own layer: a pull moves the page, never repaints it.
-              child: RepaintBoundary(child: widget.child),
-              builder: (context, d, child) =>
-                  Transform.translate(offset: Offset(0, d), child: child),
-            ),
-            // On top of the page so art that runs above the page's own top
-            // edge (Home's hero under the status bar) never shows in the gap.
-            Positioned(
-              left: 0,
-              right: 0,
-              top: 0,
-              child: AnimatedBuilder(
-                animation: Listenable.merge([_offset, _flow]),
-                builder: (context, _) => _space(context, _offset.value),
+        child: Listener(
+          onPointerDown: (_) => _cancelled = false,
+          onPointerCancel: (_) => _cancelled = true,
+          child: Stack(
+            children: [
+              ValueListenableBuilder<double>(
+                valueListenable: _offset,
+                // Its own layer: a pull moves the page, never repaints it.
+                child: RepaintBoundary(child: widget.child),
+                builder: (context, d, child) =>
+                    Transform.translate(offset: Offset(0, d), child: child),
               ),
-            ),
-          ],
+              // On top of the page so art that runs above the page's own top
+              // edge (Home's hero under the status bar) never shows in the gap.
+              Positioned(
+                left: 0,
+                right: 0,
+                top: 0,
+                child: AnimatedBuilder(
+                  animation: Listenable.merge([_offset, _flow]),
+                  builder: (context, _) => _space(context, _offset.value),
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );

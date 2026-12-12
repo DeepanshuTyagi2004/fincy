@@ -8,6 +8,7 @@ export interface User {
   orbHue: (typeof ORB_HUES)[number];
   language: string;
   registryOptIn: boolean;
+  splitPush: boolean;
   createdAt: string;
 }
 
@@ -42,6 +43,7 @@ export function toUserDto(user: UserRow): User {
     orbHue: user.orbHue,
     language: user.language,
     registryOptIn: user.registryOptIn,
+    splitPush: user.splitPush,
     createdAt: user.createdAt.toISOString(),
   };
 }

@@ -11,6 +11,7 @@ describe('billing config', () => {
       JWT_PUBLIC_KEY: 'b',
       REGISTRY_SALT: 's',
       REGISTRY_PEPPER: 'p'.repeat(32),
+      BLOB_BUCKET: 'fincy-private',
       TRUST_PROXY_HOPS: '1',
     };
     expect(loadConfig(prod).STORE_ALLOW_SANDBOX).toBe(false);
@@ -44,6 +45,7 @@ describe('billing config', () => {
         JWT_PUBLIC_KEY: 'b',
         REGISTRY_SALT: 's',
         REGISTRY_PEPPER: 'p'.repeat(32),
+      BLOB_BUCKET: 'fincy-private',
       TRUST_PROXY_HOPS: '1',
         STORE_ALLOW_SANDBOX: 'true',
       }),

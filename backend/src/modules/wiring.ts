@@ -36,11 +36,14 @@ export function referralOnNewUser(
  * soft-deleted and anonymised by auth first, so FK cascades do not run).
  *
  * Removed: registry votes (k drops at once), group memberships, groups where
- * the user was the only member (their splits go with them), invite codes the user created, split counters and tickets,
+ * the user was the only current member (their splits go with them), invite codes the user created, member
+ * invites sent to or by the user, one-to-one connections, split counters and tickets,
  * referral rows where the user was the referrer, the user's referral code,
- * every entitlement row, devices (ids and attestation keys), refresh tokens and
- * security events, the personal data on store purchases (account link and raw
+ * every entitlement row, devices (ids and attestation keys), refresh tokens, push
+ * tokens and security events, the personal data on store purchases (account link and raw
  * store payload), and the free-text note on splits the user created.
+ * Photos the user uploaded are removed from the store and the table after this transaction commits
+ * (`removeOwnedFiles`, wired in `v1Router`); the hourly purge job also sweeps any a failure left behind.
  * Later store syncs (reconcile, webhooks) only update a deleted user's purchase
  * state and expiry: never the raw payload, account link or entitlements.
  *
@@ -57,14 +60,17 @@ export async function cleanupDeletedAccount(em: EntityManager, userId: string): 
   await run('delete from split_tickets where user_id = ?');
   await run('delete from split_counters where user_id = ?');
   await run('update splits set note = null, updated_at = now() where created_by_id = ? and note is not null');
-  // Groups where the leaver is the only member go first (cascade removes their splits and memberships).
+  // Groups where the leaver is the only CURRENT member go first (members who left do not count; cascade removes
+  // their splits, memberships and pending invites), so no old invite code can reach a group nobody is in.
   await em.execute(
     `delete from groups g
-      where exists (select 1 from group_members m where m.group_id = g.id and m.user_id = ?)
-        and not exists (select 1 from group_members m where m.group_id = g.id and m.user_id <> ?)`,
+      where exists (select 1 from group_members m where m.group_id = g.id and m.user_id = ? and m.left_at is null)
+        and not exists (select 1 from group_members m where m.group_id = g.id and m.user_id <> ? and m.left_at is null)`,
     [userId, userId] as never[],
   );
   await run('delete from group_invites where created_by_id = ?');
+  await em.execute('delete from group_member_invites where inviter_id = ? or invitee_id = ?', [userId, userId] as never[]);
+  await em.execute('delete from connections where user_a_id = ? or user_b_id = ?', [userId, userId] as never[]);
   await run('delete from group_members where user_id = ?');
   await run('delete from referral_redemptions where referrer_id = ?');
   await run('update users set referral_code = null, updated_at = now() where id = ?');
@@ -74,5 +80,6 @@ export async function cleanupDeletedAccount(em: EntityManager, userId: string): 
   await run('delete from refresh_tokens where user_id = ?');
   await run('delete from security_events where user_id = ?');
   await run('delete from devices where user_id = ?');
+  await run('delete from push_tokens where user_id = ?');
   await run('update store_purchases set account_link = null, raw_last_verified = null, updated_at = now() where user_id = ?');
 }

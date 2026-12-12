@@ -14,6 +14,7 @@ import '../../widgets/fincy_card.dart';
 import '../linked/link_suggestion_card.dart';
 import 'entry_display.dart';
 import 'income_guess.dart';
+import 'swipe_to_split.dart';
 import 'txn_tile.dart';
 
 /// One transaction as a list row, colour coded by type (#101): a tile (logo,
@@ -33,6 +34,7 @@ class TransactionRow extends StatelessWidget {
     this.bundledLogos,
     this.fullLogos,
     this.linkedCount,
+    this.swipeToSplit = true,
   });
 
   final LedgerEntry entry;
@@ -47,16 +49,26 @@ class TransactionRow extends StatelessWidget {
   /// How many payments the entry's clubbed group holds (`linkedCounts`).
   final int? linkedCount;
 
+  /// Whether a leftward swipe splits the payment. False inside a horizontal
+  /// pager (the Calendar months), where the swipe belongs to the pager.
+  final bool swipeToSplit;
+
   /// The spoken label. A received payment keeps its direction: its row word is
-  /// an income category ("Salary" alone would not say it was money in).
+  /// an income category ("Salary" alone would not say it was money in). A
+  /// split payment adds "of ₹Y", the whole payment its share is part of.
   String _spoken(
     AppLocalizations l10n,
     String payee,
     String type,
     String when,
-  ) => entry.txnKind == TxnKind.received
-      ? l10n.txnRowSemanticsReceived(payee, type, when)
-      : l10n.txnRowSemantics(payee, type, when);
+  ) {
+    final base = entry.txnKind == TxnKind.received
+        ? l10n.txnRowSemanticsReceived(payee, type, when)
+        : l10n.txnRowSemantics(payee, type, when);
+    return entry.myShare == null && entry.settledPaise == null
+        ? base
+        : '$base, ${l10n.txnRowOfPaid(formatRupees(entry.paidAmount))}';
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -86,108 +98,179 @@ class TransactionRow extends StatelessWidget {
             prefix: kind == TxnKind.selfTransfer ? transferArrow : '',
           );
 
-    return Semantics(
-      container: true,
-      button: true,
-      label: _spoken(
-        l10n,
-        payee,
-        entry.showsUnsure ? '$type, ${l10n.txnRowUnsure}' : type,
-        when,
-      ),
-      child: Material(
-        type: MaterialType.transparency,
-        child: InkWell(
-          onTap: () {
-            if (kind == TxnKind.linked) {
-              context.push(Routes.linkedGroupOf(entry.groupId!));
-              return;
-            }
-            final box = context.findRenderObject()! as RenderBox;
-            context.push(
-              Routes.txn(entry.id),
-              extra: box.localToGlobal(Offset.zero) & box.size,
-            );
-          },
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(
-              minHeight: TxnTokens.rowMinHeight,
-            ),
-            child: LayoutBuilder(
-              builder: (context, box) => Row(
-                children: [
-                  ExcludeSemantics(
-                    child: TxnTile(
-                      entry: entry,
-                      bundledLogos: bundledLogos,
-                      fullLogos: fullLogos,
+    // A split or a settle-up leaves less than was paid: say what was paid.
+    final partOfPayment = entry.myShare != null || entry.settledPaise != null;
+    return SwipeToSplit(
+      enabled: swipeToSplit && canSwipeToSplit(entry),
+      onSplit: () => startSplit(context, entry),
+      verticalInset: Space.s4,
+      child: Semantics(
+        container: true,
+        button: true,
+        customSemanticsActions: swipeToSplit
+            ? splitSemanticsActions(context, entry)
+            : null,
+        label: _spoken(
+          l10n,
+          payee,
+          entry.showsUnsure ? '$type, ${l10n.txnRowUnsure}' : type,
+          when,
+        ),
+        child: Material(
+          type: MaterialType.transparency,
+          child: InkWell(
+            onTap: () {
+              if (kind == TxnKind.linked) {
+                context.push(Routes.linkedGroupOf(entry.groupId!));
+                return;
+              }
+              final box = context.findRenderObject()! as RenderBox;
+              context.push(
+                Routes.txn(entry.id),
+                extra: box.localToGlobal(Offset.zero) & box.size,
+              );
+            },
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(
+                minHeight: TxnTokens.rowMinHeight,
+              ),
+              child: LayoutBuilder(
+                builder: (context, box) => Row(
+                  children: [
+                    ExcludeSemantics(
+                      child: TxnTile(
+                        entry: entry,
+                        bundledLogos: bundledLogos,
+                        fullLogos: fullLogos,
+                      ),
                     ),
-                  ),
-                  const SizedBox(width: TxnTokens.tileGap),
-                  Expanded(
-                    child: ExcludeSemantics(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            payee,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: text.titleMedium,
-                          ),
-                          const SizedBox(height: Space.s4),
-                          Text.rich(
-                            TextSpan(
-                              children: [
-                                TextSpan(
-                                  text: type,
-                                  style: TextStyle(
-                                    // A guess is not confirmed: muted.
-                                    color: guess == null ? tone : colors.text2,
-                                    fontWeight: FontWeight.w500,
-                                  ),
-                                ),
-                                TextSpan(text: ' ${l10n.txnRowWhen(when)}'),
-                                // The same rows the Home "unsure" count
-                                // opens (#121).
-                                if (entry.showsUnsure)
+                    const SizedBox(width: TxnTokens.tileGap),
+                    Expanded(
+                      child: ExcludeSemantics(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              payee,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: text.titleMedium,
+                            ),
+                            const SizedBox(height: Space.s4),
+                            Text.rich(
+                              TextSpan(
+                                children: [
                                   TextSpan(
-                                    text: ' · ${l10n.txnRowUnsure}',
+                                    text: type,
                                     style: TextStyle(
-                                      color: colors.needsReview,
+                                      // A guess is not confirmed: muted.
+                                      color: guess == null
+                                          ? tone
+                                          : colors.text2,
                                       fontWeight: FontWeight.w500,
                                     ),
                                   ),
-                              ],
+                                  TextSpan(text: ' ${l10n.txnRowWhen(when)}'),
+                                  // The same rows the Home "unsure" count
+                                  // opens (#121).
+                                  if (entry.settledPaise != null)
+                                    TextSpan(
+                                      text:
+                                          ' · ${l10n.txnSettleUp(formatRupees(entry.settledPaise!))}',
+                                      style: TextStyle(
+                                        color: colors.accent,
+                                        fontWeight: FontWeight.w500,
+                                      ),
+                                    ),
+                                  if (entry.showsUnsure)
+                                    TextSpan(
+                                      text: ' · ${l10n.txnRowUnsure}',
+                                      style: TextStyle(
+                                        color: colors.needsReview,
+                                        fontWeight: FontWeight.w500,
+                                      ),
+                                    ),
+                                ],
+                              ),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: text.bodySmall!.copyWith(
+                                color: colors.text2,
+                              ),
                             ),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: text.bodySmall!.copyWith(
-                              color: colors.text2,
-                            ),
-                          ),
-                          if (entry.groupStatus == GroupStatus.suggested) ...[
-                            const SizedBox(height: Space.s4),
-                            _LinkedChip(groupId: entry.groupId!),
+                            if (entry.groupStatus == GroupStatus.suggested) ...[
+                              const SizedBox(height: Space.s4),
+                              _LinkedChip(groupId: entry.groupId!),
+                            ],
                           ],
-                        ],
+                        ),
                       ),
                     ),
-                  ),
-                  if (guess != null) GuessConfirmButton(entry: entry),
-                  const SizedBox(width: Space.s12),
-                  ConstrainedBox(
-                    constraints: BoxConstraints(
-                      maxWidth: box.maxWidth * Sizes.rowTrailingShare,
+                    if (guess != null) GuessConfirmButton(entry: entry),
+                    const SizedBox(width: Space.s12),
+                    ConstrainedBox(
+                      constraints: BoxConstraints(
+                        maxWidth: box.maxWidth * Sizes.rowTrailingShare,
+                      ),
+                      child: !partOfPayment
+                          ? amount
+                          : Column(
+                              mainAxisSize: MainAxisSize.min,
+                              crossAxisAlignment: CrossAxisAlignment.end,
+                              children: [
+                                amount,
+                                ExcludeSemantics(
+                                  child: _OfPaid(
+                                    paid: entry.paidAmount,
+                                    icon: entry.myShare != null
+                                        ? Icons.call_split_rounded
+                                        : Icons.link_rounded,
+                                  ),
+                                ),
+                              ],
+                            ),
                     ),
-                    child: amount,
-                  ),
-                ],
+                  ],
+                ),
               ),
             ),
           ),
         ),
       ),
+    );
+  }
+}
+
+/// "of ₹5,000" under the share on a split payment (the split glyph) or the
+/// kept part of a settled one (the link glyph).
+class _OfPaid extends StatelessWidget {
+  const _OfPaid({required this.paid, required this.icon});
+
+  final Paise paid;
+  final IconData icon;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.fincyColors;
+    final style = Theme.of(
+      context,
+    ).textTheme.bodySmall!.copyWith(color: colors.text2);
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        ExcludeSemantics(
+          child: Icon(icon, size: Sizes.pillIcon, color: colors.text2),
+        ),
+        const SizedBox(width: Space.s4),
+        Flexible(
+          child: Text(
+            AppLocalizations.of(context).txnRowOfPaid(formatRupees(paid)),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: style,
+          ),
+        ),
+      ],
     );
   }
 }

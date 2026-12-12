@@ -234,9 +234,10 @@ class _PaymentPopupState extends ConsumerState<PaymentPopup> {
       ref.read(clockSourceProvider)(),
     );
     return SplitNewArgs(
-      paise: e.amount.value,
+      paise: e.paidAmount.value,
       note: payee,
       txnId: e.id,
+      occurredOn: istDay(e.occurredAt),
       payee: payee,
       sourceLine: l10n.justPaidSubLine(e.bank, e.methodLabel(l10n), when),
     );

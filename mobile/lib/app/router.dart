@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import 'auth/auth_redirect.dart';
 import 'auth/auth_state.dart';
 import 'mask_amounts.dart';
+import 'push.dart';
 import 'routes.dart';
 import 'scan_to_pay.dart';
 
@@ -53,8 +54,6 @@ import '../features/shell/not_found_page.dart';
 import '../features/shell/shell_page.dart';
 import '../features/splits/countdown_page.dart';
 import '../features/splits/group_page.dart';
-import '../features/splits/invite_page.dart';
-import '../features/splits/join_group_page.dart';
 import '../features/splits/limit_page.dart';
 import '../features/splits/new_group_page.dart';
 import '../features/splits/new_split_page.dart';
@@ -212,7 +211,10 @@ GoRouter createRouter({
         ),
         StatefulShellBranch(
           routes: [
-            GoRoute(path: '/splits', builder: (_, _) => const SplitsPage()),
+            GoRoute(
+              path: '/splits',
+              builder: (_, _) => const PushPermissionAsk(child: SplitsPage()),
+            ),
           ],
         ),
       ],
@@ -264,12 +266,6 @@ GoRouter createRouter({
       ),
     ),
     GoRoute(path: Routes.groupNew, builder: (_, _) => const NewGroupPage()),
-    GoRoute(path: Routes.groupJoin, builder: (_, _) => const JoinGroupPage()),
-    GoRoute(
-      path: Routes.groupInvite,
-      builder: (_, state) =>
-          GroupInvitePage(groupId: state.pathParameters['id']!),
-    ),
     GoRoute(
       path: Routes.justPaid,
       builder: (_, state) => JustPaidPage(

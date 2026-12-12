@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:fincy/features/splits/countdown_page.dart';
 import 'package:fincy/features/splits/limit_page.dart';
 import 'package:fincy/features/splits/new_split_page.dart';
+import 'package:fincy/features/splits/split_form.dart';
 import 'package:fincy/features/splits/pending_people.dart';
 import 'package:fincy/features/splits/new_group_page.dart';
 import 'package:fincy/features/splits/split_how.dart';
@@ -30,7 +31,7 @@ FakeApi _api({List<FakeReply>? posts}) {
       (_) => const FakeReply(200, {'ticket': 'tk-1'}),
     );
   if (posts == null) {
-    api.on('POST', _post, (_) => const FakeReply(201, {}));
+    api.on('POST', _post, (_) => splitSaved);
   } else {
     api.reply('POST', _post, posts);
   }
@@ -91,6 +92,7 @@ void main() {
         'paise': 100000,
         'note': 'Dinner',
         'payerUserId': meId,
+        'occurredOn': isA<String>(),
         'shares': [
           {'userId': meId, 'paise': 33334},
           {'userId': rohanId, 'paise': 33333},
@@ -255,61 +257,66 @@ void main() {
       expect(find.text('Paid by you · by percentages'), findsOneWidget);
     });
 
-    shellTest('a person not on Fincy stays on this device', (tester) async {
-      final api = _api();
-      final keys = await openSplits(tester, api, location: '/split/new');
+    shellTest('a person not on Fincy is marked and flagged as soon as picked', (
+      tester,
+    ) async {
+      final keys = await keysWithKabir(owes: 0);
+      await openSplits(tester, _api(), location: '/split/new', keys: keys);
       await _fill(tester, 'Amount (₹)', '810');
-      await _tap(tester, find.text('Add someone not on Fincy'));
-      await _tap(tester, find.text('Add'));
-      expect(find.text('Enter a name and a phone number.'), findsOneWidget);
-      await _fill(tester, 'Name', 'Kabir Shah');
-      await _fill(tester, 'Phone number', '+919811111111');
-      expect(find.text('Their number stays on this phone.'), findsOneWidget);
-      await _tap(tester, find.text('Add'));
-      expect(_chip('Kabir Shah'), findsOneWidget);
-      expect(tester.widget<FilterChip>(_chip('Kabir Shah')).selected, isTrue);
-      expect(find.text('Not on Fincy yet'), findsOneWidget);
+      expect(
+        find.descendant(
+          of: _chip('Kabir Shah'),
+          matching: find.text('Not on Fincy yet'),
+        ),
+        findsOneWidget,
+      );
+      expect(find.textContaining('needs to join Fincy first'), findsNothing);
+      await _tap(tester, _chip('Kabir Shah'));
+      // No Save yet: the line and the Invite action are already there.
+      expect(
+        find.text('Kabir Shah needs to join Fincy first. Invite them.'),
+        findsOneWidget,
+      );
+      expect(find.text('Invite'), findsOneWidget);
+    });
+
+    shellTest('a person not on Fincy blocks the split and nothing is saved', (
+      tester,
+    ) async {
+      final api = _api();
+      final keys = await keysWithKabir(owes: 0);
+      await openSplits(tester, api, location: '/split/new', keys: keys);
+      await _fill(tester, 'Amount (₹)', '810');
+      await _tap(tester, _chip('Kabir Shah'));
       await _tap(tester, _chip('Rohan Mehta'));
       await _tap(tester, find.text('Save split'));
-
-      // Three ways: 270 each. The server gets the bill without Kabir.
-      final body = _body(_posts(api).single);
-      expect(body['paise'], 54000);
-      expect((body['shares']! as List).length, 2);
       expect(
-        jsonEncode(api.requests.map((r) => r.body).toList()),
-        isNot(contains('Kabir')),
+        find.text('Kabir Shah needs to join Fincy first. Invite them.'),
+        findsOneWidget,
       );
-      expect(
-        jsonEncode(api.requests.map((r) => r.body).toList()),
-        isNot(contains('9811111111')),
-      );
+      expect(_posts(api), isEmpty);
       final saved = jsonDecode(
         utf8.decode(keys.values['pending_people_$meId']!),
       );
-      final entries = (saved as Map)['entries']! as List;
-      expect(entries.single['paise'], 27000);
-      expect((saved['members']! as List).single['phone'], '+919811111111');
+      expect((saved as Map)['entries'], isEmpty);
+      await _tap(tester, find.text('Invite'));
+      expect(find.text('Invite to Fincy'), findsOneWidget);
     });
-
     shellTest('adding a person to an exact split gives them an empty share', (
       tester,
     ) async {
-      await openSplits(tester, _api(), location: '/split/new');
+      final keys = await keysWithKabir(owes: 0);
+      await openSplits(tester, _api(), location: '/split/new', keys: keys);
       await _fill(tester, 'Amount (₹)', '100');
       await _tap(tester, _chip('Rohan Mehta'));
       await _exact(tester, {'me': '50', rohanId: '50'});
-      await _tap(tester, find.text('Add someone not on Fincy'));
-      await _fill(tester, 'Name', 'Kabir');
-      await _fill(tester, 'Phone number', '98');
-      await _tap(tester, find.text('Add'));
+      await _tap(tester, _chip('Kabir Shah'));
       // 50 + 50 + 0 still adds up.
       expect(find.textContaining('left'), findsNothing);
       expect(find.textContaining('over'), findsNothing);
-      expect(find.text('Kabir'), findsWidgets);
+      expect(find.text('Kabir Shah'), findsWidgets);
     });
-
-    shellTest('only a pending person at zero for me saves on the device', (
+    shellTest('only a pending person is blocked, with no entry kept', (
       tester,
     ) async {
       final api = _api();
@@ -319,32 +326,17 @@ void main() {
       await _tap(tester, _chip('Kabir Shah'));
       await _exact(tester, {'me': '0', 'p-kabir': '100'});
       await _tap(tester, find.text('Save split'));
+      expect(
+        find.text('Kabir Shah needs to join Fincy first. Invite them.'),
+        findsOneWidget,
+      );
       expect(_posts(api), isEmpty);
       final saved = jsonDecode(
         utf8.decode(keys.values['pending_people_$meId']!),
       );
-      expect(((saved as Map)['entries']! as List).single['paise'], 10000);
+      expect((saved as Map)['entries'], isEmpty);
     });
-
-    shellTest('only people not on Fincy: no server call at all', (
-      tester,
-    ) async {
-      final api = _api();
-      final keys = await keysWithKabir(owes: 0);
-      await openSplits(tester, api, location: '/split/new', keys: keys);
-      await _fill(tester, 'Amount (₹)', '100');
-      await _tap(tester, _chip('Kabir Shah'));
-      await _tap(tester, find.text('Save split'));
-      expect(_posts(api), isEmpty);
-      expect(api.count('POST', '/v1/splits/ticket'), 0);
-      final saved = jsonDecode(
-        utf8.decode(keys.values['pending_people_$meId']!),
-      );
-      expect(((saved as Map)['entries']! as List).single['paise'], 5000);
-      expect(find.byType(SplitsPage), findsOneWidget);
-    });
-
-    shellTest('a blocked mixed split saves nothing on the device', (
+    shellTest('a mixed split is blocked before the server is asked', (
       tester,
     ) async {
       final api = _api(
@@ -358,21 +350,17 @@ void main() {
       await _tap(tester, _chip('Rohan Mehta'));
       await _tap(tester, _chip('Kabir Shah'));
       await _tap(tester, find.text('Save split'));
-      expect(find.byType(LimitPage), findsOneWidget);
-      await tester.tap(find.text('Not now'));
-      await tester.pumpAndSettle();
-      // The form is intact and nothing was written for Kabir.
-      expect(find.byType(NewSplitPage), findsOneWidget);
-      expect(tester.widget<FilterChip>(_chip('Kabir Shah')).selected, isTrue);
-      final saved = jsonDecode(
-        utf8.decode(keys.values['pending_people_$meId']!),
+      expect(
+        find.text('Kabir Shah needs to join Fincy first. Invite them.'),
+        findsOneWidget,
       );
-      expect((saved as Map)['entries'], isEmpty);
+      expect(_posts(api), isEmpty);
+      expect(api.count('POST', '/v1/splits/ticket'), 0);
+      expect(find.byType(LimitPage), findsNothing);
+      expect(tester.widget<FilterChip>(_chip('Kabir Shah')).selected, isTrue);
     });
-
-    shellTest('people not on Fincy in a group stay in its splits', (
-      tester,
-    ) async {
+    shellTest('a person not on Fincy put in a group before is hidden when the '
+        'group is picked', (tester) async {
       final api = _api();
       final keys = await keysWithKabir(owes: 0);
       final store = PendingStore(keys, meId);
@@ -389,42 +377,36 @@ void main() {
       await openSplits(tester, api, location: '/split/new', keys: keys);
       await _fill(tester, 'Amount (₹)', '1200');
       await _tap(tester, _chip('Flat 302'));
-      expect(tester.widget<FilterChip>(_chip('Kabir Shah')).selected, isTrue);
-      // It cannot be switched off.
-      await _tap(tester, _chip('Kabir Shah'));
-      expect(tester.widget<FilterChip>(_chip('Kabir Shah')).selected, isTrue);
+      expect(_chip('Kabir Shah'), findsNothing);
       await _tap(tester, find.text('Save split'));
       final body = _body(_posts(api).single);
       expect(body['groupId'], flatId);
-      // Four ways: 300 each; the server gets three of them.
-      expect(body['paise'], 90000);
+      // Three ways: 400 each, Kabir is not in it.
+      expect(body['paise'], 120000);
       expect((body['shares']! as List), hasLength(3));
-      final saved = jsonDecode(
-        utf8.decode(keys.values['pending_people_$meId']!),
-      );
-      expect(((saved as Map)['entries']! as List).single['paise'], 30000);
     });
-
-    shellTest('a person picked before choosing a group stays in the split', (
-      tester,
-    ) async {
+    shellTest('picking a group clears individuals picked before and hides '
+        'everyone but its members', (tester) async {
       final api = _api();
       final keys = await keysWithKabir(owes: 0);
       await openSplits(tester, api, location: '/split/new', keys: keys);
       await _fill(tester, 'Amount (₹)', '900');
       await _tap(tester, _chip('Kabir Shah'));
       await _tap(tester, _chip('Flat 302'));
-      expect(tester.widget<FilterChip>(_chip('Kabir Shah')).selected, isTrue);
+      expect(_chip('Kabir Shah'), findsNothing);
+      expect(find.text('Add person'), findsNothing);
+      for (final name in ['Rohan Mehta', 'Priya Nair']) {
+        expect(tester.widget<FilterChip>(_chip(name)).selected, isTrue);
+      }
       await _tap(tester, find.text('Save split'));
+      expect(
+        find.text('Kabir Shah needs to join Fincy first. Invite them.'),
+        findsNothing,
+      );
       final body = _body(_posts(api).single);
       expect(body['groupId'], flatId);
-      expect((body['shares']! as List), hasLength(3));
-      final saved = jsonDecode(
-        utf8.decode(keys.values['pending_people_$meId']!),
-      );
-      expect(((saved as Map)['entries']! as List).single['paise'], 22500);
+      expect(body['shares']! as List, hasLength(3));
     });
-
     shellTest('a group split sends the group and every member', (tester) async {
       final api = _api();
       await openSplits(tester, api, location: '/split/new');
@@ -447,13 +429,15 @@ void main() {
       await _tap(tester, _chip('Flat 302'));
       await _tap(tester, _chip('Flat 302'));
       expect(tester.widget<FilterChip>(_chip('Rohan Mehta')).selected, isFalse);
+      // Free choice again: Add person is back.
+      expect(find.text('Add person'), findsOneWidget);
     });
 
     shellTest('a network error shows a message and can retry', (tester) async {
       final api = _api(
         posts: const [
           FakeReply(500, {'error': 'x'}),
-          FakeReply(201, {}),
+          splitSaved,
         ],
       );
       await openSplits(tester, api, location: '/split/new');
@@ -476,15 +460,12 @@ void main() {
         messages: sampleMessages,
       );
       await _tap(tester, find.text('Split this'));
-      expect(find.byType(NewSplitPage), findsOneWidget);
-      final amount = tester.widget<TextField>(
-        find.widgetWithText(TextField, 'Amount (₹)'),
-      );
-      expect(amount.controller!.text, isNotEmpty);
-      final note = tester.widget<TextField>(
-        find.widgetWithText(TextField, 'What was it for?'),
-      );
-      expect(note.controller!.text, isNotEmpty);
+      // The drawer: the payment is in its header, the note shows as a row.
+      final form = tester.widget<SplitForm>(find.byType(SplitForm));
+      expect(form.host, SplitFormHost.sheet);
+      expect(form.args.paise, isNotNull);
+      expect(form.args.note, isNotEmpty);
+      expect(form.args.txnId, 3);
     });
 
     shellTest('with no groups the group section is left out', (tester) async {
@@ -534,7 +515,7 @@ void main() {
         final api = _api(
           posts: const [
             FakeReply(409, {'error': 'countdown_required'}),
-            FakeReply(201, {}),
+            splitSaved,
           ],
         );
         await openSplits(tester, api, location: '/split/new');

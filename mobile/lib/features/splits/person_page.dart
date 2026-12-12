@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:fincy_engine/fincy_engine.dart' show Paise;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -6,19 +8,23 @@ import 'package:go_router/go_router.dart';
 import '../../app/format.dart';
 import '../../app/routes.dart';
 import '../../app/theme/fincy_colors.dart';
-import '../../app/theme/splits_tokens.dart';
 import '../../app/theme/tokens.dart';
 import '../../l10n/gen/app_localizations.dart';
 import '../../widgets/amount_text.dart';
 import '../../widgets/fincy_button.dart';
 import '../../widgets/fincy_scaffold.dart';
 import '../../widgets/fincy_card.dart';
-import '../../widgets/rings.dart';
-import '../../widgets/satellite.dart';
 import '../../widgets/section_header.dart';
 import '../../widgets/states.dart';
+import 'invite_to_fincy_sheet.dart';
 import 'pending_people.dart';
+import 'remove_pending_person.dart';
+import 'history_merge.dart';
 import 'person_view.dart';
+import 'settlement_detail_sheet.dart';
+import 'split_detail_sheet.dart';
+import 'split_row_actions.dart';
+import 'splits_models.dart';
 import 'splits_repository.dart';
 import 'splits_widgets.dart';
 
@@ -65,7 +71,7 @@ class PersonPage extends ConsumerWidget {
     return FincyScaffold(
       body: Column(
         children: [
-          SplitsHeader(title: l10n.splitsBalanceTitle),
+          SplitsHeader(title: person.value?.name ?? l10n.splitsBalanceTitle),
           Expanded(child: body),
         ],
       ),
@@ -73,110 +79,421 @@ class PersonPage extends ConsumerWidget {
   }
 }
 
-class _Content extends StatelessWidget {
+class _Content extends ConsumerStatefulWidget {
   const _Content({required this.person, required this.groupId});
 
   final PersonView person;
   final String? groupId;
 
   @override
+  ConsumerState<_Content> createState() => _ContentState();
+}
+
+class _ContentState extends ConsumerState<_Content> {
+  PersonView get person => widget.person;
+  String? get groupId => widget.groupId;
+
+  /// Splits deleted from this list, gone before the next read lands.
+  final _gone = <String>{};
+
+  PersonSplitsKey get _key => (userId: person.id, groupId: groupId);
+
+  // Splits read after the first page, and where the next page starts.
+  final _more = <Expense>[];
+  String? _next;
+  bool _nextKnown = false;
+
+  // Settle-ups read after the first page, and where the next page starts.
+  final _moreSettles = <Settlement>[];
+  String? _settleNext;
+  bool _settleNextKnown = false;
+  bool _loading = false;
+  bool _pageFailed = false;
+
+  /// Bumped when the first page is read again: a page still on its way for
+  /// the old list is dropped when it arrives.
+  int _generation = 0;
+
+  List<Expense> _rawSplits(ExpensePage? first) => [...?first?.items, ..._more];
+
+  List<Settlement> _rawSettles() => [
+    ...?ref.read(personSettlementsProvider(_key)).value?.items,
+    ..._moreSettles,
+  ];
+
+  HistoryStamp? _splitsOldest(ExpensePage? first) {
+    final all = _rawSplits(first);
+    return all.isEmpty
+        ? null
+        : (on: all.last.occurredOn, at: all.last.createdAt);
+  }
+
+  HistoryStamp? _settlesOldest() {
+    final all = _rawSettles();
+    return all.isEmpty
+        ? null
+        : (on: all.last.occurredOn, at: all.last.createdAt);
+  }
+
+  String? _splitsNext(ExpensePage? first) =>
+      _nextKnown ? _next : first?.nextBefore;
+
+  String? _settlesNext() => _settleNextKnown
+      ? _settleNext
+      : ref.read(personSettlementsProvider(_key)).value?.nextBefore;
+
+  Future<void> _loadMore(ExpensePage first) async {
+    final before = _splitsNext(first);
+    final settleBefore = _settlesNext();
+    if ((before == null && settleBefore == null) || _loading) return;
+    // Read on from the stream that holds the history back (newest oldest).
+    final fetch = historyFetch(
+      splitsOldest: _splitsOldest(first),
+      splitsMore: before != null,
+      settlesOldest: _settlesOldest(),
+      settlesMore: settleBefore != null,
+    );
+    final generation = _generation;
+    setState(() {
+      _loading = true;
+      _pageFailed = false;
+    });
+    final repo = ref.read(splitsRepositoryProvider);
+    try {
+      final page = before == null || !fetch.splits
+          ? null
+          : await repo.expenses(
+              withUserId: person.id,
+              groupId: groupId,
+              before: before,
+            );
+      final settles = settleBefore == null || !fetch.settles
+          ? null
+          : await repo.settlements(
+              withUserId: person.id,
+              groupId: groupId,
+              before: settleBefore,
+            );
+      if (!mounted || generation != _generation) return;
+      setState(() {
+        if (page != null) {
+          _more.addAll(page.items);
+          _next = page.nextBefore;
+          _nextKnown = true;
+        }
+        if (settles != null) {
+          _moreSettles.addAll(settles.items);
+          _settleNext = settles.nextBefore;
+          _settleNextKnown = true;
+        }
+        _loading = false;
+      });
+    } on Object {
+      if (!mounted || generation != _generation) return;
+      setState(() {
+        _loading = false;
+        _pageFailed = true;
+      });
+    }
+  }
+
+  @override
   Widget build(BuildContext context) {
+    final first = person.pending
+        ? null
+        : ref.watch(personSplitsProvider(_key)).value;
+    // The first page was read again (an edit, a delete): start over.
+    ref.listen(personSplitsProvider(_key), (_, _) {
+      _generation++;
+      _more.clear();
+      _nextKnown = false;
+      _pageFailed = false;
+      _loading = false;
+    });
+    // The first page of settle-ups was read again (a delete, a new one).
+    if (!person.pending) {
+      ref.listen(personSettlementsProvider(_key), (_, _) {
+        _generation++;
+        _moreSettles.clear();
+        _settleNextKnown = false;
+        _loading = false;
+      });
+    }
     final l10n = AppLocalizations.of(context);
     final colors = context.fincyColors;
     final text = Theme.of(context).textTheme;
     final net = person.net;
-    final sentence = net > 0
-        ? l10n.splitsOwesYouAmount(person.name, formatRupees(Paise(net)))
-        : net < 0
-        ? l10n.splitsYouOweAmount(person.name, formatRupees(Paise(-net)))
-        : l10n.splitsSettledWith(person.name);
+    // The name is in the header; the caption says what the big figure means.
+    final lines = [
+      if (person.pending) l10n.splitsPendingPhone(person.phone!),
+      if (net > 0)
+        l10n.splitsPersonOwesYou(person.name)
+      else if (net < 0)
+        l10n.splitsPersonYouOwe(person.name)
+      else
+        l10n.splitsSettledWith(person.name),
+    ];
 
-    return PinnedBody(
-      actions: FincyButton(
-        label: l10n.splitsSettleUp,
-        onPressed: () =>
-            context.push(Routes.settleOf(person.id, groupId: groupId)),
-      ),
-      hero: Center(
-        child: Rings(
-          size: SplitsTokens.settleRings,
-          ringCount: 2,
-          center: PersonOrb(
-            id: person.id,
-            hue: person.hue,
-            size: SplitsTokens.personOrb,
-          ),
-          satellites: [
-            RingSatellite(
-              angle: SplitsTokens.personMeAngle,
-              child: PersonOrb(id: 'me', size: SplitsTokens.chipRingOrb),
-            ),
-            if (net != 0)
-              RingSatellite(
-                angle: SplitsTokens.personChipAngle,
-                child: Satellite(
-                  label: balanceCaption(l10n, net),
-                  value:
-                      '${net > 0 ? '+' : '−'}${formatRupees(Paise(net.abs()))}',
+    return NotificationListener<ScrollNotification>(
+      onNotification: (n) {
+        if (first != null && n.metrics.extentAfter < 300 && !_pageFailed) {
+          unawaited(_loadMore(first));
+        }
+        return false;
+      },
+      child: PinnedBody(
+        actions: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            // Someone not on Fincy yet can be invited from here.
+            if (person.pending) ...[
+              FincyButton(
+                key: const ValueKey('person-invite'),
+                label: l10n.inviteToFincyTitle,
+                kind: FincyButtonKind.secondary,
+                onPressed: () => showInviteToFincy(
+                  context,
+                  name: person.name,
+                  phone: person.phone!,
                 ),
               ),
+              const SizedBox(height: Space.s12),
+            ],
+            FincyButton(
+              kind: FincyButtonKind.outline,
+              label: l10n.splitsSettleUp,
+              onPressed: () =>
+                  context.push(Routes.settleOf(person.id, groupId: groupId)),
+            ),
+            // Someone kept only on this phone can be removed with their
+            // entries (#191).
+            if (person.pending) ...[
+              const SizedBox(height: Space.s12),
+              FincyButton(
+                key: const ValueKey('person-remove'),
+                kind: FincyButtonKind.destructive,
+                label: l10n.splitsRemovePerson(person.name),
+                onPressed: () async {
+                  final removed = await removePendingPerson(
+                    context,
+                    ref,
+                    id: person.id,
+                    name: person.name,
+                  );
+                  if (removed && context.mounted) leave(context);
+                },
+              ),
+            ],
+          ],
+        ),
+        body: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            const SizedBox(height: Space.s24),
+            for (final line in lines)
+              Text(
+                line,
+                textAlign: TextAlign.center,
+                style: text.bodyMedium!.copyWith(color: colors.text2),
+              ),
+            const SizedBox(height: Space.s4),
+            Center(
+              child: BalanceAmount(
+                net,
+                size: AmountSize.hero,
+                alignment: Alignment.center,
+              ),
+            ),
+            if (person.history.isNotEmpty) ...[
+              const SizedBox(height: Space.s24),
+              SectionHeader(title: l10n.splitsHistory),
+              const SizedBox(height: Space.s12),
+              FincyCard(
+                child: Column(
+                  children: separated([
+                    for (final e in person.history)
+                      SplitRowActions(
+                        key: ValueKey(
+                          'local-entry-${e.at.microsecondsSinceEpoch}',
+                        ),
+                        local: true,
+                        title: e.note ?? l10n.splitsExpenseFallback,
+                        paise: e.paise,
+                        onDelete: () => deleteLocalEntry(ref, e),
+                        builder: (actions) => OrbRow(
+                          actions: actions,
+                          leading: Icon(
+                            e.paise > 0
+                                ? Icons.call_made_rounded
+                                : Icons.check_rounded,
+                            color: colors.text2,
+                          ),
+                          title: e.note ?? l10n.splitsExpenseFallback,
+                          subtitle: formatIstDate(e.at),
+                          trailing: BalanceAmount(e.paise),
+                        ),
+                      ),
+                  ]),
+                ),
+              ),
+            ],
+            if (!person.pending) ..._splitsSection(context, first),
           ],
         ),
       ),
-      body: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          const SizedBox(height: Space.s16),
-          Text(
-            person.name,
-            textAlign: TextAlign.center,
-            style: text.titleLarge,
-          ),
-          const SizedBox(height: Space.s4),
-          Text(
-            person.pending ? l10n.splitsPendingPhone(person.phone!) : sentence,
-            textAlign: TextAlign.center,
-            style: text.bodyMedium!.copyWith(color: colors.text2),
-          ),
-          if (person.pending) ...[
-            Text(
-              sentence,
-              textAlign: TextAlign.center,
-              style: text.bodyMedium!.copyWith(color: colors.text2),
+    );
+  }
+
+  List<Widget> _splitsSection(BuildContext context, ExpensePage? first) {
+    final l10n = AppLocalizations.of(context);
+    final splits = [
+      for (final e in [...?first?.items, ..._more])
+        if (!e.deleted && !_gone.contains(e.id)) e,
+    ];
+    final settles = [
+      for (final x in [
+        ...?ref.watch(personSettlementsProvider(_key)).value?.items,
+        ..._moreSettles,
+      ])
+        if (!x.deleted) x,
+    ];
+    if (splits.isEmpty && settles.isEmpty && !_loading) return const [];
+    final me = ref.watch(meIdProvider).value;
+    // Only the other party is ever named: the user's own side reads "You".
+    String settleName(String id) =>
+        id == person.id ? person.name : l10n.splitsYou;
+    final groupNames = {
+      for (final g in ref.watch(groupsProvider).value ?? const <Group>[])
+        g.id: g.name,
+    };
+    // What this split did between the two of them: the person's share when the
+    // user paid, minus the user's share when the person paid; null when a third
+    // party paid.
+    int? netOf(Expense e) {
+      int shareOf(String id) =>
+          e.shares.where((x) => x.userId == id).fold(0, (a, x) => a + x.paise);
+      if (e.payerUserId == me) return shareOf(person.id);
+      if (e.payerUserId == person.id && me != null) return -shareOf(me);
+      return null;
+    }
+
+    String tagOf(Expense e) =>
+        e.groupId == null ? l10n.splitsJustYouTwo : groupNames[e.groupId] ?? '';
+    // Until both streams are read to the end, older items could be missing
+    // between the loaded ones: hold those back.
+    final cutoff = historyCutoff(
+      splitsOldest: _splitsOldest(first),
+      splitsMore: _splitsNext(first) != null,
+      settlesOldest: _settlesOldest(),
+      settlesMore: _settlesNext() != null,
+    );
+    // Splits and settle-ups together, newest day first.
+    final history =
+        <({DateTime on, DateTime at, Widget row})>[
+          for (final e in splits)
+            (
+              on: e.occurredOn,
+              at: e.createdAt,
+              row: _splitRow(e, netOf, tagOf),
             ),
-          ],
-          const SizedBox(height: Space.s12),
-          Center(
-            child: BalanceAmount(
-              net,
-              size: AmountSize.hero,
-              alignment: Alignment.center,
-            ),
-          ),
-          if (person.history.isNotEmpty) ...[
-            const SizedBox(height: Space.s24),
-            SectionHeader(title: l10n.splitsHistory),
-            const SizedBox(height: Space.s12),
-            FincyCard(
-              child: Column(
-                children: separated([
-                  for (final e in person.history)
-                    OrbRow(
-                      leading: Icon(
-                        e.paise > 0
-                            ? Icons.call_made_rounded
-                            : Icons.check_rounded,
-                        color: colors.text2,
-                      ),
-                      title: e.note ?? l10n.splitsExpenseFallback,
-                      subtitle: formatIstDate(e.at),
-                      trailing: BalanceAmount(e.paise),
-                    ),
-                ]),
+          for (final x in settles)
+            (
+              on: x.occurredOn,
+              at: x.createdAt,
+              row: SettlementRow(
+                key: ValueKey('settle-row-${x.id}'),
+                settlement: x,
+                nameOf: settleName,
               ),
             ),
-          ],
-        ],
+        ]..sort((a, b) {
+          final c = b.on.compareTo(a.on);
+          return c != 0 ? c : b.at.compareTo(a.at);
+        });
+    return [
+      const SizedBox(height: Space.s24),
+      SectionHeader(title: l10n.splitsWithName(person.name)),
+      const SizedBox(height: Space.s12),
+      FincyCard(
+        child: Column(
+          children: separated([
+            for (final h in history)
+              if (cutoff == null ||
+                  compareStamps((on: h.on, at: h.at), cutoff) <= 0)
+                h.row,
+          ]),
+        ),
+      ),
+      if (_loading)
+        const Padding(
+          padding: EdgeInsets.only(top: Space.s16),
+          child: Center(child: CircularProgressIndicator()),
+        ),
+      if (_pageFailed && first != null)
+        Padding(
+          padding: const EdgeInsets.only(top: Space.s8),
+          child: TextButton(
+            onPressed: () => _loadMore(first),
+            child: Text(l10n.splitsErrorRetry),
+          ),
+        ),
+    ];
+  }
+
+  Widget _splitRow(
+    Expense e,
+    int? Function(Expense e) netOf,
+    String Function(Expense e) tagOf,
+  ) {
+    final l10n = AppLocalizations.of(context);
+    final colors = context.fincyColors;
+    return SplitRowActions(
+      key: ValueKey('split-row-${e.id}'),
+      title: e.note ?? l10n.splitsExpenseFallback,
+      paise: e.paise,
+      onEdit: () => editSplitRow(context, ref, e),
+      onDelete: () async {
+        if (await deleteSplitRow(context, ref, e) && mounted) {
+          setState(() => _gone.add(e.id));
+        }
+      },
+      builder: (actions) => OrbRow(
+        actions: actions,
+        leading: Icon(
+          Icons.receipt_long_outlined,
+          size: Sizes.tileIcon,
+          color: colors.text,
+        ),
+        title: e.note ?? l10n.splitsExpenseFallback,
+        subtitle: () {
+          final date = formatIstDate(
+            istDayStartUtc(
+              e.occurredOn.year,
+              e.occurredOn.month,
+              e.occurredOn.day,
+            ),
+          );
+          final tag = tagOf(e);
+          return tag.isEmpty ? date : l10n.splitsTagDate(tag, date);
+        }(),
+        trailing: switch (netOf(e)) {
+          null || 0 => AmountText(Paise(e.paise)),
+          final n => Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: [
+              BalanceAmount(n),
+              Text(
+                balanceCaption(l10n, n),
+                style: Theme.of(
+                  context,
+                ).textTheme.labelSmall!.copyWith(color: colors.text2),
+              ),
+            ],
+          ),
+        },
+        onTap: () => showSplitDetail(context, e.id),
       ),
     );
   }

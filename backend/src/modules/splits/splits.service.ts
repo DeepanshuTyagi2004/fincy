@@ -1,6 +1,11 @@
 import type { EntityManager } from '@mikro-orm/postgresql';
+import { z } from 'zod';
 import { HttpError } from '../../http/errors.js';
+import type { BlobStore } from '../files/blob-store.js';
+import { attachFiles, detachGroupFiles, detachSplitFiles, detachSplitFilesExcept, removeFilesQuietly } from '../files/file-attach.js';
 import type { EntitlementPort } from '../ports.js';
+import { createGroupInvites, inviteDtos, noInviteEvents, type InviteEvents } from './member-invites.service.js';
+import { noSplitEvents, type SplitEvents } from '../push/push.service.js';
 import { UserSchema } from '../users/user.entity.js';
 import {
   GroupMemberSchema,
@@ -40,14 +45,22 @@ export interface SplitDto {
   note: string | null;
   payerUserId: string;
   createdBy: string;
-  shares: { userId: string; paise: number }[];
+  updatedBy: string | null;
+  occurredOn: string;
   createdAt: string;
+  deleted: boolean;
+  deletedBy: string | null;
+  shares: { userId: string; paise: number }[];
+  /** Photo file ids (`GET /files/:id`), oldest first. */
+  fileIds: string[];
 }
 
 export interface SplitInput {
   groupId?: string | undefined;
   paise: number;
   note?: string | undefined;
+  occurredOn?: string | undefined;
+  fileIds?: string[] | undefined;
   payerUserId: string;
   shares: { userId: string; paise: number }[];
   ticket?: string | undefined;
@@ -60,59 +73,109 @@ async function existingUserIds(em: EntityManager, ids: string[]): Promise<Set<st
 }
 
 async function memberIds(em: EntityManager, groupId: string): Promise<Set<string>> {
-  const members = await em.find(GroupMemberSchema, { group: groupId });
-  return new Set(members.map((m) => m.user.id));
+  const members = await rows(
+    em,
+    `select m.user_id from group_members m join groups g on g.id = m.group_id
+      where m.group_id = ? and m.left_at is null and g.deleted_at is null`,
+    [groupId],
+  );
+  return new Set(members.map((m) => m.user_id as string));
+}
+
+/** Which of `wanted` the caller is connected to: they share a current group, or accepted a connection. */
+export async function connectedAmong(em: EntityManager, userId: string, wanted: string[]): Promise<Set<string>> {
+  if (wanted.length === 0) return new Set();
+  const marks = wanted.map(() => '?').join(', ');
+  const viaGroups = await rows(
+    em,
+    `select distinct other.user_id from group_members me
+       join group_members other on other.group_id = me.group_id
+      where me.user_id = ? and me.left_at is null and other.left_at is null
+        and not exists (select 1 from groups g where g.id = me.group_id and g.deleted_at is not null)
+        and other.user_id in (${marks})`,
+    [userId, ...wanted],
+  );
+  const viaConnections = await rows(
+    em,
+    `select case when user_a_id = ? then user_b_id else user_a_id end as user_id from connections
+      where (user_a_id = ? and user_b_id in (${marks})) or (user_b_id = ? and user_a_id in (${marks}))`,
+    [userId, userId, ...wanted, userId, ...wanted],
+  );
+  return new Set([...viaGroups, ...viaConnections].map((r) => r.user_id as string));
 }
 
 /**
  * Outside a group, a split or settlement needs the caller and every other person to share at
- * least one group (403 `not_connected`). Ids are only ever learned through groups, so honest use
- * is unaffected; a stranger holding a leaked UUID cannot write into someone's balances.
+ * least one group, or to have accepted a connection (403 `not_connected`). Ids are only ever learned through
+ * groups, lookups and invites, so honest use is unaffected; a stranger holding a leaked UUID cannot write
+ * into someone's balances.
  */
 async function requireConnected(em: EntityManager, userId: string, others: string[]): Promise<void> {
   const wanted = [...new Set(others.filter((id) => id !== userId))];
   if (wanted.length === 0) return;
+  if ((await connectedAmong(em, userId, wanted)).size !== wanted.length) throw new HttpError(403, 'not_connected');
+}
+
+/** True when `id` is a live (not deleted) account. */
+export async function liveUserExists(em: EntityManager, id: string): Promise<boolean> {
+  return (await existingUserIds(em, [id])).has(id);
+}
+
+/** True while `userId` is in the group and the group is not deleted. */
+export async function isCurrentMember(em: EntityManager, groupId: string, userId: string): Promise<boolean> {
   const found = await rows(
     em,
-    `select distinct other.user_id from group_members me
-       join group_members other on other.group_id = me.group_id
-      where me.user_id = ? and other.user_id in (${wanted.map(() => '?').join(', ')})`,
-    [userId, ...wanted],
+    `select 1 from group_members m join groups g on g.id = m.group_id
+      where m.group_id = ? and m.user_id = ? and m.left_at is null and g.deleted_at is null`,
+    [groupId, userId],
   );
-  if (found.length !== wanted.length) throw new HttpError(403, 'not_connected');
+  return found.length > 0;
 }
 
-/** Throws 404 unless `userId` is a member of the group (object-level authz). */
+/** Throws 404 unless `userId` is a current member of the group (object-level authz). */
 export async function requireMember(em: EntityManager, groupId: string, userId: string): Promise<void> {
-  if ((await em.count(GroupMemberSchema, { group: groupId, user: userId })) === 0) {
-    throw new HttpError(404, 'not_found');
-  }
+  if (!(await isCurrentMember(em, groupId, userId))) throw new HttpError(404, 'not_found');
 }
 
-export async function createGroup(em: EntityManager, userId: string, name: string, memberUserIds: string[]) {
-  const ids = [...new Set([userId, ...memberUserIds])];
-  if ((await existingUserIds(em, ids)).size !== ids.length) throw new HttpError(400, 'invalid_members');
-  // Others can only be added when they already share a group with the creator; new people join by invite code.
-  await requireConnected(em, userId, ids);
-  const group = em.create(GroupSchema, { name, createdBy: userId } as never);
-  for (const id of ids) em.create(GroupMemberSchema, { group: group.id, user: id } as never);
-  await em.flush();
-  return { id: group.id, name, createdAt: group.createdAt.toISOString(), memberCount: ids.length };
+/**
+ * The creator is the only member at first; everyone in `memberUserIds` gets a pending invite (they join by
+ * accepting, so no prior connection is needed). Invite hooks run after the group is saved.
+ */
+export async function createGroup(
+  em: EntityManager,
+  userId: string,
+  name: string,
+  memberUserIds: string[],
+  photoFileId?: string,
+  events: InviteEvents = noInviteEvents,
+) {
+  const invitees = [...new Set(memberUserIds)].filter((id) => id !== userId);
+  if ((await existingUserIds(em, [userId, ...invitees])).size !== invitees.length + 1) throw new HttpError(400, 'invalid_members');
+  const { group, inviteIds } = await em.transactional(async (tem) => {
+    const created = tem.create(GroupSchema, { name, createdBy: userId, photoFileId: photoFileId ?? null } as never);
+    tem.create(GroupMemberSchema, { group: created.id, user: userId } as never);
+    await tem.flush();
+    if (photoFileId !== undefined) await attachFiles(tem, userId, [photoFileId], { groupId: created.id });
+    return { group: created, inviteIds: await createGroupInvites(tem, created.id, userId, invitees) };
+  });
+  for (const invite of await inviteDtos(em, inviteIds)) await events.onInvite(invite);
+  return { id: group.id, name, createdAt: group.createdAt.toISOString(), memberCount: 1, photoFileId: photoFileId ?? null };
 }
 
 export async function listGroups(em: EntityManager, userId: string) {
-  const mine = await em.find(GroupMemberSchema, { user: userId }, { populate: ['group'] });
+  const mine = await em.find(GroupMemberSchema, { user: userId, leftAt: null, group: { deletedAt: null } }, { populate: ['group'] });
   const counts = await rows(
     em,
     `select group_id, count(*) as n from group_members
-      where group_id in (select group_id from group_members where user_id = ?) group by group_id`,
+      where left_at is null and group_id in (select group_id from group_members where user_id = ? and left_at is null)
+      group by group_id`,
     [userId],
   );
   const sizes = new Map(counts.map((r) => [r.group_id as string, Number(r.n)]));
   return mine
     .map((m) => m.group)
     .sort((x, y) => y.createdAt.getTime() - x.createdAt.getTime())
-    .map((g) => ({ id: g.id, name: g.name, createdAt: g.createdAt.toISOString(), memberCount: sizes.get(g.id)! }));
+    .map((g) => ({ id: g.id, name: g.name, createdAt: g.createdAt.toISOString(), memberCount: sizes.get(g.id)!, photoFileId: g.photoFileId ?? null }));
 }
 
 export async function getGroup(em: EntityManager, userId: string, groupId: string) {
@@ -121,34 +184,210 @@ export async function getGroup(em: EntityManager, userId: string, groupId: strin
   const members = await rows(
     em,
     `select u.id, u.name, u.orb_hue from group_members m join users u on u.id = m.user_id
-      where m.group_id = ? order by m.created_at, u.id`,
+      where m.group_id = ? and m.left_at is null order by m.created_at, u.id`,
     [groupId],
   );
-  const splits = await em.find(SplitSchema, { group: groupId }, { orderBy: { createdAt: 'desc' } });
+  const pending = await rows(
+    em,
+    `select i.id, u.id as user_id, u.name, u.orb_hue from group_member_invites i join users u on u.id = i.invitee_id
+      where i.group_id = ? and i.status = 'pending' and u.deleted_at is null order by i.created_at, i.id`,
+    [groupId],
+  );
+  const page = await pageSplits(em, userId, { groupId, limit: GROUP_EXPENSES_LIMIT });
   return {
     id: group.id,
     name: group.name,
     createdAt: group.createdAt.toISOString(),
+    photoFileId: group.photoFileId ?? null,
     members: members.map((r) => ({ userId: r.id as string, name: r.name as string, orbHue: r.orb_hue as string })),
-    expenses: await toSplitDtos(em, splits),
+    pendingInvites: pending.map((r) => ({ inviteId: r.id as string, userId: r.user_id as string, name: r.name as string, orbHue: r.orb_hue as string })),
+    expenses: page.items,
+    nextBefore: page.nextBefore,
     balances: await balances(em, userId, groupId),
   };
 }
 
-async function toSplitDtos(em: EntityManager, splits: { id: string }[]): Promise<SplitDto[]> {
-  if (splits.length === 0) return [];
-  const full = await em.find(SplitSchema, { id: { $in: splits.map((s) => s.id) } }, { orderBy: { createdAt: 'desc' } });
-  const shares = await em.find(SplitShareSchema, { split: { $in: full.map((s) => s.id) } });
-  return full.map((s) => ({
-    id: s.id,
-    groupId: s.group!.id, // only called for group splits
-    paise: s.paise,
-    note: s.note ?? null,
-    payerUserId: s.payer.id,
-    createdBy: s.createdBy.id,
-    shares: shares.filter((x) => x.split.id === s.id).map((x) => ({ userId: x.user.id, paise: x.paise })),
-    createdAt: s.createdAt.toISOString(),
-  }));
+export interface GroupPatch {
+  name?: string | undefined;
+  photoFileId?: string | null | undefined;
+}
+
+/**
+ * Any current member may rename the group or set its photo. The new photo must be the caller's own
+ * unattached `group_photo` upload (400 `invalid_file`); the photo it replaces, or removes with `null`, is deleted.
+ */
+export async function updateGroup(em: EntityManager, blobs: BlobStore, userId: string, groupId: string, patch: GroupPatch) {
+  await requireMember(em, groupId, userId);
+  if (patch.name !== undefined) {
+    // The route already trimmed and length-checked the name (1-60 chars).
+    await em.execute('update groups set name = ?, updated_at = now() where id = ?', [patch.name, groupId] as never[]);
+  }
+  if (patch.photoFileId !== undefined) {
+    const photoFileId = patch.photoFileId;
+    const replaced = await em.transactional(async (tem) => {
+      await lockLiveGroup(tem, groupId);
+      const [current] = await rows(tem, 'select photo_file_id from groups where id = ?', [groupId]);
+      const old = (current!.photo_file_id as string | null) ?? null;
+      if (photoFileId !== null) await attachFiles(tem, userId, [photoFileId], { groupId });
+      await tem.execute('update groups set photo_file_id = ?, updated_at = now() where id = ?', [photoFileId, groupId] as never[]);
+      if (old === null || old === photoFileId) return [];
+      await tem.execute('update files set group_id = null, updated_at = now() where id = ?', [old] as never[]);
+      return [old];
+    });
+    await removeFilesQuietly(em, blobs, replaced);
+  }
+  return getGroup(em, userId, groupId);
+}
+
+/** Locks the group row so member changes in one group run one at a time; 404 when it is deleted. */
+async function lockLiveGroup(tx: EntityManager, groupId: string): Promise<void> {
+  const locked = await rows(tx, 'select 1 from groups where id = ? and deleted_at is null for update', [groupId]);
+  if (locked.length === 0) throw new HttpError(404, 'not_found');
+}
+
+/**
+ * Removes a member, or leaves when `memberId` is the caller. The member's net in the group must be
+ * zero (409 `balance_not_settled`). The last current member leaving deletes the group.
+ */
+export async function removeMember(
+  em: EntityManager,
+  blobs: BlobStore,
+  userId: string,
+  groupId: string,
+  memberId: string,
+  now: Date,
+): Promise<void> {
+  const freed = await em.transactional(async (tx) => {
+    await lockLiveGroup(tx, groupId);
+    if (!(await isCurrentMember(tx, groupId, userId)) || !(await isCurrentMember(tx, groupId, memberId))) {
+      throw new HttpError(404, 'not_found');
+    }
+    if ((await balances(tx, memberId, groupId)).length > 0) throw new HttpError(409, 'balance_not_settled');
+    await tx.execute('update group_members set left_at = ?, updated_at = now() where group_id = ? and user_id = ?', [
+      now.toISOString(),
+      groupId,
+      memberId,
+    ] as never[]);
+    if ((await memberIds(tx, groupId)).size > 0) return [];
+    await tx.execute('update groups set deleted_at = ?, updated_at = now() where id = ?', [now.toISOString(), groupId] as never[]);
+    return detachGroupFiles(tx, groupId);
+  });
+  await removeFilesQuietly(em, blobs, freed);
+}
+
+/** Any current member may delete a group once nobody owes anybody in it (409 `balance_not_settled`). */
+export async function deleteGroup(em: EntityManager, blobs: BlobStore, userId: string, groupId: string, now: Date): Promise<void> {
+  const freed = await em.transactional(async (tx) => {
+    await lockLiveGroup(tx, groupId);
+    await requireMember(tx, groupId, userId);
+    for (const id of await memberIds(tx, groupId)) {
+      if ((await balances(tx, id, groupId)).length > 0) throw new HttpError(409, 'balance_not_settled');
+    }
+    await tx.execute('update groups set deleted_at = ?, updated_at = now() where id = ?', [now.toISOString(), groupId] as never[]);
+    return detachGroupFiles(tx, groupId);
+  });
+  await removeFilesQuietly(em, blobs, freed);
+}
+
+const GROUP_EXPENSES_LIMIT = 20;
+/** created_at is cut to milliseconds (the cursor precision) in both the sort and the keyset predicate. */
+const SPLIT_ORDER = "s.occurred_on desc, date_trunc('milliseconds', s.created_at) desc, s.id desc";
+
+/** Splits as DTOs (deleted ones too), in the order of `ids`. */
+async function toSplitDtos(em: EntityManager, ids: string[]): Promise<SplitDto[]> {
+  if (ids.length === 0) return [];
+  const marks = ids.map(() => '?').join(', ');
+  const found = await rows(
+    em,
+    `select s.id, s.group_id, s.paise, s.note, s.payer_id, s.created_by_id, s.updated_by_id, s.deleted_by_id,
+            s.deleted_at, s.created_at, to_char(s.occurred_on, 'YYYY-MM-DD') as occurred_on
+       from splits s where s.id in (${marks})`,
+    ids,
+  );
+  const shares = await rows(em, `select split_id, user_id, paise from split_shares where split_id in (${marks}) order by created_at, user_id`, ids);
+  const files = await rows(em, `select id, split_id from files where split_id in (${marks}) order by created_at, id`, ids);
+  const byId = new Map(found.map((r) => [r.id as string, r]));
+  return ids.map((id) => {
+    const r = byId.get(id)!;
+    return {
+      id,
+      groupId: (r.group_id as string | null) ?? null,
+      paise: r.paise as number,
+      note: (r.note as string | null) ?? null,
+      payerUserId: r.payer_id as string,
+      createdBy: r.created_by_id as string,
+      updatedBy: (r.updated_by_id as string | null) ?? null,
+      occurredOn: r.occurred_on as string,
+      createdAt: new Date(r.created_at as string).toISOString(),
+      deleted: r.deleted_at !== null,
+      deletedBy: (r.deleted_by_id as string | null) ?? null,
+      shares: shares.filter((x) => x.split_id === id).map((x) => ({ userId: x.user_id as string, paise: x.paise as number })),
+      fileIds: files.filter((x) => x.split_id === id).map((x) => x.id as string),
+    };
+  });
+}
+
+/** SQL (3 params: caller x3) true when the caller may see split alias `s`: group member, or payer / share-holder. */
+const VISIBLE_SQL = `(case when s.group_id is not null
+    then exists (select 1 from group_members gm join groups vg on vg.id = gm.group_id
+      where gm.group_id = s.group_id and gm.user_id = ? and gm.left_at is null and vg.deleted_at is null)
+    else (s.payer_id = ? or exists (select 1 from split_shares vs where vs.split_id = s.id and vs.user_id = ?)) end)`;
+
+/** True when the caller may see the split (any state). Task 3 reuses it for split files. */
+export async function canSeeSplit(em: EntityManager, userId: string, splitId: string): Promise<boolean> {
+  const found = await rows(em, `select 1 from splits s where s.id = ? and ${VISIBLE_SQL}`, [splitId, userId, userId, userId]);
+  return found.length > 0;
+}
+
+export async function getSplit(em: EntityManager, userId: string, splitId: string): Promise<SplitDto> {
+  if (!(await canSeeSplit(em, userId, splitId))) throw new HttpError(404, 'not_found');
+  return (await toSplitDtos(em, [splitId]))[0]!;
+}
+
+interface SplitQuery {
+  groupId?: string | undefined;
+  withUserId?: string | undefined;
+  before?: string | undefined;
+  limit: number;
+}
+
+function parseBefore(before: string): [string, string, string] {
+  const m = /^(\d{4}-\d{2}-\d{2})\|([^|]+)\|([^|]+)$/.exec(before);
+  if (m === null || Number.isNaN(Date.parse(m[2]!)) || !z.uuid().safeParse(m[3]).success) throw new HttpError(400, 'bad_request');
+  return [m[1]!, m[2]!, m[3]!];
+}
+
+/** Non-deleted splits the caller can see, newest first, one page. */
+async function pageSplits(em: EntityManager, userId: string, q: SplitQuery): Promise<{ items: SplitDto[]; nextBefore: string | null }> {
+  let where = `s.deleted_at is null and ${VISIBLE_SQL}`;
+  const params: unknown[] = [userId, userId, userId];
+  if (q.groupId !== undefined) {
+    where += ' and s.group_id = ?';
+    params.push(q.groupId);
+  }
+  if (q.withUserId !== undefined) {
+    // Both the caller and the other person must be payer or share-holder (a group member who is in neither does not count).
+    const involves = (alias: string) =>
+      `(s.payer_id = ? or exists (select 1 from split_shares ${alias} where ${alias}.split_id = s.id and ${alias}.user_id = ?))`;
+    where += ` and ${involves('ws')} and ${involves('wc')}`;
+    params.push(q.withUserId, q.withUserId, userId, userId);
+  }
+  if (q.before !== undefined) {
+    where += " and (s.occurred_on, date_trunc('milliseconds', s.created_at), s.id) < (?::date, ?::timestamptz, ?::uuid)";
+    params.push(...parseBefore(q.before));
+  }
+  const found = await rows(em, `select s.id from splits s where ${where} order by ${SPLIT_ORDER} limit ?`, [...params, q.limit]);
+  const items = await toSplitDtos(em, found.map((r) => r.id as string));
+  const last = items[items.length - 1];
+  return {
+    items,
+    nextBefore: last !== undefined && items.length === q.limit ? `${last.occurredOn}|${last.createdAt}|${last.id}` : null,
+  };
+}
+
+export async function listSplits(em: EntityManager, userId: string, q: SplitQuery) {
+  if (q.groupId !== undefined) await requireMember(em, q.groupId, userId);
+  return pageSplits(em, userId, q);
 }
 
 /**
@@ -159,18 +398,18 @@ export async function balances(em: EntityManager, userId: string, groupId?: stri
   const scope = groupId === undefined ? '' : ' and s.group_id = ?';
   const scopeParams = groupId === undefined ? [] : [groupId];
   const gs = groupId === undefined ? '' : ' and group_id = ?';
-  const settlements = `union all select with_user_id, case direction when 'paid' then paise else -paise end from settlements where user_id = ?${gs}
-         union all select user_id, case direction when 'paid' then -paise else paise end from settlements where with_user_id = ?${gs}`;
+  const settlements = `union all select with_user_id, case direction when 'paid' then paise else -paise end from settlements where deleted_at is null and user_id = ?${gs}
+         union all select user_id, case direction when 'paid' then -paise else paise end from settlements where deleted_at is null and with_user_id = ?${gs}`;
   const params = [userId, userId, ...scopeParams, userId, userId, ...scopeParams, userId, ...scopeParams, userId, ...scopeParams];
   const result = await rows(
     em,
     `select t.other_id, sum(t.net) as net, u.name, u.orb_hue
        from (
          select ss.user_id as other_id, ss.paise as net from split_shares ss join splits s on s.id = ss.split_id
-          where s.payer_id = ? and ss.user_id <> ?${scope}
+          where s.deleted_at is null and s.payer_id = ? and ss.user_id <> ?${scope}
          union all
          select s.payer_id, -ss.paise from split_shares ss join splits s on s.id = ss.split_id
-          where ss.user_id = ? and s.payer_id <> ?${scope}
+          where s.deleted_at is null and ss.user_id = ? and s.payer_id <> ?${scope}
          ${settlements}
        ) t join users u on u.id = t.other_id
       group by t.other_id, u.name, u.orb_hue
@@ -184,6 +423,55 @@ export async function balances(em: EntityManager, userId: string, groupId?: stri
     orbHue: r.orb_hue as string,
     netPaise: Number(r.net),
   }));
+}
+
+export interface BalancePart {
+  groupId: string | null;
+  groupName: string | null;
+  netPaise: number;
+}
+export interface BalanceBreakdown {
+  userId: string;
+  name: string;
+  orbHue: string;
+  netPaise: number;
+  parts: BalancePart[];
+}
+
+/**
+ * Net per counterpart (deleted accounts included, as in `balances()`) split into parts: one per group, plus one (`groupId: null`) for splits and
+ * settlements outside any group. Positive = they owe `userId`. Zero parts and zero nets are dropped;
+ * deleted groups keep their part (the debt is real). People are sorted by |net| desc.
+ */
+export async function balanceBreakdown(em: EntityManager, userId: string): Promise<BalanceBreakdown[]> {
+  const result = await rows(
+    em,
+    `select t.other_id, t.group_id, g.name as group_name, sum(t.net) as net, u.name, u.orb_hue
+       from (
+         select ss.user_id as other_id, s.group_id, ss.paise as net from split_shares ss join splits s on s.id = ss.split_id
+          where s.deleted_at is null and s.payer_id = ? and ss.user_id <> ?
+         union all
+         select s.payer_id, s.group_id, -ss.paise from split_shares ss join splits s on s.id = ss.split_id
+          where s.deleted_at is null and ss.user_id = ? and s.payer_id <> ?
+         union all select with_user_id, group_id, case direction when 'paid' then paise else -paise end from settlements where deleted_at is null and user_id = ?
+         union all select user_id, group_id, case direction when 'paid' then -paise else paise end from settlements where deleted_at is null and with_user_id = ?
+       ) t join users u on u.id = t.other_id
+       left join groups g on g.id = t.group_id
+      group by t.other_id, t.group_id, g.name, u.name, u.orb_hue
+     having sum(t.net) <> 0
+      order by u.name, t.other_id, g.name nulls last, t.group_id`,
+    [userId, userId, userId, userId, userId, userId],
+  );
+  const people = new Map<string, BalanceBreakdown>();
+  for (const r of result) {
+    const id = r.other_id as string;
+    const person = people.get(id) ?? { userId: id, name: r.name as string, orbHue: r.orb_hue as string, netPaise: 0, parts: [] };
+    const net = Number(r.net);
+    person.netPaise += net;
+    person.parts.push({ groupId: (r.group_id as string | null) ?? null, groupName: (r.group_name as string | null) ?? null, netPaise: net });
+    people.set(id, person);
+  }
+  return [...people.values()].filter((p) => p.netPaise !== 0).sort((a, b) => Math.abs(b.netPaise) - Math.abs(a.netPaise));
 }
 
 export async function splitsToday(em: EntityManager, userId: string, day: string): Promise<number> {
@@ -200,21 +488,37 @@ export async function issueTicket(em: EntityManager, userId: string, now: Date) 
   return { ticket: ticket.id, issuedAt: now.toISOString(), splitsToday: await splitsToday(em, userId, day) };
 }
 
-async function validateParticipants(em: EntityManager, userId: string, input: SplitInput): Promise<void> {
+const EARLIEST_DAY = '2000-01-01';
+
+/** `occurredOn` must be a real calendar day from 2000-01-01 to IST tomorrow (clock skew slack). */
+function validateOccurredOn(day: string, now: Date): void {
+  const at = new Date(`${day}T00:00:00Z`).getTime();
+  const real = /^\d{4}-\d{2}-\d{2}$/.test(day) && !Number.isNaN(at) && new Date(at).toISOString().slice(0, 10) === day;
+  if (!real || day < EARLIEST_DAY || day > istDay(new Date(now.getTime() + 24 * 60 * 60 * 1000))) {
+    throw new HttpError(400, 'bad_request');
+  }
+}
+
+/**
+ * `already` are people who were in the split before an edit: they were checked when it was saved, so a person
+ * who has since left the group or deleted their account does not block editing the split.
+ */
+async function validateParticipants(em: EntityManager, userId: string, input: SplitInput, already: Set<string> = new Set()): Promise<void> {
   const shareIds = input.shares.map((s) => s.userId);
   if (new Set(shareIds).size !== shareIds.length) throw new HttpError(400, 'duplicate_share');
   if (input.shares.reduce((sum, s) => sum + s.paise, 0) !== input.paise) throw new HttpError(400, 'shares_mismatch');
   const participants = [...new Set([input.payerUserId, ...shareIds])];
+  const added = participants.filter((id) => !already.has(id));
   if (input.groupId === undefined) {
     // Outside a group the caller must be in the split; in a group any member may record it (#171).
     if (!participants.includes(userId)) throw new HttpError(400, 'not_a_participant');
-    if ((await existingUserIds(em, participants)).size !== participants.length) throw new HttpError(400, 'invalid_members');
-    await requireConnected(em, userId, participants);
+    if ((await existingUserIds(em, added)).size !== added.length) throw new HttpError(400, 'invalid_members');
+    await requireConnected(em, userId, added);
     return;
   }
   await requireMember(em, input.groupId, userId);
   const members = await memberIds(em, input.groupId);
-  if (!participants.every((id) => members.has(id))) throw new HttpError(400, 'invalid_members');
+  if (!added.every((id) => members.has(id))) throw new HttpError(400, 'invalid_members');
 }
 
 /**
@@ -228,11 +532,14 @@ export async function createSplit(
   input: SplitInput,
   entitlements: EntitlementPort,
   now: Date,
+  events: SplitEvents = noSplitEvents,
 ): Promise<SplitDto> {
+  const occurredOn = input.occurredOn ?? istDay(now);
+  validateOccurredOn(occurredOn, now);
   await validateParticipants(em, userId, input);
   const premium = await entitlements.isPremium(em, userId, now);
   const day = istDay(now);
-  return em.transactional(async (tem) => {
+  const created = await em.transactional(async (tem) => {
     await tem.execute(
       `insert into split_counters (id, created_at, updated_at, user_id, day, count)
        values (?, now(), now(), ?, ?, 0) on conflict (user_id, day) do nothing`,
@@ -250,21 +557,16 @@ export async function createSplit(
       payer: input.payerUserId,
       paise: input.paise,
       note: input.note ?? null,
+      occurredOn,
     } as never);
     for (const s of input.shares) tem.create(SplitShareSchema, { split: split.id, user: s.userId, paise: s.paise } as never);
     await tem.flush();
+    await attachFiles(tem, userId, input.fileIds ?? [], { splitId: split.id });
     await tem.execute('update split_counters set count = count + 1, updated_at = now() where user_id = ? and day = ?', [userId, day] as never[]);
-    return {
-      id: split.id,
-      groupId: input.groupId ?? null,
-      paise: input.paise,
-      note: input.note ?? null,
-      payerUserId: input.payerUserId,
-      createdBy: userId,
-      shares: input.shares.map((s) => ({ userId: s.userId, paise: s.paise })),
-      createdAt: split.createdAt.toISOString(),
-    };
+    return (await toSplitDtos(tem, [split.id]))[0]!;
   });
+  await events.split(em, 'added', created.id, userId);
+  return created;
 }
 
 /** One-shot: marks the ticket used only if it is this user's, unused, from today and old enough. */
@@ -280,23 +582,304 @@ async function consumeTicket(em: EntityManager, userId: string, day: string, inp
   if (used.length === 0) throw refuse();
 }
 
+async function everMember(em: EntityManager, groupId: string, userId: string): Promise<boolean> {
+  return (await rows(em, 'select 1 from group_members where group_id = ? and user_id = ?', [groupId, userId])).length > 0;
+}
+
+export interface SettlementDto {
+  id: string;
+  groupId: string | null;
+  /** Who paid and who received the money. */
+  fromUserId: string;
+  toUserId: string;
+  /** The other person, from the caller's view; null when the caller is not in the settlement (a group mate). */
+  withUserId: string | null;
+  /** From the caller's view; null when the caller is not in the settlement. */
+  direction: 'paid' | 'received' | null;
+  paise: number;
+  occurredOn: string;
+  note: string | null;
+  createdBy: string;
+  createdAt: string;
+  deleted: boolean;
+}
+
+export interface SettlementInput {
+  withUserId: string;
+  paise: number;
+  direction: 'paid' | 'received';
+  groupId?: string | undefined;
+  occurredOn?: string | undefined;
+  note?: string | undefined;
+}
+
+const SETTLEMENT_COLUMNS = `id, user_id, with_user_id, group_id, direction, paise, note, deleted_at, created_at, to_char(occurred_on, 'YYYY-MM-DD') as occurred_on`;
+
+/** One settlement row as `userId` sees it. */
+function settlementDto(userId: string, r: Record<string, unknown>): SettlementDto {
+  const recorder = r.user_id as string;
+  const other = r.with_user_id as string;
+  const direction = r.direction as 'paid' | 'received';
+  const party = recorder === userId || other === userId;
+  return {
+    id: r.id as string,
+    groupId: (r.group_id as string | null) ?? null,
+    fromUserId: direction === 'paid' ? recorder : other,
+    toUserId: direction === 'paid' ? other : recorder,
+    withUserId: party ? (recorder === userId ? other : recorder) : null,
+    direction: !party ? null : recorder === userId ? direction : direction === 'paid' ? 'received' : 'paid',
+    paise: r.paise as number,
+    occurredOn: r.occurred_on as string,
+    note: (r.note as string | null) ?? null,
+    createdBy: recorder,
+    createdAt: new Date(r.created_at as string).toISOString(),
+    deleted: r.deleted_at !== null,
+  };
+}
+
+/** Settlement `id` as `userId` sees it. */
+async function toSettlementDto(em: EntityManager, userId: string, id: string): Promise<SettlementDto> {
+  const [r] = await rows(em, `select ${SETTLEMENT_COLUMNS} from settlements where id = ?`, [id]);
+  return settlementDto(userId, r!);
+}
+
+/**
+ * One settlement, deleted ones included (so a phone can tell its link is stale). A party sees it, and so does a
+ * current member of its group; anyone else gets a 404.
+ */
+export async function getSettlement(em: EntityManager, userId: string, id: string): Promise<SettlementDto> {
+  const [r] = await rows(em, `select ${SETTLEMENT_COLUMNS} from settlements where id = ?`, [id]);
+  if (r === undefined) throw new HttpError(404, 'not_found');
+  const groupId = (r.group_id as string | null) ?? null;
+  const party = r.user_id === userId || r.with_user_id === userId;
+  if (!party && (groupId === null || !(await memberIds(em, groupId)).has(userId))) throw new HttpError(404, 'not_found');
+  return settlementDto(userId, r);
+}
+
 export async function createSettlement(
   em: EntityManager,
   userId: string,
-  withUserId: string,
-  paise: number,
-  direction: 'paid' | 'received',
-  groupId?: string,
-) {
+  input: SettlementInput,
+  now: Date,
+  events: SplitEvents = noSplitEvents,
+): Promise<SettlementDto> {
+  const { withUserId, paise, direction, groupId } = input;
+  const occurredOn = input.occurredOn ?? istDay(now);
+  validateOccurredOn(occurredOn, now);
   if (groupId !== undefined) {
     const members = await memberIds(em, groupId);
-    if (!members.has(userId) || !members.has(withUserId)) throw new HttpError(403, 'forbidden');
+    // A person who left can still be settled with, so old debts can be cleared (they were once a member).
+    if (!members.has(userId) || !(members.has(withUserId) || (await everMember(em, groupId, withUserId)))) {
+      throw new HttpError(403, 'forbidden');
+    }
   }
   if (withUserId === userId || !(await existingUserIds(em, [withUserId])).has(withUserId)) {
     throw new HttpError(400, 'invalid_members');
   }
   if (groupId === undefined) await requireConnected(em, userId, [withUserId]);
-  const s = em.create(SettlementSchema, { user: userId, withUser: withUserId, group: groupId ?? null, paise, direction } as never);
+  const s = em.create(
+    SettlementSchema,
+    { user: userId, withUser: withUserId, group: groupId ?? null, paise, direction, occurredOn, note: input.note?.trim() || null } as never,
+  );
   await em.flush();
-  return { id: s.id, withUserId, groupId: groupId ?? null, paise, direction, createdAt: s.createdAt.toISOString() };
+  await events.settlement(em, userId, withUserId, paise, groupId);
+  return toSettlementDto(em, userId, s.id);
+}
+
+interface SettlementQuery {
+  groupId?: string | undefined;
+  withUserId?: string | undefined;
+  before?: string | undefined;
+  limit: number;
+}
+
+/**
+ * Non-deleted settlements, newest first, one page. A group's list needs current membership and holds every
+ * settlement in the group; `withUserId` lists only those between the caller and that person.
+ */
+export async function listSettlements(
+  em: EntityManager,
+  userId: string,
+  q: SettlementQuery,
+): Promise<{ items: SettlementDto[]; nextBefore: string | null }> {
+  if (q.groupId !== undefined) await requireMember(em, q.groupId, userId);
+  let where = 'deleted_at is null';
+  const params: unknown[] = [];
+  if (q.groupId !== undefined) {
+    where += ' and group_id = ?';
+    params.push(q.groupId);
+  }
+  if (q.withUserId !== undefined) {
+    where += ' and ((user_id = ? and with_user_id = ?) or (user_id = ? and with_user_id = ?))';
+    params.push(userId, q.withUserId, q.withUserId, userId);
+  }
+  if (q.before !== undefined) {
+    where += " and (occurred_on, date_trunc('milliseconds', created_at), id) < (?::date, ?::timestamptz, ?::uuid)";
+    params.push(...parseBefore(q.before));
+  }
+  const found = await rows(
+    em,
+    `select ${SETTLEMENT_COLUMNS} from settlements where ${where} order by occurred_on desc, date_trunc('milliseconds', created_at) desc, id desc limit ?`,
+    [...params, q.limit],
+  );
+  const items = found.map((r) => settlementDto(userId, r));
+  const last = items[items.length - 1];
+  return {
+    items,
+    nextBefore: last !== undefined && items.length === q.limit ? `${last.occurredOn}|${last.createdAt}|${last.id}` : null,
+  };
+}
+
+/** Soft delete by the recorder or the other person; anyone else, a missing or an already deleted one is a 404. */
+export async function deleteSettlement(
+  em: EntityManager,
+  userId: string,
+  id: string,
+  now: Date,
+  events: SplitEvents = noSplitEvents,
+): Promise<void> {
+  const done = await rows(
+    em,
+    `update settlements set deleted_at = ?, deleted_by_id = ?, updated_at = now()
+      where id = ? and deleted_at is null and (user_id = ? or with_user_id = ?)
+      returning user_id, with_user_id, paise, group_id`,
+    [now.toISOString(), userId, id, userId, userId],
+  );
+  if (done.length === 0) throw new HttpError(404, 'not_found');
+  const r = done[0]!;
+  const counterpart = (r.user_id === userId ? r.with_user_id : r.user_id) as string;
+  await events.settlementDeleted(em, userId, counterpart, id, r.paise as number, (r.group_id as string | null) ?? undefined);
+}
+
+export interface SplitPatch {
+  paise?: number | undefined;
+  shares?: { userId: string; paise: number }[] | undefined;
+  payerUserId?: string | undefined;
+  note?: string | null | undefined;
+  occurredOn?: string | undefined;
+  fileIds?: string[] | undefined;
+}
+
+const sharesKey = (shares: { userId: string; paise: number }[]) =>
+  shares
+    .map((x) => `${x.userId}:${x.paise}`)
+    .sort()
+    .join(',');
+
+function moneyChanged(
+  split: { paise: number; payer: { id: string } },
+  current: { userId: string; paise: number }[],
+  next: { paise: number; payerUserId: string; shares: { userId: string; paise: number }[] },
+): boolean {
+  return next.paise !== split.paise || next.payerUserId !== split.payer.id || sharesKey(next.shares) !== sharesKey(current);
+}
+
+/**
+ * Any person who may see a live split may edit it (#171). Never touches `split_counters`:
+ * only creates count against the free daily limit.
+ */
+export async function updateSplit(
+  em: EntityManager,
+  blobs: BlobStore,
+  userId: string,
+  splitId: string,
+  patch: SplitPatch,
+  now: Date,
+  events: SplitEvents = noSplitEvents,
+): Promise<SplitDto> {
+  if ((patch.paise === undefined) !== (patch.shares === undefined)) throw new HttpError(400, 'bad_request');
+  if (patch.occurredOn !== undefined) validateOccurredOn(patch.occurredOn, now);
+  if (!(await canSeeSplit(em, userId, splitId))) throw new HttpError(404, 'not_found');
+  // An edit that changes nothing is not an edit: no updatedBy, no push.
+  if (Object.values(patch).every((v) => v === undefined)) return (await toSplitDtos(em, [splitId]))[0]!;
+  const split = await em.findOneOrFail(SplitSchema, { id: splitId });
+  const groupId = split.group?.id;
+  const current = (await em.find(SplitShareSchema, { split: splitId })).map((x) => ({ userId: x.user.id, paise: x.paise }));
+  const before = new Set([split.payer.id, ...current.map((x) => x.userId)]);
+  const next = {
+    groupId,
+    paise: patch.paise ?? split.paise,
+    payerUserId: patch.payerUserId ?? split.payer.id,
+    shares: patch.shares ?? current,
+  };
+  // Only a real change to the money or the people is validated: a note or photo edit always goes through.
+  if (moneyChanged(split, current, next)) await validateParticipants(em, userId, next, before);
+  const detached = await em.transactional(async (tem) => {
+    // Lock the row, then check it is still live: a concurrent delete cannot be edited.
+    const locked = await rows(tem, 'select deleted_at from splits where id = ? for update', [splitId]);
+    if (locked[0]!.deleted_at !== null) throw new HttpError(404, 'not_found');
+    const row = await tem.findOneOrFail(SplitSchema, { id: splitId });
+    if (patch.paise !== undefined) row.paise = patch.paise;
+    if (patch.payerUserId !== undefined) row.payer = tem.getReference(UserSchema, patch.payerUserId);
+    if (patch.note !== undefined) row.note = patch.note;
+    if (patch.occurredOn !== undefined) row.occurredOn = patch.occurredOn;
+    row.updatedBy = tem.getReference(UserSchema, userId);
+    if (patch.shares !== undefined) {
+      await tem.nativeDelete(SplitShareSchema, { split: splitId });
+      for (const sh of patch.shares) tem.create(SplitShareSchema, { split: splitId, user: sh.userId, paise: sh.paise } as never);
+    }
+    await tem.flush();
+    // `fileIds` sets the photo set exactly: new ones attach, the ones left out are detached and deleted after commit.
+    if (patch.fileIds === undefined) return [];
+    await attachFiles(tem, userId, patch.fileIds, { splitId });
+    return detachSplitFilesExcept(tem, splitId, patch.fileIds);
+  });
+  await removeFilesQuietly(em, blobs, detached);
+  // A one to one split tells the people it had before the edit too (one may have been taken off it).
+  await events.split(em, 'edited', splitId, userId, groupId === undefined ? [...before] : []);
+  return (await toSplitDtos(em, [splitId]))[0]!;
+}
+
+/** Soft delete: the row stays (GET still returns it with `deleted: true`), balances and lists drop it. Its photos are deleted. */
+export async function deleteSplit(
+  em: EntityManager,
+  blobs: BlobStore,
+  userId: string,
+  splitId: string,
+  now: Date,
+  events: SplitEvents = noSplitEvents,
+): Promise<void> {
+  if (!(await canSeeSplit(em, userId, splitId))) throw new HttpError(404, 'not_found');
+  const freed = await em.transactional(async (tem) => {
+    const done = await rows(
+      tem,
+      'update splits set deleted_at = ?, deleted_by_id = ?, updated_at = now() where id = ? and deleted_at is null returning id',
+      [now.toISOString(), userId, splitId],
+    );
+    if (done.length === 0) throw new HttpError(404, 'not_found');
+    return detachSplitFiles(tem, splitId);
+  });
+  await removeFilesQuietly(em, blobs, freed);
+  await events.split(em, 'deleted', splitId, userId);
+}
+
+export interface BalanceSummary {
+  owedToYouPaise: number;
+  youOwePaise: number;
+  lentThisMonthPaise: number;
+  borrowedThisMonthPaise: number;
+}
+
+/** Totals across all groups; `month` is an IST month `YYYY-MM`. */
+export async function balanceSummary(em: EntityManager, userId: string, month: string): Promise<BalanceSummary> {
+  if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(month)) throw new HttpError(400, 'bad_request');
+  const nets = await balances(em, userId);
+  const start = `${month}-01`;
+  const inMonth = "s.deleted_at is null and s.occurred_on >= ?::date and s.occurred_on < (?::date + interval '1 month')";
+  const sum = async (cond: string, params: unknown[]): Promise<number> =>
+    Number(
+      (
+        await rows(
+          em,
+          `select coalesce(sum(ss.paise), 0) as total from split_shares ss join splits s on s.id = ss.split_id where ${inMonth} and ${cond}`,
+          [start, start, ...params],
+        )
+      )[0]!.total,
+    );
+  return {
+    owedToYouPaise: nets.filter((b) => b.netPaise > 0).reduce((t, b) => t + b.netPaise, 0),
+    youOwePaise: nets.filter((b) => b.netPaise < 0).reduce((t, b) => t - b.netPaise, 0),
+    lentThisMonthPaise: await sum('s.payer_id = ? and ss.user_id <> ?', [userId, userId]),
+    borrowedThisMonthPaise: await sum('ss.user_id = ? and s.payer_id <> ?', [userId, userId]),
+  };
 }

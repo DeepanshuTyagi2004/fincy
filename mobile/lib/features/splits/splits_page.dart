@@ -16,12 +16,18 @@ import '../../widgets/entrance.dart';
 import '../../widgets/fincy_button.dart';
 import '../../widgets/fincy_scaffold.dart';
 import '../../widgets/fincy_card.dart';
-import '../../widgets/section_header.dart';
+import '../../widgets/fincy_segmented.dart';
 import '../../widgets/states.dart';
 import '../../app/format.dart';
+import '../../app/providers.dart';
 import 'pending_people.dart';
+import 'split_drawer.dart';
+import 'split_form.dart' show SplitNewArgs;
 import 'split_snapshot.dart';
+import 'group_avatar.dart';
+import 'invites_card.dart';
 import 'splits_models.dart';
+import 'splits_overview.dart';
 import 'splits_repository.dart';
 import 'splits_widgets.dart';
 
@@ -36,7 +42,11 @@ class SplitsPage extends ConsumerWidget {
     final l10n = AppLocalizations.of(context);
     final groups = ref.watch(groupsProvider);
     final balances = ref.watch(balancesProvider);
+    final breakdown = ref.watch(balanceBreakdownProvider);
     final pending = ref.watch(pendingPeopleProvider);
+    final month = istYearMonth(ref.watch(nowProvider));
+    final summary = shownSummary(ref.watch(balanceSummaryProvider(month)));
+    final owedToYou = owedToYouTotal(summary, pending.value);
     // Opening Splits fills the saved copy the next popup draws from.
     ref.listen(splitDataProvider, (_, _) {});
 
@@ -66,8 +76,13 @@ class SplitsPage extends ConsumerWidget {
       body = _Content(
         groups: groups.value,
         balances: balances.value,
+        // Riverpod keeps the last data on an error: not shown (#95).
+        breakdown: breakdown.hasError ? null : breakdown.value,
         serverError: serverError,
+        breakdownError: breakdown.error,
         pending: pending.requireValue,
+        summary: summary,
+        owedToYou: owedToYou,
         onRetry: () => refreshSplits(ref),
         onRefresh: () async {
           refreshSplits(ref);
@@ -103,7 +118,8 @@ class SplitsPage extends ConsumerWidget {
                   child: IconButton(
                     tooltip: l10n.splitsAdd,
                     icon: const Icon(Icons.add_rounded),
-                    onPressed: () => context.push(Routes.splitNew),
+                    onPressed: () =>
+                        showSplitDrawer(context, const SplitNewArgs()),
                   ),
                 ),
               ),
@@ -126,12 +142,16 @@ class SplitsPage extends ConsumerWidget {
   }
 }
 
-class _Content extends StatelessWidget {
+class _Content extends StatefulWidget {
   const _Content({
     required this.groups,
     required this.balances,
+    required this.breakdown,
+    required this.breakdownError,
     required this.serverError,
     required this.pending,
+    required this.summary,
+    required this.owedToYou,
     required this.onRetry,
     required this.onRefresh,
     required this.onHardRefresh,
@@ -140,8 +160,18 @@ class _Content extends StatelessWidget {
   /// Null until the server part has loaded: the device part shows without it.
   final List<Group>? groups;
   final List<Balance>? balances;
+
+  /// The Overview rows' server part; null until loaded and after an error.
+  final List<BalanceBreakdown>? breakdown;
+  final Object? breakdownError;
   final Object? serverError;
   final PendingState pending;
+
+  /// This month's server totals; null while loading or on error.
+  final BalanceSummary? summary;
+
+  /// Owed to you with the device-only people; null until both loaded.
+  final int? owedToYou;
   final VoidCallback onRetry;
 
   /// Pull to refresh: the server part again, and a message catch-up (#115).
@@ -151,18 +181,37 @@ class _Content extends StatelessWidget {
   final RefreshCallback onHardRefresh;
 
   @override
+  State<_Content> createState() => _ContentState();
+}
+
+class _ContentState extends State<_Content> {
+  /// The chosen tab; Groups first.
+  int? _tab;
+
+  @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final groups = this.groups;
-    final balances = this.balances;
+    final groups = widget.groups;
+    final balances = widget.balances;
+    final pending = widget.pending;
+    final summary = widget.summary;
+    // Only the device part loaded: its people, with the note above and no tabs.
+    final deviceOnly = groups == null || balances == null;
+    final tab = deviceOnly ? 1 : _tab ?? 0;
     // The combined total needs both parts. Without the server part the total
     // is the device part alone, with a note saying so.
+    // The shared figure (the Home chip reads it too); a dash until it loads,
+    // so the two screens never disagree.
     final nets = [
       for (final b in balances ?? const <Balance>[]) b.netPaise,
       for (final m in pending.members) pending.net(m.id),
     ];
-    final getBack = nets.where((n) => n > 0).fold(0, (a, n) => a + n);
-    final owe = nets.where((n) => n < 0).fold(0, (a, n) => a - n);
+    final deviceOwe = [
+      for (final m in pending.members) pending.net(m.id),
+    ].where((n) => n < 0).fold<int>(0, (a, n) => a - n);
+    final owe = summary == null
+        ? nets.where((n) => n < 0).fold<int>(0, (a, n) => a - n)
+        : summary.youOwe + deviceOwe;
     final empty =
         groups != null &&
         balances != null &&
@@ -171,8 +220,8 @@ class _Content extends StatelessWidget {
         pending.members.isEmpty;
 
     return FincyRefresh(
-      onRefresh: onRefresh,
-      onHardRefresh: onHardRefresh,
+      onRefresh: widget.onRefresh,
+      onHardRefresh: widget.onHardRefresh,
       child: SingleChildScrollView(
         physics: const AlwaysScrollableScrollPhysics(),
         padding: EdgeInsets.fromLTRB(
@@ -184,26 +233,53 @@ class _Content extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
+            const InvitesCard(),
             Entrance(
               index: 0,
-              child: _Summary(getBack: getBack, owe: owe),
+              child: _Summary(
+                owed: widget.owedToYou,
+                owe: owe,
+                lent: summary?.lentThisMonth,
+              ),
             ),
             if (groups == null || balances == null) ...[
               const SizedBox(height: Space.s8),
               Text(
-                serverError == null
+                widget.serverError == null
                     ? l10n.splitsLoading
                     : l10n.splitsDeviceOnlyNote,
                 style: Theme.of(context).textTheme.bodyMedium!.copyWith(
                   color: context.fincyColors.text2,
                 ),
               ),
-              if (serverError != null) ...[
+              if (widget.serverError != null) ...[
                 const SizedBox(height: Space.s16),
-                ServerPartNotice(error: serverError!, onRetry: onRetry),
+                ServerPartNotice(
+                  error: widget.serverError!,
+                  onRetry: widget.onRetry,
+                ),
               ],
             ],
-            if (empty) ...[
+            const SizedBox(height: Space.s16),
+            if (!deviceOnly) ...[
+              FincySegmented(
+                keyPrefix: 'splits-tab',
+                labels: [l10n.splitsGroups, l10n.splitsOverview],
+                selected: tab,
+                onChanged: (i) => setState(() => _tab = i),
+              ),
+              const SizedBox(height: Space.s16),
+            ],
+            if (tab == 1)
+              SplitsOverview(
+                breakdown: widget.breakdown,
+                pending: pending,
+                // With the device part alone the note above says what is missing.
+                serverError: widget.breakdownError,
+                showServerNotice: !deviceOnly,
+                onRetry: widget.onRetry,
+              ),
+            if (tab == 0 && empty) ...[
               const SizedBox(height: Space.s24),
               Entrance(
                 index: 1,
@@ -215,25 +291,53 @@ class _Content extends StatelessWidget {
                       title: l10n.splitsEmptyTitle,
                       message: l10n.splitsEmptyMessage,
                       actionLabel: l10n.splitsEmptyAction,
-                      onAction: () => context.push(Routes.splitNew),
+                      onAction: () =>
+                          showSplitDrawer(context, const SplitNewArgs()),
                     ),
                   ),
                 ),
               ),
             ],
-            if (groups != null && balances != null) ...[
+            if (tab == 0 && groups != null && balances != null) ...[
               // The header's action is a 48 dp target, taller than the title: the
               // gaps around it are smaller so the titles keep the 24/12 rhythm.
               const SizedBox(height: Space.s12),
-              Entrance(
-                index: 1,
-                child: SectionHeader(
-                  title: l10n.splitsGroups,
-                  actionLabel: l10n.splitsNewGroup,
-                  onAction: () => context.push(Routes.groupNew),
+              // The control above already says Groups: no second heading.
+              // With no groups the button below is the one way in.
+              if (groups.isNotEmpty)
+                Entrance(
+                  index: 1,
+                  child: Align(
+                    alignment: AlignmentDirectional.centerEnd,
+                    child: TextButton(
+                      key: const ValueKey('groups-new-action'),
+                      onPressed: () => context.push(Routes.groupNew),
+                      child: Text(l10n.splitsNewGroup),
+                    ),
+                  ),
                 ),
-              ),
-              if (groups.isNotEmpty) ...[
+              if (groups.isEmpty) ...[
+                Entrance(
+                  index: 2,
+                  child: Text(
+                    l10n.splitsGroupsEmpty,
+                    style: Theme.of(context).textTheme.bodyMedium!.copyWith(
+                      color: context.fincyColors.text2,
+                    ),
+                  ),
+                ),
+                const SizedBox(height: Space.s12),
+                Entrance(
+                  index: 2,
+                  child: FincyButton(
+                    key: const ValueKey('groups-empty-new'),
+                    label: l10n.splitsNewGroup,
+                    icon: Icons.group_add_outlined,
+                    kind: FincyButtonKind.outline,
+                    onPressed: () => context.push(Routes.groupNew),
+                  ),
+                ),
+              ] else ...[
                 Entrance(
                   index: 2,
                   child: FincyCard(
@@ -241,70 +345,25 @@ class _Content extends StatelessWidget {
                       children: separated([
                         for (final g in groups)
                           OrbRow(
-                            leading: PersonOrb(
-                              id: g.id,
+                            leading: GroupAvatar(
+                              groupId: g.id,
+                              photoFileId: g.photoFileId,
                               size: SplitsTokens.rowOrb,
                             ),
                             title: g.name,
                             subtitle: l10n.splitsMembersCount(g.memberCount),
+                            trailing: widget.breakdown == null
+                                ? null
+                                : _GroupBalance(
+                                    net: groupNet(widget.breakdown!, g.id),
+                                  ),
                             onTap: () => context.push(Routes.groupOf(g.id)),
                           ),
                       ]),
                     ),
                   ),
                 ),
-                const SizedBox(height: Space.s8),
               ],
-              Entrance(
-                index: 2,
-                child: FincyButton(
-                  label: l10n.splitsJoinGroup,
-                  icon: Icons.login_rounded,
-                  kind: FincyButtonKind.text,
-                  onPressed: () => context.push(Routes.groupJoin),
-                ),
-              ),
-            ],
-            if ((balances?.isNotEmpty ?? false) ||
-                pending.members.isNotEmpty) ...[
-              const SizedBox(height: Space.s12),
-              Entrance(
-                index: 3,
-                child: SectionHeader(title: l10n.splitsPeople),
-              ),
-              const SizedBox(height: Space.s12),
-              Entrance(
-                index: 4,
-                child: FincyCard(
-                  child: Column(
-                    children: separated([
-                      for (final b in balances ?? const <Balance>[])
-                        OrbRow(
-                          leading: PersonOrb(
-                            id: b.userId,
-                            hue: b.orbHue,
-                            size: SplitsTokens.rowOrb,
-                          ),
-                          title: b.name,
-                          subtitle: balanceCaption(l10n, b.netPaise),
-                          trailing: BalanceAmount(b.netPaise),
-                          onTap: () => context.push(Routes.personOf(b.userId)),
-                        ),
-                      for (final m in pending.members)
-                        OrbRow(
-                          leading: PersonOrb(
-                            id: m.id,
-                            size: SplitsTokens.rowOrb,
-                          ),
-                          title: m.name,
-                          subtitle: l10n.splitsNotOnFincy,
-                          trailing: BalanceAmount(pending.net(m.id)),
-                          onTap: () => context.push(Routes.personOf(m.id)),
-                        ),
-                    ]),
-                  ),
-                ),
-              ),
             ],
           ],
         ),
@@ -313,51 +372,137 @@ class _Content extends StatelessWidget {
   }
 }
 
-class _Summary extends StatelessWidget {
-  const _Summary({required this.getBack, required this.owe});
+/// What you get back (positive) or owe (negative) in one group: the sum of
+/// every person's part in it.
+int groupNet(List<BalanceBreakdown> breakdown, String groupId) => breakdown
+    .expand((b) => b.parts)
+    .where((p) => p.groupId == groupId)
+    .fold(0, (sum, p) => sum + p.netPaise);
 
-  final int getBack;
-  final int owe;
+/// Your balance in a group, at the end of its row.
+class _GroupBalance extends StatelessWidget {
+  const _GroupBalance({required this.net});
+
+  final int net;
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final colors = context.fincyColors;
     final text = Theme.of(context).textTheme;
-    Widget cell(String label, Paise amount, AmountSign sign) => Expanded(
+    final amount = formatRupees(Paise(net.abs()), paise: net % 100 != 0);
+    final (label, color) = net > 0
+        ? (l10n.splitsYouGetBack(amount), colors.accent)
+        : net < 0
+        ? (l10n.splitsGroupYouOwe(amount), colors.text)
+        : (l10n.splitsGroupSettled, colors.text3);
+    return Text(
+      label,
+      textAlign: TextAlign.end,
+      style: text.bodyMedium!.copyWith(color: color),
+    );
+  }
+}
+
+/// The hero: the net with you, big; owed to you and you owe, small; and the
+/// month's lent line. Dashes until loaded (#95).
+class _Summary extends StatelessWidget {
+  const _Summary({required this.owed, required this.owe, required this.lent});
+
+  /// Null until the month's totals load: a dash, not a zero.
+  final int? owed;
+  final int owe;
+
+  /// Null until the month's totals load: a dash, not a zero.
+  final int? lent;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final colors = context.fincyColors;
+    final text = Theme.of(context).textTheme;
+    final owed = this.owed;
+    final lent = this.lent;
+    final net = owed == null ? null : owed - owe;
+    Widget small(String label, Widget amount) => Expanded(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(label, style: text.bodyMedium!.copyWith(color: colors.text2)),
+          const SizedBox(height: Space.s4),
+          amount,
+        ],
+      ),
+    );
+    Widget money(int paise, AmountSign sign) => AmountText(
+      Paise(paise),
+      sign: sign,
+      alignment: AlignmentDirectional.centerStart,
+    );
+    return FincyCard(
       child: Padding(
         padding: const EdgeInsets.all(Space.s16),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(label, style: text.bodyMedium!.copyWith(color: colors.text2)),
+            Text(
+              l10n.splitsNetWithYou,
+              style: text.bodyMedium!.copyWith(color: colors.text2),
+            ),
             const SizedBox(height: Space.s4),
-            AmountText(
-              amount,
-              sign: sign,
-              size: AmountSize.large,
-              alignment: AlignmentDirectional.centerStart,
+            if (net == null)
+              Text('–', style: text.headlineMedium)
+            else if (net == 0)
+              Text(l10n.splitsSettledUp, style: text.headlineMedium)
+            else
+              AmountText(
+                Paise(net),
+                sign: net > 0 ? AmountSign.income : AmountSign.none,
+                size: AmountSize.large,
+                alignment: AlignmentDirectional.centerStart,
+              ),
+            const SizedBox(height: Space.s16),
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                small(
+                  l10n.splitsOwedToYou,
+                  owed == null
+                      ? Text('–', style: text.titleMedium)
+                      : money(
+                          owed,
+                          owed == 0 ? AmountSign.none : AmountSign.income,
+                        ),
+                ),
+                small(
+                  l10n.splitsYouOwe,
+                  owed == null
+                      ? Text('–', style: text.titleMedium)
+                      : money(
+                          owe,
+                          owe == 0 ? AmountSign.none : AmountSign.spend,
+                        ),
+                ),
+              ],
             ),
-          ],
-        ),
-      ),
-    );
-    return FincyCard(
-      child: IntrinsicHeight(
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            // ₹0 carries no sign: there is nothing to get back or owe.
-            cell(
-              l10n.splitsGetBack,
-              Paise(getBack),
-              getBack == 0 ? AmountSign.none : AmountSign.income,
-            ),
-            VerticalDivider(width: 1, thickness: 1, color: colors.line),
-            cell(
-              l10n.splitsYouOwe,
-              Paise(owe),
-              owe == 0 ? AmountSign.none : AmountSign.spend,
+            const SizedBox(height: Space.s12),
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    l10n.splitsLentThisMonth,
+                    style: text.bodyMedium!.copyWith(color: colors.text2),
+                  ),
+                ),
+                if (lent == null)
+                  Text('–', style: text.bodyMedium)
+                else
+                  AmountText(
+                    Paise(lent),
+                    size: AmountSize.small,
+                    alignment: AlignmentDirectional.centerEnd,
+                  ),
+              ],
             ),
           ],
         ),

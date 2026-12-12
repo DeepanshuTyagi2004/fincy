@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:http/http.dart' as http;
 
@@ -39,11 +40,37 @@ class ApiClient {
   Future<Object?> post(String path, {Object? body, bool public = false}) =>
       _send('POST', path, body: body, public: public);
 
+  Future<Object?> put(String path, {Object? body}) =>
+      _send('PUT', path, body: body);
+
   Future<Object?> patch(String path, {Object? body}) =>
       _send('PATCH', path, body: body);
 
   Future<Object?> delete(String path, {Object? body}) =>
       _send('DELETE', path, body: body);
+
+  /// Sends [bytes] as the raw body (such as an image) with [contentType] and
+  /// any extra [headers]; returns the decoded JSON answer.
+  Future<Object?> postBytes(
+    String path,
+    Uint8List bytes, {
+    required String contentType,
+    Map<String, String> headers = const {},
+  }) async => _decode(
+    await _sendRaw(
+      'POST',
+      path,
+      bytes: bytes,
+      headers: {...headers, 'content-type': contentType},
+    ),
+  );
+
+  /// A binary answer (such as an image).
+  Future<Uint8List> getBytes(String path) async {
+    final res = await _sendRaw('GET', path, accept: '*/*');
+    if (res.statusCode < 200 || res.statusCode >= 300) _decode(res);
+    return res.bodyBytes;
+  }
 
   /// Signs in through a public auth endpoint (`/v1/auth/firebase` or
   /// `/v1/auth/truecaller`): adds the device fields, stores the session and
@@ -108,26 +135,51 @@ class ApiClient {
     String path, {
     Object? body,
     bool public = false,
+  }) async => _decode(await _sendRaw(method, path, body: body, public: public));
+
+  /// The response after the one refresh-and-retry on a 401.
+  Future<http.Response> _sendRaw(
+    String method,
+    String path, {
+    Object? body,
+    Uint8List? bytes,
+    Map<String, String> headers = const {},
+    String accept = 'application/json',
+    bool public = false,
   }) async {
     final used = public ? null : (await _session())?.accessToken;
-    var res = await _once(method, path, body, used);
+    var res = await _once(method, path, body, used, bytes, headers, accept);
     if (res.statusCode == 401 && !public) {
       if (!await _refresh(used)) throw const ApiException(401);
-      res = await _once(method, path, body, (await _session())?.accessToken);
+      res = await _once(
+        method,
+        path,
+        body,
+        (await _session())?.accessToken,
+        bytes,
+        headers,
+        accept,
+      );
     }
-    return _decode(res);
+    return res;
   }
 
   Future<http.Response> _once(
     String method,
     String path,
     Object? body,
-    String? token,
-  ) async {
+    String? token, [
+    Uint8List? bytes,
+    Map<String, String> headers = const {},
+    String accept = 'application/json',
+  ]) async {
     final request = http.Request(method, baseUrl.resolve(path))
-      ..headers['accept'] = 'application/json';
+      ..headers['accept'] = accept
+      ..headers.addAll(headers);
     if (token != null) request.headers['authorization'] = 'Bearer $token';
-    if (body != null) {
+    if (bytes != null) {
+      request.bodyBytes = bytes;
+    } else if (body != null) {
       request
         ..headers['content-type'] = 'application/json'
         ..body = jsonEncode(body);

@@ -1110,6 +1110,23 @@
   "milestonesGroupTodo": "Not yet",
   "settingsAppearance": "Appearance",
   "settingsTheme": "Theme",
+  "settingsTabOrder": "Tab order",
+  "@settingsTabOrder": {
+    "description": "Settings row and page title: choose the order of the bottom tabs."
+  },
+  "tabOrderHint": "Hold and drag a tab to move it. The first tab is where the app opens.",
+  "@tabOrderHint": {
+    "description": "Tab order page: how to reorder."
+  },
+  "tabOrderReset": "Reset to default",
+  "@tabOrderReset": {
+    "description": "Tab order page: button that puts the tabs back in the original order."
+  },
+  "tabOrderDragTooltip": "Drag to move {tab}",
+  "@tabOrderDragTooltip": {
+    "description": "Tab order page: screen reader label of a row's drag handle.",
+    "placeholders": {"tab": {"type": "String"}}
+  },
   "themeSystem": "System",
   "themeDark": "Dark",
   "themeLight": "Light",
@@ -2275,13 +2292,92 @@
   "@splitsGetBack": {
     "description": "Splits: You get back"
   },
+  "splitsOwedToYou": "Owed to you",
+  "@splitsOwedToYou": {
+    "description": "Splits header: what friends owe you"
+  },
+  "splitsLentThisMonth": "Lent this month",
+  "@splitsLentThisMonth": {
+    "description": "Splits header: what you paid for others this month"
+  },
+  "homeOwedToYou": "Owed to you {amount}",
+  "@homeOwedToYou": {
+    "description": "Home chip: what friends owe you in total",
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
   "splitsYouOwe": "You owe",
   "@splitsYouOwe": {
     "description": "Splits: You owe"
   },
+  "splitsGroupsEmpty": "Make a group for trips, flats or anything you share.",
+  "@splitsGroupsEmpty": {
+    "description": "Splits tab: the line under Groups while the user has no groups."
+  },
   "splitsGroups": "Groups",
   "@splitsGroups": {
     "description": "Splits: Groups"
+  },
+  "splitsNetWithYou": "Net with you",
+  "@splitsNetWithYou": {
+    "description": "Splits hero: the label over the net figure."
+  },
+  "splitsYouGetBack": "You get back {amount}",
+  "@splitsYouGetBack": {
+    "description": "Splits Groups row: what you get back in the group.",
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "splitsGroupYouOwe": "You owe {amount}",
+  "@splitsGroupYouOwe": {
+    "description": "Splits Groups row: what you owe in the group.",
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "splitsGroupSettled": "Settled",
+  "@splitsGroupSettled": {
+    "description": "Splits Groups row: nothing owed either way in the group."
+  },
+  "splitsOverview": "Overview",
+  "@splitsOverview": {
+    "description": "Splits tab: the second tab, one row per person with where the balance comes from."
+  },
+  "splitsOverviewEmpty": "No one owes anything yet. Split a bill and it shows here.",
+  "@splitsOverviewEmpty": {
+    "description": "Splits Overview tab: shown when there are no people to list."
+  },
+  "splitsOnlyOnPhone": "Only on your phone",
+  "@splitsOnlyOnPhone": {
+    "description": "Splits Overview: the breakdown line of a person who is not on Fincy yet."
+  },
+  "splitsJustYouTwo": "Just you two",
+  "@splitsJustYouTwo": {
+    "description": "Splits Overview: the breakdown line for splits outside any group."
+  },
+  "splitsDeletedGroup": "Deleted group",
+  "@splitsDeletedGroup": {
+    "description": "Splits Overview: a breakdown line for a group that no longer exists."
+  },
+  "splitsPartLine": "{label} · {amount}",
+  "@splitsPartLine": {
+    "description": "Splits Overview: one breakdown line, a group or one-to-one label and a signed amount.",
+    "placeholders": {
+      "label": {
+        "type": "String"
+      },
+      "amount": {
+        "type": "String"
+      }
+    }
   },
   "splitsPeople": "People",
   "@splitsPeople": {
@@ -2482,9 +2578,9 @@
   "@splitsPickPeople": {
     "description": "Splits: People"
   },
-  "splitsAddPerson": "Add someone not on Fincy",
+  "splitsAddPerson": "Add person",
   "@splitsAddPerson": {
-    "description": "Splits: Add someone not on Fincy"
+    "description": "Splits: Add person"
   },
   "splitsNameLabel": "Name",
   "@splitsNameLabel": {
@@ -2645,10 +2741,6 @@
   "@splitsGroupFailed": {
     "description": "Splits: Could not create the group. Try again."
   },
-  "splitsGroupOnlyYou": "Only you for now. People who join Fincy later can be added.",
-  "@splitsGroupOnlyYou": {
-    "description": "Splits: Only you for now. People who join Fincy later can be added."
-  },
   "splitsCategoryTitle": "Choose a category",
   "@splitsCategoryTitle": {
     "description": "Splits: Choose a category"
@@ -2656,109 +2748,6 @@
   "reverifyTitle": "Confirm it is you",
   "@reverifyTitle": {
     "description": "Re-verify screen title (account deletion step-up)."
-  },
-  "splitsInviteWithCode": "Invite with a code",
-  "@splitsInviteWithCode": {
-    "description": "Group screen: button that makes an invite code."
-  },
-  "splitsInviteTitle": "Invite to your group",
-  "@splitsInviteTitle": {
-    "description": "Invite screen title."
-  },
-  "splitsInviteBody": "Share this code. Anyone who has it can join this group on Fincy.",
-  "@splitsInviteBody": {
-    "description": "Invite screen explanation."
-  },
-  "splitsInviteExpires": "Expires {date}",
-  "@splitsInviteExpires": {
-    "description": "Invite screen: when the code stops working.",
-    "placeholders": {
-      "date": {
-        "type": "String"
-      }
-    }
-  },
-  "splitsInviteCodeLabel": "Invite code {code}",
-  "@splitsInviteCodeLabel": {
-    "description": "Invite screen: screen reader label of the code.",
-    "placeholders": {
-      "code": {
-        "type": "String"
-      }
-    }
-  },
-  "splitsInviteCopy": "Copy code",
-  "@splitsInviteCopy": {
-    "description": "Invite screen: copy button."
-  },
-  "splitsInviteCopied": "Code copied",
-  "@splitsInviteCopied": {
-    "description": "Invite screen: copied message."
-  },
-  "splitsInviteShare": "Share",
-  "@splitsInviteShare": {
-    "description": "Invite screen: share button."
-  },
-  "splitsInviteShareText": "Join my group on Fincy. Open Fincy, go to Splits, tap Join a group and enter the code {code}.",
-  "@splitsInviteShareText": {
-    "description": "Text shared with the invite code.",
-    "placeholders": {
-      "code": {
-        "type": "String"
-      }
-    }
-  },
-  "splitsInviteRevoke": "Revoke code",
-  "@splitsInviteRevoke": {
-    "description": "Invite screen: stops the code working."
-  },
-  "splitsInviteLoading": "Making your code",
-  "@splitsInviteLoading": {
-    "description": "Invite screen: loading."
-  },
-  "splitsInviteErrorTitle": "That did not work",
-  "@splitsInviteErrorTitle": {
-    "description": "Invite and join: error title."
-  },
-  "splitsInviteErrorOffline": "No connection. Check your internet and try again.",
-  "@splitsInviteErrorOffline": {
-    "description": "Invite and join: offline."
-  },
-  "splitsInviteErrorRate": "Too many tries. Wait a minute and try again.",
-  "@splitsInviteErrorRate": {
-    "description": "Invite and join: rate limited."
-  },
-  "splitsInviteErrorFailed": "Something went wrong. Try again.",
-  "@splitsInviteErrorFailed": {
-    "description": "Invite and join: other failure."
-  },
-  "splitsJoinGroup": "Join a group",
-  "@splitsJoinGroup": {
-    "description": "Splits tab: join with a code."
-  },
-  "splitsJoinTitle": "Enter the code",
-  "@splitsJoinTitle": {
-    "description": "Join screen title."
-  },
-  "splitsJoinBody": "Ask a group member for their 8-character code.",
-  "@splitsJoinBody": {
-    "description": "Join screen explanation."
-  },
-  "splitsJoinField": "Invite code",
-  "@splitsJoinField": {
-    "description": "Join screen: field label."
-  },
-  "splitsJoinAction": "Join",
-  "@splitsJoinAction": {
-    "description": "Join screen: submit."
-  },
-  "splitsJoinInvalid": "That code is not valid, or it has expired. Ask for a new one.",
-  "@splitsJoinInvalid": {
-    "description": "Join screen: invite_invalid."
-  },
-  "splitsJoinFull": "This group is full, so no one else can join.",
-  "@splitsJoinFull": {
-    "description": "Join screen: group_full."
   },
   "reverifyBody": "Type the mobile number on your Fincy account. We send it a code to confirm it is you.",
   "@reverifyBody": {
@@ -3919,6 +3908,14 @@
   },
   "notifyPatterns": "Your patterns",
   "notifyPatternsSub": "A routine Fincy wants you to confirm",
+  "notifySplits": "Split updates",
+  "@notifySplits": {
+    "description": "Settings, Notifications: switch title for push notifications about invites, splits and settlements."
+  },
+  "notifySplitsSub": "Invites, new splits and settlements from your people",
+  "@notifySplitsSub": {
+    "description": "Settings, Notifications: subtitle of the Split updates switch."
+  },
   "chooserScan": "Scan to pay",
   "@chooserScan": {
     "description": "Chooser action: open the UPI QR scanner."
@@ -6704,14 +6701,102 @@
   "@splitBelowZero": {
     "description": "Split step: shown when an adjustment pushes a share below zero."
   },
-  "splitPresetYouOwed": "You're owed the full amount",
-  "@splitPresetYouOwed": {
-    "description": "Split step: preset button, the other person pays nothing back to you and owes the whole amount."
+  "splitQuickYouPaid": "You paid, split equally",
+  "@splitQuickYouPaid": {
+    "description": "Split step: quick choice for two people, you paid and each pays half."
   },
-  "splitPresetTheyOwed": "{name} is owed the full amount",
-  "@splitPresetTheyOwed": {
-    "description": "Split step: preset button, you owe the other person the whole amount.",
+  "splitQuickYouOwed": "You are owed the full amount",
+  "@splitQuickYouOwed": {
+    "description": "Split step: quick choice for two people, you paid and the other person owes the whole amount."
+  },
+  "splitQuickTheyPaid": "{name} paid, split equally",
+  "@splitQuickTheyPaid": {
+    "description": "Split step: quick choice for two people, the other person paid and each pays half.",
     "placeholders": {"name": {"type": "String"}}
+  },
+  "splitQuickTheyOwed": "{name} is owed the full amount",
+  "@splitQuickTheyOwed": {
+    "description": "Split step: quick choice for two people, the other person paid and you owe the whole amount.",
+    "placeholders": {"name": {"type": "String"}}
+  },
+  "splitQuickOwes": "{name} owes {amount}",
+  "@splitQuickOwes": {
+    "description": "Split step: sub-line of a quick card, what the other person owes.",
+    "placeholders": {"name": {"type": "String"}, "amount": {"type": "String"}}
+  },
+  "splitQuickYouOwe": "You owe {amount}",
+  "@splitQuickYouOwe": {
+    "description": "Split step: sub-line of a quick card, what you owe the other person.",
+    "placeholders": {"amount": {"type": "String"}}
+  },
+  "splitWhoPaid": "Who paid?",
+  "@splitWhoPaid": {
+    "description": "Split step: label above the orbs that pick who paid."
+  },
+  "splitTabEqualShort": "Equal",
+  "@splitTabEqualShort": {
+    "description": "Split step: text tab for an equal split."
+  },
+  "splitTabExactShort": "Exact \u20b9",
+  "@splitTabExactShort": {
+    "description": "Split step: text tab for exact rupee amounts."
+  },
+  "splitTabPercentShort": "Percent",
+  "@splitTabPercentShort": {
+    "description": "Split step: text tab for percentages."
+  },
+  "splitTabAdjustShort": "Adjust",
+  "@splitTabAdjustShort": {
+    "description": "Split step: text tab for an equal split with adjustments."
+  },
+  "splitAddsUp": "Adds up to {amount}",
+  "@splitAddsUp": {
+    "description": "Split step: the meter above Done when the split adds up to the total.",
+    "placeholders": {"amount": {"type": "String"}}
+  },
+  "splitLockRow": "Lock {name}'s amount",
+  "@splitLockRow": {
+    "description": "Split step: label of a row's lock button; a locked amount stays put when the others rebalance.",
+    "placeholders": {"name": {"type": "String"}}
+  },
+  "splitUnlockRow": "Unlock {name}'s amount",
+  "@splitUnlockRow": {
+    "description": "Split step: label of a locked row's lock button.",
+    "placeholders": {"name": {"type": "String"}}
+  },
+  "splitMoreWays": "More ways",
+  "@splitMoreWays": {
+    "description": "Split step: divider between the quick choices and the full set of ways to split."
+  },
+  "splitEditTitle": "Edit split",
+  "@splitEditTitle": {
+    "description": "Split drawer: title when an existing split is being edited."
+  },
+  "splitDateLabel": "Date",
+  "@splitDateLabel": {
+    "description": "Split drawer: label of the date row, read by screen readers before the date."
+  },
+  "splitDateToday": "Today",
+  "@splitDateToday": {
+    "description": "Split drawer: the date row when the split is dated today."
+  },
+  "splitDateYesterday": "Yesterday",
+  "@splitDateYesterday": {
+    "description": "Split drawer: the date row when the split is dated yesterday."
+  },
+  "splitDateDay": "{day} {month}",
+  "@splitDateDay": {
+    "description": "Split drawer: the date row for an earlier day this year, like 6 Dec.",
+    "placeholders": {"day": {"type": "int"}, "month": {"type": "String"}}
+  },
+  "splitDateDayYear": "{day} {month} {year}",
+  "@splitDateDayYear": {
+    "description": "Split drawer: the date row for a day in another year, like 6 Dec 2025.",
+    "placeholders": {"day": {"type": "int"}, "month": {"type": "String"}, "year": {"type": "int"}}
+  },
+  "splitAddNote": "Add note",
+  "@splitAddNote": {
+    "description": "Split drawer: the note row when there is no note yet; tapping it opens a text field."
   },
   "splitPayerNotOnFincy": "People not on Fincy can only be in splits you paid",
   "@splitPayerNotOnFincy": {
@@ -6724,6 +6809,29 @@
   "splitPayerYou": "you",
   "@splitPayerYou": {
     "description": "Split summary: how the payer is named when it is the user, lowercase, for example Paid by you · by shares."
+  },
+  "splitAmountTitle": "Split {amount}",
+  "@splitAmountTitle": {
+    "description": "Split drawer header when the payment has no payee: the amount being split.",
+    "placeholders": {"amount": {"type": "String"}}
+  },
+  "splitDeleteRowTitle": "Delete \"{note}\" {amount}?",
+  "@splitDeleteRowTitle": {
+    "description": "Confirmation title for deleting a split from a list: its name and amount.",
+    "placeholders": {"note": {"type": "String"}, "amount": {"type": "String"}}
+  },
+  "splitRowMenuTitle": "{note} · {amount}",
+  "@splitRowMenuTitle": {
+    "description": "Title of the long-press menu on a split row: its name and amount.",
+    "placeholders": {"note": {"type": "String"}, "amount": {"type": "String"}}
+  },
+  "splitDeleteLocalMessage": "It is removed from this phone only.",
+  "@splitDeleteLocalMessage": {
+    "description": "Confirmation text for deleting an amount kept on this phone for someone not on Fincy."
+  },
+  "splitDeleteFailed": "Could not delete that split. It may already be gone.",
+  "@splitDeleteFailed": {
+    "description": "Shown when deleting a split from a list fails; the list is read again."
   },
   "splitPopupTitle": "Split {amount} · {payee}",
   "@splitPopupTitle": {
@@ -6764,5 +6872,829 @@
   "splitsClose": "Close",
   "@splitsClose": {
     "description": "Split popup: tooltip and screen reader label of the close button."
+  },
+  "swipeSplitLabel": "Split",
+  "@swipeSplitLabel": {
+    "description": "Panel revealed by swiping a payment left, and the screen reader action that opens the split drawer."
+  },
+  "txnRowOfPaid": "of {paid}",
+  "@txnRowOfPaid": {
+    "description": "Under the amount of a split payment on a list row: the user's share is the amount, this is what the bank took.",
+    "placeholders": {
+      "paid": {
+        "type": "String"
+      }
+    }
+  },
+  "txnYourShare": "Your share {share} of {paid}",
+  "@txnYourShare": {
+    "description": "Line on a split payment's page, no group.",
+    "placeholders": {
+      "share": {
+        "type": "String"
+      },
+      "paid": {
+        "type": "String"
+      }
+    }
+  },
+  "txnYourShareGroup": "Your share {share} of {paid} · {group}",
+  "@txnYourShareGroup": {
+    "description": "Line on a split payment's page, with the group's name.",
+    "placeholders": {
+      "share": {
+        "type": "String"
+      },
+      "paid": {
+        "type": "String"
+      },
+      "group": {
+        "type": "String"
+      }
+    }
+  },
+  "splitsGroupSettings": "Group settings",
+  "@splitsGroupSettings": {
+    "description": "Splits: group settings title and the icon label"
+  },
+  "splitsGroupPhotoLabel": "Group photo",
+  "@splitsGroupPhotoLabel": {
+    "description": "Splits: group settings, photo row label"
+  },
+  "splitsRemovePhoto": "Remove photo",
+  "@splitsRemovePhoto": {
+    "description": "Splits: group settings, remove the group photo"
+  },
+  "splitsRemoveMember": "Remove {name}",
+  "@splitsRemoveMember": {
+    "description": "Splits: group settings, remove icon label for a member",
+    "placeholders": {"name": {"type": "String"}}
+  },
+  "splitsRemoveMemberTitle": "Remove {name}?",
+  "@splitsRemoveMemberTitle": {
+    "description": "Splits: remove a member dialog title",
+    "placeholders": {"name": {"type": "String"}}
+  },
+  "splitsRemoveMemberMessage": "{name} will no longer be in this group.",
+  "@splitsRemoveMemberMessage": {
+    "description": "Splits: remove a member dialog text",
+    "placeholders": {"name": {"type": "String"}}
+  },
+  "splitsRemoveConfirm": "Remove",
+  "@splitsRemoveConfirm": {
+    "description": "Splits: remove a member dialog confirm"
+  },
+  "splitsMemberUnsettled": "{name} has an unsettled balance in this group. Settle up first.",
+  "@splitsMemberUnsettled": {
+    "description": "Splits: a member with a balance cannot be removed",
+    "placeholders": {"name": {"type": "String"}}
+  },
+  "splitsPendingInvites": "Invited",
+  "@splitsPendingInvites": {
+    "description": "Splits: group settings, people invited but not joined"
+  },
+  "splitsLeaveGroup": "Leave group",
+  "@splitsLeaveGroup": {
+    "description": "Splits: group settings, leave the group"
+  },
+  "splitsLeaveTitle": "Leave {group}?",
+  "@splitsLeaveTitle": {
+    "description": "Splits: leave group dialog title",
+    "placeholders": {"group": {"type": "String"}}
+  },
+  "splitsLeaveMessage": "You will no longer see this group or its expenses.",
+  "@splitsLeaveMessage": {
+    "description": "Splits: leave group dialog text"
+  },
+  "splitsLeaveConfirm": "Leave",
+  "@splitsLeaveConfirm": {
+    "description": "Splits: leave group dialog confirm"
+  },
+  "splitsDeleteGroup": "Delete group",
+  "@splitsDeleteGroup": {
+    "description": "Splits: group settings, delete the group"
+  },
+  "splitsDeleteGroupTitle": "Delete {group}?",
+  "@splitsDeleteGroupTitle": {
+    "description": "Splits: delete group dialog title",
+    "placeholders": {"group": {"type": "String"}}
+  },
+  "splitsDeleteGroupMessage": "The group and all its expenses are deleted for everyone. This cannot be undone.",
+  "@splitsDeleteGroupMessage": {
+    "description": "Splits: delete group dialog text"
+  },
+  "splitsDeleteConfirm": "Delete",
+  "@splitsDeleteConfirm": {
+    "description": "Splits: delete dialog confirm"
+  },
+  "splitsGroupNotSettled": "Everyone must be settled up before the group can be deleted.",
+  "@splitsGroupNotSettled": {
+    "description": "Splits: a group with balances cannot be deleted"
+  },
+  "splitsSomeone": "Someone",
+  "@splitsSomeone": {
+    "description": "Splits: a person whose name is not known"
+  },
+  "splitsDetailPaidBy": "Paid by {name}",
+  "@splitsDetailPaidBy": {
+    "description": "Splits: split detail, who paid",
+    "placeholders": {"name": {"type": "String"}}
+  },
+  "splitsDetailAddedBy": "Added by {name} \u00b7 {date}",
+  "@splitsDetailAddedBy": {
+    "description": "Splits: split detail, who added it and when",
+    "placeholders": {"name": {"type": "String"}, "date": {"type": "String"}}
+  },
+  "splitsDetailEditedBy": "Edited by {name}",
+  "@splitsDetailEditedBy": {
+    "description": "Splits: split detail, who edited it last",
+    "placeholders": {"name": {"type": "String"}}
+  },
+  "splitsDetailDeletedBy": "Deleted by {name}",
+  "@splitsDetailDeletedBy": {
+    "description": "Splits: split detail, who deleted it",
+    "placeholders": {"name": {"type": "String"}}
+  },
+  "splitsDetailEdit": "Edit",
+  "@splitsDetailEdit": {
+    "description": "Splits: split detail, edit action"
+  },
+  "splitsDetailDelete": "Delete",
+  "@splitsDetailDelete": {
+    "description": "Splits: split detail, delete action"
+  },
+  "splitsDetailDeleteTitle": "Delete this split?",
+  "@splitsDetailDeleteTitle": {
+    "description": "Splits: delete split dialog title"
+  },
+  "splitsDetailDeleteMessage": "It is removed for everyone in it.",
+  "@splitsDetailDeleteMessage": {
+    "description": "Splits: delete split dialog text"
+  },
+  "splitsDetailTotal": "Total",
+  "@splitsDetailTotal": {
+    "description": "Splits: split detail receipt, total line"
+  },
+  "splitsDetailPhotos": "{count, plural, =1{1 photo} other{{count} photos}}",
+  "@splitsDetailPhotos": {
+    "description": "Splits: split detail, photo count",
+    "placeholders": {"count": {"type": "int"}}
+  },
+  "splitsDetailShare": "Share",
+  "@splitsDetailShare": {
+    "description": "Splits: split detail, share action"
+  },
+  "splitsShareHeader": "{title}, {total}. Paid by {payer} on {date}.",
+  "@splitsShareHeader": {
+    "description": "Splits: first line of a split shared as text",
+    "placeholders": {"title": {"type": "String"}, "total": {"type": "String"}, "payer": {"type": "String"}, "date": {"type": "String"}}
+  },
+  "splitsShareLine": "{name}: {amount}",
+  "@splitsShareLine": {
+    "description": "Splits: one person's share in a split shared as text",
+    "placeholders": {"name": {"type": "String"}, "amount": {"type": "String"}}
+  },
+  "splitsLeaveUnsettled": "You have an unsettled balance in this group. Settle up first.",
+  "@splitsLeaveUnsettled": {
+    "description": "Splits: the user cannot leave a group with a balance"
+  },
+  "splitsPhotoTake": "Take photo",
+  "@splitsPhotoTake": {
+    "description": "Splits: photo sheet, open the camera"
+  },
+  "splitsPhotoGallery": "Choose from gallery",
+  "@splitsPhotoGallery": {
+    "description": "Splits: photo sheet, pick a photo from the gallery"
+  },
+  "splitsPhotoAdd": "Add photo",
+  "@splitsPhotoAdd": {
+    "description": "Splits: the add tile in a split's photos, also the photo sheet title"
+  },
+  "splitsPhotoRemove": "Remove photo",
+  "@splitsPhotoRemove": {
+    "description": "Splits: remove one photo from a split (tooltip)"
+  },
+  "splitsPhotoRetry": "Retry upload",
+  "@splitsPhotoRetry": {
+    "description": "Splits: a photo did not upload; tap to try again (tooltip)"
+  },
+  "splitsPhotoUploading": "Uploading photo",
+  "@splitsPhotoUploading": {
+    "description": "Splits: semantics for the progress ring on a photo being uploaded"
+  },
+  "splitsPhotoFailed": "A photo didn't upload. Retry or remove it.",
+  "@splitsPhotoFailed": {
+    "description": "Splits: Save is blocked while a photo has not uploaded"
+  },
+  "splitsPhotoPickFailed": "Could not open that photo.",
+  "@splitsPhotoPickFailed": {
+    "description": "Splits: the picker or camera failed"
+  },
+  "splitsPhotoOpen": "Open photo",
+  "@splitsPhotoOpen": {
+    "description": "Splits: a split's photo thumbnail (semantics); opens it full screen"
+  },
+  "splitsPhotoClose": "Close photo",
+  "@splitsPhotoClose": {
+    "description": "Splits: close the full-screen photo (tooltip)"
+  },
+  "splitsGroupPhotoAdd": "Add photo",
+  "@splitsGroupPhotoAdd": {
+    "description": "Splits: new group and group settings, pick the group photo while it has none"
+  },
+  "splitsGroupPhotoChange": "Change photo",
+  "@splitsGroupPhotoChange": {
+    "description": "Splits: group settings and new group, pick or change the group photo"
+  },
+  "addPersonTitle": "Add someone",
+  "@addPersonTitle": {
+    "description": "Add person sheet title"
+  },
+  "addPersonSearch": "Search people",
+  "@addPersonSearch": {
+    "description": "Add person sheet: search field label"
+  },
+  "addPersonContacts": "Pick from contacts",
+  "@addPersonContacts": {
+    "description": "Add person sheet: opens the system contact picker"
+  },
+  "addPersonType": "Type a number",
+  "@addPersonType": {
+    "description": "Add person sheet: shows the name and number fields"
+  },
+  "addPersonNote": "Fincy checks the number you pick to see if they're on Fincy. Numbers of people not on Fincy stay on your phone.",
+  "@addPersonNote": {
+    "description": "Add person sheet: privacy note"
+  },
+  "addPersonNumberChoose": "Which number?",
+  "@addPersonNumberChoose": {
+    "description": "Add person sheet: title when a contact has several numbers"
+  },
+  "addPersonCheck": "Check number",
+  "@addPersonCheck": {
+    "description": "Add person sheet: button that looks the typed number up"
+  },
+  "addPersonNoPeople": "No one matches.",
+  "@addPersonNoPeople": {
+    "description": "Add person sheet: empty search"
+  },
+  "addPersonLookupFailed": "Could not check that number. Try again.",
+  "@addPersonLookupFailed": {
+    "description": "Add person sheet: lookup failed"
+  },
+  "addPersonPickFailed": "Could not open your contacts. Type the number instead.",
+  "@addPersonPickFailed": {
+    "description": "Add person sheet: contact picker failed"
+  },
+  "addPersonInvited": "Invite sent to {name}. They'll join once they accept.",
+  "@addPersonInvited": {
+    "description": "Add person: shown after an invite or request was sent",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "addPersonInvitedWaiting": "Invited, waiting",
+  "@addPersonInvitedWaiting": {
+    "description": "Add person: row note for someone a request or invite was sent to and who has not answered yet"
+  },
+  "addPersonDeclined": "{name} declined recently. Try again tomorrow.",
+  "@addPersonDeclined": {
+    "description": "Add person: the person declined a day ago or less",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "addPersonAlreadyMember": "{name} is already in this group.",
+  "@addPersonAlreadyMember": {
+    "description": "Add person: already a member",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "addPersonConnected": "You and {name} are already connected.",
+  "@addPersonConnected": {
+    "description": "Add person: already connected",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "addPersonYourself": "That is your own number.",
+  "@addPersonYourself": {
+    "description": "Add person: the number is the user's own"
+  },
+  "inviteToFincyTitle": "Invite to Fincy",
+  "@inviteToFincyTitle": {
+    "description": "Invite to Fincy sheet title"
+  },
+  "inviteToFincyMessage": "Hi {name}! {me} uses Fincy to split bills and track spending. Join me on Fincy: {link}",
+  "@inviteToFincyMessage": {
+    "description": "Invite message text",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "me": {
+        "type": "String"
+      },
+      "link": {
+        "type": "String"
+      }
+    }
+  },
+  "inviteViaSms": "SMS",
+  "@inviteViaSms": {
+    "description": "Invite to Fincy row"
+  },
+  "inviteViaWhatsApp": "WhatsApp",
+  "@inviteViaWhatsApp": {
+    "description": "Invite to Fincy row"
+  },
+  "inviteViaEmail": "Email",
+  "@inviteViaEmail": {
+    "description": "Invite to Fincy: channel tile"
+  },
+  "inviteViaCopy": "Copy",
+  "@inviteViaCopy": {
+    "description": "Invite to Fincy: channel tile that copies the message"
+  },
+  "inviteSendOn": "Send on {channel}",
+  "@inviteSendOn": {
+    "description": "Invite to Fincy: send button; channel is SMS, WhatsApp or Email",
+    "placeholders": {"channel": {"type": "String"}}
+  },
+  "inviteMoreWays": "More ways",
+  "@inviteMoreWays": {
+    "description": "Invite to Fincy: opens the share sheet"
+  },
+  "inviteName": "Invite {name}",
+  "@inviteName": {
+    "description": "Invite to Fincy: header, the person being invited",
+    "placeholders": {"name": {"type": "String"}}
+  },
+  "inviteMessageLabel": "Message",
+  "@inviteMessageLabel": {
+    "description": "Invite to Fincy: the editable message field"
+  },
+  "inviteSendWith": "Send with",
+  "@inviteSendWith": {
+    "description": "Invite to Fincy: screen reader name of the channel group"
+  },
+  "inviteCopyMessage": "Copy message",
+  "@inviteCopyMessage": {
+    "description": "Invite to Fincy row"
+  },
+  "inviteMessageCopied": "Message copied",
+  "@inviteMessageCopied": {
+    "description": "Invite to Fincy: snackbar"
+  },
+  "inviteOpenFailed": "Could not open that app.",
+  "@inviteOpenFailed": {
+    "description": "Invite to Fincy: snackbar"
+  },
+  "splitNeedsJoin": "{name} needs to join Fincy first. Invite them.",
+  "@splitNeedsJoin": {
+    "description": "Split form: a person not on Fincy is in the split",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "splitNeedsJoinAction": "Invite",
+  "@splitNeedsJoinAction": {
+    "description": "Split form: opens the invite sheet"
+  },
+  "invitesAddedYou": "{inviter} added you to {group}",
+  "@invitesAddedYou": {
+    "description": "Invites card row",
+    "placeholders": {
+      "inviter": {
+        "type": "String"
+      },
+      "group": {
+        "type": "String"
+      }
+    }
+  },
+  "invitesWantsToSplit": "{inviter} wants to split with you",
+  "@invitesWantsToSplit": {
+    "description": "Invites card row",
+    "placeholders": {
+      "inviter": {
+        "type": "String"
+      }
+    }
+  },
+  "invitesAccept": "Accept",
+  "@invitesAccept": {
+    "description": "Invites card"
+  },
+  "invitesReject": "Reject",
+  "@invitesReject": {
+    "description": "Invites card"
+  },
+  "invitesFailed": "Could not answer the invite. Try again.",
+  "@invitesFailed": {
+    "description": "Invites card error"
+  },
+  "homeInvitesBanner": "{count, plural, =1{1 split invite} other{{count} split invites}}",
+  "@homeInvitesBanner": {
+    "description": "Home banner: pending split invites",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "splitsAddPeople": "Add people",
+  "@splitsAddPeople": {
+    "description": "Group settings button"
+  },
+  "splitsPersonSplitsHeader": "Splits",
+  "@splitsPersonSplitsHeader": {
+    "description": "Person page: server splits with this person"
+  },
+  "inviteSenderFallback": "A friend",
+  "@inviteSenderFallback": {
+    "description": "Invite message: the sender name when the profile has none"
+  },
+  "splitStepWho": "Who",
+  "@splitStepWho": {
+    "description": "Split drawer step header: who is in the split"
+  },
+  "splitStepHow": "How",
+  "@splitStepHow": {
+    "description": "Split drawer step header: how it is divided"
+  },
+  "splitStepDetails": "Details",
+  "@splitStepDetails": {
+    "description": "Split drawer step header: amount, date, note and photos"
+  },
+  "splitStepBack": "Previous step",
+  "@splitStepBack": {
+    "description": "Split drawer: back to the previous step (button tooltip)"
+  },
+  "splitsNext": "Next",
+  "@splitsNext": {
+    "description": "Split drawer: go to the next step"
+  },
+  "splitSearchGroups": "Search groups",
+  "@splitSearchGroups": {
+    "description": "Split drawer Who step: search field hint for groups"
+  },
+  "splitSearchPeople": "Search people",
+  "@splitSearchPeople": {
+    "description": "Split drawer Who step: search field hint for people"
+  },
+  "splitSearchNoMatch": "No match",
+  "@splitSearchNoMatch": {
+    "description": "Split drawer Who step: nothing matches the search"
+  },
+  "splitStepPayment": "Payment",
+  "@splitStepPayment": {
+    "description": "Split drawer step header: pick the payment to split or enter an amount"
+  },
+  "splitPaySearch": "Search payments",
+  "@splitPaySearch": {
+    "description": "Split drawer Payment step: search field hint"
+  },
+  "splitPayRecent": "Recent payments",
+  "@splitPayRecent": {
+    "description": "Split drawer Payment step: title of the list of recent payments"
+  },
+  "splitPayNone": "No recent payments to split.",
+  "@splitPayNone": {
+    "description": "Split drawer Payment step: no recent payment can be split"
+  },
+  "splitPayEnterAmount": "Enter an amount instead",
+  "@splitPayEnterAmount": {
+    "description": "Split drawer Payment step: switch to typing the amount by hand"
+  },
+  "splitPayPick": "Pick a payment instead",
+  "@splitPayPick": {
+    "description": "Split drawer Payment step: switch back to the list of payments"
+  },
+  "splitCalPrev": "Previous month",
+  "@splitCalPrev": {
+    "description": "Split date picker: show the month before (button tooltip)"
+  },
+  "splitCalNext": "Next month",
+  "@splitCalNext": {
+    "description": "Split date picker: show the month after (button tooltip)"
+  },
+  "splitCalDone": "Done",
+  "@splitCalDone": {
+    "description": "Split date picker: confirm the chosen day"
+  },
+  "splitCalPaymentDay": "{day}, payment day",
+  "@splitCalPaymentDay": {
+    "description": "Split date picker: spoken label of the day the payment was made.",
+    "placeholders": {"day": {"type": "String"}}
+  },
+  "splitsWhosIn": "Who's in?",
+  "@splitsWhosIn": {
+    "description": "New group: section title for the people to start with"
+  },
+  "splitsPickedCount": "{count} picked",
+  "@splitsPickedCount": {
+    "description": "New group: how many people are picked",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "splitsOnFincy": "On Fincy",
+  "@splitsOnFincy": {
+    "description": "New group: tag under a person who is on Fincy"
+  },
+  "splitsInviteTag": "Invite",
+  "@splitsInviteTag": {
+    "description": "New group: tag under a person not on Fincy yet, who gets an invite"
+  },
+  "splitsContactsTile": "Contacts",
+  "@splitsContactsTile": {
+    "description": "New group: tile that adds a person from the contacts"
+  },
+  "splitsNumberTile": "Number",
+  "@splitsNumberTile": {
+    "description": "New group: tile that adds a person by phone number"
+  },
+  "splitsGroupCreateInvite": "Create and invite {count}",
+  "@splitsGroupCreateInvite": {
+    "description": "New group: button when people are picked",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "splitsGroupYourShare": "your share {amount}",
+  "@splitsGroupYourShare": {
+    "description": "Group page: what the user owes on an expense",
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "splitsGroupGetBack": "you get back {amount}",
+  "@splitsGroupGetBack": {
+    "description": "Group page: what the user gets back on an expense they paid",
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "splitsGroupSettlePick": "Settle up with",
+  "@splitsGroupSettlePick": {
+    "description": "Group page: title of the sheet that picks who to settle with"
+  },
+  "splitsPersonOwesYou": "{name} owes you",
+  "@splitsPersonOwesYou": {
+    "description": "Person page: caption above the big figure",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "splitsPersonYouOwe": "You owe {name}",
+  "@splitsPersonYouOwe": {
+    "description": "Person page: caption above the big figure",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "splitsWithName": "Splits with {name}",
+  "@splitsWithName": {
+    "description": "Person page: section title",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "splitsJustYouTwo": "Just you two",
+  "@splitsJustYouTwo": {
+    "description": "Person page: tag on a split outside any group"
+  },
+  "splitsTagDate": "{tag} · {date}",
+  "@splitsTagDate": {
+    "description": "Person page: group tag and date on a split row",
+    "placeholders": {
+      "tag": {
+        "type": "String"
+      },
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "settleRowTitle": "Settled {amount} · {date}",
+  "@settleRowTitle": {
+    "description": "Group and person history: a settle-up row title.",
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      },
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "settleRowPaid": "You paid {name}",
+  "@settleRowPaid": {
+    "description": "Settle-up row subtitle: the user paid.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "settleRowReceived": "{name} paid you",
+  "@settleRowReceived": {
+    "description": "Settle-up row subtitle: the user was paid.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "settleDetailTitle": "Settle-up",
+  "@settleDetailTitle": {
+    "description": "Settle-up detail receipt heading."
+  },
+  "settleLinkedPayment": "Linked payment",
+  "@settleLinkedPayment": {
+    "description": "Settle-up detail: label of the payment on this phone."
+  },
+  "settleLinkedLine": "{payee} · {amount} · {date}",
+  "@settleLinkedLine": {
+    "description": "Settle-up detail: the linked payment.",
+    "placeholders": {
+      "payee": {
+        "type": "String"
+      },
+      "amount": {
+        "type": "String"
+      },
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "settleUsed": "{amount} used",
+  "@settleUsed": {
+    "description": "Settle-up detail: how much of the payment counted.",
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "settleNote": "Note",
+  "@settleNote": {
+    "description": "Settle-up detail: label of the note."
+  },
+  "settleDeleteTitle": "Delete this settle-up?",
+  "@settleDeleteTitle": {
+    "description": "Confirm title."
+  },
+  "settleDeleteMessage": "It is removed for both of you and the balance changes back. A linked payment counts in full again.",
+  "@settleDeleteMessage": {
+    "description": "Confirm message."
+  },
+  "settleDeleteFailed": "Could not delete this. Try again.",
+  "@settleDeleteFailed": {
+    "description": "Settle-up detail: delete failed."
+  },
+  "settlePickTitle": "Pick a payment",
+  "@settlePickTitle": {
+    "description": "Settle page section title."
+  },
+  "settleSuggested": "Suggested",
+  "@settleSuggested": {
+    "description": "Settle page: label over the suggested payments."
+  },
+  "settleSearchPayments": "Search all payments",
+  "@settleSearchPayments": {
+    "description": "Settle page: search field label."
+  },
+  "settleNoPayments": "No payments to pick. Type an amount below.",
+  "@settleNoPayments": {
+    "description": "Settle page: nothing to pick."
+  },
+  "settleNoMatch": "No payment matches.",
+  "@settleNoMatch": {
+    "description": "Settle page: search found nothing."
+  },
+  "settleChangePayment": "Change payment",
+  "@settleChangePayment": {
+    "description": "Settle page: tooltip of the clear button on the picked payment."
+  },
+  "settleAmountOver": "This payment was {max}. Use at most that.",
+  "@settleAmountOver": {
+    "description": "Settle page: typed amount is more than the payment.",
+    "placeholders": {
+      "max": {
+        "type": "String"
+      }
+    }
+  },
+  "settleRowFromTo": "{from} paid {to}",
+  "@settleRowFromTo": {
+    "description": "Settle-up row subtitle in a group when the user is not a party.",
+    "placeholders": {
+      "from": {
+        "type": "String"
+      },
+      "to": {
+        "type": "String"
+      }
+    }
+  },
+  "txnSettleUp": "Settle-up {amount}",
+  "@txnSettleUp": {
+    "description": "Transaction page and row: a payment linked to a settle-up.",
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "settleOpenFailed": "Could not open this settle-up. Try again.",
+  "@settleOpenFailed": {
+    "description": "Transaction page: opening the settle-up behind a linked payment failed."
+  },
+  "settleLinkCleared": "That settle-up was removed. The payment counts in full again.",
+  "@settleLinkCleared": {
+    "description": "Transaction page: the linked settle-up was deleted, so the link was cleared."
+  },
+  "settleLinkMissingTitle": "Settle-up not found",
+  "@settleLinkMissingTitle": {
+    "description": "Transaction page: title of the dialog when the linked settle-up cannot be found."
+  },
+  "settleLinkMissingMessage": "This settle-up is no longer there. Remove the link so the payment counts in full again.",
+  "@settleLinkMissingMessage": {
+    "description": "Transaction page: message of that dialog."
+  },
+  "settleRemoveLink": "Remove link",
+  "@settleRemoveLink": {
+    "description": "Transaction page: button that clears the link between a payment and a settle-up."
+  },
+  "splitPayModePick": "Pick a payment",
+  "@splitPayModePick": {
+    "description": "Split drawer, Payment step: segmented choice to pick a payment from the list."
+  },
+  "splitPayModeEnter": "Enter amount",
+  "@splitPayModeEnter": {
+    "description": "Split drawer, Payment step: segmented choice to type an amount by hand."
+  },
+  "splitsLeftGroup": "Left group",
+  "@splitsLeftGroup": {
+    "description": "Split drawer, Who step: under the name of a person on the split who is no longer in its group."
+  },
+  "splitsRemovePerson": "Remove {name}",
+  "@splitsRemovePerson": {
+    "description": "Person page and Overview menu: removes someone kept only on this phone.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "splitsRemovePersonTitle": "Remove {name}?",
+  "@splitsRemovePersonTitle": {
+    "description": "Confirmation title for removing someone kept only on this phone.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "splitsRemovePersonMessage": "{count, plural, =0{Nothing else is kept for them on this phone. This can't be undone.} =1{Their 1 entry on this phone is deleted. This can't be undone.} other{Their {count} entries on this phone are deleted. This can't be undone.}}",
+  "@splitsRemovePersonMessage": {
+    "description": "Confirmation text for removing someone kept only on this phone.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "splitsRemovePersonConfirm": "Remove",
+  "@splitsRemovePersonConfirm": {
+    "description": "Confirm button for removing someone kept only on this phone."
   }
 }

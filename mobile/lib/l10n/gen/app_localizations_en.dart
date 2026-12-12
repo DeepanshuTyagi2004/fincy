@@ -1020,6 +1020,21 @@ class AppLocalizationsEn extends AppLocalizations {
   String get settingsTheme => 'Theme';
 
   @override
+  String get settingsTabOrder => 'Tab order';
+
+  @override
+  String get tabOrderHint =>
+      'Hold and drag a tab to move it. The first tab is where the app opens.';
+
+  @override
+  String get tabOrderReset => 'Reset to default';
+
+  @override
+  String tabOrderDragTooltip(String tab) {
+    return 'Drag to move $tab';
+  }
+
+  @override
   String get themeSystem => 'System';
 
   @override
@@ -2063,10 +2078,62 @@ class AppLocalizationsEn extends AppLocalizations {
   String get splitsGetBack => 'You get back';
 
   @override
+  String get splitsOwedToYou => 'Owed to you';
+
+  @override
+  String get splitsLentThisMonth => 'Lent this month';
+
+  @override
+  String homeOwedToYou(String amount) {
+    return 'Owed to you $amount';
+  }
+
+  @override
   String get splitsYouOwe => 'You owe';
 
   @override
+  String get splitsGroupsEmpty =>
+      'Make a group for trips, flats or anything you share.';
+
+  @override
   String get splitsGroups => 'Groups';
+
+  @override
+  String get splitsNetWithYou => 'Net with you';
+
+  @override
+  String splitsYouGetBack(String amount) {
+    return 'You get back $amount';
+  }
+
+  @override
+  String splitsGroupYouOwe(String amount) {
+    return 'You owe $amount';
+  }
+
+  @override
+  String get splitsGroupSettled => 'Settled';
+
+  @override
+  String get splitsOverview => 'Overview';
+
+  @override
+  String get splitsOverviewEmpty =>
+      'No one owes anything yet. Split a bill and it shows here.';
+
+  @override
+  String get splitsOnlyOnPhone => 'Only on your phone';
+
+  @override
+  String get splitsJustYouTwo => 'Just you two';
+
+  @override
+  String get splitsDeletedGroup => 'Deleted group';
+
+  @override
+  String splitsPartLine(String label, String amount) {
+    return '$label · $amount';
+  }
 
   @override
   String get splitsPeople => 'People';
@@ -2207,7 +2274,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get splitsPickPeople => 'People';
 
   @override
-  String get splitsAddPerson => 'Add someone not on Fincy';
+  String get splitsAddPerson => 'Add person';
 
   @override
   String get splitsNameLabel => 'Name';
@@ -2334,90 +2401,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get splitsGroupFailed => 'Could not create the group. Try again.';
 
   @override
-  String get splitsGroupOnlyYou =>
-      'Only you for now. People who join Fincy later can be added.';
-
-  @override
   String get splitsCategoryTitle => 'Choose a category';
 
   @override
   String get reverifyTitle => 'Confirm it is you';
-
-  @override
-  String get splitsInviteWithCode => 'Invite with a code';
-
-  @override
-  String get splitsInviteTitle => 'Invite to your group';
-
-  @override
-  String get splitsInviteBody =>
-      'Share this code. Anyone who has it can join this group on Fincy.';
-
-  @override
-  String splitsInviteExpires(String date) {
-    return 'Expires $date';
-  }
-
-  @override
-  String splitsInviteCodeLabel(String code) {
-    return 'Invite code $code';
-  }
-
-  @override
-  String get splitsInviteCopy => 'Copy code';
-
-  @override
-  String get splitsInviteCopied => 'Code copied';
-
-  @override
-  String get splitsInviteShare => 'Share';
-
-  @override
-  String splitsInviteShareText(String code) {
-    return 'Join my group on Fincy. Open Fincy, go to Splits, tap Join a group and enter the code $code.';
-  }
-
-  @override
-  String get splitsInviteRevoke => 'Revoke code';
-
-  @override
-  String get splitsInviteLoading => 'Making your code';
-
-  @override
-  String get splitsInviteErrorTitle => 'That did not work';
-
-  @override
-  String get splitsInviteErrorOffline =>
-      'No connection. Check your internet and try again.';
-
-  @override
-  String get splitsInviteErrorRate =>
-      'Too many tries. Wait a minute and try again.';
-
-  @override
-  String get splitsInviteErrorFailed => 'Something went wrong. Try again.';
-
-  @override
-  String get splitsJoinGroup => 'Join a group';
-
-  @override
-  String get splitsJoinTitle => 'Enter the code';
-
-  @override
-  String get splitsJoinBody => 'Ask a group member for their 8-character code.';
-
-  @override
-  String get splitsJoinField => 'Invite code';
-
-  @override
-  String get splitsJoinAction => 'Join';
-
-  @override
-  String get splitsJoinInvalid =>
-      'That code is not valid, or it has expired. Ask for a new one.';
-
-  @override
-  String get splitsJoinFull => 'This group is full, so no one else can join.';
 
   @override
   String get reverifyBody =>
@@ -3278,6 +3265,13 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get notifyPatternsSub => 'A routine Fincy wants you to confirm';
+
+  @override
+  String get notifySplits => 'Split updates';
+
+  @override
+  String get notifySplitsSub =>
+      'Invites, new splits and settlements from your people';
 
   @override
   String get chooserScan => 'Scan to pay';
@@ -5136,12 +5130,88 @@ class AppLocalizationsEn extends AppLocalizations {
   String get splitBelowZero => 'A share can\'t go below ₹0';
 
   @override
-  String get splitPresetYouOwed => 'You\'re owed the full amount';
+  String get splitQuickYouPaid => 'You paid, split equally';
 
   @override
-  String splitPresetTheyOwed(String name) {
+  String get splitQuickYouOwed => 'You are owed the full amount';
+
+  @override
+  String splitQuickTheyPaid(String name) {
+    return '$name paid, split equally';
+  }
+
+  @override
+  String splitQuickTheyOwed(String name) {
     return '$name is owed the full amount';
   }
+
+  @override
+  String splitQuickOwes(String name, String amount) {
+    return '$name owes $amount';
+  }
+
+  @override
+  String splitQuickYouOwe(String amount) {
+    return 'You owe $amount';
+  }
+
+  @override
+  String get splitWhoPaid => 'Who paid?';
+
+  @override
+  String get splitTabEqualShort => 'Equal';
+
+  @override
+  String get splitTabExactShort => 'Exact ₹';
+
+  @override
+  String get splitTabPercentShort => 'Percent';
+
+  @override
+  String get splitTabAdjustShort => 'Adjust';
+
+  @override
+  String splitAddsUp(String amount) {
+    return 'Adds up to $amount';
+  }
+
+  @override
+  String splitLockRow(String name) {
+    return 'Lock $name\'s amount';
+  }
+
+  @override
+  String splitUnlockRow(String name) {
+    return 'Unlock $name\'s amount';
+  }
+
+  @override
+  String get splitMoreWays => 'More ways';
+
+  @override
+  String get splitEditTitle => 'Edit split';
+
+  @override
+  String get splitDateLabel => 'Date';
+
+  @override
+  String get splitDateToday => 'Today';
+
+  @override
+  String get splitDateYesterday => 'Yesterday';
+
+  @override
+  String splitDateDay(int day, String month) {
+    return '$day $month';
+  }
+
+  @override
+  String splitDateDayYear(int day, String month, int year) {
+    return '$day $month $year';
+  }
+
+  @override
+  String get splitAddNote => 'Add note';
 
   @override
   String get splitPayerNotOnFincy =>
@@ -5152,6 +5222,28 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get splitPayerYou => 'you';
+
+  @override
+  String splitAmountTitle(String amount) {
+    return 'Split $amount';
+  }
+
+  @override
+  String splitDeleteRowTitle(String note, String amount) {
+    return 'Delete \"$note\" $amount?';
+  }
+
+  @override
+  String splitRowMenuTitle(String note, String amount) {
+    return '$note · $amount';
+  }
+
+  @override
+  String get splitDeleteLocalMessage => 'It is removed from this phone only.';
+
+  @override
+  String get splitDeleteFailed =>
+      'Could not delete that split. It may already be gone.';
 
   @override
   String splitPopupTitle(String amount, String payee) {
@@ -5194,4 +5286,595 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get splitsClose => 'Close';
+
+  @override
+  String get swipeSplitLabel => 'Split';
+
+  @override
+  String txnRowOfPaid(String paid) {
+    return 'of $paid';
+  }
+
+  @override
+  String txnYourShare(String share, String paid) {
+    return 'Your share $share of $paid';
+  }
+
+  @override
+  String txnYourShareGroup(String share, String paid, String group) {
+    return 'Your share $share of $paid · $group';
+  }
+
+  @override
+  String get splitsGroupSettings => 'Group settings';
+
+  @override
+  String get splitsGroupPhotoLabel => 'Group photo';
+
+  @override
+  String get splitsRemovePhoto => 'Remove photo';
+
+  @override
+  String splitsRemoveMember(String name) {
+    return 'Remove $name';
+  }
+
+  @override
+  String splitsRemoveMemberTitle(String name) {
+    return 'Remove $name?';
+  }
+
+  @override
+  String splitsRemoveMemberMessage(String name) {
+    return '$name will no longer be in this group.';
+  }
+
+  @override
+  String get splitsRemoveConfirm => 'Remove';
+
+  @override
+  String splitsMemberUnsettled(String name) {
+    return '$name has an unsettled balance in this group. Settle up first.';
+  }
+
+  @override
+  String get splitsPendingInvites => 'Invited';
+
+  @override
+  String get splitsLeaveGroup => 'Leave group';
+
+  @override
+  String splitsLeaveTitle(String group) {
+    return 'Leave $group?';
+  }
+
+  @override
+  String get splitsLeaveMessage =>
+      'You will no longer see this group or its expenses.';
+
+  @override
+  String get splitsLeaveConfirm => 'Leave';
+
+  @override
+  String get splitsDeleteGroup => 'Delete group';
+
+  @override
+  String splitsDeleteGroupTitle(String group) {
+    return 'Delete $group?';
+  }
+
+  @override
+  String get splitsDeleteGroupMessage =>
+      'The group and all its expenses are deleted for everyone. This cannot be undone.';
+
+  @override
+  String get splitsDeleteConfirm => 'Delete';
+
+  @override
+  String get splitsGroupNotSettled =>
+      'Everyone must be settled up before the group can be deleted.';
+
+  @override
+  String get splitsSomeone => 'Someone';
+
+  @override
+  String splitsDetailPaidBy(String name) {
+    return 'Paid by $name';
+  }
+
+  @override
+  String splitsDetailAddedBy(String name, String date) {
+    return 'Added by $name · $date';
+  }
+
+  @override
+  String splitsDetailEditedBy(String name) {
+    return 'Edited by $name';
+  }
+
+  @override
+  String splitsDetailDeletedBy(String name) {
+    return 'Deleted by $name';
+  }
+
+  @override
+  String get splitsDetailEdit => 'Edit';
+
+  @override
+  String get splitsDetailDelete => 'Delete';
+
+  @override
+  String get splitsDetailDeleteTitle => 'Delete this split?';
+
+  @override
+  String get splitsDetailDeleteMessage => 'It is removed for everyone in it.';
+
+  @override
+  String get splitsDetailTotal => 'Total';
+
+  @override
+  String splitsDetailPhotos(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count photos',
+      one: '1 photo',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get splitsDetailShare => 'Share';
+
+  @override
+  String splitsShareHeader(
+    String title,
+    String total,
+    String payer,
+    String date,
+  ) {
+    return '$title, $total. Paid by $payer on $date.';
+  }
+
+  @override
+  String splitsShareLine(String name, String amount) {
+    return '$name: $amount';
+  }
+
+  @override
+  String get splitsLeaveUnsettled =>
+      'You have an unsettled balance in this group. Settle up first.';
+
+  @override
+  String get splitsPhotoTake => 'Take photo';
+
+  @override
+  String get splitsPhotoGallery => 'Choose from gallery';
+
+  @override
+  String get splitsPhotoAdd => 'Add photo';
+
+  @override
+  String get splitsPhotoRemove => 'Remove photo';
+
+  @override
+  String get splitsPhotoRetry => 'Retry upload';
+
+  @override
+  String get splitsPhotoUploading => 'Uploading photo';
+
+  @override
+  String get splitsPhotoFailed => 'A photo didn\'t upload. Retry or remove it.';
+
+  @override
+  String get splitsPhotoPickFailed => 'Could not open that photo.';
+
+  @override
+  String get splitsPhotoOpen => 'Open photo';
+
+  @override
+  String get splitsPhotoClose => 'Close photo';
+
+  @override
+  String get splitsGroupPhotoAdd => 'Add photo';
+
+  @override
+  String get splitsGroupPhotoChange => 'Change photo';
+
+  @override
+  String get addPersonTitle => 'Add someone';
+
+  @override
+  String get addPersonSearch => 'Search people';
+
+  @override
+  String get addPersonContacts => 'Pick from contacts';
+
+  @override
+  String get addPersonType => 'Type a number';
+
+  @override
+  String get addPersonNote =>
+      'Fincy checks the number you pick to see if they\'re on Fincy. Numbers of people not on Fincy stay on your phone.';
+
+  @override
+  String get addPersonNumberChoose => 'Which number?';
+
+  @override
+  String get addPersonCheck => 'Check number';
+
+  @override
+  String get addPersonNoPeople => 'No one matches.';
+
+  @override
+  String get addPersonLookupFailed => 'Could not check that number. Try again.';
+
+  @override
+  String get addPersonPickFailed =>
+      'Could not open your contacts. Type the number instead.';
+
+  @override
+  String addPersonInvited(String name) {
+    return 'Invite sent to $name. They\'ll join once they accept.';
+  }
+
+  @override
+  String get addPersonInvitedWaiting => 'Invited, waiting';
+
+  @override
+  String addPersonDeclined(String name) {
+    return '$name declined recently. Try again tomorrow.';
+  }
+
+  @override
+  String addPersonAlreadyMember(String name) {
+    return '$name is already in this group.';
+  }
+
+  @override
+  String addPersonConnected(String name) {
+    return 'You and $name are already connected.';
+  }
+
+  @override
+  String get addPersonYourself => 'That is your own number.';
+
+  @override
+  String get inviteToFincyTitle => 'Invite to Fincy';
+
+  @override
+  String inviteToFincyMessage(String name, String me, String link) {
+    return 'Hi $name! $me uses Fincy to split bills and track spending. Join me on Fincy: $link';
+  }
+
+  @override
+  String get inviteViaSms => 'SMS';
+
+  @override
+  String get inviteViaWhatsApp => 'WhatsApp';
+
+  @override
+  String get inviteViaEmail => 'Email';
+
+  @override
+  String get inviteViaCopy => 'Copy';
+
+  @override
+  String inviteSendOn(String channel) {
+    return 'Send on $channel';
+  }
+
+  @override
+  String get inviteMoreWays => 'More ways';
+
+  @override
+  String inviteName(String name) {
+    return 'Invite $name';
+  }
+
+  @override
+  String get inviteMessageLabel => 'Message';
+
+  @override
+  String get inviteSendWith => 'Send with';
+
+  @override
+  String get inviteCopyMessage => 'Copy message';
+
+  @override
+  String get inviteMessageCopied => 'Message copied';
+
+  @override
+  String get inviteOpenFailed => 'Could not open that app.';
+
+  @override
+  String splitNeedsJoin(String name) {
+    return '$name needs to join Fincy first. Invite them.';
+  }
+
+  @override
+  String get splitNeedsJoinAction => 'Invite';
+
+  @override
+  String invitesAddedYou(String inviter, String group) {
+    return '$inviter added you to $group';
+  }
+
+  @override
+  String invitesWantsToSplit(String inviter) {
+    return '$inviter wants to split with you';
+  }
+
+  @override
+  String get invitesAccept => 'Accept';
+
+  @override
+  String get invitesReject => 'Reject';
+
+  @override
+  String get invitesFailed => 'Could not answer the invite. Try again.';
+
+  @override
+  String homeInvitesBanner(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count split invites',
+      one: '1 split invite',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get splitsAddPeople => 'Add people';
+
+  @override
+  String get splitsPersonSplitsHeader => 'Splits';
+
+  @override
+  String get inviteSenderFallback => 'A friend';
+
+  @override
+  String get splitStepWho => 'Who';
+
+  @override
+  String get splitStepHow => 'How';
+
+  @override
+  String get splitStepDetails => 'Details';
+
+  @override
+  String get splitStepBack => 'Previous step';
+
+  @override
+  String get splitsNext => 'Next';
+
+  @override
+  String get splitSearchGroups => 'Search groups';
+
+  @override
+  String get splitSearchPeople => 'Search people';
+
+  @override
+  String get splitSearchNoMatch => 'No match';
+
+  @override
+  String get splitStepPayment => 'Payment';
+
+  @override
+  String get splitPaySearch => 'Search payments';
+
+  @override
+  String get splitPayRecent => 'Recent payments';
+
+  @override
+  String get splitPayNone => 'No recent payments to split.';
+
+  @override
+  String get splitPayEnterAmount => 'Enter an amount instead';
+
+  @override
+  String get splitPayPick => 'Pick a payment instead';
+
+  @override
+  String get splitCalPrev => 'Previous month';
+
+  @override
+  String get splitCalNext => 'Next month';
+
+  @override
+  String get splitCalDone => 'Done';
+
+  @override
+  String splitCalPaymentDay(String day) {
+    return '$day, payment day';
+  }
+
+  @override
+  String get splitsWhosIn => 'Who\'s in?';
+
+  @override
+  String splitsPickedCount(int count) {
+    return '$count picked';
+  }
+
+  @override
+  String get splitsOnFincy => 'On Fincy';
+
+  @override
+  String get splitsInviteTag => 'Invite';
+
+  @override
+  String get splitsContactsTile => 'Contacts';
+
+  @override
+  String get splitsNumberTile => 'Number';
+
+  @override
+  String splitsGroupCreateInvite(int count) {
+    return 'Create and invite $count';
+  }
+
+  @override
+  String splitsGroupYourShare(String amount) {
+    return 'your share $amount';
+  }
+
+  @override
+  String splitsGroupGetBack(String amount) {
+    return 'you get back $amount';
+  }
+
+  @override
+  String get splitsGroupSettlePick => 'Settle up with';
+
+  @override
+  String splitsPersonOwesYou(String name) {
+    return '$name owes you';
+  }
+
+  @override
+  String splitsPersonYouOwe(String name) {
+    return 'You owe $name';
+  }
+
+  @override
+  String splitsWithName(String name) {
+    return 'Splits with $name';
+  }
+
+  @override
+  String splitsTagDate(String tag, String date) {
+    return '$tag · $date';
+  }
+
+  @override
+  String settleRowTitle(String amount, String date) {
+    return 'Settled $amount · $date';
+  }
+
+  @override
+  String settleRowPaid(String name) {
+    return 'You paid $name';
+  }
+
+  @override
+  String settleRowReceived(String name) {
+    return '$name paid you';
+  }
+
+  @override
+  String get settleDetailTitle => 'Settle-up';
+
+  @override
+  String get settleLinkedPayment => 'Linked payment';
+
+  @override
+  String settleLinkedLine(String payee, String amount, String date) {
+    return '$payee · $amount · $date';
+  }
+
+  @override
+  String settleUsed(String amount) {
+    return '$amount used';
+  }
+
+  @override
+  String get settleNote => 'Note';
+
+  @override
+  String get settleDeleteTitle => 'Delete this settle-up?';
+
+  @override
+  String get settleDeleteMessage =>
+      'It is removed for both of you and the balance changes back. A linked payment counts in full again.';
+
+  @override
+  String get settleDeleteFailed => 'Could not delete this. Try again.';
+
+  @override
+  String get settlePickTitle => 'Pick a payment';
+
+  @override
+  String get settleSuggested => 'Suggested';
+
+  @override
+  String get settleSearchPayments => 'Search all payments';
+
+  @override
+  String get settleNoPayments => 'No payments to pick. Type an amount below.';
+
+  @override
+  String get settleNoMatch => 'No payment matches.';
+
+  @override
+  String get settleChangePayment => 'Change payment';
+
+  @override
+  String settleAmountOver(String max) {
+    return 'This payment was $max. Use at most that.';
+  }
+
+  @override
+  String settleRowFromTo(String from, String to) {
+    return '$from paid $to';
+  }
+
+  @override
+  String txnSettleUp(String amount) {
+    return 'Settle-up $amount';
+  }
+
+  @override
+  String get settleOpenFailed => 'Could not open this settle-up. Try again.';
+
+  @override
+  String get settleLinkCleared =>
+      'That settle-up was removed. The payment counts in full again.';
+
+  @override
+  String get settleLinkMissingTitle => 'Settle-up not found';
+
+  @override
+  String get settleLinkMissingMessage =>
+      'This settle-up is no longer there. Remove the link so the payment counts in full again.';
+
+  @override
+  String get settleRemoveLink => 'Remove link';
+
+  @override
+  String get splitPayModePick => 'Pick a payment';
+
+  @override
+  String get splitPayModeEnter => 'Enter amount';
+
+  @override
+  String get splitsLeftGroup => 'Left group';
+
+  @override
+  String splitsRemovePerson(String name) {
+    return 'Remove $name';
+  }
+
+  @override
+  String splitsRemovePersonTitle(String name) {
+    return 'Remove $name?';
+  }
+
+  @override
+  String splitsRemovePersonMessage(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          'Their $count entries on this phone are deleted. This can\'t be undone.',
+      one: 'Their 1 entry on this phone is deleted. This can\'t be undone.',
+      zero:
+          'Nothing else is kept for them on this phone. This can\'t be undone.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get splitsRemovePersonConfirm => 'Remove';
 }

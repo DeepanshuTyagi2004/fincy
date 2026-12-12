@@ -32,7 +32,7 @@ describe('loadConfig', () => {
 
   it('requires secrets in production', () => {
     expect(() => loadConfig({ NODE_ENV: 'production' })).toThrow(
-      /^Invalid environment variables: DATABASE_URL, JWT_PRIVATE_KEY, JWT_PUBLIC_KEY, REGISTRY_SALT, REGISTRY_PEPPER, TRUST_PROXY_HOPS$/,
+      /^Invalid environment variables: DATABASE_URL, JWT_PRIVATE_KEY, JWT_PUBLIC_KEY, REGISTRY_SALT, REGISTRY_PEPPER, TRUST_PROXY_HOPS, BLOB_BUCKET$/,
     );
   });
 
@@ -45,6 +45,7 @@ describe('loadConfig', () => {
         JWT_PUBLIC_KEY: 'b',
         REGISTRY_SALT: 's',
         REGISTRY_PEPPER: 'p'.repeat(32),
+      BLOB_BUCKET: 'fincy-private',
         TRUST_PROXY_HOPS: '1',
         FIREBASE_AUTH_EMULATOR_HOST: 'localhost:9099',
       }),
@@ -60,6 +61,7 @@ describe('loadConfig', () => {
       JWT_PUBLIC_KEY: 'c\\nd',
       REGISTRY_SALT: 's',
       REGISTRY_PEPPER: 'p'.repeat(32),
+      BLOB_BUCKET: 'fincy-private',
       FIREBASE_PROJECT_ID: 'fincy',
       GOOGLE_PLAY_PACKAGE_NAME: 'app.fincy',
       GOOGLE_PLAY_SERVICE_ACCOUNT_JSON: '{}',
@@ -87,6 +89,7 @@ describe('loadConfig', () => {
       JWT_PUBLIC_KEY: 'b',
       REGISTRY_SALT: 's',
       REGISTRY_PEPPER: 'p'.repeat(32),
+      BLOB_BUCKET: 'fincy-private',
     };
 
     it('is required in production: unset or empty fails, an explicit value (even 0) passes', () => {

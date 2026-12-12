@@ -12,6 +12,12 @@ import { Migration20261206007000_referral_referee_hash } from './Migration202612
 import { Migration20261207000100_bank_requests } from './Migration20261207000100_bank_requests.js';
 import { Migration20261207000200_registry_categories } from './Migration20261207000200_registry_categories.js';
 import { Migration20261209000100_comp_grants } from './Migration20261209000100_comp_grants.js';
+import { Migration20261212000100_split_edit } from './Migration20261212000100_split_edit.js';
+import { Migration20261212000200_group_manage } from './Migration20261212000200_group_manage.js';
+import { Migration20261212000300_files } from './Migration20261212000300_files.js';
+import { Migration20261212000400_member_invites } from './Migration20261212000400_member_invites.js';
+import { Migration20261212000500_push } from './Migration20261212000500_push.js';
+import { Migration20261212000600_settlement_payment } from './Migration20261212000600_settlement_payment.js';
 
 /**
  * Explicit list (no glob), so it works the same under tsx, vitest and the
@@ -32,4 +38,10 @@ export const migrationsList = [
   { name: 'Migration20261207000100_bank_requests', class: Migration20261207000100_bank_requests },
   { name: 'Migration20261207000200_registry_categories', class: Migration20261207000200_registry_categories },
   { name: 'Migration20261209000100_comp_grants', class: Migration20261209000100_comp_grants },
+  { name: 'Migration20261212000100_split_edit', class: Migration20261212000100_split_edit },
+  { name: 'Migration20261212000200_group_manage', class: Migration20261212000200_group_manage },
+  { name: 'Migration20261212000300_files', class: Migration20261212000300_files },
+  { name: 'Migration20261212000400_member_invites', class: Migration20261212000400_member_invites },
+  { name: 'Migration20261212000500_push', class: Migration20261212000500_push },
+  { name: 'Migration20261212000600_settlement_payment', class: Migration20261212000600_settlement_payment },
 ];

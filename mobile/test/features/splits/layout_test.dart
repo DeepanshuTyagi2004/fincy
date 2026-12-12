@@ -31,7 +31,7 @@ void main() {
     ) async {
       await openSplits(tester, splitsApi(), location: '/settle/$rohanId');
       final button = tester.getRect(find.text('Record a payment I received'));
-      final field = tester.getRect(find.byType(TextField));
+      final field = tester.getRect(find.byKey(const ValueKey('settle-amount')));
       expect(field.bottom, lessThan(button.top));
       expect(button.bottom, greaterThan(844 - 120));
     });
@@ -46,13 +46,6 @@ void main() {
       );
       // The top orb is not cut off by the header.
       expect(tester.takeException(), isNull);
-    });
-
-    shellTest('join: the code field and Join sit above the keyboard', (
-      tester,
-    ) async {
-      await openSplits(tester, splitsApi(), location: '/groups/join');
-      expect(tester.getRect(find.text('Join')).bottom, greaterThan(844 - 120));
     });
 
     FakeApi waitApi() => splitsApi()
@@ -113,7 +106,6 @@ void main() {
         '/person/$rohanId',
         '/settle/$rohanId',
         '/group/$flatId',
-        '/groups/join',
         '/groups/new',
         '/split/new',
         '/split/limit',
@@ -134,23 +126,21 @@ void main() {
       }
     }
 
-    shellTest('person: rings on top, the balance centred below them', (
+    shellTest('person: the caption and the figure centred above Settle up', (
       tester,
     ) async {
       await openSplits(tester, splitsApi(), location: '/person/$rohanId');
-      final rings = tester.getRect(find.byType(Rings));
-      final name = tester.getRect(find.text('Rohan Mehta'));
-      final button = tester.getRect(find.text('Settle up'));
-      // The hero right under the header, not floating mid-screen.
-      expect(rings.top, lessThan(844 / 4));
-      // The name and amount split the room left into two even gaps.
+      final caption = tester.getRect(find.text('Rohan Mehta owes you'));
       final amount = tester.getRect(
         find.text('+₹1,240', findRichText: true).last,
       );
-      final above = name.top - rings.bottom;
-      final below = button.top - amount.bottom;
-      expect(above, greaterThan(Space.s24));
-      expect((above - below).abs(), lessThan(Space.s48));
+      final button = tester.getRect(find.text('Settle up'));
+      // The figure sits right under the header, its caption above it.
+      expect(caption.top, lessThan(844 / 4));
+      expect(amount.top, greaterThan(caption.bottom));
+      expect(amount.bottom, lessThan(button.top));
+      expect(caption.center.dx, closeTo(390 / 2, 1));
+      expect(amount.center.dx, closeTo(390 / 2, 1));
     });
 
     shellTest('settle: rings on top, the caption clear of them, the amount '
@@ -160,10 +150,10 @@ void main() {
       final caption = tester.getRect(find.text('Rohan Mehta owes you ₹1,240'));
       expect(rings.top, lessThan(844 / 4));
       expect(caption.top - rings.bottom, greaterThanOrEqualTo(Space.s16));
-      await tester.enterText(find.byType(TextField), '1000');
+      await tester.enterText(find.byKey(const ValueKey('settle-amount')), '1000');
       await tester.pump();
       expect(find.text('+₹1,000', findRichText: true), findsOneWidget);
-      await tester.enterText(find.byType(TextField), '');
+      await tester.enterText(find.byKey(const ValueKey('settle-amount')), '');
       await tester.pump();
       expect(find.text('₹0', findRichText: true), findsOneWidget);
     });
@@ -192,15 +182,6 @@ void main() {
       // An empty box (no layout yet) gives no fade band at all.
       tester.widget<ShaderMask>(mask).shaderCallback(Rect.zero);
       expect(tester.takeException(), isNull);
-    });
-
-    shellTest('join: the field label is centred over the code', (tester) async {
-      await openSplits(tester, splitsApi(), location: '/groups/join');
-      final field = tester.widget<TextField>(find.byType(TextField));
-      expect(
-        field.decoration!.floatingLabelAlignment,
-        FloatingLabelAlignment.center,
-      );
     });
 
     test('firstName keeps the first word', () {

@@ -50,8 +50,7 @@ void main() {
         offline: true,
       );
       expect(find.byType(SplitsPage), findsOneWidget);
-      expect(find.text('Kabir Shah'), findsOneWidget);
-      expect(find.text('+₹810', findRichText: true), findsWidgets);
+      expect(find.text('Kabir Shah owes you ₹810'), findsOneWidget);
       expect(
         find.text('These totals count only people not on Fincy yet.'),
         findsOneWidget,
@@ -59,7 +58,7 @@ void main() {
       expect(find.byType(OfflineState), findsOneWidget);
       // The server's parts are not drawn.
       expect(find.text('Groups'), findsNothing);
-      expect(find.text('Join a group'), findsNothing);
+      expect(find.text('New group'), findsNothing);
     });
 
     shellTest('the Splits tab with nothing on the device shows only the '
@@ -71,7 +70,7 @@ void main() {
         offline: true,
       );
       expect(find.byType(OfflineState), findsOneWidget);
-      expect(find.text('You get back'), findsNothing);
+      expect(find.text('Owed to you'), findsNothing);
     });
 
     shellTest('while the server answers, device balances show with a note', (
@@ -81,7 +80,7 @@ void main() {
       final release = Completer<void>();
       api.gate = release.future;
       await openSplits(tester, api, keys: await keysWithKabir());
-      expect(find.text('Kabir Shah'), findsOneWidget);
+      expect(find.text('Kabir Shah owes you ₹810'), findsOneWidget);
       expect(find.text('Loading your splits'), findsOneWidget);
       expect(find.byType(LoadingState), findsNothing);
       release.complete();
@@ -95,8 +94,10 @@ void main() {
       final api = splitsApi()
         ..on('GET', '/v1/me', (_) => const FakeReply(500, {}));
       await openSplits(tester, api, keys: await keysWithKabir());
-      expect(find.text('Kabir Shah'), findsOneWidget);
       expect(find.text('Flat 302'), findsOneWidget);
+      await tester.tap(find.text('Overview'));
+      await tester.pumpAndSettle();
+      expect(find.text('Kabir Shah owes you ₹810'), findsOneWidget);
     });
 
     shellTest('a phone with no saved owner asks /v1/me and saves it', (
@@ -106,7 +107,10 @@ void main() {
       final keys = await keysWithKabir();
       keys.values.remove(dataOwnerKeyName);
       await openSplits(tester, api, keys: keys);
-      expect(find.text('Kabir Shah'), findsOneWidget);
+      expect(find.text('Flat 302'), findsOneWidget);
+      await tester.tap(find.text('Overview'));
+      await tester.pumpAndSettle();
+      expect(find.text('Kabir Shah owes you ₹810'), findsOneWidget);
       expect(String.fromCharCodes(keys.values[dataOwnerKeyName]!), meId);
     });
 
@@ -186,7 +190,7 @@ void main() {
     ) async {
       final api = splitsApi();
       await openSplits(tester, api, location: '/person/$rohanId');
-      expect(find.text('Rohan Mehta owes you ₹1,240'), findsOneWidget);
+      expect(find.text('+₹1,240', findRichText: true), findsWidgets);
       api.gate = Completer<void>().future;
       _container(
         tester,
@@ -195,13 +199,14 @@ void main() {
       await tester.pump();
       await tester.pump();
       expect(find.byType(LoadingState), findsOneWidget);
-      expect(find.text('Rohan Mehta owes you ₹1,240'), findsNothing);
+      expect(find.text('+₹1,240', findRichText: true), findsNothing);
     });
   });
 
   group('new split offline', () {
-    shellTest('a split among people not on Fincy saves with no server call '
-        'and no countdown', (tester) async {
+    shellTest('a split with a person not on Fincy is blocked offline too', (
+      tester,
+    ) async {
       final keys = await keysWithKabir(owes: 0);
       final api = splitsApi();
       await openSplits(
@@ -213,12 +218,6 @@ void main() {
       );
       expect(find.byType(NewSplitPage), findsOneWidget);
       expect(find.byType(OfflineState), findsOneWidget);
-      expect(
-        find.text(
-          'You can split with people not on Fincy yet while this is down.',
-        ),
-        findsOneWidget,
-      );
       // Server people and groups are not offered.
       expect(find.text('Rohan Mehta'), findsNothing);
       expect(find.text('Flat 302'), findsNothing);
@@ -230,14 +229,19 @@ void main() {
       await _tap(tester, _chip('Kabir Shah'));
       await _tap(tester, find.text('Save split'));
       expect(find.byType(CountdownPage), findsNothing);
+      expect(
+        find.text('Kabir Shah needs to join Fincy first. Invite them.'),
+        findsOneWidget,
+      );
       final saved = jsonDecode(
         utf8.decode(keys.values['pending_people_$meId']!),
       );
-      expect(((saved as Map)['entries']! as List).single['paise'], 30000);
+      expect((saved as Map)['entries'], isEmpty);
       expect(api.requests.where((r) => r.method == 'POST'), isEmpty);
     });
-
-    shellTest('a person added offline can be split with', (tester) async {
+    shellTest('adding a person offline says the number could not be checked', (
+      tester,
+    ) async {
       final keys = MemoryKeyStore()..values[dataOwnerKeyName] = meId.codeUnits;
       await openSplits(
         tester,
@@ -246,24 +250,20 @@ void main() {
         location: '/split/new',
         offline: true,
       );
-      await tester.enterText(
-        find.widgetWithText(TextField, 'Amount (₹)'),
-        '600',
-      );
-      await _tap(tester, find.text('Add someone not on Fincy'));
+      await _tap(tester, find.text('Add person'));
+      await _tap(tester, find.text('Type a number'));
       await tester.enterText(find.widgetWithText(TextField, 'Name'), 'Kabir');
       await tester.enterText(
         find.widgetWithText(TextField, 'Phone number'),
         '9811111111',
       );
-      await _tap(tester, find.text('Add'));
-      await _tap(tester, find.text('Save split'));
-      final saved = jsonDecode(
-        utf8.decode(keys.values['pending_people_$meId']!),
+      await _tap(tester, find.text('Check number'));
+      expect(
+        find.text('Could not check that number. Try again.'),
+        findsOneWidget,
       );
-      expect(((saved as Map)['entries']! as List).single['paise'], 30000);
+      expect(keys.values['pending_people_$meId'], isNull);
     });
-
     shellTest('a group split retries the group after a failed read', (
       tester,
     ) async {
@@ -293,12 +293,14 @@ void main() {
               : const FakeReply(200, []),
         );
       await openSplits(tester, api, keys: await keysWithKabir());
-      expect(find.text('Kabir Shah'), findsOneWidget);
+      expect(find.text('Kabir Shah owes you ₹810'), findsOneWidget);
       expect(find.byType(UnreachableState), findsOneWidget);
       down = false;
       await _tap(tester, find.text('Try again'));
       expect(find.byType(UnreachableState), findsNothing);
-      expect(find.text('Kabir Shah'), findsOneWidget);
+      await tester.tap(find.text('Overview'));
+      await tester.pumpAndSettle();
+      expect(find.text('Kabir Shah owes you ₹810'), findsOneWidget);
     });
 
     shellTest('a group split needs the group: its failure shows the state '

@@ -1,4 +1,6 @@
-import 'package:fincy_engine/fincy_engine.dart' show Paise;
+import 'dart:math' show min;
+
+import 'package:fincy_engine/fincy_engine.dart' show LedgerEntry, Paise;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -15,10 +17,16 @@ import '../../widgets/fincy_card.dart';
 import '../../widgets/rings.dart';
 import '../../widgets/states.dart';
 import 'pending_people.dart';
+import 'settle_payment_picker.dart';
+import 'settlement_link.dart';
 import 'person_view.dart';
+import 'split_date_row.dart';
 import 'split_math.dart';
 import 'splits_repository.dart';
 import 'splits_widgets.dart';
+
+/// Longest note a settle-up takes (the server's limit).
+const settleNoteMaxLength = 200;
 
 /// Settle up, a full screen. Records a settlement the user made themselves (on
 /// the server for a Fincy user, on this device for a person not on Fincy yet).
@@ -88,13 +96,22 @@ class _FormState extends ConsumerState<_Form> {
   late final TextEditingController _amount = TextEditingController(
     text: widget.person.net == 0 ? '' : paiseToInput(widget.person.net.abs()),
   );
+  final _note = TextEditingController();
+
+  /// The day the money changed hands (IST calendar day): today, or the picked
+  /// payment's day, or what the user chose.
+  late DateTime _day = istDay(ref.read(nowProvider));
   bool _busy = false;
   String? _error;
   bool _notConnected = false;
 
+  /// The payment picked to settle with (#187); null for a typed amount.
+  LedgerEntry? _payment;
+
   @override
   void dispose() {
     _amount.dispose();
+    _note.dispose();
     super.dispose();
   }
 
@@ -119,14 +136,26 @@ class _FormState extends ConsumerState<_Form> {
           ),
         ]);
       } else {
-        await ref
+        final payment = _payment;
+        final saved = await ref
             .read(splitsRepositoryProvider)
             .settle(
               withUserId: person.id,
               paise: paise,
               paid: paid,
               groupId: widget.groupId,
+              occurredOn: _day,
+              note: _note.text.trim().isEmpty ? null : _note.text.trim(),
             );
+        // Saved: a failed link never fails it.
+        if (payment != null) {
+          await linkSettlement(
+            ref.read(engineProvider),
+            txnId: payment.id,
+            settlementId: saved.id,
+            settledPaise: paise,
+          );
+        }
       }
       refreshSplits(ref);
       ref.invalidate(
@@ -147,11 +176,39 @@ class _FormState extends ConsumerState<_Form> {
   }
 
   int? _validAmount() {
+    final l10n = AppLocalizations.of(context);
     final paise = parsePaise(_amount.text);
     if (paise == null) {
-      setState(() => _error = AppLocalizations.of(context).splitsAmountInvalid);
+      setState(() => _error = l10n.splitsAmountInvalid);
+      return null;
+    }
+    final payment = _payment;
+    if (payment != null && paise > payment.paidAmount.value) {
+      setState(
+        () => _error = l10n.settleAmountOver(
+          formatRupees(payment.paidAmount, paise: true),
+        ),
+      );
+      return null;
     }
     return paise;
+  }
+
+  /// Picks [payment] (or clears the pick): the amount becomes the smaller of
+  /// the payment and what is open with this person, and can be changed to use
+  /// part of the payment (#188).
+  void _pick(LedgerEntry? payment) {
+    setState(() {
+      _payment = payment;
+      _error = null;
+      // A payment brings its day; a typed amount starts again from today.
+      _day = istDay(payment?.occurredAt ?? ref.read(nowProvider));
+      if (payment != null) {
+        final open = widget.person.net.abs();
+        final paid = payment.paidAmount.value;
+        _amount.text = paiseToInput(open == 0 ? paid : min(paid, open));
+      }
+    });
   }
 
   Future<void> _recordTapped({required bool paid}) async {
@@ -231,18 +288,41 @@ class _FormState extends ConsumerState<_Form> {
             textAlign: TextAlign.center,
             style: text.bodyMedium!.copyWith(color: colors.text3),
           ),
+          // Pending people have no server settle-up: nothing to link.
+          if (!person.pending) ...[
+            const SizedBox(height: Space.s24),
+            SettlePaymentPicker(
+              receiving: !_iOwe,
+              personName: person.name,
+              selected: _payment,
+              onPick: _pick,
+            ),
+          ],
         ],
       ),
       actions: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         mainAxisSize: MainAxisSize.min,
         children: [
+          // A person not on Fincy has no server settle-up: no day or note.
+          if (!person.pending) ...[
+            SplitDateRow(
+              day: _day,
+              today: istDay(ref.read(nowProvider)),
+              paymentDay: _payment == null
+                  ? null
+                  : istDay(_payment!.occurredAt),
+              onChanged: (day) => setState(() => _day = day),
+            ),
+            const SizedBox(height: Space.s12),
+          ],
           FincyCard(
             padding: FincyCard.inset,
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 TextField(
+                  key: const ValueKey('settle-amount'),
                   controller: _amount,
                   onChanged: (_) => setState(() {}),
                   keyboardType: const TextInputType.numberWithOptions(
@@ -253,6 +333,17 @@ class _FormState extends ConsumerState<_Form> {
                     prefixText: '₹ ',
                   ),
                 ),
+                if (!person.pending)
+                  TextField(
+                    key: const ValueKey('settle-note-field'),
+                    controller: _note,
+                    maxLength: settleNoteMaxLength,
+                    textCapitalization: TextCapitalization.sentences,
+                    decoration: InputDecoration(
+                      labelText: l10n.settleNote,
+                      counterText: '',
+                    ),
+                  ),
               ],
             ),
           ),
@@ -273,11 +364,13 @@ class _FormState extends ConsumerState<_Form> {
           const SizedBox(height: Space.s16),
           if (_iOwe)
             FincyButton(
+              kind: FincyButtonKind.outline,
               label: l10n.splitsRecordPaid,
               onPressed: _busy ? null : () => _recordTapped(paid: true),
             )
           else
             FincyButton(
+              kind: FincyButtonKind.outline,
               label: l10n.splitsRecordReceived,
               onPressed: _busy ? null : () => _recordTapped(paid: false),
             ),

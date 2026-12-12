@@ -11,6 +11,7 @@ import '../../app/auth/auth_state.dart';
 import '../../app/clock.dart';
 import '../../app/onboarding_flag.dart';
 import '../../app/providers.dart';
+import '../../app/push.dart';
 import '../../app/theme/orb_tokens.dart';
 import '../auth/sign_in_service.dart';
 import '../lock/app_lock.dart';
@@ -34,6 +35,7 @@ class UserProfile {
     required this.orbHue,
     required this.language,
     required this.registryOptIn,
+    this.splitPush = true,
   });
 
   factory UserProfile.fromJson(Object? json) {
@@ -45,6 +47,7 @@ class UserProfile {
       orbHue: OrbHue.values.asNameMap()[m['orbHue']] ?? OrbTokens.meHue,
       language: m['language'] as String? ?? 'en',
       registryOptIn: m['registryOptIn'] as bool? ?? false,
+      splitPush: m['splitPush'] as bool? ?? true,
     );
   }
 
@@ -54,6 +57,9 @@ class UserProfile {
   final OrbHue orbHue;
   final String language;
   final bool registryOptIn;
+
+  /// Whether the server sends split updates to this user's devices.
+  final bool splitPush;
 }
 
 /// `GET/PATCH /v1/me`. No automatic retry: a failure shows the error state.
@@ -274,6 +280,8 @@ class AccountActions {
   /// Signs out without touching the ledger (the account was just deleted and
   /// the wipe is done, or the user chose to go on without it).
   Future<void> leave() async {
+    // Before the session goes: the call needs it. Best effort.
+    await _ref.read(pushServiceProvider).unregister();
     await _ref.read(apiClientProvider).signOut();
     // Also here, not only in the client's sign-out hook: the Firebase and
     // Google identity must be gone before the next person signs in.
