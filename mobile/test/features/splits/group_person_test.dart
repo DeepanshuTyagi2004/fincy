@@ -8,6 +8,8 @@ import 'package:fincy/features/splits/split_form.dart';
 import 'package:fincy/features/splits/pending_people.dart';
 import 'package:fincy/features/splits/person_page.dart';
 import 'package:fincy/features/splits/settle_page.dart';
+import 'package:fincy/widgets/orb.dart';
+import 'package:fincy/widgets/rings.dart';
 import 'package:fincy/widgets/states.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -30,7 +32,65 @@ void main() {
       expect(find.text('+₹1,240', findRichText: true), findsWidgets);
       expect(find.text('BESCOM electricity'), findsOneWidget);
       expect(find.text('You paid · 5 Dec 2026'), findsOneWidget);
-      expect(find.text('Flat 302 · 3 people'), findsOneWidget);
+      // The group's avatar is the centre of the orbit, with no separate
+      // "group · N people" line under it.
+      expect(find.text('Flat 302 · 3 people'), findsNothing);
+      expect(
+        find.descendant(of: find.byType(Rings), matching: find.byType(Orb)),
+        findsWidgets,
+      );
+      expect(
+        find.descendant(
+          of: find.byType(Rings),
+          matching: find.text('You get back'),
+        ),
+        findsOneWidget,
+      );
+    });
+
+    shellTest('lists the user as You, then members, then who is invited', (
+      tester,
+    ) async {
+      final detail = groupDetail()
+        ..['pendingInvites'] = [
+          {
+            'inviteId': 'i1',
+            'userId': '00000000-0000-4000-8000-0000000000aa',
+            'name': 'Kabir Shah',
+          },
+        ];
+      await openSplits(
+        tester,
+        splitsApi(detail: detail),
+        location: '/group/$flatId',
+      );
+      expect(find.text('You'), findsOneWidget);
+      final you = tester.getTopLeft(find.text('You')).dy;
+      expect(tester.getTopLeft(find.text('Rohan Mehta')).dy, greaterThan(you));
+      expect(find.text('Kabir Shah'), findsOneWidget);
+      expect(find.text('Invited, waiting'), findsOneWidget);
+      expect(
+        tester.getTopLeft(find.text('Kabir Shah')).dy,
+        greaterThan(tester.getTopLeft(find.text('Priya Nair')).dy),
+      );
+    });
+
+    shellTest('a group with only the user still lists the user', (
+      tester,
+    ) async {
+      final detail = groupDetail()
+        ..['members'] = [
+          {'userId': meId, 'name': 'Aarav', 'orbHue': 'violet'},
+        ]
+        ..['balances'] = <Object?>[]
+        ..['expenses'] = <Object?>[];
+      await openSplits(
+        tester,
+        splitsApi(detail: detail),
+        location: '/group/$flatId',
+      );
+      expect(find.text('You'), findsOneWidget);
+      expect(find.text('Settled up'), findsOneWidget);
     });
 
     shellTest('names the payer, a fallback title, owe and settled states', (

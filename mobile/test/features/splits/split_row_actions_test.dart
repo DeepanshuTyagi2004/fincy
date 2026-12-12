@@ -62,6 +62,8 @@ void main() {
       final api = _api();
       await openSplits(tester, api, location: '/group/$flatId');
       await _hold(tester, 'BESCOM electricity');
+      // The menu is titled with the split's note and amount.
+      expect(find.text('BESCOM electricity · ₹3,240'), findsOneWidget);
       expect(find.byKey(const ValueKey('split-row-edit')), findsOneWidget);
       await tester.tap(find.byKey(const ValueKey('split-row-delete')));
       await tester.pumpAndSettle();

@@ -5157,6 +5157,11 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String splitRowMenuTitle(String note, String amount) {
+    return '$note · $amount';
+  }
+
+  @override
   String get splitDeleteLocalMessage => 'It is removed from this phone only.';
 
   @override

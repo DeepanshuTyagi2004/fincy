@@ -8352,6 +8352,12 @@ abstract class AppLocalizations {
   /// **'Delete \"{note}\" {amount}?'**
   String splitDeleteRowTitle(String note, String amount);
 
+  /// Title of the long-press menu on a split row: its name and amount.
+  ///
+  /// In en, this message translates to:
+  /// **'{note} · {amount}'**
+  String splitRowMenuTitle(String note, String amount);
+
   /// Confirmation text for deleting an amount kept on this phone for someone not on Fincy.
   ///
   /// In en, this message translates to:

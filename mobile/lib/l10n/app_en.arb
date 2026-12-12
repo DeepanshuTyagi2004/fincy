@@ -6717,6 +6717,11 @@
     "description": "Confirmation title for deleting a split from a list: its name and amount.",
     "placeholders": {"note": {"type": "String"}, "amount": {"type": "String"}}
   },
+  "splitRowMenuTitle": "{note} · {amount}",
+  "@splitRowMenuTitle": {
+    "description": "Title of the long-press menu on a split row: its name and amount.",
+    "placeholders": {"note": {"type": "String"}, "amount": {"type": "String"}}
+  },
   "splitDeleteLocalMessage": "It is removed from this phone only.",
   "@splitDeleteLocalMessage": {
     "description": "Confirmation text for deleting an amount kept on this phone for someone not on Fincy."
