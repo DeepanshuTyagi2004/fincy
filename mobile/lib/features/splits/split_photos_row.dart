@@ -22,39 +22,30 @@ class _Photo {
   bool failed = false;
 }
 
-/// The photos of a split being written: up to [SplitsTokens.maxPhotos] thumbs,
-/// an add tile (gone at the limit) and an x on each thumb. A pick uploads at
-/// once with a progress ring; a failed upload shows a retry icon (tap the
-/// thumb). [fileIds] are the photos the split already has (shown from the
-/// file cache); [onChanged] gets the ids of every photo uploaded so far, in
-/// order. Only the first [fileIds] is read: this row owns the list after that.
-///
-/// The host reads [SplitPhotosRowState.uploading] / `failed` and awaits
-/// [SplitPhotosRowState.settle] before it saves.
-class SplitPhotosRow extends ConsumerStatefulWidget {
-  const SplitPhotosRow({
-    super.key,
-    required this.fileIds,
-    required this.onChanged,
-  });
+/// The photos of a split being written, owned by the form so that uploads
+/// keep running and results are kept when the photo row leaves the screen
+/// (the How to split step replaces it). [fileIds] are the photos the split
+/// already has.
+class SplitPhotosController extends ChangeNotifier {
+  SplitPhotosController(List<String> fileIds)
+    : _photos = [for (final id in fileIds) _Photo(id: id)];
 
-  final List<String> fileIds;
-  final ValueChanged<List<String>> onChanged;
-
-  @override
-  ConsumerState<SplitPhotosRow> createState() => SplitPhotosRowState();
-}
-
-class SplitPhotosRowState extends ConsumerState<SplitPhotosRow> {
-  late final List<_Photo> _photos = [
-    for (final id in widget.fileIds) _Photo(id: id),
-  ];
+  final List<_Photo> _photos;
+  bool _disposed = false;
 
   /// An upload is still in flight.
   bool get uploading => _photos.any((p) => p.upload != null);
 
   /// A photo did not upload and is still on the form.
   bool get failed => _photos.any((p) => p.failed);
+
+  bool get full => _photos.length >= SplitsTokens.maxPhotos;
+
+  /// The ids of the photos uploaded so far, in order.
+  List<String> get ids => [
+    for (final p in _photos)
+      if (p.id != null) p.id!,
+  ];
 
   /// Waits for every upload in flight; true when all photos are uploaded.
   Future<bool> settle() async {
@@ -68,16 +59,8 @@ class SplitPhotosRowState extends ConsumerState<SplitPhotosRow> {
     }
   }
 
-  List<String> get _ids => [
-    for (final p in _photos)
-      if (p.id != null) p.id!,
-  ];
-
-  void _emit() => widget.onChanged(_ids);
-
-  void _start(_Photo photo) {
-    setState(() => photo.failed = false);
-    final repo = ref.read(filesRepositoryProvider);
+  void _start(_Photo photo, FilesRepository repo) {
+    photo.failed = false;
     photo.upload = repo
         .upload(photo.bytes!, kind: FileKind.splitPhoto)
         .then<void>(
@@ -86,72 +69,104 @@ class SplitPhotosRowState extends ConsumerState<SplitPhotosRow> {
         )
         .whenComplete(() {
           photo.upload = null;
-          if (!mounted) return;
-          setState(() {});
-          if (photo.id != null && _photos.contains(photo)) _emit();
+          _notify();
         });
+    _notify();
   }
 
-  Future<void> _add() async {
+  void add(Uint8List bytes, FilesRepository repo) {
+    if (full) return;
+    final photo = _Photo(bytes: bytes);
+    _photos.add(photo);
+    _start(photo, repo);
+  }
+
+  void _retry(_Photo photo, FilesRepository repo) => _start(photo, repo);
+
+  void _remove(_Photo photo) {
+    _photos.remove(photo);
+    _notify();
+  }
+
+  void _notify() {
+    if (!_disposed) notifyListeners();
+  }
+
+  @override
+  void dispose() {
+    _disposed = true;
+    super.dispose();
+  }
+}
+
+/// The photos of a split being written: up to [SplitsTokens.maxPhotos] thumbs,
+/// an add tile (gone at the limit) and an x on each thumb. A pick uploads at
+/// once with a progress ring; a failed upload shows a retry icon (tap the
+/// thumb). All state is in the [controller].
+class SplitPhotosRow extends ConsumerWidget {
+  const SplitPhotosRow({super.key, required this.controller});
+
+  final SplitPhotosController controller;
+
+  Future<void> _add(BuildContext context, WidgetRef ref) async {
     final messenger = ScaffoldMessenger.maybeOf(context);
     final message = AppLocalizations.of(context).splitsPhotoPickFailed;
+    final repo = ref.read(filesRepositoryProvider);
     final Uint8List? bytes;
     try {
       bytes = await ref.read(photoPickerProvider)(context, square: false);
     } on Object {
-      if (messenger != null && mounted) showFincySnack(messenger, message);
+      if (messenger != null && context.mounted) {
+        showFincySnack(messenger, message);
+      }
       return;
     }
-    if (bytes == null || !mounted || _photos.length >= SplitsTokens.maxPhotos) {
-      return;
-    }
-    final photo = _Photo(bytes: bytes);
-    setState(() => _photos.add(photo));
-    _start(photo);
-  }
-
-  void _remove(_Photo photo) {
-    setState(() => _photos.remove(photo));
-    _emit();
+    if (bytes != null) controller.add(bytes, repo);
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
-    return Wrap(
-      spacing: Space.s8,
-      runSpacing: Space.s8,
-      children: [
-        for (final p in _photos)
-          _Thumb(
-            key: ObjectKey(p),
-            photo: p,
-            onRemove: () => _remove(p),
-            onRetry: () => _start(p),
-          ),
-        if (_photos.length < SplitsTokens.maxPhotos)
-          Semantics(
-            button: true,
-            label: l10n.splitsPhotoAdd,
-            child: InkWell(
-              key: const ValueKey('photo-add'),
-              onTap: _add,
-              borderRadius: BorderRadius.circular(Radii.small),
-              child: Container(
-                width: SplitsTokens.photoThumb,
-                height: SplitsTokens.photoThumb,
-                decoration: BoxDecoration(
-                  border: Border.all(color: context.fincyColors.line),
+    return ListenableBuilder(
+      listenable: controller,
+      builder: (context, _) => Wrap(
+        spacing: Space.s8,
+        children: [
+          for (final p in controller._photos)
+            _Thumb(
+              key: ObjectKey(p),
+              photo: p,
+              onRemove: () => controller._remove(p),
+              onRetry: () =>
+                  controller._retry(p, ref.read(filesRepositoryProvider)),
+            ),
+          if (!controller.full)
+            Padding(
+              padding: const EdgeInsets.only(top: SplitsTokens.photoOverhang),
+              child: Semantics(
+                button: true,
+                label: l10n.splitsPhotoAdd,
+                child: InkWell(
+                  key: const ValueKey('photo-add'),
+                  onTap: () => _add(context, ref),
                   borderRadius: BorderRadius.circular(Radii.small),
-                ),
-                child: Icon(
-                  Icons.add_a_photo_rounded,
-                  color: context.fincyColors.text2,
+                  child: Container(
+                    width: SplitsTokens.photoThumb,
+                    height: SplitsTokens.photoThumb,
+                    decoration: BoxDecoration(
+                      border: Border.all(color: context.fincyColors.line),
+                      borderRadius: BorderRadius.circular(Radii.small),
+                    ),
+                    child: Icon(
+                      Icons.add_a_photo_rounded,
+                      color: context.fincyColors.text2,
+                    ),
+                  ),
                 ),
               ),
             ),
-          ),
-      ],
+        ],
+      ),
     );
   }
 }
@@ -215,13 +230,20 @@ class _Thumb extends ConsumerWidget {
         ),
       ),
     );
+    // The cell is bigger than the thumb so the 48 dp remove target, centred
+    // near the thumb's corner, lies inside it (a tap outside the parent's
+    // bounds would not arrive) and stays clear of the retry tap in the middle.
+    const cell = SplitsTokens.photoThumb + SplitsTokens.photoOverhang;
     return SizedBox(
-      width: SplitsTokens.photoThumb,
-      height: SplitsTokens.photoThumb,
+      width: cell,
+      height: cell,
       child: Stack(
-        clipBehavior: Clip.none,
         children: [
-          Positioned.fill(
+          Positioned(
+            left: 0,
+            bottom: 0,
+            width: SplitsTokens.photoThumb,
+            height: SplitsTokens.photoThumb,
             child: failed
                 ? Semantics(
                     button: true,
@@ -235,21 +257,37 @@ class _Thumb extends ConsumerWidget {
                 : tile,
           ),
           Positioned(
-            top: SplitsTokens.photoBadgeInset,
-            right: SplitsTokens.photoBadgeInset,
-            child: IconButton(
-              key: const ValueKey('photo-remove'),
-              tooltip: l10n.splitsPhotoRemove,
-              iconSize: SplitsTokens.photoBadgeIcon,
-              padding: EdgeInsets.zero,
-              style: IconButton.styleFrom(
-                minimumSize: const Size.square(SplitsTokens.photoBadge),
-                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                backgroundColor: scheme.surface,
-                foregroundColor: scheme.onSurface,
+            top: 0,
+            right: 0,
+            child: Tooltip(
+              message: l10n.splitsPhotoRemove,
+              child: Semantics(
+                button: true,
+                label: l10n.splitsPhotoRemove,
+                child: InkResponse(
+                  key: const ValueKey('photo-remove'),
+                  onTap: onRemove,
+                  child: SizedBox.square(
+                    dimension: Space.minTarget,
+                    child: Center(
+                      child: DecoratedBox(
+                        decoration: BoxDecoration(
+                          color: scheme.surface,
+                          shape: BoxShape.circle,
+                        ),
+                        child: SizedBox.square(
+                          dimension: SplitsTokens.photoBadge,
+                          child: Icon(
+                            Icons.close_rounded,
+                            size: SplitsTokens.photoBadgeIcon,
+                            color: scheme.onSurface,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
               ),
-              icon: const Icon(Icons.close_rounded),
-              onPressed: onRemove,
             ),
           ),
         ],

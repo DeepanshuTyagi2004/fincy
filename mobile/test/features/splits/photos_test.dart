@@ -4,6 +4,8 @@ import 'dart:typed_data';
 
 import 'package:fincy/features/splits/files_repository.dart';
 import 'package:fincy/features/splits/photo_picker.dart';
+import 'package:fincy/features/splits/split_form.dart';
+import 'package:fincy/features/splits/split_form_popup.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
@@ -170,6 +172,62 @@ void main() {
       // Removing one brings the add tile back.
       await _tap(tester, find.byKey(const ValueKey('photo-remove')).first);
       expect(_add, findsOneWidget);
+    });
+
+    shellTest('remove and retry taps do not overlap', (tester) async {
+      final rig = _Rig();
+      rig.files.fail = true;
+      await openSplits(
+        tester,
+        _api(),
+        location: '/split/new',
+        overrides: rig.overrides,
+      );
+      await _tap(tester, _add);
+      final remove = find.byKey(const ValueKey('photo-remove'));
+      expect(tester.getSize(remove).shortestSide, greaterThanOrEqualTo(48));
+      // The middle of the thumb retries; the corner removes.
+      rig.files.fail = false;
+      await _tap(tester, find.byKey(const ValueKey('photo-retry')));
+      expect(find.byKey(const ValueKey('photo-retry')), findsNothing);
+      expect(remove, findsOneWidget);
+      await _tap(tester, remove);
+      expect(remove, findsNothing);
+      expect(_add, findsOneWidget);
+    });
+
+    shellTest('upload survives the how step', (tester) async {
+      final rig = _Rig();
+      rig.files.gate = Completer<void>();
+      final api = _api();
+      await openSplits(tester, api, overrides: rig.overrides);
+      showDialog<void>(
+        context: tester.element(find.byType(Scaffold).first),
+        builder: (_) => Dialog.fullscreen(
+          child: SplitForm(
+            args: const SplitNewArgs(paise: 120000),
+            host: SplitFormHost.popup,
+            onDone: (_) {},
+            onOpenApp: (_) {},
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await _tap(tester, find.widgetWithText(FilterChip, 'Rohan Mehta'));
+      await tester.ensureVisible(_add);
+      await tester.pumpAndSettle();
+      await tester.tap(_add);
+      await tester.pump(const Duration(milliseconds: 50));
+      // Into the How step (the photo row leaves) and back.
+      await tester.tap(find.byType(SplitHowRow));
+      await tester.pump(const Duration(milliseconds: 500));
+      expect(_add, findsNothing);
+      rig.files.gate!.complete();
+      await tester.pumpAndSettle();
+      await _tap(tester, find.byKey(const ValueKey('split-how-done')));
+      expect(find.byKey(const ValueKey('photo-remove')), findsOneWidget);
+      await _tap(tester, find.text('Save split'));
+      expect(_splitBody(api)['fileIds'], ['f1']);
     });
 
     shellTest('group photo set from settings', (tester) async {

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../app/theme/fincy_colors.dart';
+import '../../app/theme/splits_tokens.dart';
 import '../../app/theme/tokens.dart';
 import '../../l10n/gen/app_localizations.dart';
 import '../../widgets/fincy_card.dart';
@@ -68,7 +69,7 @@ class _SplitNoteRowState extends State<SplitNoteRow> {
                         Expanded(
                           child: Text(
                             note.isEmpty ? l10n.splitAddNote : note,
-                            maxLines: 2,
+                            maxLines: SplitsTokens.noteMaxLines,
                             overflow: TextOverflow.ellipsis,
                             style: text.bodyLarge!.copyWith(
                               color: note.isEmpty ? colors.text2 : colors.text,
