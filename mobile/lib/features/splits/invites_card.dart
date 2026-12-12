@@ -47,6 +47,8 @@ class _InvitesCardState extends ConsumerState<InvitesCard> {
       ref.invalidate(invitesProvider);
       if (accept) refreshSplits(ref);
     } on Object {
+      // The row may be gone already: read the list again.
+      ref.invalidate(invitesProvider);
       if (mounted) _failed = true;
     }
     if (mounted) setState(() => _busy.remove(invite.id));

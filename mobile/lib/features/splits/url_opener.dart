@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -21,3 +22,9 @@ typedef UrlSupport = Future<bool> Function(Uri uri);
 Future<bool> canOpenExternally(Uri uri) => canLaunchUrl(uri);
 
 final urlSupportProvider = Provider<UrlSupport>((ref) => canOpenExternally);
+
+/// Whether this is an iPhone: its `sms:` links take the body after `&`, not
+/// `?`. Tests override it.
+final isIosProvider = Provider<bool>(
+  (ref) => defaultTargetPlatform == TargetPlatform.iOS,
+);

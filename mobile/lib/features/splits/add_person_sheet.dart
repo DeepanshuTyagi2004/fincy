@@ -8,6 +8,7 @@ import '../../l10n/gen/app_localizations.dart';
 import '../../widgets/fincy_bottom_sheet.dart';
 import '../../widgets/fincy_button.dart';
 import '../shell/fincy_snack.dart';
+import '../profile/profile_providers.dart';
 import 'contact_picker.dart';
 import 'invite_to_fincy_sheet.dart';
 import 'pending_people.dart';
@@ -80,17 +81,32 @@ class _AddPersonSheetState extends ConsumerState<AddPersonSheet> {
 
   Future<void> _pickContact() async {
     final l10n = AppLocalizations.of(context);
-    setState(() => _error = null);
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
     PickedContact? contact;
     try {
       contact = await ref.read(contactPickerProvider)();
     } on Object {
-      if (mounted) setState(() => _error = l10n.addPersonPickFailed);
+      if (mounted) {
+        setState(() {
+          _busy = false;
+          _error = l10n.addPersonPickFailed;
+        });
+      }
       return;
     }
-    if (contact == null || !mounted) return;
+    if (!mounted) return;
+    if (contact == null) {
+      setState(() => _busy = false);
+      return;
+    }
     if (contact.numbers.isEmpty) {
-      setState(() => _error = l10n.addPersonPickFailed);
+      setState(() {
+        _busy = false;
+        _error = l10n.addPersonPickFailed;
+      });
       return;
     }
     var number = contact.numbers.first;
@@ -106,7 +122,11 @@ class _AddPersonSheetState extends ConsumerState<AddPersonSheet> {
           ],
         ),
       );
-      if (chosen == null || !mounted) return;
+      if (!mounted) return;
+      if (chosen == null) {
+        setState(() => _busy = false);
+        return;
+      }
       number = chosen;
     }
     await _resolve(contact.name, number);
@@ -134,6 +154,17 @@ class _AddPersonSheetState extends ConsumerState<AddPersonSheet> {
       _busy = true;
       _error = null;
     });
+    final mine = await ref
+        .read(profileProvider.future)
+        .then<String?>((p) => p.phone, onError: (_) => null);
+    if (!mounted) return;
+    if (mine != null && normalizeIndianPhone(mine) == phone) {
+      setState(() {
+        _busy = false;
+        _error = l10n.addPersonYourself;
+      });
+      return;
+    }
     final PersonLookup found;
     try {
       found = await ref.read(peopleRepositoryProvider).lookup(phone);
@@ -202,9 +233,8 @@ class _AddPersonSheetState extends ConsumerState<AddPersonSheet> {
   /// Not on Fincy: kept on this phone, then the invite message opens.
   Future<void> _addLocal(String name, String phone) async {
     final notifier = ref.read(pendingPeopleProvider.notifier);
-    final existing = (await ref.read(
-      pendingPeopleProvider.future,
-    )).members.where((m) => m.phone == phone);
+    final existing = (await ref.read(pendingPeopleProvider.future)).members
+        .where((m) => (normalizeIndianPhone(m.phone) ?? m.phone) == phone);
     final member = existing.isNotEmpty
         ? existing.first
         : await notifier.add(name, phone);

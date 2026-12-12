@@ -54,7 +54,7 @@ class _SplitDetailSheetState extends ConsumerState<SplitDetailSheet> {
       SplitNewArgs(groupId: e.groupId),
       editing: e,
     );
-    if (result == SplitResult.saved || result == SplitResult.savedLocal) {
+    if (result == SplitResult.saved) {
       ref.invalidate(splitDetailProvider(widget.splitId));
       refreshSplits(ref);
     }

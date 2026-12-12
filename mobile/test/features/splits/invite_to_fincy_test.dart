@@ -45,7 +45,12 @@ class _Phone {
   String? clipboard;
 }
 
-Future<_Phone> _open(WidgetTester tester, FakeApi api) async {
+Future<_Phone> _open(
+  WidgetTester tester,
+  FakeApi api, {
+  String phoneNumber = _phone,
+  bool ios = false,
+}) async {
   final phone = _Phone();
   tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
     SystemChannels.platform,
@@ -66,6 +71,7 @@ Future<_Phone> _open(WidgetTester tester, FakeApi api) async {
     tester,
     api,
     overrides: [
+      isIosProvider.overrideWithValue(ios),
       urlOpenerProvider.overrideWithValue((uri) async {
         phone.opened.add(uri);
         return true;
@@ -77,7 +83,7 @@ Future<_Phone> _open(WidgetTester tester, FakeApi api) async {
   showInviteToFincy(
     tester.element(find.byType(SplitsPage)),
     name: 'Kabir',
-    phone: _phone,
+    phone: phoneNumber,
   );
   await tester.pumpAndSettle();
   return phone;
@@ -153,6 +159,35 @@ void main() {
       await tester.pumpAndSettle();
       expect(phone.clipboard, _message);
       expect(find.text('Message copied'), findsOneWidget);
+    });
+
+    shellTest('legacy phone formats still give a normalised sms and wa.me', (
+      tester,
+    ) async {
+      final phone = await _open(tester, _api(), phoneNumber: '98111 11111');
+      await tester.tap(find.text('SMS'));
+      await tester.pumpAndSettle();
+      expect(phone.opened.last.path, _phone);
+      await tester.tap(find.text('WhatsApp'));
+      await tester.pumpAndSettle();
+      expect(phone.opened.last.path, '/919811111111');
+    });
+
+    shellTest('a 0-prefixed legacy number is normalised too', (tester) async {
+      final phone = await _open(tester, _api(), phoneNumber: '09811111111');
+      await tester.tap(find.text('SMS'));
+      await tester.pumpAndSettle();
+      expect(phone.opened.single.path, _phone);
+    });
+
+    shellTest('iOS puts the sms body after an ampersand', (tester) async {
+      final phone = await _open(tester, _api(), ios: true);
+      await tester.tap(find.text('SMS'));
+      await tester.pumpAndSettle();
+      expect(
+        phone.opened.single.toString(),
+        startsWith('sms:$_phone&body=Hi%20Kabir'),
+      );
     });
   });
 }

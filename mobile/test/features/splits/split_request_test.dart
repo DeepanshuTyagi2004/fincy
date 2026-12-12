@@ -2,8 +2,6 @@ import 'package:fincy/features/splits/split_request.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
-  final at = DateTime(2026, 12, 11, 10);
-
   SplitDraft draft({
     int total = 1000,
     List<String> ids = const ['me', 'a', 'b'],
@@ -20,7 +18,6 @@ void main() {
     meUserId: meUserId,
     groupId: groupId,
     note: note,
-    at: at,
   );
 
   test('payer me: server gets every Fincy share', () {
@@ -33,20 +30,17 @@ void main() {
       [for (final s in d.server!.shares) (s.userId, s.paise)],
       [('u-me', 400), ('a', 300), ('b', 300)],
     );
-    expect(d.local, isEmpty);
   });
 
   test('zero rows are dropped', () {
     final d = draft(shares: [500, 500, 0]);
     expect(d.server!.shares.map((s) => s.userId), ['u-me', 'a']);
-    expect(d.local, isEmpty);
   });
 
   test('draft with pending person blocked needsJoin', () {
     final d = draft(ids: ['me', 'a', 'p-1']);
     expect(d.block, SplitBlock.needsJoin);
     expect(d.server, isNull);
-    expect(d.local, isEmpty);
   });
 
   test('needsJoin also for only pending people, a pending payer or no id', () {
@@ -111,7 +105,6 @@ void main() {
     final d = draft(meUserId: null);
     expect(d.block, SplitBlock.needsAccount);
     expect(d.server, isNull);
-    expect(d.local, isEmpty);
   });
 
   test('meUserId null with a non-me payer: needsAccount', () {
@@ -122,7 +115,6 @@ void main() {
       shares: [500, 500],
     );
     expect(d.block, SplitBlock.needsAccount);
-    expect(d.local, isEmpty);
   });
 
   test('withTicket keeps the request and adds the ticket', () {

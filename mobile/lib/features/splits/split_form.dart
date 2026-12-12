@@ -96,7 +96,7 @@ class _Who {
 }
 
 /// How a [SplitForm] ended.
-enum SplitResult { saved, savedLocal, cancelled }
+enum SplitResult { saved, cancelled }
 
 /// Where a [SplitForm] is shown. A page pushes the countdown and the limit as
 /// screens; a popup (the payment alert) and a sheet (the in-app drawer) are
@@ -320,13 +320,12 @@ class _SplitFormState extends ConsumerState<SplitForm> {
         SplitBlock.nobody => l10n.splitsNeedPeople,
         SplitBlock.notAddingUp => null,
         SplitBlock.needsAccount => l10n.splitsDeviceOnlyPeople,
-        SplitBlock.pendingNeedsYouAsPayer => l10n.splitPayerNotOnFincy,
         SplitBlock.needsJoin => null,
         SplitBlock.zeroShareNeedsGroup => l10n.splitPickGroupToSkipYou,
       };
 
-  /// [me] is null when the server's part could not be loaded: then only people
-  /// not on Fincy can be picked and nothing goes to the server.
+  /// [me] is null when the server's part could not be loaded: nothing can be
+  /// saved then (needsAccount).
   Future<void> _save(List<_Who> people, String? me) async {
     final l10n = AppLocalizations.of(context);
     final total = _total;
@@ -353,7 +352,6 @@ class _SplitFormState extends ConsumerState<SplitForm> {
       meUserId: me,
       groupId: _groupId,
       note: note,
-      at: ref.read(nowProvider),
       occurredOn: _day,
       // The photos left on the form: an edit sends the full set, since
       // leaving one out removes it.
@@ -380,13 +378,8 @@ class _SplitFormState extends ConsumerState<SplitForm> {
         _error = _blockMessage(l10n, block);
       });
     }
-    final request = draft.server;
+    final request = draft.server!;
     final editing = widget.editing;
-    if (editing != null && request == null) {
-      // A saved split is on the server: an edit that would leave it there
-      // with nobody on Fincy cannot be saved from here.
-      return setState(() => _error = l10n.splitsSaveFailed);
-    }
 
     setState(() {
       _busy = true;
@@ -396,15 +389,9 @@ class _SplitFormState extends ConsumerState<SplitForm> {
     });
     try {
       final repo = ref.read(splitsRepositoryProvider);
-      // A split with nobody on Fincy besides the user is local only: no
-      // server call, so no free daily split is used for it and it works
-      // offline. The limit stays on the server for every split that has one.
-      // A null outcome means a local-only save.
       // An edit changes a split already counted: no ticket, no countdown.
-      SplitOutcome? outcome = editing != null
-          ? SplitSaved(await repo.updateSplit(editing.id, request!))
-          : request == null
-          ? null
+      SplitOutcome outcome = editing != null
+          ? SplitSaved(await repo.updateSplit(editing.id, request))
           : await repo.createSplit(request);
       if (outcome is SplitNeedsCountdown) {
         if (!mounted) return;
@@ -416,18 +403,12 @@ class _SplitFormState extends ConsumerState<SplitForm> {
           if (_compact) widget.onDone(SplitResult.cancelled);
           return;
         }
-        outcome = await repo.createSplit(request!.withTicket(ticket));
+        outcome = await repo.createSplit(request.withTicket(ticket));
       }
       switch (outcome) {
-        case null || SplitSaved():
-          // The device-only entries are written only now, after the server
-          // took the split: a failed save leaves nothing behind.
-          await ref
-              .read(pendingPeopleProvider.notifier)
-              .addEntries(draft.local);
+        case SplitSaved(expense: final saved):
           refreshSplits(ref);
-          final saved = outcome is SplitSaved ? outcome.expense : null;
-          if (saved != null && me != null) {
+          if (me != null) {
             // Never throws: the split is saved either way.
             await linkShare(
               ref.read(engineProvider),
@@ -455,11 +436,7 @@ class _SplitFormState extends ConsumerState<SplitForm> {
               // Swallowed on purpose, see above.
             }
           }
-          if (mounted) {
-            widget.onDone(
-              request == null ? SplitResult.savedLocal : SplitResult.saved,
-            );
-          }
+          if (mounted) widget.onDone(SplitResult.saved);
         case SplitLimitReached():
           if (!mounted) return;
           setState(() => _busy = false);
@@ -795,11 +772,7 @@ class _SplitFormState extends ConsumerState<SplitForm> {
               if (m.userId != me)
                 chip(_Who(m.userId, m.name, m.orbHue), true, () {}),
           for (final m in state.members)
-            chip(
-              directory[m.id]!,
-              _picked.contains(m.id),
-              () => _toggle(m.id),
-            ),
+            chip(directory[m.id]!, _picked.contains(m.id), () => _toggle(m.id)),
           ActionChip(
             avatar: const Icon(Icons.person_add_alt_1_rounded),
             label: Text(l10n.splitsAddPerson),
