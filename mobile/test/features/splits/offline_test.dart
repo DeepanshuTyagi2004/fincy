@@ -59,7 +59,7 @@ void main() {
       expect(find.byType(OfflineState), findsOneWidget);
       // The server's parts are not drawn.
       expect(find.text('Groups'), findsNothing);
-      expect(find.text('Join a group'), findsNothing);
+      expect(find.text('New group'), findsNothing);
     });
 
     shellTest('the Splits tab with nothing on the device shows only the '

@@ -2092,6 +2092,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get splitsYouOwe => 'You owe';
 
   @override
+  String get splitsGroupsEmpty =>
+      'Make a group for trips, flats or anything you share.';
+
+  @override
   String get splitsGroups => 'Groups';
 
   @override
@@ -2368,82 +2372,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get reverifyTitle => 'Confirm it is you';
-
-  @override
-  String get splitsInviteWithCode => 'Invite with a code';
-
-  @override
-  String get splitsInviteTitle => 'Invite to your group';
-
-  @override
-  String get splitsInviteBody =>
-      'Share this code. Anyone who has it can join this group on Fincy.';
-
-  @override
-  String splitsInviteExpires(String date) {
-    return 'Expires $date';
-  }
-
-  @override
-  String splitsInviteCodeLabel(String code) {
-    return 'Invite code $code';
-  }
-
-  @override
-  String get splitsInviteCopy => 'Copy code';
-
-  @override
-  String get splitsInviteCopied => 'Code copied';
-
-  @override
-  String get splitsInviteShare => 'Share';
-
-  @override
-  String splitsInviteShareText(String code) {
-    return 'Join my group on Fincy. Open Fincy, go to Splits, tap Join a group and enter the code $code.';
-  }
-
-  @override
-  String get splitsInviteRevoke => 'Revoke code';
-
-  @override
-  String get splitsInviteLoading => 'Making your code';
-
-  @override
-  String get splitsInviteErrorTitle => 'That did not work';
-
-  @override
-  String get splitsInviteErrorOffline =>
-      'No connection. Check your internet and try again.';
-
-  @override
-  String get splitsInviteErrorRate =>
-      'Too many tries. Wait a minute and try again.';
-
-  @override
-  String get splitsInviteErrorFailed => 'Something went wrong. Try again.';
-
-  @override
-  String get splitsJoinGroup => 'Join a group';
-
-  @override
-  String get splitsJoinTitle => 'Enter the code';
-
-  @override
-  String get splitsJoinBody => 'Ask a group member for their 8-character code.';
-
-  @override
-  String get splitsJoinField => 'Invite code';
-
-  @override
-  String get splitsJoinAction => 'Join';
-
-  @override
-  String get splitsJoinInvalid =>
-      'That code is not valid, or it has expired. Ask for a new one.';
-
-  @override
-  String get splitsJoinFull => 'This group is full, so no one else can join.';
 
   @override
   String get reverifyBody =>

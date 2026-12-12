@@ -52,6 +52,11 @@ async function settle(gid: string, from: string, to: string) {
   const res = await send('post', '/v1/settlements', from, { withUserId: to, groupId: gid, paise: 5000, direction: 'paid' });
   expect(res.status).toBe(201);
 }
+/** `inviter` invites `invitee` back into the group and `invitee` accepts; the accept response. */
+async function rejoin(gid: string, inviter: string, invitee: string) {
+  const invite = (await send('post', `/v1/groups/${gid}/invites/users`, inviter, { userId: invitee })).body as { id: string };
+  return send('post', `/v1/invites/${invite.id}/accept`, invitee);
+}
 const groupsOf = async (id: string) => (await send('get', '/v1/groups', id)).body as { id: string; memberCount: number; photoFileId: string | null }[];
 
 describe('rename and photo', () => {
@@ -168,7 +173,7 @@ describe('remove and leave', () => {
     const b = await user();
     const gid = await group(a, b);
     await send('delete', `/v1/groups/${gid}/members/${b.id}`, b.id);
-    expect((await send('post', `/v1/groups/${gid}/invites`, b.id)).status).toBe(404);
+    expect((await send('post', `/v1/groups/${gid}/invites/users`, b.id, { userId: (await user()).id })).status).toBe(404);
     // Someone who was a member can still be settled with (old debts), but a stranger cannot.
     const settlement = await send('post', '/v1/settlements', a.id, { withUserId: b.id, groupId: gid, paise: 100, direction: 'paid' });
     expect(settlement.status).toBe(201);
@@ -217,37 +222,24 @@ describe('delete group', () => {
     expect((await send('delete', `/v1/groups/${gid}`, a.id)).status).toBe(404);
     expect((await send('delete', '/v1/groups/nope', a.id)).status).toBe(404);
   });
-
-  it('a deleted group cannot be joined by its old code', async () => {
-    const a = await user();
-    const joiner = await user();
-    const gid = await group(a);
-    const code = (await send('post', `/v1/groups/${gid}/invites`, a.id)).body.code as string;
-    expect((await send('delete', `/v1/groups/${gid}`, a.id)).status).toBe(204);
-    const res = await send('post', '/v1/groups/join', joiner.id, { code });
-    expect(res.status).toBe(404);
-    expect(res.body.error).toBe('invite_invalid');
-  });
 });
 
 describe('rejoin and connection', () => {
-  it('removed member can rejoin by code and old splits are still listed', async () => {
+  it('removed member can rejoin by accepting an invite and old splits are still listed', async () => {
     const a = await user();
     const b = await user();
     const gid = await group(a, b);
     const old = await owe(gid, a.id, b.id);
     await settle(gid, b.id, a.id);
-    const code = (await send('post', `/v1/groups/${gid}/invites`, a.id)).body.code as string;
     await send('delete', `/v1/groups/${gid}/members/${b.id}`, b.id);
     expect((await send('get', `/v1/groups/${gid}`, b.id)).status).toBe(404);
 
-    const joined = await send('post', '/v1/groups/join', b.id, { code });
+    expect((await rejoin(gid, a.id, b.id)).status).toBe(200);
+    const joined = await send('get', `/v1/groups/${gid}`, b.id);
     expect(joined.status).toBe(200);
     expect(joined.body.members.map((m: { userId: string }) => m.userId).sort()).toEqual([a.id, b.id].sort());
     expect(joined.body.expenses.map((e: { id: string }) => e.id)).toContain(old.id);
     expect((await groupsOf(b.id))[0]!.memberCount).toBe(2);
-    // Repeat join by a current member is still a no-op.
-    expect((await send('post', '/v1/groups/join', b.id, { code })).status).toBe(200);
     expect(await db.orm.em.fork().count(GroupMemberSchema, { group: gid, user: b.id })).toBe(1);
   });
 
@@ -260,10 +252,10 @@ describe('rejoin and connection', () => {
     for (const u of others) em.create(GroupMemberSchema, { group: gid, user: u.id } as never);
     await em.flush();
     const late = await user();
-    const code = (await send('post', `/v1/groups/${gid}/invites`, a.id)).body.code as string;
-    expect((await send('post', '/v1/groups/join', late.id, { code })).status).toBe(409);
+    const invite = (await send('post', `/v1/groups/${gid}/invites/users`, a.id, { userId: late.id })).body as { id: string };
+    expect((await send('post', `/v1/invites/${invite.id}/accept`, late.id)).status).toBe(409);
     expect((await send('delete', `/v1/groups/${gid}/members/${others[0]!.id}`, others[0]!.id)).status).toBe(204);
-    expect((await send('post', '/v1/groups/join', late.id, { code })).status).toBe(200);
+    expect((await send('post', `/v1/invites/${invite.id}/accept`, late.id)).status).toBe(200);
   });
 
   it('removed member is not connected for non-group splits unless another shared group exists', async () => {
