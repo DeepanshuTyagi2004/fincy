@@ -17,7 +17,6 @@ import '../../widgets/fincy_button.dart';
 import '../../widgets/fincy_scaffold.dart';
 import '../../widgets/fincy_card.dart';
 import '../../widgets/fincy_segmented.dart';
-import '../../widgets/section_header.dart';
 import '../../widgets/states.dart';
 import '../../app/format.dart';
 import '../../app/providers.dart';
@@ -303,17 +302,20 @@ class _ContentState extends State<_Content> {
               // The header's action is a 48 dp target, taller than the title: the
               // gaps around it are smaller so the titles keep the 24/12 rhythm.
               const SizedBox(height: Space.s12),
-              Entrance(
-                index: 1,
-                child: SectionHeader(
-                  title: l10n.splitsGroups,
-                  // With no groups the button below is the one way in.
-                  actionLabel: groups.isEmpty ? null : l10n.splitsNewGroup,
-                  onAction: groups.isEmpty
-                      ? null
-                      : () => context.push(Routes.groupNew),
+              // The control above already says Groups: no second heading.
+              // With no groups the button below is the one way in.
+              if (groups.isNotEmpty)
+                Entrance(
+                  index: 1,
+                  child: Align(
+                    alignment: AlignmentDirectional.centerEnd,
+                    child: TextButton(
+                      key: const ValueKey('groups-new-action'),
+                      onPressed: () => context.push(Routes.groupNew),
+                      child: Text(l10n.splitsNewGroup),
+                    ),
+                  ),
                 ),
-              ),
               if (groups.isEmpty) ...[
                 Entrance(
                   index: 2,

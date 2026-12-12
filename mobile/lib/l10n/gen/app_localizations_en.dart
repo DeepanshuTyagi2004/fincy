@@ -5824,4 +5824,27 @@ class AppLocalizationsEn extends AppLocalizations {
   String txnSettleUp(String amount) {
     return 'Settle-up $amount';
   }
+
+  @override
+  String get settleOpenFailed => 'Could not open this settle-up. Try again.';
+
+  @override
+  String get settleLinkCleared =>
+      'That settle-up was removed. The payment counts in full again.';
+
+  @override
+  String get settleLinkMissingTitle => 'Settle-up not found';
+
+  @override
+  String get settleLinkMissingMessage =>
+      'This settle-up is no longer there. Remove the link so the payment counts in full again.';
+
+  @override
+  String get settleRemoveLink => 'Remove link';
+
+  @override
+  String get splitPayModePick => 'Pick a payment';
+
+  @override
+  String get splitPayModeEnter => 'Enter amount';
 }

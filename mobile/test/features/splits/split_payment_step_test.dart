@@ -182,7 +182,7 @@ void main() {
       // No way past it except a pick or an amount.
       await tester.tap(splitStep('who'), warnIfMissed: false);
       await tester.pumpAndSettle();
-      expect(find.text('Recent payments'), findsOneWidget);
+      expect(find.text('Pick a payment'), findsOneWidget);
     });
 
     shellTest('a payment already split is left out', (tester) async {
@@ -220,7 +220,7 @@ void main() {
       await _tap(tester, _row(3));
 
       // On Who now, the header names the payment and its amount.
-      expect(find.text('Recent payments'), findsNothing);
+      expect(find.text('Pick a payment'), findsNothing);
       expect(find.textContaining('₹1,499'), findsWidgets);
       final form = tester.widget<SplitForm>(find.byType(SplitForm));
       expect(form.args.txnId, isNull);
@@ -265,7 +265,7 @@ void main() {
       final api = _api();
       await _open(tester, api: api);
       await _drawer(tester);
-      await _tap(tester, find.byKey(const ValueKey('split-pay-manual')));
+      await _tap(tester, find.byKey(const ValueKey('split-pay-mode-1')));
       expect(_row(3), findsNothing);
       await _tap(tester, find.text('Next'));
       expect(find.text('Enter the bill amount first.'), findsOneWidget);
@@ -294,11 +294,11 @@ void main() {
     ) async {
       await _open(tester);
       await _drawer(tester);
-      await _tap(tester, find.byKey(const ValueKey('split-pay-manual')));
+      await _tap(tester, find.byKey(const ValueKey('split-pay-mode-1')));
       await _fill(tester, 'Amount (₹)', '90');
-      await _tap(tester, find.byKey(const ValueKey('split-pay-list-mode')));
+      await _tap(tester, find.byKey(const ValueKey('split-pay-mode-0')));
       expect(_rows(tester), hasLength(4));
-      await _tap(tester, find.byKey(const ValueKey('split-pay-manual')));
+      await _tap(tester, find.byKey(const ValueKey('split-pay-mode-1')));
       expect(
         tester
             .widget<TextField>(find.widgetWithText(TextField, 'Amount (₹)'))
@@ -308,13 +308,24 @@ void main() {
       );
     });
 
+    shellTest('the payment or amount choice sits above the search field', (
+      tester,
+    ) async {
+      await _open(tester);
+      await _drawer(tester);
+      final modeTop = tester.getTopLeft(
+        find.byKey(const ValueKey('split-pay-mode-1')),
+      );
+      expect(modeTop.dy, lessThan(tester.getTopLeft(_search()).dy));
+    });
+
     shellTest('no recent payment says so and offers the amount', (
       tester,
     ) async {
       await openSplits(tester, _api(), clock: () => _clock);
       await _drawer(tester);
       expect(find.text('No recent payments to split.'), findsOneWidget);
-      expect(find.byKey(const ValueKey('split-pay-manual')), findsOneWidget);
+      expect(find.byKey(const ValueKey('split-pay-mode-1')), findsOneWidget);
     });
 
     shellTest('a drawer opened with a payment skips the step', (tester) async {
@@ -322,7 +333,7 @@ void main() {
       await _drawer(tester, const SplitNewArgs(paise: 120000));
       expect(splitStep('payment'), findsNothing);
       expect(splitStep('who'), findsOneWidget);
-      expect(find.text('Recent payments'), findsNothing);
+      expect(find.text('Pick a payment'), findsNothing);
     });
 
     shellTest('a group started drawer shows the group on Who after the pick', (
@@ -345,7 +356,7 @@ void main() {
       await _open(tester, size: const Size(320, 568), textScale: 2);
       await _drawer(tester);
       expect(tester.takeException(), isNull);
-      await _tap(tester, find.byKey(const ValueKey('split-pay-manual')));
+      await _tap(tester, find.byKey(const ValueKey('split-pay-mode-1')));
       expect(tester.takeException(), isNull);
     });
   });

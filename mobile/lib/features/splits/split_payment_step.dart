@@ -8,9 +8,10 @@ import '../../app/theme/tokens.dart';
 import '../../app/theme/txn_tokens.dart';
 import '../../l10n/gen/app_localizations.dart';
 import '../../widgets/amount_text.dart';
-import '../../widgets/section_header.dart';
+import '../../widgets/fincy_segmented.dart';
 import '../transaction/entry_display.dart';
 import '../transaction/txn_tile.dart';
+import 'payment_suggestions.dart' show canSplitOrSettle;
 import 'split_date_row.dart' show splitDateText;
 
 /// How far back the Payment step looks, in days.
@@ -21,16 +22,14 @@ const int _maxRows = 30;
 
 /// The payments the user can still split: debits of the last
 /// [splitPaymentDays] days that count as spending (no transfer, nothing the
-/// user excluded) and are not in a split yet, newest first.
+/// user excluded) and are not in a split, a settle-up or a linked group yet,
+/// newest first.
 List<LedgerEntry> splittablePayments(List<LedgerEntry> ledger, DateTime now) {
   final since = now.subtract(const Duration(days: splitPaymentDays));
   return [
     for (final e in ledger)
-      if (e.direction == Direction.debit &&
+      if (canSplitOrSettle(e, direction: Direction.debit) &&
           e.ledgerClass == LedgerClass.spend &&
-          !e.excluded &&
-          e.splitId == null &&
-          e.settlementId == null &&
           !e.occurredAt.isBefore(since))
         e,
   ]..sort((a, b) => b.occurredAt.compareTo(a.occurredAt));
@@ -83,24 +82,25 @@ class _SplitPaymentStepState extends State<SplitPaymentStep> {
     final l10n = AppLocalizations.of(context);
     final colors = context.fincyColors;
     final text = Theme.of(context).textTheme;
+    // The choice sits on top: the list can be long.
+    final modes = FincySegmented(
+      keyPrefix: 'split-pay-mode',
+      labels: [l10n.splitPayModePick, l10n.splitPayModeEnter],
+      selected: widget.manual ? 1 : 0,
+      onChanged: (i) {
+        if ((i == 1) != widget.manual) widget.onManual(i == 1);
+      },
+    );
     if (widget.manual) {
       return Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           const SizedBox(height: Space.s24),
+          modes,
+          const SizedBox(height: Space.s16),
           widget.amountField,
           const SizedBox(height: Space.s12),
           widget.noteField,
-          const SizedBox(height: Space.s12),
-          Align(
-            alignment: AlignmentDirectional.centerStart,
-            child: ActionChip(
-              key: const ValueKey('split-pay-list-mode'),
-              avatar: const Icon(Icons.list_rounded),
-              label: Text(l10n.splitPayPick),
-              onPressed: () => widget.onManual(false),
-            ),
-          ),
         ],
       );
     }
@@ -118,8 +118,8 @@ class _SplitPaymentStepState extends State<SplitPaymentStep> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         const SizedBox(height: Space.s24),
-        SectionHeader(title: l10n.splitPayRecent),
-        const SizedBox(height: Space.s12),
+        modes,
+        const SizedBox(height: Space.s16),
         Padding(
           padding: const EdgeInsets.only(bottom: Space.s12),
           child: TextField(
@@ -148,16 +148,6 @@ class _SplitPaymentStepState extends State<SplitPaymentStep> {
             selected: e.id == widget.selectedTxnId,
             onTap: () => widget.onPick(e),
           ),
-        const SizedBox(height: Space.s12),
-        Align(
-          alignment: AlignmentDirectional.centerStart,
-          child: ActionChip(
-            key: const ValueKey('split-pay-manual'),
-            avatar: const Icon(Icons.edit_outlined),
-            label: Text(l10n.splitPayEnterAmount),
-            onPressed: () => widget.onManual(true),
-          ),
-        ),
       ],
     );
   }
