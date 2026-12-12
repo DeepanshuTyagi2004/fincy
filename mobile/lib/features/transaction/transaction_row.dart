@@ -54,15 +54,21 @@ class TransactionRow extends StatelessWidget {
   final bool swipeToSplit;
 
   /// The spoken label. A received payment keeps its direction: its row word is
-  /// an income category ("Salary" alone would not say it was money in).
+  /// an income category ("Salary" alone would not say it was money in). A
+  /// split payment adds "of ₹Y", the whole payment its share is part of.
   String _spoken(
     AppLocalizations l10n,
     String payee,
     String type,
     String when,
-  ) => entry.txnKind == TxnKind.received
-      ? l10n.txnRowSemanticsReceived(payee, type, when)
-      : l10n.txnRowSemantics(payee, type, when);
+  ) {
+    final base = entry.txnKind == TxnKind.received
+        ? l10n.txnRowSemanticsReceived(payee, type, when)
+        : l10n.txnRowSemantics(payee, type, when);
+    return entry.myShare == null
+        ? base
+        : '$base, ${l10n.txnRowOfPaid(formatRupees(entry.paidAmount))}';
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -202,7 +208,9 @@ class TransactionRow extends StatelessWidget {
                               crossAxisAlignment: CrossAxisAlignment.end,
                               children: [
                                 amount,
-                                _OfPaid(paid: entry.paidAmount),
+                                ExcludeSemantics(
+                                  child: _OfPaid(paid: entry.paidAmount),
+                                ),
                               ],
                             ),
                     ),

@@ -74,6 +74,43 @@ void main() {
       expect(patch.body, {'name': 'Flat 303'});
     });
 
+    shellTest('a changed name also saves when the field loses focus', (
+      tester,
+    ) async {
+      final api = _api()..on('PATCH', _group, (_) => FakeReply(200, _detail()));
+      await _openSettings(tester, api);
+      await tester.enterText(find.byType(TextField), 'Flat 303');
+      FocusManager.instance.primaryFocus?.unfocus();
+      await tester.pumpAndSettle();
+      expect(api.count('PATCH', _group), 1);
+      expect(api.requests.singleWhere((r) => r.method == 'PATCH').body, {
+        'name': 'Flat 303',
+      });
+      // Closing the sheet afterwards does not send it again.
+      await tester.tapAt(const Offset(5, 5));
+      await tester.pumpAndSettle();
+      expect(api.count('PATCH', _group), 1);
+    });
+
+    shellTest('a changed name saves when the sheet is closed', (tester) async {
+      final api = _api()..on('PATCH', _group, (_) => FakeReply(200, _detail()));
+      await _openSettings(tester, api);
+      await tester.enterText(find.byType(TextField), 'Flat 303');
+      await tester.tapAt(const Offset(5, 5));
+      await tester.pumpAndSettle();
+      expect(api.count('PATCH', _group), 1);
+    });
+
+    shellTest('a rename that fails on focus loss says so', (tester) async {
+      final api = _api()
+        ..on('PATCH', _group, (_) => const FakeReply(500, {'error': 'x'}));
+      await _openSettings(tester, api);
+      await tester.enterText(find.byType(TextField), 'Flat 303');
+      FocusManager.instance.primaryFocus?.unfocus();
+      await tester.pumpAndSettle();
+      expect(find.text('Check your connection and try again.'), findsOneWidget);
+    });
+
     shellTest('remove member confirm then removed', (tester) async {
       final member = '$_group/members/$rohanId';
       final api = _api()..on('DELETE', member, (_) => _noContent);
