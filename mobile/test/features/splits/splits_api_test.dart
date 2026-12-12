@@ -275,6 +275,55 @@ void main() {
       );
     });
 
+    test('breakdown reads people with group and one-to-one parts', () async {
+      final api = splitsApi()
+        ..on(
+          'GET',
+          '/v1/balances/breakdown',
+          (_) => const FakeReply(200, [
+            {
+              'userId': rohanId,
+              'name': 'Rohan',
+              'orbHue': 'cyan',
+              'netPaise': 44000,
+              'parts': [
+                {'groupId': flatId, 'groupName': 'Flat 302', 'netPaise': 56000},
+                {'groupId': null, 'groupName': null, 'netPaise': -12000},
+              ],
+            },
+            {
+              'userId': priyaId,
+              'name': 'Priya',
+              'orbHue': null,
+              'netPaise': -500,
+              'parts': <Object?>[],
+            },
+          ]),
+        );
+      final list = await _repo(api).breakdown();
+      expect(list.map((b) => b.name), ['Rohan', 'Priya']);
+      expect(list[0].orbHue, 'cyan');
+      expect(list[0].netPaise, 44000);
+      expect(list[0].parts[0].groupId, flatId);
+      expect(list[0].parts[0].groupName, 'Flat 302');
+      expect(list[0].parts[1].groupId, isNull);
+      expect(list[0].parts[1].groupName, isNull);
+      expect(list[0].parts[1].netPaise, -12000);
+      expect(list[1].orbHue, isNull);
+      expect(list[1].parts, isEmpty);
+    });
+
+    test('balanceBreakdownProvider loads the breakdown', () async {
+      final api = splitsApi()
+        ..on('GET', '/v1/balances/breakdown', (_) => const FakeReply(200, []));
+      final container = ProviderContainer(
+        overrides: [splitsRepositoryProvider.overrideWithValue(_repo(api))],
+      );
+      addTearDown(container.dispose);
+      expect(await container.read(balanceBreakdownProvider.future), isEmpty);
+      expect(api.count('GET', '/v1/balances/breakdown'), 1);
+    });
+
     test('group edits patch name and photo', () async {
       final api = splitsApi()
         ..on('PATCH', '/v1/groups/g1', (_) => FakeReply(200, _detail()));
