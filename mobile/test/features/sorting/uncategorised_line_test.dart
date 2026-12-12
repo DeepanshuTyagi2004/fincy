@@ -270,7 +270,60 @@ void main() {
       n = 0;
       container.invalidate(uncategorisedCountProvider(_nov));
       await tester.pump();
+      // It closes on the size spring (it no longer takes taps), then goes.
+      await tester.pumpAndSettle();
       expect(find.byKey(_line), findsNothing);
+      expect(tester.getSize(find.byType(UncategorisedLine)).height, 0);
     });
+  });
+
+  testWidgets('a new month loading keeps the line: no close and reopen', (
+    tester,
+  ) async {
+    final dec = _months(2026, 12, 2027, 1);
+    AsyncValue<int> decCount = const AsyncLoading();
+    final container = ProviderContainer(
+      overrides: [
+        uncategorisedCountProvider(
+          _nov,
+        ).overrideWith((ref) => const AsyncData(2)),
+        uncategorisedCountProvider(dec).overrideWith((ref) => decCount),
+      ],
+    );
+    addTearDown(container.dispose);
+    final period = ValueNotifier(_nov);
+    addTearDown(period.dispose);
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: container,
+        child: MaterialApp(
+          theme: FincyTheme.dark(),
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: Scaffold(
+            body: ValueListenableBuilder<QuestionPeriod>(
+              valueListenable: period,
+              builder: (context, p, _) =>
+                  Column(children: [UncategorisedLine(period: p)]),
+            ),
+          ),
+        ),
+      ),
+    );
+    final line = find.byType(UncategorisedLine);
+    final open = tester.getSize(line).height;
+    expect(open, greaterThan(0));
+    period.value = dec; // loading: nothing known for December yet
+    for (var i = 0; i < 10; i++) {
+      await tester.pump(const Duration(milliseconds: 16));
+      expect(tester.getSize(line).height, open);
+    }
+    decCount = const AsyncData(3);
+    container.invalidate(uncategorisedCountProvider(dec));
+    for (var i = 0; i < 10; i++) {
+      await tester.pump(const Duration(milliseconds: 16));
+      expect(tester.getSize(line).height, open);
+    }
+    expect(find.byKey(_line), findsOneWidget);
   });
 }

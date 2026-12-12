@@ -1,4 +1,5 @@
 import 'package:flutter/animation.dart';
+import 'package:flutter/physics.dart';
 
 /// Motion tokens from docs/design/fincy-theme/MOTION.md §2.
 abstract final class FincyDurations {
@@ -123,4 +124,23 @@ abstract final class FincyMotion {
 
   /// An eighth of a turn (45 degrees): the + becomes a close mark.
   static const double plusCloseTurns = .125;
+}
+
+/// The spring for every size that grows or shrinks with its content (a
+/// deck's height, a section that appears or goes): critically damped (mass
+/// 1), so it starts gently (4.5% of the change in the first 60 Hz frame,
+/// 1.2% at 120 Hz), never overshoots a target it set off for from rest, is
+/// within 1 dp of a 150 dp change after about 370 ms and settles by about
+/// [FincyDurations.l]. A new target mid-move carries the current value and
+/// speed on (see `springTo`), so the motion never kinks or restarts.
+abstract final class FincySprings {
+  static const double sizeStiffness = 400;
+  static const double sizeDamping = 1;
+
+  /// Settled, in dp: within a tenth of a dp, below 1 dp per second.
+  static const Tolerance sizeSettle = Tolerance(distance: .1, velocity: 1);
+
+  /// Settled, for a 0 to 1 share of a size (a section's reveal): within a
+  /// thousandth of the size.
+  static const Tolerance shareSettle = Tolerance(distance: .001, velocity: .01);
 }

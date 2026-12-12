@@ -97,4 +97,109 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('other'), findsNothing);
   });
+
+  group('keepHidden', () {
+    Widget flip(bool showBack, {List<String>? laidOut, bool spinner = false}) =>
+        Scaffold(
+          // A spinner keeps something moving all the time (an ambient loop).
+          appBar: spinner
+              ? AppBar(title: const CircularProgressIndicator())
+              : null,
+          body: FlipCard(
+            showBack: showBack,
+            keepHidden: true,
+            front: LayoutBuilder(
+              builder: (context, _) {
+                laidOut?.add('front');
+                return const TextField(key: ValueKey('f'));
+              },
+            ),
+            back: LayoutBuilder(
+              builder: (context, _) {
+                laidOut?.add('back');
+                return const TextField(key: ValueKey('b'));
+              },
+            ),
+          ),
+        );
+
+    testWidgets('lays the hidden face out before the turn, unseen', (
+      tester,
+    ) async {
+      final laidOut = <String>[];
+      await pumpFincy(tester, flip(false, laidOut: laidOut));
+      // Measured already, so a size that depends on it is known up front.
+      expect(laidOut, containsAll(['front', 'back']));
+      // Offstage: no finder, tap or screen reader sees it.
+      expect(find.byKey(const ValueKey('b')), findsNothing);
+      expect(
+        find.byKey(const ValueKey('b'), skipOffstage: false),
+        findsOneWidget,
+      );
+      // The turn builds no face at its edge: both are there already.
+      await pumpFincy(tester, flip(true, laidOut: laidOut), settle: false);
+      laidOut.clear();
+      for (var i = 0; i < 12; i++) {
+        await tester.pump(const Duration(milliseconds: 16));
+      }
+      expect(laidOut, isEmpty);
+      expect(find.byKey(const ValueKey('b')), findsOneWidget);
+      expect(find.byKey(const ValueKey('f')), findsNothing);
+      await tester.pumpAndSettle();
+    });
+
+    testWidgets('a face turned away loses focus and shows fresh next time', (
+      tester,
+    ) async {
+      await pumpFincy(tester, flip(true));
+      await tester.enterText(find.byKey(const ValueKey('b')), 'typed');
+      final field = find.descendant(
+        of: find.byKey(const ValueKey('b'), skipOffstage: false),
+        matching: find.byType(EditableText, skipOffstage: false),
+      );
+      expect(tester.widget<EditableText>(field).focusNode.hasFocus, isTrue);
+      await pumpFincy(tester, flip(false), settle: false);
+      // Past the edge the back is hidden: no focus (the keyboard closes).
+      await tester.pump(FincyDurations.flipHalf);
+      await tester.pump(const Duration(milliseconds: 16));
+      expect(tester.widget<EditableText>(field).focusNode.hasFocus, isFalse);
+      await tester.pumpAndSettle();
+      await pumpFincy(tester, flip(true), settle: false);
+      await tester.pumpAndSettle();
+      expect(find.text('typed'), findsNothing);
+    });
+
+    testWidgets('the back resets only once still, or after a while', (
+      tester,
+    ) async {
+      await pumpFincy(tester, flip(true, spinner: true), settle: false);
+      await tester.pump(const Duration(milliseconds: 16));
+      await tester.enterText(find.byKey(const ValueKey('b')), 'typed');
+      await pumpFincy(tester, flip(false, spinner: true), settle: false);
+      // The turn ends; the spinner never stops, so it waits a while.
+      await tester.pump(FincyDurations.flipHalf * 2);
+      await tester.pump(const Duration(milliseconds: 16));
+      expect(find.text('typed', skipOffstage: false), findsOneWidget);
+      for (var i = 0; i < 40; i++) {
+        await tester.pump(const Duration(milliseconds: 16));
+      }
+      expect(find.text('typed', skipOffstage: false), findsNothing);
+    });
+
+    testWidgets('a back shown again before its reset keeps its text', (
+      tester,
+    ) async {
+      await pumpFincy(tester, flip(true, spinner: true), settle: false);
+      await tester.pump(const Duration(milliseconds: 16));
+      await tester.enterText(find.byKey(const ValueKey('b')), 'typed');
+      await pumpFincy(tester, flip(false, spinner: true), settle: false);
+      await tester.pump(FincyDurations.flipHalf * 2);
+      await tester.pump(const Duration(milliseconds: 16));
+      await pumpFincy(tester, flip(true, spinner: true), settle: false);
+      for (var i = 0; i < 40; i++) {
+        await tester.pump(const Duration(milliseconds: 16));
+      }
+      expect(find.text('typed'), findsOneWidget);
+    });
+  });
 }

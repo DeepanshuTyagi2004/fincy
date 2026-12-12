@@ -17,6 +17,7 @@ import '../../app/theme/tokens.dart';
 import '../../l10n/gen/app_localizations.dart';
 import '../../widgets/fincy_card.dart';
 import '../../widgets/deck_height.dart';
+import '../../widgets/reveal.dart';
 import '../../widgets/swipe_deck.dart';
 import '../sorting/answer_question.dart' show splitFromQuestion;
 import '../sorting/full_view_link.dart';
@@ -44,6 +45,9 @@ typedef _Pick = ({TodayPayment p, String category, bool always});
 
 class _TodaySectionState extends ConsumerState<TodaySection> {
   final _controller = SwipeDeckController();
+
+  /// A blocked-swipe hint shows under the cards: the deck grows by its row.
+  bool _hint = false;
   final _flipped = <String, bool>{};
   final _scope = <String, bool>{};
 
@@ -159,8 +163,24 @@ class _TodaySectionState extends ConsumerState<TodaySection> {
 
   @override
   Widget build(BuildContext context) {
+    final async = ref.watch(todayPaymentsProvider);
+    // Loading with nothing known yet: the section stays as it is.
+    return Reveal(
+      loading: async.isLoading && !async.hasValue,
+      child: _section(context),
+    );
+  }
+
+  /// The section, or null while there is nothing to show ([Reveal] opens
+  /// and closes it).
+  Widget? _section(BuildContext context) {
     final payments = ref.watch(todayPaymentsProvider).value;
-    if (payments == null || payments.isEmpty) return const SizedBox.shrink();
+    if (payments == null || payments.isEmpty) {
+      // No deck, no hint: a hint row left open would come back as an empty
+      // gap under the next card.
+      _hint = false;
+      return null;
+    }
     final keys = {for (final p in payments) p.question.key};
     for (final m in [_flipped, _scope, _front, _back]) {
       m.removeWhere((k, _) => !keys.contains(k));
@@ -184,9 +204,10 @@ class _TodaySectionState extends ConsumerState<TodaySection> {
     final onBack = _flipped[topKey] ?? false;
     final face = (onBack ? _back : _front)[topKey];
     final cap = SortingTokens.homeDeckHeight * scale;
+    // Not measured yet: the deck holds its height until the card reports.
     final height = face == null
-        ? cap
-        : math.min(cap, face + FincyCard.inset.vertical + Space.minTarget);
+        ? null
+        : math.min(cap, face + FincyCard.inset.vertical);
     final total = Paise(
       payments.fold<int>(0, (sum, p) => sum + p.entry.amount.value),
     );
@@ -232,9 +253,16 @@ class _TodaySectionState extends ConsumerState<TodaySection> {
             const SizedBox(height: SortingTokens.sectionGap),
             DeckHeight(
               height: height,
+              fallback: cap,
+              // Room for a blocked-swipe hint, only while one shows.
+              footer: _hint ? Space.minTarget : 0,
               child: SwipeDeck<TodayPayment>(
                 controller: _controller,
                 onShownChanged: () => setState(() {}),
+                // Also called after a frame once the deck is gone.
+                onHintChanged: (shown) {
+                  if (mounted) setState(() => _hint = shown);
+                },
                 items: payments,
                 itemKey: _keyOf,
                 rightTone: SwipeTone.accent,

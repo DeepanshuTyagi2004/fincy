@@ -197,6 +197,9 @@ class QuestionCard extends ConsumerWidget {
       },
       child: FlipCard(
         showBack: flipped,
+        // Both faces measured up front: a flip resizes the deck once, to the
+        // other face's height, from its first frame.
+        keepHidden: true,
         front: SizedBox.expand(
           child: Semantics(
             onTapHint: l10n.justPaidOpenHint,

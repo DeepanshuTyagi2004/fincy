@@ -14,6 +14,7 @@ import '../../app/theme/tokens.dart';
 import '../../l10n/gen/app_localizations.dart';
 import '../../widgets/fincy_card.dart';
 import '../../widgets/deck_height.dart';
+import '../../widgets/reveal.dart';
 import '../../widgets/swipe_deck.dart';
 import '../transaction/entry_display.dart';
 import 'answer_question.dart';
@@ -37,6 +38,9 @@ class JustPaidSection extends ConsumerStatefulWidget {
 
 class _JustPaidSectionState extends ConsumerState<JustPaidSection> {
   final _controller = SwipeDeckController();
+
+  /// A blocked-swipe hint shows under the cards: the deck grows by its row.
+  bool _hint = false;
 
   /// Per question key: the card is turned, and the "every payment" scope.
   final _flipped = <String, bool>{};
@@ -174,8 +178,24 @@ class _JustPaidSectionState extends ConsumerState<JustPaidSection> {
 
   @override
   Widget build(BuildContext context) {
+    final async = ref.watch(categoryQuestionsProvider);
+    // Loading with nothing known yet: the section stays as it is.
+    return Reveal(
+      loading: async.isLoading && !async.hasValue,
+      child: _section(context),
+    );
+  }
+
+  /// The section, or null while there is nothing to show ([Reveal] opens
+  /// and closes it).
+  Widget? _section(BuildContext context) {
     final questions = ref.watch(categoryQuestionsProvider).value;
-    if (questions == null || questions.isEmpty) return const SizedBox.shrink();
+    if (questions == null || questions.isEmpty) {
+      // No deck, no hint: a hint row left open would come back as an empty
+      // gap under the next card.
+      _hint = false;
+      return null;
+    }
     final keys = {for (final q in questions) q.key};
     _flipped.removeWhere((k, _) => !keys.contains(k));
     _scope.removeWhere((k, _) => !keys.contains(k));
@@ -195,16 +215,18 @@ class _JustPaidSectionState extends ConsumerState<JustPaidSection> {
       MediaQuery.textScalerOf(context).scale(1),
       SortingTokens.homeDeckMaxScale,
     );
-    // The deck is as tall as the card on show: its measured face, the card's
-    // padding and the hint slot under it; the card scrolls past the cap. The
-    // card on show is the next one as soon as an answer's flight starts.
+    // The deck is as tall as the card on show: its measured face and the
+    // card's padding (plus a hint row while one shows); the card scrolls past
+    // the cap. The card on show is the next one as soon as an answer's flight
+    // starts.
     final topKey = _controller.shownOf(questions, _keyOf).key;
     final onBack = _flipped[topKey] ?? false;
     final face = (onBack ? _back : _front)[topKey];
     final cap = SortingTokens.homeDeckHeight * scale;
+    // Not measured yet: the deck holds its height until the card reports.
     final height = face == null
-        ? cap
-        : math.min(cap, face + FincyCard.inset.vertical + Space.minTarget);
+        ? null
+        : math.min(cap, face + FincyCard.inset.vertical);
     return Padding(
       padding: widget.padding,
       child: SizedBox(
@@ -244,9 +266,16 @@ class _JustPaidSectionState extends ConsumerState<JustPaidSection> {
             const SizedBox(height: SortingTokens.sectionGap),
             DeckHeight(
               height: height,
+              fallback: cap,
+              // Room for a blocked-swipe hint, only while one shows.
+              footer: _hint ? Space.minTarget : 0,
               child: SwipeDeck<CategoryQuestion>(
                 controller: _controller,
                 onShownChanged: () => setState(() {}),
+                // Also called after a frame once the deck is gone.
+                onHintChanged: (shown) {
+                  if (mounted) setState(() => _hint = shown);
+                },
                 items: questions,
                 itemKey: _keyOf,
                 rightTone: SwipeTone.accent,
