@@ -17,6 +17,7 @@ import '../../widgets/states.dart';
 import 'split_drawer.dart';
 import 'split_form.dart';
 import 'split_link.dart';
+import 'split_photos_row.dart';
 import 'splits_models.dart';
 import 'splits_repository.dart';
 
@@ -193,7 +194,10 @@ class _Detail extends StatelessWidget {
             ],
           ),
         ),
-        // The split's photos are shown here once photos can be attached.
+        if (e.fileIds.isNotEmpty) ...[
+          const SizedBox(height: Space.s16),
+          SplitPhotoStrip(fileIds: e.fileIds),
+        ],
         const SizedBox(height: Space.s16),
         Text(
           l10n.splitsDetailAddedBy(

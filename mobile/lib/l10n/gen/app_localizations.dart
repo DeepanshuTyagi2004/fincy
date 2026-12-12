@@ -8687,6 +8687,72 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'You have an unsettled balance in this group. Settle up first.'**
   String get splitsLeaveUnsettled;
+
+  /// Splits: photo sheet, open the camera
+  ///
+  /// In en, this message translates to:
+  /// **'Take photo'**
+  String get splitsPhotoTake;
+
+  /// Splits: photo sheet, pick a photo from the gallery
+  ///
+  /// In en, this message translates to:
+  /// **'Choose from gallery'**
+  String get splitsPhotoGallery;
+
+  /// Splits: the add tile in a split's photos, also the photo sheet title
+  ///
+  /// In en, this message translates to:
+  /// **'Add photo'**
+  String get splitsPhotoAdd;
+
+  /// Splits: remove one photo from a split (tooltip)
+  ///
+  /// In en, this message translates to:
+  /// **'Remove photo'**
+  String get splitsPhotoRemove;
+
+  /// Splits: a photo did not upload; tap to try again (tooltip)
+  ///
+  /// In en, this message translates to:
+  /// **'Retry upload'**
+  String get splitsPhotoRetry;
+
+  /// Splits: semantics for the progress ring on a photo being uploaded
+  ///
+  /// In en, this message translates to:
+  /// **'Uploading photo'**
+  String get splitsPhotoUploading;
+
+  /// Splits: Save is blocked while a photo has not uploaded
+  ///
+  /// In en, this message translates to:
+  /// **'A photo didn\'t upload. Retry or remove it.'**
+  String get splitsPhotoFailed;
+
+  /// Splits: the picker or camera failed
+  ///
+  /// In en, this message translates to:
+  /// **'Could not open that photo.'**
+  String get splitsPhotoPickFailed;
+
+  /// Splits: a split's photo thumbnail (semantics); opens it full screen
+  ///
+  /// In en, this message translates to:
+  /// **'Open photo'**
+  String get splitsPhotoOpen;
+
+  /// Splits: close the full-screen photo (tooltip)
+  ///
+  /// In en, this message translates to:
+  /// **'Close photo'**
+  String get splitsPhotoClose;
+
+  /// Splits: group settings and new group, pick or change the group photo
+  ///
+  /// In en, this message translates to:
+  /// **'Change photo'**
+  String get splitsGroupPhotoChange;
 }
 
 class _AppLocalizationsDelegate

@@ -26,6 +26,7 @@ import 'split_form_popup.dart';
 import 'split_how.dart';
 import 'split_link.dart';
 import 'split_note_row.dart';
+import 'split_photos_row.dart';
 import 'split_math.dart';
 import 'split_plan.dart';
 import 'split_request.dart';
@@ -163,6 +164,11 @@ class _SplitFormState extends ConsumerState<SplitForm> {
   bool _busy = false;
   String? _error;
   bool _notConnected = false;
+
+  /// The photos on the split: an edit starts from the ones it has. The row
+  /// keeps the list; Save waits for its uploads.
+  final _photos = GlobalKey<SplitPhotosRowState>();
+  late List<String> _fileIds = [...?widget.editing?.fileIds];
 
   /// Popup only: the amount is a field (the payment's amount is the default).
   late bool _editAmount = _startPaise == null;
@@ -306,6 +312,21 @@ class _SplitFormState extends ConsumerState<SplitForm> {
     final l10n = AppLocalizations.of(context);
     final total = _total;
     if (total == null) return setState(() => _error = l10n.splitsNeedAmount);
+    final photos = _photos.currentState;
+    if (photos != null) {
+      if (photos.uploading) {
+        setState(() {
+          _busy = true;
+          _error = null;
+        });
+        await photos.settle();
+        if (!mounted) return;
+        setState(() => _busy = false);
+      }
+      if (photos.failed) {
+        return setState(() => _error = l10n.splitsPhotoFailed);
+      }
+    }
     final ids = _ids(people);
     final note = _note.text.trim();
     final draft = buildSplitDraft(
@@ -318,8 +339,9 @@ class _SplitFormState extends ConsumerState<SplitForm> {
       note: note,
       at: ref.read(nowProvider),
       occurredOn: _day,
-      // An edit sends the photos it has: leaving them out would remove them.
-      fileIds: widget.editing?.fileIds ?? const [],
+      // The photos left on the form: an edit sends the full set, since
+      // leaving one out removes it.
+      fileIds: _fileIds,
     );
     final block = draft.block;
     if (block != null) {
@@ -802,6 +824,14 @@ class _SplitFormState extends ConsumerState<SplitForm> {
         ? null
         : ServerPartNotice(error: serverError, onRetry: _retry);
     final save = _busy ? null : () => _save(people, me);
+    final photosRow = SplitPhotosRow(
+      key: _photos,
+      fileIds: _fileIds,
+      onChanged: (ids) => setState(() {
+        _fileIds = ids;
+        _error = null;
+      }),
+    );
 
     final (line, lineIsError) = _line(l10n, calc, people);
 
@@ -856,7 +886,7 @@ class _SplitFormState extends ConsumerState<SplitForm> {
             const SizedBox(height: Space.s12),
             dateRow,
             const SizedBox(height: Space.s12),
-            SplitNoteRow(controller: _note),
+            SplitNoteRow(controller: _note, photos: photosRow),
             if (serverNotice != null) ...[
               const SizedBox(height: Space.s16),
               serverNotice,
@@ -880,6 +910,8 @@ class _SplitFormState extends ConsumerState<SplitForm> {
                   controller: _note,
                   decoration: InputDecoration(labelText: l10n.splitsNoteLabel),
                 ),
+                const SizedBox(height: Space.s12),
+                Align(alignment: Alignment.centerLeft, child: photosRow),
               ],
             ),
           ),

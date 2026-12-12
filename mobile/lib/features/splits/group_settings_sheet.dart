@@ -14,7 +14,9 @@ import '../../widgets/fincy_card.dart';
 import '../../widgets/section_header.dart';
 import '../../widgets/states.dart';
 import 'group_avatar.dart';
+import 'files_repository.dart';
 import 'people_repository.dart';
+import 'photo_picker.dart';
 import 'splits_models.dart';
 import 'splits_repository.dart';
 import 'splits_widgets.dart';
@@ -132,6 +134,17 @@ class _SettingsBodyState extends ConsumerState<_SettingsBody> {
     });
   }
 
+  /// Picks a photo, uploads it and sets it as the group's picture.
+  Future<void> _changePhoto() => _run(() async {
+    final bytes = await ref.read(photoPickerProvider)(context, square: true);
+    if (bytes == null) return;
+    final fileId = await ref
+        .read(filesRepositoryProvider)
+        .upload(bytes, kind: FileKind.groupPhoto);
+    await ref.read(splitsRepositoryProvider).setGroupPhoto(_group.id, fileId);
+    _refresh();
+  });
+
   Future<void> _removePhoto() => _run(() async {
     await ref.read(splitsRepositoryProvider).setGroupPhoto(_group.id, null);
     _refresh();
@@ -225,8 +238,6 @@ class _SettingsBodyState extends ConsumerState<_SettingsBody> {
           ),
         ),
         const SizedBox(height: Space.s16),
-        // Picking and uploading a photo is added to this row with the photo
-        // picker; for now it shows the photo and removes it.
         Row(
           children: [
             Semantics(
@@ -238,7 +249,15 @@ class _SettingsBodyState extends ConsumerState<_SettingsBody> {
               ),
             ),
             const SizedBox(width: Space.s16),
-            if (_group.photoFileId != null)
+            Expanded(
+              child: FincyButton(
+                label: l10n.splitsGroupPhotoChange,
+                kind: FincyButtonKind.secondary,
+                onPressed: _busy ? null : _changePhoto,
+              ),
+            ),
+            if (_group.photoFileId != null) ...[
+              const SizedBox(width: Space.s12),
               Expanded(
                 child: FincyButton(
                   label: l10n.splitsRemovePhoto,
@@ -246,6 +265,7 @@ class _SettingsBodyState extends ConsumerState<_SettingsBody> {
                   onPressed: _busy ? null : _removePhoto,
                 ),
               ),
+            ],
           ],
         ),
         if (others.isNotEmpty) ...[

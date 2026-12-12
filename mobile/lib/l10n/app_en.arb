@@ -6967,5 +6967,49 @@
   "splitsLeaveUnsettled": "You have an unsettled balance in this group. Settle up first.",
   "@splitsLeaveUnsettled": {
     "description": "Splits: the user cannot leave a group with a balance"
+  },
+  "splitsPhotoTake": "Take photo",
+  "@splitsPhotoTake": {
+    "description": "Splits: photo sheet, open the camera"
+  },
+  "splitsPhotoGallery": "Choose from gallery",
+  "@splitsPhotoGallery": {
+    "description": "Splits: photo sheet, pick a photo from the gallery"
+  },
+  "splitsPhotoAdd": "Add photo",
+  "@splitsPhotoAdd": {
+    "description": "Splits: the add tile in a split's photos, also the photo sheet title"
+  },
+  "splitsPhotoRemove": "Remove photo",
+  "@splitsPhotoRemove": {
+    "description": "Splits: remove one photo from a split (tooltip)"
+  },
+  "splitsPhotoRetry": "Retry upload",
+  "@splitsPhotoRetry": {
+    "description": "Splits: a photo did not upload; tap to try again (tooltip)"
+  },
+  "splitsPhotoUploading": "Uploading photo",
+  "@splitsPhotoUploading": {
+    "description": "Splits: semantics for the progress ring on a photo being uploaded"
+  },
+  "splitsPhotoFailed": "A photo didn't upload. Retry or remove it.",
+  "@splitsPhotoFailed": {
+    "description": "Splits: Save is blocked while a photo has not uploaded"
+  },
+  "splitsPhotoPickFailed": "Could not open that photo.",
+  "@splitsPhotoPickFailed": {
+    "description": "Splits: the picker or camera failed"
+  },
+  "splitsPhotoOpen": "Open photo",
+  "@splitsPhotoOpen": {
+    "description": "Splits: a split's photo thumbnail (semantics); opens it full screen"
+  },
+  "splitsPhotoClose": "Close photo",
+  "@splitsPhotoClose": {
+    "description": "Splits: close the full-screen photo (tooltip)"
+  },
+  "splitsGroupPhotoChange": "Change photo",
+  "@splitsGroupPhotoChange": {
+    "description": "Splits: group settings and new group, pick or change the group photo"
   }
 }

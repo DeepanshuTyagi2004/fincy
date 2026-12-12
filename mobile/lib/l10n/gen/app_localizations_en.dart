@@ -5367,4 +5367,37 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get splitsLeaveUnsettled =>
       'You have an unsettled balance in this group. Settle up first.';
+
+  @override
+  String get splitsPhotoTake => 'Take photo';
+
+  @override
+  String get splitsPhotoGallery => 'Choose from gallery';
+
+  @override
+  String get splitsPhotoAdd => 'Add photo';
+
+  @override
+  String get splitsPhotoRemove => 'Remove photo';
+
+  @override
+  String get splitsPhotoRetry => 'Retry upload';
+
+  @override
+  String get splitsPhotoUploading => 'Uploading photo';
+
+  @override
+  String get splitsPhotoFailed => 'A photo didn\'t upload. Retry or remove it.';
+
+  @override
+  String get splitsPhotoPickFailed => 'Could not open that photo.';
+
+  @override
+  String get splitsPhotoOpen => 'Open photo';
+
+  @override
+  String get splitsPhotoClose => 'Close photo';
+
+  @override
+  String get splitsGroupPhotoChange => 'Change photo';
 }
