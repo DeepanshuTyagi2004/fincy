@@ -2321,6 +2321,38 @@
   "@splitsGroups": {
     "description": "Splits: Groups"
   },
+  "splitsOverview": "Overview",
+  "@splitsOverview": {
+    "description": "Splits tab: the second tab, one row per person with where the balance comes from."
+  },
+  "splitsOverviewEmpty": "No one owes anything yet. Split a bill and it shows here.",
+  "@splitsOverviewEmpty": {
+    "description": "Splits Overview tab: shown when there are no people to list."
+  },
+  "splitsOnlyOnPhone": "Only on your phone",
+  "@splitsOnlyOnPhone": {
+    "description": "Splits Overview: the breakdown line of a person who is not on Fincy yet."
+  },
+  "splitsJustYouTwo": "Just you two",
+  "@splitsJustYouTwo": {
+    "description": "Splits Overview: the breakdown line for splits outside any group."
+  },
+  "splitsDeletedGroup": "Deleted group",
+  "@splitsDeletedGroup": {
+    "description": "Splits Overview: a breakdown line for a group that no longer exists."
+  },
+  "splitsPartLine": "{label} · {amount}",
+  "@splitsPartLine": {
+    "description": "Splits Overview: one breakdown line, a group or one-to-one label and a signed amount.",
+    "placeholders": {
+      "label": {
+        "type": "String"
+      },
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
   "splitsPeople": "People",
   "@splitsPeople": {
     "description": "Splits: People"

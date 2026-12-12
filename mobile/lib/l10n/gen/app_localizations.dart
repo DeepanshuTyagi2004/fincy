@@ -3604,6 +3604,42 @@ abstract class AppLocalizations {
   /// **'Groups'**
   String get splitsGroups;
 
+  /// Splits tab: the second tab, one row per person with where the balance comes from.
+  ///
+  /// In en, this message translates to:
+  /// **'Overview'**
+  String get splitsOverview;
+
+  /// Splits Overview tab: shown when there are no people to list.
+  ///
+  /// In en, this message translates to:
+  /// **'No one owes anything yet. Split a bill and it shows here.'**
+  String get splitsOverviewEmpty;
+
+  /// Splits Overview: the breakdown line of a person who is not on Fincy yet.
+  ///
+  /// In en, this message translates to:
+  /// **'Only on your phone'**
+  String get splitsOnlyOnPhone;
+
+  /// Splits Overview: the breakdown line for splits outside any group.
+  ///
+  /// In en, this message translates to:
+  /// **'Just you two'**
+  String get splitsJustYouTwo;
+
+  /// Splits Overview: a breakdown line for a group that no longer exists.
+  ///
+  /// In en, this message translates to:
+  /// **'Deleted group'**
+  String get splitsDeletedGroup;
+
+  /// Splits Overview: one breakdown line, a group or one-to-one label and a signed amount.
+  ///
+  /// In en, this message translates to:
+  /// **'{label} · {amount}'**
+  String splitsPartLine(String label, String amount);
+
   /// Splits: People
   ///
   /// In en, this message translates to:

@@ -54,6 +54,7 @@ FakeApi splitsApi({
   List<Object?>? groups,
   Object? detail,
   List<Object?>? people,
+  List<Object?>? breakdown,
 }) => FakeApi()
   ..on('GET', '/v1/me', (_) => const FakeReply(200, {'id': meId}))
   ..on(
@@ -88,6 +89,32 @@ FakeApi splitsApi({
             balance(priyaId, 'Priya Nair', -35000, 'azure'),
           ],
     ),
+  )
+  // The Overview rows: by default one one-to-one part per balance.
+  ..on(
+    'GET',
+    '/v1/balances/breakdown',
+    (_) => FakeReply(200, [
+      for (final b
+          in breakdown ??
+              balances ??
+              [
+                balance(rohanId, 'Rohan Mehta', 124000),
+                balance(priyaId, 'Priya Nair', -35000, 'azure'),
+              ])
+        (b! as Map<String, Object?>).containsKey('parts')
+            ? b
+            : {
+                ...(b as Map<String, Object?>),
+                'parts': [
+                  {
+                    'groupId': null,
+                    'groupName': null,
+                    'netPaise': b['netPaise'],
+                  },
+                ],
+              },
+    ]),
   )
   // Everyone the user can split with: by default the people with a balance.
   ..on(

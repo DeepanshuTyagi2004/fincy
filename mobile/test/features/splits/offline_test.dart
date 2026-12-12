@@ -50,8 +50,7 @@ void main() {
         offline: true,
       );
       expect(find.byType(SplitsPage), findsOneWidget);
-      expect(find.text('Kabir Shah'), findsOneWidget);
-      expect(find.text('+₹810', findRichText: true), findsWidgets);
+      expect(find.text('Kabir Shah owes you ₹810'), findsOneWidget);
       expect(
         find.text('These totals count only people not on Fincy yet.'),
         findsOneWidget,
@@ -81,7 +80,7 @@ void main() {
       final release = Completer<void>();
       api.gate = release.future;
       await openSplits(tester, api, keys: await keysWithKabir());
-      expect(find.text('Kabir Shah'), findsOneWidget);
+      expect(find.text('Kabir Shah owes you ₹810'), findsOneWidget);
       expect(find.text('Loading your splits'), findsOneWidget);
       expect(find.byType(LoadingState), findsNothing);
       release.complete();
@@ -95,8 +94,10 @@ void main() {
       final api = splitsApi()
         ..on('GET', '/v1/me', (_) => const FakeReply(500, {}));
       await openSplits(tester, api, keys: await keysWithKabir());
-      expect(find.text('Kabir Shah'), findsOneWidget);
       expect(find.text('Flat 302'), findsOneWidget);
+      await tester.tap(find.text('Overview'));
+      await tester.pumpAndSettle();
+      expect(find.text('Kabir Shah owes you ₹810'), findsOneWidget);
     });
 
     shellTest('a phone with no saved owner asks /v1/me and saves it', (
@@ -106,7 +107,10 @@ void main() {
       final keys = await keysWithKabir();
       keys.values.remove(dataOwnerKeyName);
       await openSplits(tester, api, keys: keys);
-      expect(find.text('Kabir Shah'), findsOneWidget);
+      expect(find.text('Flat 302'), findsOneWidget);
+      await tester.tap(find.text('Overview'));
+      await tester.pumpAndSettle();
+      expect(find.text('Kabir Shah owes you ₹810'), findsOneWidget);
       expect(String.fromCharCodes(keys.values[dataOwnerKeyName]!), meId);
     });
 
@@ -289,12 +293,14 @@ void main() {
               : const FakeReply(200, []),
         );
       await openSplits(tester, api, keys: await keysWithKabir());
-      expect(find.text('Kabir Shah'), findsOneWidget);
+      expect(find.text('Kabir Shah owes you ₹810'), findsOneWidget);
       expect(find.byType(UnreachableState), findsOneWidget);
       down = false;
       await _tap(tester, find.text('Try again'));
       expect(find.byType(UnreachableState), findsNothing);
-      expect(find.text('Kabir Shah'), findsOneWidget);
+      await tester.tap(find.text('Overview'));
+      await tester.pumpAndSettle();
+      expect(find.text('Kabir Shah owes you ₹810'), findsOneWidget);
     });
 
     shellTest('a group split needs the group: its failure shows the state '

@@ -2099,6 +2099,27 @@ class AppLocalizationsEn extends AppLocalizations {
   String get splitsGroups => 'Groups';
 
   @override
+  String get splitsOverview => 'Overview';
+
+  @override
+  String get splitsOverviewEmpty =>
+      'No one owes anything yet. Split a bill and it shows here.';
+
+  @override
+  String get splitsOnlyOnPhone => 'Only on your phone';
+
+  @override
+  String get splitsJustYouTwo => 'Just you two';
+
+  @override
+  String get splitsDeletedGroup => 'Deleted group';
+
+  @override
+  String splitsPartLine(String label, String amount) {
+    return '$label · $amount';
+  }
+
+  @override
   String get splitsPeople => 'People';
 
   @override
