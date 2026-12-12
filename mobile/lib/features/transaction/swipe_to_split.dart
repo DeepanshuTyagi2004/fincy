@@ -11,6 +11,7 @@ import '../../app/format.dart';
 import '../../app/theme/fincy_colors.dart';
 import '../../app/theme/tokens.dart';
 import '../../l10n/gen/app_localizations.dart';
+import '../splits/split_detail_sheet.dart' show showSplitDetail;
 import '../splits/split_drawer.dart';
 import '../splits/split_form.dart' show SplitNewArgs;
 import 'entry_display.dart';
@@ -40,16 +41,24 @@ Map<CustomSemanticsAction, VoidCallback>? splitSemanticsActions(
     : null;
 
 /// Opens the split drawer for a payment that is not split yet, with its bank
-/// amount, payee and day.
-void startSplit(BuildContext context, LedgerEntry entry) => showSplitDrawer(
-  context,
-  SplitNewArgs(
-    paise: entry.paidAmount.value,
-    note: entry.payeeLabelText(AppLocalizations.of(context)),
-    txnId: entry.id,
-    occurredOn: istDay(entry.occurredAt),
-  ),
-);
+/// amount, payee and day. A payment that already has a split opens that split
+/// instead: it is never split twice.
+void startSplit(BuildContext context, LedgerEntry entry) {
+  final splitId = entry.splitId;
+  if (splitId != null) {
+    showSplitDetail(context, splitId);
+    return;
+  }
+  showSplitDrawer(
+    context,
+    SplitNewArgs(
+      paise: entry.paidAmount.value,
+      note: entry.payeeLabelText(AppLocalizations.of(context)),
+      txnId: entry.id,
+      occurredOn: istDay(entry.occurredAt),
+    ),
+  );
+}
 
 /// Swipe a row left to reveal a "Split" panel; past [commitFraction] of the
 /// width, or on a fast fling, it springs back and calls [onSplit]. A rightward

@@ -381,4 +381,63 @@ void main() {
     );
     expect(sheet.splitId, 's1');
   });
+
+  testWidgets('Split this on an already split payment opens its split', (
+    tester,
+  ) async {
+    final split = entry(
+      id: 7,
+      paise: 120000,
+      myShare: 120000,
+      paidPaise: 500000,
+      splitId: 's1',
+    );
+    await pumpFincy(
+      tester,
+      ProviderScope(
+        overrides: [
+          ledgerOf([split]),
+          splitDetailProvider.overrideWith(
+            (ref, id) => Completer<Expense>().future,
+          ),
+        ],
+        child: const TransactionPage(id: 7),
+      ),
+      settle: false,
+    );
+    await tester.pump(const Duration(seconds: 1));
+    await tester.tap(find.text('Split this'));
+    await tester.pump(const Duration(seconds: 1));
+    expect(
+      tester.widget<SplitDetailSheet>(find.byType(SplitDetailSheet)).splitId,
+      's1',
+    );
+    expect(find.byType(SplitForm), findsNothing);
+  });
+
+  testWidgets('a split row says "of ₹5,000" when it is read aloud', (
+    tester,
+  ) async {
+    final handle = tester.ensureSemantics();
+    await pumpFincy(
+      tester,
+      Scaffold(
+        body: TransactionRow(
+          entry: entry(
+            paise: 120000,
+            myShare: 120000,
+            paidPaise: 500000,
+            splitId: 's1',
+          ),
+          now: _now,
+          fullLogos: const {},
+        ),
+      ),
+    );
+    expect(
+      tester.getSemantics(find.byType(TransactionRow)).label,
+      contains('of ₹5,000'),
+    );
+    handle.dispose();
+  });
 }

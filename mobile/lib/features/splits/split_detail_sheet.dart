@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:fincy_engine/fincy_engine.dart' show Paise;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -14,6 +16,7 @@ import '../../widgets/fincy_button.dart';
 import '../../widgets/fincy_card.dart';
 import '../../widgets/section_header.dart';
 import '../../widgets/states.dart';
+import 'people_repository.dart' show peopleProvider;
 import 'split_drawer.dart';
 import 'split_form.dart';
 import 'split_link.dart';
@@ -29,11 +32,26 @@ Future<void> showSplitDetail(BuildContext context, String splitId) =>
       builder: (_) => SplitDetailSheet(splitId: splitId),
     );
 
-/// A split read from the server; read again after an edit.
-final splitDetailProvider = FutureProvider.autoDispose.family<Expense, String>(
-  (ref, id) => ref.watch(splitsRepositoryProvider).expense(id),
-  retry: (_, _) => null,
-);
+/// A split read from the server; read again after an edit. Every read also
+/// keeps the payment behind it in step, so an edit or delete made by someone
+/// else (or on another device) reaches the user's share (never throws).
+final splitDetailProvider = FutureProvider.autoDispose.family<Expense, String>((
+  ref,
+  id,
+) async {
+  final expense = await ref.watch(splitsRepositoryProvider).expense(id);
+  unawaited(_relink(ref, expense));
+  return expense;
+}, retry: (_, _) => null);
+
+Future<void> _relink(Ref ref, Expense expense) async {
+  try {
+    final me = await ref.read(meIdProvider.future);
+    await linkShare(ref.read(engineProvider), saved: expense, meId: me);
+  } on Object {
+    // Relinked the next time the split is read.
+  }
+}
 
 class SplitDetailSheet extends ConsumerStatefulWidget {
   const SplitDetailSheet({super.key, required this.splitId});
@@ -111,10 +129,10 @@ class _SplitDetailSheetState extends ConsumerState<SplitDetailSheet> {
       return LoadingState(message: l10n.splitsLoading);
     }
     final e = split.requireValue;
-    // Names from the group, else from the balances; unknown is "Someone".
+    // Names from the group, else from the people list; unknown is "Someone".
     final names = <String, String>{
-      for (final b in ref.watch(balancesProvider).value ?? const <Balance>[])
-        b.userId: b.name,
+      for (final m in ref.watch(peopleProvider).value ?? const <Member>[])
+        m.userId: m.name,
       if (e.groupId != null)
         for (final m
             in ref.watch(groupDetailProvider(e.groupId!)).value?.members ??

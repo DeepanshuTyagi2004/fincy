@@ -4,11 +4,14 @@ import 'dart:convert';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../features/onboarding/notification_permission.dart';
 import '../features/splits/people_repository.dart';
+import '../features/splits/split_detail_sheet.dart' show splitDetailProvider;
+import '../features/splits/split_link.dart';
 import '../features/splits/splits_repository.dart';
 import 'api/api_providers.dart';
 import 'import_controller.dart' show platformProvider;
-import 'providers.dart' show keyStoreProvider;
+import 'providers.dart' show engineProvider, keyStoreProvider;
 import 'routes.dart';
 
 /// A push that reached the app: the text to show and the data keys the server
@@ -182,14 +185,22 @@ class PushService {
     }
   }
 
-  /// iOS: asks for notification permission the first time the Splits tab
-  /// opens, then registers the token. Android asks elsewhere.
+  /// Asks for notification permission the first time the Splits tab opens:
+  /// on iOS, then registers the token; on Android only when the system
+  /// permission (Android 13+) is not granted yet.
   Future<void> askOnce() async {
-    if (_asked || _ref.read(platformProvider) != TargetPlatform.iOS) return;
+    if (_asked) return;
     _asked = true;
     final keys = _ref.read(keyStoreProvider);
     try {
       if ((await keys.read(_askedKey)) != null) return;
+      if (_ref.read(platformProvider) != TargetPlatform.iOS) {
+        final permission = _ref.read(notificationPermissionProvider);
+        if (await permission.isGranted()) return;
+        await permission.request();
+        await keys.write(_askedKey, utf8.encode('1'));
+        return;
+      }
       final m = _ref.read(pushMessagingProvider);
       final allowed = await m.requestPermission();
       // Only once the system prompt has been answered: a prompt cut short
@@ -208,15 +219,15 @@ class PushService {
     if (token == null || token.isEmpty || epoch != _epoch || !_started) return;
     try {
       final id = await _ref.read(deviceIdProvider).get();
-      await _ref
-          .read(peopleRepositoryProvider)
-          .registerPushToken(
-            id,
-            token,
-            _ref.read(platformProvider) == TargetPlatform.iOS
-                ? 'ios'
-                : 'android',
-          );
+      final people = _ref.read(peopleRepositoryProvider);
+      await people.registerPushToken(
+        id,
+        token,
+        _ref.read(platformProvider) == TargetPlatform.iOS ? 'ios' : 'android',
+      );
+      // The sign-out came while the request was out: it registered a token
+      // for an account that has left. A newer start registers its own.
+      if (epoch != _epoch && !_started) await people.unregisterPushToken(id);
     } on Object {
       // Best effort: the next start or token refresh registers again.
     }
@@ -227,15 +238,41 @@ class PushService {
       ..invalidate(invitesProvider)
       ..invalidate(groupsProvider)
       ..invalidate(balancesProvider)
+      ..invalidate(peopleProvider)
       ..invalidate(groupDetailProvider)
+      ..invalidate(personSplitsProvider)
+      ..invalidate(splitDetailProvider)
       ..invalidate(balanceSummaryProvider);
+    unawaited(_relink(m.data));
     final body = m.body;
     if (body != null && body.isNotEmpty) ui?.showBody(body);
+  }
+
+  /// Someone else edited or deleted a split: the payment behind it counts the
+  /// user's share as the split says now. Never throws; a split with no
+  /// payment behind it is not even fetched.
+  Future<void> _relink(Map<String, String> data) async {
+    final splitId = data['splitId'];
+    final kind = data['kind'];
+    if (splitId == null ||
+        (kind != 'split_edited' && kind != 'split_deleted')) {
+      return;
+    }
+    try {
+      final engine = _ref.read(engineProvider);
+      if (await engine.txnForSplit(splitId) == null) return;
+      final me = await _ref.read(meIdProvider.future);
+      final saved = await _ref.read(splitsRepositoryProvider).expense(splitId);
+      await linkShare(engine, saved: saved, meId: me);
+    } on Object {
+      // The split is relinked the next time it is opened.
+    }
   }
 
   void _tapped(PushMessage m) {
     final route = routeFor(m.data);
     if (route == null) return;
+    unawaited(_relink(m.data));
     final split = m.data['splitId'];
     ui?.open(
       route,
@@ -254,7 +291,10 @@ class PushService {
     return was;
   }
 
-  Future<void> _dropLocalToken() async {
+  /// Deletes this device's token, unless a newer start began since [epoch]:
+  /// the token it registered is the live one.
+  Future<void> _dropLocalToken(int epoch) async {
+    if (epoch != _epoch || _started) return;
     try {
       await _ref.read(pushMessagingProvider).deleteToken();
     } on Object {
@@ -267,7 +307,7 @@ class PushService {
   /// the server drops it at its next send. The next sign-in starts afresh.
   Future<void> reset() async {
     if (!_stop()) return;
-    await _dropLocalToken();
+    await _dropLocalToken(_epoch);
   }
 
   /// The user's own sign-out: the server forgets this device's token, then
@@ -275,6 +315,7 @@ class PushService {
   /// call needs it.
   Future<void> unregister() async {
     if (!_stop()) return;
+    final epoch = _epoch;
     try {
       final id = await _ref.read(deviceIdProvider).get();
       await _ref
@@ -284,7 +325,7 @@ class PushService {
     } on Object {
       // The server also drops a token it finds dead.
     }
-    await _dropLocalToken();
+    await _dropLocalToken(epoch);
   }
 }
 

@@ -138,30 +138,93 @@ void main() {
       expect((await _repo(api).expense('e1')).id, 'e1');
     });
 
-    test('updateSplit patches without the ticket or group', () async {
+    test('updateSplit sends only what changed', () async {
       final api = splitsApi()
         ..on('PATCH', '/v1/splits/e1', (_) => FakeReply(200, expense()));
-      await _repo(api).updateSplit(
-        'e1',
-        const SplitRequest(
-          groupId: flatId,
-          paise: 500,
-          note: '',
-          payerUserId: meId,
-          shares: [Share(userId: meId, paise: 500)],
-          ticket: 'tk',
-        ),
+      final from = Expense.fromJson(expense(paise: 1000));
+      SplitRequest request({
+        int paise = 1000,
+        String? note = 'BESCOM electricity',
+        String payer = meId,
+        List<Share>? shares,
+        DateTime? on,
+        List<String> files = const [],
+      }) => SplitRequest(
+        groupId: flatId,
+        paise: paise,
+        note: note,
+        payerUserId: payer,
+        shares:
+            shares ??
+            const [
+              Share(userId: meId, paise: 500),
+              Share(userId: rohanId, paise: 500),
+            ],
+        ticket: 'tk',
+        occurredOn: on ?? from.occurredOn,
+        fileIds: files,
       );
-      expect(_last(api).method, 'PATCH');
-      expect(_last(api).body, {
-        'paise': 500,
-        'note': null,
-        'payerUserId': meId,
-        'shares': [
-          {'userId': meId, 'paise': 500},
-        ],
-        'fileIds': <Object?>[],
+      Future<Object?> patch(SplitRequest r) async {
+        await _repo(api).updateSplit(from, r);
+        expect(_last(api).method, 'PATCH');
+        return _last(api).body;
+      }
+
+      expect(await patch(request()), <String, Object?>{});
+      expect(await patch(request(note: 'New')), {'note': 'New'});
+      expect(await patch(request(note: '')), {'note': null});
+      expect(await patch(request(payer: rohanId)), {'payerUserId': rohanId});
+      expect(await patch(request(files: ['f1'])), {
+        'fileIds': ['f1'],
       });
+      expect(await patch(request(on: DateTime(2026, 12, 3))), {
+        'occurredOn': '2026-12-03',
+      });
+      final money = {
+        'paise': 1200,
+        'shares': [
+          {'userId': meId, 'paise': 700},
+          {'userId': rohanId, 'paise': 500},
+        ],
+      };
+      expect(
+        await patch(
+          request(
+            paise: 1200,
+            shares: const [
+              Share(userId: meId, paise: 700),
+              Share(userId: rohanId, paise: 500),
+            ],
+          ),
+        ),
+        money,
+      );
+      // Same amount, different people: the shares go with the amount.
+      expect(
+        await patch(
+          request(
+            shares: const [
+              Share(userId: meId, paise: 500),
+              Share(userId: priyaId, paise: 500),
+            ],
+          ),
+        ),
+        {
+          'paise': 1000,
+          'shares': [
+            {'userId': meId, 'paise': 500},
+            {'userId': priyaId, 'paise': 500},
+          ],
+        },
+      );
+      // One person fewer is a change too.
+      expect(
+        (await patch(
+              request(shares: const [Share(userId: meId, paise: 1000)]),
+            ))!
+            as Map,
+        contains('shares'),
+      );
     });
 
     test('deleteSplit deletes', () async {
@@ -420,6 +483,34 @@ void main() {
       expect(seen.headers['x-file-kind'], 'split_photo');
       expect(seen.headers['content-type'], 'image/jpeg');
       expect(seen.bodyBytes, jpeg);
+    });
+
+    test('upload tells PNG and WebP from JPEG by their first bytes', () async {
+      final types = <String?>[];
+      final repo = repoWith(
+        MockClient((req) async {
+          types.add(req.headers['content-type']);
+          return http.Response(
+            '{"id":"$id"}',
+            201,
+            headers: {'content-type': 'application/json'},
+          );
+        }),
+      );
+      final png = Uint8List.fromList([0x89, 0x50, 0x4e, 0x47, 1, 2]);
+      final webp = Uint8List.fromList([
+        ...'RIFF'.codeUnits,
+        0,
+        0,
+        0,
+        0,
+        ...'WEBP'.codeUnits,
+      ]);
+      final riffOnly = Uint8List.fromList([...'RIFF'.codeUnits, 0, 0, 0, 0, 1]);
+      for (final bytes in [png, webp, riffOnly, Uint8List(0)]) {
+        await repo.upload(bytes, kind: FileKind.splitPhoto);
+      }
+      expect(types, ['image/png', 'image/webp', 'image/jpeg', 'image/jpeg']);
     });
 
     test('bytes is fetched once, then served from memory and disk', () async {
