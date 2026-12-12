@@ -20,6 +20,8 @@ import '../../widgets/section_header.dart';
 import '../../widgets/states.dart';
 import '../../app/format.dart';
 import '../profile/profile_providers.dart';
+import 'add_person_sheet.dart';
+import 'invite_to_fincy_sheet.dart';
 import 'pending_people.dart';
 import 'split_date_row.dart';
 import 'split_form_popup.dart';
@@ -146,8 +148,6 @@ class _SplitFormState extends ConsumerState<SplitForm> {
         ? widget.editing!.note ?? ''
         : widget.args.note ?? '',
   );
-  final _name = TextEditingController();
-  final _phone = TextEditingController();
   final _picked = <String>[];
   late String? _groupId = widget.editing?.groupId ?? widget.args.groupId;
   SplitPlan _plan = const SplitPlan();
@@ -160,9 +160,11 @@ class _SplitFormState extends ConsumerState<SplitForm> {
 
   /// An edit starts from the saved split once the user's id is known.
   bool _seeded = false;
-  bool _adding = false;
   bool _busy = false;
   String? _error;
+
+  /// Set with the needsJoin block: who to offer the invite message for.
+  PendingMember? _needsJoin;
   bool _notConnected = false;
 
   /// The photos on the split: an edit starts from the ones it has. The row
@@ -209,7 +211,7 @@ class _SplitFormState extends ConsumerState<SplitForm> {
 
   @override
   void dispose() {
-    for (final c in [_amount, _note, _name, _phone]) {
+    for (final c in [_amount, _note]) {
       c.dispose();
     }
     super.dispose();
@@ -227,10 +229,11 @@ class _SplitFormState extends ConsumerState<SplitForm> {
     if (_groupId != null && groupMembers != null)
       for (final m in groupMembers)
         if (m.userId != me) _Who(m.userId, m.name, m.orbHue),
-    // People not on Fincy that were put in this group stay in its splits.
+    // People not on Fincy put in this group before they had to join first
+    // are in its splits only when picked (then the split asks them to join).
     if (_groupId != null)
       for (final m in state.inGroup(_groupId!))
-        _Who(m.id, m.name, null, pending: true),
+        if (_picked.contains(m.id)) _Who(m.id, m.name, null, pending: true),
     for (final id in _picked)
       if (directory[id] != null &&
           (_groupId == null
@@ -276,23 +279,35 @@ class _SplitFormState extends ConsumerState<SplitForm> {
     });
   }
 
+  /// Opens the add-people sheet. A person already on Fincy is picked at once;
+  /// an invite sent (in a group) or a person not on Fincy needs nothing more
+  /// here: the latter is blocked at save until they join (needsJoin).
   Future<void> _addPerson() async {
-    final l10n = AppLocalizations.of(context);
-    if (_name.text.trim().isEmpty || _phone.text.trim().isEmpty) {
-      setState(() => _error = l10n.splitsPersonInvalid);
-      return;
+    final picked = await showAddPersonSheet(context, groupId: _groupId);
+    if (!mounted || picked == null) return;
+    switch (picked) {
+      case LocalPerson(:final member):
+        setState(() {
+          _error = null;
+          _needsJoin = null;
+          _picked.add(member.id);
+        });
+      case FincyPerson(:final member, invited: false):
+        refreshSplits(ref);
+        setState(() {
+          _error = null;
+          if (!_picked.contains(member.userId)) _picked.add(member.userId);
+        });
+      case FincyPerson():
+        break;
     }
-    final member = await ref
-        .read(pendingPeopleProvider.notifier)
-        .add(_name.text, _phone.text);
-    _name.clear();
-    _phone.clear();
-    if (!mounted) return;
-    setState(() {
-      _error = null;
-      _adding = false;
-      _picked.add(member.id);
-    });
+  }
+
+  void _inviteNeedsJoin() {
+    final who = _needsJoin;
+    if (who != null) {
+      showInviteToFincy(context, name: who.name, phone: who.phone);
+    }
   }
 
   /// Null for notAddingUp: the mismatch already shows as the red line, so it
@@ -303,6 +318,7 @@ class _SplitFormState extends ConsumerState<SplitForm> {
         SplitBlock.notAddingUp => null,
         SplitBlock.needsAccount => l10n.splitsDeviceOnlyPeople,
         SplitBlock.pendingNeedsYouAsPayer => l10n.splitPayerNotOnFincy,
+        SplitBlock.needsJoin => null,
         SplitBlock.zeroShareNeedsGroup => l10n.splitPickGroupToSkipYou,
       };
 
@@ -344,8 +360,25 @@ class _SplitFormState extends ConsumerState<SplitForm> {
       fileIds: _fileIds,
     );
     final block = draft.block;
+    if (block == SplitBlock.needsJoin) {
+      final who = people.firstWhere(
+        (p) => p.pending,
+        orElse: () => people.first,
+      );
+      final pendingPerson = ref
+          .read(pendingPeopleProvider)
+          .value
+          ?.member(who.id);
+      return setState(() {
+        _needsJoin = pendingPerson;
+        _error = l10n.splitNeedsJoin(who.name);
+      });
+    }
     if (block != null) {
-      return setState(() => _error = _blockMessage(l10n, block));
+      return setState(() {
+        _needsJoin = null;
+        _error = _blockMessage(l10n, block);
+      });
     }
     final request = draft.server;
     final editing = widget.editing;
@@ -358,6 +391,7 @@ class _SplitFormState extends ConsumerState<SplitForm> {
     setState(() {
       _busy = true;
       _error = null;
+      _needsJoin = null;
       _notConnected = false;
     });
     try {
@@ -761,53 +795,18 @@ class _SplitFormState extends ConsumerState<SplitForm> {
               if (m.userId != me)
                 chip(_Who(m.userId, m.name, m.orbHue), true, () {}),
           for (final m in state.members)
-            if (_groupId != null &&
-                state.inGroup(_groupId!).any((g) => g.id == m.id))
-              chip(directory[m.id]!, true, () {})
-            else
-              chip(
-                directory[m.id]!,
-                _picked.contains(m.id),
-                () => _toggle(m.id),
-              ),
+            chip(
+              directory[m.id]!,
+              _picked.contains(m.id),
+              () => _toggle(m.id),
+            ),
           ActionChip(
             avatar: const Icon(Icons.person_add_alt_1_rounded),
             label: Text(l10n.splitsAddPerson),
-            onPressed: () => setState(() => _adding = !_adding),
+            onPressed: _addPerson,
           ),
         ],
       ),
-      if (_adding) ...[
-        const SizedBox(height: Space.s12),
-        FincyCard(
-          padding: FincyCard.inset,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              TextField(
-                controller: _name,
-                textCapitalization: TextCapitalization.words,
-                decoration: InputDecoration(labelText: l10n.splitsNameLabel),
-              ),
-              const SizedBox(height: Space.s12),
-              TextField(
-                controller: _phone,
-                keyboardType: TextInputType.phone,
-                decoration: InputDecoration(
-                  labelText: l10n.splitsPhoneLabel,
-                  helperText: l10n.splitsPhoneLocal,
-                ),
-              ),
-              const SizedBox(height: Space.s12),
-              FincyButton(
-                label: l10n.splitsPersonSave,
-                kind: FincyButtonKind.secondary,
-                onPressed: _addPerson,
-              ),
-            ],
-          ),
-        ),
-      ],
     ];
 
     final dateRow = SplitDateRow(
@@ -868,6 +867,10 @@ class _SplitFormState extends ConsumerState<SplitForm> {
           error: _error,
           label: l10n.splitsSave,
           onSave: save,
+          errorActionLabel: _needsJoin == null
+              ? null
+              : l10n.splitNeedsJoinAction,
+          onErrorAction: _inviteNeedsJoin,
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -968,6 +971,14 @@ class _SplitFormState extends ConsumerState<SplitForm> {
                 style: text.bodyMedium!.copyWith(color: colors.error),
               ),
             ),
+            if (_needsJoin != null)
+              Align(
+                alignment: AlignmentDirectional.centerStart,
+                child: TextButton(
+                  onPressed: _inviteNeedsJoin,
+                  child: Text(l10n.splitNeedsJoinAction),
+                ),
+              ),
           ],
           if (_notConnected) ...[
             const SizedBox(height: Space.s12),

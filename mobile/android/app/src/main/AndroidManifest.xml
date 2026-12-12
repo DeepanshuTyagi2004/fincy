@@ -115,5 +115,15 @@
             <action android:name="android.intent.action.VIEW"/>
             <data android:scheme="upi" android:host="pay"/>
         </intent>
+        <!-- Invite to Fincy: the SMS app, and a browser or WhatsApp for wa.me
+             links, so canLaunchUrl can tell whether they can be opened. -->
+        <intent>
+            <action android:name="android.intent.action.VIEW"/>
+            <data android:scheme="sms"/>
+        </intent>
+        <intent>
+            <action android:name="android.intent.action.VIEW"/>
+            <data android:scheme="https"/>
+        </intent>
     </queries>
 </manifest>

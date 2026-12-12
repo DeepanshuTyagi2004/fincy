@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:convert';
 
 import 'package:fincy/app/local_data.dart' show dataOwnerKeyName;
 import 'package:fincy/app/providers.dart';
@@ -202,43 +201,6 @@ void main() {
       expect(results, [SplitResult.saved]);
     });
 
-    shellTest('a local-only split also marks the payment handled', (
-      tester,
-    ) async {
-      final api = _api();
-      final results = <SplitResult>[];
-      await openSplits(
-        tester,
-        api,
-        keys: await keysWithKabir(),
-        messages: [
-          fixtureSms('icici_upi_debit', receivedAt: DateTime.utc(2026, 12, 8)),
-        ],
-      );
-      final engine = ProviderScope.containerOf(
-        _context(tester),
-      ).read(engineProvider);
-      DateTime now() => DateTime.utc(2026, 12, 8, 12);
-      final id = (await tester.runAsync(
-        () => engine.watchTodayPayments(now: now).first,
-      ))!.single.entry.id;
-      await _openPopup(
-        tester,
-        results: results,
-        opened: [],
-        args: SplitNewArgs(txnId: id),
-      );
-      await _fill(tester, 'Amount (₹)', '100');
-      await _tap(tester, find.widgetWithText(FilterChip, 'Kabir Shah'));
-      await _tap(tester, find.text('Save split'));
-      expect(results, [SplitResult.savedLocal]);
-      expect(api.count('POST', _post), 0);
-      final left = (await tester.runAsync(
-        () => engine.watchTodayPayments(now: now).first,
-      ))!;
-      expect(left, isEmpty);
-    });
-
     shellTest('popup countdown and limit fit 320 dp at 200% text', (
       tester,
     ) async {
@@ -277,7 +239,7 @@ void main() {
       expect(results, [SplitResult.saved]);
     });
 
-    shellTest('a split with only people not on Fincy reports savedLocal', (
+    shellTest('a person not on Fincy blocks the split and offers the invite', (
       tester,
     ) async {
       final api = _api();
@@ -287,8 +249,14 @@ void main() {
       await _fill(tester, 'Amount (₹)', '100');
       await _tap(tester, find.widgetWithText(FilterChip, 'Kabir Shah'));
       await _tap(tester, find.text('Save split'));
-      expect(results, [SplitResult.savedLocal]);
+      expect(
+        find.text('Kabir Shah needs to join Fincy first. Invite them.'),
+        findsOneWidget,
+      );
+      expect(results, isEmpty);
       expect(api.count('POST', _post), 0);
+      await _tap(tester, find.text('Invite'));
+      expect(find.text('Invite to Fincy'), findsOneWidget);
     });
 
     shellTest('popup countdown runs inline then retries with ticket', (
@@ -945,14 +913,8 @@ void main() {
       shellTest(
         'a stale person makes save say people changed (${reply.status})',
         (tester) async {
-          final keys = await keysWithKabir(owes: 0);
-          final api = await open(
-            tester,
-            api: _api(posts: [reply]),
-            keys: keys,
-          );
+          final api = await open(tester, api: _api(posts: [reply]));
           await _tap(tester, _chip('Rohan Mehta'));
-          await _tap(tester, _chip('Kabir Shah'));
           final before = api.count('GET', '/v1/balances');
           await _tap(tester, find.text('Save split'));
           expect(
@@ -960,10 +922,6 @@ void main() {
             findsOneWidget,
           );
           expect(api.count('GET', '/v1/balances'), greaterThan(before));
-          final saved = jsonDecode(
-            utf8.decode(keys.values['pending_people_$meId']!),
-          );
-          expect((saved as Map)['entries'], isEmpty);
         },
       );
     }

@@ -200,8 +200,9 @@ void main() {
   });
 
   group('new split offline', () {
-    shellTest('a split among people not on Fincy saves with no server call '
-        'and no countdown', (tester) async {
+    shellTest('a split with a person not on Fincy is blocked offline too', (
+      tester,
+    ) async {
       final keys = await keysWithKabir(owes: 0);
       final api = splitsApi();
       await openSplits(
@@ -213,12 +214,6 @@ void main() {
       );
       expect(find.byType(NewSplitPage), findsOneWidget);
       expect(find.byType(OfflineState), findsOneWidget);
-      expect(
-        find.text(
-          'You can split with people not on Fincy yet while this is down.',
-        ),
-        findsOneWidget,
-      );
       // Server people and groups are not offered.
       expect(find.text('Rohan Mehta'), findsNothing);
       expect(find.text('Flat 302'), findsNothing);
@@ -230,14 +225,19 @@ void main() {
       await _tap(tester, _chip('Kabir Shah'));
       await _tap(tester, find.text('Save split'));
       expect(find.byType(CountdownPage), findsNothing);
+      expect(
+        find.text('Kabir Shah needs to join Fincy first. Invite them.'),
+        findsOneWidget,
+      );
       final saved = jsonDecode(
         utf8.decode(keys.values['pending_people_$meId']!),
       );
-      expect(((saved as Map)['entries']! as List).single['paise'], 30000);
+      expect((saved as Map)['entries'], isEmpty);
       expect(api.requests.where((r) => r.method == 'POST'), isEmpty);
     });
-
-    shellTest('a person added offline can be split with', (tester) async {
+    shellTest('adding a person offline says the number could not be checked', (
+      tester,
+    ) async {
       final keys = MemoryKeyStore()..values[dataOwnerKeyName] = meId.codeUnits;
       await openSplits(
         tester,
@@ -246,24 +246,20 @@ void main() {
         location: '/split/new',
         offline: true,
       );
-      await tester.enterText(
-        find.widgetWithText(TextField, 'Amount (₹)'),
-        '600',
-      );
-      await _tap(tester, find.text('Add someone not on Fincy'));
+      await _tap(tester, find.text('Add person'));
+      await _tap(tester, find.text('Type a number'));
       await tester.enterText(find.widgetWithText(TextField, 'Name'), 'Kabir');
       await tester.enterText(
         find.widgetWithText(TextField, 'Phone number'),
         '9811111111',
       );
-      await _tap(tester, find.text('Add'));
-      await _tap(tester, find.text('Save split'));
-      final saved = jsonDecode(
-        utf8.decode(keys.values['pending_people_$meId']!),
+      await _tap(tester, find.text('Check number'));
+      expect(
+        find.text('Could not check that number. Try again.'),
+        findsOneWidget,
       );
-      expect(((saved as Map)['entries']! as List).single['paise'], 30000);
+      expect(keys.values['pending_people_$meId'], isNull);
     });
-
     shellTest('a group split retries the group after a failed read', (
       tester,
     ) async {

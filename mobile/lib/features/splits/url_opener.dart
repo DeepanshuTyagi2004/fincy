@@ -12,3 +12,12 @@ Future<bool> openExternally(Uri uri) =>
 /// Opens a link outside Fincy (the privacy policy, a support mail). Tests
 /// override it: nothing real opens in a test.
 final urlOpenerProvider = Provider<UrlOpener>((ref) => openExternally);
+
+/// Whether some app can open a URL. The platform boundary for the check that
+/// comes before [UrlOpener]: tests override [urlSupportProvider].
+typedef UrlSupport = Future<bool> Function(Uri uri);
+
+/// The real [UrlSupport].
+Future<bool> canOpenExternally(Uri uri) => canLaunchUrl(uri);
+
+final urlSupportProvider = Provider<UrlSupport>((ref) => canOpenExternally);

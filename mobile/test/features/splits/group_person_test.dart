@@ -240,6 +240,43 @@ void main() {
       expect(find.text('Not found'), findsOneWidget);
     });
 
+    shellTest('a Fincy person lists the splits with them and pages on scroll', (
+      tester,
+    ) async {
+      final api = splitsApi()
+        ..on('GET', '/v1/splits', (r) {
+          return FakeReply(200, {
+            'items': [
+              for (var i = 0; i < 12; i++)
+                expense(id: 'a$i', note: 'With Rohan $i'),
+            ],
+            'nextBefore': 'cursor-1',
+          });
+        })
+        ..on('GET', '/v1/splits/a0', (_) => FakeReply(200, expense(id: 'a0')));
+      await openSplits(tester, api, location: '/person/$rohanId');
+      expect(find.text('Splits'), findsOneWidget);
+      expect(find.text('With Rohan 0'), findsOneWidget);
+      await tester.tap(find.text('With Rohan 0'));
+      await tester.pumpAndSettle();
+      expect(api.count('GET', '/v1/splits/a0'), 1);
+    });
+
+    shellTest('a Fincy person with no splits shows no splits section', (
+      tester,
+    ) async {
+      final api = splitsApi()
+        ..on(
+          'GET',
+          '/v1/splits',
+          (_) =>
+              const FakeReply(200, {'items': <Object?>[], 'nextBefore': null}),
+        );
+      await openSplits(tester, api, location: '/person/$rohanId');
+      expect(api.count('GET', '/v1/splits'), 1);
+      expect(find.text('Splits'), findsNothing);
+    });
+
     shellTest('a pending person shows phone and local history', (tester) async {
       await openSplits(
         tester,

@@ -35,7 +35,9 @@ import '../calendar/calendar_providers.dart';
 import '../calendar/month_calendar_card.dart';
 import '../insights/compare_periods.dart' show percentChange;
 import '../insights/insights_providers.dart';
+import '../splits/invites_card.dart' show incomingInvites;
 import '../splits/pending_people.dart';
+import '../splits/people_repository.dart' show invitesProvider;
 import '../splits/splits_repository.dart';
 import '../linked/link_suggestion_card.dart';
 import '../linked/linked_providers.dart';
@@ -339,6 +341,7 @@ class _HomePageState extends ConsumerState<HomePage> {
           ref.watch(pendingPeopleProvider).value,
         ) ??
         0;
+    final invitesCount = incomingInvites(ref.watch(invitesProvider)).length;
     final greeting = _greeting(context);
 
     return CustomScrollView(
@@ -460,6 +463,22 @@ class _HomePageState extends ConsumerState<HomePage> {
                         label: l10n.homeOwedToYou(
                           formatRupees(Paise(owedToYou)),
                         ),
+                        onTap: () => context.go(Routes.splits),
+                      ),
+                    ),
+                  ),
+                ],
+                // Open split invites: one tap to the Splits tab to answer.
+                if (invitesCount > 0) ...[
+                  const SizedBox(height: Space.s12),
+                  Entrance(
+                    index: 2,
+                    child: Align(
+                      alignment: AlignmentDirectional.centerStart,
+                      child: FincyPill(
+                        key: const ValueKey('invites-banner'),
+                        icon: Icons.mail_outline_rounded,
+                        label: l10n.homeInvitesBanner(invitesCount),
                         onTap: () => context.go(Routes.splits),
                       ),
                     ),

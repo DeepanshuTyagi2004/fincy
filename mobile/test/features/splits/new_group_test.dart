@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:fincy/features/splits/contact_picker.dart';
 import 'package:fincy/features/splits/new_group_page.dart';
 import 'package:fincy/features/splits/splits_page.dart';
 import 'package:fincy/widgets/states.dart';
@@ -126,25 +127,42 @@ void main() {
     });
 
     shellTest('people not on Fincy join on this device only', (tester) async {
-      final api = _api();
-      final keys = await openSplits(tester, api, location: '/groups/new');
+      final api = _api()
+        ..on(
+          'POST',
+          '/v1/people/lookup',
+          (_) => const FakeReply(200, {'onFincy': false}),
+        );
+      final keys = await openSplits(
+        tester,
+        api,
+        location: '/groups/new',
+        overrides: [
+          contactPickerProvider.overrideWithValue(
+            () async => const PickedContact(
+              name: 'Kabir Shah',
+              numbers: ['+91 98111 11111'],
+            ),
+          ),
+        ],
+      );
       await _fill(tester, 'Group name', 'Flat');
-      await _tap(tester, find.text('Add someone not on Fincy'));
-      await _tap(tester, find.text('Add'));
-      expect(find.text('Enter a name and a phone number.'), findsOneWidget);
-      await _fill(tester, 'Name', 'Kabir Shah');
-      await _fill(tester, 'Phone number', '+919811111111');
-      await _tap(tester, find.text('Add'));
+      await _tap(tester, find.text('Add person'));
+      await _tap(tester, find.text('Pick from contacts'));
+      // The invite message opens; close it.
+      expect(find.text('Invite to Fincy'), findsOneWidget);
+      await tester.tapAt(const Offset(10, 10));
+      await tester.pumpAndSettle();
       expect(
         tester
             .widget<FilterChip>(find.widgetWithText(FilterChip, 'Kabir Shah'))
             .selected,
         isTrue,
       );
-      await _tap(tester, find.widgetWithText(FilterChip, 'Rohan Mehta'));
-      await _tap(tester, find.widgetWithText(FilterChip, 'Rohan Mehta'));
       await _tap(tester, find.text('Create group'));
-      final body = api.requests.singleWhere((r) => r.method == 'POST').body!;
+      final body = api.requests
+          .singleWhere((r) => r.path == '/v1/groups' && r.method == 'POST')
+          .body!;
       expect((body as Map)['memberUserIds'], isEmpty);
       expect(jsonEncode(body), isNot(contains('Kabir')));
       final saved = jsonDecode(
@@ -152,6 +170,64 @@ void main() {
       );
       final groups = (saved as Map)['groups']! as Map;
       expect(groups['g-new'], hasLength(1));
+    });
+
+    shellTest('new group members become invites', (tester) async {
+      const aditi = '00000000-0000-4000-8000-0000000000d4';
+      final api = _api()
+        ..on(
+          'POST',
+          '/v1/people/lookup',
+          (_) => const FakeReply(200, {
+            'onFincy': true,
+            'userId': aditi,
+            'name': 'Aditi Rao',
+          }),
+        )
+        ..on(
+          'POST',
+          '/v1/groups/g-new/invites/users',
+          (_) => const FakeReply(201, {
+            'id': 'inv-1',
+            'groupId': 'g-new',
+            'groupName': 'Goa trip',
+            'inviter': {'userId': meId, 'name': 'Aarav'},
+            'invitee': {'userId': aditi, 'name': 'Aditi Rao'},
+            'status': 'pending',
+            'createdAt': '2026-12-12T10:00:00.000Z',
+          }),
+        );
+      await openSplits(
+        tester,
+        api,
+        location: '/groups/new',
+        overrides: [
+          contactPickerProvider.overrideWithValue(
+            () async => const PickedContact(
+              name: 'Aditi Rao',
+              numbers: ['98765 43210'],
+            ),
+          ),
+        ],
+      );
+      await _fill(tester, 'Group name', 'Goa trip');
+      await _tap(tester, find.text('Add person'));
+      await _tap(tester, find.text('Pick from contacts'));
+      // Nothing is sent before the group exists.
+      expect(api.count('POST', '/v1/groups/g-new/invites/users'), 0);
+      expect(find.widgetWithText(FilterChip, 'Aditi Rao'), findsOneWidget);
+      await _tap(tester, find.text('Create group'));
+      final create = api.requests.singleWhere(
+        (r) => r.path == '/v1/groups' && r.method == 'POST',
+      );
+      expect((create.body! as Map)['memberUserIds'], isEmpty);
+      expect(
+        api.requests
+            .singleWhere((r) => r.path == '/v1/groups/g-new/invites/users')
+            .body,
+        {'userId': aditi},
+      );
+      expect(find.byType(SplitsPage), findsOneWidget);
     });
 
     shellTest('a group needs a name; a failure can be retried', (tester) async {

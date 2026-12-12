@@ -13,6 +13,7 @@ import '../../widgets/fincy_button.dart';
 import '../../widgets/fincy_card.dart';
 import '../../widgets/section_header.dart';
 import '../../widgets/states.dart';
+import 'add_person_sheet.dart';
 import 'group_avatar.dart';
 import 'files_repository.dart';
 import 'people_repository.dart';
@@ -168,6 +169,13 @@ class _SettingsBodyState extends ConsumerState<_SettingsBody> {
     }, unsettled: l10n.splitsMemberUnsettled(m.name));
   }
 
+  /// Invites people to the group. The sheet sends the invite itself; the
+  /// group is read again so the new pending invite shows.
+  Future<void> _addPeople() async {
+    await showAddPersonSheet(context, groupId: _group.id);
+    if (mounted) _refresh();
+  }
+
   Future<void> _cancelInvite(PendingInvite p) => _run(() async {
     await ref.read(peopleRepositoryProvider).cancel(p.inviteId);
     _refresh();
@@ -317,7 +325,13 @@ class _SettingsBodyState extends ConsumerState<_SettingsBody> {
             ),
           ),
         ],
-        // "Add people" goes here once the add-people sheet exists.
+        const SizedBox(height: Space.s16),
+        FincyButton(
+          label: l10n.splitsAddPeople,
+          icon: Icons.person_add_alt_1_rounded,
+          kind: FincyButtonKind.secondary,
+          onPressed: _busy ? null : _addPeople,
+        ),
         if (_error != null) ...[
           const SizedBox(height: Space.s16),
           Semantics(

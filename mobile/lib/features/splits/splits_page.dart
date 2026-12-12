@@ -25,6 +25,7 @@ import 'split_drawer.dart';
 import 'split_form.dart' show SplitNewArgs;
 import 'split_snapshot.dart';
 import 'group_avatar.dart';
+import 'invites_card.dart';
 import 'splits_models.dart';
 import 'splits_repository.dart';
 import 'splits_widgets.dart';
@@ -209,6 +210,7 @@ class _Content extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
+            const InvitesCard(),
             Entrance(
               index: 0,
               child: _Summary(

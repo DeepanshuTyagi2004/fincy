@@ -121,6 +121,8 @@ class SplitPinnedBar extends StatelessWidget {
     required this.error,
     required this.label,
     required this.onSave,
+    this.errorActionLabel,
+    this.onErrorAction,
   });
 
   final String? line;
@@ -130,13 +132,17 @@ class SplitPinnedBar extends StatelessWidget {
   final String label;
   final VoidCallback? onSave;
 
+  /// An action beside the [error] ("Invite" when someone must join Fincy).
+  final String? errorActionLabel;
+  final VoidCallback? onErrorAction;
+
   @override
   Widget build(BuildContext context) {
     final colors = context.fincyColors;
     final text = Theme.of(context).textTheme;
     // An error takes the line's place, so the footer never grows.
     final message = error ?? line;
-    final lineText = message == null
+    final messageText = message == null
         ? const SizedBox.shrink()
         : Semantics(
             liveRegion: error != null,
@@ -152,6 +158,15 @@ class SplitPinnedBar extends StatelessWidget {
               ),
             ),
           );
+    final action = errorActionLabel;
+    final lineText = error != null && action != null
+        ? Row(
+            children: [
+              Flexible(child: messageText),
+              TextButton(onPressed: onErrorAction, child: Text(action)),
+            ],
+          )
+        : messageText;
     final save = FincyButton(label: label, expand: false, onPressed: onSave);
     return Column(
       mainAxisSize: MainAxisSize.min,
