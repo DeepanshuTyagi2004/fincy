@@ -66,4 +66,41 @@ void main() {
       closeTo(screen.width / 2, 1),
     );
   });
+
+  testWidgets('a short swipe let go springs back and leaves nothing showing', (
+    tester,
+  ) async {
+    var triggered = false;
+    await pumpFincy(
+      tester,
+      Scaffold(
+        body: SwipeAction(
+          enabled: true,
+          onTrigger: () => triggered = true,
+          icon: Icons.call_split_rounded,
+          label: 'Split',
+          color: const Color(0xFF00FF00),
+          child: const SizedBox(height: 72, child: Text('Row')),
+        ),
+      ),
+    );
+    final gesture = await tester.startGesture(
+      tester.getCenter(find.text('Row')),
+    );
+    await gesture.moveBy(const Offset(-30, 0));
+    await gesture.moveBy(const Offset(-30, 0));
+    await tester.pump();
+    // Mid-swipe the label is faded in proportion to the drag.
+    final mid = tester.widget<Opacity>(
+      find.ancestor(of: find.text('Split'), matching: find.byType(Opacity)),
+    );
+    expect(mid.opacity, greaterThan(0));
+    expect(mid.opacity, lessThan(1));
+    await gesture.up();
+    await tester.pumpAndSettle();
+    expect(triggered, isFalse);
+    expect(find.text('Split'), findsNothing);
+    expect(find.byType(FincyCard), findsNothing);
+    expect(tester.getTopLeft(find.text('Row')).dx, 0);
+  });
 }

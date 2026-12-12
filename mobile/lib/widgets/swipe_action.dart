@@ -95,15 +95,25 @@ class _SwipeActionState extends State<SwipeAction>
       _travel.value = 0;
       return;
     }
-    _travel.animateWith(
-      SpringSimulation(
-        SpringDescription.withDampingRatio(mass: 1, stiffness: 400, ratio: 1),
-        _travel.value,
-        0,
-        // A rightward fling must not carry the row past rest.
-        math.max(0, -v),
-      ),
-    );
+    _travel
+        .animateWith(
+          SpringSimulation(
+            SpringDescription.withDampingRatio(
+              mass: 1,
+              stiffness: 400,
+              ratio: 1,
+            ),
+            _travel.value,
+            0,
+            // A rightward fling must not carry the row past rest.
+            math.max(0, -v),
+          ),
+        )
+        // The spring stops within its tolerance, a hair above 0: land on 0
+        // exactly so no sliver of the panel is left showing.
+        .whenCompleteOrCancel(() {
+          if (mounted && _travel.value < 1) _travel.value = 0;
+        });
   }
 
   @override
@@ -133,7 +143,8 @@ class _SwipeActionState extends State<SwipeAction>
               builder: (context, child) => Stack(
                 fit: StackFit.passthrough,
                 children: [
-                  if (_travel.value > 0)
+                  // Under a pixel the panel is not drawn at all.
+                  if (_travel.value >= 1)
                     Positioned.fill(
                       child: Align(
                         alignment: Alignment.centerRight,
@@ -151,25 +162,40 @@ class _SwipeActionState extends State<SwipeAction>
                               padding: const EdgeInsets.only(right: Space.s24),
                               child: Align(
                                 alignment: Alignment.centerRight,
-                                child: OverflowBox(
-                                  alignment: Alignment.centerRight,
-                                  minWidth: 0,
-                                  maxWidth: double.infinity,
-                                  child: Row(
-                                    mainAxisSize: MainAxisSize.min,
-                                    children: [
-                                      Icon(widget.icon, color: widget.color),
-                                      const SizedBox(width: Space.s8),
-                                      Text(
-                                        widget.label,
-                                        maxLines: 1,
-                                        softWrap: false,
-                                        style: Theme.of(context)
-                                            .textTheme
-                                            .labelLarge!
-                                            .copyWith(color: widget.color),
+                                // Clipped to the panel and faded in with the
+                                // drag, so a short swipe never leaves the
+                                // label showing outside the panel.
+                                child: Opacity(
+                                  opacity:
+                                      (_travel.value /
+                                              (_width *
+                                                  SwipeAction.commitFraction))
+                                          .clamp(0.0, 1.0),
+                                  child: ClipRect(
+                                    child: OverflowBox(
+                                      alignment: Alignment.centerRight,
+                                      minWidth: 0,
+                                      maxWidth: double.infinity,
+                                      child: Row(
+                                        mainAxisSize: MainAxisSize.min,
+                                        children: [
+                                          Icon(
+                                            widget.icon,
+                                            color: widget.color,
+                                          ),
+                                          const SizedBox(width: Space.s8),
+                                          Text(
+                                            widget.label,
+                                            maxLines: 1,
+                                            softWrap: false,
+                                            style: Theme.of(context)
+                                                .textTheme
+                                                .labelLarge!
+                                                .copyWith(color: widget.color),
+                                          ),
+                                        ],
                                       ),
-                                    ],
+                                    ),
                                   ),
                                 ),
                               ),
