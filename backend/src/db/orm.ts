@@ -27,6 +27,7 @@ import { ReferralRedemptionSchema } from '../modules/referrals/referral.entity.j
 import { RefreshTokenSchema, SecurityEventSchema } from '../modules/auth/auth.entity.js';
 import { RegistryVoteSchema } from '../modules/registry/registry.entity.js';
 import { BankRequestSchema } from '../modules/bank-requests/bank-request.entity.js';
+import { PushTokenSchema } from '../modules/push/push.entity.js';
 import { FileSchema } from '../modules/files/files.entity.js';
 import { migrationsList } from './migrations/index.js';
 
@@ -57,6 +58,7 @@ export const entities = [
   FileSchema,
   GroupMemberInviteSchema,
   ConnectionSchema,
+  PushTokenSchema,
 ];
 
 export async function createOrm(config: Pick<Config, 'DATABASE_URL'>, extraEntities: typeof entities = []) {

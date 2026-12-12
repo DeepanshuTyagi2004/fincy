@@ -2,9 +2,10 @@ import type { EntityManager } from '@mikro-orm/postgresql';
 import { z } from 'zod';
 import { HttpError } from '../../http/errors.js';
 import type { BlobStore } from '../files/blob-store.js';
-import { attachFiles, detachGroupFiles, detachSplitFiles, detachSplitFilesExcept, removeFiles, removeFilesQuietly } from '../files/file-attach.js';
+import { attachFiles, detachGroupFiles, detachSplitFiles, detachSplitFilesExcept, removeFilesQuietly } from '../files/file-attach.js';
 import type { EntitlementPort } from '../ports.js';
 import { createGroupInvites, inviteDtos, noInviteEvents, type InviteEvents } from './member-invites.service.js';
+import { noSplitEvents, type SplitEvents } from '../push/push.service.js';
 import { UserSchema } from '../users/user.entity.js';
 import {
   GroupMemberSchema,
@@ -83,6 +84,7 @@ async function memberIds(em: EntityManager, groupId: string): Promise<Set<string
 
 /** Which of `wanted` the caller is connected to: they share a current group, or accepted a connection. */
 export async function connectedAmong(em: EntityManager, userId: string, wanted: string[]): Promise<Set<string>> {
+  if (wanted.length === 0) return new Set();
   const marks = wanted.map(() => '?').join(', ');
   const viaGroups = await rows(
     em,
@@ -225,7 +227,7 @@ export async function updateGroup(em: EntityManager, blobs: BlobStore, userId: s
       await tem.execute('update files set group_id = null, updated_at = now() where id = ?', [old] as never[]);
       return [old];
     });
-    await removeFiles(em, blobs, replaced);
+    await removeFilesQuietly(em, blobs, replaced);
   }
   return getGroup(em, userId, groupId);
 }
@@ -469,13 +471,14 @@ export async function createSplit(
   input: SplitInput,
   entitlements: EntitlementPort,
   now: Date,
+  events: SplitEvents = noSplitEvents,
 ): Promise<SplitDto> {
   const occurredOn = input.occurredOn ?? istDay(now);
   validateOccurredOn(occurredOn, now);
   await validateParticipants(em, userId, input);
   const premium = await entitlements.isPremium(em, userId, now);
   const day = istDay(now);
-  return em.transactional(async (tem) => {
+  const created = await em.transactional(async (tem) => {
     await tem.execute(
       `insert into split_counters (id, created_at, updated_at, user_id, day, count)
        values (?, now(), now(), ?, ?, 0) on conflict (user_id, day) do nothing`,
@@ -501,6 +504,8 @@ export async function createSplit(
     await tem.execute('update split_counters set count = count + 1, updated_at = now() where user_id = ? and day = ?', [userId, day] as never[]);
     return (await toSplitDtos(tem, [split.id]))[0]!;
   });
+  await events.split(em, 'added', created.id, userId);
+  return created;
 }
 
 /** One-shot: marks the ticket used only if it is this user's, unused, from today and old enough. */
@@ -527,6 +532,7 @@ export async function createSettlement(
   paise: number,
   direction: 'paid' | 'received',
   groupId?: string,
+  events: SplitEvents = noSplitEvents,
 ) {
   if (groupId !== undefined) {
     const members = await memberIds(em, groupId);
@@ -541,6 +547,7 @@ export async function createSettlement(
   if (groupId === undefined) await requireConnected(em, userId, [withUserId]);
   const s = em.create(SettlementSchema, { user: userId, withUser: withUserId, group: groupId ?? null, paise, direction } as never);
   await em.flush();
+  await events.settlement(em, userId, withUserId, paise);
   return { id: s.id, withUserId, groupId: groupId ?? null, paise, direction, createdAt: s.createdAt.toISOString() };
 }
 
@@ -564,6 +571,7 @@ export async function updateSplit(
   splitId: string,
   patch: SplitPatch,
   now: Date,
+  events: SplitEvents = noSplitEvents,
 ): Promise<SplitDto> {
   if ((patch.paise === undefined) !== (patch.shares === undefined)) throw new HttpError(400, 'bad_request');
   if (patch.occurredOn !== undefined) validateOccurredOn(patch.occurredOn, now);
@@ -599,12 +607,20 @@ export async function updateSplit(
     await attachFiles(tem, userId, patch.fileIds, { splitId });
     return detachSplitFilesExcept(tem, splitId, patch.fileIds);
   });
-  await removeFiles(em, blobs, detached);
+  await removeFilesQuietly(em, blobs, detached);
+  await events.split(em, 'edited', splitId, userId);
   return (await toSplitDtos(em, [splitId]))[0]!;
 }
 
 /** Soft delete: the row stays (GET still returns it with `deleted: true`), balances and lists drop it. Its photos are deleted. */
-export async function deleteSplit(em: EntityManager, blobs: BlobStore, userId: string, splitId: string, now: Date): Promise<void> {
+export async function deleteSplit(
+  em: EntityManager,
+  blobs: BlobStore,
+  userId: string,
+  splitId: string,
+  now: Date,
+  events: SplitEvents = noSplitEvents,
+): Promise<void> {
   if (!(await canSeeSplit(em, userId, splitId))) throw new HttpError(404, 'not_found');
   const freed = await em.transactional(async (tem) => {
     const done = await rows(
@@ -616,6 +632,7 @@ export async function deleteSplit(em: EntityManager, blobs: BlobStore, userId: s
     return detachSplitFiles(tem, splitId);
   });
   await removeFilesQuietly(em, blobs, freed);
+  await events.split(em, 'deleted', splitId, userId);
 }
 
 export interface BalanceSummary {
