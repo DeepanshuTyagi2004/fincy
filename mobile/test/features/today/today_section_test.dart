@@ -2,11 +2,14 @@ import 'dart:async';
 
 import 'package:fincy/app/mask_amounts.dart';
 import 'package:fincy/app/providers.dart';
+import 'package:fincy/app/theme/swipe_tokens.dart';
+import 'package:fincy/app/theme/tokens.dart';
 import 'package:fincy/features/sorting/just_paid_section.dart';
 import 'package:fincy/features/sorting/question_card.dart';
 import 'package:fincy/features/sorting/sorting_providers.dart';
 import 'package:fincy/features/today/today_providers.dart';
 import 'package:fincy/features/today/today_section.dart';
+import 'package:fincy/widgets/deck_height.dart';
 import 'package:fincy_engine/fincy_engine.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/semantics.dart';
@@ -231,6 +234,148 @@ void main() {
     expect(find.text('Pick a category first'), findsOneWidget);
     await t.pumpAndSettle(const Duration(seconds: 3));
     expect(await todayOf(t, engine), hasLength(1));
+  });
+
+  shellTest('no empty space under a single card; a hint makes room only '
+      'while it shows', (t) async {
+    await _mountFixed(t, [_payment(1, guess: null)]);
+    final box = find
+        .descendant(
+          of: find.byType(DeckHeight),
+          matching: find.byType(SizedBox),
+        )
+        .first;
+    final card = t.getSize(_top).height;
+    // The deck hugs the card: no hint row reserved under it.
+    expect(t.getSize(box).height, card);
+    await t.drag(_top, const Offset(300, 0));
+    await t.pump();
+    expect(find.text('Pick a category first'), findsOneWidget);
+    // The room opens under the card; the card keeps its size meanwhile.
+    var last = t.getSize(box).height;
+    for (var i = 0; i < 30; i++) {
+      await t.pump(const Duration(milliseconds: 16));
+      expect(t.getSize(_top).height, card);
+      expect(t.getSize(box).height, greaterThanOrEqualTo(last));
+      last = t.getSize(box).height;
+    }
+    await t.pumpAndSettle();
+    expect(t.getSize(box).height, card + Space.minTarget);
+    // Once the hint goes the deck hugs the card again.
+    await t.pump(SwipeTokens.hintHold);
+    await t.pumpAndSettle();
+    expect(find.text('Pick a category first'), findsNothing);
+    expect(t.getSize(box).height, card);
+    expect(t.getSize(_top).height, card);
+  });
+
+  shellTest('when the last payment goes the section closes smoothly', (
+    t,
+  ) async {
+    final ctrl = await _fed(t, null, [_payment(1)]);
+    final section = find.byType(TodaySection);
+    final open = t.getSize(section).height;
+    expect(open, greaterThan(100));
+    ctrl.add([]);
+    await t.pump();
+    final heights = [t.getSize(section).height];
+    for (var i = 0; i < 40; i++) {
+      await t.pump(const Duration(milliseconds: 16));
+      heights.add(t.getSize(section).height);
+    }
+    // Starts gently, no frame over a fifth of the change, never grows back.
+    var last = open;
+    for (final h in heights) {
+      expect(last - h, inInclusiveRange(0, open * .2));
+      last = h;
+    }
+    expect(open - heights[1], lessThan(open * .1));
+    await t.pumpAndSettle();
+    expect(t.getSize(section).height, 0);
+    expect(find.text("Today's transactions"), findsNothing);
+  });
+
+  shellTest('the first payments show at once, not growing in', (t) async {
+    final ctrl = StreamController<List<TodayPayment>>();
+    addTearDown(ctrl.close);
+    await mountToday(
+      t,
+      const TodaySection(),
+      engine: null,
+      overrides: [todayPaymentsProvider.overrideWith((ref) => ctrl.stream)],
+    );
+    final section = find.byType(TodaySection);
+    expect(t.getSize(section).height, 0); // loading: nothing yet
+    ctrl.add([_payment(1)]);
+    // The data frame, then the card reports its height after it.
+    await t.pump();
+    await t.pump();
+    await t.pump();
+    final shown = t.getSize(section).height;
+    await t.pumpAndSettle();
+    expect(shown, t.getSize(section).height);
+    expect(shown, greaterThan(100));
+  });
+
+  shellTest('a hint left open when the last card goes leaves no gap for the '
+      'next card', (t) async {
+    final ctrl = await _fed(t, null, [_payment(1, guess: null)]);
+    await t.drag(_top, const Offset(300, 0));
+    await t.pumpAndSettle();
+    expect(find.text('Pick a category first'), findsOneWidget);
+    // The list empties while the hint shows: the section closes and its
+    // deck goes.
+    ctrl.add([]);
+    await t.pumpAndSettle();
+    expect(find.byType(QuestionCard), findsNothing);
+    ctrl.add([_payment(2)]);
+    await t.pumpAndSettle();
+    final box = find
+        .descendant(
+          of: find.byType(DeckHeight),
+          matching: find.byType(SizedBox),
+        )
+        .first;
+    expect(t.getSize(box).height, t.getSize(_top).height);
+    await t.pump(SwipeTokens.hintHold);
+  });
+
+  shellTest('a drag still running when the list empties answers nothing', (
+    t,
+  ) async {
+    // No engine: a snooze or an answer that got through would throw.
+    final ctrl = await _fed(t, null, [_payment(1)]);
+    final g = await t.startGesture(t.getCenter(_top));
+    await g.moveBy(const Offset(-40, 0));
+    await t.pump();
+    ctrl.add([]);
+    await t.pump();
+    await g.moveBy(const Offset(-260, 0));
+    await t.pump();
+    await g.up();
+    await t.pumpAndSettle();
+    expect(t.takeException(), isNull);
+    expect(find.text("Today's transactions"), findsNothing);
+  });
+
+  shellTest('reduced motion: the section goes at once', (t) async {
+    final ctrl = StreamController<List<TodayPayment>>();
+    addTearDown(ctrl.close);
+    await mountToday(
+      t,
+      const TodaySection(),
+      engine: null,
+      disableAnimations: true,
+      overrides: [todayPaymentsProvider.overrideWith((ref) => ctrl.stream)],
+    );
+    ctrl.add([_payment(1)]);
+    await t.pumpAndSettle();
+    expect(find.text("Today's transactions"), findsOneWidget);
+    ctrl.add([]);
+    await t.pump();
+    await t.pump();
+    expect(find.text("Today's transactions"), findsNothing);
+    expect(t.getSize(find.byType(TodaySection)).height, 0);
   });
 
   shellTest('Change flips, a category answers just this payment', (t) async {

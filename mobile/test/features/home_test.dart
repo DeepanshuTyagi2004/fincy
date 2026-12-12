@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:fincy/app/format.dart';
 import 'package:fincy/app/import_controller.dart';
 import 'package:fincy/app/providers.dart';
+import 'package:fincy/app/theme/fincy_motion.dart';
 import 'package:fincy/app/theme/tokens.dart';
 import 'package:fincy/features/shell/fincy_nav_bar.dart';
 import 'package:fincy/features/onboarding/sms_disclosure_page.dart';
@@ -934,6 +935,9 @@ void main() {
       await tester.tap(find.widgetWithText(InkWell, 'Try again'));
       await tester.pump();
       await tester.pump();
+      // It closes on the size spring while the retry still runs.
+      await tester.pump(FincyDurations.l);
+      await tester.pump(FincyDurations.m);
       expect(find.text("Couldn't check new messages"), findsNothing);
       gate.complete();
       await tester.pumpAndSettle();

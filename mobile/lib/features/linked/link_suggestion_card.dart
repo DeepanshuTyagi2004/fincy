@@ -13,6 +13,7 @@ import '../../app/theme/tokens.dart';
 import '../../l10n/gen/app_localizations.dart';
 import '../../widgets/amount_text.dart';
 import '../../widgets/fincy_button.dart';
+import '../../widgets/reveal.dart';
 import '../insights/pattern_rows.dart';
 import 'linked_providers.dart';
 import 'open_payment_body.dart';
@@ -738,8 +739,19 @@ class LinkSuggestionSection extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final async = ref.watch(linkSuggestionsProvider);
+    // Loading with nothing known yet: the row stays as it is.
+    return Reveal(
+      loading: async.isLoading && !async.hasValue,
+      child: _section(context, ref),
+    );
+  }
+
+  /// The section, or null while there is nothing to show ([Reveal] opens
+  /// and closes it).
+  Widget? _section(BuildContext context, WidgetRef ref) {
     final all = ref.watch(linkSuggestionsProvider).value;
-    if (all == null || all.isEmpty) return const SizedBox.shrink();
+    if (all == null || all.isEmpty) return null;
     final l10n = AppLocalizations.of(context);
     final colors = context.fincyColors;
     final text = Theme.of(context).textTheme;

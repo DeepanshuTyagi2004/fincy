@@ -1,11 +1,16 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 
 import '../app/theme/fincy_motion.dart';
 import '../app/theme/swipe_tokens.dart';
+import 'size_spring.dart';
 
-/// How far the box of a [DeckHeight] is from the height it is going to, for
-/// the deck inside it. [value] is shown minus target: negative while the box
-/// grows, positive while it shrinks, zero at rest. [ticks] fires as it moves.
+/// How far the cards of a [DeckHeight] are from the height they are going
+/// to, for the deck inside it. [value] is shown minus target: negative while
+/// the cards grow, positive while they shrink, zero at rest. [ticks] fires as
+/// they move. The [DeckHeight.footer] is not part of it: the cards keep their
+/// size while only the room under them opens or closes.
 class DeckLag {
   const DeckLag._(this._read, this.ticks);
 
@@ -15,22 +20,41 @@ class DeckLag {
   double get value => _read();
 }
 
-/// Gives a [SwipeDeck] the [height] of the card on show, animated.
+/// Gives a [SwipeDeck] the [height] of the card on show, plus [footer] room
+/// under the cards (a blocked-swipe hint), each moving on its own spring.
 ///
 /// Only the box around the deck changes size from frame to frame: the deck
-/// inside is always laid out at the final [height], so the card never lays
-/// out again while the box grows or shrinks, and the builder never rebuilds
-/// the deck (it is [child]). The box clips the bottom while it is smaller
-/// than the deck; the sides and top stay open so a card can fly off past them.
-/// Under reduced motion the height changes at once.
+/// inside is always laid out at the final height, so the card's content
+/// never lays out again while the box grows or shrinks, and the builder
+/// never rebuilds the deck (it is [child]). The box clips the bottom while it
+/// is moving; the sides and top stay open so a card can fly off past them.
+///
+/// The height moves on a critically damped spring
+/// ([FincySprings], `springTo`): it starts gently, never overshoots, and a
+/// new target mid-move carries on from the current height and speed instead
+/// of restarting (no kink). Under reduced motion it changes at once.
+///
+/// A null [height] is not known yet (the card has not reported its size):
+/// the box keeps the height it has and moves once, to the measured height,
+/// never to a guess and back. Before any height is known the deck is laid
+/// out at [fallback] (so its card can measure itself) inside a box of no
+/// height, and the first known height shows at once.
 ///
 /// A card must not jump to the final height with it: the deck reads
 /// [DeckHeight.lagOf] to size a resting card in step with the box, and a
 /// leaving card keeps the height it had.
 class DeckHeight extends StatefulWidget {
-  const DeckHeight({super.key, required this.height, required this.child});
+  const DeckHeight({
+    super.key,
+    required this.height,
+    required this.child,
+    this.footer = 0,
+    this.fallback = 0,
+  });
 
-  final double height;
+  final double? height;
+  final double footer;
+  final double fallback;
   final Widget child;
 
   /// The lag of the [DeckHeight] above [context]; null when there is none.
@@ -41,38 +65,59 @@ class DeckHeight extends StatefulWidget {
   State<DeckHeight> createState() => _DeckHeightState();
 }
 
-class _DeckHeightState extends State<DeckHeight>
-    with SingleTickerProviderStateMixin {
-  late final AnimationController _move;
-  late final DeckLag _lag = DeckLag._(() => _shown - _target, _move);
-  late double _from = widget.height;
-  late double _target = widget.height;
+class _DeckHeightState extends State<DeckHeight> with TickerProviderStateMixin {
+  // Unbounded: a spring that carries speed into a retarget may pass a value
+  // a bounded controller would clamp and hold.
+  late final _cards = AnimationController.unbounded(vsync: this);
+  late final _room = AnimationController.unbounded(vsync: this);
+  // No lag before a height is known: the deck is laid out at the fallback.
+  late final DeckLag _lag = DeckLag._(
+    () => _known ? _cards.value - _cardsTarget : 0,
+    _cards,
+  );
+  late final Listenable _moves = Listenable.merge([_cards, _room]);
+
+  late bool _known = widget.height != null;
+  late double _cardsTarget = widget.height ?? widget.fallback;
+  late double _roomTarget = widget.footer;
 
   @override
   void initState() {
     super.initState();
-    _move = AnimationController(vsync: this, value: 1);
+    _cards.value = widget.height ?? 0;
+    _room.value = _roomTarget;
   }
-
-  /// The height of the box now.
-  double get _shown =>
-      _from + (_target - _from) * FincyCurves.emphasized.transform(_move.value);
 
   @override
   void didUpdateWidget(DeckHeight old) {
     super.didUpdateWidget(old);
-    if (widget.height == _target) return;
-    _from = _shown;
-    _target = widget.height;
-    _move.duration = MediaQuery.disableAnimationsOf(context)
-        ? Duration.zero
-        : FincyDurations.m;
-    _move.forward(from: 0);
+    final height = widget.height;
+    if (height == null) {
+      // Not measured yet: hold the height there is. Only the placeholder
+      // layout follows a new fallback.
+      if (!_known) _cardsTarget = widget.fallback;
+    } else if (!_known) {
+      // The first real height: nothing was shown before it, so no motion.
+      _known = true;
+      _cardsTarget = height;
+      _cards.value = height;
+    } else if (height != _cardsTarget) {
+      _cardsTarget = height;
+      _move(_cards, height);
+    }
+    if (widget.footer != _roomTarget) {
+      _roomTarget = widget.footer;
+      _move(_room, widget.footer);
+    }
   }
+
+  void _move(AnimationController c, double to) =>
+      springTo(context, c, to, FincySprings.sizeSettle);
 
   @override
   void dispose() {
-    _move.dispose();
+    _cards.dispose();
+    _room.dispose();
     super.dispose();
   }
 
@@ -81,20 +126,26 @@ class _DeckHeightState extends State<DeckHeight>
     return _DeckHeightScope(
       lag: _lag,
       child: AnimatedBuilder(
-        animation: _move,
+        animation: _moves,
         child: OverflowBox(
           alignment: Alignment.topCenter,
-          minHeight: _target,
-          maxHeight: _target,
+          minHeight: _cardsTarget + _roomTarget,
+          maxHeight: _cardsTarget + _roomTarget,
           child: widget.child,
         ),
-        builder: (context, child) => SizedBox(
-          height: _shown,
-          child: ClipRect(
-            clipper: _BottomClip(settled: _shown == _target),
-            child: child,
-          ),
-        ),
+        builder: (context, child) {
+          final cards = _cards.value;
+          final room = _room.value;
+          final settled =
+              _known && cards == _cardsTarget && room == _roomTarget;
+          return SizedBox(
+            height: math.max(0.0, cards) + math.max(0.0, room),
+            child: ClipRect(
+              clipper: _BottomClip(settled: settled),
+              child: child,
+            ),
+          );
+        },
       ),
     );
   }
