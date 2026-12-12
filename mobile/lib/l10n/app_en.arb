@@ -2516,9 +2516,9 @@
   "@splitsPickPeople": {
     "description": "Splits: People"
   },
-  "splitsAddPerson": "Add someone not on Fincy",
+  "splitsAddPerson": "Add person",
   "@splitsAddPerson": {
-    "description": "Splits: Add someone not on Fincy"
+    "description": "Splits: Add person"
   },
   "splitsNameLabel": "Name",
   "@splitsNameLabel": {
@@ -7059,5 +7059,195 @@
   "splitsGroupPhotoChange": "Change photo",
   "@splitsGroupPhotoChange": {
     "description": "Splits: group settings and new group, pick or change the group photo"
+  },
+  "addPersonTitle": "Add someone",
+  "@addPersonTitle": {
+      "description": "Add person sheet title"
+  },
+  "addPersonSearch": "Search people",
+  "@addPersonSearch": {
+      "description": "Add person sheet: search field label"
+  },
+  "addPersonContacts": "Pick from contacts",
+  "@addPersonContacts": {
+      "description": "Add person sheet: opens the system contact picker"
+  },
+  "addPersonType": "Type a number",
+  "@addPersonType": {
+      "description": "Add person sheet: shows the name and number fields"
+  },
+  "addPersonNote": "Fincy checks the number you pick to see if they're on Fincy. Numbers of people not on Fincy stay on your phone.",
+  "@addPersonNote": {
+      "description": "Add person sheet: privacy note"
+  },
+  "addPersonNumberChoose": "Which number?",
+  "@addPersonNumberChoose": {
+      "description": "Add person sheet: title when a contact has several numbers"
+  },
+  "addPersonCheck": "Check number",
+  "@addPersonCheck": {
+      "description": "Add person sheet: button that looks the typed number up"
+  },
+  "addPersonNoPeople": "No one matches.",
+  "@addPersonNoPeople": {
+      "description": "Add person sheet: empty search"
+  },
+  "addPersonLookupFailed": "Could not check that number. Try again.",
+  "@addPersonLookupFailed": {
+      "description": "Add person sheet: lookup failed"
+  },
+  "addPersonPickFailed": "Could not open your contacts. Type the number instead.",
+  "@addPersonPickFailed": {
+      "description": "Add person sheet: contact picker failed"
+  },
+  "addPersonInvited": "Invite sent to {name}. They'll join once they accept.",
+  "@addPersonInvited": {
+      "description": "Add person: shown after an invite or request was sent",
+      "placeholders": {
+          "name": {
+              "type": "String"
+          }
+      }
+  },
+  "addPersonDeclined": "{name} declined recently. Try again tomorrow.",
+  "@addPersonDeclined": {
+      "description": "Add person: the person declined a day ago or less",
+      "placeholders": {
+          "name": {
+              "type": "String"
+          }
+      }
+  },
+  "addPersonAlreadyMember": "{name} is already in this group.",
+  "@addPersonAlreadyMember": {
+      "description": "Add person: already a member",
+      "placeholders": {
+          "name": {
+              "type": "String"
+          }
+      }
+  },
+  "addPersonConnected": "You and {name} are already connected.",
+  "@addPersonConnected": {
+      "description": "Add person: already connected",
+      "placeholders": {
+          "name": {
+              "type": "String"
+          }
+      }
+  },
+  "addPersonYourself": "That is your own number.",
+  "@addPersonYourself": {
+      "description": "Add person: the number is the user's own"
+  },
+  "inviteToFincyTitle": "Invite to Fincy",
+  "@inviteToFincyTitle": {
+      "description": "Invite to Fincy sheet title"
+  },
+  "inviteToFincyMessage": "Hi {name}! {me} uses Fincy to split bills and track spending. Join me on Fincy: {link}",
+  "@inviteToFincyMessage": {
+      "description": "Invite message text",
+      "placeholders": {
+          "name": {
+              "type": "String"
+          },
+          "me": {
+              "type": "String"
+          },
+          "link": {
+              "type": "String"
+          }
+      }
+  },
+  "inviteViaSms": "SMS",
+  "@inviteViaSms": {
+      "description": "Invite to Fincy row"
+  },
+  "inviteViaWhatsApp": "WhatsApp",
+  "@inviteViaWhatsApp": {
+      "description": "Invite to Fincy row"
+  },
+  "inviteViaMore": "More apps",
+  "@inviteViaMore": {
+      "description": "Invite to Fincy row"
+  },
+  "inviteCopyMessage": "Copy message",
+  "@inviteCopyMessage": {
+      "description": "Invite to Fincy row"
+  },
+  "inviteMessageCopied": "Message copied",
+  "@inviteMessageCopied": {
+      "description": "Invite to Fincy: snackbar"
+  },
+  "inviteOpenFailed": "Could not open that app.",
+  "@inviteOpenFailed": {
+      "description": "Invite to Fincy: snackbar"
+  },
+  "splitNeedsJoin": "{name} needs to join Fincy first. Invite them.",
+  "@splitNeedsJoin": {
+      "description": "Split form: a person not on Fincy is in the split",
+      "placeholders": {
+          "name": {
+              "type": "String"
+          }
+      }
+  },
+  "splitNeedsJoinAction": "Invite",
+  "@splitNeedsJoinAction": {
+      "description": "Split form: opens the invite sheet"
+  },
+  "invitesAddedYou": "{inviter} added you to {group}",
+  "@invitesAddedYou": {
+      "description": "Invites card row",
+      "placeholders": {
+          "inviter": {
+              "type": "String"
+          },
+          "group": {
+              "type": "String"
+          }
+      }
+  },
+  "invitesWantsToSplit": "{inviter} wants to split with you",
+  "@invitesWantsToSplit": {
+      "description": "Invites card row",
+      "placeholders": {
+          "inviter": {
+              "type": "String"
+          }
+      }
+  },
+  "invitesAccept": "Accept",
+  "@invitesAccept": {
+      "description": "Invites card"
+  },
+  "invitesReject": "Reject",
+  "@invitesReject": {
+      "description": "Invites card"
+  },
+  "invitesFailed": "Could not answer the invite. Try again.",
+  "@invitesFailed": {
+      "description": "Invites card error"
+  },
+  "homeInvitesBanner": "{count, plural, =1{1 split invite} other{{count} split invites}}",
+  "@homeInvitesBanner": {
+      "description": "Home banner: pending split invites",
+      "placeholders": {
+          "count": {
+              "type": "int"
+          }
+      }
+  },
+  "splitsAddPeople": "Add people",
+  "@splitsAddPeople": {
+      "description": "Group settings button"
+  },
+  "splitsPersonSplitsHeader": "Splits",
+  "@splitsPersonSplitsHeader": {
+      "description": "Person page: server splits with this person"
+  },
+  "inviteSenderFallback": "A friend",
+  "@inviteSenderFallback": {
+    "description": "Invite message: the sender name when the profile has none"
   }
 }

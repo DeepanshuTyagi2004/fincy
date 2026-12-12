@@ -3820,10 +3820,10 @@ abstract class AppLocalizations {
   /// **'People'**
   String get splitsPickPeople;
 
-  /// Splits: Add someone not on Fincy
+  /// Splits: Add person
   ///
   /// In en, this message translates to:
-  /// **'Add someone not on Fincy'**
+  /// **'Add person'**
   String get splitsAddPerson;
 
   /// Splits: Name
@@ -8789,6 +8789,210 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Change photo'**
   String get splitsGroupPhotoChange;
+
+  /// Add person sheet title
+  ///
+  /// In en, this message translates to:
+  /// **'Add someone'**
+  String get addPersonTitle;
+
+  /// Add person sheet: search field label
+  ///
+  /// In en, this message translates to:
+  /// **'Search people'**
+  String get addPersonSearch;
+
+  /// Add person sheet: opens the system contact picker
+  ///
+  /// In en, this message translates to:
+  /// **'Pick from contacts'**
+  String get addPersonContacts;
+
+  /// Add person sheet: shows the name and number fields
+  ///
+  /// In en, this message translates to:
+  /// **'Type a number'**
+  String get addPersonType;
+
+  /// Add person sheet: privacy note
+  ///
+  /// In en, this message translates to:
+  /// **'Fincy checks the number you pick to see if they\'re on Fincy. Numbers of people not on Fincy stay on your phone.'**
+  String get addPersonNote;
+
+  /// Add person sheet: title when a contact has several numbers
+  ///
+  /// In en, this message translates to:
+  /// **'Which number?'**
+  String get addPersonNumberChoose;
+
+  /// Add person sheet: button that looks the typed number up
+  ///
+  /// In en, this message translates to:
+  /// **'Check number'**
+  String get addPersonCheck;
+
+  /// Add person sheet: empty search
+  ///
+  /// In en, this message translates to:
+  /// **'No one matches.'**
+  String get addPersonNoPeople;
+
+  /// Add person sheet: lookup failed
+  ///
+  /// In en, this message translates to:
+  /// **'Could not check that number. Try again.'**
+  String get addPersonLookupFailed;
+
+  /// Add person sheet: contact picker failed
+  ///
+  /// In en, this message translates to:
+  /// **'Could not open your contacts. Type the number instead.'**
+  String get addPersonPickFailed;
+
+  /// Add person: shown after an invite or request was sent
+  ///
+  /// In en, this message translates to:
+  /// **'Invite sent to {name}. They\'ll join once they accept.'**
+  String addPersonInvited(String name);
+
+  /// Add person: the person declined a day ago or less
+  ///
+  /// In en, this message translates to:
+  /// **'{name} declined recently. Try again tomorrow.'**
+  String addPersonDeclined(String name);
+
+  /// Add person: already a member
+  ///
+  /// In en, this message translates to:
+  /// **'{name} is already in this group.'**
+  String addPersonAlreadyMember(String name);
+
+  /// Add person: already connected
+  ///
+  /// In en, this message translates to:
+  /// **'You and {name} are already connected.'**
+  String addPersonConnected(String name);
+
+  /// Add person: the number is the user's own
+  ///
+  /// In en, this message translates to:
+  /// **'That is your own number.'**
+  String get addPersonYourself;
+
+  /// Invite to Fincy sheet title
+  ///
+  /// In en, this message translates to:
+  /// **'Invite to Fincy'**
+  String get inviteToFincyTitle;
+
+  /// Invite message text
+  ///
+  /// In en, this message translates to:
+  /// **'Hi {name}! {me} uses Fincy to split bills and track spending. Join me on Fincy: {link}'**
+  String inviteToFincyMessage(String name, String me, String link);
+
+  /// Invite to Fincy row
+  ///
+  /// In en, this message translates to:
+  /// **'SMS'**
+  String get inviteViaSms;
+
+  /// Invite to Fincy row
+  ///
+  /// In en, this message translates to:
+  /// **'WhatsApp'**
+  String get inviteViaWhatsApp;
+
+  /// Invite to Fincy row
+  ///
+  /// In en, this message translates to:
+  /// **'More apps'**
+  String get inviteViaMore;
+
+  /// Invite to Fincy row
+  ///
+  /// In en, this message translates to:
+  /// **'Copy message'**
+  String get inviteCopyMessage;
+
+  /// Invite to Fincy: snackbar
+  ///
+  /// In en, this message translates to:
+  /// **'Message copied'**
+  String get inviteMessageCopied;
+
+  /// Invite to Fincy: snackbar
+  ///
+  /// In en, this message translates to:
+  /// **'Could not open that app.'**
+  String get inviteOpenFailed;
+
+  /// Split form: a person not on Fincy is in the split
+  ///
+  /// In en, this message translates to:
+  /// **'{name} needs to join Fincy first. Invite them.'**
+  String splitNeedsJoin(String name);
+
+  /// Split form: opens the invite sheet
+  ///
+  /// In en, this message translates to:
+  /// **'Invite'**
+  String get splitNeedsJoinAction;
+
+  /// Invites card row
+  ///
+  /// In en, this message translates to:
+  /// **'{inviter} added you to {group}'**
+  String invitesAddedYou(String inviter, String group);
+
+  /// Invites card row
+  ///
+  /// In en, this message translates to:
+  /// **'{inviter} wants to split with you'**
+  String invitesWantsToSplit(String inviter);
+
+  /// Invites card
+  ///
+  /// In en, this message translates to:
+  /// **'Accept'**
+  String get invitesAccept;
+
+  /// Invites card
+  ///
+  /// In en, this message translates to:
+  /// **'Reject'**
+  String get invitesReject;
+
+  /// Invites card error
+  ///
+  /// In en, this message translates to:
+  /// **'Could not answer the invite. Try again.'**
+  String get invitesFailed;
+
+  /// Home banner: pending split invites
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 split invite} other{{count} split invites}}'**
+  String homeInvitesBanner(int count);
+
+  /// Group settings button
+  ///
+  /// In en, this message translates to:
+  /// **'Add people'**
+  String get splitsAddPeople;
+
+  /// Person page: server splits with this person
+  ///
+  /// In en, this message translates to:
+  /// **'Splits'**
+  String get splitsPersonSplitsHeader;
+
+  /// Invite message: the sender name when the profile has none
+  ///
+  /// In en, this message translates to:
+  /// **'A friend'**
+  String get inviteSenderFallback;
 }
 
 class _AppLocalizationsDelegate

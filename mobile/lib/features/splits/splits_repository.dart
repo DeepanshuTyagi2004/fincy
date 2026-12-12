@@ -268,6 +268,17 @@ final balancesProvider = FutureProvider<List<Balance>>(
   retry: (_, _) => null,
 );
 
+/// The first page of splits with one person (and, when set, in one group).
+typedef PersonSplitsKey = ({String userId, String? groupId});
+
+final personSplitsProvider =
+    FutureProvider.family<ExpensePage, PersonSplitsKey>(
+      (ref, key) => ref
+          .watch(splitsRepositoryProvider)
+          .expenses(withUserId: key.userId, groupId: key.groupId),
+      retry: (_, _) => null,
+    );
+
 final groupDetailProvider = FutureProvider.family<GroupDetail, String>(
   (ref, id) => ref.watch(splitsRepositoryProvider).group(id),
   retry: (_, _) => null,
@@ -287,5 +298,6 @@ void refreshSplits(WidgetRef ref) {
     ..invalidate(groupsProvider)
     ..invalidate(balancesProvider)
     ..invalidate(groupDetailProvider)
+    ..invalidate(personSplitsProvider)
     ..invalidate(balanceSummaryProvider);
 }

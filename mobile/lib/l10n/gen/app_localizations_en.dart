@@ -2233,7 +2233,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get splitsPickPeople => 'People';
 
   @override
-  String get splitsAddPerson => 'Add someone not on Fincy';
+  String get splitsAddPerson => 'Add person';
 
   @override
   String get splitsNameLabel => 'Name';
@@ -5425,4 +5425,132 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get splitsGroupPhotoChange => 'Change photo';
+
+  @override
+  String get addPersonTitle => 'Add someone';
+
+  @override
+  String get addPersonSearch => 'Search people';
+
+  @override
+  String get addPersonContacts => 'Pick from contacts';
+
+  @override
+  String get addPersonType => 'Type a number';
+
+  @override
+  String get addPersonNote =>
+      'Fincy checks the number you pick to see if they\'re on Fincy. Numbers of people not on Fincy stay on your phone.';
+
+  @override
+  String get addPersonNumberChoose => 'Which number?';
+
+  @override
+  String get addPersonCheck => 'Check number';
+
+  @override
+  String get addPersonNoPeople => 'No one matches.';
+
+  @override
+  String get addPersonLookupFailed => 'Could not check that number. Try again.';
+
+  @override
+  String get addPersonPickFailed =>
+      'Could not open your contacts. Type the number instead.';
+
+  @override
+  String addPersonInvited(String name) {
+    return 'Invite sent to $name. They\'ll join once they accept.';
+  }
+
+  @override
+  String addPersonDeclined(String name) {
+    return '$name declined recently. Try again tomorrow.';
+  }
+
+  @override
+  String addPersonAlreadyMember(String name) {
+    return '$name is already in this group.';
+  }
+
+  @override
+  String addPersonConnected(String name) {
+    return 'You and $name are already connected.';
+  }
+
+  @override
+  String get addPersonYourself => 'That is your own number.';
+
+  @override
+  String get inviteToFincyTitle => 'Invite to Fincy';
+
+  @override
+  String inviteToFincyMessage(String name, String me, String link) {
+    return 'Hi $name! $me uses Fincy to split bills and track spending. Join me on Fincy: $link';
+  }
+
+  @override
+  String get inviteViaSms => 'SMS';
+
+  @override
+  String get inviteViaWhatsApp => 'WhatsApp';
+
+  @override
+  String get inviteViaMore => 'More apps';
+
+  @override
+  String get inviteCopyMessage => 'Copy message';
+
+  @override
+  String get inviteMessageCopied => 'Message copied';
+
+  @override
+  String get inviteOpenFailed => 'Could not open that app.';
+
+  @override
+  String splitNeedsJoin(String name) {
+    return '$name needs to join Fincy first. Invite them.';
+  }
+
+  @override
+  String get splitNeedsJoinAction => 'Invite';
+
+  @override
+  String invitesAddedYou(String inviter, String group) {
+    return '$inviter added you to $group';
+  }
+
+  @override
+  String invitesWantsToSplit(String inviter) {
+    return '$inviter wants to split with you';
+  }
+
+  @override
+  String get invitesAccept => 'Accept';
+
+  @override
+  String get invitesReject => 'Reject';
+
+  @override
+  String get invitesFailed => 'Could not answer the invite. Try again.';
+
+  @override
+  String homeInvitesBanner(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count split invites',
+      one: '1 split invite',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get splitsAddPeople => 'Add people';
+
+  @override
+  String get splitsPersonSplitsHeader => 'Splits';
+
+  @override
+  String get inviteSenderFallback => 'A friend';
 }

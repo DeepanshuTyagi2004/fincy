@@ -9,6 +9,9 @@ enum SplitBlock {
   zeroShareNeedsGroup,
   nobody,
   needsAccount,
+
+  /// A person not on Fincy is in the draft: they must join Fincy first.
+  needsJoin,
 }
 
 /// What saving a split does: a [server] request (null when nothing goes to
@@ -28,15 +31,16 @@ bool _isPending(String id) => id.startsWith(pendingIdPrefix);
 /// Turns computed [shares] (one per id in [ids], `'me'` for the user) and the
 /// payer into a server request and local entries, or a block reason.
 ///
-/// A person not on Fincy (pending) never reaches the server: their share
-/// becomes a local entry, positive meaning they owe the user. The server
+/// A person not on Fincy (pending) blocks the draft (needsJoin): they must join
+/// Fincy first. The local-entry path below stays for the device-only people
+/// saved before this rule and is no longer reached by a new split. The server
 /// request is built only when a Fincy person other than the user has a share,
 /// or someone else paid. Otherwise the split is local only (`server == null`,
 /// no block). When [meUserId] is null (the server's part could not be loaded)
 /// and a request would be needed, the draft is blocked with needsAccount and
 /// nothing is saved.
 ///
-/// Blocks, in order: nobody, notAddingUp, needsAccount,
+/// Blocks, in order: nobody, notAddingUp, needsJoin, needsAccount,
 /// pendingNeedsYouAsPayer (someone
 /// else paid and a pending person has a share, or the payer is pending),
 /// zeroShareNeedsGroup (someone else paid, your share is 0, no group).
@@ -64,6 +68,11 @@ SplitDraft buildSplitDraft({
     return const SplitDraft(block: SplitBlock.nobody);
   }
   if (shares == null) return const SplitDraft(block: SplitBlock.notAddingUp);
+  // New splits are with people on Fincy only (#177). Amounts already kept on
+  // this phone for a person not on Fincy stay readable and can be settled.
+  if (ids.any(_isPending) || _isPending(payerId)) {
+    return const SplitDraft(block: SplitBlock.needsJoin);
+  }
 
   var myShare = 0;
   var pendingShare = false;

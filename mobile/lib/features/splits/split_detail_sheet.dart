@@ -56,6 +56,7 @@ class _SplitDetailSheetState extends ConsumerState<SplitDetailSheet> {
     );
     if (result == SplitResult.saved || result == SplitResult.savedLocal) {
       ref.invalidate(splitDetailProvider(widget.splitId));
+      refreshSplits(ref);
     }
   }
 

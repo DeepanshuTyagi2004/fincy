@@ -14,8 +14,11 @@ import '../../widgets/section_header.dart';
 import '../../widgets/states.dart';
 import 'files_repository.dart';
 import 'group_avatar.dart';
+import 'add_person_sheet.dart';
 import 'pending_people.dart';
+import 'people_repository.dart';
 import 'photo_picker.dart';
+import 'splits_models.dart';
 import 'splits_repository.dart';
 import 'splits_widgets.dart';
 
@@ -35,14 +38,15 @@ class NewGroupPage extends ConsumerStatefulWidget {
 
 class _NewGroupPageState extends ConsumerState<NewGroupPage> {
   final _group = TextEditingController();
-  final _name = TextEditingController();
-  final _phone = TextEditingController();
   final _picked = <String>{};
+
+  /// People on Fincy added with the sheet who are not connected yet: once the
+  /// group exists each gets an invite and joins when they accept.
+  final _invitees = <Member>[];
 
   /// The group once the server made it: a retry after a later failure goes on
   /// from here instead of creating a second group.
   String? _createdId;
-  bool _adding = false;
   bool _busy = false;
   String? _error;
   bool _notConnected = false;
@@ -54,8 +58,6 @@ class _NewGroupPageState extends ConsumerState<NewGroupPage> {
   @override
   void dispose() {
     _group.dispose();
-    _name.dispose();
-    _phone.dispose();
     super.dispose();
   }
 
@@ -82,21 +84,18 @@ class _NewGroupPageState extends ConsumerState<NewGroupPage> {
   });
 
   Future<void> _addPerson() async {
-    final l10n = AppLocalizations.of(context);
-    if (_name.text.trim().isEmpty || _phone.text.trim().isEmpty) {
-      setState(() => _error = l10n.splitsPersonInvalid);
-      return;
-    }
-    final member = await ref
-        .read(pendingPeopleProvider.notifier)
-        .add(_name.text, _phone.text);
-    _name.clear();
-    _phone.clear();
-    if (!mounted) return;
+    final picked = await showAddPersonSheet(context, deferInvite: true);
+    if (!mounted || picked == null) return;
     setState(() {
       _error = null;
-      _adding = false;
-      _picked.add(member.id);
+      switch (picked) {
+        case LocalPerson(:final member):
+          _picked.add(member.id);
+        case FincyPerson(:final member):
+          if (!_invitees.any((m) => m.userId == member.userId)) {
+            _invitees.add(member);
+          }
+      }
     });
   }
 
@@ -135,6 +134,20 @@ class _NewGroupPageState extends ConsumerState<NewGroupPage> {
         for (final id in _picked)
           if (id.startsWith(pendingIdPrefix)) id,
       ]);
+      // Fincy people who are not connected yet are invited, one by one: a
+      // person who declined recently or is in already is simply skipped.
+      final people = ref.read(peopleRepositoryProvider);
+      for (final m in [..._invitees]) {
+        try {
+          await people.inviteToGroup(_createdId!, m.userId);
+        } on ReinviteTooSoon {
+          // Skipped, see above.
+        } on AlreadyMember {
+          // Skipped, see above.
+        }
+        _invitees.remove(m);
+      }
+      ref.invalidate(invitesProvider);
       refreshSplits(ref);
       if (!mounted) return;
       if (thenInvite) {
@@ -227,51 +240,29 @@ class _NewGroupPageState extends ConsumerState<NewGroupPage> {
                   chip(b.userId, b.name, b.orbHue),
                 for (final m in pending?.members ?? const <PendingMember>[])
                   chip(m.id, m.name, null),
+                for (final m in _invitees)
+                  FilterChip(
+                    avatar: PersonOrb(
+                      id: m.userId,
+                      hue: m.orbHue,
+                      size: SplitsTokens.chipOrb,
+                    ),
+                    label: Text(m.name),
+                    selected: true,
+                    onSelected: (_) => setState(() => _invitees.remove(m)),
+                  ),
                 ActionChip(
                   avatar: const Icon(Icons.person_add_alt_1_rounded),
                   label: Text(l10n.splitsAddPerson),
-                  onPressed: () => setState(() => _adding = !_adding),
+                  onPressed: _addPerson,
                 ),
               ],
             ),
-            if (_picked.isEmpty) ...[
+            if (_picked.isEmpty && _invitees.isEmpty) ...[
               const SizedBox(height: Space.s12),
               Text(
                 l10n.splitsGroupOnlyYou,
                 style: text.bodySmall!.copyWith(color: colors.text3),
-              ),
-            ],
-            if (_adding) ...[
-              const SizedBox(height: Space.s12),
-              FincyCard(
-                padding: FincyCard.inset,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    TextField(
-                      controller: _name,
-                      textCapitalization: TextCapitalization.words,
-                      decoration: InputDecoration(
-                        labelText: l10n.splitsNameLabel,
-                      ),
-                    ),
-                    const SizedBox(height: Space.s12),
-                    TextField(
-                      controller: _phone,
-                      keyboardType: TextInputType.phone,
-                      decoration: InputDecoration(
-                        labelText: l10n.splitsPhoneLabel,
-                        helperText: l10n.splitsPhoneLocal,
-                      ),
-                    ),
-                    const SizedBox(height: Space.s12),
-                    FincyButton(
-                      label: l10n.splitsPersonSave,
-                      kind: FincyButtonKind.secondary,
-                      onPressed: _addPerson,
-                    ),
-                  ],
-                ),
               ),
             ],
           ],
