@@ -28,6 +28,15 @@ void main() {
     expect(_order(['a', 'b', 'c'], usage), ['b', 'a', 'c']);
   });
 
+  test('same count: the one with a last-used time comes first', () {
+    final usage = SplitUsage(
+      lastUsedAt: {'a': DateTime.utc(2026, 12, 1)},
+      counts: const {'b': 1},
+    );
+    expect(_order(['b', 'a'], usage), ['a', 'b']);
+    expect(_order(['a', 'b'], usage), ['a', 'b']);
+  });
+
   test('nothing used keeps the order', () {
     expect(_order(['b', 'a'], const SplitUsage()), ['b', 'a']);
   });

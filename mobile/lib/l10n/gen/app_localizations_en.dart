@@ -5659,6 +5659,38 @@ class AppLocalizationsEn extends AppLocalizations {
   String get splitSearchNoMatch => 'No match';
 
   @override
+  String get splitStepPayment => 'Payment';
+
+  @override
+  String get splitPaySearch => 'Search payments';
+
+  @override
+  String get splitPayRecent => 'Recent payments';
+
+  @override
+  String get splitPayNone => 'No recent payments to split.';
+
+  @override
+  String get splitPayEnterAmount => 'Enter an amount instead';
+
+  @override
+  String get splitPayPick => 'Pick a payment instead';
+
+  @override
+  String get splitCalPrev => 'Previous month';
+
+  @override
+  String get splitCalNext => 'Next month';
+
+  @override
+  String get splitCalDone => 'Done';
+
+  @override
+  String splitCalPaymentDay(String day) {
+    return '$day, payment day';
+  }
+
+  @override
   String get splitsWhosIn => 'Who\'s in?';
 
   @override

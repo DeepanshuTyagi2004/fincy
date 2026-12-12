@@ -32,8 +32,9 @@ bool _matches(String name, String query) =>
     name.toLowerCase().contains(query.trim().toLowerCase());
 
 /// The Who step: Groups (one at most, with search) and People (search, a
-/// check each). Picking a group fills People with its members, all selected;
-/// each can be taken off. [groups] and [people] arrive in display order
+/// check each). Picking a group limits People to its members, all selected;
+/// each can be taken off, and nobody else is offered (a split is a group's or
+/// individuals', never a mix). [groups] and [people] arrive in display order
 /// (most used first): this only filters them.
 class SplitWhoStep extends StatefulWidget {
   const SplitWhoStep({
@@ -57,7 +58,9 @@ class SplitWhoStep extends StatefulWidget {
 
   final List<SplitWhoPerson> people;
   final ValueChanged<String> onPerson;
-  final VoidCallback onAddPerson;
+
+  /// Adds a person; null (a group is picked) hides the action.
+  final VoidCallback? onAddPerson;
 
   /// The server's people are still loading: blanks show in their place.
   final bool waiting;
@@ -195,11 +198,12 @@ class _SplitWhoStepState extends State<SplitWhoStep> {
                 selected: p.selected,
                 onSelected: (_) => widget.onPerson(p.id),
               ),
-            ActionChip(
-              avatar: const Icon(Icons.person_add_alt_1_rounded),
-              label: Text(l10n.splitsAddPerson),
-              onPressed: widget.onAddPerson,
-            ),
+            if (widget.onAddPerson != null)
+              ActionChip(
+                avatar: const Icon(Icons.person_add_alt_1_rounded),
+                label: Text(l10n.splitsAddPerson),
+                onPressed: widget.onAddPerson,
+              ),
           ],
         ),
       ],

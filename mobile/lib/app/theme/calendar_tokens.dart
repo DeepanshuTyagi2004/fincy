@@ -22,4 +22,7 @@ abstract final class CalendarTokens {
 
   /// How many months back the page can swipe.
   static const int monthsBack = 120;
+
+  /// Split date picker: the dot that marks the payment's day.
+  static const double pickerDot = 6;
 }

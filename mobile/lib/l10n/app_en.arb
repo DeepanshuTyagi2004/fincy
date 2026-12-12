@@ -7358,6 +7358,47 @@
   "@splitSearchNoMatch": {
     "description": "Split drawer Who step: nothing matches the search"
   },
+  "splitStepPayment": "Payment",
+  "@splitStepPayment": {
+    "description": "Split drawer step header: pick the payment to split or enter an amount"
+  },
+  "splitPaySearch": "Search payments",
+  "@splitPaySearch": {
+    "description": "Split drawer Payment step: search field hint"
+  },
+  "splitPayRecent": "Recent payments",
+  "@splitPayRecent": {
+    "description": "Split drawer Payment step: title of the list of recent payments"
+  },
+  "splitPayNone": "No recent payments to split.",
+  "@splitPayNone": {
+    "description": "Split drawer Payment step: no recent payment can be split"
+  },
+  "splitPayEnterAmount": "Enter an amount instead",
+  "@splitPayEnterAmount": {
+    "description": "Split drawer Payment step: switch to typing the amount by hand"
+  },
+  "splitPayPick": "Pick a payment instead",
+  "@splitPayPick": {
+    "description": "Split drawer Payment step: switch back to the list of payments"
+  },
+  "splitCalPrev": "Previous month",
+  "@splitCalPrev": {
+    "description": "Split date picker: show the month before (button tooltip)"
+  },
+  "splitCalNext": "Next month",
+  "@splitCalNext": {
+    "description": "Split date picker: show the month after (button tooltip)"
+  },
+  "splitCalDone": "Done",
+  "@splitCalDone": {
+    "description": "Split date picker: confirm the chosen day"
+  },
+  "splitCalPaymentDay": "{day}, payment day",
+  "@splitCalPaymentDay": {
+    "description": "Split date picker: spoken label of the day the payment was made.",
+    "placeholders": {"day": {"type": "String"}}
+  },
   "splitsWhosIn": "Who's in?",
   "@splitsWhosIn": {
     "description": "New group: section title for the people to start with"

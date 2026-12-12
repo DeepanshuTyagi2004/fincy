@@ -1,6 +1,7 @@
 import 'dart:async';
 
-import 'package:fincy_engine/fincy_engine.dart' show HandledHow, Paise;
+import 'package:fincy_engine/fincy_engine.dart'
+    show HandledHow, LedgerEntry, Paise;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -19,6 +20,7 @@ import '../../widgets/fincy_card.dart';
 import '../../widgets/states.dart';
 import '../../app/format.dart';
 import '../profile/profile_providers.dart';
+import '../transaction/swipe_to_split.dart' show splitArgsFor;
 import 'add_person_sheet.dart';
 import 'invite_to_fincy_sheet.dart';
 import 'pending_people.dart';
@@ -27,6 +29,7 @@ import 'split_form_popup.dart';
 import 'split_how.dart';
 import 'split_link.dart';
 import 'split_note_row.dart';
+import 'split_payment_step.dart';
 import 'split_photos_row.dart';
 import 'split_math.dart';
 import 'split_plan.dart';
@@ -164,13 +167,38 @@ class _SplitFormState extends ConsumerState<SplitForm> {
       if (mounted) setState(() => _error = null);
     });
 
+  /// The in-app drawer opened with no payment to split (not from a payment,
+  /// not an edit, no amount): it starts with the Payment step (#186). The
+  /// payment alert's popup always has its payment.
+  late final bool _needsPayment =
+      widget.host == SplitFormHost.sheet &&
+      widget.editing == null &&
+      widget.args.txnId == null &&
+      widget.args.paise == null;
+
+  /// The steps this drawer has, in order.
+  late final List<SplitStep> _steps = [
+    if (_needsPayment) SplitStep.payment,
+    SplitStep.who,
+    SplitStep.how,
+    SplitStep.details,
+  ];
+
+  /// The payment being split: what the form started with, or what the Payment
+  /// step chose (its amount, payee, day and the payment it links to).
+  late SplitNewArgs _payment = widget.args;
+
+  /// Payment step: the amount is typed by hand, not picked from a payment.
+  bool _manual = false;
+
   /// Popup only: the amount is a field (the payment's amount is the default).
-  late bool _editAmount = _startPaise == null;
+  /// The Payment step takes the amount first, so there it is not a field.
+  late bool _editAmount = _startPaise == null && !_needsPayment;
 
   /// Popup and sheet: the step showing. An edit opens on Details.
   late SplitStep _step = widget.editing != null
       ? SplitStep.details
-      : SplitStep.who;
+      : _steps.first;
 
   /// The group detail last handed to the saved copy.
   GroupDetail? _remembered;
@@ -241,29 +269,23 @@ class _SplitFormState extends ConsumerState<SplitForm> {
     ];
   }
 
+  /// A group's split is its current members (less those taken off); without
+  /// a group it is the people picked. Never a mix (#186).
   List<_Who> _chosen(
     Map<String, _Who> directory,
     List<Member>? groupMembers,
     String? me,
     PendingState state,
-  ) => [
-    if (_groupId != null && groupMembers != null)
-      for (final m in groupMembers)
-        if (m.userId != me && !_removed.contains(m.userId))
-          _Who(m.userId, m.name, m.orbHue),
-    // People not on Fincy put in this group before they had to join first
-    // are in its splits only when picked (then the split asks them to join).
-    if (_groupId != null)
-      for (final m in state.inGroup(_groupId!))
-        if (_picked.contains(m.id)) _Who(m.id, m.name, null, pending: true),
-    for (final id in _picked)
-      if (directory[id] != null &&
-          (_groupId == null
-              ? true
-              : directory[id]!.pending &&
-                    !state.inGroup(_groupId!).any((m) => m.id == id)))
-        directory[id]!,
-  ];
+  ) => _groupId != null
+      ? [
+          for (final m in groupMembers ?? const <Member>[])
+            if (m.userId != me && !_removed.contains(m.userId))
+              _Who(m.userId, m.name, m.orbHue),
+        ]
+      : [
+          for (final id in _picked)
+            if (directory[id] != null) directory[id]!,
+        ];
 
   List<String> _ids(List<_Who> people) => ['me', for (final p in people) p.id];
 
@@ -295,37 +317,75 @@ class _SplitFormState extends ConsumerState<SplitForm> {
   }
 
   /// Puts [id] in or out of the split. In a group the members are in unless
-  /// taken off ([_removed]); people outside a group are in once picked.
+  /// taken off ([_removed]); without a group people are in once picked.
   void _toggle(String id, {required bool selected}) {
     setState(() {
       _error = null;
-      final member = _groupId != null && !id.startsWith(pendingIdPrefix);
       if (selected) {
         _picked.remove(id);
         _removed.add(id);
       } else {
-        if (!member) _picked.add(id);
+        // In a group a member only comes back; no one is picked beside it.
+        if (_groupId == null) _picked.add(id);
         _removed.remove(id);
       }
     });
   }
 
+  /// A group brings its own members, all in, and clears any individuals; no
+  /// group leaves everyone to pick one by one (#186).
   void _pickGroup(String? id) {
     setState(() {
       _error = null;
+      _needsJoin = null;
       _groupId = id;
-      // A new group brings its own members, all in.
       _removed.clear();
-      _picked.removeWhere((p) => !p.startsWith(pendingIdPrefix));
+      _picked.clear();
     });
   }
 
-  /// Moves to [step]. Past Who needs a person; How needs the amount.
-  void _goStep(SplitStep step, List<_Who> people) {
-    final l10n = AppLocalizations.of(context);
-    if (step != SplitStep.who && people.isEmpty) {
-      return setState(() => _error = l10n.splitsNeedPeople);
+  /// Payment step: the payment tapped fills the amount, note, day and link.
+  void _pickPayment(LedgerEntry entry) {
+    final args = splitArgsFor(context, entry);
+    setState(() {
+      _error = null;
+      _payment = args;
+      _amount.text = paiseToInput(args.paise!);
+      _note.text = args.note ?? '';
+      _day = args.occurredOn!;
+      _step = SplitStep.who;
+    });
+  }
+
+  /// Payment step: switches between the list and typing an amount. Either
+  /// way the payment chosen so far is dropped, so nothing stale stays linked.
+  void _setManual(bool manual) {
+    setState(() {
+      _error = null;
+      _manual = manual;
+      _payment = SplitNewArgs(groupId: widget.args.groupId);
+      _amount.clear();
+      _note.clear();
+    });
+  }
+
+  /// Payment step, by hand: the amount is in, on to Who.
+  void _paymentNext() {
+    if (_total == null) {
+      return setState(
+        () => _error = AppLocalizations.of(context).splitsNeedAmount,
+      );
     }
+    setState(() {
+      _error = null;
+      _step = SplitStep.who;
+    });
+  }
+
+  /// Moves to [step]; the header only offers Who and the earlier steps until
+  /// a person is picked. How needs the amount.
+  void _goStep(SplitStep step) {
+    final l10n = AppLocalizations.of(context);
     if (step == SplitStep.how && _total == null) {
       return setState(() => _error = l10n.splitsNeedAmount);
     }
@@ -468,7 +528,7 @@ class _SplitFormState extends ConsumerState<SplitForm> {
             // Never throws: the split is saved either way.
             await linkShare(
               ref.read(engineProvider),
-              txnId: widget.args.txnId,
+              txnId: _payment.txnId,
               saved: saved,
               meId: me,
             );
@@ -480,7 +540,7 @@ class _SplitFormState extends ConsumerState<SplitForm> {
                 if (!p.pending) p.id,
             ], ref.read(nowProvider)),
           );
-          final txnId = widget.args.txnId;
+          final txnId = _payment.txnId;
           if (txnId != null) {
             // The split is saved: a failure here must not look like one, or
             // the user would save it twice. The card stays and can be sorted.
@@ -790,6 +850,12 @@ class _SplitFormState extends ConsumerState<SplitForm> {
       onChanged: (_) => setState(() => _error = null),
     );
 
+    final noteField = TextField(
+      controller: _note,
+      decoration: InputDecoration(labelText: l10n.splitsNoteLabel),
+    );
+    final ledger = _needsPayment ? ref.watch(ledgerProvider) : null;
+
     final selectedIds = {for (final p in people) p.id};
     SplitWhoPerson choice(_Who w) => SplitWhoPerson(
       id: w.id,
@@ -815,7 +881,9 @@ class _SplitFormState extends ConsumerState<SplitForm> {
             (w) => w.id,
             usage,
           ),
-      for (final m in state.members) directory[m.id]!,
+      // People not on Fincy yet are individuals: never beside a group.
+      if (_groupId == null)
+        for (final m in state.members) directory[m.id]!,
     ];
     final whoStep = SplitWhoStep(
       groups: groups,
@@ -823,7 +891,7 @@ class _SplitFormState extends ConsumerState<SplitForm> {
       onGroup: _pickGroup,
       people: [for (final w in whoPeople) choice(w)],
       onPerson: (id) => _toggle(id, selected: selectedIds.contains(id)),
-      onAddPerson: _addPerson,
+      onAddPerson: _groupId == null ? _addPerson : null,
       waiting: waiting,
       deviceOnly: serverError != null,
       showSearch: _compact,
@@ -832,6 +900,7 @@ class _SplitFormState extends ConsumerState<SplitForm> {
     final dateRow = SplitDateRow(
       day: _day,
       today: istDay(ref.read(nowProvider)),
+      paymentDay: widget.editing?.occurredOn ?? _payment.occurredOn,
       onChanged: (day) => setState(() => _day = day),
     );
     final howRow = SplitHowRow(
@@ -865,7 +934,7 @@ class _SplitFormState extends ConsumerState<SplitForm> {
         Paise(total ?? 0),
         paise: (total ?? 0) % 100 != 0,
       );
-      final payee = widget.args.payee;
+      final payee = _payment.payee;
       final title = widget.editing != null
           ? l10n.splitEditTitle
           : payee != null && payee.isNotEmpty
@@ -880,7 +949,7 @@ class _SplitFormState extends ConsumerState<SplitForm> {
       // header there and shown on Details.
       final header = SplitPopupHeader(
         title: title,
-        sourceLine: widget.args.sourceLine,
+        sourceLine: _payment.sourceLine,
         editing:
             step == SplitStep.details || (_editAmount && step == SplitStep.who),
         canEditAmount: step == SplitStep.who,
@@ -890,24 +959,54 @@ class _SplitFormState extends ConsumerState<SplitForm> {
       );
       final stepHeader = SplitStepHeader(
         step: step,
+        steps: _steps,
         canGo: (s) =>
-            (widget.editing != null || s.index < step.index) &&
-            (s == SplitStep.who || people.isNotEmpty),
-        onStep: (s) => _goStep(s, people),
+            (widget.editing != null ||
+                _steps.indexOf(s) < _steps.indexOf(step)) &&
+            (s.index <= SplitStep.who.index || people.isNotEmpty),
+        onStep: _goStep,
       );
       final notice = serverNotice == null
           ? const <Widget>[]
           : [const SizedBox(height: Space.s16), serverNotice];
       return switch (step) {
+        SplitStep.payment => FincyBottomSheet(
+          pinned: _manual
+              ? SplitPinnedBar(
+                  line: null,
+                  lineIsError: false,
+                  error: errorText,
+                  label: l10n.splitsNext,
+                  onSave: _paymentNext,
+                )
+              : null,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              header,
+              stepHeader,
+              SplitPaymentStep(
+                payments: ledger?.value == null
+                    ? null
+                    : splittablePayments(ledger!.value!, ref.read(nowProvider)),
+                selectedTxnId: _payment.txnId,
+                onPick: _pickPayment,
+                manual: _manual,
+                onManual: _setManual,
+                amountField: amountField,
+                noteField: noteField,
+                today: istDay(ref.read(nowProvider)),
+              ),
+            ],
+          ),
+        ),
         SplitStep.who => FincyBottomSheet(
           pinned: SplitPinnedBar(
             line: null,
             lineIsError: false,
             error: errorText,
             label: l10n.splitsNext,
-            onSave: people.isEmpty
-                ? null
-                : () => _goStep(SplitStep.how, people),
+            onSave: people.isEmpty ? null : () => _goStep(SplitStep.how),
             errorActionLabel: joinAction,
             onErrorAction: () => _inviteNeedsJoin(joinMember),
           ),
