@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:math' show min;
 
 import 'package:drift/drift.dart';
 
@@ -26,6 +27,20 @@ const decisionCategory = 'category';
 const decisionTransfer = 'transfer';
 const decisionLooksRight = 'looksRight';
 const decisionExclude = 'exclude';
+
+/// The user's share of a split payment: value `<paise>:<splitId>`.
+const decisionSplitShare = 'splitShare';
+
+/// The `(share, splitId)` in a [decisionSplitShare] value; null when it does
+/// not parse.
+({int share, String splitId})? parseSplitShare(String? value) {
+  if (value == null) return null;
+  final at = value.indexOf(':');
+  if (at <= 0) return null;
+  final share = int.tryParse(value.substring(0, at));
+  if (share == null || share < 0) return null;
+  return (share: share, splitId: value.substring(at + 1));
+}
 
 const _insightKinds = {
   PatternKind.foodDelivery,
@@ -294,6 +309,11 @@ ClassRow classRowOf(
           ids.isNotEmpty && ids.every(isGenericTemplateId)) &&
       decisions[i.id]?[decisionLooksRight] == null &&
       !i.excluded;
+  // A payment the user split counts only their share. It wins over group
+  // netting: the user split exactly this payment.
+  final split = i.direction == Direction.debit
+      ? parseSplitShare(decisions[i.id]?[decisionSplitShare])
+      : null;
   return ClassRow(
     txnId: i.id,
     ledgerClass: result.ledgerClass.name,
@@ -306,8 +326,13 @@ ClassRow classRowOf(
     unsure: unsure,
     groupId: i.group?.id,
     groupRole: i.group?.role?.name,
-    effectiveAmountPaise: i.group?.amount?.value,
-    effectiveDirection: i.group?.direction?.name,
+    // Clamped: a later amount correction never counts more than was paid.
+    effectiveAmountPaise: split == null
+        ? i.group?.amount?.value
+        : min(split.share, i.amount.value),
+    effectiveDirection: split == null
+        ? i.group?.direction?.name
+        : (i.group?.direction == null ? null : Direction.debit.name),
   );
 }
 
