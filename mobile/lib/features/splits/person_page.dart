@@ -18,6 +18,8 @@ import '../../widgets/section_header.dart';
 import '../../widgets/states.dart';
 import 'invite_to_fincy_sheet.dart';
 import 'pending_people.dart';
+import 'remove_pending_person.dart';
+import 'history_merge.dart';
 import 'person_view.dart';
 import 'settlement_detail_sheet.dart';
 import 'split_detail_sheet.dart';
@@ -112,12 +114,45 @@ class _ContentState extends ConsumerState<_Content> {
   /// the old list is dropped when it arrives.
   int _generation = 0;
 
+  List<Expense> _rawSplits(ExpensePage? first) => [...?first?.items, ..._more];
+
+  List<Settlement> _rawSettles() => [
+    ...?ref.read(personSettlementsProvider(_key)).value?.items,
+    ..._moreSettles,
+  ];
+
+  HistoryStamp? _splitsOldest(ExpensePage? first) {
+    final all = _rawSplits(first);
+    return all.isEmpty
+        ? null
+        : (on: all.last.occurredOn, at: all.last.createdAt);
+  }
+
+  HistoryStamp? _settlesOldest() {
+    final all = _rawSettles();
+    return all.isEmpty
+        ? null
+        : (on: all.last.occurredOn, at: all.last.createdAt);
+  }
+
+  String? _splitsNext(ExpensePage? first) =>
+      _nextKnown ? _next : first?.nextBefore;
+
+  String? _settlesNext() => _settleNextKnown
+      ? _settleNext
+      : ref.read(personSettlementsProvider(_key)).value?.nextBefore;
+
   Future<void> _loadMore(ExpensePage first) async {
-    final before = _nextKnown ? _next : first.nextBefore;
-    final settleBefore = _settleNextKnown
-        ? _settleNext
-        : ref.read(personSettlementsProvider(_key)).value?.nextBefore;
+    final before = _splitsNext(first);
+    final settleBefore = _settlesNext();
     if ((before == null && settleBefore == null) || _loading) return;
+    // Read on from the stream that holds the history back (newest oldest).
+    final fetch = historyFetch(
+      splitsOldest: _splitsOldest(first),
+      splitsMore: before != null,
+      settlesOldest: _settlesOldest(),
+      settlesMore: settleBefore != null,
+    );
     final generation = _generation;
     setState(() {
       _loading = true;
@@ -125,14 +160,14 @@ class _ContentState extends ConsumerState<_Content> {
     });
     final repo = ref.read(splitsRepositoryProvider);
     try {
-      final page = before == null
+      final page = before == null || !fetch.splits
           ? null
           : await repo.expenses(
               withUserId: person.id,
               groupId: groupId,
               before: before,
             );
-      final settles = settleBefore == null
+      final settles = settleBefore == null || !fetch.settles
           ? null
           : await repo.settlements(
               withUserId: person.id,
@@ -231,6 +266,25 @@ class _ContentState extends ConsumerState<_Content> {
               onPressed: () =>
                   context.push(Routes.settleOf(person.id, groupId: groupId)),
             ),
+            // Someone kept only on this phone can be removed with their
+            // entries (#191).
+            if (person.pending) ...[
+              const SizedBox(height: Space.s12),
+              FincyButton(
+                key: const ValueKey('person-remove'),
+                kind: FincyButtonKind.destructive,
+                label: l10n.splitsRemovePerson(person.name),
+                onPressed: () async {
+                  final removed = await removePendingPerson(
+                    context,
+                    ref,
+                    id: person.id,
+                    name: person.name,
+                  );
+                  if (removed && context.mounted) leave(context);
+                },
+              ),
+            ],
           ],
         ),
         body: Column(
@@ -326,6 +380,14 @@ class _ContentState extends ConsumerState<_Content> {
 
     String tagOf(Expense e) =>
         e.groupId == null ? l10n.splitsJustYouTwo : groupNames[e.groupId] ?? '';
+    // Until both streams are read to the end, older items could be missing
+    // between the loaded ones: hold those back.
+    final cutoff = historyCutoff(
+      splitsOldest: _splitsOldest(first),
+      splitsMore: _splitsNext(first) != null,
+      settlesOldest: _settlesOldest(),
+      settlesMore: _settlesNext() != null,
+    );
     // Splits and settle-ups together, newest day first.
     final history =
         <({DateTime on, DateTime at, Widget row})>[
@@ -354,7 +416,14 @@ class _ContentState extends ConsumerState<_Content> {
       SectionHeader(title: l10n.splitsWithName(person.name)),
       const SizedBox(height: Space.s12),
       FincyCard(
-        child: Column(children: separated([for (final h in history) h.row])),
+        child: Column(
+          children: separated([
+            for (final h in history)
+              if (cutoff == null ||
+                  compareStamps((on: h.on, at: h.at), cutoff) <= 0)
+                h.row,
+          ]),
+        ),
       ),
       if (_loading)
         const Padding(

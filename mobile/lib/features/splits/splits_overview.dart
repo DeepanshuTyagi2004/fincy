@@ -1,5 +1,8 @@
+import 'dart:async';
+
 import 'package:fincy_engine/fincy_engine.dart' show Paise;
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../app/format.dart';
@@ -8,8 +11,13 @@ import '../../app/theme/fincy_colors.dart';
 import '../../app/theme/splits_tokens.dart';
 import '../../app/theme/tokens.dart';
 import '../../l10n/gen/app_localizations.dart';
+import '../../widgets/fincy_bottom_sheet.dart';
 import '../../widgets/fincy_card.dart';
+import '../../widgets/list_row.dart';
+import '../../widgets/swipe_action.dart';
+import 'invite_to_fincy_sheet.dart';
 import 'pending_people.dart';
+import 'remove_pending_person.dart';
 import 'splits_models.dart';
 import 'splits_widgets.dart';
 
@@ -21,6 +29,7 @@ class _Person {
     required this.hue,
     required this.net,
     required this.lines,
+    this.phone,
   });
 
   final String id;
@@ -28,6 +37,9 @@ class _Person {
   final String? hue;
   final int net;
   final List<String> lines;
+
+  /// Set for someone kept only on this phone (they can be removed).
+  final String? phone;
 }
 
 /// The Overview tab: one row per person (Fincy users and phone-only people),
@@ -79,18 +91,21 @@ class SplitsOverview extends StatelessWidget {
           ],
         ),
       for (final m in pending.members)
-        _Person(
-          id: m.id,
-          name: m.name,
-          hue: null,
-          net: pending.net(m.id),
-          lines: [
-            l10n.splitsPartLine(
-              l10n.splitsOnlyOnPhone,
-              signed(pending.net(m.id)),
-            ),
-          ],
-        ),
+        // Settled phone-only people have no row, like the server's.
+        if (pending.net(m.id) != 0)
+          _Person(
+            id: m.id,
+            name: m.name,
+            hue: null,
+            phone: m.phone,
+            net: pending.net(m.id),
+            lines: [
+              l10n.splitsPartLine(
+                l10n.splitsOnlyOnPhone,
+                signed(pending.net(m.id)),
+              ),
+            ],
+          ),
     ]..sort((a, b) => b.net.abs().compareTo(a.net.abs()));
 
     final notice = breakdown != null || !showServerNotice
@@ -126,13 +141,52 @@ class SplitsOverview extends StatelessWidget {
   }
 }
 
-class _OverviewRow extends StatelessWidget {
+class _OverviewRow extends ConsumerWidget {
   const _OverviewRow({required this.person});
 
   final _Person person;
 
+  Future<void> _menu(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
+    return showFincyBottomSheet<void>(
+      context,
+      title: person.name,
+      builder: (sheet) => Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          ListRow(
+            key: const ValueKey('overview-row-invite'),
+            icon: Icons.person_add_alt_1_rounded,
+            title: l10n.inviteToFincyTitle,
+            onTap: () {
+              Navigator.of(sheet).pop();
+              showInviteToFincy(
+                context,
+                name: person.name,
+                phone: person.phone!,
+              );
+            },
+          ),
+          ListRow(
+            key: const ValueKey('overview-row-remove'),
+            icon: Icons.delete_outline_rounded,
+            iconColor: context.fincyColors.error,
+            title: l10n.splitsRemovePerson(person.name),
+            onTap: () {
+              Navigator.of(sheet).pop();
+              unawaited(_remove(context, ref));
+            },
+          ),
+        ],
+      ),
+    );
+  }
+
+  Future<void> _remove(BuildContext context, WidgetRef ref) =>
+      removePendingPerson(context, ref, id: person.id, name: person.name);
+
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
     final colors = context.fincyColors;
     final text = Theme.of(context).textTheme;
@@ -140,9 +194,15 @@ class _OverviewRow extends StatelessWidget {
     final sentence = net == 0
         ? l10n.splitsSettledWith(person.name)
         : net < 0
-        ? l10n.splitsYouOweAmount(person.name, formatRupees(Paise(-net)))
-        : l10n.splitsOwesYouAmount(person.name, formatRupees(Paise(net)));
-    return Semantics(
+        ? l10n.splitsYouOweAmount(
+            person.name,
+            formatRupees(Paise(-net), paise: net % 100 != 0),
+          )
+        : l10n.splitsOwesYouAmount(
+            person.name,
+            formatRupees(Paise(net), paise: net % 100 != 0),
+          );
+    final row = Semantics(
       container: true,
       button: true,
       child: Material(
@@ -187,6 +247,21 @@ class _OverviewRow extends StatelessWidget {
             ),
           ),
         ),
+      ),
+    );
+    if (person.phone == null) return row;
+    // Someone kept only on this phone: swipe left to remove, or long-press.
+    return GestureDetector(
+      behavior: HitTestBehavior.translucent,
+      onLongPress: () => unawaited(_menu(context, ref)),
+      child: SwipeAction(
+        key: ValueKey('overview-swipe-${person.id}'),
+        enabled: true,
+        onTrigger: () => unawaited(_remove(context, ref)),
+        icon: Icons.delete_outline_rounded,
+        label: l10n.splitsRemovePerson(person.name),
+        color: colors.error,
+        child: row,
       ),
     );
   }

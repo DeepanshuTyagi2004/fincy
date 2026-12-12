@@ -266,6 +266,31 @@ class PendingNotifier extends AsyncNotifier<PendingState> {
     );
   }
 
+  /// Removes a person kept only on this phone: the member, every entry with
+  /// them and their place in any group (#191).
+  Future<void> removeMember(String memberId) async {
+    final current = await _current();
+    await _save(
+      PendingState(
+        members: [
+          for (final m in current.members)
+            if (m.id != memberId) m,
+        ],
+        entries: [
+          for (final e in current.entries)
+            if (e.memberId != memberId) e,
+        ],
+        groups: {
+          for (final g in current.groups.entries)
+            g.key: [
+              for (final id in g.value)
+                if (id != memberId) id,
+            ],
+        },
+      ),
+    );
+  }
+
   /// Puts pending members into a server group, on this device only.
   Future<void> addToGroup(String groupId, List<String> memberIds) async {
     if (memberIds.isEmpty) return;
