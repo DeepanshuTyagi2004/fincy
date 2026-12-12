@@ -2,6 +2,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { createServer } from 'node:net';
 import request from 'supertest';
 import { startServer } from '../src/bootstrap.js';
+import { FILE_PURGE_CRON, FILE_PURGE_QUEUE } from '../src/modules/files/jobs.js';
 import { RECONCILE_CRON, RECONCILE_QUEUE } from '../src/modules/billing/jobs.js';
 import { emptyDb, type EmptyDb } from './support/db.js';
 
@@ -21,9 +22,11 @@ describe('startServer', () => {
       expect(running.server.keepAliveTimeout).toBeGreaterThan(60_000);
       expect(running.server.headersTimeout).toBeGreaterThan(running.server.keepAliveTimeout);
       expect(await running.orm.migrator.getPending()).toHaveLength(0);
-      // Daily billing reconcile is scheduled by bootstrap.
+      // Daily billing reconcile and the hourly photo purge are scheduled by bootstrap.
       const schedules = await running.orm.em.fork().execute('select name, cron from pgboss.schedule');
-      expect(schedules).toEqual([{ name: RECONCILE_QUEUE, cron: RECONCILE_CRON }]);
+      expect(schedules).toHaveLength(2);
+      expect(schedules).toContainEqual({ name: RECONCILE_QUEUE, cron: RECONCILE_CRON });
+      expect(schedules).toContainEqual({ name: FILE_PURGE_QUEUE, cron: FILE_PURGE_CRON });
     } finally {
       await running.stop();
     }

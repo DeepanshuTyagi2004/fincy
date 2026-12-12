@@ -68,7 +68,12 @@ describe('rename and photo', () => {
   it('sets and clears photoFileId, returned in the list and detail', async () => {
     const a = await user();
     const gid = await group(a);
+    // A real upload row (the files task validates ownership; bytes are not read here).
     const photo = crypto.randomUUID();
+    await db.orm.em.fork().execute(
+      "insert into files (id, created_at, updated_at, owner_id, kind, storage_key, content_type, bytes) values (?, now(), now(), ?, 'group_photo', ?, 'image/png', 1)",
+      [photo, a.id, `files/${photo}`] as never[],
+    );
     expect((await send('patch', `/v1/groups/${gid}`, a.id, { photoFileId: photo })).body).toMatchObject({ name: 'G', photoFileId: photo });
     expect((await groupsOf(a.id))[0]).toMatchObject({ id: gid, photoFileId: photo });
     expect((await send('patch', `/v1/groups/${gid}`, a.id, { photoFileId: null })).body.photoFileId).toBeNull();

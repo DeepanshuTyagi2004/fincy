@@ -4,6 +4,7 @@ import { requireAuth } from '../../http/auth.js';
 import { HttpError } from '../../http/errors.js';
 import { rateLimit } from '../../http/rate-limit.js';
 import '../../http/request-context.js';
+import type { BlobStore } from '../files/blob-store.js';
 import { billingEntitlements } from '../billing/entitlements.js';
 import type { EntitlementPort } from '../ports.js';
 import { referralsRouter } from '../referrals/referrals.routes.js';
@@ -31,12 +32,17 @@ export interface SplitsDeps {
   now?: () => Date;
 }
 
+/** `SplitsDeps` plus the photo store `v1Router` wires in. */
+export interface SplitsRouterDeps extends SplitsDeps {
+  blobs: BlobStore;
+}
+
 const PAISE = z.number().int().min(1).max(1_000_000_000);
 
 // Members are Fincy user ids only: a phone or name-only member fails `uuid`
 // (or `.strict()`), so it never reaches the server (decisions #25, #43).
 const groupBody = z
-  .object({ name: z.string().trim().min(1).max(60), memberUserIds: z.array(z.uuid()).max(50) })
+  .object({ name: z.string().trim().min(1).max(60), memberUserIds: z.array(z.uuid()).max(50), photoFileId: z.uuid().optional() })
   .strict();
 
 const groupPatch = z
@@ -102,7 +108,8 @@ function splitId(raw: unknown): string {
 }
 
 /** Groups, splits, balances, settlements, referrals. Mounted inside `v1Router`. */
-export function splitsRouter(deps: SplitsDeps = {}): Router {
+export function splitsRouter(deps: SplitsRouterDeps): Router {
+  const { blobs } = deps;
   const entitlements = deps.entitlements ?? billingEntitlements;
   const now = deps.now ?? (() => new Date());
   const router = Router();
@@ -115,7 +122,7 @@ export function splitsRouter(deps: SplitsDeps = {}): Router {
 
   router.post('/groups', async (req, res) => {
     const body = parse(groupBody, req.body);
-    res.status(201).json(await createGroup(req.em, req.userId!, body.name, body.memberUserIds));
+    res.status(201).json(await createGroup(req.em, req.userId!, body.name, body.memberUserIds, body.photoFileId));
   });
 
   // Per user and per IP: stops code guessing from one account or one network.
@@ -150,16 +157,16 @@ export function splitsRouter(deps: SplitsDeps = {}): Router {
 
   router.patch('/groups/:id', async (req, res) => {
     const id = splitId(req.params.id);
-    res.json(await updateGroup(req.em, req.userId!, id, parse(groupPatch, req.body)));
+    res.json(await updateGroup(req.em, blobs, req.userId!, id, parse(groupPatch, req.body)));
   });
 
   router.delete('/groups/:id/members/:userId', async (req, res) => {
-    await removeMember(req.em, req.userId!, splitId(req.params.id), splitId(req.params.userId), now());
+    await removeMember(req.em, blobs, req.userId!, splitId(req.params.id), splitId(req.params.userId), now());
     res.status(204).end();
   });
 
   router.delete('/groups/:id', async (req, res) => {
-    await deleteGroup(req.em, req.userId!, splitId(req.params.id), now());
+    await deleteGroup(req.em, blobs, req.userId!, splitId(req.params.id), now());
     res.status(204).end();
   });
 
@@ -184,11 +191,11 @@ export function splitsRouter(deps: SplitsDeps = {}): Router {
 
   router.patch('/splits/:id', async (req, res) => {
     const id = splitId(req.params.id);
-    res.json(await updateSplit(req.em, req.userId!, id, parse(patchBody, req.body), now()));
+    res.json(await updateSplit(req.em, blobs, req.userId!, id, parse(patchBody, req.body), now()));
   });
 
   router.delete('/splits/:id', async (req, res) => {
-    await deleteSplit(req.em, req.userId!, splitId(req.params.id), now());
+    await deleteSplit(req.em, blobs, req.userId!, splitId(req.params.id), now());
     res.status(204).end();
   });
 

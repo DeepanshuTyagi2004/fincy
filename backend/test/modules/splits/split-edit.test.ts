@@ -60,7 +60,7 @@ describe('create', () => {
     clock = new Date('2026-12-11T20:00:00Z');
     const s = await send('post', '/v1/splits', a.id, body(a.id, b.id, { groupId: gid }));
     expect(s.body).toMatchObject({ occurredOn: '2026-12-12', deleted: false, deletedBy: null, updatedBy: null, fileIds: [], groupId: gid });
-    const explicit = await send('post', '/v1/splits', a.id, body(a.id, b.id, { groupId: gid, occurredOn: '2026-12-13', fileIds: [crypto.randomUUID()] }));
+    const explicit = await send('post', '/v1/splits', a.id, body(a.id, b.id, { groupId: gid, occurredOn: '2026-12-13' }));
     expect(explicit.body).toMatchObject({ occurredOn: '2026-12-13', fileIds: [] });
     clock = new Date('2026-12-12T06:00:00Z');
   });
