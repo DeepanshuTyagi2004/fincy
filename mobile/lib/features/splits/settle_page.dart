@@ -1,4 +1,6 @@
-import 'package:fincy_engine/fincy_engine.dart' show Paise;
+import 'dart:math' show min;
+
+import 'package:fincy_engine/fincy_engine.dart' show LedgerEntry, Paise;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -15,6 +17,8 @@ import '../../widgets/fincy_card.dart';
 import '../../widgets/rings.dart';
 import '../../widgets/states.dart';
 import 'pending_people.dart';
+import 'settle_payment_picker.dart';
+import 'settlement_link.dart';
 import 'person_view.dart';
 import 'split_math.dart';
 import 'splits_repository.dart';
@@ -92,6 +96,9 @@ class _FormState extends ConsumerState<_Form> {
   String? _error;
   bool _notConnected = false;
 
+  /// The payment picked to settle with (#187); null for a typed amount.
+  LedgerEntry? _payment;
+
   @override
   void dispose() {
     _amount.dispose();
@@ -119,14 +126,25 @@ class _FormState extends ConsumerState<_Form> {
           ),
         ]);
       } else {
-        await ref
+        final payment = _payment;
+        final saved = await ref
             .read(splitsRepositoryProvider)
             .settle(
               withUserId: person.id,
               paise: paise,
               paid: paid,
               groupId: widget.groupId,
+              occurredOn: payment == null ? null : istDay(payment.occurredAt),
             );
+        // Saved: a failed link never fails it.
+        if (payment != null) {
+          await linkSettlement(
+            ref.read(engineProvider),
+            txnId: payment.id,
+            settlementId: saved.id,
+            settledPaise: paise,
+          );
+        }
       }
       refreshSplits(ref);
       ref.invalidate(
@@ -147,11 +165,37 @@ class _FormState extends ConsumerState<_Form> {
   }
 
   int? _validAmount() {
+    final l10n = AppLocalizations.of(context);
     final paise = parsePaise(_amount.text);
     if (paise == null) {
-      setState(() => _error = AppLocalizations.of(context).splitsAmountInvalid);
+      setState(() => _error = l10n.splitsAmountInvalid);
+      return null;
+    }
+    final payment = _payment;
+    if (payment != null && paise > payment.paidAmount.value) {
+      setState(
+        () => _error = l10n.settleAmountOver(
+          formatRupees(payment.paidAmount, paise: true),
+        ),
+      );
+      return null;
     }
     return paise;
+  }
+
+  /// Picks [payment] (or clears the pick): the amount becomes the smaller of
+  /// the payment and what is open with this person, and can be changed to use
+  /// part of the payment (#188).
+  void _pick(LedgerEntry? payment) {
+    setState(() {
+      _payment = payment;
+      _error = null;
+      if (payment != null) {
+        final open = widget.person.net.abs();
+        final paid = payment.paidAmount.value;
+        _amount.text = paiseToInput(open == 0 ? paid : min(paid, open));
+      }
+    });
   }
 
   Future<void> _recordTapped({required bool paid}) async {
@@ -231,6 +275,16 @@ class _FormState extends ConsumerState<_Form> {
             textAlign: TextAlign.center,
             style: text.bodyMedium!.copyWith(color: colors.text3),
           ),
+          // Pending people have no server settle-up: nothing to link.
+          if (!person.pending) ...[
+            const SizedBox(height: Space.s24),
+            SettlePaymentPicker(
+              receiving: !_iOwe,
+              personName: person.name,
+              selected: _payment,
+              onPick: _pick,
+            ),
+          ],
         ],
       ),
       actions: Column(

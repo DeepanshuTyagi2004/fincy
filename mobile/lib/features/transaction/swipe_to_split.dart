@@ -23,7 +23,8 @@ bool canSwipeToSplit(LedgerEntry entry) =>
     !entry.excluded &&
     entry.ledgerClass != LedgerClass.transfer &&
     entry.groupStatus == null &&
-    entry.splitId == null;
+    entry.splitId == null &&
+    entry.settlementId == null;
 
 /// The screen reader action that splits [entry]: one stop with the row's own
 /// label. Null when the payment cannot be split by swiping.

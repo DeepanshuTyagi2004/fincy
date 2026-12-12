@@ -287,6 +287,87 @@ class ExpensePage {
   final String? nextBefore;
 }
 
+/// A settle-up (`SettlementDto` in the API contract): money that changed hands
+/// between the user and one person. [paid] is from the user's view: true when
+/// the user paid them.
+class Settlement {
+  const Settlement({
+    required this.id,
+    required this.fromUserId,
+    required this.toUserId,
+    required this.paise,
+    required this.occurredOn,
+    required this.createdBy,
+    required this.createdAt,
+    this.withUserId,
+    this.paid,
+    this.groupId,
+    this.note,
+    this.deleted = false,
+  });
+
+  factory Settlement.fromJson(Map<String, Object?> json) => Settlement(
+    id: json['id']! as String,
+    groupId: json['groupId'] as String?,
+    fromUserId: json['fromUserId']! as String,
+    toUserId: json['toUserId']! as String,
+    withUserId: json['withUserId'] as String?,
+    paid: switch (json['direction']) {
+      'paid' => true,
+      'received' => false,
+      _ => null,
+    },
+    paise: json['paise']! as int,
+    occurredOn: DateTime.parse(json['occurredOn']! as String),
+    note: json['note'] as String?,
+    createdBy: json['createdBy']! as String,
+    createdAt: DateTime.parse(json['createdAt']! as String),
+    deleted: json['deleted'] as bool? ?? false,
+  );
+
+  final String id;
+  final String? groupId;
+
+  /// Who paid and who received.
+  final String fromUserId;
+  final String toUserId;
+
+  /// The other party from the user's view; null when the user is not a party
+  /// (a group lists every settle-up in it).
+  final String? withUserId;
+
+  /// True when the user paid, false when the user was paid; null when the user
+  /// is not a party.
+  final bool? paid;
+  final int paise;
+
+  /// Whether the user is a party: only a party can delete it.
+  bool get isParty => withUserId != null;
+
+  /// The calendar day the money changed hands (a date, no time of day).
+  final DateTime occurredOn;
+  final String? note;
+  final String createdBy;
+  final DateTime createdAt;
+  final bool deleted;
+}
+
+/// One page of settle-ups from `GET /v1/settlements`.
+class SettlementPage {
+  const SettlementPage({required this.items, this.nextBefore});
+
+  factory SettlementPage.fromJson(Map<String, Object?> json) => SettlementPage(
+    items: [
+      for (final s in json['items']! as List<Object?>)
+        Settlement.fromJson(s! as Map<String, Object?>),
+    ],
+    nextBefore: json['nextBefore'] as String?,
+  );
+
+  final List<Settlement> items;
+  final String? nextBefore;
+}
+
 /// A group or connection invite.
 class Invite {
   const Invite({

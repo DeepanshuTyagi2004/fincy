@@ -9220,6 +9220,126 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{tag} · {date}'**
   String splitsTagDate(String tag, String date);
+
+  /// Group and person history: a settle-up row title.
+  ///
+  /// In en, this message translates to:
+  /// **'Settled {amount} · {date}'**
+  String settleRowTitle(String amount, String date);
+
+  /// Settle-up row subtitle: the user paid.
+  ///
+  /// In en, this message translates to:
+  /// **'You paid {name}'**
+  String settleRowPaid(String name);
+
+  /// Settle-up row subtitle: the user was paid.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} paid you'**
+  String settleRowReceived(String name);
+
+  /// Settle-up detail receipt heading.
+  ///
+  /// In en, this message translates to:
+  /// **'Settle-up'**
+  String get settleDetailTitle;
+
+  /// Settle-up detail: label of the payment on this phone.
+  ///
+  /// In en, this message translates to:
+  /// **'Linked payment'**
+  String get settleLinkedPayment;
+
+  /// Settle-up detail: the linked payment.
+  ///
+  /// In en, this message translates to:
+  /// **'{payee} · {amount} · {date}'**
+  String settleLinkedLine(String payee, String amount, String date);
+
+  /// Settle-up detail: how much of the payment counted.
+  ///
+  /// In en, this message translates to:
+  /// **'{amount} used'**
+  String settleUsed(String amount);
+
+  /// Settle-up detail: label of the note.
+  ///
+  /// In en, this message translates to:
+  /// **'Note'**
+  String get settleNote;
+
+  /// Confirm title.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete this settle-up?'**
+  String get settleDeleteTitle;
+
+  /// Confirm message.
+  ///
+  /// In en, this message translates to:
+  /// **'It is removed for both of you and the balance changes back. A linked payment counts in full again.'**
+  String get settleDeleteMessage;
+
+  /// Settle-up detail: delete failed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not delete this. Try again.'**
+  String get settleDeleteFailed;
+
+  /// Settle page section title.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick a payment'**
+  String get settlePickTitle;
+
+  /// Settle page: label over the suggested payments.
+  ///
+  /// In en, this message translates to:
+  /// **'Suggested'**
+  String get settleSuggested;
+
+  /// Settle page: search field label.
+  ///
+  /// In en, this message translates to:
+  /// **'Search all payments'**
+  String get settleSearchPayments;
+
+  /// Settle page: nothing to pick.
+  ///
+  /// In en, this message translates to:
+  /// **'No payments to pick. Type an amount below.'**
+  String get settleNoPayments;
+
+  /// Settle page: search found nothing.
+  ///
+  /// In en, this message translates to:
+  /// **'No payment matches.'**
+  String get settleNoMatch;
+
+  /// Settle page: tooltip of the clear button on the picked payment.
+  ///
+  /// In en, this message translates to:
+  /// **'Change payment'**
+  String get settleChangePayment;
+
+  /// Settle page: typed amount is more than the payment.
+  ///
+  /// In en, this message translates to:
+  /// **'This payment was {max}. Use at most that.'**
+  String settleAmountOver(String max);
+
+  /// Settle-up row subtitle in a group when the user is not a party.
+  ///
+  /// In en, this message translates to:
+  /// **'{from} paid {to}'**
+  String settleRowFromTo(String from, String to);
+
+  /// Transaction page and row: a payment linked to a settle-up.
+  ///
+  /// In en, this message translates to:
+  /// **'Settle-up {amount}'**
+  String txnSettleUp(String amount);
 }
 
 class _AppLocalizationsDelegate

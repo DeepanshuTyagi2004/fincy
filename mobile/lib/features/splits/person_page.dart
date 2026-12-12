@@ -19,6 +19,7 @@ import '../../widgets/states.dart';
 import 'invite_to_fincy_sheet.dart';
 import 'pending_people.dart';
 import 'person_view.dart';
+import 'settlement_detail_sheet.dart';
 import 'split_detail_sheet.dart';
 import 'split_row_actions.dart';
 import 'splits_models.dart';
@@ -99,6 +100,11 @@ class _ContentState extends ConsumerState<_Content> {
   final _more = <Expense>[];
   String? _next;
   bool _nextKnown = false;
+
+  // Settle-ups read after the first page, and where the next page starts.
+  final _moreSettles = <Settlement>[];
+  String? _settleNext;
+  bool _settleNextKnown = false;
   bool _loading = false;
   bool _pageFailed = false;
 
@@ -108,21 +114,43 @@ class _ContentState extends ConsumerState<_Content> {
 
   Future<void> _loadMore(ExpensePage first) async {
     final before = _nextKnown ? _next : first.nextBefore;
-    if (before == null || _loading) return;
+    final settleBefore = _settleNextKnown
+        ? _settleNext
+        : ref.read(personSettlementsProvider(_key)).value?.nextBefore;
+    if ((before == null && settleBefore == null) || _loading) return;
     final generation = _generation;
     setState(() {
       _loading = true;
       _pageFailed = false;
     });
+    final repo = ref.read(splitsRepositoryProvider);
     try {
-      final page = await ref
-          .read(splitsRepositoryProvider)
-          .expenses(withUserId: person.id, groupId: groupId, before: before);
+      final page = before == null
+          ? null
+          : await repo.expenses(
+              withUserId: person.id,
+              groupId: groupId,
+              before: before,
+            );
+      final settles = settleBefore == null
+          ? null
+          : await repo.settlements(
+              withUserId: person.id,
+              groupId: groupId,
+              before: settleBefore,
+            );
       if (!mounted || generation != _generation) return;
       setState(() {
-        _more.addAll(page.items);
-        _next = page.nextBefore;
-        _nextKnown = true;
+        if (page != null) {
+          _more.addAll(page.items);
+          _next = page.nextBefore;
+          _nextKnown = true;
+        }
+        if (settles != null) {
+          _moreSettles.addAll(settles.items);
+          _settleNext = settles.nextBefore;
+          _settleNextKnown = true;
+        }
         _loading = false;
       });
     } on Object {
@@ -147,6 +175,15 @@ class _ContentState extends ConsumerState<_Content> {
       _pageFailed = false;
       _loading = false;
     });
+    // The first page of settle-ups was read again (a delete, a new one).
+    if (!person.pending) {
+      ref.listen(personSettlementsProvider(_key), (_, _) {
+        _generation++;
+        _moreSettles.clear();
+        _settleNextKnown = false;
+        _loading = false;
+      });
+    }
     final l10n = AppLocalizations.of(context);
     final colors = context.fincyColors;
     final text = Theme.of(context).textTheme;
@@ -256,13 +293,24 @@ class _ContentState extends ConsumerState<_Content> {
 
   List<Widget> _splitsSection(BuildContext context, ExpensePage? first) {
     final l10n = AppLocalizations.of(context);
-    final colors = context.fincyColors;
     final splits = [
       for (final e in [...?first?.items, ..._more])
         if (!e.deleted && !_gone.contains(e.id)) e,
     ];
-    if (splits.isEmpty && !_loading) return const [];
+    final settles = [
+      for (final x in [
+        ...?ref.watch(personSettlementsProvider(_key)).value?.items,
+        ..._moreSettles,
+      ])
+        if (!x.deleted) x,
+    ];
+    if (splits.isEmpty && settles.isEmpty && !_loading) return const [];
     final me = ref.watch(meIdProvider).value;
+    String settleName(String id) => id == me
+        ? l10n.splitsYou
+        : id == person.id
+        ? person.name
+        : l10n.splitsSomeone;
     final groupNames = {
       for (final g in ref.watch(groupsProvider).value ?? const <Group>[])
         g.id: g.name,
@@ -280,64 +328,35 @@ class _ContentState extends ConsumerState<_Content> {
 
     String tagOf(Expense e) =>
         e.groupId == null ? l10n.splitsJustYouTwo : groupNames[e.groupId] ?? '';
+    // Splits and settle-ups together, newest day first.
+    final history =
+        <({DateTime on, DateTime at, Widget row})>[
+          for (final e in splits)
+            (
+              on: e.occurredOn,
+              at: e.createdAt,
+              row: _splitRow(e, netOf, tagOf),
+            ),
+          for (final x in settles)
+            (
+              on: x.occurredOn,
+              at: x.createdAt,
+              row: SettlementRow(
+                key: ValueKey('settle-row-${x.id}'),
+                settlement: x,
+                nameOf: settleName,
+              ),
+            ),
+        ]..sort((a, b) {
+          final c = b.on.compareTo(a.on);
+          return c != 0 ? c : b.at.compareTo(a.at);
+        });
     return [
       const SizedBox(height: Space.s24),
       SectionHeader(title: l10n.splitsWithName(person.name)),
       const SizedBox(height: Space.s12),
       FincyCard(
-        child: Column(
-          children: separated([
-            for (final e in splits)
-              SplitRowActions(
-                key: ValueKey('split-row-${e.id}'),
-                title: e.note ?? l10n.splitsExpenseFallback,
-                paise: e.paise,
-                onEdit: () => editSplitRow(context, ref, e),
-                onDelete: () async {
-                  if (await deleteSplitRow(context, ref, e) && mounted) {
-                    setState(() => _gone.add(e.id));
-                  }
-                },
-                builder: (actions) => OrbRow(
-                  actions: actions,
-                  leading: Icon(
-                    Icons.receipt_long_outlined,
-                    size: Sizes.tileIcon,
-                    color: colors.text,
-                  ),
-                  title: e.note ?? l10n.splitsExpenseFallback,
-                  subtitle: () {
-                    final date = formatIstDate(
-                      istDayStartUtc(
-                        e.occurredOn.year,
-                        e.occurredOn.month,
-                        e.occurredOn.day,
-                      ),
-                    );
-                    final tag = tagOf(e);
-                    return tag.isEmpty ? date : l10n.splitsTagDate(tag, date);
-                  }(),
-                  trailing: switch (netOf(e)) {
-                    null || 0 => AmountText(Paise(e.paise)),
-                    final n => Column(
-                      mainAxisSize: MainAxisSize.min,
-                      crossAxisAlignment: CrossAxisAlignment.end,
-                      children: [
-                        BalanceAmount(n),
-                        Text(
-                          balanceCaption(l10n, n),
-                          style: Theme.of(
-                            context,
-                          ).textTheme.labelSmall!.copyWith(color: colors.text2),
-                        ),
-                      ],
-                    ),
-                  },
-                  onTap: () => showSplitDetail(context, e.id),
-                ),
-              ),
-          ]),
-        ),
+        child: Column(children: separated([for (final h in history) h.row])),
       ),
       if (_loading)
         const Padding(
@@ -353,5 +372,62 @@ class _ContentState extends ConsumerState<_Content> {
           ),
         ),
     ];
+  }
+
+  Widget _splitRow(
+    Expense e,
+    int? Function(Expense e) netOf,
+    String Function(Expense e) tagOf,
+  ) {
+    final l10n = AppLocalizations.of(context);
+    final colors = context.fincyColors;
+    return SplitRowActions(
+      key: ValueKey('split-row-${e.id}'),
+      title: e.note ?? l10n.splitsExpenseFallback,
+      paise: e.paise,
+      onEdit: () => editSplitRow(context, ref, e),
+      onDelete: () async {
+        if (await deleteSplitRow(context, ref, e) && mounted) {
+          setState(() => _gone.add(e.id));
+        }
+      },
+      builder: (actions) => OrbRow(
+        actions: actions,
+        leading: Icon(
+          Icons.receipt_long_outlined,
+          size: Sizes.tileIcon,
+          color: colors.text,
+        ),
+        title: e.note ?? l10n.splitsExpenseFallback,
+        subtitle: () {
+          final date = formatIstDate(
+            istDayStartUtc(
+              e.occurredOn.year,
+              e.occurredOn.month,
+              e.occurredOn.day,
+            ),
+          );
+          final tag = tagOf(e);
+          return tag.isEmpty ? date : l10n.splitsTagDate(tag, date);
+        }(),
+        trailing: switch (netOf(e)) {
+          null || 0 => AmountText(Paise(e.paise)),
+          final n => Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: [
+              BalanceAmount(n),
+              Text(
+                balanceCaption(l10n, n),
+                style: Theme.of(
+                  context,
+                ).textTheme.labelSmall!.copyWith(color: colors.text2),
+              ),
+            ],
+          ),
+        },
+        onTap: () => showSplitDetail(context, e.id),
+      ),
+    );
   }
 }
