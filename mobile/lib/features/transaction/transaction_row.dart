@@ -34,6 +34,7 @@ class TransactionRow extends StatelessWidget {
     this.bundledLogos,
     this.fullLogos,
     this.linkedCount,
+    this.swipeToSplit = true,
   });
 
   final LedgerEntry entry;
@@ -47,6 +48,10 @@ class TransactionRow extends StatelessWidget {
 
   /// How many payments the entry's clubbed group holds (`linkedCounts`).
   final int? linkedCount;
+
+  /// Whether a leftward swipe splits the payment. False inside a horizontal
+  /// pager (the Calendar months), where the swipe belongs to the pager.
+  final bool swipeToSplit;
 
   /// The spoken label. A received payment keeps its direction: its row word is
   /// an income category ("Salary" alone would not say it was money in).
@@ -89,11 +94,14 @@ class TransactionRow extends StatelessWidget {
 
     final share = entry.myShare;
     return SwipeToSplit(
-      enabled: canSwipeToSplit(entry),
+      enabled: swipeToSplit && canSwipeToSplit(entry),
       onSplit: () => startSplit(context, entry),
       child: Semantics(
         container: true,
         button: true,
+        customSemanticsActions: swipeToSplit
+            ? splitSemanticsActions(context, entry)
+            : null,
         label: _spoken(
           l10n,
           payee,

@@ -1,3 +1,6 @@
+import 'dart:async';
+
+import 'package:fincy/features/splits/split_detail_sheet.dart';
 import 'package:fincy/features/splits/splits_models.dart';
 import 'package:fincy/features/splits/splits_repository.dart';
 import 'package:fincy/features/transaction/swipe_to_split.dart';
@@ -112,29 +115,6 @@ void main() {
       await tester.pumpAndSettle();
       expect(opened, isEmpty);
     });
-
-    testWidgets('semantics action Split opens drawer', (tester) async {
-      final handle = tester.ensureSemantics();
-      final opened = await _pump(tester);
-      final node = tester.getSemantics(
-        find
-            .descendant(
-              of: find.byKey(_swipe),
-              matching: find.byType(Semantics),
-            )
-            .first,
-      );
-      final id = node.id;
-      tester.binding.renderViews.first.owner!.semanticsOwner!.performAction(
-        id,
-        SemanticsAction.customAction,
-        CustomSemanticsAction.getIdentifier(
-          const CustomSemanticsAction(label: 'Split'),
-        ),
-      );
-      expect(opened, hasLength(1));
-      handle.dispose();
-    });
   });
 
   group('eligibility', () {
@@ -189,6 +169,45 @@ void main() {
     });
   });
 
+  testWidgets('semantics action Split is on the row\'s own labelled node', (
+    tester,
+  ) async {
+    final handle = tester.ensureSemantics();
+    await pumpFincy(
+      tester,
+      Scaffold(
+        body: TransactionRow(entry: entry(), now: _now, fullLogos: const {}),
+      ),
+    );
+    // Exactly one node carries the action, and it is the labelled row.
+    final nodes = find.semantics
+        .byAction(SemanticsAction.customAction)
+        .evaluate();
+    expect(nodes, hasLength(1));
+    expect(nodes.single.label, contains('Swiggy'));
+    handle.dispose();
+  });
+
+  testWidgets('a row in a pager opts out of the swipe', (tester) async {
+    await pumpFincy(
+      tester,
+      Scaffold(
+        body: TransactionRow(
+          entry: entry(),
+          now: _now,
+          fullLogos: const {},
+          swipeToSplit: false,
+        ),
+      ),
+    );
+    final gesture = await _hold(tester, find.byType(TransactionRow));
+    await gesture.moveBy(const Offset(-30, 0));
+    await gesture.moveBy(const Offset(-100, 0));
+    await tester.pump();
+    expect(find.text('Split'), findsNothing);
+    await gesture.up();
+  });
+
   testWidgets('split row shows share and "of ₹5,000"', (tester) async {
     await pumpFincy(
       tester,
@@ -236,5 +255,37 @@ void main() {
       find.textContaining('Your share ₹1,200.00 of ₹5,000.00'),
       findsOneWidget,
     );
+  });
+
+  testWidgets('tapping the Your share card opens the split detail', (
+    tester,
+  ) async {
+    final split = entry(
+      id: 7,
+      paise: 120000,
+      myShare: 120000,
+      paidPaise: 500000,
+      splitId: 's1',
+    );
+    await pumpFincy(
+      tester,
+      ProviderScope(
+        overrides: [
+          ledgerOf([split]),
+          splitDetailProvider.overrideWith(
+            (ref, id) => Completer<Expense>().future,
+          ),
+        ],
+        child: const TransactionPage(id: 7),
+      ),
+      settle: false,
+    );
+    await tester.pump(const Duration(seconds: 1));
+    await tester.tap(find.byKey(const ValueKey('txn-your-share')));
+    await tester.pump(const Duration(seconds: 1));
+    final sheet = tester.widget<SplitDetailSheet>(
+      find.byType(SplitDetailSheet),
+    );
+    expect(sheet.splitId, 's1');
   });
 }
