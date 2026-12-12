@@ -2099,6 +2099,22 @@ class AppLocalizationsEn extends AppLocalizations {
   String get splitsGroups => 'Groups';
 
   @override
+  String get splitsNetWithYou => 'Net with you';
+
+  @override
+  String splitsYouGetBack(String amount) {
+    return 'You get back $amount';
+  }
+
+  @override
+  String splitsGroupYouOwe(String amount) {
+    return 'You owe $amount';
+  }
+
+  @override
+  String get splitsGroupSettled => 'Settled';
+
+  @override
   String get splitsOverview => 'Overview';
 
   @override

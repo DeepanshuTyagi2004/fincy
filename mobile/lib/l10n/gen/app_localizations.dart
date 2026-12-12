@@ -3604,6 +3604,30 @@ abstract class AppLocalizations {
   /// **'Groups'**
   String get splitsGroups;
 
+  /// Splits hero: the label over the net figure.
+  ///
+  /// In en, this message translates to:
+  /// **'Net with you'**
+  String get splitsNetWithYou;
+
+  /// Splits Groups row: what you get back in the group.
+  ///
+  /// In en, this message translates to:
+  /// **'You get back {amount}'**
+  String splitsYouGetBack(String amount);
+
+  /// Splits Groups row: what you owe in the group.
+  ///
+  /// In en, this message translates to:
+  /// **'You owe {amount}'**
+  String splitsGroupYouOwe(String amount);
+
+  /// Splits Groups row: nothing owed either way in the group.
+  ///
+  /// In en, this message translates to:
+  /// **'Settled'**
+  String get splitsGroupSettled;
+
   /// Splits tab: the second tab, one row per person with where the balance comes from.
   ///
   /// In en, this message translates to:

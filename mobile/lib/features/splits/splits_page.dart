@@ -350,6 +350,11 @@ class _ContentState extends State<_Content> {
                             ),
                             title: g.name,
                             subtitle: l10n.splitsMembersCount(g.memberCount),
+                            trailing: widget.breakdown == null
+                                ? null
+                                : _GroupBalance(
+                                    net: groupNet(widget.breakdown!, g.id),
+                                  ),
                             onTap: () => context.push(Routes.groupOf(g.id)),
                           ),
                       ]),
@@ -365,6 +370,40 @@ class _ContentState extends State<_Content> {
   }
 }
 
+/// What you get back (positive) or owe (negative) in one group: the sum of
+/// every person's part in it.
+int groupNet(List<BalanceBreakdown> breakdown, String groupId) => breakdown
+    .expand((b) => b.parts)
+    .where((p) => p.groupId == groupId)
+    .fold(0, (sum, p) => sum + p.netPaise);
+
+/// Your balance in a group, at the end of its row.
+class _GroupBalance extends StatelessWidget {
+  const _GroupBalance({required this.net});
+
+  final int net;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final colors = context.fincyColors;
+    final text = Theme.of(context).textTheme;
+    final amount = formatRupees(Paise(net.abs()), paise: net % 100 != 0);
+    final (label, color) = net > 0
+        ? (l10n.splitsYouGetBack(amount), colors.accent)
+        : net < 0
+        ? (l10n.splitsGroupYouOwe(amount), colors.text)
+        : (l10n.splitsGroupSettled, colors.text3);
+    return Text(
+      label,
+      textAlign: TextAlign.end,
+      style: text.bodyMedium!.copyWith(color: color),
+    );
+  }
+}
+
+/// The hero: the net with you, big; owed to you and you owe, small; and the
+/// month's lent line. Dashes until loaded (#95).
 class _Summary extends StatelessWidget {
   const _Summary({required this.owed, required this.owe, required this.lent});
 
@@ -372,7 +411,7 @@ class _Summary extends StatelessWidget {
   final int? owed;
   final int owe;
 
-  /// Null until the month's totals load: the cell shows a dash, not a zero.
+  /// Null until the month's totals load: a dash, not a zero.
   final int? lent;
 
   @override
@@ -380,75 +419,91 @@ class _Summary extends StatelessWidget {
     final l10n = AppLocalizations.of(context);
     final colors = context.fincyColors;
     final text = Theme.of(context).textTheme;
-    Widget cell(String label, Widget amount) => Expanded(
-      child: Padding(
-        padding: const EdgeInsets.all(Space.s16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(label, style: text.bodyMedium!.copyWith(color: colors.text2)),
-            const SizedBox(height: Space.s4),
-            amount,
-          ],
-        ),
+    final owed = this.owed;
+    final lent = this.lent;
+    final net = owed == null ? null : owed - owe;
+    Widget small(String label, Widget amount) => Expanded(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(label, style: text.bodyMedium!.copyWith(color: colors.text2)),
+          const SizedBox(height: Space.s4),
+          amount,
+        ],
       ),
     );
     Widget money(int paise, AmountSign sign) => AmountText(
       Paise(paise),
       sign: sign,
-      size: AmountSize.large,
       alignment: AlignmentDirectional.centerStart,
     );
-    final lent = this.lent;
     return FincyCard(
-      child: Column(
-        children: [
-          IntrinsicHeight(
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
+      child: Padding(
+        padding: const EdgeInsets.all(Space.s16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              l10n.splitsNetWithYou,
+              style: text.bodyMedium!.copyWith(color: colors.text2),
+            ),
+            const SizedBox(height: Space.s4),
+            if (net == null)
+              Text('–', style: text.headlineMedium)
+            else if (net == 0)
+              Text(l10n.splitsSettledUp, style: text.headlineMedium)
+            else
+              AmountText(
+                Paise(net),
+                sign: net > 0 ? AmountSign.income : AmountSign.none,
+                size: AmountSize.large,
+                alignment: AlignmentDirectional.centerStart,
+              ),
+            const SizedBox(height: Space.s16),
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                // ₹0 carries no sign: there is nothing to get back.
-                cell(
+                small(
                   l10n.splitsOwedToYou,
                   owed == null
-                      ? Text('–', style: text.headlineMedium)
+                      ? Text('–', style: text.titleMedium)
                       : money(
-                          owed!,
+                          owed,
                           owed == 0 ? AmountSign.none : AmountSign.income,
                         ),
                 ),
-                VerticalDivider(width: 1, thickness: 1, color: colors.line),
-                cell(
-                  l10n.splitsLentThisMonth,
-                  lent == null
-                      ? Text('–', style: text.headlineMedium)
-                      : money(lent, AmountSign.none),
+                small(
+                  l10n.splitsYouOwe,
+                  owed == null
+                      ? Text('–', style: text.titleMedium)
+                      : money(
+                          owe,
+                          owe == 0 ? AmountSign.none : AmountSign.spend,
+                        ),
                 ),
               ],
             ),
-          ),
-          if (owe > 0) ...[
-            Divider(height: 1, thickness: 1, color: colors.line),
-            Padding(
-              padding: const EdgeInsets.all(Space.s16),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: Text(
-                      l10n.splitsYouOwe,
-                      style: text.bodyMedium!.copyWith(color: colors.text2),
-                    ),
+            const SizedBox(height: Space.s12),
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    l10n.splitsLentThisMonth,
+                    style: text.bodyMedium!.copyWith(color: colors.text2),
                   ),
+                ),
+                if (lent == null)
+                  Text('–', style: text.bodyMedium)
+                else
                   AmountText(
-                    Paise(owe),
-                    sign: AmountSign.spend,
+                    Paise(lent),
+                    size: AmountSize.small,
                     alignment: AlignmentDirectional.centerEnd,
                   ),
-                ],
-              ),
+              ],
             ),
           ],
-        ],
+        ),
       ),
     );
   }

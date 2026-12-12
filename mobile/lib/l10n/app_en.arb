@@ -2321,6 +2321,32 @@
   "@splitsGroups": {
     "description": "Splits: Groups"
   },
+  "splitsNetWithYou": "Net with you",
+  "@splitsNetWithYou": {
+    "description": "Splits hero: the label over the net figure."
+  },
+  "splitsYouGetBack": "You get back {amount}",
+  "@splitsYouGetBack": {
+    "description": "Splits Groups row: what you get back in the group.",
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "splitsGroupYouOwe": "You owe {amount}",
+  "@splitsGroupYouOwe": {
+    "description": "Splits Groups row: what you owe in the group.",
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "splitsGroupSettled": "Settled",
+  "@splitsGroupSettled": {
+    "description": "Splits Groups row: nothing owed either way in the group."
+  },
   "splitsOverview": "Overview",
   "@splitsOverview": {
     "description": "Splits tab: the second tab, one row per person with where the balance comes from."
