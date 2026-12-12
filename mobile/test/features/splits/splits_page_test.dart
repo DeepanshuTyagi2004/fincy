@@ -3,7 +3,7 @@ import 'dart:async';
 import 'package:fincy/app/theme/tokens.dart';
 import 'package:fincy/features/splits/countdown_page.dart';
 import 'package:fincy/features/splits/group_page.dart';
-import 'package:fincy/features/splits/new_split_page.dart';
+import 'package:fincy/features/splits/split_form.dart';
 import 'package:fincy/features/splits/person_page.dart';
 import 'package:fincy/features/splits/split_snapshot.dart';
 import 'package:fincy/features/splits/splits_page.dart';
@@ -120,7 +120,7 @@ void main() {
       expect(join.top - header.bottom, lessThan(Space.s48));
       await tester.tap(find.text('Split a bill'));
       await tester.pumpAndSettle();
-      expect(find.byType(NewSplitPage), findsOneWidget);
+      expect(find.byType(SplitForm), findsOneWidget);
     });
 
     shellTest('shows the error state and retries', (tester) async {
@@ -164,7 +164,7 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.byTooltip('New split'));
       await tester.pumpAndSettle();
-      expect(find.byType(NewSplitPage), findsOneWidget);
+      expect(find.byType(SplitForm), findsOneWidget);
       expect(find.byType(CountdownPage), findsNothing);
     });
 

@@ -49,6 +49,8 @@ SplitDraft buildSplitDraft({
   required String? groupId,
   required String? note,
   required DateTime at,
+  DateTime? occurredOn,
+  List<String> fileIds = const [],
 }) {
   final payerIsMe = payerId == _me;
   final onlyMe = ids.every((id) => id == _me);
@@ -116,6 +118,8 @@ SplitDraft buildSplitDraft({
       note: note,
       payerUserId: payerIsMe ? meUserId! : payerId,
       shares: serverShares,
+      occurredOn: occurredOn,
+      fileIds: fileIds,
     ),
     local: local,
   );

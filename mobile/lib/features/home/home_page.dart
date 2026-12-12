@@ -45,6 +45,8 @@ import 'home_backdrop.dart';
 import 'recent_list.dart';
 import 'ripple_pulse.dart';
 import '../shell/fincy_snack.dart';
+import '../splits/split_drawer.dart';
+import '../splits/split_form.dart' show SplitNewArgs;
 
 /// The Home tab: greeting, the month's total on the hero art, quick actions,
 /// this week's spending and the recent transactions. Loading, empty, error
@@ -454,7 +456,8 @@ class _HomePageState extends ConsumerState<HomePage> {
                       label: l10n.homeSplit,
                       icon: Icons.call_split_rounded,
                       kind: FincyButtonKind.secondary,
-                      onPressed: () => context.push(Routes.splitNew),
+                      onPressed: () =>
+                          showSplitDrawer(context, const SplitNewArgs()),
                     ),
                   ),
                 ),

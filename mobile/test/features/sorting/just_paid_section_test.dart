@@ -10,7 +10,7 @@ import 'package:fincy/features/sorting/just_paid_section.dart';
 import 'package:fincy/features/sorting/question_card.dart';
 import 'package:fincy/features/transaction/txn_tile.dart';
 import 'package:fincy/features/sorting/sorting_providers.dart';
-import 'package:fincy/features/splits/new_split_page.dart';
+import 'package:fincy/features/splits/split_form.dart';
 import 'package:fincy/l10n/gen/app_localizations.dart';
 import 'package:fincy/widgets/deck_height.dart';
 import 'package:fincy_engine/fincy_engine.dart';
@@ -161,8 +161,7 @@ void main() {
 
   shellTest('Split this pushes the split page with the payment', (t) async {
     final engine = await openEngine(t, messages: unbrandedMessages);
-    Object? extra;
-    await _mount(t, engine, onSplitNew: (e) => extra = e);
+    await _mount(t, engine);
     final shown = t.widget<QuestionCard>(_top).question.shown;
     expect(
       find.descendant(of: _top, matching: find.bySemanticsLabel('Split this')),
@@ -170,8 +169,7 @@ void main() {
     );
     await t.tap(_inTop(find.byKey(const ValueKey('pill-split'))));
     await t.pumpAndSettle();
-    expect(find.text('split page'), findsOneWidget);
-    final args = extra! as SplitNewArgs;
+    final args = t.widget<SplitForm>(find.byType(SplitForm)).args;
     expect(args.paise, shown.amount.value);
     expect(args.txnId, shown.id);
     expect(args.note, isNotEmpty);

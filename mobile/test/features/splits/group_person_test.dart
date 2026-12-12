@@ -2,7 +2,7 @@ import 'package:fincy/app/local_data.dart' show dataOwnerKeyName;
 import 'package:fincy/features/splits/group_page.dart';
 import 'package:fincy/features/splits/split_snapshot.dart';
 import 'package:fincy/features/splits/splits_models.dart';
-import 'package:fincy/features/splits/new_split_page.dart';
+import 'package:fincy/features/splits/split_form.dart';
 import 'package:fincy/features/splits/pending_people.dart';
 import 'package:fincy/features/splits/person_page.dart';
 import 'package:fincy/features/splits/settle_page.dart';
@@ -184,7 +184,7 @@ void main() {
       );
       await tester.tap(find.text('Split a bill'));
       await tester.pumpAndSettle();
-      expect(find.byType(NewSplitPage), findsOneWidget);
+      expect(find.byType(SplitForm), findsOneWidget);
       expect(find.text('Rohan Mehta'), findsWidgets);
     });
 

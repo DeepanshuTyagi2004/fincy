@@ -20,6 +20,7 @@ import '../../widgets/section_header.dart';
 import '../../widgets/states.dart';
 import 'new_split_page.dart';
 import 'pending_people.dart';
+import 'split_drawer.dart';
 import 'split_snapshot.dart';
 import 'splits_models.dart';
 import 'splits_repository.dart';
@@ -259,10 +260,8 @@ class _Content extends StatelessWidget {
         children: [
           FincyButton(
             label: l10n.splitsGroupSplit,
-            onPressed: () => context.push(
-              Routes.splitNew,
-              extra: SplitNewArgs(groupId: group.id),
-            ),
+            onPressed: () =>
+                showSplitDrawer(context, SplitNewArgs(groupId: group.id)),
           ),
           const SizedBox(height: Space.s12),
           FincyButton(

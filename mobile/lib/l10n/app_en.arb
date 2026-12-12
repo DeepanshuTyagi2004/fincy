@@ -6721,14 +6721,57 @@
   "@splitBelowZero": {
     "description": "Split step: shown when an adjustment pushes a share below zero."
   },
-  "splitPresetYouOwed": "You're owed the full amount",
-  "@splitPresetYouOwed": {
-    "description": "Split step: preset button, the other person pays nothing back to you and owes the whole amount."
+  "splitQuickYouPaid": "You paid, split equally",
+  "@splitQuickYouPaid": {
+    "description": "Split step: quick choice for two people, you paid and each pays half."
   },
-  "splitPresetTheyOwed": "{name} is owed the full amount",
-  "@splitPresetTheyOwed": {
-    "description": "Split step: preset button, you owe the other person the whole amount.",
+  "splitQuickYouOwed": "You are owed the full amount",
+  "@splitQuickYouOwed": {
+    "description": "Split step: quick choice for two people, you paid and the other person owes the whole amount."
+  },
+  "splitQuickTheyPaid": "{name} paid, split equally",
+  "@splitQuickTheyPaid": {
+    "description": "Split step: quick choice for two people, the other person paid and each pays half.",
     "placeholders": {"name": {"type": "String"}}
+  },
+  "splitQuickTheyOwed": "{name} is owed the full amount",
+  "@splitQuickTheyOwed": {
+    "description": "Split step: quick choice for two people, the other person paid and you owe the whole amount.",
+    "placeholders": {"name": {"type": "String"}}
+  },
+  "splitMoreWays": "More ways",
+  "@splitMoreWays": {
+    "description": "Split step: divider between the quick choices and the full set of ways to split."
+  },
+  "splitEditTitle": "Edit split",
+  "@splitEditTitle": {
+    "description": "Split drawer: title when an existing split is being edited."
+  },
+  "splitDateLabel": "Date",
+  "@splitDateLabel": {
+    "description": "Split drawer: label of the date row, read by screen readers before the date."
+  },
+  "splitDateToday": "Today",
+  "@splitDateToday": {
+    "description": "Split drawer: the date row when the split is dated today."
+  },
+  "splitDateYesterday": "Yesterday",
+  "@splitDateYesterday": {
+    "description": "Split drawer: the date row when the split is dated yesterday."
+  },
+  "splitDateDay": "{day} {month}",
+  "@splitDateDay": {
+    "description": "Split drawer: the date row for an earlier day this year, like 6 Dec.",
+    "placeholders": {"day": {"type": "int"}, "month": {"type": "String"}}
+  },
+  "splitDateDayYear": "{day} {month} {year}",
+  "@splitDateDayYear": {
+    "description": "Split drawer: the date row for a day in another year, like 6 Dec 2025.",
+    "placeholders": {"day": {"type": "int"}, "month": {"type": "String"}, "year": {"type": "int"}}
+  },
+  "splitAddNote": "Add note",
+  "@splitAddNote": {
+    "description": "Split drawer: the note row when there is no note yet; tapping it opens a text field."
   },
   "splitPayerNotOnFincy": "People not on Fincy can only be in splits you paid",
   "@splitPayerNotOnFincy": {

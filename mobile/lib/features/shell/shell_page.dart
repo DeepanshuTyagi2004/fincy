@@ -10,6 +10,8 @@ import '../../app/theme/fincy_colors.dart';
 import '../../app/theme/fincy_motion.dart';
 import '../../app/theme/tokens.dart';
 import '../../widgets/fincy_scaffold.dart';
+import '../splits/split_drawer.dart';
+import '../splits/split_form.dart' show SplitNewArgs;
 import 'chooser.dart';
 import 'fincy_nav_bar.dart';
 
@@ -142,7 +144,7 @@ class _ShellPageState extends ConsumerState<ShellPage>
                             },
                             onSplit: () {
                               _setOpen(false);
-                              context.push(Routes.splitNew);
+                              showSplitDrawer(context, const SplitNewArgs());
                             },
                             onAddExpense: () {
                               _setOpen(false);

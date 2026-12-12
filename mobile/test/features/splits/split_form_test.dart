@@ -709,7 +709,10 @@ void main() {
       await _tap(tester, find.byType(SplitHowRow));
       expect(find.byType(SplitHow), findsOneWidget);
       expect(find.byType(FincyBottomSheet), findsOneWidget);
-      await _tap(tester, find.byKey(const ValueKey('split-how-preset-you')));
+      await _tap(
+        tester,
+        find.byKey(const ValueKey('split-how-quick-you-owed')),
+      );
       expect(find.byType(SplitHow), findsNothing);
       expect(find.text('Paid by you · by exact amounts'), findsOneWidget);
       await _tap(tester, find.byType(SplitHowRow));

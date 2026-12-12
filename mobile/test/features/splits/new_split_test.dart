@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:fincy/features/splits/countdown_page.dart';
 import 'package:fincy/features/splits/limit_page.dart';
 import 'package:fincy/features/splits/new_split_page.dart';
+import 'package:fincy/features/splits/split_form.dart';
 import 'package:fincy/features/splits/pending_people.dart';
 import 'package:fincy/features/splits/new_group_page.dart';
 import 'package:fincy/features/splits/split_how.dart';
@@ -91,6 +92,7 @@ void main() {
         'paise': 100000,
         'note': 'Dinner',
         'payerUserId': meId,
+        'occurredOn': isA<String>(),
         'shares': [
           {'userId': meId, 'paise': 33334},
           {'userId': rohanId, 'paise': 33333},
@@ -476,15 +478,12 @@ void main() {
         messages: sampleMessages,
       );
       await _tap(tester, find.text('Split this'));
-      expect(find.byType(NewSplitPage), findsOneWidget);
-      final amount = tester.widget<TextField>(
-        find.widgetWithText(TextField, 'Amount (₹)'),
-      );
-      expect(amount.controller!.text, isNotEmpty);
-      final note = tester.widget<TextField>(
-        find.widgetWithText(TextField, 'What was it for?'),
-      );
-      expect(note.controller!.text, isNotEmpty);
+      // The drawer: the payment is in its header, the note shows as a row.
+      final form = tester.widget<SplitForm>(find.byType(SplitForm));
+      expect(form.host, SplitFormHost.sheet);
+      expect(form.args.paise, isNotNull);
+      expect(form.args.note, isNotEmpty);
+      expect(form.args.txnId, 3);
     });
 
     shellTest('with no groups the group section is left out', (tester) async {

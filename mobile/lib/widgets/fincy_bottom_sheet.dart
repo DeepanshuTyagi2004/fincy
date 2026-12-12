@@ -11,10 +11,13 @@ import 'fincy_card.dart';
 
 /// Opens a Fincy bottom sheet: rises on the spring curve (560 ms, 300 ms
 /// back), appears at once under reduced motion, and lifts above the keyboard.
+/// With [framed] false the builder draws its own [FincyBottomSheet] (to give
+/// it a pinned footer).
 Future<T?> showFincyBottomSheet<T>(
   BuildContext context, {
   required WidgetBuilder builder,
   String? title,
+  bool framed = true,
 }) {
   final reduced = MediaQuery.disableAnimationsOf(context);
   // The sheet lives on the root navigator, above a provider scope nested
@@ -40,7 +43,9 @@ Future<T?> showFincyBottomSheet<T>(
             reverseCurve: FincyCurves.accelerate,
           ),
     builder: (context) {
-      final sheet = FincyBottomSheet(title: title, child: builder(context));
+      final sheet = framed
+          ? FincyBottomSheet(title: title, child: builder(context))
+          : builder(context);
       return scope == null
           ? sheet
           : UncontrolledProviderScope(container: scope, child: sheet);
