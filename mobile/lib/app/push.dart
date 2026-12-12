@@ -82,6 +82,37 @@ class UnavailablePushMessaging implements PushMessaging {
   Future<void> deleteToken() async {}
 }
 
+/// Calls [open] with the screen's context on the next frame. On a cold start
+/// the navigator may not be up yet: with no context it tries once more a frame
+/// later, then gives up. Nothing happens once [mounted] is false.
+void openDetailWhenReady({
+  required BuildContext? Function() context,
+  required bool Function() mounted,
+  required String splitId,
+  required void Function(BuildContext context, String splitId) open,
+  bool retry = true,
+}) {
+  WidgetsBinding.instance
+    ..addPostFrameCallback((_) {
+      final c = context();
+      if (!mounted()) return;
+      if (c == null) {
+        if (retry) {
+          openDetailWhenReady(
+            context: context,
+            mounted: mounted,
+            splitId: splitId,
+            open: open,
+            retry: false,
+          );
+        }
+        return;
+      }
+      open(c, splitId);
+    })
+    ..ensureVisualUpdate();
+}
+
 final pushMessagingProvider = Provider<PushMessaging>(
   (ref) => const UnavailablePushMessaging(),
 );

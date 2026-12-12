@@ -10,7 +10,8 @@ import 'package:fincy/features/profile/profile_providers.dart';
 import 'package:fincy/features/splits/people_repository.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter/foundation.dart' show TargetPlatform;
-import 'package:flutter/material.dart' show MaterialApp, SnackBar, Switch, Text;
+import 'package:flutter/material.dart'
+    show BuildContext, Builder, MaterialApp, SizedBox, SnackBar, Switch, Text;
 import 'package:flutter_test/flutter_test.dart';
 
 import '../support/fake_api.dart';
@@ -242,6 +243,72 @@ void main() {
       ..initial = const PushMessage(data: {'kind': 'invite'});
     await rig.service.start();
     expect(rig.ui.opens, [('/splits', null)]);
+  });
+
+  group('openDetailWhenReady', () {
+    testWidgets('opens with the context once it is there', (tester) async {
+      BuildContext? ctx;
+      final opened = <String>[];
+      openDetailWhenReady(
+        context: () => ctx,
+        mounted: () => true,
+        splitId: 's1',
+        open: (_, id) => opened.add(id),
+      );
+      await tester.pumpWidget(
+        Builder(
+          builder: (c) {
+            ctx = null;
+            return const SizedBox();
+          },
+        ),
+      );
+      expect(opened, isEmpty);
+      // Present from the second frame on.
+      await tester.pumpWidget(
+        Builder(
+          builder: (c) {
+            ctx = c;
+            return const SizedBox();
+          },
+        ),
+      );
+      await tester.pump();
+      expect(opened, ['s1']);
+    });
+
+    testWidgets('no context twice: gives up without opening', (tester) async {
+      final opened = <String>[];
+      openDetailWhenReady(
+        context: () => null,
+        mounted: () => true,
+        splitId: 's1',
+        open: (_, id) => opened.add(id),
+      );
+      await tester.pump();
+      await tester.pump();
+      await tester.pump();
+      expect(opened, isEmpty);
+    });
+
+    testWidgets('does nothing once unmounted', (tester) async {
+      final opened = <String>[];
+      await tester.pumpWidget(
+        Builder(
+          builder: (c) {
+            openDetailWhenReady(
+              context: () => c,
+              mounted: () => false,
+              splitId: 's1',
+              open: (_, id) => opened.add(id),
+            );
+            return const SizedBox();
+          },
+        ),
+      );
+      await tester.pump();
+      expect(opened, isEmpty);
+    });
   });
 
   group('askOnce', () {
