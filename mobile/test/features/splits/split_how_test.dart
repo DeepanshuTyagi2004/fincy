@@ -2,6 +2,7 @@ import 'package:fincy/features/splits/split_how.dart';
 import 'package:fincy/features/splits/split_plan.dart';
 import 'package:fincy/l10n/gen/app_localizations.dart';
 import 'package:fincy/widgets/fincy_button.dart';
+import 'package:fincy/widgets/fincy_card.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -45,6 +46,15 @@ Future<List<SplitPlan>> _pump(
 Finder _tab(int i) => find.byKey(ValueKey('split-how-tab-$i'));
 Finder _field(String id) => find.byKey(ValueKey('split-how-field-$id'));
 Finder _in(String id) => find.byKey(ValueKey('split-how-in-$id'));
+Finder _lock(String id) => find.byKey(ValueKey('split-how-lock-$id'));
+
+String _text(WidgetTester tester, String id) =>
+    tester.widget<TextField>(_field(id)).controller!.text;
+
+Future<void> _tapLock(WidgetTester tester, String id) async {
+  await tester.tap(_lock(id));
+  await tester.pump();
+}
 
 bool _doneEnabled(WidgetTester tester) =>
     tester
@@ -135,15 +145,16 @@ void main() {
       await _type(tester, 'a', '50');
       await tester.tap(_tab(1));
       await tester.pump();
-      expect(tester.widget<TextField>(_field('a')).controller!.text, '100');
-      expect(find.text('₹200 left'), findsOneWidget);
+      expect(_text(tester, 'a'), '100');
+      expect(find.text('Adds up to ₹300.00'), findsOneWidget);
       await tester.tap(_tab(2));
       await tester.pump();
-      expect(tester.widget<TextField>(_field('a')).controller!.text, '50');
-      await _type(tester, 'a', '100');
+      expect(_text(tester, 'a'), '50');
+      await tester.tap(_tab(1));
+      await tester.pump();
       await _type(tester, 'me', '0');
       await tester.tap(find.byKey(const ValueKey('split-how-done')));
-      expect(done.single.inputs, {'a': 10000, 'me': 0});
+      expect(done.single.inputs, {'a': 15000, 'me': 0, 'c': 15000});
     });
 
     testWidgets('a changed total recomputes the status, keeps inputs', (
@@ -178,18 +189,97 @@ void main() {
       await tester.tap(_tab(1));
       await tester.pump();
       expect(find.text('₹300 left'), findsOneWidget);
+      expect(_doneEnabled(tester), isFalse);
       await _type(tester, 'me', '100');
       await _type(tester, 'a', '100.5');
-      expect(find.text('₹99.50 left'), findsOneWidget);
-      expect(_doneEnabled(tester), isFalse);
-      await _type(tester, 'c', '99.5');
+      // The row left over takes the rest.
+      expect(_text(tester, 'c'), '99.50');
+      expect(find.text('Adds up to ₹300.00'), findsOneWidget);
       expect(_doneEnabled(tester), isTrue);
-      await _type(tester, 'c', '400');
-      expect(find.text('₹300.50 over'), findsOneWidget);
+      await _tapLock(tester, 'c');
+      await _type(tester, 'a', '400');
+      expect(find.text('₹299.50 over'), findsOneWidget);
       expect(_doneEnabled(tester), isFalse);
-      await _type(tester, 'c', '99.5');
+      await _type(tester, 'a', '50');
+      expect(find.text('₹50.50 left'), findsOneWidget);
+      expect(_doneEnabled(tester), isFalse);
+      await _type(tester, 'a', '100.5');
       await tester.tap(find.byKey(const ValueKey('split-how-done')));
       expect(done.single.inputs, {'me': 10000, 'a': 10050, 'c': 9950});
+    });
+
+    testWidgets('the meter is in the error colour when it does not add up', (
+      tester,
+    ) async {
+      await _pump(tester);
+      await tester.tap(_tab(1));
+      await tester.pump();
+      Color? colour() => tester
+          .widget<Text>(
+            find.descendant(
+              of: find.byKey(const ValueKey('split-how-status')),
+              matching: find.byType(Text),
+            ),
+          )
+          .style
+          ?.color;
+      final error = colour();
+      await _type(tester, 'me', '100');
+      expect(colour(), isNot(error));
+      expect(find.byIcon(Icons.check_rounded), findsOneWidget);
+    });
+
+    testWidgets('rebalance works in paise, ties to the earlier row', (
+      tester,
+    ) async {
+      final done = await _pump(tester, total: 10000);
+      await tester.tap(_tab(1));
+      await tester.pump();
+      await _type(tester, 'me', '33.33');
+      // 66.67 over two rows: 33.34 and 33.33, never lost or invented.
+      expect(_text(tester, 'a'), '33.34');
+      expect(_text(tester, 'c'), '33.33');
+      await tester.tap(find.byKey(const ValueKey('split-how-done')));
+      expect(done.single.inputs, {'me': 3333, 'a': 3334, 'c': 3333});
+    });
+
+    testWidgets('a locked row keeps its value; the others rebalance', (
+      tester,
+    ) async {
+      await _pump(tester);
+      await tester.tap(_tab(1));
+      await tester.pump();
+      await _tapLock(tester, 'a');
+      await _type(tester, 'a', '100');
+      await _type(tester, 'me', '50');
+      expect(_text(tester, 'a'), '100');
+      expect(_text(tester, 'c'), '150');
+      expect(tester.widget<IconButton>(_lock('a')).isSelected, isTrue);
+      // Free the row and it rebalances next time.
+      await _tapLock(tester, 'a');
+      expect(tester.widget<IconButton>(_lock('a')).isSelected, isFalse);
+      await _type(tester, 'me', '100');
+      expect(_text(tester, 'a'), '80');
+      expect(_text(tester, 'c'), '120');
+    });
+
+    testWidgets('over the total, the free rows drop to zero', (tester) async {
+      await _pump(tester);
+      await tester.tap(_tab(1));
+      await tester.pump();
+      await _type(tester, 'me', '400');
+      expect(_text(tester, 'a'), '');
+      expect(_text(tester, 'c'), '');
+      expect(find.text('₹100 over'), findsOneWidget);
+    });
+
+    testWidgets('there is no lock on equal, shares or adjust', (tester) async {
+      await _pump(tester);
+      for (final i in [0, 3, 4]) {
+        await tester.tap(_tab(i));
+        await tester.pump();
+        expect(_lock('a'), findsNothing);
+      }
     });
 
     testWidgets('whole rupees show without paise', (tester) async {
@@ -206,6 +296,8 @@ void main() {
       await _pump(tester);
       await tester.tap(_tab(1));
       await tester.pump();
+      await _tapLock(tester, 'me');
+      await _tapLock(tester, 'c');
       await _type(tester, 'a', '-50');
       expect(find.text('₹300 left'), findsOneWidget);
       await _type(tester, 'a', '50.');
@@ -279,6 +371,7 @@ void main() {
       await tester.tap(_tab(2));
       await tester.pump();
       expect(find.text('100% left'), findsOneWidget);
+      await _tapLock(tester, 'c');
       await _type(tester, 'me', '33.33');
       await _type(tester, 'a', '33.3');
       expect(find.text('33.37% left'), findsOneWidget);
@@ -289,6 +382,23 @@ void main() {
       expect(_doneEnabled(tester), isTrue);
       await tester.tap(find.byKey(const ValueKey('split-how-done')));
       expect(done.single.inputs, {'me': 3333, 'a': 3330, 'c': 3337});
+    });
+
+    testWidgets('percent rebalances the others to 100 in basis points', (
+      tester,
+    ) async {
+      final done = await _pump(tester);
+      await tester.tap(_tab(2));
+      await tester.pump();
+      await _type(tester, 'me', '50');
+      expect(_text(tester, 'a'), '25');
+      expect(_text(tester, 'c'), '25');
+      await _type(tester, 'a', '33.33');
+      expect(_text(tester, 'c'), '16.67');
+      expect(find.text('Adds up to ₹300.00'), findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey('split-how-done')));
+      expect(done.single.type, SplitType.percent);
+      expect(done.single.inputs, {'me': 5000, 'a': 3333, 'c': 1667});
     });
 
     testWidgets('percent field refuses a third decimal', (tester) async {
@@ -383,7 +493,10 @@ void main() {
 
     testWidgets('only with exactly one other person', (tester) async {
       await _pump(tester);
-      expect(find.byType(ChoiceChip), findsNWidgets(3));
+      expect(
+        find.byKey(const ValueKey('split-how-quick-you-paid')),
+        findsNothing,
+      );
       expect(find.text('You paid, split equally'), findsNothing);
       expect(find.text('More ways'), findsNothing);
     });
@@ -398,6 +511,29 @@ void main() {
       expect(find.text('Asha is owed the full amount'), findsOneWidget);
       expect(find.text('More ways'), findsOneWidget);
       expect(_tab(0), findsOneWidget);
+    });
+
+    testWidgets('sub-lines come from the real total in paise', (tester) async {
+      await _pump(tester, people: const [_me, _a], total: 51700);
+      expect(find.text('Asha owes ₹258.50'), findsOneWidget);
+      expect(find.text('Asha owes ₹517'), findsOneWidget);
+      expect(find.text('You owe ₹258.50'), findsOneWidget);
+      expect(find.text('You owe ₹517'), findsOneWidget);
+    });
+
+    testWidgets('an odd paisa goes to the first person', (tester) async {
+      await _pump(tester, people: const [_me, _a], total: 10001);
+      expect(find.text('Asha owes ₹50'), findsOneWidget);
+      expect(find.text('You owe ₹50.01'), findsOneWidget);
+    });
+
+    testWidgets('the four cards sit two by two', (tester) async {
+      await _pump(tester, people: const [_me, _a]);
+      Offset at(String key) => tester.getTopLeft(quick(key));
+      expect(at('you-paid').dy, at('you-owed').dy);
+      expect(at('they-paid').dy, at('they-owed').dy);
+      expect(at('they-paid').dy, greaterThan(at('you-paid').dy));
+      expect(at('you-owed').dx, greaterThan(at('you-paid').dx));
     });
 
     testWidgets('you paid, split equally', (tester) async {
@@ -436,8 +572,14 @@ void main() {
 
     testWidgets('the chip of the current plan is selected', (tester) async {
       await _pump(tester, people: const [_me, _a]);
-      expect(tester.widget<ChoiceChip>(quick('you-paid')).selected, isTrue);
-      expect(tester.widget<ChoiceChip>(quick('they-paid')).selected, isFalse);
+      bool selected(String key) => tester
+          .widget<FincyCard>(
+            find.descendant(of: quick(key), matching: find.byType(FincyCard)),
+          )
+          .selected;
+      expect(selected('you-paid'), isTrue);
+      expect(selected('they-paid'), isFalse);
+      expect(selected('you-owed'), isFalse);
     });
 
     testWidgets('only the two you-paid chips when the other is not on Fincy', (
