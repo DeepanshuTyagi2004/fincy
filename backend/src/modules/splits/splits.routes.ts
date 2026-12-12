@@ -13,9 +13,14 @@ import {
   createGroup,
   createSettlement,
   createSplit,
+  deleteSplit,
   getGroup,
+  getSplit,
   issueTicket,
   listGroups,
+  listSplits,
+  updateSplit,
+  balanceSummary,
 } from './splits.service.js';
 
 export interface SplitsDeps {
@@ -31,13 +36,40 @@ const groupBody = z
   .object({ name: z.string().trim().min(1).max(60), memberUserIds: z.array(z.uuid()).max(50) })
   .strict();
 
+const fileIds = z.array(z.uuid()).max(4);
+const shareList = z.array(z.object({ userId: z.uuid(), paise: z.number().int().min(0).max(1_000_000_000) }).strict()).min(1).max(50);
+
+const patchBody = z
+  .object({
+    paise: PAISE.optional(),
+    shares: shareList.optional(),
+    payerUserId: z.uuid().optional(),
+    note: z.string().trim().max(1000).nullable().optional(),
+    occurredOn: z.string().max(10).optional(),
+    fileIds: fileIds.optional(),
+  })
+  .strict();
+
+const listQuery = z
+  .object({
+    groupId: z.uuid().optional(),
+    withUserId: z.uuid().optional(),
+    before: z.string().max(100).optional(),
+    limit: z.coerce.number().int().min(1).max(50).default(20),
+  })
+  .strict();
+
+const summaryQuery = z.object({ month: z.string().max(7) }).strict();
+
 const splitBody = z
   .object({
     groupId: z.uuid().optional(),
     paise: PAISE,
-    note: z.string().trim().max(200).optional(),
+    note: z.string().trim().max(1000).optional(),
+    occurredOn: z.string().max(10).optional(),
+    fileIds: fileIds.optional(),
     payerUserId: z.uuid(),
-    shares: z.array(z.object({ userId: z.uuid(), paise: z.number().int().min(0).max(1_000_000_000) }).strict()).min(1).max(50),
+    shares: shareList,
     ticket: z.uuid().optional(),
     waited: z.boolean().optional(),
   })
@@ -53,6 +85,12 @@ function parse<T>(schema: z.ZodType<T>, data: unknown): T {
   const result = schema.safeParse(data);
   if (!result.success) throw new HttpError(400, 'bad_request');
   return result.data;
+}
+
+function splitId(raw: unknown): string {
+  const id = z.uuid().safeParse(raw);
+  if (!id.success) throw new HttpError(404, 'not_found');
+  return id.data;
 }
 
 /** Groups, splits, balances, settlements, referrals. Mounted inside `v1Router`. */
@@ -109,6 +147,30 @@ export function splitsRouter(deps: SplitsDeps = {}): Router {
   router.post('/splits', async (req, res) => {
     const body = parse(splitBody, req.body);
     res.status(201).json(await createSplit(req.em, req.userId!, body, entitlements, now()));
+  });
+
+  router.get('/splits', async (req, res) => {
+    const q = parse(listQuery, req.query);
+    if (q.groupId === undefined && q.withUserId === undefined) throw new HttpError(400, 'bad_request');
+    res.json(await listSplits(req.em, req.userId!, q));
+  });
+
+  router.get('/splits/:id', async (req, res) => {
+    res.json(await getSplit(req.em, req.userId!, splitId(req.params.id)));
+  });
+
+  router.patch('/splits/:id', async (req, res) => {
+    const id = splitId(req.params.id);
+    res.json(await updateSplit(req.em, req.userId!, id, parse(patchBody, req.body), now()));
+  });
+
+  router.delete('/splits/:id', async (req, res) => {
+    await deleteSplit(req.em, req.userId!, splitId(req.params.id), now());
+    res.status(204).end();
+  });
+
+  router.get('/balances/summary', async (req, res) => {
+    res.json(await balanceSummary(req.em, req.userId!, parse(summaryQuery, req.query).month));
   });
 
   router.get('/balances', async (req, res) => {

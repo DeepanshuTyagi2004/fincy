@@ -1,4 +1,5 @@
 import type { EntityManager } from '@mikro-orm/postgresql';
+import { z } from 'zod';
 import { HttpError } from '../../http/errors.js';
 import type { EntitlementPort } from '../ports.js';
 import { UserSchema } from '../users/user.entity.js';
@@ -40,14 +41,22 @@ export interface SplitDto {
   note: string | null;
   payerUserId: string;
   createdBy: string;
-  shares: { userId: string; paise: number }[];
+  updatedBy: string | null;
+  occurredOn: string;
   createdAt: string;
+  deleted: boolean;
+  deletedBy: string | null;
+  shares: { userId: string; paise: number }[];
+  /** Always empty until split photos are wired (files task). */
+  fileIds: string[];
 }
 
 export interface SplitInput {
   groupId?: string | undefined;
   paise: number;
   note?: string | undefined;
+  occurredOn?: string | undefined;
+  fileIds?: string[] | undefined;
   payerUserId: string;
   shares: { userId: string; paise: number }[];
   ticket?: string | undefined;
@@ -124,31 +133,111 @@ export async function getGroup(em: EntityManager, userId: string, groupId: strin
       where m.group_id = ? order by m.created_at, u.id`,
     [groupId],
   );
-  const splits = await em.find(SplitSchema, { group: groupId }, { orderBy: { createdAt: 'desc' } });
+  const page = await pageSplits(em, userId, { groupId, limit: GROUP_EXPENSES_LIMIT });
   return {
     id: group.id,
     name: group.name,
     createdAt: group.createdAt.toISOString(),
     members: members.map((r) => ({ userId: r.id as string, name: r.name as string, orbHue: r.orb_hue as string })),
-    expenses: await toSplitDtos(em, splits),
+    expenses: page.items,
+    nextBefore: page.nextBefore,
     balances: await balances(em, userId, groupId),
   };
 }
 
-async function toSplitDtos(em: EntityManager, splits: { id: string }[]): Promise<SplitDto[]> {
-  if (splits.length === 0) return [];
-  const full = await em.find(SplitSchema, { id: { $in: splits.map((s) => s.id) } }, { orderBy: { createdAt: 'desc' } });
-  const shares = await em.find(SplitShareSchema, { split: { $in: full.map((s) => s.id) } });
-  return full.map((s) => ({
-    id: s.id,
-    groupId: s.group!.id, // only called for group splits
-    paise: s.paise,
-    note: s.note ?? null,
-    payerUserId: s.payer.id,
-    createdBy: s.createdBy.id,
-    shares: shares.filter((x) => x.split.id === s.id).map((x) => ({ userId: x.user.id, paise: x.paise })),
-    createdAt: s.createdAt.toISOString(),
-  }));
+const GROUP_EXPENSES_LIMIT = 20;
+const SPLIT_ORDER = 's.occurred_on desc, s.created_at desc, s.id desc';
+
+/** Splits as DTOs (deleted ones too), in the order of `ids`. */
+async function toSplitDtos(em: EntityManager, ids: string[]): Promise<SplitDto[]> {
+  if (ids.length === 0) return [];
+  const marks = ids.map(() => '?').join(', ');
+  const found = await rows(
+    em,
+    `select s.id, s.group_id, s.paise, s.note, s.payer_id, s.created_by_id, s.updated_by_id, s.deleted_by_id,
+            s.deleted_at, s.created_at, to_char(s.occurred_on, 'YYYY-MM-DD') as occurred_on
+       from splits s where s.id in (${marks})`,
+    ids,
+  );
+  const shares = await rows(em, `select split_id, user_id, paise from split_shares where split_id in (${marks}) order by created_at, user_id`, ids);
+  const byId = new Map(found.map((r) => [r.id as string, r]));
+  return ids.map((id) => {
+    const r = byId.get(id)!;
+    return {
+      id,
+      groupId: (r.group_id as string | null) ?? null,
+      paise: r.paise as number,
+      note: (r.note as string | null) ?? null,
+      payerUserId: r.payer_id as string,
+      createdBy: r.created_by_id as string,
+      updatedBy: (r.updated_by_id as string | null) ?? null,
+      occurredOn: r.occurred_on as string,
+      createdAt: new Date(r.created_at as string).toISOString(),
+      deleted: r.deleted_at !== null,
+      deletedBy: (r.deleted_by_id as string | null) ?? null,
+      shares: shares.filter((x) => x.split_id === id).map((x) => ({ userId: x.user_id as string, paise: x.paise as number })),
+      fileIds: [],
+    };
+  });
+}
+
+/** SQL (3 params: caller x3) true when the caller may see split alias `s`: group member, or payer / share-holder. */
+const VISIBLE_SQL = `(case when s.group_id is not null
+    then exists (select 1 from group_members gm where gm.group_id = s.group_id and gm.user_id = ?)
+    else (s.payer_id = ? or exists (select 1 from split_shares vs where vs.split_id = s.id and vs.user_id = ?)) end)`;
+
+/** True when the caller may see the split (any state). Task 3 reuses it for split files. */
+export async function canSeeSplit(em: EntityManager, userId: string, splitId: string): Promise<boolean> {
+  const found = await rows(em, `select 1 from splits s where s.id = ? and ${VISIBLE_SQL}`, [splitId, userId, userId, userId]);
+  return found.length > 0;
+}
+
+export async function getSplit(em: EntityManager, userId: string, splitId: string): Promise<SplitDto> {
+  if (!(await canSeeSplit(em, userId, splitId))) throw new HttpError(404, 'not_found');
+  return (await toSplitDtos(em, [splitId]))[0]!;
+}
+
+interface SplitQuery {
+  groupId?: string | undefined;
+  withUserId?: string | undefined;
+  before?: string | undefined;
+  limit: number;
+}
+
+function parseBefore(before: string): [string, string, string] {
+  const m = /^(\d{4}-\d{2}-\d{2})\|([^|]+)\|([^|]+)$/.exec(before);
+  if (m === null || Number.isNaN(Date.parse(m[2]!)) || !z.uuid().safeParse(m[3]).success) throw new HttpError(400, 'bad_request');
+  return [m[1]!, m[2]!, m[3]!];
+}
+
+/** Non-deleted splits the caller can see, newest first, one page. */
+async function pageSplits(em: EntityManager, userId: string, q: SplitQuery): Promise<{ items: SplitDto[]; nextBefore: string | null }> {
+  let where = `s.deleted_at is null and ${VISIBLE_SQL}`;
+  const params: unknown[] = [userId, userId, userId];
+  if (q.groupId !== undefined) {
+    where += ' and s.group_id = ?';
+    params.push(q.groupId);
+  }
+  if (q.withUserId !== undefined) {
+    where += ` and (s.payer_id = ? or exists (select 1 from split_shares ws where ws.split_id = s.id and ws.user_id = ?))`;
+    params.push(q.withUserId, q.withUserId);
+  }
+  if (q.before !== undefined) {
+    where += ' and (s.occurred_on, s.created_at, s.id) < (?::date, ?::timestamptz, ?::uuid)';
+    params.push(...parseBefore(q.before));
+  }
+  const found = await rows(em, `select s.id from splits s where ${where} order by ${SPLIT_ORDER} limit ?`, [...params, q.limit]);
+  const items = await toSplitDtos(em, found.map((r) => r.id as string));
+  const last = items[items.length - 1];
+  return {
+    items,
+    nextBefore: last !== undefined && items.length === q.limit ? `${last.occurredOn}|${last.createdAt}|${last.id}` : null,
+  };
+}
+
+export async function listSplits(em: EntityManager, userId: string, q: SplitQuery) {
+  if (q.groupId !== undefined) await requireMember(em, q.groupId, userId);
+  return pageSplits(em, userId, q);
 }
 
 /**
@@ -167,10 +256,10 @@ export async function balances(em: EntityManager, userId: string, groupId?: stri
     `select t.other_id, sum(t.net) as net, u.name, u.orb_hue
        from (
          select ss.user_id as other_id, ss.paise as net from split_shares ss join splits s on s.id = ss.split_id
-          where s.payer_id = ? and ss.user_id <> ?${scope}
+          where s.deleted_at is null and s.payer_id = ? and ss.user_id <> ?${scope}
          union all
          select s.payer_id, -ss.paise from split_shares ss join splits s on s.id = ss.split_id
-          where ss.user_id = ? and s.payer_id <> ?${scope}
+          where s.deleted_at is null and ss.user_id = ? and s.payer_id <> ?${scope}
          ${settlements}
        ) t join users u on u.id = t.other_id
       group by t.other_id, u.name, u.orb_hue
@@ -198,6 +287,17 @@ export async function issueTicket(em: EntityManager, userId: string, now: Date) 
   const ticket = em.create(SplitTicketSchema, { user: userId, day, issuedAt: now } as never);
   await em.flush();
   return { ticket: ticket.id, issuedAt: now.toISOString(), splitsToday: await splitsToday(em, userId, day) };
+}
+
+const EARLIEST_DAY = '2000-01-01';
+
+/** `occurredOn` must be a real calendar day from 2000-01-01 to IST tomorrow (clock skew slack). */
+function validateOccurredOn(day: string, now: Date): void {
+  const at = new Date(`${day}T00:00:00Z`).getTime();
+  const real = /^\d{4}-\d{2}-\d{2}$/.test(day) && !Number.isNaN(at) && new Date(at).toISOString().slice(0, 10) === day;
+  if (!real || day < EARLIEST_DAY || day > istDay(new Date(now.getTime() + 24 * 60 * 60 * 1000))) {
+    throw new HttpError(400, 'bad_request');
+  }
 }
 
 async function validateParticipants(em: EntityManager, userId: string, input: SplitInput): Promise<void> {
@@ -229,6 +329,8 @@ export async function createSplit(
   entitlements: EntitlementPort,
   now: Date,
 ): Promise<SplitDto> {
+  const occurredOn = input.occurredOn ?? istDay(now);
+  validateOccurredOn(occurredOn, now);
   await validateParticipants(em, userId, input);
   const premium = await entitlements.isPremium(em, userId, now);
   const day = istDay(now);
@@ -250,20 +352,12 @@ export async function createSplit(
       payer: input.payerUserId,
       paise: input.paise,
       note: input.note ?? null,
+      occurredOn,
     } as never);
     for (const s of input.shares) tem.create(SplitShareSchema, { split: split.id, user: s.userId, paise: s.paise } as never);
     await tem.flush();
     await tem.execute('update split_counters set count = count + 1, updated_at = now() where user_id = ? and day = ?', [userId, day] as never[]);
-    return {
-      id: split.id,
-      groupId: input.groupId ?? null,
-      paise: input.paise,
-      note: input.note ?? null,
-      payerUserId: input.payerUserId,
-      createdBy: userId,
-      shares: input.shares.map((s) => ({ userId: s.userId, paise: s.paise })),
-      createdAt: split.createdAt.toISOString(),
-    };
+    return (await toSplitDtos(tem, [split.id]))[0]!;
   });
 }
 
@@ -299,4 +393,91 @@ export async function createSettlement(
   const s = em.create(SettlementSchema, { user: userId, withUser: withUserId, group: groupId ?? null, paise, direction } as never);
   await em.flush();
   return { id: s.id, withUserId, groupId: groupId ?? null, paise, direction, createdAt: s.createdAt.toISOString() };
+}
+
+export interface SplitPatch {
+  paise?: number | undefined;
+  shares?: { userId: string; paise: number }[] | undefined;
+  payerUserId?: string | undefined;
+  note?: string | null | undefined;
+  occurredOn?: string | undefined;
+  fileIds?: string[] | undefined;
+}
+
+/**
+ * Any person who may see a live split may edit it (#171). Never touches `split_counters`:
+ * only creates count against the free daily limit.
+ */
+export async function updateSplit(em: EntityManager, userId: string, splitId: string, patch: SplitPatch, now: Date): Promise<SplitDto> {
+  if ((patch.paise === undefined) !== (patch.shares === undefined)) throw new HttpError(400, 'bad_request');
+  if (patch.occurredOn !== undefined) validateOccurredOn(patch.occurredOn, now);
+  if (!(await canSeeSplit(em, userId, splitId))) throw new HttpError(404, 'not_found');
+  const split = await em.findOneOrFail(SplitSchema, { id: splitId });
+  if (split.deletedAt) throw new HttpError(404, 'not_found');
+  const groupId = split.group?.id;
+  if (patch.paise !== undefined || patch.payerUserId !== undefined) {
+    const current = await em.find(SplitShareSchema, { split: splitId });
+    await validateParticipants(em, userId, {
+      groupId,
+      paise: patch.paise ?? split.paise,
+      payerUserId: patch.payerUserId ?? split.payer.id,
+      shares: patch.shares ?? current.map((x) => ({ userId: x.user.id, paise: x.paise })),
+    });
+  }
+  await em.transactional(async (tem) => {
+    const row = await tem.findOneOrFail(SplitSchema, { id: splitId });
+    if (patch.paise !== undefined) row.paise = patch.paise;
+    if (patch.payerUserId !== undefined) row.payer = tem.getReference(UserSchema, patch.payerUserId);
+    if (patch.note !== undefined) row.note = patch.note;
+    if (patch.occurredOn !== undefined) row.occurredOn = patch.occurredOn;
+    row.updatedBy = tem.getReference(UserSchema, userId);
+    if (patch.shares !== undefined) {
+      await tem.nativeDelete(SplitShareSchema, { split: splitId });
+      for (const sh of patch.shares) tem.create(SplitShareSchema, { split: splitId, user: sh.userId, paise: sh.paise } as never);
+    }
+    await tem.flush();
+  });
+  return (await toSplitDtos(em, [splitId]))[0]!;
+}
+
+/** Soft delete: the row stays (GET still returns it with `deleted: true`), balances and lists drop it. */
+export async function deleteSplit(em: EntityManager, userId: string, splitId: string, now: Date): Promise<void> {
+  if (!(await canSeeSplit(em, userId, splitId))) throw new HttpError(404, 'not_found');
+  const done = await rows(
+    em,
+    'update splits set deleted_at = ?, deleted_by_id = ?, updated_at = now() where id = ? and deleted_at is null returning id',
+    [now.toISOString(), userId, splitId],
+  );
+  if (done.length === 0) throw new HttpError(404, 'not_found');
+}
+
+export interface BalanceSummary {
+  owedToYouPaise: number;
+  youOwePaise: number;
+  lentThisMonthPaise: number;
+  borrowedThisMonthPaise: number;
+}
+
+/** Totals across all groups; `month` is an IST month `YYYY-MM`. */
+export async function balanceSummary(em: EntityManager, userId: string, month: string): Promise<BalanceSummary> {
+  if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(month)) throw new HttpError(400, 'bad_request');
+  const nets = await balances(em, userId);
+  const start = `${month}-01`;
+  const inMonth = "s.deleted_at is null and s.occurred_on >= ?::date and s.occurred_on < (?::date + interval '1 month')";
+  const sum = async (cond: string, params: unknown[]): Promise<number> =>
+    Number(
+      (
+        await rows(
+          em,
+          `select coalesce(sum(ss.paise), 0) as total from split_shares ss join splits s on s.id = ss.split_id where ${inMonth} and ${cond}`,
+          [start, start, ...params],
+        )
+      )[0]!.total,
+    );
+  return {
+    owedToYouPaise: nets.filter((b) => b.netPaise > 0).reduce((t, b) => t + b.netPaise, 0),
+    youOwePaise: nets.filter((b) => b.netPaise < 0).reduce((t, b) => t - b.netPaise, 0),
+    lentThisMonthPaise: await sum('s.payer_id = ? and ss.user_id <> ?', [userId, userId]),
+    borrowedThisMonthPaise: await sum('ss.user_id = ? and s.payer_id <> ?', [userId, userId]),
+  };
 }
