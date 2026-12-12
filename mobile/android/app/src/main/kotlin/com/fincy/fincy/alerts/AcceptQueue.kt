@@ -60,19 +60,19 @@ class AcceptQueue(private val store: KeyValue) {
 }
 
 /** [KeyValue] over a private SharedPreferences file (excluded from backup with the rest). */
-class PrefsKeyValue(context: Context) : KeyValue {
-    private val prefs = context.getSharedPreferences("fincy_alert_accepts", Context.MODE_PRIVATE)
+class PrefsKeyValue(
+    context: Context,
+    file: String = "fincy_alert_accepts",
+    private val key: String = "accepts",
+) : KeyValue {
+    private val prefs = context.getSharedPreferences(file, Context.MODE_PRIVATE)
 
-    override fun get(): String? = prefs.getString(KEY, null)
+    override fun get(): String? = prefs.getString(key, null)
 
     // commit, not apply: the receiver's process may end right after.
     override fun put(value: String?) {
         val edit = prefs.edit()
-        if (value == null) edit.remove(KEY) else edit.putString(KEY, value)
+        if (value == null) edit.remove(key) else edit.putString(key, value)
         edit.commit()
-    }
-
-    private companion object {
-        const val KEY = "accepts"
     }
 }

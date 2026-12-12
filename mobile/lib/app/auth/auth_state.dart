@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../features/splits/pending_people.dart';
+import '../../features/splits/split_snapshot.dart';
 import '../providers.dart';
 import '../routes.dart';
 
@@ -62,7 +63,9 @@ class AuthNotifier extends Notifier<AuthState> {
     state = const SignedOut();
     if (!wipeLocal) return;
     try {
-      unawaited(wipePendingPeople(ref.read(keyStoreProvider)));
+      final keys = ref.read(keyStoreProvider);
+      unawaited(wipePendingPeople(keys));
+      unawaited(wipeSplitSnapshots(keys));
     } on Object {
       // No key store in this scope (a test); nothing to wipe.
     }

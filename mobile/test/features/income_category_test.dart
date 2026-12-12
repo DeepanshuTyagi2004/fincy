@@ -50,15 +50,63 @@ void main() {
       expect(entry(ledgerClass: LedgerClass.transfer).shownCategory, isNull);
     });
 
-    test('the row word is the income category, else Received', () {
+    test('the row word is the income category, else the guess, else Other', () {
       expect(
         credit('interest', CategorySource.keyword).typeLabel(l10n),
         'Interest',
       );
       expect(
-        credit('other_income', CategorySource.none).typeLabel(l10n),
-        'Received',
+        entry(
+          direction: Direction.credit,
+          category: 'other_income',
+          counterparty: 'ACME TECH SOLUTIONS PVT LTD',
+        ).typeLabel(l10n),
+        'Salary?',
       );
+      expect(
+        entry(
+          direction: Direction.credit,
+          category: 'other_income',
+          counterparty: 'Ravi Kumar',
+        ).typeLabel(l10n),
+        'From friends & family?',
+      );
+      expect(
+        entry(
+          direction: Direction.credit,
+          category: 'other_income',
+          counterparty: null,
+        ).typeLabel(l10n),
+        'Other income',
+      );
+      expect(entry(category: 'food').typeLabel(l10n), 'Food');
+    });
+
+    test('incomeGuess is only for an unsorted received payment', () {
+      final company = entry(
+        direction: Direction.credit,
+        category: 'other_income',
+        counterparty: 'ACME TECH SOLUTIONS PVT LTD',
+      );
+      expect(company.incomeGuess, 'salary');
+      expect(
+        entry(
+          direction: Direction.credit,
+          category: 'other_income',
+          counterparty: null,
+        ).incomeGuess,
+        isNull,
+      );
+      expect(credit('salary', CategorySource.userTxn).incomeGuess, isNull);
+      expect(entry(counterparty: 'ACME PVT LTD').incomeGuess, isNull);
+      // A held credit keeps its guess for the category sheet only.
+      final held = entry(
+        direction: Direction.credit,
+        ledgerClass: LedgerClass.needsReview,
+        counterparty: 'ACME TECH SOLUTIONS PVT LTD',
+      );
+      expect(held.incomeGuess, isNull);
+      expect(held.creditGuess, 'salary');
     });
 
     test('why-line for credits', () {

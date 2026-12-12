@@ -232,17 +232,11 @@ Future<void> _changeCategory(
   final pattern = _rulePattern(entry);
   final l10n = AppLocalizations.of(context);
   final messenger = ScaffoldMessenger.of(context);
-  // A credit nobody sorted gets a guess from the payer: a company is salary,
-  // a person is from friends and family.
-  final guess =
-      entry.direction == Direction.credit &&
-          entry.categorySource == CategorySource.none
-      ? guessIncomeCategory(
-          counterparty: entry.counterparty,
-          upiId: entry.upiId,
-        ).category
-      : null;
-  final choice = await showCategorySheet(context, entry, guess: guess);
+  final choice = await showCategorySheet(
+    context,
+    entry,
+    guess: entry.creditGuess,
+  );
   if (choice == null) return;
   final String message;
   try {

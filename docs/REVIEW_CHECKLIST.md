@@ -133,6 +133,7 @@ Check this in every final review, not only for the screens a change touches.
 - [ ] Home "Today's transactions", `/today` and the notifications show the same payments and count; a card tap opens `/today` at that payment; the list rolls over at IST midnight.
 - [ ] The Settings alerts switch shows on only with the stored flag and the OS notification permission, and the SMS disclosure sentence (`disclosureAlerts`) shows before `RECEIVE_SMS` is requested.
 - [ ] Split from a payment marks it handled; a failure of that mark never fails the saved split.
+- [ ] Split sheet (#168): every split type (equal, exact, percent, shares, adjust) saves through `buildSplitDraft` with every `SplitBlock` mapped to a message; payer not you works; your share 0 saves only in a group (else "Pick a group..."); device-only entries are written only after the server save succeeds; a server `invalid_members` or `not_connected` refreshes the people and writes nothing; the popup keeps Save in view at 320 dp, 150% text and the keyboard up.
 
 ## Tests
 - [ ] Tests are feature-level unit or integration tests, not bloated, and need no emulator or device (`CODING_RULES.md` §4). Coverage stays at 100%.
@@ -142,3 +143,6 @@ Check this in every final review, not only for the screens a change touches.
 
 ## Docs
 - [ ] The relevant `docs/` files are updated (architecture decisions, new footshots, checklist changes).
+
+## Payment notification swipe (#169, #170)
+- [ ] A swipe means yes on Android 14+ only; a group swipe confirms nothing (`SwipeJudge`, decided swipes stay as neighbours); Android 13 keeps the Yes button; `PendingSwipes` stores no message text.

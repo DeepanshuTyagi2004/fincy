@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:fincy_engine/fincy_engine.dart' show Paise;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -18,6 +20,7 @@ import '../../widgets/section_header.dart';
 import '../../widgets/states.dart';
 import 'new_split_page.dart';
 import 'pending_people.dart';
+import 'split_snapshot.dart';
 import 'splits_models.dart';
 import 'splits_repository.dart';
 import 'splits_widgets.dart';
@@ -34,6 +37,16 @@ class GroupPage extends ConsumerWidget {
     final l10n = AppLocalizations.of(context);
     final detail = ref.watch(groupDetailProvider(id));
     final me = ref.watch(meIdProvider);
+    // The saved copy learns the members, so the popup has them the first time.
+    ref.listen(groupDetailProvider(id), (_, next) {
+      if (next.value case final d?) {
+        unawaited(
+          ref
+              .read(splitSnapshotProvider.notifier)
+              .rememberGroup(d.id, d.members),
+        );
+      }
+    });
 
     final Widget body;
     if (detail.hasError || me.hasError) {
@@ -97,6 +110,18 @@ class _Content extends StatelessWidget {
           orElse: () => Member(userId: userId, name: ''),
         )
         .name;
+    // An expense recorded by someone who is neither payer nor on a share.
+    String addedBy(Expense e, String paid) {
+      final outside =
+          e.createdBy != e.payerUserId &&
+          e.shares.every((x) => x.userId != e.createdBy);
+      final name = nameOf(e.createdBy);
+      if (!outside || name.isEmpty) return paid;
+      return e.createdBy == me
+          ? l10n.splitsPaidAddedByYou(paid)
+          : l10n.splitsPaidAddedBy(paid, name);
+    }
+
     int netOf(String userId) => group.balances
         .where((b) => b.userId == userId)
         .fold(0, (a, b) => a + b.netPaise);
@@ -212,12 +237,15 @@ class _Content extends StatelessWidget {
                             ),
                           ),
                           title: e.note ?? l10n.splitsExpenseFallback,
-                          subtitle: e.payerUserId == me
-                              ? l10n.splitsYouPaid(formatIstDate(e.createdAt))
-                              : l10n.splitsPaidBy(
-                                  nameOf(e.payerUserId),
-                                  formatIstDate(e.createdAt),
-                                ),
+                          subtitle: addedBy(
+                            e,
+                            e.payerUserId == me
+                                ? l10n.splitsYouPaid(formatIstDate(e.createdAt))
+                                : l10n.splitsPaidBy(
+                                    nameOf(e.payerUserId),
+                                    formatIstDate(e.createdAt),
+                                  ),
+                          ),
                           trailing: AmountText(Paise(e.paise)),
                         ),
                     ]),

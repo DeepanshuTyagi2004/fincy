@@ -549,6 +549,8 @@ class PaymentAlertMsg {
     required this.subText,
     required this.badgeLetter,
     required this.badgeArgb,
+    required this.amountPaise,
+    required this.payee,
     this.acceptLabel,
     this.acceptCategory,
   });
@@ -575,6 +577,14 @@ class PaymentAlertMsg {
   /// The large icon's circle colour, as ARGB.
   int badgeArgb;
 
+  /// The amount in paise: the Split popup's header before the ledger opens.
+  /// 0 (and an empty [payee]) when amounts are hidden.
+  int amountPaise;
+
+  /// The payee text the split sheet shows, for that header. Goes only into the
+  /// intent extras of the non-exported popup activity, never logged.
+  String payee;
+
   /// The Yes button's label; null (with [acceptCategory]) when there is no
   /// suggested category and so no Yes button.
   String? acceptLabel;
@@ -594,6 +604,8 @@ class PaymentAlertMsg {
       subText,
       badgeLetter,
       badgeArgb,
+      amountPaise,
+      payee,
       acceptLabel,
       acceptCategory,
     ];
@@ -614,8 +626,10 @@ class PaymentAlertMsg {
       subText: result[6]! as String,
       badgeLetter: result[7]! as String,
       badgeArgb: result[8]! as int,
-      acceptLabel: result[9] as String?,
-      acceptCategory: result[10] as String?,
+      amountPaise: result[9]! as int,
+      payee: result[10]! as String,
+      acceptLabel: result[11] as String?,
+      acceptCategory: result[12] as String?,
     );
   }
 
@@ -628,7 +642,7 @@ class PaymentAlertMsg {
     if (identical(this, other)) {
       return true;
     }
-    return _deepEquals(txnId, other.txnId) && _deepEquals(title, other.title) && _deepEquals(body, other.body) && _deepEquals(splitLabel, other.splitLabel) && _deepEquals(changeLabel, other.changeLabel) && _deepEquals(occurredAtMillis, other.occurredAtMillis) && _deepEquals(subText, other.subText) && _deepEquals(badgeLetter, other.badgeLetter) && _deepEquals(badgeArgb, other.badgeArgb) && _deepEquals(acceptLabel, other.acceptLabel) && _deepEquals(acceptCategory, other.acceptCategory);
+    return _deepEquals(txnId, other.txnId) && _deepEquals(title, other.title) && _deepEquals(body, other.body) && _deepEquals(splitLabel, other.splitLabel) && _deepEquals(changeLabel, other.changeLabel) && _deepEquals(occurredAtMillis, other.occurredAtMillis) && _deepEquals(subText, other.subText) && _deepEquals(badgeLetter, other.badgeLetter) && _deepEquals(badgeArgb, other.badgeArgb) && _deepEquals(amountPaise, other.amountPaise) && _deepEquals(payee, other.payee) && _deepEquals(acceptLabel, other.acceptLabel) && _deepEquals(acceptCategory, other.acceptCategory);
   }
 
   @override
@@ -637,7 +651,7 @@ class PaymentAlertMsg {
 
   @override
   String toString() {
-    return 'PaymentAlertMsg(txnId: $txnId, title: $title, body: $body, splitLabel: $splitLabel, changeLabel: $changeLabel, occurredAtMillis: $occurredAtMillis, subText: $subText, badgeLetter: $badgeLetter, badgeArgb: $badgeArgb, acceptLabel: $acceptLabel, acceptCategory: $acceptCategory)';
+    return 'PaymentAlertMsg(txnId: $txnId, title: $title, body: $body, splitLabel: $splitLabel, changeLabel: $changeLabel, occurredAtMillis: $occurredAtMillis, subText: $subText, badgeLetter: $badgeLetter, badgeArgb: $badgeArgb, amountPaise: $amountPaise, payee: $payee, acceptLabel: $acceptLabel, acceptCategory: $acceptCategory)';
   }
 }
 
@@ -704,6 +718,8 @@ class AlertBatchMsg {
     required this.publicText,
     required this.channelName,
     required this.clearAtMillis,
+    required this.swipeAcceptHint,
+    required this.swipeDismissHint,
   });
 
   List<PaymentAlertMsg> alerts;
@@ -720,6 +736,12 @@ class AlertBatchMsg {
 
   int clearAtMillis;
 
+  /// The hint line under a notification's body on Android 14 and newer, where a
+  /// swipe answers the alert: with a suggested category, and without one.
+  String swipeAcceptHint;
+
+  String swipeDismissHint;
+
   List<Object?> _toList() {
     return <Object?>[
       alerts,
@@ -729,6 +751,8 @@ class AlertBatchMsg {
       publicText,
       channelName,
       clearAtMillis,
+      swipeAcceptHint,
+      swipeDismissHint,
     ];
   }
 
@@ -745,6 +769,8 @@ class AlertBatchMsg {
       publicText: result[4]! as String,
       channelName: result[5]! as String,
       clearAtMillis: result[6]! as int,
+      swipeAcceptHint: result[7]! as String,
+      swipeDismissHint: result[8]! as String,
     );
   }
 
@@ -757,7 +783,7 @@ class AlertBatchMsg {
     if (identical(this, other)) {
       return true;
     }
-    return _deepEquals(alerts, other.alerts) && _deepEquals(groupKey, other.groupKey) && _deepEquals(summaryTitle, other.summaryTitle) && _deepEquals(summaryLines, other.summaryLines) && _deepEquals(publicText, other.publicText) && _deepEquals(channelName, other.channelName) && _deepEquals(clearAtMillis, other.clearAtMillis);
+    return _deepEquals(alerts, other.alerts) && _deepEquals(groupKey, other.groupKey) && _deepEquals(summaryTitle, other.summaryTitle) && _deepEquals(summaryLines, other.summaryLines) && _deepEquals(publicText, other.publicText) && _deepEquals(channelName, other.channelName) && _deepEquals(clearAtMillis, other.clearAtMillis) && _deepEquals(swipeAcceptHint, other.swipeAcceptHint) && _deepEquals(swipeDismissHint, other.swipeDismissHint);
   }
 
   @override
@@ -766,7 +792,7 @@ class AlertBatchMsg {
 
   @override
   String toString() {
-    return 'AlertBatchMsg(alerts: $alerts, groupKey: $groupKey, summaryTitle: $summaryTitle, summaryLines: $summaryLines, publicText: $publicText, channelName: $channelName, clearAtMillis: $clearAtMillis)';
+    return 'AlertBatchMsg(alerts: $alerts, groupKey: $groupKey, summaryTitle: $summaryTitle, summaryLines: $summaryLines, publicText: $publicText, channelName: $channelName, clearAtMillis: $clearAtMillis, swipeAcceptHint: $swipeAcceptHint, swipeDismissHint: $swipeDismissHint)';
   }
 }
 

@@ -11,8 +11,8 @@ import org.junit.Test
 class AlertLayoutTest {
     private fun batch(clearAt: Long = 10_000L) = AlertBatchMsg(
         alerts = listOf(
-            PaymentAlertMsg(7, "Paid Asha", "Rs 250 at Cafe", "Split", "Change", 5_000L, "Food", "A", 0xFF0A7363),
-            PaymentAlertMsg(9, "Paid Ravi", "Rs 90 at Shop", "Split", "Change", 6_000L, "", "₹", 0xFF4350BC),
+            PaymentAlertMsg(7, "Paid Asha", "Rs 250 at Cafe", "Split", "Change", 5_000L, "Food", "A", 0xFF0A7363, 25_000L, "Asha"),
+            PaymentAlertMsg(9, "Paid Ravi", "Rs 90 at Shop", "Split", "Change", 6_000L, "", "₹", 0xFF4350BC, 9_000L, "Ravi"),
         ),
         groupKey = "payments",
         summaryTitle = "2 payments today",
@@ -20,11 +20,13 @@ class AlertLayoutTest {
         publicText = "Payment recorded",
         channelName = "Payment alerts",
         clearAtMillis = clearAt,
+        swipeAcceptHint = "Swipe to accept",
+        swipeDismissHint = "Swipe to dismiss",
     )
 
     @Test
     fun childrenCarrySplitThenChangeWithTheirId() {
-        val layout = AlertLayout.layout(batch(), 1_000L)
+        val layout = AlertLayout.layout(batch(), 1_000L, false)
         val first = layout.children[0]
         assertEquals(7, first.id)
         assertEquals(listOf("split", "change"), first.actions.map { it.action })
@@ -34,9 +36,18 @@ class AlertLayoutTest {
     }
 
     @Test
+    fun childrenCarryTheAmountAndPayeeForThePopupHeader() {
+        val layout = AlertLayout.layout(batch(), 1_000L, false)
+        assertEquals(25_000L, layout.children[0].amountPaise)
+        assertEquals("Asha", layout.children[0].payee)
+        assertEquals(0L, layout.summary.amountPaise)
+        assertEquals("", layout.summary.payee)
+    }
+
+    @Test
     fun anAcceptComesFirstWithItsCategory() {
-        val withYes = PaymentAlertMsg(7, "t", "b", "Split", "Change", 5_000L, "Food", "A", 0xFF0A7363, "Yes, Food", "food")
-        val layout = AlertLayout.layout(batch().let { AlertBatchMsg(listOf(withYes), it.groupKey, it.summaryTitle, it.summaryLines, it.publicText, it.channelName, it.clearAtMillis) }, 1_000L)
+        val withYes = PaymentAlertMsg(7, "t", "b", "Split", "Change", 5_000L, "Food", "A", 0xFF0A7363, 25_000L, "Asha", "Yes, Food", "food")
+        val layout = AlertLayout.layout(batch().copy(alerts = listOf(withYes)), 1_000L, false)
         val actions = layout.children.single().actions
         assertEquals(listOf("accept", "split", "change"), actions.map { it.action })
         assertEquals(listOf("Yes, Food", "Split", "Change"), actions.map { it.label })
@@ -44,9 +55,59 @@ class AlertLayoutTest {
         assertEquals(null, actions[1].category)
     }
 
+    private fun withYes(): AlertBatchMsg {
+        val yes = PaymentAlertMsg(7, "t", "b", "Split", "Change", 5_000L, "Food", "A", 0xFF0A7363, 25_000L, "Asha", "Yes, Food", "food")
+        return batch().copy(alerts = listOf(yes))
+    }
+
+    @Test
+    fun onFourteenAChildHasSplitAndChangeAndASwipeAccept() {
+        val child = AlertLayout.layout(withYes(), 1_000L, true).children.single()
+        assertEquals(listOf("split", "change"), child.actions.map { it.action })
+        assertEquals("food", child.dismissAccept)
+        assertEquals(10_000L, child.clearAtMillis)
+    }
+
+    @Test
+    fun onFourteenNoSuggestionMeansNoSwipeAccept() {
+        val child = AlertLayout.layout(batch(), 1_000L, true).children[0]
+        assertEquals(null, child.dismissAccept)
+        assertEquals(listOf("split", "change"), child.actions.map { it.action })
+    }
+
+    @Test
+    fun onFourteenTheHintSaysAcceptWithASuggestionElseDismiss() {
+        assertEquals("Swipe to accept", AlertLayout.layout(withYes(), 1_000L, true).children.single().hint)
+        assertEquals("Swipe to dismiss", AlertLayout.layout(batch(), 1_000L, true).children[0].hint)
+    }
+
+    @Test
+    fun belowFourteenAndTheSummaryHaveNoHint() {
+        assertEquals("", AlertLayout.layout(withYes(), 1_000L, false).children.single().hint)
+        assertEquals("", AlertLayout.layout(batch(), 1_000L, false).children[0].hint)
+        assertEquals("", AlertLayout.layout(batch(), 1_000L, true).summary.hint)
+        assertEquals("", AlertLayout.layout(batch(), 1_000L, false).summary.hint)
+    }
+
+    @Test
+    fun belowFourteenKeepsYesFirstAndNoSwipe() {
+        val child = AlertLayout.layout(withYes(), 1_000L, false).children.single()
+        assertEquals(listOf("accept", "split", "change"), child.actions.map { it.action })
+        assertEquals(null, child.dismissAccept)
+    }
+
+    @Test
+    fun theSummaryNeverCarriesASwipeAccept() {
+        for (swipe in listOf(true, false)) {
+            val summary = AlertLayout.layout(withYes(), 1_000L, swipe).summary
+            assertEquals(null, summary.dismissAccept)
+            assertTrue(summary.actions.isEmpty())
+        }
+    }
+
     @Test
     fun childrenCarryLookFields() {
-        val layout = AlertLayout.layout(batch(), 1_000L)
+        val layout = AlertLayout.layout(batch(), 1_000L, false)
         val first = layout.children[0]
         assertEquals(5_000L, first.whenMillis)
         assertEquals("Food", first.subText)
@@ -65,7 +126,7 @@ class AlertLayoutTest {
 
     @Test
     fun summaryIsGroupSummaryWithAllLines() {
-        val s = AlertLayout.layout(batch(), 1_000L).summary
+        val s = AlertLayout.layout(batch(), 1_000L, false).summary
         assertEquals(-1, s.id)
         assertTrue(s.isGroupSummary)
         assertEquals(listOf("Asha Rs 250", "Ravi Rs 90"), s.lines)
@@ -75,14 +136,14 @@ class AlertLayoutTest {
 
     @Test
     fun timeoutIsClearAtMinusNowNeverNegative() {
-        assertEquals(9_000L, AlertLayout.layout(batch(10_000L), 1_000L).children[0].timeoutAfterMs)
-        assertEquals(0L, AlertLayout.layout(batch(500L), 1_000L).children[0].timeoutAfterMs)
-        assertEquals(9_000L, AlertLayout.layout(batch(10_000L), 1_000L).summary.timeoutAfterMs)
+        assertEquals(9_000L, AlertLayout.layout(batch(10_000L), 1_000L, false).children[0].timeoutAfterMs)
+        assertEquals(0L, AlertLayout.layout(batch(500L), 1_000L, false).children[0].timeoutAfterMs)
+        assertEquals(9_000L, AlertLayout.layout(batch(10_000L), 1_000L, false).summary.timeoutAfterMs)
     }
 
     @Test
     fun publicVersionHasNoAmount() {
-        val layout = AlertLayout.layout(batch(), 1_000L)
+        val layout = AlertLayout.layout(batch(), 1_000L, false)
         for (c in layout.children + layout.summary) {
             assertEquals("Payment recorded", c.publicTitle)
             assertFalse(c.publicTitle.contains("Rs"))
@@ -91,7 +152,7 @@ class AlertLayoutTest {
 
     @Test
     fun ongoingAndNoAutoCancel() {
-        val layout = AlertLayout.layout(batch(), 1_000L)
+        val layout = AlertLayout.layout(batch(), 1_000L, false)
         for (c in layout.children) {
             assertTrue(c.ongoing)
             assertFalse(c.autoCancel)
@@ -104,9 +165,9 @@ class AlertLayoutTest {
     @Test
     fun aBatchWithNoNewChildStillPostsItsSummary() {
         val none = batch().let {
-            AlertBatchMsg(emptyList(), it.groupKey, "1 payment today", listOf("Asha Rs 250"), it.publicText, it.channelName, it.clearAtMillis)
+            it.copy(alerts = emptyList(), summaryTitle = "1 payment today", summaryLines = listOf("Asha Rs 250"))
         }
-        val layout = AlertLayout.layout(none, 1_000L)
+        val layout = AlertLayout.layout(none, 1_000L, false)
         assertTrue(layout.children.isEmpty())
         assertTrue(AlertLayout.shouldPost(layout))
         assertEquals("1 payment today", layout.summary.title)
@@ -114,6 +175,6 @@ class AlertLayoutTest {
 
     @Test
     fun aBatchPastItsClearTimeIsNotPosted() {
-        assertFalse(AlertLayout.shouldPost(AlertLayout.layout(batch(500L), 1_000L)))
+        assertFalse(AlertLayout.shouldPost(AlertLayout.layout(batch(500L), 1_000L, false)))
     }
 }

@@ -99,7 +99,7 @@ Fincy sees every payment, but today the user must open the app to sort or split 
   - Channel "Payment alerts" (default importance, no heads-up after the first per group, `setOnlyAlertOnce`).
   - One notification per payment, id = txn id, group `payments-<IST date>`. A group summary (InboxStyle): "{n} payments today · ₹{total}", one line per payment. Collapsed it shows one line. Expanded it shows each payment.
   - A child: title "−₹389 · Raju Kirana", text "{Category} · 1:12 pm" or "Not sorted yet · 1:12 pm". Actions **Split** and **Change category**, each a `PendingIntent` to `PopupActivity` with the txn id and the action. A tap on the body opens the app at the payment's detail page (via the existing `consumeLaunchRoute`).
-  - Sticky: `setOngoing(true)` and `setAutoCancel(false)`. On Android 14+ users can still swipe them away, which is accepted. A swipe changes nothing in Fincy: the payment stays on Home.
+  - Sticky: `setOngoing(true)` and `setAutoCancel(false)`. On Android 14+ users can still swipe them away, which is accepted. A swipe changes nothing in Fincy: the payment stays on Home. Superseded by #169 and #170.
   - `setTimeoutAfter(ms until the next IST midnight)`, so the day's alerts clear themselves.
   - Lock screen: `VISIBILITY_PRIVATE` with a public version "New payment" and no amount. When the user hides amounts in Fincy, the amount is masked in the notification too.
   - Dart builds the message text (localised) and passes plain strings. Native code holds no logic beyond layout.

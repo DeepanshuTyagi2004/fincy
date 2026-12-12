@@ -2341,6 +2341,16 @@
       }
     }
   },
+  "splitsPaidAddedBy": "{paid} · Added by {name}",
+  "@splitsPaidAddedBy": {
+    "description": "Splits: an expense's line, what was paid and who added it, on an expense its adder is not part of",
+    "placeholders": {"paid": {"type": "String"}, "name": {"type": "String"}}
+  },
+  "splitsPaidAddedByYou": "{paid} · Added by you",
+  "@splitsPaidAddedByYou": {
+    "description": "Splits: an expense's line when the user added it and is not part of it",
+    "placeholders": {"paid": {"type": "String"}}
+  },
   "splitsExpenseFallback": "Shared expense",
   "@splitsExpenseFallback": {
     "description": "Splits: Shared expense"
@@ -2516,18 +2526,14 @@
   "@splitsWillOweYou": {
     "description": "Splits: Will owe you"
   },
+  "splitsOwesPerson": "Owes {name}",
+  "@splitsOwesPerson": {
+    "description": "Splits page: a row's note when someone else paid the bill, naming the payer.",
+    "placeholders": {"name": {"type": "String"}}
+  },
   "splitsSave": "Save split",
   "@splitsSave": {
     "description": "Splits: Save split"
-  },
-  "splitsCustomMismatch": "The shares must add up to {total}.",
-  "@splitsCustomMismatch": {
-    "description": "Splits: The shares must add up to {total}.",
-    "placeholders": {
-      "total": {
-        "type": "String"
-      }
-    }
   },
   "splitsSaveFailed": "Could not save the split. Try again.",
   "@splitsSaveFailed": {
@@ -5013,9 +5019,36 @@
   "@habitFactsPeople": {
     "description": "Habit card sentence under the share of spend that goes to people."
   },
-  "txnTypeReceived": "Received",
-  "@txnTypeReceived": {
-    "description": "Type label of a received payment on a transaction row."
+  "txnTypeIncomeGuess": "{category}?",
+  "@txnTypeIncomeGuess": {
+    "description": "Row word of a received payment nobody sorted: Fincy's unconfirmed guess at its category, shown muted.",
+    "placeholders": {
+      "category": {
+        "type": "String"
+      }
+    }
+  },
+  "txnLooksLike": "Looks like {category}",
+  "@txnLooksLike": {
+    "description": "Pill on the transaction page of a received payment nobody sorted: Fincy's unconfirmed guess at its category.",
+    "placeholders": {
+      "category": {
+        "type": "String"
+      }
+    }
+  },
+  "txnGuessYes": "Yes",
+  "@txnGuessYes": {
+    "description": "Small button next to the Looks like pill: confirms the guessed income category."
+  },
+  "txnConfirmCategory": "Confirm {category}",
+  "@txnConfirmCategory": {
+    "description": "Spoken label of the small check button on a row that confirms the guessed income category.",
+    "placeholders": {
+      "category": {
+        "type": "String"
+      }
+    }
   },
   "txnTypeCheck": "Check this",
   "@txnTypeCheck": {
@@ -6347,6 +6380,14 @@
       "amount": {"type": "String"}
     }
   },
+  "alertSwipeAccept": "Swipe to accept",
+  "@alertSwipeAccept": {
+    "description": "Payment alerts (Android 14+): the hint line under a notification that has a suggested category; swiping it away applies the suggestion."
+  },
+  "alertSwipeDismiss": "Swipe to dismiss",
+  "@alertSwipeDismiss": {
+    "description": "Payment alerts (Android 14+): the hint line under a notification that has no suggested category; swiping it away just dismisses it."
+  },
   "alertPublicText": "New payment",
   "@alertPublicText": {
     "description": "Payment alerts: what a notification shows on the lock screen, with no amount or payee."
@@ -6577,5 +6618,151 @@
   "uncategorisedLineAction": "Categorise",
   "@uncategorisedLineAction": {
     "description": "The uncategorised line: action that opens the Full view of the period's questions."
+  },
+  "splitHowTitle": "How to split",
+  "@splitHowTitle": {
+    "description": "Split step: title of the How to split screen."
+  },
+  "splitPaidBy": "Paid by",
+  "@splitPaidBy": {
+    "description": "Split step: label above the chips that pick who paid."
+  },
+  "splitHowYouEqually": "Paid by you · split equally",
+  "@splitHowYouEqually": {
+    "description": "Split sheet: summary of the default how-to-split choice."
+  },
+  "splitHowSummary": "Paid by {payer} · {type}",
+  "@splitHowSummary": {
+    "description": "Split sheet: summary of the how-to-split choice, for example Paid by Asha \u00b7 by exact amounts.",
+    "placeholders": {"payer": {"type": "String"}, "type": {"type": "String"}}
+  },
+  "splitTypeEqually": "split equally",
+  "@splitTypeEqually": {
+    "description": "Split summary: the type word for an equal split."
+  },
+  "splitTypeExact": "by exact amounts",
+  "@splitTypeExact": {
+    "description": "Split summary: the type word for a split by exact amounts."
+  },
+  "splitTypePercent": "by percentages",
+  "@splitTypePercent": {
+    "description": "Split summary: the type word for a split by percentages."
+  },
+  "splitTypeShares": "by shares",
+  "@splitTypeShares": {
+    "description": "Split summary: the type word for a split by shares."
+  },
+  "splitTypeAdjust": "with adjustments",
+  "@splitTypeAdjust": {
+    "description": "Split summary: the type word for an equal split with adjustments."
+  },
+  "splitTabEqually": "Equally",
+  "@splitTabEqually": {
+    "description": "Split step: screen-reader label of the = tab."
+  },
+  "splitTabExact": "Exact amounts",
+  "@splitTabExact": {
+    "description": "Split step: screen-reader label of the rupee tab."
+  },
+  "splitTabPercent": "Percentages",
+  "@splitTabPercent": {
+    "description": "Split step: screen-reader label of the percent tab."
+  },
+  "splitTabShares": "Shares",
+  "@splitTabShares": {
+    "description": "Split step: label of the shares tab."
+  },
+  "splitTabAdjust": "Adjustments",
+  "@splitTabAdjust": {
+    "description": "Split step: screen-reader label of the plus-minus tab."
+  },
+  "splitLeftPaise": "{amount} left",
+  "@splitLeftPaise": {
+    "description": "Split step: money still to give out, for example \u20b9100 left.",
+    "placeholders": {"amount": {"type": "String"}}
+  },
+  "splitOverPaise": "{amount} over",
+  "@splitOverPaise": {
+    "description": "Split step: money given out beyond the total, for example \u20b9100 over.",
+    "placeholders": {"amount": {"type": "String"}}
+  },
+  "splitLeftPercent": "{percent}% left",
+  "@splitLeftPercent": {
+    "description": "Split step: percentage still to give out.",
+    "placeholders": {"percent": {"type": "String"}}
+  },
+  "splitOverPercent": "{percent}% over",
+  "@splitOverPercent": {
+    "description": "Split step: percentage given out beyond 100.",
+    "placeholders": {"percent": {"type": "String"}}
+  },
+  "splitNeedShare": "Give at least one person a share",
+  "@splitNeedShare": {
+    "description": "Split step: shown when nobody has a share yet."
+  },
+  "splitBelowZero": "A share can't go below ₹0",
+  "@splitBelowZero": {
+    "description": "Split step: shown when an adjustment pushes a share below zero."
+  },
+  "splitPresetYouOwed": "You're owed the full amount",
+  "@splitPresetYouOwed": {
+    "description": "Split step: preset button, the other person pays nothing back to you and owes the whole amount."
+  },
+  "splitPresetTheyOwed": "{name} is owed the full amount",
+  "@splitPresetTheyOwed": {
+    "description": "Split step: preset button, you owe the other person the whole amount.",
+    "placeholders": {"name": {"type": "String"}}
+  },
+  "splitPayerNotOnFincy": "People not on Fincy can only be in splits you paid",
+  "@splitPayerNotOnFincy": {
+    "description": "Split step: shown when someone not on Fincy has a share but another person is the payer."
+  },
+  "splitDone": "Done",
+  "@splitDone": {
+    "description": "Split step: button that confirms the how-to-split choice."
+  },
+  "splitPayerYou": "you",
+  "@splitPayerYou": {
+    "description": "Split summary: how the payer is named when it is the user, lowercase, for example Paid by you · by shares."
+  },
+  "splitPopupTitle": "Split {amount} · {payee}",
+  "@splitPopupTitle": {
+    "description": "Split popup header: the amount being split and who it was paid to.",
+    "placeholders": {"amount": {"type": "String"}, "payee": {"type": "String"}}
+  },
+  "splitEditAmount": "Edit amount",
+  "@splitEditAmount": {
+    "description": "Split popup: screen reader label of the pencil button that makes the amount editable."
+  },
+  "splitEachLine": "{count, plural, =1{1 person} other{{count} people}} · {amount} each",
+  "@splitEachLine": {
+    "description": "Split popup, pinned line for an equal split: how many share it and what each pays.",
+    "placeholders": {"count": {"type": "int"}, "amount": {"type": "String"}}
+  },
+  "splitGetBackLine": "You get back {amount}",
+  "@splitGetBackLine": {
+    "description": "Split popup, pinned line: what the others owe the user.",
+    "placeholders": {"amount": {"type": "String"}}
+  },
+  "splitOweLine": "You owe {amount}",
+  "@splitOweLine": {
+    "description": "Split popup, pinned line: what the user owes the person who paid.",
+    "placeholders": {"amount": {"type": "String"}}
+  },
+  "splitNotInSplitLine": "You're not in this split",
+  "@splitNotInSplitLine": {
+    "description": "Split popup, pinned line: the user's share is 0 and someone else paid."
+  },
+  "splitPeopleChanged": "People changed. Check and save again.",
+  "@splitPeopleChanged": {
+    "description": "Split form: the server refused the saved people, so the lists were refreshed."
+  },
+  "splitPickGroupToSkipYou": "Pick a group to add a split you're not part of",
+  "@splitPickGroupToSkipYou": {
+    "description": "Split form: shown when the user's own share is 0 and no group is picked."
+  },
+  "splitsClose": "Close",
+  "@splitsClose": {
+    "description": "Split popup: tooltip and screen reader label of the close button."
   }
 }

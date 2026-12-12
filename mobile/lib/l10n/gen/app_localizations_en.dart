@@ -2111,6 +2111,16 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String splitsPaidAddedBy(String paid, String name) {
+    return '$paid · Added by $name';
+  }
+
+  @override
+  String splitsPaidAddedByYou(String paid) {
+    return '$paid · Added by you';
+  }
+
+  @override
   String get splitsExpenseFallback => 'Shared expense';
 
   @override
@@ -2230,12 +2240,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get splitsWillOweYou => 'Will owe you';
 
   @override
-  String get splitsSave => 'Save split';
+  String splitsOwesPerson(String name) {
+    return 'Owes $name';
+  }
 
   @override
-  String splitsCustomMismatch(String total) {
-    return 'The shares must add up to $total.';
-  }
+  String get splitsSave => 'Save split';
 
   @override
   String get splitsSaveFailed => 'Could not save the split. Try again.';
@@ -3992,7 +4002,22 @@ class AppLocalizationsEn extends AppLocalizations {
   String get habitFactsPeople => 'goes to people, not shops';
 
   @override
-  String get txnTypeReceived => 'Received';
+  String txnTypeIncomeGuess(String category) {
+    return '$category?';
+  }
+
+  @override
+  String txnLooksLike(String category) {
+    return 'Looks like $category';
+  }
+
+  @override
+  String get txnGuessYes => 'Yes';
+
+  @override
+  String txnConfirmCategory(String category) {
+    return 'Confirm $category';
+  }
 
   @override
   String get txnTypeCheck => 'Check this';
@@ -4870,6 +4895,12 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get alertSwipeAccept => 'Swipe to accept';
+
+  @override
+  String get alertSwipeDismiss => 'Swipe to dismiss';
+
+  @override
   String get alertPublicText => 'New payment';
 
   @override
@@ -5033,4 +5064,134 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get uncategorisedLineAction => 'Categorise';
+
+  @override
+  String get splitHowTitle => 'How to split';
+
+  @override
+  String get splitPaidBy => 'Paid by';
+
+  @override
+  String get splitHowYouEqually => 'Paid by you · split equally';
+
+  @override
+  String splitHowSummary(String payer, String type) {
+    return 'Paid by $payer · $type';
+  }
+
+  @override
+  String get splitTypeEqually => 'split equally';
+
+  @override
+  String get splitTypeExact => 'by exact amounts';
+
+  @override
+  String get splitTypePercent => 'by percentages';
+
+  @override
+  String get splitTypeShares => 'by shares';
+
+  @override
+  String get splitTypeAdjust => 'with adjustments';
+
+  @override
+  String get splitTabEqually => 'Equally';
+
+  @override
+  String get splitTabExact => 'Exact amounts';
+
+  @override
+  String get splitTabPercent => 'Percentages';
+
+  @override
+  String get splitTabShares => 'Shares';
+
+  @override
+  String get splitTabAdjust => 'Adjustments';
+
+  @override
+  String splitLeftPaise(String amount) {
+    return '$amount left';
+  }
+
+  @override
+  String splitOverPaise(String amount) {
+    return '$amount over';
+  }
+
+  @override
+  String splitLeftPercent(String percent) {
+    return '$percent% left';
+  }
+
+  @override
+  String splitOverPercent(String percent) {
+    return '$percent% over';
+  }
+
+  @override
+  String get splitNeedShare => 'Give at least one person a share';
+
+  @override
+  String get splitBelowZero => 'A share can\'t go below ₹0';
+
+  @override
+  String get splitPresetYouOwed => 'You\'re owed the full amount';
+
+  @override
+  String splitPresetTheyOwed(String name) {
+    return '$name is owed the full amount';
+  }
+
+  @override
+  String get splitPayerNotOnFincy =>
+      'People not on Fincy can only be in splits you paid';
+
+  @override
+  String get splitDone => 'Done';
+
+  @override
+  String get splitPayerYou => 'you';
+
+  @override
+  String splitPopupTitle(String amount, String payee) {
+    return 'Split $amount · $payee';
+  }
+
+  @override
+  String get splitEditAmount => 'Edit amount';
+
+  @override
+  String splitEachLine(int count, String amount) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count people',
+      one: '1 person',
+    );
+    return '$_temp0 · $amount each';
+  }
+
+  @override
+  String splitGetBackLine(String amount) {
+    return 'You get back $amount';
+  }
+
+  @override
+  String splitOweLine(String amount) {
+    return 'You owe $amount';
+  }
+
+  @override
+  String get splitNotInSplitLine => 'You\'re not in this split';
+
+  @override
+  String get splitPeopleChanged => 'People changed. Check and save again.';
+
+  @override
+  String get splitPickGroupToSkipYou =>
+      'Pick a group to add a split you\'re not part of';
+
+  @override
+  String get splitsClose => 'Close';
 }

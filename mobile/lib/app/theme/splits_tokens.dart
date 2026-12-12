@@ -8,6 +8,10 @@ abstract final class SplitsTokens {
   static const double chipOrb = 24;
   static const double personOrb = 72;
 
+  /// A person chip's blank while the people load.
+  static const double placeholderChipWidth = 96;
+  static const double placeholderChipHeight = 32;
+
   /// Group screen rings and the orbs that sit on them.
   static const double groupRings = 260;
   static const double settleRings = 220;
@@ -41,4 +45,7 @@ abstract final class SplitsTokens {
 
   /// Orbs overlapped in a group row stack.
   static const int maxStack = 3;
+
+  /// Lines the split popup's pinned message may take before it is cut.
+  static const int pinnedMessageLines = 2;
 }

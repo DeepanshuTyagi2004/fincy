@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../app/auth/auth_state.dart';
 import '../../app/clock.dart';
+import '../../app/format.dart';
 import '../../app/import_controller.dart' show hostApiProvider;
 import '../../app/providers.dart';
 import '../../app/routes.dart';
@@ -16,10 +17,13 @@ import '../../app/theme/tokens.dart';
 import '../../l10n/gen/app_localizations.dart';
 import '../../widgets/fincy_bottom_sheet.dart';
 import '../../widgets/fincy_button.dart';
-import '../../widgets/states.dart';
+import '../../widgets/fincy_card.dart';
 import '../lock/app_lock.dart';
 import '../sorting/compact_category_back.dart';
+import '../sorting/question_when.dart';
 import '../splits/split_form.dart';
+import '../splits/split_form_popup.dart'
+    show SplitChipPlaceholder, SplitPinnedBar;
 import '../transaction/entry_display.dart';
 import 'payment_alerts.dart';
 
@@ -43,11 +47,18 @@ class PaymentPopup extends ConsumerStatefulWidget {
     required this.txnId,
     required this.action,
     required this.onClose,
+    this.paise,
+    this.payee,
     this.onOpenApp,
   });
 
   final int txnId;
   final PopupAction action;
+
+  /// The notification's own amount and payee: the header while the ledger
+  /// opens. Null when the intent did not carry them.
+  final int? paise;
+  final String? payee;
   final VoidCallback onClose;
   final ValueChanged<String>? onOpenApp;
 
@@ -167,58 +178,17 @@ class _PaymentPopupState extends ConsumerState<PaymentPopup> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final colors = context.fincyColors;
-    return PopScope(
-      canPop: false,
-      onPopInvokedWithResult: (didPop, _) {
-        if (!didPop) _close();
-      },
-      child: Material(
-        type: MaterialType.transparency,
-        child: Stack(
-          children: [
-            Positioned.fill(
-              child: Semantics(
-                button: true,
-                label: l10n.popupClose,
-                child: GestureDetector(
-                  key: const ValueKey('popup-scrim'),
-                  behavior: HitTestBehavior.opaque,
-                  onTap: _close,
-                  child: ColoredBox(
-                    color: Theme.of(
-                      context,
-                    ).colorScheme.scrim.withValues(alpha: Opacities.scrim),
-                  ),
-                ),
-              ),
-            ),
-            Align(
-              alignment: Alignment.bottomCenter,
-              child: ConstrainedBox(
-                constraints: BoxConstraints(
-                  maxWidth: Sizes.maxContentWidth,
-                  maxHeight:
-                      MediaQuery.sizeOf(context).height *
-                      PopupTokens.maxHeightFraction,
-                ),
-                // Taps on the popup itself never reach the scrim.
-                child: GestureDetector(
-                  behavior: HitTestBehavior.opaque,
-                  onTap: () {},
-                  child: _body(context, l10n, colors),
-                ),
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
+    return PopupFrame(onClose: _close, child: _body(context, l10n, colors));
   }
 
   Widget _body(BuildContext context, AppLocalizations l10n, FincyColors c) {
     switch (_stage) {
       case _Stage.opening:
-        return _Panel(child: LoadingState(message: l10n.splitsLoading));
+        return PopupShellSheet(
+          action: widget.action,
+          paise: widget.paise,
+          payee: widget.payee,
+        );
       case _Stage.signedOut:
         return _Panel(
           child: _SignedOut(
@@ -256,10 +226,19 @@ class _PaymentPopupState extends ConsumerState<PaymentPopup> {
 
   SplitNewArgs _splitArgs(AppLocalizations l10n) {
     final e = _payment!.entry;
+    final payee = e.payeeLabelText(l10n);
+    // The same meta line as the Today card.
+    final when = questionWhen(
+      l10n,
+      e.occurredAt,
+      ref.read(clockSourceProvider)(),
+    );
     return SplitNewArgs(
       paise: e.amount.value,
-      note: e.payeeLabelText(l10n),
+      note: payee,
       txnId: e.id,
+      payee: payee,
+      sourceLine: l10n.justPaidSubLine(e.bank, e.methodLabel(l10n), when),
     );
   }
 
@@ -289,6 +268,168 @@ class _PaymentPopupState extends ConsumerState<PaymentPopup> {
               ),
             ),
           ],
+        ],
+      ),
+    );
+  }
+}
+
+/// The popup's frame: the scrim (a tap on it closes), the sheet at the bottom
+/// (a tap on it does not), Back closes. Shared by [PaymentPopup] and the
+/// [PopupShell] drawn before the ledger opens, so the two look the same.
+class PopupFrame extends StatelessWidget {
+  const PopupFrame({super.key, required this.onClose, required this.child});
+
+  final VoidCallback onClose;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    return PopScope(
+      canPop: false,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) onClose();
+      },
+      child: Material(
+        type: MaterialType.transparency,
+        child: Stack(
+          children: [
+            Positioned.fill(
+              child: Semantics(
+                button: true,
+                label: l10n.popupClose,
+                child: GestureDetector(
+                  key: const ValueKey('popup-scrim'),
+                  behavior: HitTestBehavior.opaque,
+                  onTap: onClose,
+                  child: ColoredBox(
+                    color: Theme.of(
+                      context,
+                    ).colorScheme.scrim.withValues(alpha: Opacities.scrim),
+                  ),
+                ),
+              ),
+            ),
+            Align(
+              alignment: Alignment.bottomCenter,
+              child: ConstrainedBox(
+                constraints: BoxConstraints(
+                  maxWidth: Sizes.maxContentWidth,
+                  maxHeight:
+                      MediaQuery.sizeOf(context).height *
+                      PopupTokens.maxHeightFraction,
+                ),
+                // Taps on the popup itself never reach the scrim.
+                child: GestureDetector(
+                  behavior: HitTestBehavior.opaque,
+                  onTap: () {},
+                  // Swiping a sheet down closes the popup like the scrim.
+                  child: FincySheetDismiss(onDismiss: onClose, child: child),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// The popup before the encrypted ledger has opened (and so before any
+/// provider exists): the sheet with the notification's own amount and payee.
+class PopupShell extends StatelessWidget {
+  const PopupShell({
+    super.key,
+    required this.action,
+    required this.paise,
+    required this.payee,
+    required this.onClose,
+  });
+
+  final PopupAction action;
+  final int? paise;
+  final String? payee;
+  final VoidCallback onClose;
+
+  @override
+  Widget build(BuildContext context) => PopupFrame(
+    onClose: onClose,
+    child: PopupShellSheet(action: action, paise: paise, payee: payee),
+  );
+}
+
+/// The sheet of the opening stage, with no text loader: the split's header
+/// (none without the notification's amount and payee), three blank chips and a
+/// disabled Save split; the change's two blank rows.
+class PopupShellSheet extends StatelessWidget {
+  const PopupShellSheet({
+    super.key,
+    required this.action,
+    required this.paise,
+    required this.payee,
+  });
+
+  final PopupAction action;
+  final int? paise;
+  final String? payee;
+
+  @override
+  Widget build(BuildContext context) {
+    if (action == PopupAction.change) {
+      return FincyBottomSheet(
+        child: Column(
+          children: [
+            for (var i = 0; i < 2; i++) ...[
+              if (i > 0) const SizedBox(height: Space.s12),
+              const ExcludeSemantics(
+                child: FincyCard(
+                  key: ValueKey('popup-row-placeholder'),
+                  child: SizedBox(height: Space.s48, width: double.infinity),
+                ),
+              ),
+            ],
+          ],
+        ),
+      );
+    }
+    final l10n = AppLocalizations.of(context);
+    final amount = paise;
+    final name = payee;
+    return FincyBottomSheet(
+      pinned: SplitPinnedBar(
+        line: null,
+        lineIsError: false,
+        error: null,
+        label: l10n.splitsSave,
+        onSave: null,
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          if (amount != null && name != null) ...[
+            Semantics(
+              header: true,
+              child: Text(
+                // The same amount text as the real sheet's header.
+                l10n.splitPopupTitle(
+                  formatRupees(Paise(amount), paise: amount % 100 != 0),
+                  name,
+                ),
+                style: Theme.of(context).textTheme.titleLarge,
+              ),
+            ),
+            const SizedBox(height: Space.s16),
+          ],
+          const Wrap(
+            spacing: Space.s8,
+            runSpacing: Space.s8,
+            children: [
+              SplitChipPlaceholder(),
+              SplitChipPlaceholder(),
+              SplitChipPlaceholder(),
+            ],
+          ),
         ],
       ),
     );

@@ -165,6 +165,25 @@ void main() {
     expect((await tester.runAsync(engine.rules))!.single.category, made.id);
   });
 
+  shellTest('rules: a swipe down closes the edit sheet', (tester) async {
+    final engine = await openEngine(tester);
+    await tester.runAsync(() => engine.upsertRule('vet', 'other'));
+    await ProfileRig(FakeApi()).pump(tester, engine, location: '/rules');
+    await tester.tap(find.byTooltip('Change category for vet'));
+    await settleReal(tester);
+    expect(
+      find.byKey(const ValueKey('rule-edit-new-category')),
+      findsOneWidget,
+    );
+    await tester.drag(
+      find.byKey(const ValueKey('sheet-grab')),
+      const Offset(0, 600),
+    );
+    await settleReal(tester);
+    expect(find.byKey(const ValueKey('rule-edit-new-category')), findsNothing);
+    expect((await tester.runAsync(engine.rules))!.single.category, 'other');
+  });
+
   shellTest('Home, filters and compare list a custom category', (tester) async {
     final engine = await openEngine(tester, messages: sampleMessages);
     final made = (await tester.runAsync(

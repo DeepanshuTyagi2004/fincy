@@ -1,9 +1,17 @@
+import 'dart:async';
+
 import 'package:fincy/app/auth/auth_state.dart';
 import 'package:fincy/app/providers.dart';
 import 'package:fincy/app/routes.dart';
 import 'package:fincy/features/alerts/payment_alerts.dart';
 import 'package:fincy/features/alerts/payment_popup.dart';
 import 'package:fincy/features/lock/app_lock.dart';
+import 'package:fincy/features/sorting/question_when.dart';
+import 'package:fincy/features/splits/split_form.dart';
+import 'package:fincy/features/transaction/entry_display.dart';
+import 'package:fincy/l10n/gen/app_localizations.dart';
+import 'package:fincy/widgets/fincy_bottom_sheet.dart';
+import 'package:fincy/widgets/fincy_button.dart';
 import 'package:fincy_engine/fincy_engine.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -42,6 +50,14 @@ class _Auth implements Authenticator {
     asked++;
     return result;
   }
+}
+
+/// An unlock prompt that never answers: the popup stays in its opening stage.
+class _Pending implements Authenticator {
+  final _answer = Completer<UnlockResult>();
+
+  @override
+  Future<UnlockResult> authenticate(String reason) => _answer.future;
 }
 
 class _Rig {
@@ -111,6 +127,9 @@ Future<void> _show(
   PopupAction action, {
   int? txnId,
   bool reduced = true,
+  int? paise,
+  String? payee,
+  bool settle = true,
 }) async {
   final id = txnId ?? rig.id;
   showDialog<void>(
@@ -124,12 +143,14 @@ Future<void> _show(
       child: PaymentPopup(
         txnId: id,
         action: action,
+        paise: paise,
+        payee: payee,
         onClose: () => rig.closed.add(id),
         onOpenApp: rig.opened.add,
       ),
     ),
   );
-  await tester.pumpAndSettle();
+  if (settle) await tester.pumpAndSettle();
 }
 
 Future<_Rig> _open(
@@ -166,8 +187,6 @@ Future<_Rig> _open(
 }
 
 Future<void> _saveWithRohan(WidgetTester tester) async {
-  await tester.enterText(find.widgetWithText(TextField, 'Amount (₹)'), '100');
-  await tester.pumpAndSettle();
   for (final f in [
     find.widgetWithText(FilterChip, 'Rohan Mehta'),
     find.text('Save split'),
@@ -338,6 +357,27 @@ void main() {
       expect(rig.closed, [rig.id]);
     });
 
+    shellTest('the sheet names the payee and shows the card meta line', (
+      tester,
+    ) async {
+      final rig = await _open(tester, PopupAction.split);
+      final entry = (await _today(tester, rig)).first.entry;
+      final l10n = AppLocalizations.of(tester.element(find.byType(SplitForm)));
+      expect(find.textContaining(entry.payeeLabelText(l10n)), findsWidgets);
+      expect(find.textContaining('Split ₹'), findsOneWidget);
+      expect(
+        find.text(
+          l10n.justPaidSubLine(
+            entry.bank,
+            entry.methodLabel(l10n),
+            questionWhen(l10n, entry.occurredAt, alertsNow),
+          ),
+        ),
+        findsOneWidget,
+      );
+      expect(find.byType(FincyBottomSheet), findsOneWidget);
+    });
+
     shellTest('the limit opens the paywall in the app', (tester) async {
       final api = splitsApi()
         ..reply('POST', '/v1/splits', const [
@@ -380,6 +420,123 @@ void main() {
       );
       expect(tester.takeException(), isNull);
       expect(rig.closed, isEmpty);
+    });
+  });
+
+  group('PaymentPopup opening stage', () {
+    Future<void> opening(
+      WidgetTester tester,
+      PopupAction action, {
+      int? paise,
+      String? payee,
+    }) async {
+      final rig = await _start(
+        tester,
+        lock: true,
+        auth: const Locked(),
+        authenticator: _Pending(),
+      );
+      await _show(
+        tester,
+        rig,
+        action,
+        paise: paise,
+        payee: payee,
+        settle: false,
+      );
+      await tester.pump();
+    }
+
+    shellTest('split: the header, blank chips and a disabled Save, no loader', (
+      tester,
+    ) async {
+      await opening(tester, PopupAction.split, paise: 120000, payee: 'Diya');
+      expect(find.text('Split ₹1,200 · Diya'), findsOneWidget);
+      expect(find.byKey(const Key('split-chip-placeholder')), findsNWidgets(3));
+      expect(
+        tester
+            .widget<FincyButton>(find.widgetWithText(FincyButton, 'Save split'))
+            .onPressed,
+        isNull,
+      );
+      expect(find.textContaining('Loading'), findsNothing);
+      expect(find.byType(CircularProgressIndicator), findsNothing);
+    });
+
+    shellTest('split: paise in the header only when not whole rupees', (
+      tester,
+    ) async {
+      await opening(tester, PopupAction.split, paise: 12050, payee: 'Diya');
+      expect(find.text('Split ₹120.50 · Diya'), findsOneWidget);
+    });
+
+    shellTest('split without the notification text has no title', (
+      tester,
+    ) async {
+      await opening(tester, PopupAction.split);
+      expect(find.textContaining('Split ₹'), findsNothing);
+      expect(find.byKey(const Key('split-chip-placeholder')), findsNWidgets(3));
+      expect(find.textContaining('Loading'), findsNothing);
+    });
+
+    shellTest('change: two blank rows, no loader', (tester) async {
+      await opening(tester, PopupAction.change);
+      expect(
+        find.byKey(const ValueKey('popup-row-placeholder')),
+        findsNWidgets(2),
+      );
+      expect(find.textContaining('Loading'), findsNothing);
+      expect(find.byType(CircularProgressIndicator), findsNothing);
+    });
+
+    shellTest('no loading text while the payment loads either', (tester) async {
+      final rig = await _start(tester);
+      await _show(
+        tester,
+        rig,
+        PopupAction.split,
+        paise: 120000,
+        payee: 'Diya',
+        settle: false,
+      );
+      for (var i = 0; i < 3; i++) {
+        expect(find.textContaining('Loading'), findsNothing);
+        await tester.pump(const Duration(milliseconds: 10));
+      }
+      await tester.pumpAndSettle();
+    });
+  });
+
+  group('PaymentPopup swipe down', () {
+    final grab = find.byKey(const ValueKey('sheet-grab'));
+
+    for (final action in PopupAction.values) {
+      // The split sheet's loading shimmer never settles with motion on.
+      for (final reduced
+          in action == PopupAction.split ? [true] : [true, false]) {
+        shellTest('a drag down on the ${action.name} sheet closes once '
+            '(reduced motion: $reduced)', (tester) async {
+          final rig = await _open(tester, action, reduced: reduced);
+          await tester.drag(grab, const Offset(0, 500));
+          await tester.pumpAndSettle();
+          expect(rig.closed, [rig.id]);
+        });
+      }
+    }
+
+    shellTest('a short drag on the sheet does not close it', (tester) async {
+      final rig = await _open(tester, PopupAction.change, reduced: false);
+      await tester.drag(grab, const Offset(0, 40));
+      await tester.pumpAndSettle();
+      expect(rig.closed, isEmpty);
+    });
+
+    shellTest('a drag down on the opening-stage sheet closes', (tester) async {
+      final rig = await _start(tester);
+      await _show(tester, rig, PopupAction.split, paise: 12000, payee: 'RAJU');
+      await tester.drag(grab.first, const Offset(0, 500));
+      await tester.pumpAndSettle();
+      expect(rig.closed, [rig.id]);
     });
   });
 

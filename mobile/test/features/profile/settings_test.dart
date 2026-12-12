@@ -11,6 +11,7 @@ import 'package:fincy/features/splits/url_opener.dart';
 import 'package:fincy_engine/fincy_engine.dart';
 import 'package:fincy/features/profile/profile_providers.dart';
 import 'package:fincy/features/splits/pending_people.dart';
+import 'package:fincy/features/splits/split_snapshot.dart';
 import 'package:fincy/features/premium/paywall_page.dart';
 import 'package:fincy/widgets/list_row.dart';
 import 'package:fincy/widgets/pill.dart';
@@ -23,11 +24,16 @@ import '../../support/memory_key_store.dart';
 import '../../support/profile_harness.dart';
 import '../../support/shell_harness.dart';
 
-Future<void> _seedPending(KeyStore keys) => PendingStore(keys, 'u1').write(
-  const PendingState(
-    members: [PendingMember(id: 'p-1', name: 'Kabir', phone: '1')],
-  ),
-);
+Future<void> _seedPending(KeyStore keys) async {
+  await PendingStore(keys, 'u1').write(
+    const PendingState(
+      members: [PendingMember(id: 'p-1', name: 'Kabir', phone: '1')],
+    ),
+  );
+  await SplitSnapshotStore(keys, 'u1').write(
+    const SplitSnapshot(meId: 'u1', groups: [], people: [], groupMembers: {}),
+  );
+}
 
 final _lockSwitch = find.descendant(
   of: find.widgetWithText(SwitchRow, 'App lock'),
@@ -300,6 +306,7 @@ void main() {
       );
       expect(await readOnboarded(keys), isFalse);
       expect((await PendingStore(keys, 'u1').read()).members, isEmpty);
+      expect(await SplitSnapshotStore(keys, 'u1').read(), isNull);
       expect(signIn.signOuts, greaterThan(0));
       expect(containerOf(tester).read(authStateProvider), isA<SignedOut>());
     });
@@ -328,6 +335,7 @@ void main() {
       await tester.pumpAndSettle();
       await settleReal(tester);
       expect((await PendingStore(keys, 'u1').read()).members, isEmpty);
+      expect(await SplitSnapshotStore(keys, 'u1').read(), isNull);
       expect(keys.values['pending_settle'], isEmpty);
       expect(keys.values[savedUserNameKey], isEmpty);
     });
@@ -422,6 +430,7 @@ void main() {
       await tester.pumpAndSettle();
       await settleReal(tester);
       expect((await PendingStore(keys, 'u1').read()).members, isEmpty);
+      expect(await SplitSnapshotStore(keys, 'u1').read(), isNull);
     });
 
     for (final ios in [false, true]) {

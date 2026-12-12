@@ -162,6 +162,57 @@ describe('split validation', () => {
     expect((await post('/v1/splits', a.id, split(a.id, b.id, { groupId: g }))).status).toBe(201);
   });
 
+  it('group split added by a member outside the split succeeds (#171)', async () => {
+    const a = await user();
+    const b = await user();
+    const c = await user();
+    await connect(a, b, c);
+    const g = (await post('/v1/groups', a.id, { name: 'g', memberUserIds: [b.id, c.id] })).body.id as string;
+    const res = await post('/v1/splits', a.id, {
+      groupId: g,
+      paise: 1000,
+      payerUserId: b.id,
+      shares: [
+        { userId: b.id, paise: 500 },
+        { userId: c.id, paise: 500 },
+      ],
+    });
+    expect(res.status).toBe(201);
+    expect(res.body).toMatchObject({ payerUserId: b.id, createdBy: a.id });
+    const balances = (await get('/v1/balances', c.id)).body as { userId: string; netPaise: number }[];
+    expect(balances.find((x) => x.userId === b.id)?.netPaise).toBe(-500);
+    expect(balances.find((x) => x.userId === a.id)).toBeUndefined();
+    expect(((await get('/v1/balances', a.id)).body as unknown[]).length).toBe(0);
+  });
+
+  it('non-group split by a non-participant still fails', async () => {
+    const a = await user();
+    const b = await user();
+    const c = await user();
+    await connect(a, b, c);
+    const res = await post('/v1/splits', a.id, {
+      paise: 1000,
+      payerUserId: b.id,
+      shares: [
+        { userId: b.id, paise: 500 },
+        { userId: c.id, paise: 500 },
+      ],
+    });
+    expect(res.status).toBe(400);
+    expect(res.body.error).toBe('not_a_participant');
+  });
+
+  it('group split by a non-member still fails', async () => {
+    const a = await user();
+    const b = await user();
+    const d = await user();
+    await connect(a, b);
+    const g = (await post('/v1/groups', a.id, { name: 'g', memberUserIds: [b.id] })).body.id as string;
+    const res = await post('/v1/splits', d.id, split(a.id, b.id, { groupId: g }));
+    expect(res.status).toBe(404);
+    expect(res.body.error).toBe('not_found');
+  });
+
   it('saves a split without a group and returns the Split', async () => {
     const a = await user();
     const b = await user();

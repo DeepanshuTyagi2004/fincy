@@ -2,6 +2,7 @@ import 'package:fincy/app/categories.dart';
 import 'package:fincy/app/theme/category_tokens.dart';
 import 'package:fincy/app/theme/fincy_colors.dart';
 import 'package:fincy/features/alerts/alert_text.dart';
+import 'package:fincy/features/transaction/entry_display.dart';
 import 'package:fincy/l10n/gen/app_localizations_en.dart';
 import 'package:fincy/platform/contract.g.dart';
 import 'package:fincy_engine/fincy_engine.dart';
@@ -41,6 +42,8 @@ void main() {
     expect(batch.summaryTitle, startsWith('2 payments today · ₹'));
     expect(batch.publicText, 'New payment');
     expect(batch.channelName, 'Payment alerts');
+    expect(batch.swipeAcceptHint, 'Swipe to accept');
+    expect(batch.swipeDismissHint, 'Swipe to dismiss');
     expect(batch.groupKey, 'payments-2026-12-10');
     // Next IST midnight: 2026-12-11 00:00 IST.
     expect(
@@ -132,6 +135,24 @@ void main() {
       expect(a.subText, 'Food');
       expect(a.badgeLetter, 'S');
       expect(a.title, endsWith(' to swiggy'));
+    });
+
+    test('the amount and payee ride along for the popup header', () {
+      final p = payment(guess: 'food');
+      final a = alertOf(p);
+      expect(a.amountPaise, p.entry.amount.value);
+      expect(a.payee, p.entry.payeeLabelText(l10n));
+    });
+
+    test('hidden amounts send no header text for the popup', () {
+      final a = buildAlertBatch(
+        l10n,
+        [payment(guess: 'food')],
+        {1},
+        masked: true,
+        now: alertsNow,
+      ).alerts.single;
+      expect((a.amountPaise, a.payee), (0, ''));
     });
 
     test('a guess offers Yes with its category', () {

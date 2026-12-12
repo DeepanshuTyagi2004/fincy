@@ -205,8 +205,9 @@ async function validateParticipants(em: EntityManager, userId: string, input: Sp
   if (new Set(shareIds).size !== shareIds.length) throw new HttpError(400, 'duplicate_share');
   if (input.shares.reduce((sum, s) => sum + s.paise, 0) !== input.paise) throw new HttpError(400, 'shares_mismatch');
   const participants = [...new Set([input.payerUserId, ...shareIds])];
-  if (!participants.includes(userId)) throw new HttpError(400, 'not_a_participant');
   if (input.groupId === undefined) {
+    // Outside a group the caller must be in the split; in a group any member may record it (#171).
+    if (!participants.includes(userId)) throw new HttpError(400, 'not_a_participant');
     if ((await existingUserIds(em, participants)).size !== participants.length) throw new HttpError(400, 'invalid_members');
     await requireConnected(em, userId, participants);
     return;

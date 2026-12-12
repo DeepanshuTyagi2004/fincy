@@ -18,6 +18,7 @@ import '../../widgets/fincy_button.dart';
 import '../../widgets/fincy_card.dart';
 import '../../widgets/pill.dart';
 import 'entry_display.dart';
+import 'income_guess.dart';
 import 'original_sms.dart';
 
 /// How a payment reads by class: the hero pill, its icon and the label of the
@@ -68,6 +69,7 @@ class PaymentHero extends ConsumerWidget {
     final text = Theme.of(context).textTheme;
     final (directionLabel, directionIcon, _) = _classLabels(l10n, entry);
     final shown = entry.shownCategory;
+    final guess = entry.incomeGuess;
     final category = shown == null ? null : categoryLabel(l10n, shown);
     final pattern = showPills && category != null
         ? ref
@@ -116,7 +118,25 @@ class PaymentHero extends ConsumerWidget {
             runSpacing: Space.s8,
             children: [
               FincyPill(label: directionLabel, icon: directionIcon),
-              if (category != null)
+              if (guess != null) ...[
+                FincyPill(
+                  label: l10n.txnLooksLike(categoryLabel(l10n, guess)),
+                  icon: categoryIcon(guess),
+                  iconColor: categoryColor(context, guess),
+                ),
+                FincyPill(
+                  key: const ValueKey('guess-yes'),
+                  label: l10n.txnGuessYes,
+                  icon: Icons.check_rounded,
+                  onTap: () => confirmIncomeGuess(context, ref, entry, guess),
+                ),
+              ] else if (entry.txnKind == TxnKind.received && category == null)
+                FincyPill(
+                  label: categoryLabel(l10n, 'other_income'),
+                  icon: categoryIcon('other_income'),
+                  iconColor: categoryColor(context, 'other_income'),
+                )
+              else if (category != null)
                 FincyPill(
                   label: category,
                   icon: categoryIcon(entry.category),

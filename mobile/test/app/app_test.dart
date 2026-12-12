@@ -17,6 +17,7 @@ import 'package:fincy/features/lock/app_lock.dart';
 import 'package:fincy/features/lock/lock_page.dart';
 import 'package:fincy/features/onboarding/name_page.dart';
 import 'package:fincy/features/splits/pending_people.dart';
+import 'package:fincy/features/splits/split_snapshot.dart';
 import 'package:fincy/widgets/fincy_button.dart';
 import 'package:fincy/platform/contract.g.dart' show SmsPermissionStateMsg;
 import 'package:flutter/material.dart';
@@ -151,8 +152,12 @@ void main() {
 
   testWidgets('a fresh install wipes leftover pending people', (tester) async {
     await seedPending();
+    await SplitSnapshotStore(keys, 'u1').write(
+      const SplitSnapshot(meId: 'u1', groups: [], people: [], groupMembers: {}),
+    );
     await run(tester);
     expect((await PendingStore(keys, 'u1').read()).members, isEmpty);
+    expect(await SplitSnapshotStore(keys, 'u1').read(), isNull);
     await finish(tester);
   });
 
@@ -383,11 +388,12 @@ void main() {
       // Start over writes both keys and reads none of them.
       expect(store.values['ledger_db_key'], hasLength(32));
       expect(store.values['fingerprint_key'], hasLength(32));
-      // The first-run flag and the pending-people index are read for the
-      // fresh-install wipe.
+      // The first-run flag and the pending-people and saved-copy indexes are
+      // read for the fresh-install wipe.
       expect(store.readNames, [
         'onboarding_done',
         'pending_people_index',
+        'split_snapshot_index',
         'session',
         'app_lock',
         'scan_to_pay',

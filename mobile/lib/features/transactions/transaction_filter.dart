@@ -266,6 +266,17 @@ bool matchesDirection(LedgerEntry e, Direction? direction) =>
       Direction.unknown => false,
     };
 
+/// Whether [e] belongs under the category chip [category]; always true for
+/// null (All). The Other income chip also takes every received payment not
+/// sorted into another income category, guessed or not (#173).
+bool matchesCategory(LedgerEntry e, String? category) => switch (category) {
+  null => true,
+  'other_income' =>
+    e.txnKind == TxnKind.received &&
+        (e.incomeCategory == null || e.incomeCategory == 'other_income'),
+  _ => e.category == category,
+};
+
 /// The entries that pass [filter], in their order. [nowUtc] anchors the date
 /// presets.
 List<LedgerEntry> filterEntries(
@@ -274,7 +285,7 @@ List<LedgerEntry> filterEntries(
   DateTime nowUtc,
 ) => [
   for (final e in entries)
-    if ((filter.category == null || e.category == filter.category) &&
+    if (matchesCategory(e, filter.category) &&
         matchesDirection(e, filter.direction) &&
         (!filter.unsureOnly || e.showsUnsure) &&
         (!filter.needsReviewOnly || e.showsNeedsReview) &&

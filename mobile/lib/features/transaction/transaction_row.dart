@@ -13,6 +13,7 @@ import '../../widgets/amount_text.dart';
 import '../../widgets/fincy_card.dart';
 import '../linked/link_suggestion_card.dart';
 import 'entry_display.dart';
+import 'income_guess.dart';
 import 'txn_tile.dart';
 
 /// One transaction as a list row, colour coded by type (#101): a tile (logo,
@@ -46,14 +47,14 @@ class TransactionRow extends StatelessWidget {
   /// How many payments the entry's clubbed group holds (`linkedCounts`).
   final int? linkedCount;
 
-  /// The spoken label. A received payment keeps its direction when its row
-  /// word is an income category ("Salary" alone would not say it was money in).
+  /// The spoken label. A received payment keeps its direction: its row word is
+  /// an income category ("Salary" alone would not say it was money in).
   String _spoken(
     AppLocalizations l10n,
     String payee,
     String type,
     String when,
-  ) => entry.txnKind == TxnKind.received && entry.incomeCategory != null
+  ) => entry.txnKind == TxnKind.received
       ? l10n.txnRowSemanticsReceived(payee, type, when)
       : l10n.txnRowSemantics(payee, type, when);
 
@@ -69,6 +70,7 @@ class TransactionRow extends StatelessWidget {
         ? formatIstTime(entry.occurredAt)
         : formatIstDate(entry.occurredAt);
     final payee = entry.payeeLabelText(l10n);
+    final guess = entry.incomeGuess;
     final type = entry.typeLabel(l10n, linkedCount: linkedCount);
     final amount = kind == TxnKind.linked
         ? LinkedNetAmount(net: entry.amount, direction: entry.direction)
@@ -140,7 +142,8 @@ class TransactionRow extends StatelessWidget {
                                 TextSpan(
                                   text: type,
                                   style: TextStyle(
-                                    color: tone,
+                                    // A guess is not confirmed: muted.
+                                    color: guess == null ? tone : colors.text2,
                                     fontWeight: FontWeight.w500,
                                   ),
                                 ),
@@ -171,6 +174,7 @@ class TransactionRow extends StatelessWidget {
                       ),
                     ),
                   ),
+                  if (guess != null) GuessConfirmButton(entry: entry),
                   const SizedBox(width: Space.s12),
                   ConstrainedBox(
                     constraints: BoxConstraints(

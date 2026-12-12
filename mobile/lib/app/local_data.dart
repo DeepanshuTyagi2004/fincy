@@ -4,6 +4,7 @@ import '../features/alerts/alerts_providers.dart';
 import '../features/alerts/notification_nudge.dart';
 import '../features/alerts/receive_sms.dart';
 import '../features/splits/pending_people.dart';
+import '../features/splits/split_snapshot.dart';
 import 'gmail/gmail_link.dart';
 import 'import_controller.dart';
 import 'key_store.dart';
@@ -100,6 +101,7 @@ Future<void> _wipe(Ref ref) async {
   }
   final keys = ref.read(keyStoreProvider);
   await wipePendingPeople(keys);
+  await wipeSplitSnapshots(keys);
   await ref.read(entitlementControllerProvider.notifier).clear();
   await clearOnboarded(keys);
   // The next account to sign in on this phone starts with the nudge showing.

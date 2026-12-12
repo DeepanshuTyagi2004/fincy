@@ -5,11 +5,15 @@ import 'package:fincy/features/transaction/txn_tile.dart';
 import 'package:fincy_engine/fincy_engine.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:fincy/app/providers.dart';
+import 'package:go_router/go_router.dart';
 
 import '../support/contrast.dart';
 import '../support/entries.dart';
 import '../support/pump_fincy.dart';
+import '../support/shell_harness.dart';
 
 final _now = DateTime.utc(2026, 12, 9, 6);
 final _themes = {'dark': FincyColors.dark, 'light': FincyColors.light};
@@ -96,7 +100,148 @@ LedgerEntry _kind(String name) => switch (name) {
   ),
 };
 
+class _Router extends Fake implements GoRouter {
+  final pushed = <String>[];
+
+  @override
+  Future<T?> push<T extends Object?>(String location, {Object? extra}) async {
+    pushed.add(location);
+    return null;
+  }
+}
+
+LedgerEntry _guessed({
+  int id = 4,
+  String? payer = 'ACME TECH SOLUTIONS PVT LTD',
+}) => entry(
+  id: id,
+  direction: Direction.credit,
+  category: 'other_income',
+  counterparty: payer,
+);
+
+Future<List<String>> _decisions(WidgetTester tester, FincyEngine engine) async {
+  final rows = (await tester.runAsync(
+    () => engine.database
+        .customSelect('SELECT txn_id, kind, value FROM user_decisions')
+        .get(),
+  ))!;
+  return [
+    for (final r in rows)
+      '${r.read<int>('txn_id')}:${r.read<String>('kind')}='
+          '${r.read<String>('value')}',
+  ];
+}
+
+Future<void> _pumpGuess(
+  WidgetTester tester,
+  LedgerEntry e,
+  FincyEngine engine,
+  _Router router, {
+  double textScale = 1,
+  Size size = const Size(390, 844),
+}) => pumpFincy(
+  tester,
+  ProviderScope(
+    overrides: [engineProvider.overrideWithValue(engine)],
+    child: InheritedGoRouter(
+      goRouter: router,
+      child: Scaffold(
+        body: TransactionRow(entry: e, now: _now, fullLogos: const {}),
+      ),
+    ),
+  ),
+  textScale: textScale,
+  size: size,
+);
+
 void main() {
+  group('income guess confirm button', () {
+    final button = find.byKey(const ValueKey('row-confirm-guess'));
+
+    shellTest('shows only for a guessed received payment', (tester) async {
+      final engine = await openEngine(tester, messages: sampleMessages);
+      final router = _Router();
+      await _pumpGuess(tester, _guessed(), engine, router);
+      expect(button, findsOneWidget);
+      expect(_type('Salary?'), findsOneWidget);
+      for (final e in [
+        _guessed(payer: null),
+        entry(counterparty: 'Swiggy', category: 'food'),
+        entry(
+          direction: Direction.credit,
+          category: 'salary',
+          categorySource: CategorySource.userTxn,
+        ),
+      ]) {
+        await _pumpGuess(tester, e, engine, router);
+        expect(button, findsNothing);
+      }
+    });
+
+    shellTest('tap confirms without opening the row', (tester) async {
+      final handle = tester.ensureSemantics();
+      final engine = await openEngine(tester, messages: sampleMessages);
+      final router = _Router();
+      await _pumpGuess(tester, _guessed(), engine, router);
+      expect(find.bySemanticsLabel('Confirm Salary'), findsOneWidget);
+      expect(tester.getSize(button).width, 48);
+      await tester.tap(button);
+      await tester.pumpAndSettle();
+      expect(await _decisions(tester, engine), ['4:category=salary']);
+      expect(router.pushed, isEmpty);
+      expect(find.text('Saved. This payment is now Salary.'), findsOneWidget);
+      handle.dispose();
+    });
+
+    shellTest('a failed save says so', (tester) async {
+      final engine = await openEngine(tester, messages: sampleMessages);
+      // Id 3 is a spend in the ledger, so a credit category is refused.
+      await _pumpGuess(tester, _guessed(id: 3), engine, _Router());
+      await tester.tap(button);
+      await tester.pumpAndSettle();
+      expect(await _decisions(tester, engine), isEmpty);
+      expect(find.text('Saved. This payment is now Salary.'), findsNothing);
+      expect(
+        find.text('Could not save the category. Try again.'),
+        findsOneWidget,
+      );
+    });
+
+    shellTest('the row is plain once the ledger holds the category', (
+      tester,
+    ) async {
+      final engine = await openEngine(tester, messages: sampleMessages);
+      await _pumpGuess(tester, _guessed(), engine, _Router());
+      await _pumpGuess(
+        tester,
+        entry(
+          direction: Direction.credit,
+          category: 'salary',
+          categorySource: CategorySource.userTxn,
+        ),
+        engine,
+        _Router(),
+      );
+      expect(button, findsNothing);
+      expect(_typeColour(tester, 'Salary'), FincyColors.dark.txn.received);
+    });
+
+    shellTest('fits 320 dp at 1.5 text scale', (tester) async {
+      final engine = await openEngine(tester, messages: sampleMessages);
+      await _pumpGuess(
+        tester,
+        _guessed(),
+        engine,
+        _Router(),
+        textScale: 1.5,
+        size: const Size(320, 568),
+      );
+      expect(tester.takeException(), isNull);
+      expect(button, findsOneWidget);
+    });
+  });
+
   testWidgets('a sorted credit keeps "received" in its spoken label', (
     tester,
   ) async {
@@ -119,7 +264,10 @@ void main() {
       tester,
       entry(counterparty: 'Acme', direction: Direction.credit),
     );
-    expect(find.bySemanticsLabel(RegExp(r'^Acme, Received')), findsOneWidget);
+    expect(
+      find.bySemanticsLabel(RegExp(r'^Acme, received, Other income')),
+      findsOneWidget,
+    );
     handle.dispose();
   });
 
@@ -164,8 +312,8 @@ void main() {
 
       testWidgets('received: teal type word and a plus amount', (tester) async {
         await _pump(tester, _kind('received'), dark: dark);
-        expect(_type('Received'), findsOneWidget);
-        expect(_typeColour(tester, 'Received'), c.txn.received);
+        expect(_type('From friends & family?'), findsOneWidget);
+        expect(_typeColour(tester, 'From friends & family?'), c.text2);
         expect(_amountColour(tester, '+₹600'), c.txn.received);
         // Tile: the sender's initials on a tinted tile.
         expect(find.text('AS'), findsOneWidget);
