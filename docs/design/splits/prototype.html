@@ -906,11 +906,48 @@ function vPersonB(rt) {
 }
 
 /* ================= SETTLE ================= */
+const settleNet = rt => rt.gid ? (netMap(x => x.group === rt.gid)[rt.id] || 0) : personNet(rt.id);
+const openFor = (net, dir) => Math.max(0, dir === 'them' ? net : -net);
+function settleInit(rt) {
+  const net = settleNet(rt);
+  Object.assign(rt, { dir: net >= 0 ? 'them' : 'me', amt: Math.abs(net) ? toStr(Math.abs(net)).replace(/\.00$/, '') : '', note: '', pick: null, sq: '', date: TODAY });
+}
+const isMatch = (t, pid) => t.peer === pid || t.name.toLowerCase().includes(first(pid).toLowerCase());
+/* suggested payments: right direction (received when they pay you, sent when you pay them), not linked or split; best match first */
+function settleCands(pid, dir, q) {
+  const want = dir === 'them' ? 'in' : 'out';
+  let l = S.txns.filter(t => (t.dir === 'in' ? 'in' : 'out') === want && !t.split && !txnLink(t));
+  q = (q || '').trim().toLowerCase();
+  if (q) return l.filter(t => `${t.name} ${t.cat} ${t.method} ${t.acct}`.toLowerCase().includes(q)).sort((a, b) => b.date.localeCompare(a.date));
+  const lim = shiftDay(30);
+  return l.filter(t => t.date >= lim).sort((a, b) => (isMatch(b, pid) - isMatch(a, pid)) || b.date.localeCompare(a.date)).slice(0, 4);
+}
+function pickPay(rt, id) { // prefill: amount = min(payment, open balance with them), date = payment date
+  const t = txnById(id); if (!t) return; const open = openFor(settleNet(rt), rt.dir), pre = open > 0 ? Math.min(t.amt, open) : t.amt;
+  Object.assign(rt, { pick: id, amt: toStr(pre).replace(/\.00$/, ''), date: t.date });
+}
+function payRow(t, pid, tag) {
+  return `<button class="li" style="min-height:64px;padding:10px 16px" role="radio" aria-checked="false" data-a="sPick" data-x="${t.id}">${logo(t, 40)}<span class="f1 col g2"><span class="rw g8"><span class="f15 b5 ell">${esc(payName(t))}</span>${tag ? `<span class="f11 b6 nw" style="padding:2px 8px;border-radius:999px;color:var(--ac);background:rgba(92,200,178,.10);box-shadow:0 0 0 1px rgba(92,200,178,.45)">${tag}</span>` : ''}</span><span class="f13 t2 ell">${esc(t.method)}${t.dir === 'in' ? ' received' : ''} · ${dshort(t.date)}</span></span><span class="f15 b6 tn">${payAmtHtml(t)}</span></button>`;
+}
 function vSettle(rt) {
-  const pid = rt.id, gid = rt.gid || null; const net = gid ? (netMap(x => x.group === gid)[pid] || 0) : personNet(pid);
-  if (!rt.dir) { rt.dir = net >= 0 ? 'them' : 'me'; rt.amt = Math.abs(net) ? toStr(Math.abs(net)).replace(/\.00$/, '') : ''; rt.note = ''; }
-  const amt = parseRs(rt.amt), after = rt.dir === 'them' ? net - amt : net + amt, f = first(pid);
+  const pid = rt.id, gid = rt.gid || null, net = settleNet(rt);
+  if (!rt.dir) settleInit(rt);
+  const amt = parseRs(rt.amt), after = rt.dir === 'them' ? net - amt : net + amt, f = first(pid), pt = rt.pick && txnById(rt.pick), over = !!pt && amt > pt.amt;
   const afterTxt = Math.abs(after) < 1 ? `After this, you and ${f} are settled up.` : after > 0 ? `After this, ${f} still owes you ${Mt(after)}.` : `After this, you owe ${f} ${Mt(-after)}.`;
+  let pick;
+  if (pt) {
+    pick = `<div class="col g10"><div class="rw sb-j"><h3 class="f14 b6 t2" style="margin:0">Pick a payment</h3><button class="lnk ac" data-a="sUnpick">Change</button></div>
+      <div class="card sel rw g12" style="padding:14px 16px" role="group" aria-label="Selected payment">${logo(pt, 44)}<span class="f1 col g2"><span class="f15 b6 ell">${esc(payName(pt))}</span><span class="f13 t2 ell">${esc(pt.method)}${pt.dir === 'in' ? ' received' : ''} · ${dshort(pt.date)}</span></span><span class="col end g2"><span class="f16 b6 tn">${payAmtHtml(pt)}</span><span class="pos">${ic('check', 16, 2.25)}</span></span></div></div>`;
+  } else {
+    const q = rt.sq.trim(), list = settleCands(pid, rt.dir, q);
+    const rows = list.map((t, i) => payRow(t, pid, !q && i === 0 && isMatch(t, pid) ? 'Best match' : '')).join('');
+    pick = `<div class="col g10"><h3 class="f14 b6 t2" style="margin:0">Pick a payment</h3>
+      <div class="f13 t2" style="margin-top:-2px">${q ? 'Results' : rt.dir === 'them' ? `Suggested · payments you received` : `Suggested · payments you sent`}</div>
+      <div class="card list" role="radiogroup" aria-label="Suggested payments">${rows || `<div class="li f14 t2">${q ? 'No payment matches.' : 'No recent payments to suggest.'}</div>`}</div>
+      ${srch('sq', 'sQ', rt.sq, 'Search all payments')}</div>
+      <div class="rw g12 f13 t2" aria-hidden="true"><span class="hr1 f1"></span>or<span class="hr1 f1"></span></div>`;
+  }
+  const amtLbl = pt ? (over ? `<span class="err">Most you can use is ${Mt(pt.amt)}</span>` : `<span class="t2 tn">${amt ? `${Mt(amt)} of ${Mt(pt.amt)} used` : `of ${Mt(pt.amt)}`}</span>`) : `<span class="t2">${Math.abs(net) ? 'Full balance ' + Mt(Math.abs(net)) : 'You are settled up'}</span>`;
   return `<div class="scr nn" data-sk="${skey(rt)}" style="padding-bottom:160px">
     <div class="pad"><div class="top">${back48()}<span class="ttl ell">Settle up with ${esc(f)}</span><span style="width:48px"></span></div></div>
     <div style="position:relative;height:244px;margin-top:8px">
@@ -921,14 +958,35 @@ function vSettle(rt) {
     </div>
     <div class="pad col g14 mt24">
       <div class="seg" role="radiogroup" aria-label="Who paid" style="grid-template-columns:1fr 1fr;height:52px"><button role="radio" aria-checked="${rt.dir === 'them'}" class="${rt.dir === 'them' ? 'on' : ''}" data-a="sDir" data-x="them">${esc(f)} paid me</button><button role="radio" aria-checked="${rt.dir === 'me'}" class="${rt.dir === 'me' ? 'on' : ''}" data-a="sDir" data-x="me">I paid ${esc(f)}</button></div>
-      <label class="field" style="background:var(--sbg);box-shadow:0 0 0 1px rgba(92,200,178,.45),inset 0 1px 0 rgba(255,255,255,.09)"><span class="rw sb-j"><span class="pos">Amount</span><span class="t2">${Math.abs(net) ? 'Full balance ' + Mt(Math.abs(net)) : 'You are settled up'}</span></span>
-        <span class="rw g6 tn b6" style="font-size:24px;align-items:baseline"><span class="t2">₹</span><input type="text" inputmode="decimal" data-i="sAmt" data-k="samt" value="${esc(rt.amt)}" aria-label="Amount in rupees" style="flex:1;font-size:24px;font-weight:600" placeholder="0"></span></label>
+      ${pick}
+      ${pt ? '' : `<h3 class="f14 b6 t2" style="margin:0">Enter amount</h3>`}
+      <label class="field" style="background:var(--sbg);box-shadow:0 0 0 1px ${over ? 'var(--er)' : 'rgba(92,200,178,.45)'},inset 0 1px 0 rgba(255,255,255,.09)"><span class="rw sb-j"><span class="${over ? 'err' : 'pos'}">${pt ? 'Amount used' : 'Amount'}</span>${amtLbl}</span>
+        <span class="rw g6 tn b6" style="font-size:24px;align-items:baseline"><span class="t2">₹</span><input type="text" inputmode="decimal" data-i="sAmt" data-k="samt" value="${esc(rt.amt)}" aria-label="${pt ? 'Amount used in rupees' : 'Amount in rupees'}" style="flex:1;font-size:24px;font-weight:600" placeholder="0"></span></label>
+      <button class="inrow f15 b5" style="color:var(--t1);border-radius:14px" data-a="sDate" aria-haspopup="dialog"><span class="t2">${ic('cal')}</span><span class="f1">${dayLbl(rt.date)}${rt.date !== TODAY && rt.date !== shiftDay(1) ? ', 2026' : ''}</span><span class="t2">${ic('chev')}</span></button>
       <label class="inrow" style="border-radius:14px">${ic('note', 18)}<input type="text" data-i="sNote" data-k="snote" value="${esc(rt.note)}" placeholder="Note, e.g. UPI on 12 Dec" aria-label="Note"></label>
       <div class="rw g8 f13 t2" style="padding:0 4px">${pOrb(pid, 20)}<span>${amt ? afterTxt : 'Enter how much was paid.'}</span></div>
     </div></div>
   <div style="position:absolute;left:0;right:0;bottom:0;padding:12px 20px 24px;background:linear-gradient(180deg,rgba(8,8,10,0),#08080A 30%)" class="col g12">
     <div class="rw g6 f12 t2" style="justify-content:center">${ic('info', 14)}Fincy only records this. No money moves.</div>
-    <button class="btn pri" data-a="sRecord" aria-disabled="${amt <= 0}">Record payment</button></div>`;
+    <button class="btn pri" data-a="sRecord" aria-disabled="${amt <= 0 || over}">Record payment</button></div>`;
+}
+
+/* settlement detail sheet (#187): receipt style like Split detail B */
+function vSettleDetail(sh) {
+  const st = S.settles.find(x => x.id === sh.id); if (!st) return '';
+  const t = st.txn && txnById(st.txn), g = st.group && grpById(st.group), where = g ? g.name : 'Just you two';
+  const wn = id => id === 'me' ? 'You' : nm(id), row = (l, v) => `<div class="rw" style="align-items:baseline"><span>${l}</span><span class="f1" style="margin:0 8px;border-bottom:1px dotted rgba(255,255,255,.22)"></span><span class="b6">${v}</span></div>`;
+  const linked = t ? `<div class="col g8"><span class="f13 b6 t2">Linked payment</span><button class="card rw g12" style="padding:12px 14px;text-align:left;width:100%" data-a="openLinked" data-x="${st.id}" aria-label="Open linked payment">${logo(t, 40)}<span class="f1 col g4"><span class="f14 b5 tn" style="line-height:1.35">${esc(payName(t))} · ${esc(t.method)} ${M(t.amt)} · ${dshort(t.date)} <span class="t2">(${M(st.amt)} used)</span></span><span class="rw g4 f12 t2">${ic('shield', 12)}Only on this phone</span></span><span class="t2">${ic('chev')}</span></button></div>`
+    : `<div class="rw g8 f13 t2" style="align-items:flex-start"><span style="margin-top:1px">${ic('note', 16)}</span><span>No payment linked. The amount was typed by hand.</span></div>`;
+  return sheetWrap(`<div class="sb" data-sk="sh-settle" style="padding-top:32px"><div class="card" style="position:relative;background:linear-gradient(180deg,#141417,#0D0D0F);box-shadow:0 0 0 1px rgba(255,255,255,.07),inset 0 1px 0 rgba(255,255,255,.09)">
+      <div class="col ctr g6" style="padding:22px 20px 20px"><span class="sq" style="width:44px;height:44px;margin-bottom:6px">${ic('settle')}</span><div class="f17 b6">Settled up</div><div class="f13 t2">${dayFull(st.date)} · ${esc(where)}</div><div class="tn b6" style="font-size:40px;letter-spacing:-.8px;margin-top:8px;line-height:1">${M(st.amt)}</div></div>
+      <div style="position:relative;height:20px"><span style="position:absolute;left:-11px;top:0;width:20px;height:20px;border-radius:50%;background:#131315"></span><span style="position:absolute;right:-11px;top:0;width:20px;height:20px;border-radius:50%;background:#131315"></span><span style="position:absolute;left:18px;right:18px;top:9px;border-top:2px dashed rgba(255,255,255,.12)"></span></div>
+      <div class="col g12 f14 tn" style="padding:14px 20px 20px"><div class="rw g8 t2">${pOrb(st.from, 20)}<span><span class="b5" style="color:var(--t1)">${esc(wn(st.from))}</span> paid <span class="b5" style="color:var(--t1)">${esc(st.to === 'me' ? 'you' : wn(st.to))}</span></span></div>
+        ${row('Amount', M(st.amt))}${row('Date', dayFull(st.date))}${row(g ? 'Group' : 'With', esc(g ? g.name : first(st.from === 'me' ? st.to : st.from)))}
+        ${st.note ? `<div class="f13 t2" style="line-height:1.45">${esc(st.note)}</div>` : ''}
+        <div class="hr1" style="background:rgba(255,255,255,.1)"></div><div class="rw sb-j" style="align-items:baseline"><span class="b6">Settled</span><span class="b7 f16">${M(st.amt)}</span></div></div></div>
+      ${linked}
+    </div><div class="sf"><button class="btn dng" data-a="delSettle" data-x="${st.id}" aria-label="Delete settlement">${ic('trash')}Delete</button></div>`, { label: 'Settlement' });
 }
 
 /* ================= NEW GROUP (page, option A) ================= */
@@ -998,7 +1056,7 @@ const MONTHS = ['January','February','March','April','May','June','July','August
 const pad2 = n => String(n).padStart(2, '0');
 const isoOf = (y, m, day) => `${y}-${pad2(m + 1)}-${pad2(day)}`;
 function vCal(sh) {
-  const d = drawerSheet() && drawerSheet().d, pt = d && d.txn && txnById(d.txn), pday = pt ? pt.date : null;
+  const d = drawerSheet() && drawerSheet().d, pt = sh.tgt === 's' ? (cur().pick && txnById(cur().pick)) : d && d.txn && txnById(d.txn), pday = pt ? pt.date : null;
   const first0 = (new Date(Date.UTC(sh.y, sh.m, 1)).getUTCDay() + 6) % 7, n = new Date(Date.UTC(sh.y, sh.m + 1, 0)).getUTCDate();
   const [ty, tm] = [2026, 11], atMax = sh.y === ty && sh.m === tm;
   let cells = ''; for (let i = 0; i < first0; i++) cells += '<span></span>';
@@ -1420,6 +1478,7 @@ function vSheet(sh) {
       return sheetWrap(inner, { label:`Split ${dTitle(d)}`, top: O('drawer') === 'C' ? 104 : O('drawer') === 'B' ? 124 : 150 });
     }
     case 'detail': return vDetail(sh);
+    case 'settleDetail': return vSettleDetail(sh);
     case 'cal': return vCal(sh);
     case 'gset': return vGSet(sh);
     case 'settlePick': return vSettlePick(sh);
@@ -1483,7 +1542,8 @@ const ACT = {
   dDate() { const d = drawerSheet().d, [y, m] = d.date.split('-').map(Number); pushSheet('cal', { y, m: m - 1, sel: d.date }); },
   calNav(x) { const sh = topSheet(); let y = sh.y, m = sh.m + +x; if (m < 0) { m = 11; y--; } if (m > 11) { m = 0; y++; } if (isoOf(y, m, 1) > TODAY) return; sh.y = y; sh.m = m; render(); },
   calDay(iso) { const sh = topSheet(); if (iso > TODAY) return; sh.sel = iso; const [y, m] = iso.split('-').map(Number); sh.y = y; sh.m = m - 1; render(); },
-  calDone() { const sh = topSheet(), d = drawerSheet().d; d.date = sh.sel; popSheet(); },
+  calDone() { const sh = topSheet(); if (sh.tgt === 's') cur().date = sh.sel; else drawerSheet().d.date = sh.sel; popSheet(); },
+  sDate() { const rt = cur(), [y, m] = rt.date.split('-').map(Number); pushSheet('cal', { y, m: m - 1, sel: rt.date, tgt:'s' }); },
   dPick(id) { const d = drawerSheet().d, t = txnById(id); Object.assign(d, { txn:id, title:t.name, amount:t.amt, amtStr:'', amtEdit:false, note:t.name, date:t.date, step:1 }); S.slide = true; render(); },
   dUnpick() { const d = drawerSheet().d; Object.assign(d, { txn:null, title:'', amount:0, amtStr:'', amtEdit:false, note:'', date:TODAY }); render(); },
   dPhoto() { const d = drawerSheet().d; if (d.photos.length >= 4) return snack('Up to 4 photos', 'info'); d.photos.push(d.photos.length % 2 ? 'm' : 'r'); render(); },
@@ -1542,8 +1602,13 @@ const ACT = {
     confirmBox({ title:'Delete this split?', body:`${esc(sp.title)} · ${M(sp.total)} is removed for everyone in it.${sp.txn ? ' The payment stays, at its full amount.' : ''}`, ok:'Delete', fn:() => {
       S.splits = S.splits.filter(s => s !== sp); S.txns.forEach(t => { if (t.split === id) t.split = null; }); S.ui.openSw = null;
       const t = topSheet(); if (t && t.type === 'detail' && t.id === id) S.sheets.pop(); snack('Split deleted'); } }); },
-  delSettle(id) { const st = S.settles.find(s => s.id === id); if (!st) return; S.menu = null;
-    confirmBox({ title:'Delete this payment?', body:`${esc(nm(st.from))} paid ${st.to === 'me' ? 'you' : esc(nm(st.to))} ${M(st.amt)}. Balances go back to before it.`, ok:'Delete', fn:() => { S.settles = S.settles.filter(s => s !== st); S.ui.openSw = null; snack('Payment deleted'); } }); },
+  delSettle(id) { const st = S.settles.find(s => s.id === id); if (!st) return; S.menu = null; const t = st.txn && txnById(st.txn);
+    confirmBox({ title:'Delete this settle-up?', body:`${esc(nm(st.from))} paid ${st.to === 'me' ? 'you' : esc(nm(st.to))} ${M(st.amt)}. Balances go back to before it.${t ? ` ${esc(payName(t))} stays, and is no longer marked as a settle-up.` : ''}`, ok:'Delete', fn:() => {
+      S.settles = S.settles.filter(s => s !== st); S.ui.openSw = null; const top = topSheet(); if (top && top.type === 'settleDetail' && top.id === id) S.sheets.pop(); snack('Settle-up deleted'); } }); },
+  openSettle(id) { if (!S.settles.find(s => s.id === id)) return; S.ui.openSw = null; const t = topSheet(); if (t && t.type === 'settleDetail') S.sheets.pop(); pushSheet('settleDetail', { id }); },
+  openLinked(id) { const st = S.settles.find(s => s.id === id); if (!st || !st.txn) return; S.sheets = []; go('txn', { id: st.txn }); },
+  sPick(id) { pickPay(cur(), id); render(); },
+  sUnpick() { const rt = cur(), net = settleNet(rt); Object.assign(rt, { pick: null, date: TODAY, amt: Math.abs(net) ? toStr(Math.abs(net)).replace(/\.00$/, '') : '' }); render(); },
   editSplit(id) { const sp = splitById(id); if (!sp) return; S.menu = null; const t = topSheet(); if (t && t.type === 'detail') S.sheets.pop(); openDrawer(draftFromSplit(sp)); },
   shareSplit() { snack('Opens the share sheet with a summary', 'share'); },
   lpMenu(x) { const [k, id] = x.split(':'); if (k !== 's') return; const sp = splitById(id); if (!sp) return;
@@ -1553,10 +1618,11 @@ const ACT = {
   cfCancel() { S.confirm = null; render(); },
   /* person / settle */
   pSettle(pid) { go('settle', { id: pid }); },
-  sDir(x) { cur().dir = x; render(); },
-  sRecord() { const rt = cur(), amt = parseRs(rt.amt); if (amt <= 0) return snack('Enter an amount', 'info');
-    S.settles.push({ id: nid('c'), from: rt.dir === 'them' ? rt.id : 'me', to: rt.dir === 'them' ? 'me' : rt.id, amt, group: rt.gid || null, date: TODAY, note: rt.note || '', seq: ++S.seq });
-    back(); snack('Payment recorded'); },
+  sDir(x) { Object.assign(cur(), { dir: x, pick: null, sq: '', date: TODAY }); render(); },
+  sRecord() { const rt = cur(), amt = parseRs(rt.amt), t = rt.pick && txnById(rt.pick); if (amt <= 0) return snack('Enter an amount', 'info');
+    if (t && amt > t.amt) return snack(`Most you can use is ${Mt(t.amt)}`, 'info');
+    S.settles.push({ id: nid('c'), from: rt.dir === 'them' ? rt.id : 'me', to: rt.dir === 'them' ? 'me' : rt.id, amt, group: rt.gid || null, date: rt.date || TODAY, note: rt.note || '', seq: ++S.seq, txn: t ? t.id : null });
+    back(); snack(t ? `Payment recorded · linked to ${payName(t)}` : 'Payment recorded'); },
   /* add person */
   aPick(pid) { addPicked(pid, topSheet().ctx); },
   aContacts() { S.contacts = { ctx: topSheet().ctx }; render(); },
@@ -1595,7 +1661,7 @@ const INP = {
   hExact(v, id) { const d = drawerSheet().d; d.v.exact[id] = v; if (O('how') === 'B') { if (!d.lock.includes(id)) d.lock.push(id); rebalance(d, id); } render(); },
   hPct(v, id) { drawerSheet().d.v.pct[id] = v; render(); },
   hAdj(v, id) { drawerSheet().d.v.adj[id] = v; render(); },
-  sAmt(v) { cur().amt = v; render(); }, sNote(v) { cur().note = v; },
+  sAmt(v) { cur().amt = v; render(); }, sNote(v) { cur().note = v; }, sQ(v) { cur().sq = v; render(); },
   ngQ(v) { ngDraft().q = v; render(); },
   ngName(v) { const n = ngDraft(), was = !!n.name.trim(); n.name = v; if (was !== !!v.trim()) render(); else { const b = $('#phone [data-a="ngCreate"]'); if (b) b.setAttribute('aria-disabled', String(!v.trim())); } },
   gName(v) { const g = grpById(topSheet().gid); if (v.trim()) g.name = v; render(); },
@@ -1664,7 +1730,7 @@ function disabledWhy(a) {
   if (a === 'gDelete') return 'Everyone must be settled up first';
   if (a === 'dPhoto') return 'Up to 4 photos';
   if (a === 'ngCreate') return 'Give the group a name';
-  if (a === 'sRecord') return 'Enter an amount';
+  if (a === 'sRecord') { const rt = cur(), t = rt.pick && txnById(rt.pick); return t && parseRs(rt.amt) > t.amt ? `Most you can use is ${Mt(t.amt)}` : 'Enter an amount'; }
   if (a === 'aSubmit') return 'Enter a name and a 10-digit number';
   if (a === 'dHow') return 'Pick a group or people first';
   return null;
@@ -1763,7 +1829,11 @@ const FLOW = [
   ['newgroup', 'New group', () => { tabTo('splits'); S.ng = null; ngDraft(); if (O('newgroup') === 'B') S.sheets = [{ type:'newgroup' }]; else S.stack.push({ r:'newgroup' }); }],
   ['person', 'Person · on Fincy', () => { tabTo('splits'); S.stack.push({ r:'person', id:'rohan' }); }],
   ['person2', 'Person · not on Fincy', () => { tabTo('splits'); S.stack.push({ r:'person', id:'aditya' }); }],
-  ['settle', 'Settle up', () => { tabTo('splits'); S.stack.push({ r:'person', id:'rohan' }, { r:'settle', id:'rohan' }); }]
+  ['settle', 'Settle up · Pick a payment', () => { tabTo('splits'); S.stack.push({ r:'person', id:'rohan' }, { r:'settle', id:'rohan' }); }],
+  ['settlePicked', 'Settle up · Payment picked', () => { tabTo('splits'); const rt = { r:'settle', id:'rohan' }; S.stack.push({ r:'person', id:'rohan' }, rt); settleInit(rt); const c = settleCands('rohan', rt.dir)[0]; if (c) pickPay(rt, c.id); }],
+  ['settleDetail', 'Settlement detail', () => { tabTo('splits'); let st = S.settles.find(x => x.txn);
+    if (!st) { const t = txnById('t5'); st = { id: nid('c'), from:'rohan', to:'me', amt:20000, group:null, date: t.date, note:'', seq: ++S.seq, txn:'t5' }; S.settles.push(st); }
+    S.stack.push({ r:'person', id: st.from === 'me' ? st.to : st.from }); S.sheets = [{ type:'settleDetail', id: st.id }]; }]
 ];
 function flowDraft() { const t = S.txns.find(x => !x.split); const d = newDraft(t ? { txn:t.id, people:['rohan'] } : { people:['rohan'] }); if (!t) d.amount = 51700; d.amtEdit = false; return d; }
 function tabTo(r) { S.stack = [{ r }]; S.sheets = []; S.menu = null; S.confirm = null; S.contacts = null; S.ui.openSw = null; }
@@ -1772,6 +1842,7 @@ function screenKey() {
   if (S.contacts) return 'add';
   if (t) { if (t.type === 'cal') return 'details'; if (t.type === 'drawer' && isCh('drawer') && t.d.pay && t.d.step === 0) return 'payment'; if (t.type === 'drawer') return t.d.view === 'how' || (O('drawer') === 'C' && t.d.step === 2) ? 'how' : O('drawer') === 'C' && t.d.step === 3 ? 'details' : 'drawer'; if (t.type === 'newgroup') return 'newgroup'; if (t.type === 'settlePick') return 'settle'; return t.type; }
   if (r === 'splits' && isCh('splits') && S.ui.ctab === 'overview') return 'overview';
+  if (r === 'settle' && cur().pick) return 'settlePicked';
   if (r === 'person') return cur().id === 'rohan' || who(cur().id).st === 'fincy' ? 'person' : 'person2';
   return r;
 }
@@ -1799,15 +1870,16 @@ function hint() {
     if (t.type === 'invite') return 'Tap <b>WhatsApp</b> or <b>Copy message</b>.';
     if (t.type === 'newgroup') return isCh('newgroup') ? 'Name it, search or tap people to pick them, then <b>Create</b>.' : 'Name it, tap people to pick them, then <b>Create</b>.';
     if (t.type === 'settlePick') return 'Pick who to settle up with.';
+    if (t.type === 'settleDetail') return 'Receipt of the settle-up. Tap the <b>linked payment</b> to open it. <b>Delete</b> asks first and puts the balance back. (Jumping here adds a sample linked settle-up if none exists; <b>Reset demo</b> undoes it.)';
   }
   switch (r) {
-    case 'home': { const b = txnById('t1'); return b && !b.split ? 'Drag the <b>Blinkit</b> row left to split it, or tap <b>Split</b>.' : 'Tap the split <b>Blinkit</b> row to see your share, or open <b>Splits</b>.'; }
-    case 'txn': return txnById(cur().id) && txnById(cur().id).split ? 'Tap the <b>Your share</b> card to open the split.' : 'Tap <b>Split</b> to split this payment.';
+    case 'home': { const b = txnById('t1'); return b && !b.split ? 'Drag the <b>Blinkit</b> row left to split it, or tap <b>Split</b>. Received and settle-up payments (<b>Rohan Mehta</b>) are not split; once linked they show a <b>Settle-up</b> tag.' : 'Tap the split <b>Blinkit</b> row to see your share, or open <b>Splits</b>.'; }
+    case 'txn': { const t = txnById(cur().id); if (t && txnLink(t)) return 'The <b>Settle-up</b> card shows how much of this payment settled a balance' + (t.dir === 'in' ? '; only the rest counts as income.' : '.') + ' Tap it for the receipt.'; if (t && t.dir === 'in') return 'A received payment. Settle up with a person to link it.'; return t && t.split ? 'Tap the <b>Your share</b> card to open the split.' : 'Tap <b>Split</b> to split this payment.'; }
     case 'splits': if (isCh('splits')) return S.ui.ctab === 'overview' ? 'Each person shows what they owe you or you owe them, broken down by group and one-to-one. Tap a person to open them.' : `Tap <b>Overview</b> for balances per person.${S.invites.length ? ' Review the <b>Goa trip</b> invite, or open' : ' Open'} <b>Flat 302</b>.`;
       return S.invites.length ? 'Accept the <b>Goa trip</b> invite, or open <b>Flat 302</b>.' : 'Open a group or person, or tap <b>+</b> for a manual split.';
-    case 'group': return 'Swipe an expense left to delete, long-press for Edit/Delete, tap for detail. Gear = settings.';
-    case 'person': return who(cur().id).st === 'off' ? 'Tap <b>Invite to Fincy</b>, or <b>Settle up</b>.' : 'Swipe a split to delete it; <b>Settle up</b> records a payment.';
-    case 'settle': return 'Pick who paid, set the amount, then <b>Record payment</b>.';
+    case 'group': return 'Swipe an expense left to delete, long-press for Edit/Delete, tap for detail (a <b>Settled</b> row opens its receipt). Gear = settings.';
+    case 'person': return who(cur().id).st === 'off' ? 'Tap <b>Invite to Fincy</b>, or <b>Settle up</b>.' : 'Swipe a split to delete it; <b>Settle up</b> records a payment. Tap a <b>Settled</b> row for its receipt.';
+    case 'settle': return cur().pick ? `Change <b>Amount used</b> to use only part of the payment (at most ${Mt(txnById(cur().pick).amt)}). The date is the payment day; tap it to change. Then <b>Record payment</b>.` : 'Pick who paid, then <b>Pick a payment</b> (best match first), search all payments, or <b>Enter amount</b> by hand. Then <b>Record payment</b>.';
     case 'newgroup': return 'Name it, add people, then <b>Create group</b>.';
     case 'invites': return '<b>Accept</b> adds the group to Splits. <b>Reject</b> removes it.';
   }
