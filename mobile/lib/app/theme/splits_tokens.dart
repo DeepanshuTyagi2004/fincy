@@ -55,9 +55,12 @@ abstract final class SplitsTokens {
   static const double photoThumb = 64;
   static const double photoBadge = 24;
   static const double photoBadgeIcon = 16;
-  static const double photoBadgeInset = 4;
+  static const double photoOverhang = 20;
   static const double photoRingStroke = 3;
   static const double photoMaxSide = 1600;
   static const double groupPhotoMaxSide = 512;
   static const int photoQuality = 80;
+
+  /// Lines a split's note takes in its row before it is cut.
+  static const int noteMaxLines = 2;
 }

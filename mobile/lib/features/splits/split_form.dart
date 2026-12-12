@@ -167,8 +167,10 @@ class _SplitFormState extends ConsumerState<SplitForm> {
 
   /// The photos on the split: an edit starts from the ones it has. The row
   /// keeps the list; Save waits for its uploads.
-  final _photos = GlobalKey<SplitPhotosRowState>();
-  late List<String> _fileIds = [...?widget.editing?.fileIds];
+  late final _photos = SplitPhotosController([...?widget.editing?.fileIds])
+    ..addListener(() {
+      if (mounted) setState(() => _error = null);
+    });
 
   /// Popup only: the amount is a field (the payment's amount is the default).
   late bool _editAmount = _startPaise == null;
@@ -212,6 +214,7 @@ class _SplitFormState extends ConsumerState<SplitForm> {
     for (final c in [_amount, _note, _name, _phone]) {
       c.dispose();
     }
+    _photos.dispose();
     super.dispose();
   }
 
@@ -312,20 +315,17 @@ class _SplitFormState extends ConsumerState<SplitForm> {
     final l10n = AppLocalizations.of(context);
     final total = _total;
     if (total == null) return setState(() => _error = l10n.splitsNeedAmount);
-    final photos = _photos.currentState;
-    if (photos != null) {
-      if (photos.uploading) {
-        setState(() {
-          _busy = true;
-          _error = null;
-        });
-        await photos.settle();
-        if (!mounted) return;
-        setState(() => _busy = false);
-      }
-      if (photos.failed) {
-        return setState(() => _error = l10n.splitsPhotoFailed);
-      }
+    if (_photos.uploading) {
+      setState(() {
+        _busy = true;
+        _error = null;
+      });
+      await _photos.settle();
+      if (!mounted) return;
+      setState(() => _busy = false);
+    }
+    if (_photos.failed) {
+      return setState(() => _error = l10n.splitsPhotoFailed);
     }
     final ids = _ids(people);
     final note = _note.text.trim();
@@ -341,7 +341,7 @@ class _SplitFormState extends ConsumerState<SplitForm> {
       occurredOn: _day,
       // The photos left on the form: an edit sends the full set, since
       // leaving one out removes it.
-      fileIds: _fileIds,
+      fileIds: _photos.ids,
     );
     final block = draft.block;
     if (block != null) {
@@ -824,14 +824,7 @@ class _SplitFormState extends ConsumerState<SplitForm> {
         ? null
         : ServerPartNotice(error: serverError, onRetry: _retry);
     final save = _busy ? null : () => _save(people, me);
-    final photosRow = SplitPhotosRow(
-      key: _photos,
-      fileIds: _fileIds,
-      onChanged: (ids) => setState(() {
-        _fileIds = ids;
-        _error = null;
-      }),
-    );
+    final photosRow = SplitPhotosRow(controller: _photos);
 
     final (line, lineIsError) = _line(l10n, calc, people);
 
