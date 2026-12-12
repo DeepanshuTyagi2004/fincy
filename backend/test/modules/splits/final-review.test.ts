@@ -94,6 +94,17 @@ describe('GET /v1/groups/:id pendingInvites', () => {
   });
 });
 
+describe('pendingInvites and deleted accounts', () => {
+  it('hides an invitee whose account was deleted', async () => {
+    const a = await user();
+    const b = await user({ name: 'Bee' });
+    const made = await send('post', '/v1/groups', a.id, { name: 'T', memberUserIds: [b.id] });
+    await db.orm.em.fork().execute('update users set deleted_at = now() where id = ?', [b.id] as never[]);
+    const res = await send('get', `/v1/groups/${made.body.id}`, a.id);
+    expect(res.body.pendingInvites).toEqual([]);
+  });
+});
+
 describe('edit validation only on a real change', () => {
   it('a note edit works after a share holder left the group or deleted their account', async () => {
     const a = await user();

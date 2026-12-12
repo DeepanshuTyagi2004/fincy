@@ -3,6 +3,8 @@ import 'package:fincy/app/local_data.dart' show dataOwnerKeyName;
 import 'package:fincy/app/providers.dart';
 import 'package:fincy/features/splits/split_drawer.dart';
 import 'package:fincy/features/splits/split_form.dart';
+import 'package:fincy/features/splits/split_form_popup.dart' show SplitHowRow;
+import 'package:fincy/features/splits/split_how.dart' show SplitHow;
 import 'package:fincy/features/splits/split_link.dart';
 import 'package:fincy/features/splits/split_snapshot.dart';
 import 'package:fincy/features/splits/splits_models.dart';
@@ -414,11 +416,10 @@ void main() {
       await _drawer(tester, editing: editing);
       await _tap(tester, find.text('Save split'));
 
-      expect(_sent(api, 'PATCH', _patch), hasLength(1));
       expect(_sent(api, 'POST', _post), isEmpty);
       expect(_sent(api, 'POST', _ticket), isEmpty);
-      // Nothing changed: nothing but the (empty) patch goes out.
-      expect(_body(api, 'PATCH', _patch), isEmpty);
+      // Nothing changed: nothing goes out at all, the drawer just closes.
+      expect(_sent(api, 'PATCH', _patch), isEmpty);
     });
 
     for (final groupId in <String?>[null, flatId]) {
@@ -436,10 +437,64 @@ void main() {
         await _drawer(tester, editing: Expense.fromJson(split));
         // Known by the split itself, not by the people list.
         await _tap(tester, find.text('Save split'));
-        // Payer and shares are untouched: nothing is sent for them.
-        expect(_body(api, 'PATCH', _patch), isEmpty);
+        // Payer and shares are untouched: nothing is sent.
+        expect(_sent(api, 'PATCH', _patch), isEmpty);
       });
     }
+
+    shellTest('a person taken off an edit stays off the saved shares', (
+      tester,
+    ) async {
+      final split = _saved(paise: 1000, shares: {meId: 500, rohanId: 500});
+      final api = _api(reply: split);
+      await _open(tester, api);
+      await _drawer(tester, editing: Expense.fromJson(split));
+      // Rohan off, Priya on: exactly two people share it, split equally.
+      await _tap(tester, _chip('Rohan Mehta'));
+      await _tap(tester, _chip('Priya Nair'));
+      await _tap(tester, find.byType(SplitHowRow));
+      expect(
+        find.descendant(
+          of: find.byType(SplitHow),
+          matching: find.text('Rohan Mehta'),
+        ),
+        findsNothing,
+      );
+      await _tap(
+        tester,
+        find.byKey(const ValueKey('split-how-quick-you-paid')),
+      );
+      await _tap(tester, find.text('Save split'));
+
+      final shares = _body(api, 'PATCH', _patch)['shares']! as List;
+      expect(shares, [
+        {'userId': meId, 'paise': 500},
+        {'userId': priyaId, 'paise': 500},
+      ]);
+    });
+
+    shellTest('the header shows the amount even without a payee', (
+      tester,
+    ) async {
+      await _open(tester, _api());
+      await _drawer(tester);
+      expect(find.text('Split ₹1,200'), findsOneWidget);
+    });
+
+    shellTest('a taken-off person comes back with a tap on their chip', (
+      tester,
+    ) async {
+      final split = _saved(paise: 1000, shares: {meId: 500, rohanId: 500});
+      final api = _api(reply: split);
+      await _open(tester, api);
+      await _drawer(tester, editing: Expense.fromJson(split));
+      await _tap(tester, _chip('Rohan Mehta'));
+      expect(tester.widget<FilterChip>(_chip('Rohan Mehta')).selected, isFalse);
+      await _tap(tester, _chip('Rohan Mehta'));
+      expect(tester.widget<FilterChip>(_chip('Rohan Mehta')).selected, isTrue);
+      await _tap(tester, find.text('Save split'));
+      expect(_sent(api, 'PATCH', _patch), isEmpty);
+    });
 
     shellTest('delete clears the share', (tester) async {
       final api = _api();

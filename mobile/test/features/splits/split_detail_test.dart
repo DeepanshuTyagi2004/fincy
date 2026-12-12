@@ -100,7 +100,7 @@ void main() {
       expect(await tester.runAsync(() => engine.txnForSplit('e1')), isNull);
     });
 
-    shellTest('saving an edit reads the split and the lists again', (
+    shellTest('saving an unchanged edit sends nothing and reads again', (
       tester,
     ) async {
       final api = _api(_split())
@@ -112,7 +112,7 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.text('Save split'));
       await tester.pumpAndSettle();
-      expect(api.count('PATCH', _one), 1);
+      expect(api.count('PATCH', _one), 0);
       expect(api.count('GET', _one), greaterThan(reads));
       expect(api.count('GET', '/v1/people'), greaterThan(lists));
       expect(find.byType(SplitDetailSheet), findsOneWidget);
