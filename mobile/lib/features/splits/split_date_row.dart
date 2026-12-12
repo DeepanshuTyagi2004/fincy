@@ -4,9 +4,7 @@ import '../../app/format.dart';
 import '../../app/theme/tokens.dart';
 import '../../l10n/gen/app_localizations.dart';
 import '../../widgets/fincy_card.dart';
-
-/// The earliest day a split can be dated.
-final splitFirstDay = DateTime(2000);
+import 'split_calendar_picker.dart';
 
 /// "Today", "Yesterday", or `6 Dec` (`6 Dec 2025` in another year). [day] and
 /// [today] are calendar days with no time of day.
@@ -24,29 +22,32 @@ String splitDateText(AppLocalizations l10n, DateTime day, DateTime today) {
       : l10n.splitDateDayYear(day.day, month, day.year);
 }
 
-/// The day the money was spent. A tap opens the date picker, up to [today]
-/// (IST) and no earlier than 2000-01-01.
+/// The day the money was spent. A tap opens the calendar picker, up to [today]
+/// (IST) and no earlier than 2000-01-01, with the [paymentDay] marked.
 class SplitDateRow extends StatelessWidget {
   const SplitDateRow({
     super.key,
     required this.day,
     required this.today,
     required this.onChanged,
+    this.paymentDay,
   });
 
   final DateTime day;
   final DateTime today;
   final ValueChanged<DateTime> onChanged;
 
+  /// The day of the payment being split, marked in the picker.
+  final DateTime? paymentDay;
+
   Future<void> _pick(BuildContext context) async {
-    final picked = await showDatePicker(
-      context: context,
-      initialDate: day.isAfter(today) ? today : day,
-      firstDate: splitFirstDay,
-      lastDate: today,
+    final picked = await showSplitCalendar(
+      context,
+      day: day,
+      today: today,
+      paymentDay: paymentDay,
     );
-    if (picked == null) return;
-    onChanged(DateTime(picked.year, picked.month, picked.day));
+    if (picked != null) onChanged(picked);
   }
 
   @override

@@ -9137,6 +9137,66 @@ abstract class AppLocalizations {
   /// **'No match'**
   String get splitSearchNoMatch;
 
+  /// Split drawer step header: pick the payment to split or enter an amount
+  ///
+  /// In en, this message translates to:
+  /// **'Payment'**
+  String get splitStepPayment;
+
+  /// Split drawer Payment step: search field hint
+  ///
+  /// In en, this message translates to:
+  /// **'Search payments'**
+  String get splitPaySearch;
+
+  /// Split drawer Payment step: title of the list of recent payments
+  ///
+  /// In en, this message translates to:
+  /// **'Recent payments'**
+  String get splitPayRecent;
+
+  /// Split drawer Payment step: no recent payment can be split
+  ///
+  /// In en, this message translates to:
+  /// **'No recent payments to split.'**
+  String get splitPayNone;
+
+  /// Split drawer Payment step: switch to typing the amount by hand
+  ///
+  /// In en, this message translates to:
+  /// **'Enter an amount instead'**
+  String get splitPayEnterAmount;
+
+  /// Split drawer Payment step: switch back to the list of payments
+  ///
+  /// In en, this message translates to:
+  /// **'Pick a payment instead'**
+  String get splitPayPick;
+
+  /// Split date picker: show the month before (button tooltip)
+  ///
+  /// In en, this message translates to:
+  /// **'Previous month'**
+  String get splitCalPrev;
+
+  /// Split date picker: show the month after (button tooltip)
+  ///
+  /// In en, this message translates to:
+  /// **'Next month'**
+  String get splitCalNext;
+
+  /// Split date picker: confirm the chosen day
+  ///
+  /// In en, this message translates to:
+  /// **'Done'**
+  String get splitCalDone;
+
+  /// Split date picker: spoken label of the day the payment was made.
+  ///
+  /// In en, this message translates to:
+  /// **'{day}, payment day'**
+  String splitCalPaymentDay(String day);
+
   /// New group: section title for the people to start with
   ///
   /// In en, this message translates to:

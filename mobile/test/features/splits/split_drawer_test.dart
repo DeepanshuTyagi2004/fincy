@@ -241,27 +241,37 @@ void main() {
       await _details(tester);
       expect(find.text('Today'), findsOneWidget);
       await _tap(tester, find.byKey(const ValueKey('split-date-row')));
-      await tester.tap(find.text('5'));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('OK'));
-      await tester.pumpAndSettle();
+      await _tap(tester, find.byKey(const ValueKey('split-cal-day-5')));
+      await _tap(tester, find.byKey(const ValueKey('split-cal-done')));
       expect(find.text('5 Dec'), findsOneWidget);
 
       await _tap(tester, find.text('Save split'));
       expect(_body(api, 'POST', _post)['occurredOn'], '2026-12-05');
     });
 
-    shellTest('the date picker stops at today', (tester) async {
+    shellTest('the calendar opens on the payment day and stops at today', (
+      tester,
+    ) async {
       await _open(tester, _api());
-      await _drawer(tester);
+      await _drawer(
+        tester,
+        args: SplitNewArgs(
+          paise: 120000,
+          txnId: 1,
+          occurredOn: DateTime(2026, 11, 20),
+        ),
+      );
       await _tap(tester, _chip('Rohan Mehta'));
       await _details(tester);
       await _tap(tester, find.byKey(const ValueKey('split-date-row')));
-      final picker = tester.widget<CalendarDatePicker>(
-        find.byType(CalendarDatePicker),
-      );
-      expect(picker.lastDate, DateTime(2026, 12, 12));
-      expect(picker.firstDate, DateTime(2000));
+      expect(find.text('November 2026'), findsOneWidget);
+      expect(find.byKey(const ValueKey('split-cal-pay-20')), findsOneWidget);
+      await _tap(tester, find.byKey(const ValueKey('split-cal-next')));
+      expect(find.text('December 2026'), findsOneWidget);
+      expect(find.byKey(const ValueKey('split-cal-day-13')), findsNothing);
+      await _tap(tester, find.byKey(const ValueKey('split-cal-today')));
+      await _tap(tester, find.byKey(const ValueKey('split-cal-done')));
+      expect(find.text('Today'), findsOneWidget);
     });
 
     shellTest('note sent', (tester) async {
@@ -643,6 +653,57 @@ void main() {
       expect(on('Rohan Mehta'), isTrue);
     });
 
+    shellTest('a group limits People to its members and search covers only '
+        'them', (tester) async {
+      await _open(tester, _api(), keys: await keysWithKabir());
+      await _drawer(tester);
+      expect(_chip('Kabir Shah'), findsOneWidget);
+      expect(find.text('Add person'), findsOneWidget);
+      await _tap(tester, _chip('Flat 302'));
+      // Everyone outside the group, and Add person, are gone.
+      expect(_chip('Kabir Shah'), findsNothing);
+      expect(find.text('Add person'), findsNothing);
+      expect(_chip('Rohan Mehta'), findsOneWidget);
+      expect(_chip('Priya Nair'), findsOneWidget);
+      await tester.enterText(
+        find.byKey(const ValueKey('split-search-people')),
+        'kab',
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('No match'), findsOneWidget);
+      await tester.enterText(
+        find.byKey(const ValueKey('split-search-people')),
+        'pri',
+      );
+      await tester.pumpAndSettle();
+      expect(_chip('Priya Nair'), findsOneWidget);
+      expect(_chip('Rohan Mehta'), findsNothing);
+    });
+
+    shellTest('a group clears individuals; no group frees the choice again', (
+      tester,
+    ) async {
+      final api = _api();
+      await _open(tester, api, keys: await keysWithKabir());
+      await _drawer(tester);
+      bool on(String n) => tester.widget<FilterChip>(_chip(n)).selected;
+      await _tap(tester, _chip('Rohan Mehta'));
+      await _tap(tester, _chip('Flat 302'));
+      expect(on('Rohan Mehta'), isTrue);
+      expect(on('Priya Nair'), isTrue);
+      await _tap(tester, _chip('Flat 302'));
+      // Back to individuals: nobody is picked, everyone is on offer.
+      expect(on('Rohan Mehta'), isFalse);
+      expect(on('Priya Nair'), isFalse);
+      expect(_chip('Kabir Shah'), findsOneWidget);
+      await _tap(tester, _chip('Priya Nair'));
+      await _details(tester);
+      await _tap(tester, find.text('Save split'));
+      final body = _body(api, 'POST', _post);
+      expect(body['groupId'], isNull);
+      expect(body['shares'], hasLength(2));
+    });
+
     shellTest('search filters both sections', (tester) async {
       await _open(tester, _api());
       await _drawer(tester);
@@ -752,6 +813,20 @@ void main() {
         findsOneWidget,
       );
       expect(find.text('Invite'), findsOneWidget);
+      await _tap(tester, find.text('Invite'));
+      expect(find.text('Invite to Fincy'), findsOneWidget);
+    });
+
+    shellTest('Next with the amount cleared asks for it', (tester) async {
+      await _open(tester, _api());
+      await _drawer(tester);
+      await _tap(tester, _chip('Rohan Mehta'));
+      await _tap(tester, find.byKey(const ValueKey('split-edit-amount')));
+      await tester.enterText(find.byType(TextField).first, '');
+      await tester.pumpAndSettle();
+      await splitNext(tester);
+      expect(find.text('Enter the bill amount first.'), findsOneWidget);
+      expect(find.byType(SplitHow), findsNothing);
     });
   });
 }
