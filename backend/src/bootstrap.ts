@@ -7,6 +7,8 @@ import { createStoreVerifiers } from './modules/billing/adapters/index.js';
 import { registerBillingJobs } from './modules/billing/jobs.js';
 import { createBlobStore } from './modules/files/blob-factory.js';
 import { registerFileJobs } from './modules/files/jobs.js';
+import { createFirebasePush } from './modules/push/fcm-push.js';
+import { registerPushJobs } from './modules/push/jobs.js';
 import { createBillingService } from './modules/billing/service.js';
 
 export interface RunningServer {
@@ -29,7 +31,8 @@ export async function startServer(config: Config): Promise<RunningServer> {
     await registerBillingJobs(boss, orm, billing.reconcile);
     const blobs = createBlobStore(config);
     await registerFileJobs(boss, orm, blobs);
-    const app = createApp({ orm, config, deps: { files: { blobs } } });
+    const pushQueue = await registerPushJobs(boss, orm, createFirebasePush(config));
+    const app = createApp({ orm, config, deps: { files: { blobs }, pushQueue } });
     undo.push(() => app.locals.close());
     const server = app.listen(config.PORT);
     // Longer than an AWS ALB's 60 s idle timeout (Node's 5 s default causes intermittent 502s); headers above that.

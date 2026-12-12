@@ -1,0 +1,326 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+
+import '../../app/routes.dart';
+import '../../app/theme/fincy_colors.dart';
+import '../../app/theme/splits_tokens.dart';
+import '../../app/theme/tokens.dart';
+import '../../l10n/gen/app_localizations.dart';
+import '../../widgets/confirm_dialog.dart';
+import '../../widgets/fincy_bottom_sheet.dart';
+import '../../widgets/fincy_button.dart';
+import '../../widgets/fincy_card.dart';
+import '../../widgets/section_header.dart';
+import '../../widgets/states.dart';
+import 'group_avatar.dart';
+import 'people_repository.dart';
+import 'splits_models.dart';
+import 'splits_repository.dart';
+import 'splits_widgets.dart';
+
+/// How the settings sheet ended for a group that is gone for the user.
+enum GroupSettingsResult { left, deleted }
+
+/// Opens the group's settings as a bottom sheet. When the user leaves or
+/// deletes the group it goes to the Splits tab.
+Future<void> showGroupSettings(BuildContext context, String groupId) async {
+  final l10n = AppLocalizations.of(context);
+  final result = await showFincyBottomSheet<GroupSettingsResult>(
+    context,
+    title: l10n.splitsGroupSettings,
+    builder: (_) => GroupSettingsSheet(groupId: groupId),
+  );
+  if (result != null && context.mounted) context.go(Routes.splits);
+}
+
+/// Rename, photo, members, pending invites, leave and delete for one group.
+class GroupSettingsSheet extends ConsumerWidget {
+  const GroupSettingsSheet({super.key, required this.groupId});
+
+  final String groupId;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
+    final detail = ref.watch(groupDetailProvider(groupId));
+    final me = ref.watch(meIdProvider);
+    if (detail.hasError || me.hasError) {
+      return ErrorState(
+        title: l10n.splitsErrorTitle,
+        message: l10n.splitsErrorMessage,
+        actionLabel: l10n.splitsErrorRetry,
+        onAction: () {
+          ref
+            ..invalidate(groupDetailProvider(groupId))
+            ..invalidate(meIdProvider);
+        },
+      );
+    }
+    if (!detail.hasValue || !me.hasValue) {
+      return LoadingState(message: l10n.splitsLoading);
+    }
+    return _SettingsBody(group: detail.requireValue, me: me.requireValue);
+  }
+}
+
+class _SettingsBody extends ConsumerStatefulWidget {
+  const _SettingsBody({required this.group, required this.me});
+
+  final GroupDetail group;
+  final String me;
+
+  @override
+  ConsumerState<_SettingsBody> createState() => _SettingsBodyState();
+}
+
+class _SettingsBodyState extends ConsumerState<_SettingsBody> {
+  late final TextEditingController _name = TextEditingController(
+    text: widget.group.name,
+  );
+  bool _busy = false;
+  String? _error;
+
+  GroupDetail get _group => widget.group;
+
+  @override
+  void dispose() {
+    _name.dispose();
+    super.dispose();
+  }
+
+  /// Runs one change. A failure shows the general message, and
+  /// [BalanceNotSettled] (the one the server expects) shows [unsettled].
+  Future<void> _run(Future<void> Function() change, {String? unsettled}) async {
+    final l10n = AppLocalizations.of(context);
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    try {
+      await change();
+    } on BalanceNotSettled {
+      if (!mounted) return;
+      setState(() {
+        _busy = false;
+        _error = unsettled ?? l10n.splitsErrorMessage;
+      });
+      return;
+    } on Object {
+      if (!mounted) return;
+      setState(() {
+        _busy = false;
+        _error = l10n.splitsErrorMessage;
+      });
+      return;
+    }
+    if (mounted) setState(() => _busy = false);
+  }
+
+  void _refresh() => refreshSplits(ref);
+
+  Future<void> _rename(String value) async {
+    final name = value.trim();
+    if (name.isEmpty) {
+      _name.text = _group.name;
+      return;
+    }
+    if (name == _group.name) return;
+    await _run(() async {
+      await ref.read(splitsRepositoryProvider).renameGroup(_group.id, name);
+      _refresh();
+    });
+  }
+
+  Future<void> _removePhoto() => _run(() async {
+    await ref.read(splitsRepositoryProvider).setGroupPhoto(_group.id, null);
+    _refresh();
+  });
+
+  Future<void> _removeMember(Member m) async {
+    final l10n = AppLocalizations.of(context);
+    final ok = await confirmDestructive(
+      context,
+      title: l10n.splitsRemoveMemberTitle(m.name),
+      message: l10n.splitsRemoveMemberMessage(m.name),
+      confirmLabel: l10n.splitsRemoveConfirm,
+      cancelLabel: l10n.cancel,
+    );
+    if (!ok || !mounted) return;
+    await _run(() async {
+      await ref
+          .read(splitsRepositoryProvider)
+          .removeMember(_group.id, m.userId);
+      _refresh();
+    }, unsettled: l10n.splitsMemberUnsettled(m.name));
+  }
+
+  Future<void> _cancelInvite(PendingInvite p) => _run(() async {
+    await ref.read(peopleRepositoryProvider).cancel(p.inviteId);
+    _refresh();
+  });
+
+  Future<void> _leave() async {
+    final l10n = AppLocalizations.of(context);
+    final ok = await confirmDestructive(
+      context,
+      title: l10n.splitsLeaveTitle(_group.name),
+      message: l10n.splitsLeaveMessage,
+      confirmLabel: l10n.splitsLeaveConfirm,
+      cancelLabel: l10n.cancel,
+    );
+    if (!ok || !mounted) return;
+    await _run(() async {
+      await ref
+          .read(splitsRepositoryProvider)
+          .removeMember(_group.id, widget.me);
+      _gone(GroupSettingsResult.left);
+    }, unsettled: l10n.splitsLeaveUnsettled);
+  }
+
+  Future<void> _delete() async {
+    final l10n = AppLocalizations.of(context);
+    final ok = await confirmDestructive(
+      context,
+      title: l10n.splitsDeleteGroupTitle(_group.name),
+      message: l10n.splitsDeleteGroupMessage,
+      confirmLabel: l10n.splitsDeleteConfirm,
+      cancelLabel: l10n.cancel,
+    );
+    if (!ok || !mounted) return;
+    await _run(() async {
+      await ref.read(splitsRepositoryProvider).deleteGroup(_group.id);
+      _gone(GroupSettingsResult.deleted);
+    }, unsettled: l10n.splitsGroupNotSettled);
+  }
+
+  /// The group is no longer the user's: the lists are read again and the sheet
+  /// closes (the opener then goes to the Splits tab).
+  void _gone(GroupSettingsResult result) {
+    ref
+      ..invalidate(groupsProvider)
+      ..invalidate(balancesProvider)
+      ..invalidate(balanceSummaryProvider);
+    Navigator.of(context).pop(result);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final colors = context.fincyColors;
+    final text = Theme.of(context).textTheme;
+    final others = _group.members.where((m) => m.userId != widget.me).toList();
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        FincyCard(
+          padding: FincyCard.inset,
+          child: TextField(
+            controller: _name,
+            enabled: !_busy,
+            textCapitalization: TextCapitalization.sentences,
+            textInputAction: TextInputAction.done,
+            onSubmitted: _rename,
+            decoration: InputDecoration(labelText: l10n.splitsGroupName),
+          ),
+        ),
+        const SizedBox(height: Space.s16),
+        // Picking and uploading a photo is added to this row with the photo
+        // picker; for now it shows the photo and removes it.
+        Row(
+          children: [
+            Semantics(
+              label: l10n.splitsGroupPhotoLabel,
+              child: GroupAvatar(
+                groupId: _group.id,
+                photoFileId: _group.photoFileId,
+                size: SplitsTokens.personOrb,
+              ),
+            ),
+            const SizedBox(width: Space.s16),
+            if (_group.photoFileId != null)
+              Expanded(
+                child: FincyButton(
+                  label: l10n.splitsRemovePhoto,
+                  kind: FincyButtonKind.secondary,
+                  onPressed: _busy ? null : _removePhoto,
+                ),
+              ),
+          ],
+        ),
+        if (others.isNotEmpty) ...[
+          const SizedBox(height: Space.s24),
+          SectionHeader(title: l10n.splitsMembers),
+          const SizedBox(height: Space.s12),
+          FincyCard(
+            child: Column(
+              children: separated([
+                for (final m in others)
+                  OrbRow(
+                    leading: PersonOrb(
+                      id: m.userId,
+                      hue: m.orbHue,
+                      size: SplitsTokens.rowOrb,
+                    ),
+                    title: m.name,
+                    trailing: IconButton(
+                      tooltip: l10n.splitsRemoveMember(m.name),
+                      icon: const Icon(Icons.person_remove_outlined),
+                      onPressed: _busy ? null : () => _removeMember(m),
+                    ),
+                  ),
+              ]),
+            ),
+          ),
+        ],
+        if (_group.pendingInvites.isNotEmpty) ...[
+          const SizedBox(height: Space.s24),
+          SectionHeader(title: l10n.splitsPendingInvites),
+          const SizedBox(height: Space.s12),
+          FincyCard(
+            child: Column(
+              children: separated([
+                for (final p in _group.pendingInvites)
+                  OrbRow(
+                    leading: PersonOrb(
+                      id: p.userId,
+                      hue: p.orbHue,
+                      size: SplitsTokens.rowOrb,
+                    ),
+                    title: p.name,
+                    trailing: TextButton(
+                      onPressed: _busy ? null : () => _cancelInvite(p),
+                      child: Text(l10n.cancel),
+                    ),
+                  ),
+              ]),
+            ),
+          ),
+        ],
+        // "Add people" goes here once the add-people sheet exists.
+        if (_error != null) ...[
+          const SizedBox(height: Space.s16),
+          Semantics(
+            liveRegion: true,
+            child: Text(
+              _error!,
+              style: text.bodyMedium!.copyWith(color: colors.error),
+            ),
+          ),
+        ],
+        const SizedBox(height: Space.s24),
+        FincyButton(
+          label: l10n.splitsLeaveGroup,
+          kind: FincyButtonKind.secondary,
+          onPressed: _busy ? null : _leave,
+        ),
+        const SizedBox(height: Space.s12),
+        FincyButton(
+          label: l10n.splitsDeleteGroup,
+          kind: FincyButtonKind.destructive,
+          onPressed: _busy ? null : _delete,
+        ),
+      ],
+    );
+  }
+}

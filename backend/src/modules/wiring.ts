@@ -39,8 +39,8 @@ export function referralOnNewUser(
  * the user was the only current member (their splits go with them), invite codes the user created, member
  * invites sent to or by the user, one-to-one connections, split counters and tickets,
  * referral rows where the user was the referrer, the user's referral code,
- * every entitlement row, devices (ids and attestation keys), refresh tokens and
- * security events, the personal data on store purchases (account link and raw
+ * every entitlement row, devices (ids and attestation keys), refresh tokens, push
+ * tokens and security events, the personal data on store purchases (account link and raw
  * store payload), and the free-text note on splits the user created.
  * Photos the user uploaded are removed from the store and the table after this transaction commits
  * (`removeOwnedFiles`, wired in `v1Router`); the hourly purge job also sweeps any a failure left behind.
@@ -80,5 +80,6 @@ export async function cleanupDeletedAccount(em: EntityManager, userId: string): 
   await run('delete from refresh_tokens where user_id = ?');
   await run('delete from security_events where user_id = ?');
   await run('delete from devices where user_id = ?');
+  await run('delete from push_tokens where user_id = ?');
   await run('update store_purchases set account_link = null, raw_last_verified = null, updated_at = now() where user_id = ?');
 }

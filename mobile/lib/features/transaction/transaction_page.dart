@@ -18,6 +18,7 @@ import '../../widgets/states.dart';
 import '../linked/linked_providers.dart';
 import '../splits/more_sheet.dart';
 import '../splits/splits_models.dart' show Expense;
+import '../splits/split_detail_sheet.dart';
 import '../splits/splits_repository.dart';
 import 'category_sheet.dart';
 import 'entry_display.dart';
@@ -293,14 +294,7 @@ class _YourShare extends ConsumerWidget {
     return FincyCard(
       key: const ValueKey('txn-your-share'),
       padding: FincyCard.inset,
-      onTap: () async {
-        final messenger = ScaffoldMessenger.of(context);
-        try {
-          await openSplitOf(context, entry, ref.read(splitsRepositoryProvider));
-        } on Object {
-          showFincySnack(messenger, l10n.splitsErrorTitle);
-        }
-      },
+      onTap: () => showSplitDetail(context, entry.splitId!),
       child: Row(
         children: [
           ExcludeSemantics(

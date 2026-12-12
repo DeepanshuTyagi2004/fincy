@@ -6881,5 +6881,131 @@
         "type": "String"
       }
     }
+  },
+  "splitsGroupSettings": "Group settings",
+  "@splitsGroupSettings": {
+    "description": "Splits: group settings title and the icon label"
+  },
+  "splitsGroupPhotoLabel": "Group photo",
+  "@splitsGroupPhotoLabel": {
+    "description": "Splits: group settings, photo row label"
+  },
+  "splitsRemovePhoto": "Remove photo",
+  "@splitsRemovePhoto": {
+    "description": "Splits: group settings, remove the group photo"
+  },
+  "splitsRemoveMember": "Remove {name}",
+  "@splitsRemoveMember": {
+    "description": "Splits: group settings, remove icon label for a member",
+    "placeholders": {"name": {"type": "String"}}
+  },
+  "splitsRemoveMemberTitle": "Remove {name}?",
+  "@splitsRemoveMemberTitle": {
+    "description": "Splits: remove a member dialog title",
+    "placeholders": {"name": {"type": "String"}}
+  },
+  "splitsRemoveMemberMessage": "{name} will no longer be in this group.",
+  "@splitsRemoveMemberMessage": {
+    "description": "Splits: remove a member dialog text",
+    "placeholders": {"name": {"type": "String"}}
+  },
+  "splitsRemoveConfirm": "Remove",
+  "@splitsRemoveConfirm": {
+    "description": "Splits: remove a member dialog confirm"
+  },
+  "splitsMemberUnsettled": "{name} has an unsettled balance in this group. Settle up first.",
+  "@splitsMemberUnsettled": {
+    "description": "Splits: a member with a balance cannot be removed",
+    "placeholders": {"name": {"type": "String"}}
+  },
+  "splitsPendingInvites": "Invited",
+  "@splitsPendingInvites": {
+    "description": "Splits: group settings, people invited but not joined"
+  },
+  "splitsLeaveGroup": "Leave group",
+  "@splitsLeaveGroup": {
+    "description": "Splits: group settings, leave the group"
+  },
+  "splitsLeaveTitle": "Leave {group}?",
+  "@splitsLeaveTitle": {
+    "description": "Splits: leave group dialog title",
+    "placeholders": {"group": {"type": "String"}}
+  },
+  "splitsLeaveMessage": "You will no longer see this group or its expenses.",
+  "@splitsLeaveMessage": {
+    "description": "Splits: leave group dialog text"
+  },
+  "splitsLeaveConfirm": "Leave",
+  "@splitsLeaveConfirm": {
+    "description": "Splits: leave group dialog confirm"
+  },
+  "splitsDeleteGroup": "Delete group",
+  "@splitsDeleteGroup": {
+    "description": "Splits: group settings, delete the group"
+  },
+  "splitsDeleteGroupTitle": "Delete {group}?",
+  "@splitsDeleteGroupTitle": {
+    "description": "Splits: delete group dialog title",
+    "placeholders": {"group": {"type": "String"}}
+  },
+  "splitsDeleteGroupMessage": "The group and all its expenses are deleted for everyone. This cannot be undone.",
+  "@splitsDeleteGroupMessage": {
+    "description": "Splits: delete group dialog text"
+  },
+  "splitsDeleteConfirm": "Delete",
+  "@splitsDeleteConfirm": {
+    "description": "Splits: delete dialog confirm"
+  },
+  "splitsGroupNotSettled": "Everyone must be settled up before the group can be deleted.",
+  "@splitsGroupNotSettled": {
+    "description": "Splits: a group with balances cannot be deleted"
+  },
+  "splitsSomeone": "Someone",
+  "@splitsSomeone": {
+    "description": "Splits: a person whose name is not known"
+  },
+  "splitsDetailPaidBy": "Paid by {name}",
+  "@splitsDetailPaidBy": {
+    "description": "Splits: split detail, who paid",
+    "placeholders": {"name": {"type": "String"}}
+  },
+  "splitsDetailAddedBy": "Added by {name} \u00b7 {date}",
+  "@splitsDetailAddedBy": {
+    "description": "Splits: split detail, who added it and when",
+    "placeholders": {"name": {"type": "String"}, "date": {"type": "String"}}
+  },
+  "splitsDetailEditedBy": "Edited by {name}",
+  "@splitsDetailEditedBy": {
+    "description": "Splits: split detail, who edited it last",
+    "placeholders": {"name": {"type": "String"}}
+  },
+  "splitsDetailDeletedBy": "Deleted by {name}",
+  "@splitsDetailDeletedBy": {
+    "description": "Splits: split detail, who deleted it",
+    "placeholders": {"name": {"type": "String"}}
+  },
+  "splitsDetailEdit": "Edit",
+  "@splitsDetailEdit": {
+    "description": "Splits: split detail, edit action"
+  },
+  "splitsDetailDelete": "Delete",
+  "@splitsDetailDelete": {
+    "description": "Splits: split detail, delete action"
+  },
+  "splitsDetailDeleteTitle": "Delete this split?",
+  "@splitsDetailDeleteTitle": {
+    "description": "Splits: delete split dialog title"
+  },
+  "splitsDetailDeleteMessage": "It is removed for everyone in it.",
+  "@splitsDetailDeleteMessage": {
+    "description": "Splits: delete split dialog text"
+  },
+  "splitsDetailShares": "Shares",
+  "@splitsDetailShares": {
+    "description": "Splits: split detail, shares header"
+  },
+  "splitsLeaveUnsettled": "You have an unsettled balance in this group. Settle up first.",
+  "@splitsLeaveUnsettled": {
+    "description": "Splits: the user cannot leave a group with a balance"
   }
 }

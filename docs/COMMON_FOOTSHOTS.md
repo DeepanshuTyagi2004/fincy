@@ -416,3 +416,14 @@ A word learned from stored rows that include `learned` ones feeds itself: undoin
 
 - **Trap:** `PopupActivity` gave its own spawned engine to the FlutterFragmentActivity, then called `engine.destroy()` in `onDestroy`. The fragment builds with the new-engine arguments, whose `destroyEngineWithFragment` defaults to `true`, so it already destroyed the engine in `super.onDestroy()`. The second destroy threw "FlutterJNI is not attached to native" and crashed on every close.
 - **Fix:** never destroy such an engine unconditionally. `DestroyOnce` is marked from the engine's `onEngineWillDestroy` listener, and the activity destroys only if it is not set. Keep a direct `destroy()` only where the engine never reached the fragment (the attach-failure path).
+
+## Splits full (2026-12-12, #177-#180)
+
+- **The share is a decision, not a stored total.** The user's share of a split is the `splitShare` user decision (`<mySharePaise>:<splitId>`) on the payment, and `effectiveAmountPaise` comes from it. Never copy the share into a column that nothing relinks.
+- **An edit or delete must relink the share.** Editing a split changes the share, changing the payer to someone else clears it, deleting the split clears it. If only the create path writes it, a payment keeps a stale amount in the month, budgets and Insights.
+- **`monthSummary`, `budgetUsage` and `summarizePeriod` must use the effective amount.** One that sums the raw amount makes the row, the page, Home and Insights disagree.
+- **No select-all invites.** Invites go to one person the user picked, and the user sends the message. Never read the whole address book, never upload a list of numbers, and never send a non-user's number to the server except the transient lookup. Both stores prohibit it (`GOOGLE_PLAY_COMPLIANCE.md` section 3.3).
+- **A number must not reach a log.** `POST /v1/people/lookup` bodies are never logged and a test spies on every console method. Any request logger added later must skip this route.
+- **A photo read answers 404, not 403, and a member who left reads nothing.** A file route that checks only the uploader or the group id leaks to people who left.
+- **Delete storage after the commit.** A blob removed inside the transaction can leave a row pointing at nothing if it rolls back. Delete after commit and let the hourly purge retry.
+- **A vertical drag on a swipeable row must scroll.** The swipe opens the drawer only on a mostly horizontal leftward drag; a rightward drag does nothing (it would fight the iOS back swipe and Android edge-back).

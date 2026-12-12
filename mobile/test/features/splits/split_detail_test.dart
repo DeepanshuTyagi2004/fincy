@@ -1,0 +1,109 @@
+import 'package:fincy/app/providers.dart';
+import 'package:fincy/features/splits/split_detail_sheet.dart';
+import 'package:fincy/features/splits/split_form.dart';
+import 'package:fincy_engine/fincy_engine.dart'
+    show FincyEngine, IncomingSms, Paise;
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+import '../../support/fake_api.dart';
+import '../../support/shell_harness.dart';
+import '../../support/splits_app.dart';
+import '../../support/splits_harness.dart';
+
+const _one = '/v1/splits/e1';
+
+Map<String, Object?> _split({
+  bool deleted = false,
+  String? updatedBy,
+  String createdBy = meId,
+}) => {
+  ...expense(),
+  'createdBy': createdBy,
+  'updatedBy': updatedBy,
+  'occurredOn': '2026-12-05',
+  'deleted': deleted,
+  'deletedBy': deleted ? rohanId : null,
+  'fileIds': <Object?>[],
+};
+
+FakeApi _api(Map<String, Object?> split) => splitsApi()
+  ..on('GET', _one, (_) => FakeReply(200, split))
+  ..on('DELETE', _one, (_) => const FakeReply(204, null));
+
+FincyEngine _engine(WidgetTester tester) => ProviderScope.containerOf(
+  tester.element(find.byType(Scaffold).first),
+).read(engineProvider);
+
+Future<void> _open(
+  WidgetTester tester,
+  FakeApi api, {
+  List<IncomingSms> messages = const [],
+}) async {
+  await openSplits(tester, api, location: '/group/$flatId', messages: messages);
+  await tester.ensureVisible(find.text('BESCOM electricity'));
+  await tester.pumpAndSettle();
+  await tester.tap(find.text('BESCOM electricity'));
+  await tester.pumpAndSettle();
+}
+
+void main() {
+  group('split detail', () {
+    shellTest('detail shows Added by and Edit opens drawer prefilled', (
+      tester,
+    ) async {
+      await _open(tester, _api(_split(updatedBy: rohanId)));
+      expect(find.byType(SplitDetailSheet), findsOneWidget);
+      expect(find.text('Added by You · 5 Dec 2026'), findsOneWidget);
+      expect(find.text('Edited by Rohan Mehta'), findsOneWidget);
+      expect(find.text('Paid by You · 5 Dec 2026'), findsOneWidget);
+      await tester.tap(find.text('Edit'));
+      await tester.pumpAndSettle();
+      expect(find.byType(SplitForm), findsOneWidget);
+      expect(find.text('Edit split'), findsOneWidget);
+      expect(
+        tester.widget<SplitForm>(find.byType(SplitForm)).editing?.id,
+        'e1',
+      );
+    });
+
+    shellTest('delete from detail calls deleteSplit and clears share', (
+      tester,
+    ) async {
+      final api = _api(_split());
+      await _open(
+        tester,
+        api,
+        messages: [
+          fixtureSms('icici_upi_debit', receivedAt: DateTime.utc(2026, 12, 8)),
+        ],
+      );
+      final engine = _engine(tester);
+      final entry = (await tester.runAsync(
+        () => engine.watchLedger().first,
+      ))!.single;
+      await tester.runAsync(
+        () => engine.setSplitShare(entry.id, splitId: 'e1', myShare: Paise(1)),
+      );
+      expect(await tester.runAsync(() => engine.txnForSplit('e1')), entry.id);
+      await tester.tap(find.text('Delete'));
+      await tester.pumpAndSettle();
+      expect(api.count('DELETE', _one), 0);
+      await tester.tap(
+        find.descendant(of: find.byType(Dialog), matching: find.text('Delete')),
+      );
+      await tester.pumpAndSettle();
+      expect(api.count('DELETE', _one), 1);
+      expect(find.byType(SplitDetailSheet), findsNothing);
+      expect(await tester.runAsync(() => engine.txnForSplit('e1')), isNull);
+    });
+
+    shellTest('deleted split shows Deleted by and no actions', (tester) async {
+      await _open(tester, _api(_split(deleted: true)));
+      expect(find.text('Deleted by Rohan Mehta'), findsOneWidget);
+      expect(find.text('Edit'), findsNothing);
+      expect(find.text('Delete'), findsNothing);
+    });
+  });
+}

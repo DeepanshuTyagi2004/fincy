@@ -18,13 +18,19 @@ import '../../widgets/fincy_card.dart';
 import '../../widgets/rings.dart';
 import '../../widgets/section_header.dart';
 import '../../widgets/states.dart';
+import 'group_avatar.dart';
+import 'group_settings_sheet.dart';
 import 'new_split_page.dart';
 import 'pending_people.dart';
+import 'split_detail_sheet.dart';
 import 'split_drawer.dart';
 import 'split_snapshot.dart';
 import 'splits_models.dart';
 import 'splits_repository.dart';
 import 'splits_widgets.dart';
+
+/// How close to the end of the list (in pixels) the next page is read.
+const double _pageAhead = 300;
 
 /// One group: the net balance in rings of member orbs, the members with what
 /// each owes, and the group's expenses.
@@ -74,7 +80,16 @@ class GroupPage extends ConsumerWidget {
     return FincyScaffold(
       body: Column(
         children: [
-          SplitsHeader(title: detail.value?.name ?? l10n.splitsGroups),
+          SplitsHeader(
+            title: detail.value?.name ?? l10n.splitsGroups,
+            trailing: detail.hasValue
+                ? IconButton(
+                    tooltip: l10n.splitsGroupSettings,
+                    icon: const Icon(Icons.settings_outlined),
+                    onPressed: () => showGroupSettings(context, id),
+                  )
+                : null,
+          ),
           Expanded(child: body),
         ],
       ),
@@ -82,7 +97,7 @@ class GroupPage extends ConsumerWidget {
   }
 }
 
-class _Content extends StatelessWidget {
+class _Content extends ConsumerStatefulWidget {
   const _Content({
     required this.group,
     required this.me,
@@ -92,6 +107,66 @@ class _Content extends StatelessWidget {
   final GroupDetail group;
   final String me;
   final PendingState pending;
+
+  @override
+  ConsumerState<_Content> createState() => _ContentState();
+}
+
+class _ContentState extends ConsumerState<_Content> {
+  // Expenses read after the group's first page, and where the next page starts.
+  final _more = <Expense>[];
+  late String? _next = widget.group.nextBefore;
+  bool _loading = false;
+  bool _pageFailed = false;
+
+  GroupDetail get group => widget.group;
+  String get me => widget.me;
+  PendingState get pending => widget.pending;
+
+  @override
+  void didUpdateWidget(_Content old) {
+    super.didUpdateWidget(old);
+    // The group was read again (an edit, a delete): start from its first page.
+    if (!identical(old.group, widget.group)) {
+      _more.clear();
+      _next = widget.group.nextBefore;
+      _pageFailed = false;
+    }
+  }
+
+  Future<void> _loadMore() async {
+    final before = _next;
+    if (before == null || _loading) return;
+    setState(() {
+      _loading = true;
+      _pageFailed = false;
+    });
+    final loaded = widget.group;
+    try {
+      final page = await ref
+          .read(splitsRepositoryProvider)
+          .expenses(groupId: group.id, before: before);
+      if (!mounted || !identical(loaded, widget.group)) return;
+      setState(() {
+        _more.addAll(page.items);
+        _next = page.nextBefore;
+        _loading = false;
+      });
+    } on Object {
+      if (!mounted || !identical(loaded, widget.group)) return;
+      setState(() {
+        _loading = false;
+        _pageFailed = true;
+      });
+    }
+  }
+
+  bool _onScroll(ScrollNotification n) {
+    if (n.metrics.extentAfter < _pageAhead && !_pageFailed) {
+      unawaited(_loadMore());
+    }
+    return false;
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -127,150 +202,186 @@ class _Content extends StatelessWidget {
         .where((b) => b.userId == userId)
         .fold(0, (a, b) => a + b.netPaise);
 
-    return PinnedBody(
-      body: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          // The orb at the top of the rings sticks out above their box.
-          const SizedBox(height: Space.s24),
-          Center(
-            child: Rings(
-              size: SplitsTokens.groupRings,
-              center: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Text(
-                    caption,
-                    style: text.bodyMedium!.copyWith(color: colors.text2),
-                  ),
-                  if (net != 0)
-                    AmountText(
-                      Paise(net.abs()),
-                      sign: net > 0 ? AmountSign.income : AmountSign.spend,
-                      size: AmountSize.large,
-                      alignment: Alignment.center,
+    final expenses = [
+      for (final e in [...group.expenses, ..._more])
+        if (!e.deleted) e,
+    ];
+    return NotificationListener<ScrollNotification>(
+      onNotification: _onScroll,
+      child: PinnedBody(
+        body: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            // The orb at the top of the rings sticks out above their box.
+            const SizedBox(height: Space.s24),
+            Center(
+              child: Rings(
+                size: SplitsTokens.groupRings,
+                center: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      caption,
+                      style: text.bodyMedium!.copyWith(color: colors.text2),
+                    ),
+                    if (net != 0)
+                      AmountText(
+                        Paise(net.abs()),
+                        sign: net > 0 ? AmountSign.income : AmountSign.spend,
+                        size: AmountSize.large,
+                        alignment: Alignment.center,
+                      ),
+                  ],
+                ),
+                satellites: [
+                  for (
+                    var i = 0;
+                    i < others.length && i < SplitsTokens.maxRingOrbs;
+                    i++
+                  )
+                    RingSatellite(
+                      angle: SplitsTokens.orbAngles[i],
+                      child: PersonOrb(
+                        id: others[i].userId,
+                        hue: others[i].orbHue,
+                        size: SplitsTokens.ringOrb,
+                      ),
                     ),
                 ],
               ),
-              satellites: [
-                for (
-                  var i = 0;
-                  i < others.length && i < SplitsTokens.maxRingOrbs;
-                  i++
-                )
-                  RingSatellite(
-                    angle: SplitsTokens.orbAngles[i],
-                    child: PersonOrb(
-                      id: others[i].userId,
-                      hue: others[i].orbHue,
-                      size: SplitsTokens.ringOrb,
-                    ),
+            ),
+            // Clear of the node travelling on the outer ring.
+            const SizedBox(height: Space.s8),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                ExcludeSemantics(
+                  child: GroupAvatar(
+                    groupId: group.id,
+                    photoFileId: group.photoFileId,
+                    size: SplitsTokens.stackOrb,
                   ),
+                ),
+                const SizedBox(width: Space.s8),
+                Flexible(
+                  child: Text(
+                    '${group.name} · ${l10n.splitsMembersCount(group.members.length)}',
+                    style: text.bodyMedium!.copyWith(color: colors.text3),
+                  ),
+                ),
               ],
             ),
-          ),
-          // Clear of the node travelling on the outer ring.
-          const SizedBox(height: Space.s8),
-          Center(
-            child: Text(
-              '${group.name} · ${l10n.splitsMembersCount(group.members.length)}',
-              style: text.bodyMedium!.copyWith(color: colors.text3),
+            const SizedBox(height: Space.s24),
+            SectionHeader(title: l10n.splitsMembers),
+            const SizedBox(height: Space.s12),
+            FincyCard(
+              child: Column(
+                children: separated([
+                  for (final m in others)
+                    OrbRow(
+                      leading: PersonOrb(
+                        id: m.userId,
+                        hue: m.orbHue,
+                        size: SplitsTokens.rowOrb,
+                      ),
+                      title: m.name,
+                      subtitle: balanceCaption(l10n, netOf(m.userId)),
+                      trailing: netOf(m.userId) == 0
+                          ? null
+                          : BalanceAmount(netOf(m.userId)),
+                      onTap: () => context.push(
+                        Routes.personOf(m.userId, groupId: group.id),
+                      ),
+                    ),
+                  for (final m in pending.inGroup(group.id))
+                    OrbRow(
+                      leading: PersonOrb(id: m.id, size: SplitsTokens.rowOrb),
+                      title: m.name,
+                      subtitle: l10n.splitsNotOnFincy,
+                      trailing: BalanceAmount(pending.net(m.id)),
+                      onTap: () => context.push(Routes.personOf(m.id)),
+                    ),
+                ]),
+              ),
             ),
-          ),
-          const SizedBox(height: Space.s24),
-          SectionHeader(title: l10n.splitsMembers),
-          const SizedBox(height: Space.s12),
-          FincyCard(
-            child: Column(
-              children: separated([
-                for (final m in others)
-                  OrbRow(
-                    leading: PersonOrb(
-                      id: m.userId,
-                      hue: m.orbHue,
-                      size: SplitsTokens.rowOrb,
-                    ),
-                    title: m.name,
-                    subtitle: balanceCaption(l10n, netOf(m.userId)),
-                    trailing: netOf(m.userId) == 0
-                        ? null
-                        : BalanceAmount(netOf(m.userId)),
-                    onTap: () => context.push(
-                      Routes.personOf(m.userId, groupId: group.id),
-                    ),
-                  ),
-                for (final m in pending.inGroup(group.id))
-                  OrbRow(
-                    leading: PersonOrb(id: m.id, size: SplitsTokens.rowOrb),
-                    title: m.name,
-                    subtitle: l10n.splitsNotOnFincy,
-                    trailing: BalanceAmount(pending.net(m.id)),
-                    onTap: () => context.push(Routes.personOf(m.id)),
-                  ),
-              ]),
-            ),
-          ),
-          const SizedBox(height: Space.s24),
-          SectionHeader(title: l10n.splitsExpenses),
-          const SizedBox(height: Space.s12),
-          FincyCard(
-            child: group.expenses.isEmpty
-                ? Padding(
-                    padding: FincyCard.inset,
-                    child: Text(
-                      l10n.splitsNoExpenses,
-                      style: text.bodyMedium!.copyWith(color: colors.text3),
-                    ),
-                  )
-                : Column(
-                    children: separated([
-                      for (final e in group.expenses)
-                        OrbRow(
-                          leading: FincyCard(
-                            radius: Radii.pill,
-                            child: SizedBox.square(
-                              dimension: SplitsTokens.rowOrb,
-                              child: Icon(
-                                Icons.receipt_long_outlined,
-                                size: Sizes.tileIcon,
-                                color: colors.text,
+            const SizedBox(height: Space.s24),
+            SectionHeader(title: l10n.splitsExpenses),
+            const SizedBox(height: Space.s12),
+            FincyCard(
+              child: expenses.isEmpty
+                  ? Padding(
+                      padding: FincyCard.inset,
+                      child: Text(
+                        l10n.splitsNoExpenses,
+                        style: text.bodyMedium!.copyWith(color: colors.text3),
+                      ),
+                    )
+                  : Column(
+                      children: separated([
+                        for (final e in expenses)
+                          OrbRow(
+                            leading: FincyCard(
+                              radius: Radii.pill,
+                              child: SizedBox.square(
+                                dimension: SplitsTokens.rowOrb,
+                                child: Icon(
+                                  Icons.receipt_long_outlined,
+                                  size: Sizes.tileIcon,
+                                  color: colors.text,
+                                ),
                               ),
                             ),
+                            title: e.note ?? l10n.splitsExpenseFallback,
+                            subtitle: addedBy(
+                              e,
+                              e.payerUserId == me
+                                  ? l10n.splitsYouPaid(
+                                      formatIstDate(e.createdAt),
+                                    )
+                                  : l10n.splitsPaidBy(
+                                      nameOf(e.payerUserId),
+                                      formatIstDate(e.createdAt),
+                                    ),
+                            ),
+                            trailing: AmountText(Paise(e.paise)),
+                            onTap: () => showSplitDetail(context, e.id),
                           ),
-                          title: e.note ?? l10n.splitsExpenseFallback,
-                          subtitle: addedBy(
-                            e,
-                            e.payerUserId == me
-                                ? l10n.splitsYouPaid(formatIstDate(e.createdAt))
-                                : l10n.splitsPaidBy(
-                                    nameOf(e.payerUserId),
-                                    formatIstDate(e.createdAt),
-                                  ),
-                          ),
-                          trailing: AmountText(Paise(e.paise)),
-                        ),
-                    ]),
-                  ),
-          ),
-        ],
-      ),
-      actions: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          FincyButton(
-            label: l10n.splitsGroupSplit,
-            onPressed: () =>
-                showSplitDrawer(context, SplitNewArgs(groupId: group.id)),
-          ),
-          const SizedBox(height: Space.s12),
-          FincyButton(
-            label: l10n.splitsInviteWithCode,
-            icon: Icons.group_add_outlined,
-            kind: FincyButtonKind.secondary,
-            onPressed: () => context.push(Routes.groupInviteOf(group.id)),
-          ),
-        ],
+                      ]),
+                    ),
+            ),
+            if (_loading)
+              const Padding(
+                padding: EdgeInsets.only(top: Space.s16),
+                child: Center(child: CircularProgressIndicator()),
+              ),
+            if (_pageFailed)
+              Padding(
+                padding: const EdgeInsets.only(top: Space.s8),
+                child: TextButton(
+                  onPressed: _loadMore,
+                  child: Text(l10n.splitsErrorRetry),
+                ),
+              ),
+          ],
+        ),
+        actions: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            FincyButton(
+              label: l10n.splitsGroupSplit,
+              onPressed: () =>
+                  showSplitDrawer(context, SplitNewArgs(groupId: group.id)),
+            ),
+            const SizedBox(height: Space.s12),
+            FincyButton(
+              label: l10n.splitsInviteWithCode,
+              icon: Icons.group_add_outlined,
+              kind: FincyButtonKind.secondary,
+              onPressed: () => context.push(Routes.groupInviteOf(group.id)),
+            ),
+          ],
+        ),
       ),
     );
   }

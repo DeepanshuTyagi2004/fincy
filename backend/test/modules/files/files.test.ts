@@ -432,6 +432,14 @@ describe('failing storage', () => {
       const g = await api('post', '/v1/groups', a.id).send({ name: 'Down', memberUserIds: [], photoFileId: photo });
       expect((await api('delete', `/v1/groups/${g.body.id}`, a.id)).status).toBe(204);
       expect(await sql('select 1 from files where id = ? and group_id is null', [photo])).toHaveLength(1);
+      // Edit and group-photo replace: the blob delete fails after commit, the request still succeeds.
+      const sp2 = await up(a.id);
+      const made2 = await api('post', '/v1/splits', a.id).send(splitBody(a.id, b.id, { groupId: gid, fileIds: [sp2] }));
+      expect((await api('patch', `/v1/splits/${made2.body.id}`, a.id).send({ fileIds: [] })).status).toBe(200);
+      const g2 = await api('post', '/v1/groups', a.id).send({ name: 'Swap', memberUserIds: [], photoFileId: await up(a.id, 'group_photo') });
+      const next = await up(a.id, 'group_photo');
+      expect((await api('patch', `/v1/groups/${g2.body.id}`, a.id).send({ photoFileId: next })).status).toBe(200);
+      expect(errs).toHaveBeenCalledTimes(4);
       del.mockRestore();
       await sql('update files set created_at = ? where id in (?, ?)', [new Date(Date.now() - 25 * 3600_000).toISOString(), sp, photo]);
       expect(await purgeUnattachedFiles(em(), blobs, new Date())).toBeGreaterThanOrEqual(2);

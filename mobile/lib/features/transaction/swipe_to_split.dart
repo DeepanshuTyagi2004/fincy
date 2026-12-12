@@ -11,7 +11,6 @@ import '../../app/theme/tokens.dart';
 import '../../l10n/gen/app_localizations.dart';
 import '../splits/split_drawer.dart';
 import '../splits/split_form.dart' show SplitNewArgs;
-import '../splits/splits_repository.dart';
 import 'entry_display.dart';
 
 /// Whether a payment can be split by swiping it (#176): a debit that counts,
@@ -35,27 +34,6 @@ void startSplit(BuildContext context, LedgerEntry entry) => showSplitDrawer(
     occurredOn: istDay(entry.occurredAt),
   ),
 );
-
-/// What a tap on a split payment (or its "Your share" line) opens. For now the
-/// drawer in edit mode; the split detail sheet replaces this one call.
-Future<void> openSplitOf(
-  BuildContext context,
-  LedgerEntry entry,
-  SplitsRepository repository,
-) async {
-  final expense = await repository.expense(entry.splitId!);
-  if (!context.mounted) return;
-  await showSplitDrawer(
-    context,
-    SplitNewArgs(
-      paise: expense.paise,
-      note: expense.note,
-      txnId: entry.id,
-      occurredOn: istDay(entry.occurredAt),
-    ),
-    editing: expense,
-  );
-}
 
 /// Swipe a row left to reveal a "Split" panel; past [commitFraction] of the
 /// width, or on a fast fling, it springs back and calls [onSplit]. A rightward

@@ -1,6 +1,5 @@
 import 'package:fincy_engine/fincy_engine.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart' show ProviderScope;
 import 'package:go_router/go_router.dart';
 
 import '../../app/format.dart';
@@ -13,8 +12,6 @@ import '../../l10n/gen/app_localizations.dart';
 import '../../widgets/amount_text.dart';
 import '../../widgets/fincy_card.dart';
 import '../linked/link_suggestion_card.dart';
-import '../shell/fincy_snack.dart';
-import '../splits/splits_repository.dart';
 import 'entry_display.dart';
 import 'income_guess.dart';
 import 'swipe_to_split.dart';
@@ -107,10 +104,6 @@ class TransactionRow extends StatelessWidget {
           type: MaterialType.transparency,
           child: InkWell(
             onTap: () {
-              if (entry.splitId != null) {
-                _openSplit(context);
-                return;
-              }
               if (kind == TxnKind.linked) {
                 context.push(Routes.linkedGroupOf(entry.groupId!));
                 return;
@@ -213,21 +206,6 @@ class TransactionRow extends StatelessWidget {
         ),
       ),
     );
-  }
-
-  /// A tap on a split payment opens its split.
-  Future<void> _openSplit(BuildContext context) async {
-    final messenger = ScaffoldMessenger.of(context);
-    final failed = AppLocalizations.of(context).splitsErrorTitle;
-    try {
-      await openSplitOf(
-        context,
-        entry,
-        ProviderScope.containerOf(context).read(splitsRepositoryProvider),
-      );
-    } on Object {
-      showFincySnack(messenger, failed);
-    }
   }
 }
 

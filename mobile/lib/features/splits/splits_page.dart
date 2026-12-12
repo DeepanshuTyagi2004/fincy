@@ -24,6 +24,7 @@ import 'pending_people.dart';
 import 'split_drawer.dart';
 import 'split_form.dart' show SplitNewArgs;
 import 'split_snapshot.dart';
+import 'group_avatar.dart';
 import 'splits_models.dart';
 import 'splits_repository.dart';
 import 'splits_widgets.dart';
@@ -270,8 +271,9 @@ class _Content extends StatelessWidget {
                       children: separated([
                         for (final g in groups)
                           OrbRow(
-                            leading: PersonOrb(
-                              id: g.id,
+                            leading: GroupAvatar(
+                              groupId: g.id,
+                              photoFileId: g.photoFileId,
                               size: SplitsTokens.rowOrb,
                             ),
                             title: g.name,
