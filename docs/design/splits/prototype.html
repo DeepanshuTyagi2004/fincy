@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Fincy · Splits prototype</title>
-<meta name="claude:search" content="A clickable phone prototype of a personal finance app's bill-splitting flow in a dark theme with teal outline buttons. Swipe a payment to open a split sheet (who, how, details), or start a split without a payment and pick one first. Choose a group or individual people, set the date in a custom calendar, see balances by group and per person, and open groups, people, invites and settling up. Each screen opens on the chosen design and can be switched to the other options A, B and C.">
+<meta name="claude:search" content="A clickable phone prototype of a personal finance app's bill-splitting flow in a dark theme with teal outline buttons. Swipe a payment to open a split sheet (who, how, details), or start a split without a payment and pick one first. Choose a group or individual people, set the date in a custom calendar, see balances by group and per person, and open groups, people, invites and settling up. Settle up can use a real payment: pick a suggested or searched UPI payment (or type an amount), use all or part of it, then see the settlement in the group and person history, open its receipt-style detail with the linked payment, or delete it. Linked received payments carry a Settle-up tag and are not income. Each screen opens on the chosen design and can be switched to the other options A, B and C.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -227,7 +227,7 @@ const P = {
   wifi:'M2 9a15 15 0 0 1 20 0M5 12.5a10 10 0 0 1 14 0M8.5 16a5 5 0 0 1 7 0M12 19.5h.01', swipe:'M20 12H6M10 8l-4 4 4 4',
   shuffle:'M3 7h4l10 10h4M3 17h4l3-3M14 10l3-3h4M19 5l2 2-2 2M19 15l2 2-2 2', leave:'M14 4h5v16h-5M10 8l-4 4 4 4M6 12h10',
   image:'M4 5h16v14H4zM4 16l5-5 4 4 3-3 4 4M15 9.5h.01', reset:'M4 12a8 8 0 1 0 2.3-5.7M4 4v4h4', up:'M12 19V5M6 11l6-6 6 6',
-  minus:'M5 12h14', sparkle:'M12 4v4M12 16v4M4 12h4M16 12h4', send:'M4 12 20 4l-6 16-3-7z'
+  minus:'M5 12h14', link:'M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1', sparkle:'M12 4v4M12 16v4M4 12h4M16 12h4', send:'M4 12 20 4l-6 16-3-7z'
 };
 const ic = (n, s = 20, w = 1.75) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${P[n]}"/></svg>`;
 const dots = `<svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/></svg>`;
@@ -290,6 +290,9 @@ function seed() {
       { id:'t1', name:'Blinkit', cat:'Groceries', amt:51700, date:TODAY, time:'1:05 pm', src:'slice', acct:'slice ••8087', method:'Card', logo:['B','#F8CB2E','#1A1A1A'], split:null },
       { id:'t2', name:'Swiggy', cat:'Food', amt:124000, date:TODAY, time:'12:40 pm', src:'slice', acct:'slice ••8087', method:'Card', logo:['S','#FC8019','#fff'], split:null },
       { id:'t3', name:'DIYA GUPTA', cat:'Personal transfer', amt:100, date:'2026-12-11', time:'8:12 pm', src:'HDFC', acct:'HDFC ••4410', method:'UPI', logo:['DG','#18211F','#C9DCD7'], split:null },
+      { id:'t5', name:'Rohan Mehta', cat:'Personal transfer', amt:100000, date:'2026-12-11', time:'6:20 pm', src:'HDFC', acct:'HDFC ••4410', method:'UPI', dir:'in', peer:'rohan', logo:['RM','#2B2112','#F3D9A4'], split:null },
+      { id:'t6', name:'Priya Sharma', cat:'Personal transfer', amt:42000, date:'2026-12-10', time:'9:05 am', src:'HDFC', acct:'HDFC ••4410', method:'UPI', dir:'out', peer:'priya', logo:['PS','#1E2A12','#D3EBA8'], split:null },
+      { id:'t7', name:'Neha Kapoor', cat:'Personal transfer', amt:75000, date:'2026-12-08', time:'4:48 pm', src:'HDFC', acct:'HDFC ••4410', method:'UPI', dir:'in', peer:'neha', logo:['NK','#1B1D33','#C7CCF5'], split:null },
       { id:'t4', name:'BESCOM electricity', cat:'Bills', amt:324000, date:'2026-12-09', time:'10:30 am', src:'HDFC', acct:'HDFC ••4410', method:'UPI', logo:['BE','#1B2330','#BFD3F2'], split:null }
     ],
     splits: [
@@ -299,7 +302,7 @@ function seed() {
       mkSplit('s4','Uber',208000,'priya',null,'2026-12-11',{ me:104000, priya:104000 },{ seq:6 }),
       mkSplit('s5','Movie tickets',120000,'me',null,'2026-12-01',{ me:60000, rohan:60000 },{ seq:1 })
     ],
-    settles: [{ id:'c1', from:'rohan', to:'me', amt:60000, group:null, date:'2026-12-02', note:'Cash', seq:3 }],
+    settles: [{ id:'c1', from:'rohan', to:'me', amt:60000, group:null, date:'2026-12-02', note:'Cash', seq:3, txn:null }],
     invites: [
       { id:'i1', kind:'group', from:'rohan', ago:'2h', payload:{
         group:{ id:'goa', name:'Goa trip', orb:'teal', photo:false, members:['me','rohan','priya'], invited:[] },
@@ -326,6 +329,12 @@ const nm = id => id === 'me' ? 'You' : who(id).name;
 const first = id => id === 'me' ? 'You' : who(id).name.split(' ')[0];
 const grpById = id => S.groups.find(g => g.id === id);
 const txnById = id => S.txns.find(t => t.id === id);
+/* settle-up links (#187, #188): a settlement keeps the id of the payment it uses and only the part it uses (st.amt) */
+const dshort = iso => { const [, m, d] = iso.split('-').map(Number); return `${d} ${MON[m - 1]}`; };
+const txnLink = t => S.settles.find(st => st.txn === t.id) || null;
+const splittable = t => !t.split && t.dir !== 'in' && !txnLink(t);
+const payName = t => t.dir === 'out' && t.peer ? 'To ' + t.name : t.name;
+const payAmtHtml = t => t.dir === 'in' ? `<span class="pos">${M(t.amt, { sign:'+' })}</span>` : M(t.amt);
 const splitById = id => S.splits.find(s => s.id === id);
 const nid = p => p + (++S.seq);
 function names(ids) { const n = ids.map(first); return n.length <= 1 ? (n[0] || '') : n.slice(0, -1).join(', ') + ' and ' + n[n.length - 1]; }
@@ -543,19 +552,24 @@ function vHome() {
 }
 function inviteShort(iv) { return iv.kind === 'group' ? `${iv.payload.group.name} from ${first(iv.from)}` : `${iv.person.name}`; }
 function txnRow(t) {
-  const sp = t.split && splitById(t.split), key = 'tx-' + t.id, open = S.ui.openSw === key, B = O('swipe') === 'B';
+  const sp = t.split && splitById(t.split), ln = txnLink(t), inn = t.dir === 'in', key = 'tx-' + t.id, open = S.ui.openSw === key, B = O('swipe') === 'B';
+  const tag = ln ? `<span class="pg" style="margin-top:2px">${ic('settle', 11, 2)}Settle-up ${M(ln.amt)}</span>` : '';
+  const sub0 = `${esc(sp && sp.group ? grpById(sp.group).name : t.cat)} · ${t.date === TODAY ? t.time : dayLbl(t.date)}`;
+  if (inn || ln) { /* received or settle-up payments are not split: plain row */
+    return `<div data-t="${t.id}"><div class="txr"><button class="rw g14 f1" style="height:72px;text-align:left" data-a="openTxn" data-x="${t.id}">${logo(t)}<span class="col g2 f1"><span class="f15 b5 ell">${esc(payName(t))}</span><span class="f13 t2 ell">${sub0}</span></span><span class="col end g2"><span class="f15 b6 tn">${inn ? `<span class="pos">${M(t.amt, { sign:'+' })}</span>` : M(-t.amt)}</span>${tag}</span></button></div></div>`;
+  }
   const amt = sp ? `<span class="col end g2"><span class="f15 b6 tn">${M(-myShare(sp))}</span><span class="rw g4 f12 t2 tn">${ic('split', 12, 2)}of ${M(t.amt)}</span></span>` : `<span class="f15 b6 tn">${M(-t.amt)}</span>`;
-  const sub = `${esc(sp && sp.group ? grpById(sp.group).name : t.cat)} · ${t.date === TODAY ? t.time : dayLbl(t.date)}`;
+  const sub = sub0;
   const trail = B ? `<button data-a="splitTxn" data-x="${t.id}" aria-label="${sp ? 'View split for ' : 'Split '}${esc(t.name)}" style="width:48px;height:48px;display:flex;align-items:center;justify-content:center;flex:none;margin-right:-8px"><span style="width:38px;height:38px;border-radius:12px;display:flex;align-items:center;justify-content:center;${sp ? 'background:rgba(92,200,178,.10);box-shadow:0 0 0 1px #5CC8B2;color:#5CC8B2' : 'background:var(--cbg);box-shadow:0 0 0 1px rgba(255,255,255,.1);color:var(--t2)'}">${ic('split', 18)}</span></button>` : '';
   return `<div class="sw" data-sw="txn" data-x="${t.id}" data-key="${key}">
     <div class="sw-act"><button class="btn pri" style="height:52px;width:auto;padding:0 18px;font-size:15px" data-a="splitTxn" data-x="${t.id}" tabindex="${open ? 0 : -1}">${ic('split')}${sp ? 'View split' : 'Split'}</button></div>
-    <div class="sw-fg" style="${open ? 'transform:translateX(-140px)' : ''}"><div class="txr" style="${B ? 'padding-right:12px' : ''}"><button class="rw g14 f1" style="height:72px;text-align:left" data-a="openTxn" data-x="${t.id}">${logo(t)}<span class="col g2 f1"><span class="f15 b5 ell">${esc(t.name)}</span><span class="f13 t2 ell">${sub}</span></span>${amt}</button>${trail}</div></div>
+    <div class="sw-fg" style="${open ? 'transform:translateX(-140px)' : ''}"><div class="txr" style="${B ? 'padding-right:12px' : ''}"><button class="rw g14 f1" style="height:72px;text-align:left" data-a="openTxn" data-x="${t.id}">${logo(t)}<span class="col g2 f1"><span class="f15 b5 ell">${esc(payName(t))}</span><span class="f13 t2 ell">${sub}</span></span>${amt}</button>${trail}</div></div>
   </div>`;
 }
 function vChooser() {
-  const recent = S.txns.filter(t => !t.split).slice(0, 3);
+  const recent = S.txns.filter(splittable).slice(0, 3);
   return `<div class="scrim ${S.anim ? 'fade' : ''}" data-a="scrimTap" style="z-index:24"></div><section class="chooser ${S.anim ? 'enter' : ''}" role="dialog" aria-label="Add or split">
-    ${recent.length ? `<h2 style="margin:0 4px" class="f15 b6 t2">Split a recent payment</h2><div class="col g8">${recent.map(t => `<button class="btn" style="height:52px;justify-content:flex-start" data-a="chooseTxn" data-x="${t.id}"><span class="f1" style="text-align:left">${esc(t.name)} <span class="f13 t2" style="font-weight:400">· ${t.date === TODAY ? t.time : dayLbl(t.date)}</span></span><span class="tn">${M(-t.amt)}</span></button>`).join('')}</div><div class="hr1" style="margin:4px 0"></div>` : `<p class="f14 t2" style="margin:4px">All recent payments are split.</p>`}
+    ${recent.length ? `<h2 style="margin:0 4px" class="f15 b6 t2">Split a recent payment</h2><div class="col g8">${recent.map(t => `<button class="btn" style="height:52px;justify-content:flex-start" data-a="chooseTxn" data-x="${t.id}"><span class="f1" style="text-align:left">${esc(payName(t))} <span class="f13 t2" style="font-weight:400">· ${t.date === TODAY ? t.time : dayLbl(t.date)}</span></span><span class="tn">${M(-t.amt)}</span></button>`).join('')}</div><div class="hr1" style="margin:4px 0"></div>` : `<p class="f14 t2" style="margin:4px">All recent payments are split.</p>`}
     <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px"><button class="btn pri" style="font-size:15px" data-a="manualSplit">${ic('split', 18)}Split</button><button class="btn" data-a="nyi" data-x="Add expense">${ic('plus', 18)}Add expense</button></div>
   </section>`;
 }
@@ -563,7 +577,7 @@ function vChooser() {
 /* ================= TRANSACTION ================= */
 function vTxn(rt) {
   const t = txnById(rt.id); if (!t) return vGone();
-  const sp = t.split && splitById(t.split);
+  const sp = t.split && splitById(t.split), ln = txnLink(t), inn = t.dir === 'in';
   let share = '';
   if (sp) {
     const others = Object.keys(sp.shares).filter(id => id !== 'me' && sp.shares[id] > 0);
@@ -572,17 +586,24 @@ function vTxn(rt) {
       <span class="rw g12">${sp.group ? gOrb(grpById(sp.group), 40) : pOrb(others[0] || 'me', 40)}<span class="col g2 f1"><span class="f13 t2">Your share</span><span class="tn b6" style="font-size:24px">${M(myShare(sp))}</span><span class="f13 t2 tn">of ${M(sp.total)} · ${esc(sp.group ? grpById(sp.group).name : 'With ' + names(others))}</span></span><span class="t2">${ic('chev')}</span></span>
       <span class="rw sb-j f13 tn" style="padding-top:12px;border-top:1px solid var(--hair)"><span class="t2">${eff >= 0 ? `${names(others)} ${others.length > 1 ? 'owe' : 'owes'} you` : `You owe ${first(sp.payer)}`}</span><span class="${eff >= 0 ? 'pos' : ''} b6">${M(eff, { sign: eff >= 0 ? '+' : '' })}</span></span></button>`;
   }
+  if (ln) {
+    const other = ln.from === 'me' ? ln.to : ln.from;
+    share = `<button class="card sel col g12" style="padding:16px;text-align:left;width:100%" data-a="openSettle" data-x="${ln.id}">
+      <span class="rw g12"><span class="sq" style="width:40px;height:40px;color:var(--ac)">${ic('settle')}</span><span class="col g2 f1"><span class="f13 t2">Settle-up with ${esc(first(other))}</span><span class="tn b6" style="font-size:24px">${M(ln.amt)}</span><span class="f13 t2 tn">${M(ln.amt)} of ${M(t.amt)} · ${dshort(ln.date)}</span></span><span class="t2">${ic('chev')}</span></span>
+      <span class="rw sb-j f13 tn" style="padding-top:12px;border-top:1px solid var(--hair)"><span class="t2">${inn ? 'Counts as income' : 'Still counts as spending'}</span><span class="b6">${inn ? M(t.amt - ln.amt) : M(t.amt)}</span></span></button>`;
+  }
   const r = (i, l, v, last) => `<div class="rw g12" style="height:52px;padding:0 16px;${last ? '' : 'border-bottom:1px solid var(--hair)'}"><span class="t2">${ic(i, 18)}</span><span class="f1 f14 t2">${l}</span><span class="f14">${v}</span></div>`;
+  const act = sp ? `<button class="btn pri" data-a="openDetail" data-x="${sp.id}">View split</button>` : ln ? `<button class="btn pri" data-a="openSettle" data-x="${ln.id}">${ic('settle')}View settle-up</button>` : inn ? '' : `<button class="btn pri" data-a="splitTxn" data-x="${t.id}">${ic('split')}Split</button>`;
   return `<div class="scr nn" data-sk="${skey(rt)}"><div class="pad col g20">
     <div class="top">${back48()}<span class="ttl">Transaction</span><button class="ibtn" data-a="nyi" data-x="More actions" aria-label="More">${dots}</button></div>
-    <div class="col ctr g8">${logo(t, 64)}<span class="f16 b6 mt4">${esc(t.name)}</span><span class="big">${M(-t.amt, { full:1 })}</span>
-      <div class="rw g8"><span class="pill f13" style="min-height:32px;padding:0 12px">${ic('up', 14)}Spent</span><span class="pill f13" style="min-height:32px;padding:0 12px">${esc(t.cat)}</span></div></div>
+    <div class="col ctr g8">${logo(t, 64)}<span class="f16 b6 mt4">${esc(payName(t))}</span><span class="big ${inn ? 'pos' : ''}">${inn ? M(t.amt, { full:1, sign:'+' }) : M(-t.amt, { full:1 })}</span>
+      <div class="rw g8"><span class="pill f13" style="min-height:32px;padding:0 12px">${ic(inn ? 'in' : 'up', 14)}${inn ? 'Received' : 'Spent'}</span><span class="pill f13" style="min-height:32px;padding:0 12px">${esc(t.cat)}</span></div></div>
     ${share}
-    <div class="card">${r('clock', 'When', `${dayFull(t.date)}, ${t.time}`)}${r('bank', 'Paid from', t.acct)}${r('out', 'Method', t.method, 1)}</div>
+    <div class="card">${r('clock', 'When', `${dayFull(t.date)}, ${t.time}`)}${r('bank', inn ? 'Received in' : 'Paid from', t.acct)}${r('out', 'Method', t.method, 1)}</div>
   </div></div>
-  <div style="position:absolute;left:0;right:0;bottom:0;padding:16px 20px 28px;border-top:1px solid var(--hair);background:var(--bg);display:grid;grid-template-columns:1fr 1fr;gap:12px">
+  <div style="position:absolute;left:0;right:0;bottom:0;padding:16px 20px 28px;border-top:1px solid var(--hair);background:var(--bg);display:grid;grid-template-columns:${act ? '1fr 1fr' : '1fr'};gap:12px">
     <button class="btn" data-a="nyi" data-x="Change category">Change category</button>
-    ${sp ? `<button class="btn pri" data-a="openDetail" data-x="${sp.id}">View split</button>` : `<button class="btn pri" data-a="splitTxn" data-x="${t.id}">${ic('split')}Split</button>`}
+    ${act}
   </div>`;
 }
 function vGone() { return `<div class="scr nn"><div class="pad"><div class="top">${back48()}</div><p class="t2">This item no longer exists.</p></div></div>`; }
@@ -687,6 +708,17 @@ function vSplitsChosen() {
     ${body}
   </div></div>${navBar('splits')}`;
 }
+/* settlement rows (#187): "Settled ₹820 · 12 Dec", link glyph when a payment is linked; tap opens the detail */
+function settleTitle(st) { return `Settled ${M(st.amt)} · ${dshort(st.date)}`; }
+function settleSub(st, showGroup) {
+  const g = showGroup && st.group && grpById(st.group);
+  const w = st.from === 'me' ? `You paid ${first(st.to)}` : `${first(st.from)} paid ${st.to === 'me' ? 'you' : first(st.to)}`;
+  return [w, g && g.name, st.note].filter(Boolean).map(esc).join(' · ');
+}
+const linkGlyph = `<span class="t2" title="Linked payment" style="display:inline-flex;flex:none">${ic('link', 14)}</span>`;
+function settleLi(st, showGroup) {
+  return `<button class="li" style="background:inherit" data-a="openSettle" data-x="${st.id}"><span class="sq">${ic(st.from === 'me' ? 'out' : 'in', 18)}</span><span class="f1 col g2"><span class="rw g6 f15 b5 tn"><span class="ell">${settleTitle(st)}</span>${st.txn ? linkGlyph : ''}</span><span class="f13 t2 ell">${settleSub(st, showGroup)}</span></span><span class="t2">${ic('chev', 16)}</span></button>`;
+}
 function activityItems() {
   const it = [];
   S.splits.forEach(sp => { if (sp.payer === 'me' || 'me' in sp.shares) it.push({ kind:'s', o:sp, date:sp.date, seq:sp.seq }); });
@@ -694,9 +726,7 @@ function activityItems() {
   return it.sort((a, b) => b.date.localeCompare(a.date) || b.seq - a.seq);
 }
 function activityRow(x, opts = {}) {
-  if (x.kind === 'c') { const st = x.o, other = st.from === 'me' ? st.to : st.from; const g = st.group && grpById(st.group);
-    const inner = `<button class="li" data-a="openPerson" data-x="${other}" style="background:inherit">${pOrb(other, 36)}<span class="col g2 f1"><span class="f15 b5 ell">${st.from === 'me' ? `You paid ${esc(first(other))}` : `${esc(first(other))} paid you`}</span><span class="f13 t2">${g ? esc(g.name) + ' · ' : ''}${dayLbl(st.date)}${st.note ? ' · ' + esc(st.note) : ''}</span></span><span class="f14 t2 tn">${M(st.amt)}</span></button>`;
-    return swipeDel(inner, 'c', st.id, `Payment ${Mt(st.amt)}`); }
+  if (x.kind === 'c') return swipeDel(settleLi(x.o, true), 'c', x.o.id, `Settlement ${Mt(x.o.amt)}`);
   const sp = x.o, g = sp.group && grpById(sp.group); const others = Object.keys(sp.shares).filter(i => i !== 'me' && i !== sp.payer);
   const ic0 = g ? gOrb(g, 36) : pOrb(sp.payer === 'me' ? (Object.keys(sp.shares).find(i => i !== 'me') || 'me') : sp.payer, 36);
   const sub = g ? g.name : (sp.payer !== 'me' ? `You and ${first(sp.payer)}` : (myShare(sp) === 0 && others.length === 1 ? `${first(others[0])} owes it all` : `You and ${names(Object.keys(sp.shares).filter(i => i !== 'me'))}`));
@@ -751,7 +781,7 @@ function groupItems(gid) {
   return it.sort((a, b) => b.date.localeCompare(a.date) || b.seq - a.seq);
 }
 function expRow(x) {
-  if (x.kind === 'c') { const st = x.o; const inner = `<div class="li" style="background:inherit"><span class="sq">${ic('settle', 18)}</span><div class="f1"><div class="f15 b5">${esc(nm(st.from))} paid ${st.to === 'me' ? 'you' : esc(first(st.to))}</div><div class="f13 t2 mt4">Settle up · ${dayLbl(st.date)}</div></div><span class="f15 t2 tn">${M(st.amt)}</span></div>`; return swipeDel(inner, 'c', st.id, 'payment'); }
+  if (x.kind === 'c') return swipeDel(settleLi(x.o, false), 'c', x.o.id, `Settlement ${Mt(x.o.amt)}`);
   const sp = x.o, eff = myEffect(sp);
   const right = sp.payer === 'me' ? `<div class="f12 pos mt4">you get back ${M(eff)}</div>` : myShare(sp) ? `<div class="f12 t2 mt4">your share ${M(myShare(sp))}</div>` : `<div class="f12 t2 mt4">not in it</div>`;
   const inner = `<button class="li" style="background:inherit" data-a="openDetail" data-x="${sp.id}" data-lp="s:${sp.id}"><span class="sq">${ic(expIcon(sp.title), 18)}</span><div class="f1"><div class="f15 b5 ell">${esc(sp.title)}</div><div class="f13 t2 mt4">${sp.payer === 'me' ? 'You' : esc(first(sp.payer))} paid · ${dayLbl(sp.date)}</div></div><div class="tn" style="text-align:right"><div class="f15 b5">${M(sp.total)}</div>${right}</div></button>`;
@@ -798,7 +828,7 @@ function vGroupB(rt) {
     const items = groupItems(g.id); let last = '';
     body = items.length ? `<div style="position:relative"><div style="position:absolute;left:15px;top:30px;bottom:0;width:1px;background:rgba(255,255,255,.08)"></div>${items.map(x => {
       const head = x.date !== last ? `<div class="f12 b6 t2" style="letter-spacing:.4px;margin:0 0 10px 44px">${dayLbl(x.date).toUpperCase()}</div>` : ''; last = x.date;
-      if (x.kind === 'c') { const st = x.o; return head + `<div class="rw g12" style="margin-bottom:16px;position:relative">${pOrb(st.from, 30)}<div class="f13 t2 f1">${esc(nm(st.from))} paid ${st.to === 'me' ? 'you' : esc(first(st.to))} ${M(st.amt)}</div><button class="ibtn gh" style="width:44px;height:44px" data-a="delSettle" data-x="${st.id}" aria-label="Delete payment">${ic('trash', 16)}</button></div>`; }
+      if (x.kind === 'c') { const st = x.o; return head + `<div class="rw g12" style="margin-bottom:16px;position:relative">${pOrb(st.from, 30)}<button class="f1 col g2" style="text-align:left;min-height:44px;justify-content:center" data-a="openSettle" data-x="${st.id}"><span class="rw g6 f13 b5 tn"><span class="ell">${settleTitle(st)}</span>${st.txn ? linkGlyph : ''}</span><span class="f12 t2 ell">${settleSub(st, false)}</span></button><button class="ibtn gh" style="width:44px;height:44px" data-a="delSettle" data-x="${st.id}" aria-label="Delete settlement">${ic('trash', 16)}</button></div>`; }
       const sp = x.o, eff = myEffect(sp);
       return head + `<div class="rw g12" style="margin-bottom:16px;position:relative;align-items:flex-start"><span style="margin-top:14px;border-radius:999px;box-shadow:0 0 0 3px #08080A;display:inline-flex">${pOrb(sp.by, 30)}</span>
         <div class="f1 card sw" style="padding:0;overflow:hidden" data-sw="del" data-x="s:${sp.id}" data-key="del-s-${sp.id}"><div class="sw-act">${`<button class="btn dng" style="width:auto;height:44px;padding:0 12px;font-size:14px" data-a="delSplit" data-x="${sp.id}" aria-label="Delete ${esc(sp.title)}">${ic('trash', 16)}Delete</button>`}</div>
@@ -834,7 +864,7 @@ function personItems(pid) {
   return it.sort((a, b) => b.date.localeCompare(a.date) || b.seq - a.seq);
 }
 function personHist(pid, x) {
-  if (x.kind === 'c') { const st = x.o; return swipeDel(`<div class="li" style="background:inherit"><span class="sq">${ic(st.from === 'me' ? 'out' : 'in', 18)}</span><div class="f1"><div class="f15 b5">Settled up</div><div class="f12 t2 mt4">${dayLbl(st.date)}${st.note ? ' · ' + esc(st.note) : ''}</div></div><span class="f15 t2 tn">${M(st.amt)}</span></div>`, 'c', st.id, 'payment'); }
+  if (x.kind === 'c') return swipeDel(settleLi(x.o, true), 'c', x.o.id, `Settlement ${Mt(x.o.amt)}`);
   const sp = x.o, g = sp.group && grpById(sp.group);
   const pillG = g ? `<span class="pg">${gOrb(g, 14)}${esc(g.name)}</span>` : `<span class="pg" style="padding-left:8px">Just you two</span>`;
   const local = who(pid).st === 'off' ? `<span class="rw g4 f12 t2">${ic('shield', 12)}Only on your phone</span>` : '';
@@ -1078,9 +1108,9 @@ function whoChosen(d) {
 /* Payment step (#186): only when the split starts without a payment */
 function payStep(d) {
   const q = d.payq.trim().toLowerCase();
-  const list = S.txns.filter(t => !t.split && (!q || t.name.toLowerCase().includes(q) || t.cat.toLowerCase().includes(q)));
+  const list = S.txns.filter(t => splittable(t) && (!q || t.name.toLowerCase().includes(q) || t.cat.toLowerCase().includes(q)));
   const rows = list.map(t => { const on = d.txn === t.id;
-    return `<button class="li" style="min-height:64px;padding:10px 16px" role="radio" aria-checked="${on}" data-a="dPick" data-x="${t.id}">${logo(t, 40)}<span class="f1 col g2"><span class="f15 b5 ell ${on ? 'pos' : ''}">${esc(t.name)}</span><span class="f13 t2 ell">${dayLbl(t.date)}${t.date === TODAY ? ' · ' + t.time : ''}</span></span><span class="f15 b6 tn">${M(-t.amt)}</span></button>`; }).join('');
+    return `<button class="li" style="min-height:64px;padding:10px 16px" role="radio" aria-checked="${on}" data-a="dPick" data-x="${t.id}">${logo(t, 40)}<span class="f1 col g2"><span class="f15 b5 ell ${on ? 'pos' : ''}">${esc(payName(t))}</span><span class="f13 t2 ell">${dayLbl(t.date)}${t.date === TODAY ? ' · ' + t.time : ''}</span></span><span class="f15 b6 tn">${M(-t.amt)}</span></button>`; }).join('');
   const body = `<div class="col g10"><h3 class="f14 b6 t2" style="margin:0">Recent payments</h3>
       ${srch('dpayq', 'dPayQ', d.payq, 'Search payments')}
       <div class="card list" role="radiogroup" aria-label="Recent payments">${rows || `<div class="li f14 t2">${q ? 'No payment matches.' : 'All recent payments are split.'}</div>`}</div></div>
@@ -1429,7 +1459,7 @@ const ACT = {
   closeSheet() { popSheet(); },
   plus() { pushSheet('chooser'); },
   openTxn(id) { go('txn', { id }); },
-  splitTxn(id) { const t = txnById(id); S.ui.openSw = null; if (t.split) return ACT.openDetail(t.split); openDrawer(newDraft({ txn:id })); },
+  splitTxn(id) { const t = txnById(id); S.ui.openSw = null; if (t.dir === 'in' || txnLink(t)) return snack('A settle-up payment cannot be split', 'info'); if (t.split) return ACT.openDetail(t.split); openDrawer(newDraft({ txn:id })); },
   chooseTxn(id) { S.sheets.pop(); openDrawer(newDraft({ txn:id })); },
   manualSplit() { if (topSheet() && topSheet().type === 'chooser') S.sheets.pop(); openDrawer(newDraft({})); },
   openDetail(id) { if (!splitById(id)) return; S.ui.openSw = null; const t = topSheet(); if (t && t.type === 'detail') S.sheets.pop(); pushSheet('detail', { id }); },

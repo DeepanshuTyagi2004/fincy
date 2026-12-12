@@ -121,8 +121,11 @@ GET    /v1/settlements?groupId=|withUserId=&before=&limit=  -> { items: Settleme
                          (newest first by occurredOn, createdAt, id; limit default 20, max 50; one of groupId/withUserId required;
                           groupId requires current membership; withUserId lists settlements between caller and that user, any group)
 DELETE /v1/settlements/:id  -> 204 (recorder or counterpart; 404 otherwise); balances, summary and breakdown exclude deleted
-SettlementDto = { id, groupId|null, withUserId, direction: "paid"|"received" (FROM THE CALLER'S VIEW), paise,
-                  occurredOn: "YYYY-MM-DD", note|null, createdBy, createdAt, deleted: bool }
+SettlementDto = { id, groupId|null, fromUserId (who paid), toUserId (who received), withUserId (the other party from the
+                  caller's view, null when the caller is not a party), direction: "paid"|"received"|null (FROM THE CALLER'S VIEW,
+                  null when the caller is not a party), paise, occurredOn: "YYYY-MM-DD", note|null, createdBy, createdAt, deleted: bool }
+GET ?groupId= lists every settlement in the group (all current members see them, like group expenses); ?withUserId= lists
+only settlements between the caller and that user.
 Push: settlement deleted -> kind "settlement" to the counterpart, body "{actor} removed a ₹{amount} settle-up".
 ```
 
