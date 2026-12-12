@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:math' show min;
 
 import 'package:drift/drift.dart';
 
@@ -325,7 +326,10 @@ ClassRow classRowOf(
     unsure: unsure,
     groupId: i.group?.id,
     groupRole: i.group?.role?.name,
-    effectiveAmountPaise: split?.share ?? i.group?.amount?.value,
+    // Clamped: a later amount correction never counts more than was paid.
+    effectiveAmountPaise: split == null
+        ? i.group?.amount?.value
+        : min(split.share, i.amount.value),
     effectiveDirection: split == null
         ? i.group?.direction?.name
         : (i.group?.direction == null ? null : Direction.debit.name),

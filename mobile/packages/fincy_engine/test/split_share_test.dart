@@ -1,3 +1,4 @@
+import 'package:drift/drift.dart' show Value;
 import 'package:drift/native.dart';
 import 'package:fincy_engine/fincy_engine.dart';
 import 'package:fincy_engine/src/store/database.dart'
@@ -113,6 +114,49 @@ void main() {
       () => engine.setSplitShare(id, splitId: 's1', myShare: Paise(-1)),
       throwsArgumentError,
     );
+  });
+
+  test('share above a corrected amount is clamped', () async {
+    final id = await addDebit();
+    await engine.setSplitShare(id, splitId: 's1', myShare: Paise(400000));
+    await (engine.database.update(engine.database.transactions)
+          ..where((t) => t.id.equals(id)))
+        .write(const TransactionsCompanion(amountPaise: Value(300000)));
+    await engine.reclassify();
+    expect((await engine.monthSummary(2026, 12)).spend.value, 300000);
+    expect((await entry(id)).myShare?.value, 300000);
+  });
+
+  test('a credit cannot be split', () async {
+    final id = await engine.database
+        .into(engine.database.transactions)
+        .insert(
+          TransactionsCompanion.insert(
+            amountPaise: 100000,
+            direction: 'credit',
+            ledgerClass: 'income',
+            occurredAt: noon,
+            bank: 'HDFC',
+            method: 'upi',
+          ),
+        );
+    expect(
+      () => engine.setSplitShare(id, splitId: 's1', myShare: Paise(1000)),
+      throwsArgumentError,
+    );
+  });
+
+  test('set replaces', () async {
+    final id = await addDebit();
+    await engine.setSplitShare(id, splitId: 's1', myShare: Paise(100000));
+    await engine.setSplitShare(id, splitId: 's2', myShare: Paise(200000));
+    expect((await entry(id)).myShare?.value, 200000);
+    expect(await engine.txnForSplit('s1'), isNull);
+    expect(await engine.txnForSplit('s2'), id);
+    final rows = await (engine.database.select(
+      engine.database.userDecisions,
+    )..where((d) => d.kind.equals('splitShare'))).get();
+    expect(rows, hasLength(1));
   });
 
   test('wipe removes the share', () async {

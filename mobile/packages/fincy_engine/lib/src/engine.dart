@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:math' show min;
 
 import 'package:drift/drift.dart';
 import 'package:meta/meta.dart';
@@ -1844,6 +1845,9 @@ final class FincyEngine {
       _db.transactions,
     )..where((t) => t.id.equals(txnId))).getSingleOrNull();
     if (row == null) throw ArgumentError.value(txnId, 'txnId', 'unknown');
+    if (row.direction != Direction.debit.name) {
+      throw ArgumentError.value(txnId, 'txnId', 'not a debit');
+    }
     if (myShare.value < 0 || myShare.value > row.amountPaise) {
       throw ArgumentError.value(myShare.value, 'myShare', 'out of range');
     }
@@ -2095,6 +2099,7 @@ LedgerEntry _entryOf(
   final merchantId = cls?.merchantId;
   final merchant = merchantId == null ? null : merchants.byId(merchantId);
   final payee = payeeOf(row, scan);
+  final visibleSplit = row.direction == Direction.debit.name ? split : null;
   return LedgerEntry(
     id: row.id,
     amount: Paise(original ? row.amountPaise : effectiveAmountOf(row, cls)),
@@ -2126,12 +2131,10 @@ LedgerEntry _entryOf(
     unsure: cls?.unsure ?? false,
     looksRightConfirmed: looksRight,
     excluded: excluded,
-    myShare: split == null || row.direction != Direction.debit.name
+    myShare: visibleSplit == null
         ? null
-        : Paise(split.share),
-    splitId: split == null || row.direction != Direction.debit.name
-        ? null
-        : split.splitId,
+        : Paise(min(visibleSplit.share, row.amountPaise)),
+    splitId: visibleSplit?.splitId,
     paidAmount: Paise(row.amountPaise),
     channels: channels ?? const {Channel.sms},
     groupId: cls?.groupId,
