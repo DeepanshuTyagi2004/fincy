@@ -14,10 +14,10 @@ import '../../widgets/fincy_button.dart';
 import '../../widgets/fincy_scaffold.dart';
 import '../../widgets/fincy_card.dart';
 import '../../widgets/states.dart';
-import '../../app/routes.dart';
 import '../linked/linked_providers.dart';
 import '../splits/more_sheet.dart';
-import '../splits/new_split_page.dart';
+import '../splits/new_split_page.dart' show SplitNewArgs;
+import '../splits/split_drawer.dart';
 import 'category_sheet.dart';
 import 'entry_display.dart';
 import 'payment_detail_parts.dart';
@@ -261,13 +261,14 @@ Future<void> _changeCategory(
   showFincySnack(messenger, message);
 }
 
-/// Opens the split screen with this payment's amount and payee.
-void _startSplit(BuildContext context, LedgerEntry entry) => context.push(
-  Routes.splitNew,
-  extra: SplitNewArgs(
+/// Opens the split drawer with this payment's amount, payee and day.
+void _startSplit(BuildContext context, LedgerEntry entry) => showSplitDrawer(
+  context,
+  SplitNewArgs(
     paise: entry.amount.value,
     note: entry.payeeLabelText(AppLocalizations.of(context)),
     txnId: entry.id,
+    occurredOn: istDay(entry.occurredAt),
   ),
 );
 

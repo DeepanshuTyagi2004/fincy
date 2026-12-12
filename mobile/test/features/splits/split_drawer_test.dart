@@ -1,0 +1,492 @@
+import 'package:fincy/app/format.dart';
+import 'package:fincy/app/local_data.dart' show dataOwnerKeyName;
+import 'package:fincy/app/providers.dart';
+import 'package:fincy/features/splits/split_drawer.dart';
+import 'package:fincy/features/splits/split_form.dart';
+import 'package:fincy/features/splits/split_link.dart';
+import 'package:fincy/features/splits/split_snapshot.dart';
+import 'package:fincy/features/splits/splits_models.dart';
+import 'package:fincy/features/splits/splits_repository.dart';
+import 'package:fincy/widgets/fincy_bottom_sheet.dart';
+import 'package:fincy_engine/fincy_engine.dart'
+    show FincyEngine, LedgerEntry, Paise;
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
+
+import '../../support/fake_api.dart';
+import '../../support/memory_key_store.dart';
+import '../../support/shell_harness.dart';
+import '../../support/splits_app.dart';
+import '../../support/splits_harness.dart';
+
+const _post = '/v1/splits';
+const _ticket = '/v1/splits/ticket';
+const _patch = '/v1/splits/e-new';
+final _clock = DateTime.utc(2026, 12, 12, 6);
+
+/// A split as the server answers it.
+Map<String, Object?> _saved({
+  required int paise,
+  String payer = meId,
+  required Map<String, int> shares,
+  String? groupId,
+}) => {
+  'id': 'e-new',
+  'groupId': groupId,
+  'paise': paise,
+  'note': null,
+  'payerUserId': payer,
+  'createdBy': meId,
+  'updatedBy': null,
+  'occurredOn': '2026-12-08',
+  'createdAt': '2026-12-12T10:00:00.000Z',
+  'deleted': false,
+  'deletedBy': null,
+  'shares': [
+    for (final e in shares.entries) {'userId': e.key, 'paise': e.value},
+  ],
+  'fileIds': <Object?>[],
+};
+
+FakeApi _api({Object? reply, FakeApi? base}) {
+  final api = base ?? splitsApi();
+  api
+    ..on(
+      'POST',
+      _post,
+      (_) => reply == null ? splitSaved : FakeReply(201, reply),
+    )
+    ..on('POST', _ticket, (_) => const FakeReply(200, {'ticket': 'tk-1'}))
+    ..on('DELETE', _patch, (_) => const FakeReply(204, null));
+  if (reply != null) api.on('PATCH', _patch, (_) => FakeReply(200, reply));
+  return api;
+}
+
+BuildContext _context(WidgetTester tester) =>
+    tester.element(find.byType(Scaffold).first);
+
+ProviderContainer _container(WidgetTester tester) =>
+    ProviderScope.containerOf(_context(tester));
+
+FincyEngine _engine(WidgetTester tester) =>
+    _container(tester).read(engineProvider);
+
+Future<void> _tap(WidgetTester tester, Finder finder) async {
+  await tester.ensureVisible(finder);
+  await tester.pumpAndSettle();
+  await tester.tap(finder);
+  await tester.pumpAndSettle();
+}
+
+Finder _chip(String name) => find.widgetWithText(FilterChip, name);
+
+List<SeenRequest> _sent(FakeApi api, String method, String path) =>
+    api.requests.where((r) => r.method == method && r.path == path).toList();
+
+Map<String, Object?> _body(FakeApi api, String method, String path) =>
+    _sent(api, method, path).single.body! as Map<String, Object?>;
+
+/// Opens the Splits tab on a ledger with one payment, and returns it.
+Future<LedgerEntry> _open(
+  WidgetTester tester,
+  FakeApi api, {
+  MemoryKeyStore? keys,
+  List<String> messages = const ['icici_upi_debit'],
+}) async {
+  await openSplits(
+    tester,
+    api,
+    keys: keys,
+    clock: () => _clock,
+    messages: [
+      for (final m in messages)
+        fixtureSms(m, receivedAt: DateTime.utc(2026, 12, 8)),
+    ],
+  );
+  return (await tester.runAsync(
+    () => _engine(tester).watchLedger().first,
+  ))!.single;
+}
+
+Future<void> _drawer(
+  WidgetTester tester, {
+  SplitNewArgs args = const SplitNewArgs(paise: 120000),
+  Expense? editing,
+}) async {
+  showSplitDrawer(_context(tester), args, editing: editing);
+  await tester.pumpAndSettle();
+}
+
+/// Awaits an engine write the way the app does: with frames pumped between
+/// real-time waits, because a write re-reads the ledger through streams that
+/// only the frame loop drives.
+Future<void> _write(WidgetTester tester, Future<void> write) async {
+  var done = false;
+  final pending = write.whenComplete(() => done = true);
+  while (!done) {
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 10)),
+    );
+    await tester.pump();
+  }
+  await pending;
+}
+
+Future<LedgerEntry> _entry(WidgetTester tester, int id) async =>
+    (await tester.runAsync(
+      () => _engine(tester).watchLedger().first,
+    ))!.firstWhere((e) => e.id == id);
+
+/// The payment's drawer, opened from its page with Split this.
+Future<void> _splitFromTxnPage(WidgetTester tester, int id) async {
+  GoRouter.of(_context(tester)).push('/txn/$id');
+  await tester.pumpAndSettle();
+  await tester.tap(find.text('Split this'));
+  await tester.pumpAndSettle();
+}
+
+void main() {
+  group('split drawer', () {
+    shellTest('drawer opens from transaction page Split this with amount and '
+        'payment date', (tester) async {
+      final entry = await _open(tester, _api());
+      await _splitFromTxnPage(tester, entry.id);
+
+      final form = tester.widget<SplitForm>(find.byType(SplitForm));
+      expect(form.host, SplitFormHost.sheet);
+      expect(form.args.paise, entry.amount.value);
+      expect(form.args.txnId, entry.id);
+      expect(form.args.occurredOn, istDay(entry.occurredAt));
+      expect(find.byType(FincyBottomSheet), findsOneWidget);
+      // 8 Dec, four days before the test clock: shown as a date.
+      expect(find.text('8 Dec'), findsOneWidget);
+    });
+
+    shellTest('two people shows four quick choices; tapping "Rohan Mehta is '
+        'owed the full amount" sets payer Rohan and my share = total', (
+      tester,
+    ) async {
+      final api = _api();
+      await _open(tester, api);
+      await _drawer(tester);
+      await _tap(tester, _chip('Rohan Mehta'));
+      await _tap(tester, find.text('Paid by you · split equally'));
+      expect(find.byType(ChoiceChip), findsNWidgets(4 + 2));
+      await _tap(tester, find.text('Rohan Mehta is owed the full amount'));
+      expect(
+        find.text('Paid by Rohan Mehta · by exact amounts'),
+        findsOneWidget,
+      );
+
+      await _tap(tester, find.text('Save split'));
+      final body = _body(api, 'POST', _post);
+      expect(body['payerUserId'], rohanId);
+      expect(body['shares'], [
+        {'userId': meId, 'paise': 120000},
+      ]);
+    });
+
+    shellTest('three people shows no quick choices', (tester) async {
+      await _open(tester, _api());
+      await _drawer(tester);
+      await _tap(tester, _chip('Rohan Mehta'));
+      await _tap(tester, _chip('Priya Nair'));
+      await _tap(tester, find.text('Paid by you · split equally'));
+      expect(find.text('More ways'), findsNothing);
+      expect(find.text('You paid, split equally'), findsNothing);
+    });
+
+    shellTest('date row changes occurredOn sent to server', (tester) async {
+      final api = _api();
+      await _open(tester, api);
+      await _drawer(tester);
+      expect(find.text('Today'), findsOneWidget);
+      await _tap(tester, find.byKey(const ValueKey('split-date-row')));
+      await tester.tap(find.text('5'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('OK'));
+      await tester.pumpAndSettle();
+      expect(find.text('5 Dec'), findsOneWidget);
+
+      await _tap(tester, _chip('Rohan Mehta'));
+      await _tap(tester, find.text('Save split'));
+      expect(_body(api, 'POST', _post)['occurredOn'], '2026-12-05');
+    });
+
+    shellTest('the date picker stops at today', (tester) async {
+      await _open(tester, _api());
+      await _drawer(tester);
+      await _tap(tester, find.byKey(const ValueKey('split-date-row')));
+      final picker = tester.widget<CalendarDatePicker>(
+        find.byType(CalendarDatePicker),
+      );
+      expect(picker.lastDate, DateTime(2026, 12, 12));
+      expect(picker.firstDate, DateTime(2000));
+    });
+
+    shellTest('note sent', (tester) async {
+      final api = _api();
+      await _open(tester, api);
+      await _drawer(tester);
+      await _tap(tester, find.text('Add note'));
+      await tester.enterText(
+        find.byKey(const ValueKey('split-note-field')),
+        'Dinner at Toit',
+      );
+      await tester.pumpAndSettle();
+      await _tap(tester, _chip('Rohan Mehta'));
+      await _tap(tester, find.text('Save split'));
+      expect(_body(api, 'POST', _post)['note'], 'Dinner at Toit');
+    });
+
+    shellTest('save from txn I paid calls setSplitShare with my share', (
+      tester,
+    ) async {
+      final api = _api();
+      final entry = await _open(tester, api);
+      final total = entry.amount.value;
+      final mine = total ~/ 4;
+      api.on(
+        'POST',
+        _post,
+        (_) => FakeReply(
+          201,
+          _saved(paise: total, shares: {meId: mine, rohanId: total - mine}),
+        ),
+      );
+      await _splitFromTxnPage(tester, entry.id);
+      await _tap(tester, _chip('Rohan Mehta'));
+      await _tap(tester, find.text('Save split'));
+
+      expect((await _entry(tester, entry.id)).myShare, Paise(mine));
+      expect(
+        await tester.runAsync(() => _engine(tester).txnForSplit('e-new')),
+        entry.id,
+      );
+    });
+
+    shellTest('save where someone else paid does not link', (tester) async {
+      final api = _api();
+      final entry = await _open(tester, api);
+      final total = entry.amount.value;
+      api.on(
+        'POST',
+        _post,
+        (_) => FakeReply(
+          201,
+          _saved(
+            paise: total,
+            payer: rohanId,
+            shares: {meId: total ~/ 2, rohanId: total - total ~/ 2},
+          ),
+        ),
+      );
+      await _splitFromTxnPage(tester, entry.id);
+      await _tap(tester, _chip('Rohan Mehta'));
+      await _tap(tester, find.text('Paid by you · split equally'));
+      await _tap(tester, find.text('Rohan Mehta paid, split equally'));
+      await _tap(tester, find.text('Save split'));
+
+      expect(_body(api, 'POST', _post)['payerUserId'], rohanId);
+      expect((await _entry(tester, entry.id)).myShare, isNull);
+      expect(
+        await tester.runAsync(() => _engine(tester).txnForSplit('e-new')),
+        isNull,
+      );
+    });
+
+    shellTest('a credit that cannot hold a share never fails the save', (
+      tester,
+    ) async {
+      final api = _api();
+      final entry = await _open(tester, api, messages: ['hdfc_upi_credit']);
+      api.on(
+        'POST',
+        _post,
+        (_) => FakeReply(
+          201,
+          _saved(
+            paise: entry.amount.value,
+            shares: {meId: 1000, rohanId: entry.amount.value - 1000},
+          ),
+        ),
+      );
+      await _drawer(
+        tester,
+        args: SplitNewArgs(paise: entry.amount.value, txnId: entry.id),
+      );
+      await _tap(tester, _chip('Rohan Mehta'));
+      await _tap(tester, find.text('Save split'));
+
+      expect(_sent(api, 'POST', _post), hasLength(1));
+      expect(find.byType(SplitForm), findsNothing);
+      expect(find.text('Could not save the split. Try again.'), findsNothing);
+      expect((await _entry(tester, entry.id)).myShare, isNull);
+    });
+
+    shellTest('linkShare with an unknown payment does not throw', (
+      tester,
+    ) async {
+      await _open(tester, _api());
+      final saved = Expense.fromJson(_saved(paise: 1000, shares: {meId: 1000}));
+      await tester.runAsync(
+        () =>
+            linkShare(_engine(tester), txnId: 987654, saved: saved, meId: meId),
+      );
+    });
+
+    shellTest('split edit from detail updates the linked txn share', (
+      tester,
+    ) async {
+      final api = _api();
+      final entry = await _open(tester, api);
+      final total = entry.amount.value;
+      final half = total ~/ 2;
+      await _write(
+        tester,
+        _engine(
+          tester,
+        ).setSplitShare(entry.id, splitId: 'e-new', myShare: Paise(half)),
+      );
+      api.on(
+        'PATCH',
+        _patch,
+        (_) => FakeReply(
+          200,
+          _saved(paise: total, shares: {meId: 0, rohanId: total}),
+        ),
+      );
+      final editing = Expense.fromJson(
+        _saved(paise: total, shares: {meId: half, rohanId: total - half}),
+      );
+      await _drawer(tester, editing: editing);
+
+      expect(find.text('Edit split'), findsOneWidget);
+      expect(find.text('Paid by you · by exact amounts'), findsOneWidget);
+      await _tap(tester, find.text('Paid by you · by exact amounts'));
+      await _tap(tester, find.text('You are owed the full amount'));
+      await _tap(tester, find.text('Save split'));
+
+      final patch = _body(api, 'PATCH', _patch);
+      expect(patch['shares'], [
+        {'userId': rohanId, 'paise': total},
+      ]);
+      expect((await _entry(tester, entry.id)).myShare, const Paise(0));
+    });
+
+    shellTest('edit does not request a ticket', (tester) async {
+      final api = _api();
+      await _open(tester, api);
+      final editing = Expense.fromJson(
+        _saved(paise: 1000, shares: {meId: 500, rohanId: 500}),
+      );
+      api.on(
+        'PATCH',
+        _patch,
+        (_) => FakeReply(
+          200,
+          _saved(paise: 1000, shares: {meId: 500, rohanId: 500}),
+        ),
+      );
+      await _drawer(tester, editing: editing);
+      await _tap(tester, find.text('Save split'));
+
+      expect(_sent(api, 'PATCH', _patch), hasLength(1));
+      expect(_sent(api, 'POST', _post), isEmpty);
+      expect(_sent(api, 'POST', _ticket), isEmpty);
+      expect(_body(api, 'PATCH', _patch)['fileIds'], isEmpty);
+    });
+
+    shellTest('delete clears the share', (tester) async {
+      final api = _api();
+      final entry = await _open(tester, api);
+      await _write(
+        tester,
+        _engine(
+          tester,
+        ).setSplitShare(entry.id, splitId: 'e-new', myShare: const Paise(100)),
+      );
+      expect((await _entry(tester, entry.id)).myShare, const Paise(100));
+
+      await _write(
+        tester,
+        deleteSplitLinked(
+          _container(tester).read(splitsRepositoryProvider),
+          _engine(tester),
+          'e-new',
+        ),
+      );
+      expect(_sent(api, 'DELETE', _patch), hasLength(1));
+      expect((await _entry(tester, entry.id)).myShare, isNull);
+    });
+
+    shellTest('chooser lists recently used group first', (tester) async {
+      final api = _api(
+        base: splitsApi(
+          groups: [
+            for (final (id, name) in [
+              (flatId, 'Flat 302'),
+              ('00000000-0000-4000-8000-0000000000a2', 'Goa trip'),
+            ])
+              {
+                'id': id,
+                'name': name,
+                'createdAt': '2026-12-01T00:00:00.000Z',
+                'memberCount': 3,
+              },
+          ],
+        ),
+      );
+      final keys = MemoryKeyStore()..values[dataOwnerKeyName] = meId.codeUnits;
+      await SplitSnapshotStore(keys, meId).write(
+        SplitSnapshot(
+          meId: meId,
+          groups: const [],
+          people: const [],
+          groupMembers: const {},
+          lastUsedAt: {
+            '00000000-0000-4000-8000-0000000000a2': DateTime.utc(2026, 12, 10),
+            flatId: DateTime.utc(2026, 12, 1),
+            priyaId: DateTime.utc(2026, 12, 11),
+          },
+        ),
+      );
+      await _open(tester, api, keys: keys);
+      await _drawer(tester);
+
+      // Chips wrap, so reading order is the row first, then the column.
+      bool before(String a, String b) {
+        final x = tester.getTopLeft(_chip(a));
+        final y = tester.getTopLeft(_chip(b));
+        return x.dy < y.dy || (x.dy == y.dy && x.dx < y.dx);
+      }
+
+      expect(before('Goa trip', 'Flat 302'), isTrue);
+      expect(before('Priya Nair', 'Rohan Mehta'), isTrue);
+    });
+
+    shellTest('saving remembers the people as recently used', (tester) async {
+      final api = _api();
+      final keys = MemoryKeyStore()..values[dataOwnerKeyName] = meId.codeUnits;
+      await SplitSnapshotStore(keys, meId).write(
+        const SplitSnapshot(
+          meId: meId,
+          groups: [],
+          people: [],
+          groupMembers: {},
+        ),
+      );
+      await _open(tester, api, keys: keys);
+      await _drawer(tester);
+      await _tap(tester, _chip('Rohan Mehta'));
+      await _tap(tester, find.text('Save split'));
+
+      final copy = await tester.runAsync(
+        () => SplitSnapshotStore(keys, meId).read(),
+      );
+      expect(copy!.lastUsedAt.keys, contains(rohanId));
+    });
+  });
+}

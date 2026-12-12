@@ -369,19 +369,52 @@ void main() {
     });
   });
 
-  group('presets', () {
+  group('quick choices', () {
+    Finder quick(String key) => find.byKey(ValueKey('split-how-quick-$key'));
+
     testWidgets('only with exactly one other person', (tester) async {
       await _pump(tester);
-      expect(find.byKey(const ValueKey('split-how-preset-you')), findsNothing);
-      expect(find.byKey(const ValueKey('split-how-preset-they')), findsNothing);
+      expect(find.byType(ChoiceChip), findsNWidgets(3));
+      expect(find.text('You paid, split equally'), findsNothing);
+      expect(find.text('More ways'), findsNothing);
+    });
+
+    testWidgets('two people show four chips, then More ways and the tabs', (
+      tester,
+    ) async {
+      await _pump(tester, people: const [_me, _a]);
+      expect(find.text('You paid, split equally'), findsOneWidget);
+      expect(find.text('You are owed the full amount'), findsOneWidget);
+      expect(find.text('Asha paid, split equally'), findsOneWidget);
+      expect(find.text('Asha is owed the full amount'), findsOneWidget);
+      expect(find.text('More ways'), findsOneWidget);
+      expect(_tab(0), findsOneWidget);
+    });
+
+    testWidgets('you paid, split equally', (tester) async {
+      final done = await _pump(
+        tester,
+        people: const [_me, _a],
+        plan: const SplitPlan(payerId: 'a'),
+      );
+      await tester.tap(quick('you-paid'));
+      expect(done.single.type, SplitType.equal);
+      expect(done.single.payerId, 'me');
     });
 
     testWidgets('you are owed the full amount', (tester) async {
       final done = await _pump(tester, people: const [_me, _a]);
-      await tester.tap(find.text(_l10n(tester).splitPresetYouOwed));
+      await tester.tap(find.text('You are owed the full amount'));
       expect(done.single.inputs, {'me': 0, 'a': 30000});
       expect(done.single.type, SplitType.exact);
       expect(done.single.payerId, 'me');
+    });
+
+    testWidgets('they paid, split equally', (tester) async {
+      final done = await _pump(tester, people: const [_me, _a]);
+      await tester.tap(find.text('Asha paid, split equally'));
+      expect(done.single.type, SplitType.equal);
+      expect(done.single.payerId, 'a');
     });
 
     testWidgets('they are owed the full amount', (tester) async {
@@ -392,15 +425,20 @@ void main() {
       expect(done.single.inputs, {'me': 30000, 'a': 0});
     });
 
-    testWidgets('no second preset when the other is not on Fincy', (
+    testWidgets('the chip of the current plan is selected', (tester) async {
+      await _pump(tester, people: const [_me, _a]);
+      expect(tester.widget<ChoiceChip>(quick('you-paid')).selected, isTrue);
+      expect(tester.widget<ChoiceChip>(quick('they-paid')).selected, isFalse);
+    });
+
+    testWidgets('only the two you-paid chips when the other is not on Fincy', (
       tester,
     ) async {
       await _pump(tester, people: const [_me, _b]);
-      expect(
-        find.byKey(const ValueKey('split-how-preset-you')),
-        findsOneWidget,
-      );
-      expect(find.byKey(const ValueKey('split-how-preset-they')), findsNothing);
+      expect(quick('you-paid'), findsOneWidget);
+      expect(quick('you-owed'), findsOneWidget);
+      expect(quick('they-paid'), findsNothing);
+      expect(quick('they-owed'), findsNothing);
     });
   });
 

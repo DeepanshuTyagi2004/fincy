@@ -10,7 +10,7 @@ import 'package:fincy/features/sorting/question_parts.dart';
 import 'package:fincy/widgets/fincy_card.dart';
 import 'package:fincy/features/sorting/full_question_card.dart';
 import 'package:fincy/features/sorting/sorting_providers.dart';
-import 'package:fincy/features/splits/new_split_page.dart';
+import 'package:fincy/features/splits/split_form.dart';
 import 'package:fincy/widgets/fincy_button.dart';
 import 'package:fincy/widgets/states.dart';
 import 'package:fincy_engine/fincy_engine.dart';
@@ -881,9 +881,9 @@ void main() {
     expect(_text('Split'), findsOneWidget);
     await tester.tap(find.byKey(const ValueKey('pill-split')));
     await tester.pumpAndSettle();
-    final page = tester.widget<NewSplitPage>(find.byType(NewSplitPage));
-    expect(page.args.txnId, 1);
-    expect(page.args.note, 'Payee1');
+    final form = tester.widget<SplitForm>(find.byType(SplitForm));
+    expect(form.args.txnId, 1);
+    expect(form.args.note, 'Payee1');
   });
 
   for (final dark in [true, false]) {

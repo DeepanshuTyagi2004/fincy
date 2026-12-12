@@ -21,6 +21,8 @@ import '../../widgets/states.dart';
 import '../../app/format.dart';
 import '../../app/providers.dart';
 import 'pending_people.dart';
+import 'split_drawer.dart';
+import 'split_form.dart' show SplitNewArgs;
 import 'split_snapshot.dart';
 import 'splits_models.dart';
 import 'splits_repository.dart';
@@ -109,7 +111,8 @@ class SplitsPage extends ConsumerWidget {
                   child: IconButton(
                     tooltip: l10n.splitsAdd,
                     icon: const Icon(Icons.add_rounded),
-                    onPressed: () => context.push(Routes.splitNew),
+                    onPressed: () =>
+                        showSplitDrawer(context, const SplitNewArgs()),
                   ),
                 ),
               ),
@@ -240,7 +243,8 @@ class _Content extends StatelessWidget {
                       title: l10n.splitsEmptyTitle,
                       message: l10n.splitsEmptyMessage,
                       actionLabel: l10n.splitsEmptyAction,
-                      onAction: () => context.push(Routes.splitNew),
+                      onAction: () =>
+                          showSplitDrawer(context, const SplitNewArgs()),
                     ),
                   ),
                 ),

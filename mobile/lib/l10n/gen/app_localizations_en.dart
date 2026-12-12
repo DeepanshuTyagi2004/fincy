@@ -5162,12 +5162,48 @@ class AppLocalizationsEn extends AppLocalizations {
   String get splitBelowZero => 'A share can\'t go below ₹0';
 
   @override
-  String get splitPresetYouOwed => 'You\'re owed the full amount';
+  String get splitQuickYouPaid => 'You paid, split equally';
 
   @override
-  String splitPresetTheyOwed(String name) {
+  String get splitQuickYouOwed => 'You are owed the full amount';
+
+  @override
+  String splitQuickTheyPaid(String name) {
+    return '$name paid, split equally';
+  }
+
+  @override
+  String splitQuickTheyOwed(String name) {
     return '$name is owed the full amount';
   }
+
+  @override
+  String get splitMoreWays => 'More ways';
+
+  @override
+  String get splitEditTitle => 'Edit split';
+
+  @override
+  String get splitDateLabel => 'Date';
+
+  @override
+  String get splitDateToday => 'Today';
+
+  @override
+  String get splitDateYesterday => 'Yesterday';
+
+  @override
+  String splitDateDay(int day, String month) {
+    return '$day $month';
+  }
+
+  @override
+  String splitDateDayYear(int day, String month, int year) {
+    return '$day $month $year';
+  }
+
+  @override
+  String get splitAddNote => 'Add note';
 
   @override
   String get splitPayerNotOnFincy =>

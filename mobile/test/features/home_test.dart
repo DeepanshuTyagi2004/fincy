@@ -19,7 +19,7 @@ import 'package:fincy/widgets/fluted_hero.dart';
 import 'package:fincy/features/home/recent_list.dart';
 import 'package:fincy/features/transaction/transaction_row.dart';
 import 'package:fincy/features/add/add_expense_page.dart';
-import 'package:fincy/features/splits/new_split_page.dart';
+import 'package:fincy/features/splits/split_form.dart';
 import 'package:fincy/features/transaction/transaction_page.dart';
 import 'package:fincy/widgets/pill.dart';
 import 'package:fincy_engine/fincy_engine.dart';
@@ -589,7 +589,7 @@ void main() {
       await pumpApp(tester, engine);
       await tester.tap(find.text('Split'));
       await tester.pumpAndSettle();
-      expect(find.byType(NewSplitPage), findsOneWidget);
+      expect(find.byType(SplitForm), findsOneWidget);
     });
   });
 

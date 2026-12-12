@@ -8370,17 +8370,77 @@ abstract class AppLocalizations {
   /// **'A share can\'t go below ₹0'**
   String get splitBelowZero;
 
-  /// Split step: preset button, the other person pays nothing back to you and owes the whole amount.
+  /// Split step: quick choice for two people, you paid and each pays half.
   ///
   /// In en, this message translates to:
-  /// **'You\'re owed the full amount'**
-  String get splitPresetYouOwed;
+  /// **'You paid, split equally'**
+  String get splitQuickYouPaid;
 
-  /// Split step: preset button, you owe the other person the whole amount.
+  /// Split step: quick choice for two people, you paid and the other person owes the whole amount.
+  ///
+  /// In en, this message translates to:
+  /// **'You are owed the full amount'**
+  String get splitQuickYouOwed;
+
+  /// Split step: quick choice for two people, the other person paid and each pays half.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} paid, split equally'**
+  String splitQuickTheyPaid(String name);
+
+  /// Split step: quick choice for two people, the other person paid and you owe the whole amount.
   ///
   /// In en, this message translates to:
   /// **'{name} is owed the full amount'**
-  String splitPresetTheyOwed(String name);
+  String splitQuickTheyOwed(String name);
+
+  /// Split step: divider between the quick choices and the full set of ways to split.
+  ///
+  /// In en, this message translates to:
+  /// **'More ways'**
+  String get splitMoreWays;
+
+  /// Split drawer: title when an existing split is being edited.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit split'**
+  String get splitEditTitle;
+
+  /// Split drawer: label of the date row, read by screen readers before the date.
+  ///
+  /// In en, this message translates to:
+  /// **'Date'**
+  String get splitDateLabel;
+
+  /// Split drawer: the date row when the split is dated today.
+  ///
+  /// In en, this message translates to:
+  /// **'Today'**
+  String get splitDateToday;
+
+  /// Split drawer: the date row when the split is dated yesterday.
+  ///
+  /// In en, this message translates to:
+  /// **'Yesterday'**
+  String get splitDateYesterday;
+
+  /// Split drawer: the date row for an earlier day this year, like 6 Dec.
+  ///
+  /// In en, this message translates to:
+  /// **'{day} {month}'**
+  String splitDateDay(int day, String month);
+
+  /// Split drawer: the date row for a day in another year, like 6 Dec 2025.
+  ///
+  /// In en, this message translates to:
+  /// **'{day} {month} {year}'**
+  String splitDateDayYear(int day, String month, int year);
+
+  /// Split drawer: the note row when there is no note yet; tapping it opens a text field.
+  ///
+  /// In en, this message translates to:
+  /// **'Add note'**
+  String get splitAddNote;
 
   /// Split step: shown when someone not on Fincy has a share but another person is the payer.
   ///

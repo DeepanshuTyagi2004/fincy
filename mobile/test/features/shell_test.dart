@@ -6,7 +6,7 @@ import 'package:fincy/features/insights/insights_page.dart';
 import 'package:fincy/features/shell/chooser.dart';
 import 'package:fincy/features/shell/fincy_nav_bar.dart';
 import 'package:fincy/features/shell/not_found_page.dart';
-import 'package:fincy/features/splits/new_split_page.dart';
+import 'package:fincy/features/splits/split_form.dart';
 import 'package:fincy/features/splits/splits_page.dart';
 import 'package:fincy/features/transaction/transaction_page.dart';
 import 'package:flutter/material.dart';
@@ -221,7 +221,7 @@ void main() {
       await tester.tap(_inChooser('Split'));
       await tester.pumpAndSettle();
       expect(find.byType(Chooser), findsNothing);
-      expect(find.byType(NewSplitPage), findsOneWidget);
+      expect(find.byType(SplitForm), findsOneWidget);
     });
 
     shellTest('Add expense opens the Add expense screen', (tester) async {

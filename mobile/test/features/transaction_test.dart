@@ -1,7 +1,7 @@
 import 'package:fincy/app/providers.dart';
 import 'package:fincy/app/theme/tokens.dart';
 import 'package:fincy/features/home/home_page.dart';
-import 'package:fincy/features/splits/new_split_page.dart';
+import 'package:fincy/features/splits/split_form.dart';
 import 'package:fincy/features/transaction/transaction_page.dart';
 import 'package:fincy/widgets/dot_matrix.dart';
 import 'package:fincy_engine/fincy_engine.dart';
@@ -305,9 +305,9 @@ void main() {
       await pumpApp(tester, engine, initialLocation: '/txn/3');
       await tester.tap(find.text('Split this'));
       await tester.pumpAndSettle();
-      expect(find.byType(NewSplitPage), findsOneWidget);
+      expect(find.byType(SplitForm), findsOneWidget);
       // Prefilled with this payment's amount and payee.
-      final page = tester.widget<NewSplitPage>(find.byType(NewSplitPage));
+      final page = tester.widget<SplitForm>(find.byType(SplitForm));
       expect(page.args.paise, 149900);
       expect(page.args.note, isNotEmpty);
       expect(page.args.txnId, 3);
@@ -330,7 +330,7 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.text('Split this').last);
       await tester.pumpAndSettle();
-      expect(find.byType(NewSplitPage), findsOneWidget);
+      expect(find.byType(SplitForm), findsOneWidget);
     });
 
     shellTest('dismissing the More sheet does nothing', (tester) async {
@@ -340,7 +340,7 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tapAt(const Offset(10, 10));
       await tester.pumpAndSettle();
-      expect(find.byType(NewSplitPage), findsNothing);
+      expect(find.byType(SplitForm), findsNothing);
     });
 
     shellTest('a missing payment has no More menu', (tester) async {

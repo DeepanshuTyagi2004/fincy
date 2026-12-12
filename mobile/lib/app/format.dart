@@ -106,6 +106,13 @@ String formatIstDate(DateTime utc) {
   return '${ist.day} ${_months[ist.month - 1]} ${ist.year}';
 }
 
+/// The IST calendar day of a UTC instant, as a date with no time of day (the
+/// shape a split's `occurredOn` has).
+DateTime istDay(DateTime utc) {
+  final ist = istNow(utc);
+  return DateTime(ist.year, ist.month, ist.day);
+}
+
 /// `1:00 pm`, in IST.
 String formatIstTime(DateTime utc) {
   final ist = istNow(utc);

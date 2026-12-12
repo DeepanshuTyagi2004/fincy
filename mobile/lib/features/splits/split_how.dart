@@ -1,4 +1,5 @@
 import 'package:fincy_engine/fincy_engine.dart' show Paise;
+import 'package:flutter/foundation.dart' show mapEquals;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -106,8 +107,7 @@ String splitSummaryLine(
 }
 
 /// Who paid and how it is split: equally, by exact amounts, percentages,
-/// shares or adjustments, plus two "owed the full amount" presets for a split
-/// of two. Pure UI over its props; [onDone] returns the plan. It reads [plan]
+/// shares or adjustments, with four quick choices first for a split of two. Pure UI over its props; [onDone] returns the plan. It reads [plan]
 /// and [people] once: the host remounts it with a new key when they change.
 /// [total] is read on every build.
 class SplitHow extends StatefulWidget {
@@ -310,6 +310,17 @@ class _SplitHowState extends State<SplitHow> {
               ),
             ],
           ),
+          if (other != null) ...[
+            const SizedBox(height: Space.s12),
+            _QuickChoices(
+              other: other,
+              total: widget.total,
+              current: _plan,
+              onPick: widget.onDone,
+            ),
+            const SizedBox(height: Space.s16),
+            _MoreWays(label: l10n.splitMoreWays),
+          ],
           const SizedBox(height: Space.s12),
           SectionHeader(title: l10n.splitPaidBy),
           const SizedBox(height: Space.s8),
@@ -380,35 +391,6 @@ class _SplitHowState extends State<SplitHow> {
               textAlign: TextAlign.end,
             ),
           ],
-          if (other != null) ...[
-            const SizedBox(height: Space.s12),
-            FincyButton(
-              key: const ValueKey('split-how-preset-you'),
-              kind: FincyButtonKind.secondary,
-              label: l10n.splitPresetYouOwed,
-              onPressed: () => widget.onDone(
-                SplitPlan(
-                  type: SplitType.exact,
-                  inputs: {'me': 0, other.id: widget.total},
-                ),
-              ),
-            ),
-            if (other.onFincy) ...[
-              const SizedBox(height: Space.s8),
-              FincyButton(
-                key: const ValueKey('split-how-preset-they'),
-                kind: FincyButtonKind.secondary,
-                label: l10n.splitPresetTheyOwed(other.name),
-                onPressed: () => widget.onDone(
-                  SplitPlan(
-                    type: SplitType.exact,
-                    payerId: other.id,
-                    inputs: {'me': widget.total, other.id: 0},
-                  ),
-                ),
-              ),
-            ],
-          ],
           const SizedBox(height: Space.s16),
           FincyButton(
             key: const ValueKey('split-how-done'),
@@ -417,6 +399,98 @@ class _SplitHowState extends State<SplitHow> {
           ),
         ],
       ),
+    );
+  }
+}
+
+/// The four plans most two-person splits are: who paid, and equally or owed
+/// everything. One tap hands the plan back and the host returns to the form.
+class _QuickChoices extends StatelessWidget {
+  const _QuickChoices({
+    required this.other,
+    required this.total,
+    required this.current,
+    required this.onPick,
+  });
+
+  final SplitHowPerson other;
+  final int total;
+  final SplitPlan current;
+  final ValueChanged<SplitPlan> onPick;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final choices = <(String, String, SplitPlan)>[
+      ('you-paid', l10n.splitQuickYouPaid, const SplitPlan()),
+      (
+        'you-owed',
+        l10n.splitQuickYouOwed,
+        SplitPlan(type: SplitType.exact, inputs: {'me': 0, other.id: total}),
+      ),
+      // Only a person on Fincy can be the payer.
+      if (other.onFincy) ...[
+        (
+          'they-paid',
+          l10n.splitQuickTheyPaid(other.name),
+          SplitPlan(payerId: other.id),
+        ),
+        (
+          'they-owed',
+          l10n.splitQuickTheyOwed(other.name),
+          SplitPlan(
+            type: SplitType.exact,
+            payerId: other.id,
+            inputs: {'me': total, other.id: 0},
+          ),
+        ),
+      ],
+    ];
+    return Wrap(
+      spacing: Space.s8,
+      runSpacing: Space.s8,
+      children: [
+        for (final (key, label, plan) in choices)
+          ChoiceChip(
+            key: ValueKey('split-how-quick-$key'),
+            label: Text(label),
+            selected: _same(plan, current),
+            onSelected: (_) => onPick(plan),
+          ),
+      ],
+    );
+  }
+
+  static bool _same(SplitPlan a, SplitPlan b) =>
+      a.type == b.type &&
+      a.payerId == b.payerId &&
+      a.out.isEmpty == b.out.isEmpty &&
+      mapEquals(a.inputs, b.inputs);
+}
+
+/// "More ways": the line between the quick choices and the full step.
+class _MoreWays extends StatelessWidget {
+  const _MoreWays({required this.label});
+
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.fincyColors;
+    return Row(
+      children: [
+        Expanded(child: Divider(color: colors.surface3)),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: Space.s12),
+          child: Text(
+            label,
+            style: Theme.of(
+              context,
+            ).textTheme.bodySmall!.copyWith(color: colors.text2),
+          ),
+        ),
+        Expanded(child: Divider(color: colors.surface3)),
+      ],
     );
   }
 }

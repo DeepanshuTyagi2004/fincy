@@ -2,14 +2,14 @@ import 'package:fincy_engine/fincy_engine.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show ProviderListenable;
-import 'package:go_router/go_router.dart';
 
 import '../../app/categories.dart';
+import '../../app/format.dart';
 import '../../app/providers.dart';
-import '../../app/routes.dart';
 import '../../l10n/gen/app_localizations.dart';
 import '../shell/fincy_snack.dart';
 import '../splits/new_split_page.dart' show SplitNewArgs;
+import '../splits/split_drawer.dart';
 import '../transaction/entry_display.dart';
 import 'sorting_providers.dart';
 
@@ -93,12 +93,13 @@ String guessWhy(AppLocalizations l10n, CategoryQuestion q) =>
 /// nothing is answered.
 void splitFromQuestion(BuildContext context, CategoryQuestion q) {
   final e = q.shown;
-  context.push(
-    Routes.splitNew,
-    extra: SplitNewArgs(
+  showSplitDrawer(
+    context,
+    SplitNewArgs(
       paise: e.amount.value,
       note: e.payeeLabelText(AppLocalizations.of(context)),
       txnId: e.id,
+      occurredOn: istDay(e.occurredAt),
     ),
   );
 }
