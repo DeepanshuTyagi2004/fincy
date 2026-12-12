@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:fincy/app/local_data.dart' show dataOwnerKeyName;
 import 'package:fincy/features/splits/group_page.dart';
 import 'package:fincy/features/splits/split_snapshot.dart';
@@ -143,6 +145,40 @@ void main() {
       expect(find.byType(PersonPage), findsOneWidget);
     });
 
+    shellTest('a group page that fails to page on offers a retry', (
+      tester,
+    ) async {
+      final first = [
+        for (var i = 0; i < 10; i++) expense(id: 'a$i', note: 'First $i'),
+      ];
+      final api =
+          splitsApi(
+            detail: groupDetail(expenses: first)..['nextBefore'] = 'cursor-1',
+          )..reply('GET', '/v1/splits', [
+            const FakeReply(500, {'error': 'boom'}),
+            FakeReply(200, {
+              'items': [expense(id: 'b1', note: 'Second page')],
+              'nextBefore': null,
+            }),
+          ]);
+      await openSplits(tester, api, location: '/group/$flatId');
+      final gate = Completer<void>();
+      api.gate = gate.future;
+      await tester.drag(find.byType(Scrollable).first, const Offset(0, -3000));
+      await tester.pump();
+      expect(find.byType(CircularProgressIndicator), findsOneWidget);
+      gate.complete();
+      await tester.pumpAndSettle();
+      expect(find.text('Try again'), findsOneWidget);
+      await tester.ensureVisible(find.text('Try again'));
+      await tester.tap(find.text('Try again'));
+      await tester.pumpAndSettle();
+      await tester.drag(find.byType(Scrollable).first, const Offset(0, -3000));
+      await tester.pumpAndSettle();
+      expect(find.text('Try again'), findsNothing);
+      expect(find.text('Second page'), findsOneWidget);
+    });
+
     shellTest('shows owing and an empty expense list', (tester) async {
       final detail = groupDetail(expenses: []);
       (detail['balances']! as List)
@@ -260,6 +296,44 @@ void main() {
       await tester.tap(find.text('With Rohan 0'));
       await tester.pumpAndSettle();
       expect(api.count('GET', '/v1/splits/a0'), 1);
+    });
+
+    shellTest('a Fincy person pages on, shows loading, fails and retries', (
+      tester,
+    ) async {
+      final api = splitsApi()
+        ..reply('GET', '/v1/splits', [
+          FakeReply(200, {
+            'items': [
+              for (var i = 0; i < 12; i++)
+                expense(id: 'a$i', note: 'With Rohan $i'),
+            ],
+            'nextBefore': 'cursor-1',
+          }),
+          const FakeReply(500, {'error': 'boom'}),
+          FakeReply(200, {
+            'items': [expense(id: 'b1', note: 'Page two')],
+            'nextBefore': null,
+          }),
+        ]);
+      await openSplits(tester, api, location: '/person/$rohanId');
+      final gate = Completer<void>();
+      api.gate = gate.future;
+      await tester.drag(find.byType(Scrollable).first, const Offset(0, -3000));
+      await tester.pump();
+      expect(find.byType(CircularProgressIndicator), findsOneWidget);
+      gate.complete();
+      await tester.pumpAndSettle();
+      expect(find.byType(CircularProgressIndicator), findsNothing);
+      expect(find.text('Try again'), findsOneWidget);
+      await tester.ensureVisible(find.text('Try again'));
+      await tester.tap(find.text('Try again'));
+      await tester.pumpAndSettle();
+      expect(find.text('Try again'), findsNothing);
+      await tester.drag(find.byType(Scrollable).first, const Offset(0, -3000));
+      await tester.pumpAndSettle();
+      expect(find.text('Page two'), findsOneWidget);
+      expect(api.count('GET', '/v1/splits'), 3);
     });
 
     shellTest('a Fincy person with no splits shows no splits section', (

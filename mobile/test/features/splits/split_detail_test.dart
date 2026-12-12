@@ -1,6 +1,7 @@
 import 'package:fincy/app/providers.dart';
 import 'package:fincy/features/splits/split_detail_sheet.dart';
 import 'package:fincy/features/splits/split_form.dart';
+import 'package:fincy/widgets/states.dart';
 import 'package:fincy_engine/fincy_engine.dart'
     show FincyEngine, IncomingSms, Paise;
 import 'package:flutter/material.dart';
@@ -97,6 +98,67 @@ void main() {
       expect(api.count('DELETE', _one), 1);
       expect(find.byType(SplitDetailSheet), findsNothing);
       expect(await tester.runAsync(() => engine.txnForSplit('e1')), isNull);
+    });
+
+    shellTest('saving an edit reads the split and the lists again', (
+      tester,
+    ) async {
+      final api = _api(_split())
+        ..on('PATCH', _one, (_) => FakeReply(200, _split()));
+      await _open(tester, api);
+      final reads = api.count('GET', _one);
+      final lists = api.count('GET', '/v1/balances');
+      await tester.tap(find.text('Edit'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Save split'));
+      await tester.pumpAndSettle();
+      expect(api.count('PATCH', _one), 1);
+      expect(api.count('GET', _one), greaterThan(reads));
+      expect(api.count('GET', '/v1/balances'), greaterThan(lists));
+      expect(find.byType(SplitDetailSheet), findsOneWidget);
+    });
+
+    shellTest('a failed delete keeps the sheet and says so', (tester) async {
+      final api = _api(_split())
+        ..on('DELETE', _one, (_) => const FakeReply(500, {'error': 'boom'}));
+      await _open(tester, api);
+      await tester.tap(find.text('Delete'));
+      await tester.pumpAndSettle();
+      await tester.tap(
+        find.descendant(of: find.byType(Dialog), matching: find.text('Delete')),
+      );
+      await tester.pumpAndSettle();
+      expect(find.byType(SplitDetailSheet), findsOneWidget);
+      expect(find.text('Check your connection and try again.'), findsOneWidget);
+      expect(find.text('Delete'), findsOneWidget);
+    });
+
+    shellTest('a split that will not load offers a retry', (tester) async {
+      final api = _api(_split());
+      var fail = true;
+      api.on(
+        'GET',
+        _one,
+        (_) => fail
+            ? const FakeReply(500, {'error': 'boom'})
+            : FakeReply(200, _split()),
+      );
+      await openSplits(tester, api, location: '/group/$flatId');
+      await tester.ensureVisible(find.text('BESCOM electricity'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('BESCOM electricity'));
+      await tester.pumpAndSettle();
+      expect(find.byType(ErrorState), findsOneWidget);
+      fail = false;
+      await tester.tap(find.text('Try again'));
+      await tester.pumpAndSettle();
+      expect(find.byType(ErrorState), findsNothing);
+      expect(find.text('Paid by You · 5 Dec 2026'), findsOneWidget);
+    });
+
+    shellTest('an unknown adder shows as Someone', (tester) async {
+      await _open(tester, _api(_split(createdBy: 'ghost')));
+      expect(find.text('Added by Someone · 5 Dec 2026'), findsOneWidget);
     });
 
     shellTest('deleted split shows Deleted by and no actions', (tester) async {

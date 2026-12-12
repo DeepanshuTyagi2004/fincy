@@ -6,6 +6,7 @@ import 'package:fincy/features/splits/files_repository.dart';
 import 'package:fincy/features/splits/people_repository.dart';
 import 'package:fincy/features/splits/splits_models.dart';
 import 'package:fincy/features/splits/splits_repository.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
@@ -263,6 +264,7 @@ void main() {
         repo.removeMember('g1', rohanId),
         throwsA(isA<BalanceNotSettled>()),
       );
+      expect(const BalanceNotSettled().toString(), 'BalanceNotSettled');
       await expectLater(
         repo.deleteGroup('g1'),
         throwsA(isA<BalanceNotSettled>()),
@@ -308,6 +310,8 @@ void main() {
         repo.inviteToGroup('g1', rohanId),
         throwsA(isA<AlreadyMember>()),
       );
+      expect(const ReinviteTooSoon().toString(), 'ReinviteTooSoon');
+      expect(const AlreadyMember().toString(), 'AlreadyMember');
       await expectLater(
         repo.inviteToGroup('g1', rohanId),
         throwsA(isA<ApiException>()),
@@ -446,6 +450,33 @@ void main() {
       // Nothing cached, or no plugin: still fine.
       await wipePhotoCache(cacheDir: () async => dir);
       await wipePhotoCache(cacheDir: () async => throw StateError('no'));
+    });
+
+    test('an unreadable or unwritable cache falls back to memory', () async {
+      MockClient client() =>
+          MockClient((req) async => http.Response.bytes(jpeg, 200));
+      // A cached file that cannot be read: fetched again.
+      final cached = File('${dir.path}/files/$id')
+        ..createSync(recursive: true)
+        ..writeAsBytesSync([9]);
+      await Process.run('chmod', ['000', cached.path]);
+      addTearDown(() => Process.run('chmod', ['600', cached.path]));
+      expect(await repoWith(client()).bytes(id), jpeg);
+      // A cache dir that cannot be created: still served.
+      final blocked = Directory.systemTemp.createTempSync('fincy_blocked');
+      addTearDown(() => blocked.deleteSync(recursive: true));
+      File('${blocked.path}/files').writeAsStringSync('not a dir');
+      final repo = FilesRepository(
+        ApiHarness(FakeApi(), session: oldSession, http: client()).client,
+        cacheDir: () async => blocked,
+      );
+      expect(await repo.bytes(id), jpeg);
+    });
+
+    test('the provider builds a repository on the app api client', () {
+      final container = ProviderContainer(overrides: apiOverrides(FakeApi()));
+      addTearDown(container.dispose);
+      expect(container.read(filesRepositoryProvider), isA<FilesRepository>());
     });
 
     test('an odd id never touches the disk, and errors surface', () async {

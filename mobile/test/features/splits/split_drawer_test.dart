@@ -188,6 +188,27 @@ void main() {
       ]);
     });
 
+    shellTest('See Premium in the drawer closes it and opens the paywall', (
+      tester,
+    ) async {
+      final api = _api()
+        ..on(
+          'POST',
+          _post,
+          (_) => const FakeReply(402, {'error': 'split_limit'}),
+        );
+      await _open(tester, api);
+      await _drawer(tester);
+      await _tap(tester, _chip('Rohan Mehta'));
+      await _tap(tester, find.text('Save split'));
+      expect(find.text("You've used today's free splits"), findsOneWidget);
+      await tester.tap(find.text('See Premium'));
+      await tester.pumpAndSettle();
+      expect(find.byType(SplitForm), findsNothing);
+      expect(find.byType(FincyBottomSheet), findsNothing);
+      expect(GoRouter.of(_context(tester)).state.uri.path, '/paywall');
+    });
+
     shellTest('three people shows no quick choices', (tester) async {
       await _open(tester, _api());
       await _drawer(tester);

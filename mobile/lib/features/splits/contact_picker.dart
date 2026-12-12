@@ -1,5 +1,7 @@
-import 'package:flutter_native_contact_picker/flutter_native_contact_picker.dart';
+import 'package:flutter_native_contact_picker/model/contact.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import 'system_contact.dart';
 
 /// One contact the user chose: a name and the numbers it has (there may be
 /// none, or several).
@@ -18,8 +20,10 @@ typedef ContactPicker = Future<PickedContact?> Function();
 /// iOS `CNContactPickerViewController`): the user chooses one contact and the
 /// app only ever sees that one, so Fincy needs no contacts permission
 /// (`GOOGLE_PLAY_COMPLIANCE.md` 3.3).
-Future<PickedContact?> pickContactFromSystem() async {
-  final contact = await FlutterNativeContactPicker().selectContact();
+Future<PickedContact?> pickContactFromSystem({
+  Future<Contact?> Function() select = selectSystemContact,
+}) async {
+  final contact = await select();
   if (contact == null) return null;
   final numbers = [
     for (final n in contact.phoneNumbers ?? const <String>[])

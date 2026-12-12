@@ -4,12 +4,11 @@ import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:image_picker/image_picker.dart';
-import 'package:image_picker_android/image_picker_android.dart';
-import 'package:image_picker_platform_interface/image_picker_platform_interface.dart';
 
 import '../../app/theme/splits_tokens.dart';
 import '../../l10n/gen/app_localizations.dart';
 import '../../widgets/fincy_bottom_sheet.dart';
+import 'system_photo.dart';
 
 /// Asks the user for one photo: the bytes of a JPEG, or null when they back
 /// out. A [square] pick is a group picture (smaller); otherwise a bill photo.
@@ -26,6 +25,13 @@ final photoPickerProvider = Provider<PhotoPicker>((ref) => pickPhoto);
 Future<Uint8List?> pickPhoto(
   BuildContext context, {
   required bool square,
+  Future<XFile?> Function(
+        ImageSource source, {
+        required double side,
+        required int quality,
+      })
+      pickImage =
+      pickSystemImage,
 }) async {
   final l10n = AppLocalizations.of(context);
   final source = await showFincyBottomSheet<ImageSource>(
@@ -48,17 +54,13 @@ Future<Uint8List?> pickPhoto(
     ),
   );
   if (source == null) return null;
-  // Without this flag image_picker_android opens the document picker.
-  final platform = ImagePickerPlatform.instance;
-  if (platform is ImagePickerAndroid) platform.useAndroidPhotoPicker = true;
   final side = square
       ? SplitsTokens.groupPhotoMaxSide
       : SplitsTokens.photoMaxSide;
-  final picked = await ImagePicker().pickImage(
-    source: source,
-    maxWidth: side,
-    maxHeight: side,
-    imageQuality: SplitsTokens.photoQuality,
+  final picked = await pickImage(
+    source,
+    side: side,
+    quality: SplitsTokens.photoQuality,
   );
   if (picked == null) return null;
   try {

@@ -359,10 +359,8 @@ class _SplitFormState extends ConsumerState<SplitForm> {
     );
     final block = draft.block;
     if (block == SplitBlock.needsJoin) {
-      final who = people.firstWhere(
-        (p) => p.pending,
-        orElse: () => people.first,
-      );
+      // The draft is blocked only by a pending person on the form.
+      final who = people.firstWhere((p) => p.pending);
       final pendingPerson = ref
           .read(pendingPeopleProvider)
           .value
