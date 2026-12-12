@@ -10,6 +10,17 @@ import type { EntitlementPort } from '../ports.js';
 import { referralsRouter } from '../referrals/referrals.routes.js';
 import { createInvite, joinByCode, revokeInvite } from './invites.service.js';
 import {
+  acceptInvite,
+  cancelInvite,
+  inviteToGroup,
+  listInvites,
+  noInviteEvents,
+  rejectInvite,
+  requestConnection,
+  type InviteEvents,
+} from './member-invites.service.js';
+import { lookupPerson } from './people.service.js';
+import {
   balances,
   createGroup,
   createSettlement,
@@ -30,6 +41,8 @@ import {
 export interface SplitsDeps {
   entitlements?: EntitlementPort;
   now?: () => Date;
+  /** Hooks called after an invite is sent or accepted (push, wired in v1). */
+  inviteEvents?: InviteEvents;
 }
 
 /** `SplitsDeps` plus the photo store `v1Router` wires in. */
@@ -89,6 +102,9 @@ const splitBody = z
   })
   .strict();
 
+const lookupBody = z.object({ phone: z.string().max(40) }).strict();
+const userBody = z.object({ userId: z.uuid() }).strict();
+
 const joinBody = z.object({ code: z.string().trim().min(1).max(32) }).strict();
 
 const settlementBody = z
@@ -112,9 +128,10 @@ export function splitsRouter(deps: SplitsRouterDeps): Router {
   const { blobs } = deps;
   const entitlements = deps.entitlements ?? billingEntitlements;
   const now = deps.now ?? (() => new Date());
+  const events = deps.inviteEvents ?? noInviteEvents;
   const router = Router();
   // Scoped by path: this router is mounted at the /v1 root next to public routes.
-  router.use(['/groups', '/splits', '/balances', '/settlements', '/referrals'], requireAuth);
+  router.use(['/groups', '/splits', '/balances', '/settlements', '/referrals', '/people', '/connections', '/invites'], requireAuth);
 
   router.get('/groups', async (req, res) => {
     res.json(await listGroups(req.em, req.userId!));
@@ -122,7 +139,7 @@ export function splitsRouter(deps: SplitsRouterDeps): Router {
 
   router.post('/groups', async (req, res) => {
     const body = parse(groupBody, req.body);
-    res.status(201).json(await createGroup(req.em, req.userId!, body.name, body.memberUserIds, body.photoFileId));
+    res.status(201).json(await createGroup(req.em, req.userId!, body.name, body.memberUserIds, body.photoFileId, events));
   });
 
   // Per user and per IP: stops code guessing from one account or one network.
@@ -140,6 +157,11 @@ export function splitsRouter(deps: SplitsRouterDeps): Router {
     const id = z.uuid().safeParse(req.params.id);
     if (!id.success) throw new HttpError(404, 'not_found');
     res.status(201).json(await createInvite(req.em, req.userId!, id.data, now()));
+  });
+
+  router.post('/groups/:id/invites/users', rateLimit('invite_send', 30, 60, (req) => req.userId!), async (req, res) => {
+    const body = parse(userBody, req.body);
+    res.status(201).json(await inviteToGroup(req.em, req.userId!, splitId(req.params.id), body.userId, now(), events));
   });
 
   router.delete('/groups/:id/invites/:code', async (req, res) => {
@@ -210,6 +232,38 @@ export function splitsRouter(deps: SplitsRouterDeps): Router {
   router.post('/settlements', async (req, res) => {
     const body = parse(settlementBody, req.body);
     res.status(201).json(await createSettlement(req.em, req.userId!, body.withUserId, body.paise, body.direction, body.groupId));
+  });
+
+  // The phone number is a request body field and is never logged (the app has no request logger; errors log codes only).
+  router.post(
+    '/people/lookup',
+    rateLimit('people_lookup_min', 20, 60, (req) => req.userId!),
+    rateLimit('people_lookup_day', 200, 86400, (req) => req.userId!),
+    async (req, res) => {
+      res.json(await lookupPerson(req.em, req.userId!, parse(lookupBody, req.body).phone));
+    },
+  );
+
+  router.post('/connections', rateLimit('invite_send', 30, 60, (req) => req.userId!), async (req, res) => {
+    const result = await requestConnection(req.em, req.userId!, parse(userBody, req.body).userId, now(), events);
+    res.status('connected' in result ? 200 : 201).json(result);
+  });
+
+  router.get('/invites', async (req, res) => {
+    res.json(await listInvites(req.em, req.userId!));
+  });
+
+  router.post('/invites/:id/accept', async (req, res) => {
+    res.json(await acceptInvite(req.em, req.userId!, splitId(req.params.id), now(), events));
+  });
+
+  router.post('/invites/:id/reject', async (req, res) => {
+    res.json(await rejectInvite(req.em, req.userId!, splitId(req.params.id), now()));
+  });
+
+  router.delete('/invites/:id', async (req, res) => {
+    await cancelInvite(req.em, req.userId!, splitId(req.params.id));
+    res.status(204).end();
   });
 
   router.use(referralsRouter());

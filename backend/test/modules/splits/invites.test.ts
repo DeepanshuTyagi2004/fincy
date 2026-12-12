@@ -18,6 +18,7 @@ import { HttpError } from '../../../src/http/errors.js';
 import { signAccessToken } from '../../../src/http/access-token.js';
 import { testDb, type TestDb } from '../../support/db.js';
 import { createUser } from '../../support/users.js';
+import { addMember } from '../../support/groups.js';
 
 let db: TestDb;
 let clock = new Date('2026-12-06T06:00:00Z');
@@ -169,6 +170,7 @@ describe('join', () => {
     await seed.flush();
     const made = await send('post', '/v1/groups', a.id, { name: 'Trip', memberUserIds: [c.id] });
     const gid = made.body.id as string;
+    await addMember(db.orm.em.fork(), gid, c.id);
     const sp = await send('post', '/v1/splits', a.id, {
       groupId: gid,
       paise: 1000,

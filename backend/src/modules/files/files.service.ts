@@ -65,9 +65,19 @@ export async function createFile(
   return { id };
 }
 
+/** True while the person has a pending invite to the (live) group: they may see its photo before they accept. */
+async function hasPendingInvite(em: EntityManager, userId: string, groupId: string): Promise<boolean> {
+  const found = await em.execute(
+    `select 1 from group_member_invites i join groups g on g.id = i.group_id
+      where i.group_id = ? and i.invitee_id = ? and i.status = 'pending' and g.deleted_at is null`,
+    [groupId, userId] as never[],
+  );
+  return found.length > 0;
+}
+
 /**
  * The file when `userId` may read it, otherwise `null` (the route answers 404 for both "missing" and "not yours").
- * Allowed: the uploader; a current member of the group (group photo); a participant or current group member (split photo).
+ * Allowed: the uploader; a current member of the group, or someone with a pending invite to it (group photo); a participant or current group member (split photo).
  * A member who left, or a deleted group, loses access at once.
  */
 export async function canReadFile(em: EntityManager, userId: string, fileId: string): Promise<FileRow | null> {
@@ -89,5 +99,6 @@ export async function canReadFile(em: EntityManager, userId: string, fileId: str
   if (file.ownerId === userId) return file;
   if (file.groupId !== null && (await isCurrentMember(em, file.groupId, userId))) return file;
   if (file.splitId !== null && (await canSeeSplit(em, userId, file.splitId))) return file;
+  if (file.groupId !== null && (await hasPendingInvite(em, userId, file.groupId))) return file;
   return null;
 }
