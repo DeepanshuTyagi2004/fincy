@@ -13,6 +13,10 @@ import android.graphics.Rect
 import android.graphics.Typeface
 import android.content.pm.PackageManager
 import android.os.Build
+import android.text.SpannableStringBuilder
+import android.text.Spanned
+import android.text.style.ForegroundColorSpan
+import android.text.style.StyleSpan
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import com.fincy.fincy.R
@@ -101,7 +105,7 @@ class AndroidAlertPort(
             for (line in spec.lines) style.addLine(line)
             b.setStyle(style)
         } else {
-            b.setStyle(NotificationCompat.BigTextStyle().bigText(if (spec.hint.isEmpty()) spec.body else spec.body + "\n" + spec.hint))
+            b.setStyle(NotificationCompat.BigTextStyle().bigText(expanded(spec, accent)))
             b.setWhen(spec.whenMillis).setShowWhen(true)
             if (spec.subText.isNotEmpty()) b.setSubText(spec.subText)
             b.setLargeIcon(badge(spec.badgeLetter, spec.badgeArgb))
@@ -120,6 +124,21 @@ class AndroidAlertPort(
             }
         }
         return b.build()
+    }
+
+    /**
+     * The expanded text: the body, then the swipe hint on its own line in the accent colour and
+     * bold, so it reads as a cue rather than part of the message (#174). Android may adjust the
+     * colour for contrast.
+     */
+    private fun expanded(spec: AlertSpec, accent: Int): CharSequence {
+        if (spec.hint.isEmpty()) return spec.body
+        val text = SpannableStringBuilder(spec.body).append('\n')
+        val start = text.length
+        text.append(spec.hint)
+        text.setSpan(ForegroundColorSpan(accent), start, text.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+        text.setSpan(StyleSpan(Typeface.BOLD), start, text.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+        return text
     }
 
     /** A circle in [argb] with [letter] centred in white bold. Drawn here, never stored. */
