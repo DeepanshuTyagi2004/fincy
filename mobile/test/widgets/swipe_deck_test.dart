@@ -150,6 +150,25 @@ void main() {
     expect(tester.getCenter(find.text('A')).dx, 195);
   });
 
+  testWidgets('a drag cancelled past the threshold springs back, no answer', (
+    tester,
+  ) async {
+    final h = _Harness();
+    await pumpFincy(tester, _deck(h));
+    final g = await tester.startGesture(tester.getCenter(find.text('A')));
+    await g.moveBy(const Offset(50, 0));
+    await g.moveBy(const Offset(150, 0));
+    await tester.pump();
+    expect(_opacity(tester, _previewRight), greaterThan(0));
+    await g.cancel();
+    await tester.pumpAndSettle();
+    expect(h.swiped, isEmpty);
+    expect(tester.getCenter(find.text('A')).dx, 195);
+    expect(_opacity(tester, _previewRight), 0);
+    expect(_opacity(tester, _glowLeft), 0);
+    expect(_tiltSin(tester), 0);
+  });
+
   testWidgets('a fast fling over a short distance swipes both ways', (
     tester,
   ) async {

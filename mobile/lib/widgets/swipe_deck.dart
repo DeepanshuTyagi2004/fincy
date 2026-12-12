@@ -177,6 +177,10 @@ class _SwipeDeckState<T> extends State<SwipeDeck<T>>
   int _crossed = 0;
   bool _busy = false;
 
+  /// The last touch was cancelled by the system (not lifted): it answers
+  /// nothing, so the card springs back whatever the drag was.
+  bool _cancelled = false;
+
   /// Reduced motion: the card fades out where it is instead of flying off.
   bool _fading = false;
   SwipeDirection? _flying;
@@ -290,6 +294,7 @@ class _SwipeDeckState<T> extends State<SwipeDeck<T>>
     if (_busy) return;
     final dx = _offset.dx;
     final v = d.primaryVelocity ?? 0;
+    if (_cancelled) return _springBack();
     SwipeDirection? dir;
     if (dx.abs() >= _threshold) {
       dir = dx > 0 ? SwipeDirection.right : SwipeDirection.left;
@@ -904,27 +909,31 @@ class _SwipeDeckState<T> extends State<SwipeDeck<T>>
             // The top card takes no touches while it flies: a second tap
             // would otherwise queue a second answer.
             ignoring: !isTop || _busy,
-            child: GestureDetector(
-              behavior: HitTestBehavior.translucent,
-              onHorizontalDragStart: isTop ? _onStart : null,
-              onHorizontalDragUpdate: isTop ? _onUpdate : null,
-              onHorizontalDragEnd: isTop ? _onEnd : null,
-              child: Opacity(
-                opacity: isTop && _fading ? 1 - _anim.value : 1,
-                child: Transform.translate(
-                  offset: offset,
-                  child: Transform.rotate(
-                    key: const ValueKey('swipeDeckTilt'),
-                    angle: tilt,
-                    child: Transform.scale(
-                      scale: scale,
-                      // The card's own height, whatever the deck is laid out
-                      // at (see [DeckHeight]); a no-op while they agree.
-                      child: OverflowBox(
-                        alignment: Alignment.topCenter,
-                        minHeight: height,
-                        maxHeight: height,
-                        child: card,
+            child: Listener(
+              onPointerDown: (_) => _cancelled = false,
+              onPointerCancel: (_) => _cancelled = true,
+              child: GestureDetector(
+                behavior: HitTestBehavior.translucent,
+                onHorizontalDragStart: isTop ? _onStart : null,
+                onHorizontalDragUpdate: isTop ? _onUpdate : null,
+                onHorizontalDragEnd: isTop ? _onEnd : null,
+                child: Opacity(
+                  opacity: isTop && _fading ? 1 - _anim.value : 1,
+                  child: Transform.translate(
+                    offset: offset,
+                    child: Transform.rotate(
+                      key: const ValueKey('swipeDeckTilt'),
+                      angle: tilt,
+                      child: Transform.scale(
+                        scale: scale,
+                        // The card's own height, whatever the deck is laid out
+                        // at (see [DeckHeight]); a no-op while they agree.
+                        child: OverflowBox(
+                          alignment: Alignment.topCenter,
+                          minHeight: height,
+                          maxHeight: height,
+                          child: card,
+                        ),
                       ),
                     ),
                   ),

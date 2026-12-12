@@ -121,6 +121,18 @@ void main() {
     expect((quick, hard), (0, 1));
   });
 
+  testWidgets('a pull cancelled past a stage refreshes nothing, page rests', (
+    tester,
+  ) async {
+    await pump(tester);
+    final g = await pull(tester, 200);
+    expect(offset(tester), greaterThan(0));
+    await g.cancel();
+    await tester.pumpAndSettle();
+    expect((quick, hard), (0, 0));
+    expect(offset(tester), 0);
+  });
+
   testWidgets('a pull under the first stage calls nothing', (tester) async {
     await pump(tester);
     await pullAndRelease(tester, 40);
