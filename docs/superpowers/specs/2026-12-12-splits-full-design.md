@@ -175,7 +175,7 @@ API (all behind `requireAuth`, zod-validated):
 - `POST /connections {userId}`: a one-to-one request, invite with a null group. It is a no-op if already connected or sharing a group.
 - `GET /invites`: the caller's pending incoming invites with group name and photo id, inviter name and hue, and created time. It also returns the outgoing pending invites the caller sent, so a group page can show "Invited, waiting".
 - `POST /invites/:id/accept` and `/reject`: invitee only, pending only. Accept adds a `group_members` row (clearing `left_at`) or a `connections` row. It enforces the 50-member cap (409 `group_full`). `DELETE /invites/:id` lets the inviter or any member cancel.
-- Join by code (`/groups/join`) is unchanged: typing the code is consent.
+- ~~Join by code (`/groups/join`) is unchanged: typing the code is consent.~~ Superseded by #183 (2026-12-12): join by code is removed; people join only by creating a group or accepting an invite.
 - **Push.**
   - `push_tokens` (`user_id`, `device_id`, `token`, `platform`, `updated_at`, unique device). `PUT /me/push-token {deviceId, token, platform}`; `DELETE` on sign-out. Account deletion wipes the tokens.
   - A `PushPort` (`send(userIds, message)`) has a firebase-admin `messaging().sendEachForMulticast` adapter and a recording fake in tests. Sends go through a pg-boss job (`push.send`) with retry, so a request never waits on FCM. Tokens FCM reports as unregistered are deleted.
