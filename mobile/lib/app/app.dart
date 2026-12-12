@@ -31,6 +31,7 @@ import 'routes.dart';
 import 'popup_launch.dart';
 import 'scan_to_pay.dart';
 import 'router.dart';
+import 'tab_order.dart';
 import 'startup_error_app.dart';
 import 'theme/fincy_theme.dart';
 import '../widgets/read_glow.dart';
@@ -131,7 +132,8 @@ Future<Widget> _open({
           router: createRouter(
             initialLocation:
                 (scanAvailable && launch == Routes.scan ? launch : null) ??
-                Routes.home,
+                // The first tab in the order chosen in Settings.
+                await firstTabPath(container),
             auth: AuthRouting(container),
           ),
         ),

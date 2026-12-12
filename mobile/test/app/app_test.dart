@@ -397,6 +397,8 @@ void main() {
         'session',
         'app_lock',
         'scan_to_pay',
+        // The tab order picks the first tab (#181).
+        'tab_order',
         // The saved name for the own-name transfer rule (#86).
         'user_name',
         'theme_choice',

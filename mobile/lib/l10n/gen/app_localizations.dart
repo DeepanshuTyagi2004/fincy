@@ -1828,6 +1828,30 @@ abstract class AppLocalizations {
   /// **'Theme'**
   String get settingsTheme;
 
+  /// Settings row and page title: choose the order of the bottom tabs.
+  ///
+  /// In en, this message translates to:
+  /// **'Tab order'**
+  String get settingsTabOrder;
+
+  /// Tab order page: how to reorder.
+  ///
+  /// In en, this message translates to:
+  /// **'Hold and drag a tab to move it. The first tab is where the app opens.'**
+  String get tabOrderHint;
+
+  /// Tab order page: button that puts the tabs back in the original order.
+  ///
+  /// In en, this message translates to:
+  /// **'Reset to default'**
+  String get tabOrderReset;
+
+  /// Tab order page: screen reader label of a row's drag handle.
+  ///
+  /// In en, this message translates to:
+  /// **'Drag to move {tab}'**
+  String tabOrderDragTooltip(String tab);
+
   /// No description provided for @themeSystem.
   ///
   /// In en, this message translates to:

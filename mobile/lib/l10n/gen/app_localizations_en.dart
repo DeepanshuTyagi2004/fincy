@@ -1020,6 +1020,21 @@ class AppLocalizationsEn extends AppLocalizations {
   String get settingsTheme => 'Theme';
 
   @override
+  String get settingsTabOrder => 'Tab order';
+
+  @override
+  String get tabOrderHint =>
+      'Hold and drag a tab to move it. The first tab is where the app opens.';
+
+  @override
+  String get tabOrderReset => 'Reset to default';
+
+  @override
+  String tabOrderDragTooltip(String tab) {
+    return 'Drag to move $tab';
+  }
+
+  @override
   String get themeSystem => 'System';
 
   @override

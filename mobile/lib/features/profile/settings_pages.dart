@@ -34,6 +34,7 @@ import 'categories_section.dart';
 import 'email_section.dart';
 import 'profile_frame.dart';
 import 'settings_extra_pages.dart';
+import 'tab_order_page.dart';
 import 'profile_providers.dart';
 import '../../widgets/fincy_segmented.dart';
 
@@ -41,6 +42,7 @@ import '../../widgets/fincy_segmented.dart';
 abstract final class SettingsSections {
   static const notifications = 'notifications';
   static const privacy = 'privacy';
+  static const tabOrder = 'tab-order';
   static const categories = 'categories';
   static const plan = 'plan';
   static const statementImport = 'import';
@@ -174,6 +176,11 @@ class SettingsPage extends ConsumerWidget {
                   ),
                 ],
               ),
+            ),
+            nav(
+              Icons.swap_horiz_rounded,
+              l10n.settingsTabOrder,
+              SettingsSections.tabOrder,
             ),
             SwitchRow(
               icon: Icons.visibility_off_outlined,
@@ -498,6 +505,7 @@ class SettingsSectionPage extends ConsumerWidget {
     return switch (section) {
       SettingsSections.notifications => const NotificationsSection(),
       SettingsSections.privacy => const _PrivacySection(),
+      SettingsSections.tabOrder => const TabOrderPage(),
       SettingsSections.categories => const CategoriesSection(),
       SettingsSections.plan => const _PlanSection(),
       SettingsSections.statementImport => const ImportSection(),
