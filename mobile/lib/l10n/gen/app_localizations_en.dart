@@ -2640,14 +2640,25 @@ class AppLocalizationsEn extends AppLocalizations {
   String get profileMoodOver2 => 'You spent more than came in this month.';
 
   @override
-  String get profileYearHead => 'Your year in dots';
+  String get profileYearHead => 'Month by month';
 
   @override
   String get profileYearHint => 'Spend vs budget';
 
   @override
-  String get profileYearStripLabel =>
-      'Your year in dots: days under budget in each month.';
+  String profileYearStripLabel(String spent, String budget) {
+    return 'Your spending month by month against your budget. $spent this month of $budget.';
+  }
+
+  @override
+  String profileYearSpent(String amount) {
+    return '$amount this month';
+  }
+
+  @override
+  String profileYearBudget(String amount) {
+    return 'Budget $amount';
+  }
 
   @override
   String get profileMilestonesHead => 'Milestones';
@@ -5301,8 +5312,13 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String txnYourShareGroup(String share, String paid, String group) {
-    return 'Your share $share of $paid · $group';
+  String txnPartShare(String counted, String paid, String share) {
+    return 'Counts as $counted of $paid, your share $share';
+  }
+
+  @override
+  String txnShareWithGroup(String line, String group) {
+    return '$line · $group';
   }
 
   @override

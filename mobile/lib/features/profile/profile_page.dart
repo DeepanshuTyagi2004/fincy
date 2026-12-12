@@ -219,7 +219,8 @@ class ProfilePage extends ConsumerWidget {
             StripHead(title: l10n.profileYearHead, hint: l10n.profileYearHint),
             if (entitlement.premium)
               YearStrip(
-                data: yearData(entries, budget, now),
+                months: monthlySpend(entries, now),
+                budget: budget,
                 onTap: () => context.push(Routes.year),
               )
             else

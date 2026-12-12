@@ -7,8 +7,8 @@ import '../../app/theme/fincy_colors.dart';
 import '../../app/theme/profile_tokens.dart';
 import '../../app/theme/tokens.dart';
 import '../../l10n/gen/app_localizations.dart';
-import '../../widgets/dot_matrix.dart';
 import '../../widgets/fincy_card.dart';
+import '../../widgets/line_chart.dart';
 import 'data_pages.dart' show milestoneTitle;
 import 'ledger_insights.dart';
 
@@ -83,12 +83,21 @@ class StripHead extends StatelessWidget {
   }
 }
 
-/// Days under budget, one dot column per month (the last [yearMonths]); the
-/// current month is lit in the accent. Tapping opens the year page.
+/// Spend month by month as a line against the budget (the last [yearMonths]
+/// months); the current month is the lit point. Tapping opens the year page.
 class YearStrip extends StatelessWidget {
-  const YearStrip({super.key, required this.data, required this.onTap});
+  const YearStrip({
+    super.key,
+    required this.months,
+    required this.budget,
+    required this.onTap,
+  });
 
-  final YearData data;
+  /// Oldest first, ending with the current month ([monthlySpend]).
+  final List<MonthSpend> months;
+
+  /// The overall monthly budget, in paise.
+  final int budget;
   final VoidCallback onTap;
 
   @override
@@ -97,86 +106,71 @@ class YearStrip extends StatelessWidget {
     final colors = context.fincyColors;
     final text = Theme.of(context).textTheme;
     final locale = Localizations.localeOf(context).toString();
-    final rows = ProfileTokens.stripRows;
-    final lit = [
-      for (final m in data.months)
-        () {
-          final tracked = m.days
-              .where((d) => d == DayState.under || d == DayState.over)
-              .length;
-          if (tracked == 0) return 0;
-          final under = m.days.where((d) => d == DayState.under).length;
-          return under == 0 ? 0 : (under * rows / tracked).ceil();
-        }(),
-    ];
-    final last = data.months.length - 1;
+    final last = months.length - 1;
+    final spent = formatRupees(Paise(months.last.spend ?? 0));
+    final limit = formatRupees(Paise(budget));
     return Semantics(
       button: true,
-      label: l10n.profileYearStripLabel,
+      label: l10n.profileYearStripLabel(spent, limit),
       excludeSemantics: true,
       child: _TapPanel(
         onTap: onTap,
         padding: const EdgeInsets.all(Space.s16),
-        child: LayoutBuilder(
-          builder: (context, box) {
-            // Each month is [stripCols] dot columns wide, spread to fill the
-            // card (no dead band either side), never wider than stripStep.
-            const r = ProfileTokens.stripRadius;
-            final cols = data.months.length * ProfileTokens.stripCols;
-            final step = ((box.maxWidth - 2 * r) / (cols - 1)).clamp(
-              0.0,
-              ProfileTokens.stripStep,
-            );
-            // A month's label sits under the middle of its dot columns.
-            final labelWidth = (ProfileTokens.stripCols - 1) * step + 2 * r;
-            Widget label(int i, int month, int year) => SizedBox(
-              width: i == last ? labelWidth : ProfileTokens.stripCols * step,
-              child: Align(
-                alignment: AlignmentDirectional.centerStart,
-                child: SizedBox(
-                  width: labelWidth,
-                  child: Text(
-                    DateFormat.MMM(
-                      locale,
-                    ).format(DateTime.utc(year, month)).characters.first,
-                    textAlign: TextAlign.center,
-                    style: text.labelSmall!.copyWith(
-                      color: i == last ? colors.accent : colors.text3,
-                      fontWeight: i == last ? FontWeight.w600 : null,
-                    ),
-                  ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Wrap(
+              alignment: WrapAlignment.spaceBetween,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              spacing: Space.s12,
+              runSpacing: Space.s4,
+              children: [
+                Text(
+                  l10n.profileYearSpent(spent),
+                  style: text.labelMedium!.copyWith(color: colors.accent),
                 ),
-              ),
-            );
-            return Center(
-              child: FittedBox(
-                fit: BoxFit.scaleDown,
-                child: Column(
+                Row(
                   mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    DotMatrix.bars(
-                      lit,
-                      semanticsLabel: '',
-                      rows: rows,
-                      cols: ProfileTokens.stripCols,
-                      accentIndex: last,
-                      step: step,
-                      radius: r,
+                    const SizedBox(
+                      width: LineChartTokens.legendDash,
+                      child: LimitDash(),
                     ),
-                    const SizedBox(height: Space.s8),
-                    Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        for (final (i, m) in data.months.indexed)
-                          label(i, m.month, m.year),
-                      ],
+                    const SizedBox(width: Space.s8),
+                    Flexible(
+                      child: Text(
+                        l10n.profileYearBudget(limit),
+                        style: text.labelMedium!.copyWith(color: colors.text3),
+                      ),
                     ),
                   ],
                 ),
-              ),
-            );
-          },
+              ],
+            ),
+            const SizedBox(height: Space.s12),
+            FincyLineChart(
+              values: [for (final m in months) m.spend],
+              limit: budget,
+            ),
+            const SizedBox(height: Space.s8),
+            Row(
+              children: [
+                for (final (i, m) in months.indexed)
+                  Expanded(
+                    child: Text(
+                      DateFormat.MMM(
+                        locale,
+                      ).format(DateTime.utc(m.year, m.month)).characters.first,
+                      textAlign: TextAlign.center,
+                      style: text.labelSmall!.copyWith(
+                        color: i == last ? colors.accent : colors.text3,
+                        fontWeight: i == last ? FontWeight.w600 : null,
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+          ],
         ),
       ),
     );
