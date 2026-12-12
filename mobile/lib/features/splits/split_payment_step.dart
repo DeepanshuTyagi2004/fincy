@@ -30,6 +30,7 @@ List<LedgerEntry> splittablePayments(List<LedgerEntry> ledger, DateTime now) {
           e.ledgerClass == LedgerClass.spend &&
           !e.excluded &&
           e.splitId == null &&
+          e.settlementId == null &&
           !e.occurredAt.isBefore(since))
         e,
   ]..sort((a, b) => b.occurredAt.compareTo(a.occurredAt));

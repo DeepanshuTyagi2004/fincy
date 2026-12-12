@@ -372,11 +372,10 @@ class _ContentState extends ConsumerState<_Content> {
       ])
         if (!x.deleted) x,
     ];
-    String settleName(String userId) => userId == me
-        ? l10n.splitsYou
-        : nameOf(userId).isEmpty
-        ? l10n.splitsSomeone
-        : nameOf(userId);
+    // The user is never named: only a party sees a settle-up as theirs, and
+    // then the row names the other side.
+    String settleName(String userId) =>
+        nameOf(userId).isEmpty ? l10n.splitsSomeone : nameOf(userId);
     // Splits and settle-ups together, newest day first.
     final history =
         <({DateTime on, DateTime at, Widget row})>[

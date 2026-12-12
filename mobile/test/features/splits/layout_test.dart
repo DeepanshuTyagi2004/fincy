@@ -31,7 +31,7 @@ void main() {
     ) async {
       await openSplits(tester, splitsApi(), location: '/settle/$rohanId');
       final button = tester.getRect(find.text('Record a payment I received'));
-      final field = tester.getRect(find.byType(TextField));
+      final field = tester.getRect(find.byType(TextField).last);
       expect(field.bottom, lessThan(button.top));
       expect(button.bottom, greaterThan(844 - 120));
     });
@@ -150,10 +150,10 @@ void main() {
       final caption = tester.getRect(find.text('Rohan Mehta owes you ₹1,240'));
       expect(rings.top, lessThan(844 / 4));
       expect(caption.top - rings.bottom, greaterThanOrEqualTo(Space.s16));
-      await tester.enterText(find.byType(TextField), '1000');
+      await tester.enterText(find.byType(TextField).last, '1000');
       await tester.pump();
       expect(find.text('+₹1,000', findRichText: true), findsOneWidget);
-      await tester.enterText(find.byType(TextField), '');
+      await tester.enterText(find.byType(TextField).last, '');
       await tester.pump();
       expect(find.text('₹0', findRichText: true), findsOneWidget);
     });

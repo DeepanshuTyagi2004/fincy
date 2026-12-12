@@ -32,6 +32,35 @@ Map<String, Object?> expense({
   'createdAt': '2026-12-05T10:35:00.000Z',
 };
 
+/// A settle-up as the server sends it. By default the user ([meId]) received
+/// it from Rohan; [paid] flips it. [party] false makes the user an onlooker
+/// (no `withUserId`, no `direction`).
+Map<String, Object?> settlementJson({
+  String id = 'st1',
+  int paise = 124000,
+  bool paid = false,
+  bool party = true,
+  String from = priyaId,
+  String to = rohanId,
+  String? groupId,
+  String? note,
+  String occurredOn = '2026-12-12',
+  bool deleted = false,
+}) => {
+  'id': id,
+  'groupId': groupId,
+  'fromUserId': party ? (paid ? meId : rohanId) : from,
+  'toUserId': party ? (paid ? rohanId : meId) : to,
+  'withUserId': party ? rohanId : null,
+  'direction': party ? (paid ? 'paid' : 'received') : null,
+  'paise': paise,
+  'occurredOn': occurredOn,
+  'note': note,
+  'createdBy': party ? meId : from,
+  'createdAt': '2026-12-12T10:00:00.000Z',
+  'deleted': deleted,
+};
+
 Map<String, Object?> groupDetail({List<Object?>? expenses}) => {
   'id': flatId,
   'name': 'Flat 302',
@@ -137,6 +166,12 @@ FakeApi splitsApi({
               },
           ],
     ),
+  )
+  // No settle-ups unless a test says otherwise.
+  ..on(
+    'GET',
+    '/v1/settlements',
+    (_) => const FakeReply(200, {'items': <Object?>[], 'nextBefore': null}),
   )
   // The month totals the header and Home chip read, from the same balances.
   ..on('GET', '/v1/balances/summary', (_) {

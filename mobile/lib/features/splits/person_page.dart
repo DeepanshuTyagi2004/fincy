@@ -306,11 +306,9 @@ class _ContentState extends ConsumerState<_Content> {
     ];
     if (splits.isEmpty && settles.isEmpty && !_loading) return const [];
     final me = ref.watch(meIdProvider).value;
-    String settleName(String id) => id == me
-        ? l10n.splitsYou
-        : id == person.id
-        ? person.name
-        : l10n.splitsSomeone;
+    // Only the other party is ever named: the user's own side reads "You".
+    String settleName(String id) =>
+        id == person.id ? person.name : l10n.splitsYou;
     final groupNames = {
       for (final g in ref.watch(groupsProvider).value ?? const <Group>[])
         g.id: g.name,
