@@ -146,7 +146,8 @@ export async function getGroup(em: EntityManager, userId: string, groupId: strin
 }
 
 const GROUP_EXPENSES_LIMIT = 20;
-const SPLIT_ORDER = 's.occurred_on desc, s.created_at desc, s.id desc';
+/** created_at is cut to milliseconds (the cursor precision) in both the sort and the keyset predicate. */
+const SPLIT_ORDER = "s.occurred_on desc, date_trunc('milliseconds', s.created_at) desc, s.id desc";
 
 /** Splits as DTOs (deleted ones too), in the order of `ids`. */
 async function toSplitDtos(em: EntityManager, ids: string[]): Promise<SplitDto[]> {
@@ -219,11 +220,14 @@ async function pageSplits(em: EntityManager, userId: string, q: SplitQuery): Pro
     params.push(q.groupId);
   }
   if (q.withUserId !== undefined) {
-    where += ` and (s.payer_id = ? or exists (select 1 from split_shares ws where ws.split_id = s.id and ws.user_id = ?))`;
-    params.push(q.withUserId, q.withUserId);
+    // Both the caller and the other person must be payer or share-holder (a group member who is in neither does not count).
+    const involves = (alias: string) =>
+      `(s.payer_id = ? or exists (select 1 from split_shares ${alias} where ${alias}.split_id = s.id and ${alias}.user_id = ?))`;
+    where += ` and ${involves('ws')} and ${involves('wc')}`;
+    params.push(q.withUserId, q.withUserId, userId, userId);
   }
   if (q.before !== undefined) {
-    where += ' and (s.occurred_on, s.created_at, s.id) < (?::date, ?::timestamptz, ?::uuid)';
+    where += " and (s.occurred_on, date_trunc('milliseconds', s.created_at), s.id) < (?::date, ?::timestamptz, ?::uuid)";
     params.push(...parseBefore(q.before));
   }
   const found = await rows(em, `select s.id from splits s where ${where} order by ${SPLIT_ORDER} limit ?`, [...params, q.limit]);
@@ -413,7 +417,6 @@ export async function updateSplit(em: EntityManager, userId: string, splitId: st
   if (patch.occurredOn !== undefined) validateOccurredOn(patch.occurredOn, now);
   if (!(await canSeeSplit(em, userId, splitId))) throw new HttpError(404, 'not_found');
   const split = await em.findOneOrFail(SplitSchema, { id: splitId });
-  if (split.deletedAt) throw new HttpError(404, 'not_found');
   const groupId = split.group?.id;
   if (patch.paise !== undefined || patch.payerUserId !== undefined) {
     const current = await em.find(SplitShareSchema, { split: splitId });
@@ -425,6 +428,9 @@ export async function updateSplit(em: EntityManager, userId: string, splitId: st
     });
   }
   await em.transactional(async (tem) => {
+    // Lock the row, then check it is still live: a concurrent delete cannot be edited.
+    const locked = await rows(tem, 'select deleted_at from splits where id = ? for update', [splitId]);
+    if (locked[0]!.deleted_at !== null) throw new HttpError(404, 'not_found');
     const row = await tem.findOneOrFail(SplitSchema, { id: splitId });
     if (patch.paise !== undefined) row.paise = patch.paise;
     if (patch.payerUserId !== undefined) row.payer = tem.getReference(UserSchema, patch.payerUserId);

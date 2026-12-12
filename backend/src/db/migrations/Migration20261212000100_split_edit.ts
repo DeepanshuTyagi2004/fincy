@@ -6,6 +6,8 @@ export class Migration20261212000100_split_edit extends Migration {
     this.addSql(
       `alter table "splits" add column "occurred_on" date not null default ((now() at time zone 'Asia/Kolkata')::date), add column "updated_by_id" uuid null, add column "deleted_at" timestamptz null, add column "deleted_by_id" uuid null;`,
     );
+    // Existing rows: the day they were created (IST); the default only serves new rows.
+    this.addSql(`update "splits" set "occurred_on" = ("created_at" at time zone 'Asia/Kolkata')::date;`);
     this.addSql('alter table "splits" alter column "note" type varchar(1000) using ("note"::varchar(1000));');
     this.addSql(
       'alter table "splits" add constraint "splits_updated_by_id_foreign" foreign key ("updated_by_id") references "users" ("id") on update cascade on delete set null;',
