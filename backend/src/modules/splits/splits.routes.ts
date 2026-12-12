@@ -14,11 +14,14 @@ import {
   createSettlement,
   createSplit,
   deleteSplit,
+  deleteGroup,
   getGroup,
   getSplit,
   issueTicket,
   listGroups,
   listSplits,
+  removeMember,
+  updateGroup,
   updateSplit,
   balanceSummary,
 } from './splits.service.js';
@@ -35,6 +38,11 @@ const PAISE = z.number().int().min(1).max(1_000_000_000);
 const groupBody = z
   .object({ name: z.string().trim().min(1).max(60), memberUserIds: z.array(z.uuid()).max(50) })
   .strict();
+
+const groupPatch = z
+  .object({ name: z.string().trim().min(1).max(60).optional(), photoFileId: z.uuid().nullable().optional() })
+  .strict()
+  .refine((b) => Object.keys(b).length > 0);
 
 const fileIds = z.array(z.uuid()).max(4);
 const shareList = z.array(z.object({ userId: z.uuid(), paise: z.number().int().min(0).max(1_000_000_000) }).strict()).min(1).max(50);
@@ -138,6 +146,21 @@ export function splitsRouter(deps: SplitsDeps = {}): Router {
     const id = z.uuid().safeParse(req.params.id);
     if (!id.success) throw new HttpError(404, 'not_found');
     res.json(await getGroup(req.em, req.userId!, id.data));
+  });
+
+  router.patch('/groups/:id', async (req, res) => {
+    const id = splitId(req.params.id);
+    res.json(await updateGroup(req.em, req.userId!, id, parse(groupPatch, req.body)));
+  });
+
+  router.delete('/groups/:id/members/:userId', async (req, res) => {
+    await removeMember(req.em, req.userId!, splitId(req.params.id), splitId(req.params.userId), now());
+    res.status(204).end();
+  });
+
+  router.delete('/groups/:id', async (req, res) => {
+    await deleteGroup(req.em, req.userId!, splitId(req.params.id), now());
+    res.status(204).end();
   });
 
   router.post('/splits/ticket', rateLimit('split_ticket', 30, 60, (req) => req.userId!), async (req, res) => {

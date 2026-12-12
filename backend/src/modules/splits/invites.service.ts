@@ -70,15 +70,20 @@ export async function joinByCode(em: EntityManager, userId: string, rawCode: str
     const invite = await tx.findOne(GroupInviteSchema, { code });
     if (invite === null || invite.revokedAt !== null || invite.expiresAt.getTime() <= now.getTime()) throw invalid();
     const gid = invite.group.id;
-    await tx.execute('select id from groups where id = ? for update', [gid] as never[]);
-    if ((await tx.count(GroupMemberSchema, { group: gid, user: userId })) > 0) return gid;
+    // A deleted (or just removed) group cannot be joined.
+    const locked = await tx.execute('select id from groups where id = ? and deleted_at is null for update', [gid] as never[]);
+    if (locked.length === 0) throw invalid();
+    const mine = await tx.findOne(GroupMemberSchema, { group: gid, user: userId });
+    if (mine !== null && mine.leftAt === null) return gid;
     // Re-read under the lock: another join may have used the last slot, or
     // the invite (or its group) was deleted since the first read.
     const current = await tx.findOne(GroupInviteSchema, { id: invite.id }, { refresh: true });
     if (current === null) throw invalid();
     if (current.revokedAt !== null || current.joinCount >= MAX_INVITE_JOINS) throw invalid();
-    if ((await tx.count(GroupMemberSchema, { group: gid })) >= MAX_GROUP_MEMBERS) throw new HttpError(409, 'group_full');
-    tx.create(GroupMemberSchema, { group: gid, user: userId } as never);
+    if ((await tx.count(GroupMemberSchema, { group: gid, leftAt: null })) >= MAX_GROUP_MEMBERS) throw new HttpError(409, 'group_full');
+    // A member who left keeps their row (unique per group and user): coming back clears `leftAt`.
+    if (mine === null) tx.create(GroupMemberSchema, { group: gid, user: userId } as never);
+    else mine.leftAt = null;
     current.joinCount += 1;
     return gid;
   });
