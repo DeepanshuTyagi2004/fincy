@@ -1,0 +1,298 @@
+import request from 'supertest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
+import { createApp } from '../../../src/app.js';
+import { signAccessToken } from '../../../src/http/access-token.js';
+import { noPremium, type EntitlementPort } from '../../../src/modules/ports.js';
+import { createSplitEvents, noSplitEvents, type PushJob } from '../../../src/modules/push/push.service.js';
+import { ConnectionSchema, GroupMemberSchema, GroupSchema } from '../../../src/modules/splits/splits.entity.js';
+import { testDb, type TestDb } from '../../support/db.js';
+import { createUser } from '../../support/users.js';
+
+let db: TestDb;
+const entitlements: EntitlementPort = { ...noPremium, isPremium: async () => true };
+const jobs: PushJob[] = [];
+let app: ReturnType<typeof createApp>;
+
+beforeAll(async () => {
+  db = await testDb();
+  app = createApp({
+    orm: db.orm,
+    config: db.config,
+    deps: {
+      splits: {
+        entitlements,
+        now: () => new Date('2026-12-12T06:00:00Z'),
+        splitEvents: createSplitEvents(async (job) => void jobs.push(job)),
+      },
+    },
+  });
+});
+afterAll(async () => {
+  await app.locals.close();
+  await db.close();
+});
+
+const user = (overrides: Record<string, unknown> = {}) => createUser(db.orm.em.fork(), overrides);
+const send = async (method: 'get' | 'post' | 'delete', path: string, id: string, body?: unknown) => {
+  const r = request(app)[method](path).set('Authorization', `Bearer ${await signAccessToken(db.config, id)}`);
+  return body === undefined ? r : r.send(body as object);
+};
+async function group(name: string, ...users: { id: string }[]) {
+  const em = db.orm.em.fork();
+  const g = em.create(GroupSchema, { name, createdBy: users[0]!.id } as never);
+  for (const u of users) em.create(GroupMemberSchema, { group: g.id, user: u.id } as never);
+  await em.flush();
+  return g.id;
+}
+const connect = async (x: { id: string }, y: { id: string }) => {
+  const [a, b] = [x.id, y.id].sort() as [string, string];
+  const em = db.orm.em.fork();
+  em.create(ConnectionSchema, { userA: a, userB: b } as never);
+  await em.flush();
+};
+const sql = async (q: string, params: unknown[] = []) => db.orm.em.fork().execute(q, params as never[]);
+const pair = async () => {
+  const [a, b] = [await user({ name: 'Asha' }), await user({ name: 'Ben' })];
+  await connect(a, b);
+  return [a, b] as const;
+};
+const settle = async (from: { id: string }, to: { id: string }, extra: Record<string, unknown> = {}) => {
+  const res = await send('post', '/v1/settlements', from.id, { withUserId: to.id, paise: 1000, direction: 'paid', ...extra });
+  expect(res.status).toBe(201);
+  return res.body as Record<string, unknown> & { id: string };
+};
+const net = async (viewer: { id: string }, other: { id: string }) =>
+  ((await send('get', '/v1/balances', viewer.id)).body as { userId: string; netPaise: number }[]).find((b) => b.userId === other.id)?.netPaise ?? 0;
+
+describe('POST /v1/settlements (date and note)', () => {
+  it('returns the SettlementDto with defaults: today IST, no note, not deleted', async () => {
+    const [a, b] = await pair();
+    const dto = await settle(a, b);
+    expect(dto).toEqual({
+      id: dto.id,
+      groupId: null,
+      withUserId: b.id,
+      direction: 'paid',
+      paise: 1000,
+      occurredOn: '2026-12-12',
+      note: null,
+      createdBy: a.id,
+      createdAt: expect.stringMatching(/Z$/),
+      deleted: false,
+    });
+  });
+
+  it('stores the date and the trimmed note', async () => {
+    const [a, b] = await pair();
+    const dto = await settle(a, b, { occurredOn: '2026-12-01', note: '  UPI to Ben  ', direction: 'received' });
+    expect(dto).toMatchObject({ occurredOn: '2026-12-01', note: 'UPI to Ben', direction: 'received' });
+    expect((await sql('select to_char(occurred_on, \'YYYY-MM-DD\') as d, note from settlements where id = ?', [dto.id]))[0]).toEqual({
+      d: '2026-12-01',
+      note: 'UPI to Ben',
+    });
+  });
+
+  it('accepts IST tomorrow and 2000-01-01; refuses later, earlier, malformed and unreal days and a long note', async () => {
+    const [a, b] = await pair();
+    expect((await settle(a, b, { occurredOn: '2026-12-13' })).occurredOn).toBe('2026-12-13');
+    expect((await settle(a, b, { occurredOn: '2000-01-01' })).occurredOn).toBe('2000-01-01');
+    const bad = [{ occurredOn: '2026-12-14' }, { occurredOn: '1999-12-31' }, { occurredOn: 'tomorrow' }, { occurredOn: '2026-02-30' }, { note: 'x'.repeat(201) }];
+    for (const extra of bad) {
+      expect((await send('post', '/v1/settlements', a.id, { withUserId: b.id, paise: 1, direction: 'paid', ...extra })).status).toBe(400);
+    }
+    expect((await settle(a, b, { note: 'x'.repeat(200) })).note).toHaveLength(200);
+  });
+
+  it('the recorder sees their direction, the other person sees it flipped', async () => {
+    const [a, b] = await pair();
+    const dto = await settle(a, b);
+    const mine = (await send('get', `/v1/settlements?withUserId=${b.id}`, a.id)).body.items[0];
+    const theirs = (await send('get', `/v1/settlements?withUserId=${a.id}`, b.id)).body.items[0];
+    expect(mine).toMatchObject({ id: dto.id, withUserId: b.id, direction: 'paid', createdBy: a.id });
+    expect(theirs).toMatchObject({ id: dto.id, withUserId: a.id, direction: 'received', createdBy: a.id });
+    const recvd = await settle(b, a, { direction: 'received' });
+    expect((await send('get', `/v1/settlements?withUserId=${b.id}`, a.id)).body.items.find((i: { id: string }) => i.id === recvd.id)).toMatchObject({
+      direction: 'paid',
+      withUserId: b.id,
+    });
+  });
+});
+
+describe('GET /v1/settlements', () => {
+  it('needs groupId or withUserId, valid ids and a sane limit', async () => {
+    const a = await user();
+    expect((await send('get', '/v1/settlements', a.id)).status).toBe(400);
+    expect((await send('get', '/v1/settlements?groupId=nope', a.id)).status).toBe(400);
+    expect((await send('get', `/v1/settlements?withUserId=${a.id}&limit=51`, a.id)).status).toBe(400);
+    expect((await send('get', `/v1/settlements?withUserId=${a.id}&before=junk`, a.id)).status).toBe(400);
+    expect((await request(app).get(`/v1/settlements?withUserId=${a.id}`)).status).toBe(401);
+  });
+
+  it('lists a group for a current member only, with the caller own settlements', async () => {
+    const [a, b, c] = [await user(), await user(), await user()];
+    const g = await group('Goa', a, b, c);
+    const mineWithB = await settle(a, b, { groupId: g });
+    await settle(b, c, { groupId: g });
+    await settle(a, b); // not in the group
+    const list = await send('get', `/v1/settlements?groupId=${g}`, a.id);
+    expect(list.status).toBe(200);
+    expect(list.body).toEqual({ items: [expect.objectContaining({ id: mineWithB.id, groupId: g })], nextBefore: null });
+    expect((await send('get', `/v1/settlements?groupId=${g}`, b.id)).body.items).toHaveLength(2);
+    const outsider = await user();
+    expect((await send('get', `/v1/settlements?groupId=${g}`, outsider.id)).status).toBe(404);
+    await sql('update group_members set left_at = now() where group_id = ? and user_id = ?', [g, c.id]);
+    expect((await send('get', `/v1/settlements?groupId=${g}`, c.id)).status).toBe(404);
+  });
+
+  it('lists withUserId across groups and one-to-one, never another pair or a deleted one', async () => {
+    const [a, b, c] = [await user(), await user(), await user()];
+    await connect(a, b);
+    await connect(a, c);
+    const g = await group('Trip', a, b);
+    const s1 = await settle(a, b, { occurredOn: '2026-12-02' });
+    const s2 = await settle(b, a, { groupId: g, occurredOn: '2026-12-03', direction: 'received' });
+    await settle(a, c);
+    const gone = await settle(a, b, { occurredOn: '2026-12-04' });
+    expect((await send('delete', `/v1/settlements/${gone.id}`, a.id)).status).toBe(204);
+    const res = await send('get', `/v1/settlements?withUserId=${b.id}`, a.id);
+    expect(res.body.items.map((i: { id: string }) => i.id)).toEqual([s2.id, s1.id]);
+    expect(res.body.items.every((i: { deleted: boolean }) => !i.deleted)).toBe(true);
+    // Both filters together narrow to that group.
+    const both = await send('get', `/v1/settlements?withUserId=${b.id}&groupId=${g}`, a.id);
+    expect(both.body.items.map((i: { id: string }) => i.id)).toEqual([s2.id]);
+  });
+
+  it('pages newest first by date, created time and id with a keyset cursor', async () => {
+    const [a, b] = await pair();
+    const old = await settle(a, b, { occurredOn: '2026-11-01' });
+    const mid1 = await settle(a, b, { occurredOn: '2026-12-01' });
+    const mid2 = await settle(a, b, { occurredOn: '2026-12-01' });
+    const top = await settle(a, b, { occurredOn: '2026-12-10' });
+    const first = await send('get', `/v1/settlements?withUserId=${b.id}&limit=2`, a.id);
+    expect(first.body.items.map((i: { id: string }) => i.id)).toEqual([top.id, mid2.id]);
+    expect(first.body.nextBefore).toEqual(expect.stringContaining('2026-12-01|'));
+    const second = await send('get', `/v1/settlements?withUserId=${b.id}&limit=2&before=${encodeURIComponent(first.body.nextBefore)}`, a.id);
+    expect(second.body.items.map((i: { id: string }) => i.id)).toEqual([mid1.id, old.id]);
+    const third = await send('get', `/v1/settlements?withUserId=${b.id}&limit=2&before=${encodeURIComponent(second.body.nextBefore)}`, a.id);
+    expect(third.body).toEqual({ items: [], nextBefore: null });
+    // Default limit is 20: a short page has no cursor.
+    expect((await send('get', `/v1/settlements?withUserId=${b.id}`, a.id)).body.nextBefore).toBeNull();
+  });
+});
+
+describe('DELETE /v1/settlements/:id', () => {
+  it('lets the recorder delete; a second delete is a 404', async () => {
+    const [a, b] = await pair();
+    const s = await settle(a, b);
+    expect((await send('delete', `/v1/settlements/${s.id}`, a.id)).status).toBe(204);
+    expect((await send('delete', `/v1/settlements/${s.id}`, a.id)).status).toBe(404);
+    const row = (await sql('select deleted_at, deleted_by_id from settlements where id = ?', [s.id]))[0]!;
+    expect(row.deleted_at).not.toBeNull();
+    expect(row.deleted_by_id).toBe(a.id);
+  });
+
+  it('lets the counterpart delete; a stranger, a bad id and a missing id are 404', async () => {
+    const [a, b] = await pair();
+    const stranger = await user();
+    const s = await settle(a, b);
+    expect((await send('delete', `/v1/settlements/${s.id}`, stranger.id)).status).toBe(404);
+    expect((await send('delete', '/v1/settlements/nope', a.id)).status).toBe(404);
+    expect((await send('delete', `/v1/settlements/${crypto.randomUUID()}`, a.id)).status).toBe(404);
+    expect((await request(app).delete(`/v1/settlements/${s.id}`)).status).toBe(401);
+    expect((await send('delete', `/v1/settlements/${s.id}`, b.id)).status).toBe(204);
+    expect((await send('delete', `/v1/settlements/${s.id}`, a.id)).status).toBe(404);
+  });
+
+  it('balances, group balances, summary and breakdown drop the deleted settlement', async () => {
+    const [a, b] = await pair();
+    const g = await group('Flat', a, b);
+    const split = await send('post', '/v1/splits', a.id, {
+      groupId: g,
+      paise: 10000,
+      payerUserId: a.id,
+      shares: [
+        { userId: a.id, paise: 4000 },
+        { userId: b.id, paise: 6000 },
+      ],
+    });
+    expect(split.status).toBe(201);
+    const s = await settle(b, a, { groupId: g, paise: 2500 });
+    const month = '2026-12';
+    expect(await net(a, b)).toBe(3500);
+    expect((await send('get', '/v1/balances/summary?month=' + month, a.id)).body).toMatchObject({ owedToYouPaise: 3500, youOwePaise: 0 });
+    expect((await send('get', '/v1/balances/breakdown', a.id)).body[0]).toMatchObject({ netPaise: 3500, parts: [{ groupId: g, netPaise: 3500 }] });
+    expect((await send('delete', `/v1/settlements/${s.id}`, a.id)).status).toBe(204);
+    expect(await net(a, b)).toBe(6000);
+    expect(await net(b, a)).toBe(-6000);
+    expect((await send('get', '/v1/balances/summary?month=' + month, a.id)).body).toMatchObject({ owedToYouPaise: 6000, youOwePaise: 0 });
+    expect((await send('get', '/v1/balances/breakdown', b.id)).body[0]).toMatchObject({ netPaise: -6000, parts: [{ groupId: g, netPaise: -6000 }] });
+    expect((await send('get', `/v1/settlements?groupId=${g}`, a.id)).body.items).toEqual([]);
+  });
+
+  it('a fully settled pair owes again after the settlement is removed', async () => {
+    const [a, b] = await pair();
+    const s = await settle(a, b, { paise: 700 });
+    expect(await net(a, b)).toBe(700);
+    await send('delete', `/v1/settlements/${s.id}`, b.id);
+    expect(await net(a, b)).toBe(0);
+    expect((await send('get', '/v1/balances/breakdown', a.id)).body).toEqual([]);
+  });
+});
+
+describe('push on settlement delete', () => {
+  const lastJob = () => jobs[jobs.length - 1]!;
+
+  it('tells the counterpart when the recorder deletes', async () => {
+    const [a, b] = await pair();
+    const s = await settle(a, b, { paise: 125050 });
+    jobs.length = 0;
+    await send('delete', `/v1/settlements/${s.id}`, a.id);
+    expect(jobs).toHaveLength(1);
+    expect(lastJob()).toEqual({
+      userIds: [b.id],
+      msg: { title: 'Fincy', body: 'Asha removed a ₹1,250.50 settle-up', data: { kind: 'settlement' } },
+    });
+  });
+
+  it('tells the recorder when the counterpart deletes, and carries the group id', async () => {
+    const [a, b] = [await user({ name: 'Asha' }), await user({ name: 'Ben' })];
+    const g = await group('Goa', a, b);
+    const s = await settle(a, b, { groupId: g, paise: 5000 });
+    jobs.length = 0;
+    await send('delete', `/v1/settlements/${s.id}`, b.id);
+    expect(lastJob()).toEqual({
+      userIds: [a.id],
+      msg: { title: 'Fincy', body: 'Ben removed a ₹50 settle-up', data: { kind: 'settlement', groupId: g } },
+    });
+  });
+
+  it('sends nothing for a refused delete and never fails the request when push breaks', async () => {
+    const [a, b] = await pair();
+    const s = await settle(a, b);
+    jobs.length = 0;
+    await send('delete', `/v1/settlements/${s.id}`, (await user()).id);
+    expect(jobs).toHaveLength(0);
+    const errs = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    try {
+      await expect(
+        createSplitEvents(async () => undefined).settlementDeleted(db.orm.em.fork(), crypto.randomUUID(), crypto.randomUUID(), 100),
+      ).resolves.toBeUndefined();
+      expect(errs).toHaveBeenCalledWith('push_event_failed');
+      expect(await noSplitEvents.settlementDeleted(db.orm.em.fork(), 'x', 'y', 1)).toBeUndefined();
+    } finally {
+      errs.mockRestore();
+    }
+  });
+});
+
+describe('migration backfill', () => {
+  it('settlements.occurred_on is not null and defaults to the IST day', async () => {
+    const col = (
+      await sql(
+        `select is_nullable, column_default from information_schema.columns where table_name = 'settlements' and column_name = 'occurred_on'`,
+      )
+    )[0]!;
+    expect(col.is_nullable).toBe('NO');
+    expect(String(col.column_default)).toContain('Asia/Kolkata');
+  });
+});

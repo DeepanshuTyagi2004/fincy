@@ -398,8 +398,8 @@ export async function balances(em: EntityManager, userId: string, groupId?: stri
   const scope = groupId === undefined ? '' : ' and s.group_id = ?';
   const scopeParams = groupId === undefined ? [] : [groupId];
   const gs = groupId === undefined ? '' : ' and group_id = ?';
-  const settlements = `union all select with_user_id, case direction when 'paid' then paise else -paise end from settlements where user_id = ?${gs}
-         union all select user_id, case direction when 'paid' then -paise else paise end from settlements where with_user_id = ?${gs}`;
+  const settlements = `union all select with_user_id, case direction when 'paid' then paise else -paise end from settlements where deleted_at is null and user_id = ?${gs}
+         union all select user_id, case direction when 'paid' then -paise else paise end from settlements where deleted_at is null and with_user_id = ?${gs}`;
   const params = [userId, userId, ...scopeParams, userId, userId, ...scopeParams, userId, ...scopeParams, userId, ...scopeParams];
   const result = await rows(
     em,
@@ -453,8 +453,8 @@ export async function balanceBreakdown(em: EntityManager, userId: string): Promi
          union all
          select s.payer_id, s.group_id, -ss.paise from split_shares ss join splits s on s.id = ss.split_id
           where s.deleted_at is null and ss.user_id = ? and s.payer_id <> ?
-         union all select with_user_id, group_id, case direction when 'paid' then paise else -paise end from settlements where user_id = ?
-         union all select user_id, group_id, case direction when 'paid' then -paise else paise end from settlements where with_user_id = ?
+         union all select with_user_id, group_id, case direction when 'paid' then paise else -paise end from settlements where deleted_at is null and user_id = ?
+         union all select user_id, group_id, case direction when 'paid' then -paise else paise end from settlements where deleted_at is null and with_user_id = ?
        ) t join users u on u.id = t.other_id
        left join groups g on g.id = t.group_id
       group by t.other_id, t.group_id, g.name, u.name, u.orb_hue
@@ -586,15 +586,63 @@ async function everMember(em: EntityManager, groupId: string, userId: string): P
   return (await rows(em, 'select 1 from group_members where group_id = ? and user_id = ?', [groupId, userId])).length > 0;
 }
 
+export interface SettlementDto {
+  id: string;
+  groupId: string | null;
+  withUserId: string;
+  /** From the caller's view. */
+  direction: 'paid' | 'received';
+  paise: number;
+  occurredOn: string;
+  note: string | null;
+  createdBy: string;
+  createdAt: string;
+  deleted: boolean;
+}
+
+export interface SettlementInput {
+  withUserId: string;
+  paise: number;
+  direction: 'paid' | 'received';
+  groupId?: string | undefined;
+  occurredOn?: string | undefined;
+  note?: string | undefined;
+}
+
+/** Settlement `id` as `userId` sees it (they must be one of the two people in it). */
+async function toSettlementDto(em: EntityManager, userId: string, id: string): Promise<SettlementDto> {
+  const [r] = await rows(
+    em,
+    `select id, user_id, with_user_id, group_id, direction, paise, note, deleted_at, created_at, to_char(occurred_on, 'YYYY-MM-DD') as occurred_on
+       from settlements where id = ?`,
+    [id],
+  );
+  const mine = r!.user_id === userId;
+  const direction = r!.direction as 'paid' | 'received';
+  return {
+    id,
+    groupId: (r!.group_id as string | null) ?? null,
+    withUserId: (mine ? r!.with_user_id : r!.user_id) as string,
+    direction: mine ? direction : direction === 'paid' ? 'received' : 'paid',
+    paise: r!.paise as number,
+    occurredOn: r!.occurred_on as string,
+    note: (r!.note as string | null) ?? null,
+    createdBy: r!.user_id as string,
+    createdAt: new Date(r!.created_at as string).toISOString(),
+    deleted: r!.deleted_at !== null,
+  };
+}
+
 export async function createSettlement(
   em: EntityManager,
   userId: string,
-  withUserId: string,
-  paise: number,
-  direction: 'paid' | 'received',
-  groupId?: string,
+  input: SettlementInput,
+  now: Date,
   events: SplitEvents = noSplitEvents,
-) {
+): Promise<SettlementDto> {
+  const { withUserId, paise, direction, groupId } = input;
+  const occurredOn = input.occurredOn ?? istDay(now);
+  validateOccurredOn(occurredOn, now);
   if (groupId !== undefined) {
     const members = await memberIds(em, groupId);
     // A person who left can still be settled with, so old debts can be cleared (they were once a member).
@@ -606,10 +654,78 @@ export async function createSettlement(
     throw new HttpError(400, 'invalid_members');
   }
   if (groupId === undefined) await requireConnected(em, userId, [withUserId]);
-  const s = em.create(SettlementSchema, { user: userId, withUser: withUserId, group: groupId ?? null, paise, direction } as never);
+  const s = em.create(
+    SettlementSchema,
+    { user: userId, withUser: withUserId, group: groupId ?? null, paise, direction, occurredOn, note: input.note ?? null } as never,
+  );
   await em.flush();
   await events.settlement(em, userId, withUserId, paise, groupId);
-  return { id: s.id, withUserId, groupId: groupId ?? null, paise, direction, createdAt: s.createdAt.toISOString() };
+  return toSettlementDto(em, userId, s.id);
+}
+
+interface SettlementQuery {
+  groupId?: string | undefined;
+  withUserId?: string | undefined;
+  before?: string | undefined;
+  limit: number;
+}
+
+/**
+ * The caller's own non-deleted settlements, newest first, one page. A group's list needs current membership
+ * and holds only settlements the caller is part of (the DTO direction is the caller's view).
+ */
+export async function listSettlements(
+  em: EntityManager,
+  userId: string,
+  q: SettlementQuery,
+): Promise<{ items: SettlementDto[]; nextBefore: string | null }> {
+  if (q.groupId !== undefined) await requireMember(em, q.groupId, userId);
+  let where = 'deleted_at is null and (user_id = ? or with_user_id = ?)';
+  const params: unknown[] = [userId, userId];
+  if (q.groupId !== undefined) {
+    where += ' and group_id = ?';
+    params.push(q.groupId);
+  }
+  if (q.withUserId !== undefined) {
+    where += ' and (user_id = ? or with_user_id = ?)';
+    params.push(q.withUserId, q.withUserId);
+  }
+  if (q.before !== undefined) {
+    where += " and (occurred_on, date_trunc('milliseconds', created_at), id) < (?::date, ?::timestamptz, ?::uuid)";
+    params.push(...parseBefore(q.before));
+  }
+  const found = await rows(
+    em,
+    `select id from settlements where ${where} order by occurred_on desc, date_trunc('milliseconds', created_at) desc, id desc limit ?`,
+    [...params, q.limit],
+  );
+  const items = await Promise.all(found.map((r) => toSettlementDto(em, userId, r.id as string)));
+  const last = items[items.length - 1];
+  return {
+    items,
+    nextBefore: last !== undefined && items.length === q.limit ? `${last.occurredOn}|${last.createdAt}|${last.id}` : null,
+  };
+}
+
+/** Soft delete by the recorder or the other person; anyone else, a missing or an already deleted one is a 404. */
+export async function deleteSettlement(
+  em: EntityManager,
+  userId: string,
+  id: string,
+  now: Date,
+  events: SplitEvents = noSplitEvents,
+): Promise<void> {
+  const done = await rows(
+    em,
+    `update settlements set deleted_at = ?, deleted_by_id = ?, updated_at = now()
+      where id = ? and deleted_at is null and (user_id = ? or with_user_id = ?)
+      returning user_id, with_user_id, paise, group_id`,
+    [now.toISOString(), userId, id, userId, userId],
+  );
+  if (done.length === 0) throw new HttpError(404, 'not_found');
+  const r = done[0]!;
+  const counterpart = (r.user_id === userId ? r.with_user_id : r.user_id) as string;
+  await events.settlementDeleted(em, userId, counterpart, r.paise as number, (r.group_id as string | null) ?? undefined);
 }
 
 export interface SplitPatch {
