@@ -1,4 +1,5 @@
 import 'package:fincy/features/splits/pending_people.dart';
+import 'package:flutter/semantics.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -95,6 +96,65 @@ void main() {
       await _tapText(tester, 'Delete');
       expect(find.textContaining('Could not delete'), findsOneWidget);
       expect(api.count('GET', '/v1/groups/$flatId'), greaterThan(reads));
+    });
+  });
+
+  group('person page splits with a Fincy person', () {
+    FakeApi personApi() => splitsApi()
+      ..on(
+        'GET',
+        '/v1/splits',
+        (_) => FakeReply(200, {
+          'items': [expense(id: 'a0', note: 'With Rohan')],
+          'nextBefore': null,
+        }),
+      )
+      ..on('DELETE', '/v1/splits/a0', (_) => FakeReply(204, null));
+
+    shellTest('swipe, confirm: the split is deleted and its row goes', (
+      tester,
+    ) async {
+      final api = personApi();
+      await openSplits(tester, api, location: '/person/$rohanId');
+      await _swipe(tester, 'With Rohan');
+      await _tapText(tester, 'Delete');
+      expect(api.count('DELETE', '/v1/splits/a0'), 1);
+      expect(find.text('With Rohan'), findsNothing);
+    });
+
+    shellTest('long-press, Edit opens the drawer on that split', (
+      tester,
+    ) async {
+      await openSplits(tester, personApi(), location: '/person/$rohanId');
+      await _hold(tester, 'With Rohan');
+      await tester.tap(find.byKey(const ValueKey('split-row-edit')));
+      await tester.pumpAndSettle();
+      expect(find.text('Edit split'), findsOneWidget);
+    });
+
+    shellTest('the screen reader Delete action asks first', (tester) async {
+      final handle = tester.ensureSemantics();
+      final api = personApi();
+      await openSplits(tester, api, location: '/person/$rohanId');
+      await tester.ensureVisible(find.text('With Rohan'));
+      await tester.pumpAndSettle();
+      final id = CustomSemanticsAction.getIdentifier(
+        const CustomSemanticsAction(label: 'Delete'),
+      );
+      final node = find.semantics.byPredicate(
+        (n) =>
+            n.getSemanticsData().customSemanticsActionIds?.contains(id) ??
+            false,
+      );
+      tester.semantics.performAction(
+        node.first,
+        SemanticsAction.customAction,
+        args: id,
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Delete "With Rohan" ₹3,240?'), findsOneWidget);
+      expect(api.count('DELETE', '/v1/splits/a0'), 0);
+      handle.dispose();
     });
   });
 
