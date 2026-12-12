@@ -324,6 +324,7 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.text('BESCOM electricity'));
       await tester.pumpAndSettle();
+      expect(find.text('1 photo'), findsOneWidget);
       expect(find.byType(InteractiveViewer), findsNothing);
       await _tap(tester, find.byKey(const ValueKey('photo-thumb-f9')));
       expect(find.byType(InteractiveViewer), findsOneWidget);

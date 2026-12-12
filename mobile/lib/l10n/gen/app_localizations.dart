@@ -8610,11 +8610,40 @@ abstract class AppLocalizations {
   /// **'It is removed for everyone in it.'**
   String get splitsDetailDeleteMessage;
 
-  /// Splits: split detail, shares header
+  /// Splits: split detail receipt, total line
   ///
   /// In en, this message translates to:
-  /// **'Shares'**
-  String get splitsDetailShares;
+  /// **'Total'**
+  String get splitsDetailTotal;
+
+  /// Splits: split detail, photo count
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 photo} other{{count} photos}}'**
+  String splitsDetailPhotos(int count);
+
+  /// Splits: split detail, share action
+  ///
+  /// In en, this message translates to:
+  /// **'Share'**
+  String get splitsDetailShare;
+
+  /// Splits: first line of a split shared as text
+  ///
+  /// In en, this message translates to:
+  /// **'{title}, {total}. Paid by {payer} on {date}.'**
+  String splitsShareHeader(
+    String title,
+    String total,
+    String payer,
+    String date,
+  );
+
+  /// Splits: one person's share in a split shared as text
+  ///
+  /// In en, this message translates to:
+  /// **'{name}: {amount}'**
+  String splitsShareLine(String name, String amount);
 
   /// Splits: the user cannot leave a group with a balance
   ///
@@ -8814,11 +8843,47 @@ abstract class AppLocalizations {
   /// **'WhatsApp'**
   String get inviteViaWhatsApp;
 
-  /// Invite to Fincy row
+  /// Invite to Fincy: channel tile
   ///
   /// In en, this message translates to:
-  /// **'More apps'**
-  String get inviteViaMore;
+  /// **'Email'**
+  String get inviteViaEmail;
+
+  /// Invite to Fincy: channel tile that copies the message
+  ///
+  /// In en, this message translates to:
+  /// **'Copy'**
+  String get inviteViaCopy;
+
+  /// Invite to Fincy: send button; channel is SMS, WhatsApp or Email
+  ///
+  /// In en, this message translates to:
+  /// **'Send on {channel}'**
+  String inviteSendOn(String channel);
+
+  /// Invite to Fincy: opens the share sheet
+  ///
+  /// In en, this message translates to:
+  /// **'More ways'**
+  String get inviteMoreWays;
+
+  /// Invite to Fincy: header, the person being invited
+  ///
+  /// In en, this message translates to:
+  /// **'Invite {name}'**
+  String inviteName(String name);
+
+  /// Invite to Fincy: the editable message field
+  ///
+  /// In en, this message translates to:
+  /// **'Message'**
+  String get inviteMessageLabel;
+
+  /// Invite to Fincy: screen reader name of the channel group
+  ///
+  /// In en, this message translates to:
+  /// **'Send with'**
+  String get inviteSendWith;
 
   /// Invite to Fincy row
   ///
