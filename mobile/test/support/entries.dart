@@ -32,6 +32,8 @@ LedgerEntry entry({
   int? myShare,
   String? splitId,
   int? paidPaise,
+  int? settledPaise,
+  String? settlementId,
 }) => LedgerEntry(
   id: id,
   amount: Paise(paise),
@@ -66,6 +68,8 @@ LedgerEntry entry({
   myShare: myShare == null ? null : Paise(myShare),
   splitId: splitId,
   paidAmount: paidPaise == null ? null : Paise(paidPaise),
+  settledPaise: settledPaise == null ? null : Paise(settledPaise),
+  settlementId: settlementId,
 );
 
 /// Makes the ledger stream emit exactly [entries].

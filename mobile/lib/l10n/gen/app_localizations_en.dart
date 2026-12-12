@@ -5747,4 +5747,81 @@ class AppLocalizationsEn extends AppLocalizations {
   String splitsTagDate(String tag, String date) {
     return '$tag · $date';
   }
+
+  @override
+  String settleRowTitle(String amount, String date) {
+    return 'Settled $amount · $date';
+  }
+
+  @override
+  String settleRowPaid(String name) {
+    return 'You paid $name';
+  }
+
+  @override
+  String settleRowReceived(String name) {
+    return '$name paid you';
+  }
+
+  @override
+  String get settleDetailTitle => 'Settle-up';
+
+  @override
+  String get settleLinkedPayment => 'Linked payment';
+
+  @override
+  String settleLinkedLine(String payee, String amount, String date) {
+    return '$payee · $amount · $date';
+  }
+
+  @override
+  String settleUsed(String amount) {
+    return '$amount used';
+  }
+
+  @override
+  String get settleNote => 'Note';
+
+  @override
+  String get settleDeleteTitle => 'Delete this settle-up?';
+
+  @override
+  String get settleDeleteMessage =>
+      'It is removed for both of you and the balance changes back. A linked payment counts in full again.';
+
+  @override
+  String get settleDeleteFailed => 'Could not delete this. Try again.';
+
+  @override
+  String get settlePickTitle => 'Pick a payment';
+
+  @override
+  String get settleSuggested => 'Suggested';
+
+  @override
+  String get settleSearchPayments => 'Search all payments';
+
+  @override
+  String get settleNoPayments => 'No payments to pick. Type an amount below.';
+
+  @override
+  String get settleNoMatch => 'No payment matches.';
+
+  @override
+  String get settleChangePayment => 'Change payment';
+
+  @override
+  String settleAmountOver(String max) {
+    return 'This payment was $max. Use at most that.';
+  }
+
+  @override
+  String settleRowFromTo(String from, String to) {
+    return '$from paid $to';
+  }
+
+  @override
+  String txnSettleUp(String amount) {
+    return 'Settle-up $amount';
+  }
 }

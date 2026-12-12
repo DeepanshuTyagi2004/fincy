@@ -254,24 +254,58 @@ class SplitsRepository {
   }
 
   /// Records a settlement; [groupId] (from a group screen) lets the group's
-  /// balances net it.
-  Future<void> settle({
+  /// balances net it. [occurredOn] is the day the money changed hands (the
+  /// server uses today when null).
+  Future<Settlement> settle({
     required String withUserId,
     required int paise,
     required bool paid,
     String? groupId,
-  }) async {
+    DateTime? occurredOn,
+    String? note,
+  }) async => Settlement.fromJson(
     await api.post(
-      '/v1/settlements',
-      body: {
-        'withUserId': withUserId,
-        'paise': paise,
-        'direction': paid ? 'paid' : 'received',
-        'groupId': ?groupId,
-      },
-    );
+          '/v1/settlements',
+          body: {
+            'withUserId': withUserId,
+            'paise': paise,
+            'direction': paid ? 'paid' : 'received',
+            'groupId': ?groupId,
+            'occurredOn': ?occurredOn == null ? null : _isoDay(occurredOn),
+            'note': ?note,
+          },
+        )
+        as Map<String, Object?>,
+  );
+
+  /// A page of settle-ups of one group or with one person, newest first.
+  Future<SettlementPage> settlements({
+    String? groupId,
+    String? withUserId,
+    String? before,
+    int limit = 20,
+  }) async => SettlementPage.fromJson(
+    await api.get(
+          Uri(
+            path: '/v1/settlements',
+            queryParameters: {
+              'groupId': ?groupId,
+              'withUserId': ?withUserId,
+              'before': ?before,
+              'limit': '$limit',
+            },
+          ).toString(),
+        )
+        as Map<String, Object?>,
+  );
+
+  Future<void> deleteSettlement(String id) async {
+    await api.delete('/v1/settlements/$id');
   }
 }
+
+String _isoDay(DateTime d) =>
+    '${d.year.toString().padLeft(4, '0')}-${_two(d.month)}-${_two(d.day)}';
 
 final splitsRepositoryProvider = Provider<SplitsRepository>((ref) {
   // Signing out drops everything read for that user. Only signed-in or not
@@ -311,6 +345,21 @@ final personSplitsProvider =
       retry: (_, _) => null,
     );
 
+/// The first page of settle-ups with one person (and, when set, in one group).
+final personSettlementsProvider =
+    FutureProvider.family<SettlementPage, PersonSplitsKey>(
+      (ref, key) => ref
+          .watch(splitsRepositoryProvider)
+          .settlements(withUserId: key.userId, groupId: key.groupId),
+      retry: (_, _) => null,
+    );
+
+/// The first page of settle-ups in one group.
+final groupSettlementsProvider = FutureProvider.family<SettlementPage, String>(
+  (ref, id) => ref.watch(splitsRepositoryProvider).settlements(groupId: id),
+  retry: (_, _) => null,
+);
+
 final groupDetailProvider = FutureProvider.family<GroupDetail, String>(
   (ref, id) => ref.watch(splitsRepositoryProvider).group(id),
   retry: (_, _) => null,
@@ -333,5 +382,7 @@ void refreshSplits(WidgetRef ref) {
     ..invalidate(peopleProvider)
     ..invalidate(groupDetailProvider)
     ..invalidate(personSplitsProvider)
+    ..invalidate(personSettlementsProvider)
+    ..invalidate(groupSettlementsProvider)
     ..invalidate(balanceSummaryProvider);
 }

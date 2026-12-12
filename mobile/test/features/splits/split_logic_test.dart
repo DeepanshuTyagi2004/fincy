@@ -361,7 +361,11 @@ void main() {
           '/v1/splits/ticket',
           (_) => const FakeReply(200, {'ticket': 'abc'}),
         )
-        ..on('POST', '/v1/settlements', (_) => const FakeReply(201, {}));
+        ..on(
+          'POST',
+          '/v1/settlements',
+          (_) => FakeReply(201, settlementJson()),
+        );
       final repo = _repo(api);
       expect(await repo.ticket(), 'abc');
       await repo.settle(withUserId: rohanId, paise: 500, paid: true);

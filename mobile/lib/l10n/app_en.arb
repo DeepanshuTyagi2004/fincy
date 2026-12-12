@@ -7501,5 +7501,137 @@
         "type": "String"
       }
     }
+  },
+  "settleRowTitle": "Settled {amount} · {date}",
+  "@settleRowTitle": {
+    "description": "Group and person history: a settle-up row title.",
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      },
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "settleRowPaid": "You paid {name}",
+  "@settleRowPaid": {
+    "description": "Settle-up row subtitle: the user paid.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "settleRowReceived": "{name} paid you",
+  "@settleRowReceived": {
+    "description": "Settle-up row subtitle: the user was paid.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "settleDetailTitle": "Settle-up",
+  "@settleDetailTitle": {
+    "description": "Settle-up detail receipt heading."
+  },
+  "settleLinkedPayment": "Linked payment",
+  "@settleLinkedPayment": {
+    "description": "Settle-up detail: label of the payment on this phone."
+  },
+  "settleLinkedLine": "{payee} · {amount} · {date}",
+  "@settleLinkedLine": {
+    "description": "Settle-up detail: the linked payment.",
+    "placeholders": {
+      "payee": {
+        "type": "String"
+      },
+      "amount": {
+        "type": "String"
+      },
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "settleUsed": "{amount} used",
+  "@settleUsed": {
+    "description": "Settle-up detail: how much of the payment counted.",
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "settleNote": "Note",
+  "@settleNote": {
+    "description": "Settle-up detail: label of the note."
+  },
+  "settleDeleteTitle": "Delete this settle-up?",
+  "@settleDeleteTitle": {
+    "description": "Confirm title."
+  },
+  "settleDeleteMessage": "It is removed for both of you and the balance changes back. A linked payment counts in full again.",
+  "@settleDeleteMessage": {
+    "description": "Confirm message."
+  },
+  "settleDeleteFailed": "Could not delete this. Try again.",
+  "@settleDeleteFailed": {
+    "description": "Settle-up detail: delete failed."
+  },
+  "settlePickTitle": "Pick a payment",
+  "@settlePickTitle": {
+    "description": "Settle page section title."
+  },
+  "settleSuggested": "Suggested",
+  "@settleSuggested": {
+    "description": "Settle page: label over the suggested payments."
+  },
+  "settleSearchPayments": "Search all payments",
+  "@settleSearchPayments": {
+    "description": "Settle page: search field label."
+  },
+  "settleNoPayments": "No payments to pick. Type an amount below.",
+  "@settleNoPayments": {
+    "description": "Settle page: nothing to pick."
+  },
+  "settleNoMatch": "No payment matches.",
+  "@settleNoMatch": {
+    "description": "Settle page: search found nothing."
+  },
+  "settleChangePayment": "Change payment",
+  "@settleChangePayment": {
+    "description": "Settle page: tooltip of the clear button on the picked payment."
+  },
+  "settleAmountOver": "This payment was {max}. Use at most that.",
+  "@settleAmountOver": {
+    "description": "Settle page: typed amount is more than the payment.",
+    "placeholders": {
+      "max": {
+        "type": "String"
+      }
+    }
+  },
+  "settleRowFromTo": "{from} paid {to}",
+  "@settleRowFromTo": {
+    "description": "Settle-up row subtitle in a group when the user is not a party.",
+    "placeholders": {
+      "from": {
+        "type": "String"
+      },
+      "to": {
+        "type": "String"
+      }
+    }
+  },
+  "txnSettleUp": "Settle-up {amount}",
+  "@txnSettleUp": {
+    "description": "Transaction page and row: a payment linked to a settle-up.",
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
   }
 }

@@ -172,6 +172,15 @@ class TransactionRow extends StatelessWidget {
                                   TextSpan(text: ' ${l10n.txnRowWhen(when)}'),
                                   // The same rows the Home "unsure" count
                                   // opens (#121).
+                                  if (entry.settledPaise != null)
+                                    TextSpan(
+                                      text:
+                                          ' · ${l10n.txnSettleUp(formatRupees(entry.settledPaise!))}',
+                                      style: TextStyle(
+                                        color: colors.accent,
+                                        fontWeight: FontWeight.w500,
+                                      ),
+                                    ),
                                   if (entry.showsUnsure)
                                     TextSpan(
                                       text: ' · ${l10n.txnRowUnsure}',

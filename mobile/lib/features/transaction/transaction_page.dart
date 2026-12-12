@@ -311,6 +311,38 @@ class _YourShare extends ConsumerWidget {
   }
 }
 
+/// "Settle-up ₹820" on a payment linked to a settle-up (#187).
+class _SettleUp extends StatelessWidget {
+  const _SettleUp({required this.entry});
+
+  final LedgerEntry entry;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.fincyColors;
+    return FincyCard(
+      key: const ValueKey('txn-settle-up'),
+      padding: FincyCard.inset,
+      child: Row(
+        children: [
+          ExcludeSemantics(
+            child: Icon(Icons.link_rounded, color: colors.accent),
+          ),
+          const SizedBox(width: Space.s12),
+          Expanded(
+            child: Text(
+              AppLocalizations.of(
+                context,
+              ).txnSettleUp(formatRupees(entry.settledPaise!, paise: true)),
+              style: Theme.of(context).textTheme.titleSmall,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 /// What a held guess was read as, in words.
 String _heldReading(AppLocalizations l10n, LedgerEntry entry) {
   final amount = formatRupees(entry.amount, paise: true);
@@ -375,6 +407,10 @@ class _Detail extends StatelessWidget {
                 if (entry.splitId != null) ...[
                   const SizedBox(height: Space.s16),
                   _YourShare(entry: entry),
+                ],
+                if (entry.settledPaise != null) ...[
+                  const SizedBox(height: Space.s16),
+                  _SettleUp(entry: entry),
                 ],
                 if (entry.showsUnsure) ...[
                   const SizedBox(height: Space.s16),
