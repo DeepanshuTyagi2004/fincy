@@ -3306,6 +3306,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get notifyPatternsSub => 'A routine Fincy wants you to confirm';
 
   @override
+  String get notifySplits => 'Split updates';
+
+  @override
+  String get notifySplitsSub =>
+      'Invites, new splits and settlements from your people';
+
+  @override
   String get chooserScan => 'Scan to pay';
 
   @override

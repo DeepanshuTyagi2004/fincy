@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import 'auth/auth_redirect.dart';
 import 'auth/auth_state.dart';
 import 'mask_amounts.dart';
+import 'push.dart';
 import 'routes.dart';
 import 'scan_to_pay.dart';
 
@@ -212,7 +213,10 @@ GoRouter createRouter({
         ),
         StatefulShellBranch(
           routes: [
-            GoRoute(path: '/splits', builder: (_, _) => const SplitsPage()),
+            GoRoute(
+              path: '/splits',
+              builder: (_, _) => const PushPermissionAsk(child: SplitsPage()),
+            ),
           ],
         ),
       ],

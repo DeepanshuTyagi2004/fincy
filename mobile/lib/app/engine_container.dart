@@ -16,6 +16,7 @@ import 'import_controller.dart' show hostApiProvider;
 import 'key_store.dart';
 import 'onboarding_flag.dart';
 import 'providers.dart';
+import 'push.dart';
 import 'scan_to_pay.dart';
 
 /// The container [openContainer] made, and whether the ledger had to start
@@ -55,6 +56,7 @@ Future<OpenedContainer> openContainer({
   Authenticator authenticator = const UnavailableAuthenticator(),
   NotificationPermission notifications =
       const UnavailableNotificationPermission(),
+  PushMessaging push = const UnavailablePushMessaging(),
   List<Override> overrides = const [],
 }) async {
   final start = await bootstrap(
@@ -86,6 +88,7 @@ Future<OpenedContainer> openContainer({
       signInServiceProvider.overrideWithValue(signIn),
       authenticatorProvider.overrideWithValue(authenticator),
       notificationPermissionProvider.overrideWithValue(notifications),
+      pushMessagingProvider.overrideWithValue(push),
       initialAuthStateProvider.overrideWithValue(auth),
       initialAppLockProvider.overrideWithValue(await readAppLock(keys)),
       initialScanToPayProvider.overrideWithValue(await readScanToPay(keys)),

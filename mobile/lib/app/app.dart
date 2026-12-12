@@ -16,6 +16,7 @@ import '../features/alerts/receive_sms.dart';
 import '../features/lock/app_lock.dart';
 import '../features/onboarding/notification_permission.dart';
 import '../features/shell/fincy_snack.dart';
+import '../features/splits/split_detail_sheet.dart' show showSplitDetail;
 import '../features/profile/profile_providers.dart' show themeModeProvider;
 import '../features/premium/premium_lifecycle.dart';
 import 'auth/auth_redirect.dart';
@@ -29,6 +30,7 @@ import 'key_store.dart';
 import 'providers.dart';
 import 'routes.dart';
 import 'popup_launch.dart';
+import 'push.dart';
 import 'scan_to_pay.dart';
 import 'router.dart';
 import 'tab_order.dart';
@@ -53,6 +55,7 @@ Future<Widget> startApp({
   Authenticator authenticator = const UnavailableAuthenticator(),
   NotificationPermission notifications =
       const UnavailableNotificationPermission(),
+  PushMessaging push = const UnavailablePushMessaging(),
   @visibleForTesting List<Override> overrides = const [],
 }) async {
   Future<Widget> attempt({bool startOver = false}) async {
@@ -68,6 +71,7 @@ Future<Widget> startApp({
         signIn: signIn,
         authenticator: authenticator,
         notifications: notifications,
+        push: push,
         overrides: overrides,
       );
     } on Object catch (e) {
@@ -95,6 +99,7 @@ Future<Widget> _open({
   required SignInService signIn,
   required Authenticator authenticator,
   required NotificationPermission notifications,
+  required PushMessaging push,
   required List<Override> overrides,
 }) async {
   final opened = await openContainer(
@@ -108,6 +113,7 @@ Future<Widget> _open({
     signIn: signIn,
     authenticator: authenticator,
     notifications: notifications,
+    push: push,
     overrides: overrides,
   );
   final container = opened.container;
@@ -178,6 +184,9 @@ class _FincyAppState extends ConsumerState<FincyApp>
       WidgetsBinding.instance.addPostFrameCallback((_) => _follow(launch));
     }
     WidgetsBinding.instance.addPostFrameCallback((_) => _askReceiveSms());
+    final push = ref.read(pushServiceProvider);
+    push.ui = _AppPushUi(_router, () => mounted);
+    if (ref.read(authStateProvider) is Ready) unawaited(push.start());
   }
 
   bool _askingReceiveSms = false;
@@ -271,7 +280,10 @@ class _FincyAppState extends ConsumerState<FincyApp>
     // Keeps `CustomCategories` current, and rebuilds the app on a rename.
     ref.watch(customCategoriesProvider);
     ref.listen(authStateProvider, (prev, next) {
-      if (next is Ready && prev is! Ready) unawaited(_askReceiveSms());
+      if (next is Ready && prev is! Ready) {
+        unawaited(_askReceiveSms());
+        unawaited(ref.read(pushServiceProvider).start());
+      }
     });
     ref.listen(smsPermissionGrantedProvider, (prev, next) {
       if (next == true && prev != true) unawaited(_askReceiveSms());
@@ -297,6 +309,42 @@ class _FincyAppState extends ConsumerState<FincyApp>
       child: PremiumLifecycle(child: _ReadGlowLayer(child: child!)),
     ),
   );
+}
+
+/// Where a split push lands: a snack over the screen in use, or a route (and
+/// a split's detail over it) for a tap.
+class _AppPushUi implements PushUi {
+  _AppPushUi(this._router, this._mounted);
+
+  final GoRouter _router;
+  final bool Function() _mounted;
+
+  BuildContext? get _context =>
+      _router.routerDelegate.navigatorKey.currentContext;
+
+  @override
+  void showBody(String body) {
+    final context = _context;
+    if (context == null || !_mounted()) return;
+    showFincySnack(ScaffoldMessenger.of(context), body);
+  }
+
+  @override
+  void open(String route, {String? splitId}) {
+    if (!_mounted()) return;
+    if (route == Routes.splits) {
+      _router.go(route);
+    } else {
+      unawaited(_router.push<void>(route));
+    }
+    if (splitId == null) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final context = _context;
+      if (context != null && _mounted()) {
+        unawaited(showSplitDetail(context, splitId));
+      }
+    });
+  }
 }
 
 /// The progress glow (#115) over every tab and pushed page, just under the

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:fincy_engine/fincy_engine.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -23,9 +25,11 @@ import '../onboarding/notification_access_copy.dart';
 import '../../platform/upi_handoff.dart' show UpiApp;
 import '../scan/upi_app_choice.dart';
 import '../shell/fincy_snack.dart';
+import '../splits/people_repository.dart';
 import '../splits/url_opener.dart';
 import 'ledger_csv.dart';
 import 'profile_frame.dart';
+import 'profile_providers.dart';
 
 /// A short note under a section's rows. Announced when it changes.
 class _Note extends StatelessWidget {
@@ -96,7 +100,48 @@ class NotificationsSection extends ConsumerWidget {
             ),
           ],
         ),
+        const RowGroup(rows: [_SplitUpdatesRow()]),
       ],
+    );
+  }
+}
+
+/// The "Split updates" switch: push notifications about invites and splits,
+/// kept on the server (`splitPush`). It flips at once and goes back when the
+/// save fails.
+class _SplitUpdatesRow extends ConsumerStatefulWidget {
+  const _SplitUpdatesRow();
+
+  @override
+  ConsumerState<_SplitUpdatesRow> createState() => _SplitUpdatesRowState();
+}
+
+class _SplitUpdatesRowState extends ConsumerState<_SplitUpdatesRow> {
+  bool? _on;
+
+  Future<void> _change(bool on) async {
+    final before = _on ?? ref.read(profileProvider).value?.splitPush ?? true;
+    final messenger = ScaffoldMessenger.of(context);
+    final failed = AppLocalizations.of(context).profileActionFailed;
+    setState(() => _on = on);
+    try {
+      await ref.read(peopleRepositoryProvider).setSplitPush(on);
+      ref.invalidate(profileProvider);
+    } on Object {
+      if (mounted) setState(() => _on = before);
+      showFincySnack(messenger, failed);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    return SwitchRow(
+      icon: Icons.group_outlined,
+      title: l10n.notifySplits,
+      subtitle: l10n.notifySplitsSub,
+      value: _on ?? ref.watch(profileProvider).value?.splitPush ?? true,
+      onChanged: (v) => unawaited(_change(v)),
     );
   }
 }

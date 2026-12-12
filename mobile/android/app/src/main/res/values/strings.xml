@@ -9,4 +9,5 @@
     <string name="notification_listener_label">Fincy payment notifications</string>
     <string name="background_read_channel">Background reading</string>
     <string name="background_read_title">Checking new payments</string>
+    <string name="splits_channel_name">Splits</string>
 </resources>

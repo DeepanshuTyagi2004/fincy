@@ -5566,6 +5566,18 @@ abstract class AppLocalizations {
   /// **'A routine Fincy wants you to confirm'**
   String get notifyPatternsSub;
 
+  /// Settings, Notifications: switch title for push notifications about invites, splits and settlements.
+  ///
+  /// In en, this message translates to:
+  /// **'Split updates'**
+  String get notifySplits;
+
+  /// Settings, Notifications: subtitle of the Split updates switch.
+  ///
+  /// In en, this message translates to:
+  /// **'Invites, new splits and settlements from your people'**
+  String get notifySplitsSub;
+
   /// Chooser action: open the UPI QR scanner.
   ///
   /// In en, this message translates to:
