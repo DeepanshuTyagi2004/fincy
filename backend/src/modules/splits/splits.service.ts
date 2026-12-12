@@ -439,7 +439,7 @@ export interface BalanceBreakdown {
 }
 
 /**
- * Net per live counterpart split into parts: one per group, plus one (`groupId: null`) for splits and
+ * Net per counterpart (deleted accounts included, as in `balances()`) split into parts: one per group, plus one (`groupId: null`) for splits and
  * settlements outside any group. Positive = they owe `userId`. Zero parts and zero nets are dropped;
  * deleted groups keep their part (the debt is real). People are sorted by |net| desc.
  */
@@ -455,7 +455,7 @@ export async function balanceBreakdown(em: EntityManager, userId: string): Promi
           where s.deleted_at is null and ss.user_id = ? and s.payer_id <> ?
          union all select with_user_id, group_id, case direction when 'paid' then paise else -paise end from settlements where user_id = ?
          union all select user_id, group_id, case direction when 'paid' then -paise else paise end from settlements where with_user_id = ?
-       ) t join users u on u.id = t.other_id and u.deleted_at is null
+       ) t join users u on u.id = t.other_id
        left join groups g on g.id = t.group_id
       group by t.other_id, t.group_id, g.name, u.name, u.orb_hue
      having sum(t.net) <> 0
