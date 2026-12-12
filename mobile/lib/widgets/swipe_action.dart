@@ -127,7 +127,11 @@ class _SwipeActionState extends State<SwipeAction>
           return ClipRect(
             child: AnimatedBuilder(
               animation: _travel,
+              // passthrough: the child keeps its parent's width constraints
+              // (a loose Stack shrank the payment hero to its content and
+              // left-aligned it).
               builder: (context, child) => Stack(
+                fit: StackFit.passthrough,
                 children: [
                   if (_travel.value > 0)
                     Positioned.fill(

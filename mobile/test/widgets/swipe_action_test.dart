@@ -38,4 +38,32 @@ void main() {
     await gesture.up();
     await tester.pumpAndSettle();
   });
+
+  testWidgets('a centred child stays centred: the wrapper keeps the width', (
+    tester,
+  ) async {
+    await pumpFincy(
+      tester,
+      Scaffold(
+        body: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            SwipeAction(
+              enabled: true,
+              onTrigger: () {},
+              icon: Icons.call_split_rounded,
+              label: 'Split',
+              color: const Color(0xFF00FF00),
+              child: const Column(children: [Text('Hero')]),
+            ),
+          ],
+        ),
+      ),
+    );
+    final screen = tester.getSize(find.byType(Scaffold));
+    expect(
+      tester.getCenter(find.text('Hero')).dx,
+      closeTo(screen.width / 2, 1),
+    );
+  });
 }
