@@ -165,6 +165,7 @@ class PushService {
   PushUi? ui;
   final _subs = <StreamSubscription<Object?>>[];
   bool _started = false;
+  int _epoch = 0;
   bool _asked = false;
 
   /// The route for a push, or null for an unknown kind. `invite`,
@@ -188,15 +189,22 @@ class PushService {
   Future<void> start() async {
     if (_started) return;
     _started = true;
+    final epoch = ++_epoch;
     final m = _ref.read(pushMessagingProvider);
     _subs
-      ..add(m.onTokenRefresh.listen((t) => unawaited(_register(t))))
+      ..add(m.onTokenRefresh.listen((t) => unawaited(_register(t, epoch))))
       ..add(m.onMessage.listen(_foreground))
       ..add(m.onOpened.listen(_tapped));
+    // The tap that started the app first, on its own: on iOS the token call
+    // throws before the APNs token is there, and that must not lose the tap.
     try {
-      await _register(await m.token());
       final first = await m.initialMessage();
-      if (first != null) _tapped(first);
+      if (first != null && epoch == _epoch) _tapped(first);
+    } on Object {
+      // No launch message.
+    }
+    try {
+      await _register(await m.token(), epoch);
     } on Object {
       // No token yet (iOS before permission): a refresh brings it.
     }
@@ -210,9 +218,12 @@ class PushService {
     final keys = _ref.read(keyStoreProvider);
     try {
       if ((await keys.read(_askedKey)) != null) return;
-      await keys.write(_askedKey, utf8.encode('1'));
       final m = _ref.read(pushMessagingProvider);
-      if (await m.requestPermission()) await _register(await m.token());
+      final allowed = await m.requestPermission();
+      // Only once the system prompt has been answered: a prompt cut short
+      // (app killed) is asked again.
+      await keys.write(_askedKey, utf8.encode('1'));
+      if (allowed) await _register(await m.token(), _epoch);
     } on Object {
       // Nothing to tell the user: the switch in Settings is the way back.
     }
@@ -220,8 +231,9 @@ class PushService {
 
   static const _askedKey = 'push_permission_asked';
 
-  Future<void> _register(String? token) async {
-    if (token == null || token.isEmpty) return;
+  /// Registers [token] unless the service was reset since [epoch] began.
+  Future<void> _register(String? token, int epoch) async {
+    if (token == null || token.isEmpty || epoch != _epoch || !_started) return;
     try {
       final id = await _ref.read(deviceIdProvider).get();
       await _ref
@@ -259,16 +271,38 @@ class PushService {
     );
   }
 
-  /// Sign-out: the server forgets this device's token, then the device drops
-  /// it. Best effort and before the session goes, since the call needs it.
-  Future<void> unregister() async {
+  bool _stop() {
     for (final s in _subs) {
       unawaited(s.cancel());
     }
     _subs.clear();
-    final wasStarted = _started;
+    _epoch++;
+    final was = _started;
     _started = false;
-    if (!wasStarted) return;
+    return was;
+  }
+
+  Future<void> _dropLocalToken() async {
+    try {
+      await _ref.read(pushMessagingProvider).deleteToken();
+    } on Object {
+      // Nothing more to do.
+    }
+  }
+
+  /// Any sign-out, forced or not, with no session to use: stops listening and
+  /// deletes this device's FCM token. The old registration then goes dead and
+  /// the server drops it at its next send. The next sign-in starts afresh.
+  Future<void> reset() async {
+    if (!_stop()) return;
+    await _dropLocalToken();
+  }
+
+  /// The user's own sign-out: the server forgets this device's token, then
+  /// the device drops it. Best effort and before the session goes, since the
+  /// call needs it.
+  Future<void> unregister() async {
+    if (!_stop()) return;
     try {
       final id = await _ref.read(deviceIdProvider).get();
       await _ref
@@ -278,11 +312,7 @@ class PushService {
     } on Object {
       // The server also drops a token it finds dead.
     }
-    try {
-      await _ref.read(pushMessagingProvider).deleteToken();
-    } on Object {
-      // Nothing more to do.
-    }
+    await _dropLocalToken();
   }
 }
 

@@ -117,10 +117,12 @@ class _SplitUpdatesRow extends ConsumerStatefulWidget {
 }
 
 class _SplitUpdatesRowState extends ConsumerState<_SplitUpdatesRow> {
+  // The last value the server confirmed (or the one being saved), not a guess:
+  // null until the profile has been read.
   bool? _on;
 
   Future<void> _change(bool on) async {
-    final before = _on ?? ref.read(profileProvider).value?.splitPush ?? true;
+    final before = _on;
     final messenger = ScaffoldMessenger.of(context);
     final failed = AppLocalizations.of(context).profileActionFailed;
     setState(() => _on = on);
@@ -136,12 +138,19 @@ class _SplitUpdatesRowState extends ConsumerState<_SplitUpdatesRow> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
+    // A fresh profile read replaces the local value.
+    ref.listen(profileProvider, (_, next) {
+      final v = next.value?.splitPush;
+      if (v != null && v != _on) setState(() => _on = v);
+    });
+    final known = _on ?? ref.watch(profileProvider).value?.splitPush;
     return SwitchRow(
       icon: Icons.group_outlined,
       title: l10n.notifySplits,
       subtitle: l10n.notifySplitsSub,
-      value: _on ?? ref.watch(profileProvider).value?.splitPush ?? true,
-      onChanged: (v) => unawaited(_change(v)),
+      value: known ?? false,
+      // Disabled until the real value is known (loading, or failed to load).
+      onChanged: known == null ? null : (v) => unawaited(_change(v)),
     );
   }
 }

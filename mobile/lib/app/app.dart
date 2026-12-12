@@ -284,6 +284,11 @@ class _FincyAppState extends ConsumerState<FincyApp>
         unawaited(_askReceiveSms());
         unawaited(ref.read(pushServiceProvider).start());
       }
+      // Any way out (own, forced, account delete): no session to call with, so
+      // only the local token goes; the explicit sign-out did its server call.
+      if (next is SignedOut && prev is! SignedOut) {
+        unawaited(ref.read(pushServiceProvider).reset());
+      }
     });
     ref.listen(smsPermissionGrantedProvider, (prev, next) {
       if (next == true && prev != true) unawaited(_askReceiveSms());
@@ -331,19 +336,35 @@ class _AppPushUi implements PushUi {
 
   @override
   void open(String route, {String? splitId}) {
+    // After the next frame: on a cold start the router and navigator are not
+    // up yet.
+    WidgetsBinding.instance
+      ..addPostFrameCallback((_) => _go(route, splitId))
+      ..ensureVisualUpdate();
+  }
+
+  void _go(String route, String? splitId) {
     if (!_mounted()) return;
     if (route == Routes.splits) {
       _router.go(route);
     } else {
       unawaited(_router.push<void>(route));
     }
-    if (splitId == null) return;
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      final context = _context;
-      if (context != null && _mounted()) {
+    if (splitId != null) _detail(splitId, retry: true);
+  }
+
+  void _detail(String splitId, {required bool retry}) {
+    WidgetsBinding.instance
+      ..addPostFrameCallback((_) {
+        final context = _context;
+        if (!_mounted()) return;
+        if (context == null) {
+          if (retry) _detail(splitId, retry: false);
+          return;
+        }
         unawaited(showSplitDetail(context, splitId));
-      }
-    });
+      })
+      ..ensureVisualUpdate();
   }
 }
 
