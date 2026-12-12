@@ -1,6 +1,8 @@
 import 'package:drift/drift.dart' show Value;
 import 'package:drift/native.dart';
 import 'package:fincy_engine/fincy_engine.dart';
+import 'package:fincy_engine/src/pipeline/classify_all.dart'
+    show parseSplitShare;
 import 'package:fincy_engine/src/store/database.dart'
     show TransactionsCompanion, TxnClassificationCompanion, TxnGroupsCompanion;
 import 'package:test/test.dart';
@@ -71,6 +73,75 @@ void main() {
     expect(e.splitId, 's1');
     expect(e.paidAmount.value, 500000);
     expect(e.amount.value, 100000);
+  });
+
+  test('a split of part of the payment keeps the rest in spend', () async {
+    final id = await addDebit();
+    // Paid 5,000; split 3,000 of it; the user's share of the split is 1,500.
+    await engine.setSplitShare(
+      id,
+      splitId: 's1',
+      myShare: Paise(150000),
+      splitAmount: Paise(300000),
+    );
+    expect((await engine.monthSummary(2026, 12)).spend.value, 350000);
+    final e = await entry(id);
+    expect(e.amount.value, 350000);
+    expect(e.myShare?.value, 150000);
+    expect(e.paidAmount.value, 500000);
+    expect(await engine.txnForSplit('s1'), id);
+    await engine.reclassify();
+    expect((await engine.monthSummary(2026, 12)).spend.value, 350000);
+  });
+
+  test('a split of the whole payment, or more, counts the share', () async {
+    final id = await addDebit();
+    await engine.setSplitShare(
+      id,
+      splitId: 's1',
+      myShare: Paise(100000),
+      splitAmount: Paise(500000),
+    );
+    expect((await engine.monthSummary(2026, 12)).spend.value, 100000);
+    await engine.setSplitShare(
+      id,
+      splitId: 's1',
+      myShare: Paise(100000),
+      splitAmount: Paise(600000),
+    );
+    expect((await engine.monthSummary(2026, 12)).spend.value, 100000);
+  });
+
+  test('a split amount below the share throws', () async {
+    final id = await addDebit();
+    expect(
+      () => engine.setSplitShare(
+        id,
+        splitId: 's1',
+        myShare: Paise(200000),
+        splitAmount: Paise(100000),
+      ),
+      throwsArgumentError,
+    );
+  });
+
+  test('parseSplitShare reads both forms and refuses bad ones', () {
+    expect(parseSplitShare('150:s1'), (
+      share: 150,
+      splitId: 's1',
+      splitAmount: null,
+    ));
+    expect(parseSplitShare('150/300:s1'), (
+      share: 150,
+      splitId: 's1',
+      splitAmount: 300,
+    ));
+    expect(parseSplitShare('150/x:s1'), isNull);
+    expect(parseSplitShare('150/100:s1'), isNull);
+    expect(parseSplitShare('150/300/9:s1'), isNull);
+    expect(parseSplitShare('-1:s1'), isNull);
+    expect(parseSplitShare(':s1'), isNull);
+    expect(parseSplitShare(null), isNull);
   });
 
   test('clearSplitShare restores 500000', () async {

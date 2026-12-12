@@ -5,8 +5,9 @@ import 'splits_models.dart';
 import 'splits_repository.dart';
 
 /// Keeps the payment behind a split in step with it: when the user paid, the
-/// payment counts only the user's share; when someone else paid, or the split
-/// was deleted, the full payment counts again. Called after every create, edit
+/// payment counts only the user's share, plus whatever part of the payment was
+/// not split; when someone else paid, or the split was deleted, the full
+/// payment counts again. Called after every create, edit
 /// and delete of a split.
 ///
 /// A split is saved before this runs, so it never throws: the engine refusing
@@ -28,7 +29,12 @@ Future<void> linkShare(
       for (final s in saved.shares) {
         if (s.userId == meId) mine = s.paise;
       }
-      await engine.setSplitShare(txn, splitId: saved.id, myShare: Paise(mine));
+      await engine.setSplitShare(
+        txn,
+        splitId: saved.id,
+        myShare: Paise(mine),
+        splitAmount: Paise(saved.paise),
+      );
     } else {
       await engine.clearSplitShare(txn);
     }

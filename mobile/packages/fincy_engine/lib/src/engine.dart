@@ -238,8 +238,9 @@ final class LedgerEntry {
   /// Anchor or member, once the group is clubbed.
   final GroupRole? groupRole;
 
-  /// The user's share when they split this payment; [amount] is then this
-  /// share. Null for a payment that is not split.
+  /// The user's share of the split when they split this payment. [amount] is
+  /// then what the payment counts for them: this share, plus any part of the
+  /// payment that was not split. Null for a payment that is not split.
   final Paise? myShare;
 
   /// The split this payment belongs to; null when it is not split.
@@ -1847,15 +1848,18 @@ final class FincyEngine {
     await reclassify();
   }
 
-  /// Records that this payment is split and only [myShare] of it is the
-  /// user's: spend, budgets and Insights count [myShare]. One per payment; a
+  /// Records that this payment is split and only [myShare] of the split is
+  /// the user's: spend, budgets and Insights count [myShare], plus any part
+  /// of the payment that was not split. [splitAmount] is the amount that was
+  /// split; leave it out when the whole payment was split. One per payment; a
   /// new call replaces the old. Throws [ArgumentError] unless 0 <= [myShare]
-  /// <= the payment's amount (a 0 share keeps the payment listed at 0), or
-  /// when the payment is in a clubbed group.
+  /// <= the payment's amount and [myShare] <= [splitAmount] (a 0 share keeps
+  /// the payment listed), or when the payment is in a clubbed group.
   Future<void> setSplitShare(
     int txnId, {
     required String splitId,
     required Paise myShare,
+    Paise? splitAmount,
   }) async {
     final row = await (_db.select(
       _db.transactions,
@@ -1867,11 +1871,21 @@ final class FincyEngine {
     if (myShare.value < 0 || myShare.value > row.amountPaise) {
       throw ArgumentError.value(myShare.value, 'myShare', 'out of range');
     }
+    if (splitAmount != null && splitAmount.value < myShare.value) {
+      throw ArgumentError.value(
+        splitAmount.value,
+        'splitAmount',
+        'below share',
+      );
+    }
     if (await _hasDecision(txnId, decisionSettlementLink)) {
       throw ArgumentError.value(txnId, 'txnId', 'already settled up');
     }
     await _requireNotClubbed(txnId);
-    await _decide(txnId, decisionSplitShare, '${myShare.value}:$splitId');
+    final head = splitAmount == null
+        ? '${myShare.value}'
+        : '${myShare.value}/${splitAmount.value}';
+    await _decide(txnId, decisionSplitShare, '$head:$splitId');
   }
 
   /// Undoes [setSplitShare]: the full payment counts again.
@@ -2173,7 +2187,7 @@ LedgerEntry _entryOf(
   MerchantDirectory merchants, {
   required bool looksRight,
   required bool excluded,
-  ({int share, String splitId})? split,
+  ({int share, String splitId, int? splitAmount})? split,
   ({int settled, String settlementId})? settle,
   ScanRow? scan,
   TxnRow? linked,
