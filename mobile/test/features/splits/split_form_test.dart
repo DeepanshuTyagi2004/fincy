@@ -31,7 +31,7 @@ const _post = '/v1/splits';
 const _ticket = '/v1/splits/ticket';
 
 FakeApi _api({
-  List<FakeReply> posts = const [FakeReply(201, {})],
+  List<FakeReply> posts = const [splitSaved],
   List<FakeReply> tickets = const [
     FakeReply(200, {'ticket': 'tk-1'}),
   ],
@@ -297,7 +297,7 @@ void main() {
       final api = _api(
         posts: const [
           FakeReply(409, {'error': 'countdown_required'}),
-          FakeReply(201, {}),
+          splitSaved,
         ],
       );
       final results = <SplitResult>[];

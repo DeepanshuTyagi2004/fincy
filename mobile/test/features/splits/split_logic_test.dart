@@ -272,8 +272,7 @@ void main() {
     test(
       'createSplit sends the body, with ticket and waited when given',
       () async {
-        final api = splitsApi()
-          ..on('POST', '/v1/splits', (_) => const FakeReply(201, {}));
+        final api = splitsApi()..on('POST', '/v1/splits', (_) => splitSaved);
         final repo = _repo(api);
         expect(await repo.createSplit(_request()), isA<SplitSaved>());
         expect(

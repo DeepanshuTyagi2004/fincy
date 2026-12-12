@@ -269,9 +269,8 @@ class _SplitFormState extends ConsumerState<SplitForm> {
       // A split with nobody on Fincy besides the user is local only: no
       // server call, so no free daily split is used for it and it works
       // offline. The limit stays on the server for every split that has one.
-      var outcome = request == null
-          ? const SplitSaved()
-          : await repo.createSplit(request);
+      // A null outcome means a local-only save.
+      var outcome = request == null ? null : await repo.createSplit(request);
       if (outcome is SplitNeedsCountdown) {
         if (!mounted) return;
         final ticket = await _waitForTicket();
@@ -285,7 +284,7 @@ class _SplitFormState extends ConsumerState<SplitForm> {
         outcome = await repo.createSplit(request!.withTicket(ticket));
       }
       switch (outcome) {
-        case SplitSaved():
+        case null || SplitSaved():
           // The device-only entries are written only now, after the server
           // took the split: a failed save leaves nothing behind.
           await ref
