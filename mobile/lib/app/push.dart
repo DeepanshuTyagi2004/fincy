@@ -7,6 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../features/onboarding/notification_permission.dart';
 import '../features/splits/people_repository.dart';
 import '../features/splits/split_detail_sheet.dart' show splitDetailProvider;
+import '../features/splits/settlement_link.dart' show unlinkSettlement;
 import '../features/splits/split_link.dart';
 import '../features/splits/splits_repository.dart';
 import 'api/api_providers.dart';
@@ -234,26 +235,29 @@ class PushService {
   }
 
   void _foreground(PushMessage m) {
+    invalidateSplitsData(_ref.invalidate);
     _ref
       ..invalidate(invitesProvider)
-      ..invalidate(groupsProvider)
-      ..invalidate(balancesProvider)
-      ..invalidate(peopleProvider)
-      ..invalidate(groupDetailProvider)
-      ..invalidate(personSplitsProvider)
-      ..invalidate(splitDetailProvider)
-      ..invalidate(balanceSummaryProvider);
+      ..invalidate(splitDetailProvider);
     unawaited(_relink(m.data));
     final body = m.body;
     if (body != null && body.isNotEmpty) ui?.showBody(body);
   }
 
   /// Someone else edited or deleted a split: the payment behind it counts the
-  /// user's share as the split says now. Never throws; a split with no
+  /// user's share as the split says now. Someone else removing a settle-up
+  /// frees the payment linked to it. Never throws; a split with no
   /// payment behind it is not even fetched.
   Future<void> _relink(Map<String, String> data) async {
-    final splitId = data['splitId'];
+    final settlementId = data['settlementId'];
     final kind = data['kind'];
+    if (settlementId != null && kind == 'settlement') {
+      // The other person removed this settle-up (only a removal names it):
+      // a payment linked to it counts in full again.
+      await unlinkSettlement(_ref.read(engineProvider), settlementId);
+      return;
+    }
+    final splitId = data['splitId'];
     if (splitId == null ||
         (kind != 'split_edited' && kind != 'split_deleted')) {
       return;

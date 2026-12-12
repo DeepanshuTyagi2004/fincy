@@ -7633,5 +7633,68 @@
         "type": "String"
       }
     }
+  },
+  "settleOpenFailed": "Could not open this settle-up. Try again.",
+  "@settleOpenFailed": {
+    "description": "Transaction page: opening the settle-up behind a linked payment failed."
+  },
+  "settleLinkCleared": "That settle-up was removed. The payment counts in full again.",
+  "@settleLinkCleared": {
+    "description": "Transaction page: the linked settle-up was deleted, so the link was cleared."
+  },
+  "settleLinkMissingTitle": "Settle-up not found",
+  "@settleLinkMissingTitle": {
+    "description": "Transaction page: title of the dialog when the linked settle-up cannot be found."
+  },
+  "settleLinkMissingMessage": "This settle-up is no longer there. Remove the link so the payment counts in full again.",
+  "@settleLinkMissingMessage": {
+    "description": "Transaction page: message of that dialog."
+  },
+  "settleRemoveLink": "Remove link",
+  "@settleRemoveLink": {
+    "description": "Transaction page: button that clears the link between a payment and a settle-up."
+  },
+  "splitPayModePick": "Pick a payment",
+  "@splitPayModePick": {
+    "description": "Split drawer, Payment step: segmented choice to pick a payment from the list."
+  },
+  "splitPayModeEnter": "Enter amount",
+  "@splitPayModeEnter": {
+    "description": "Split drawer, Payment step: segmented choice to type an amount by hand."
+  },
+  "splitsLeftGroup": "Left group",
+  "@splitsLeftGroup": {
+    "description": "Split drawer, Who step: under the name of a person on the split who is no longer in its group."
+  },
+  "splitsRemovePerson": "Remove {name}",
+  "@splitsRemovePerson": {
+    "description": "Person page and Overview menu: removes someone kept only on this phone.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "splitsRemovePersonTitle": "Remove {name}?",
+  "@splitsRemovePersonTitle": {
+    "description": "Confirmation title for removing someone kept only on this phone.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "splitsRemovePersonMessage": "{count, plural, =0{Nothing else is kept for them on this phone. This can't be undone.} =1{Their 1 entry on this phone is deleted. This can't be undone.} other{Their {count} entries on this phone are deleted. This can't be undone.}}",
+  "@splitsRemovePersonMessage": {
+    "description": "Confirmation text for removing someone kept only on this phone.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "splitsRemovePersonConfirm": "Remove",
+  "@splitsRemovePersonConfirm": {
+    "description": "Confirm button for removing someone kept only on this phone."
   }
 }

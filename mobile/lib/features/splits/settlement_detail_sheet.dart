@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../app/api/api_exception.dart';
 import '../../app/format.dart';
 import '../../app/providers.dart' show engineProvider;
 import '../../app/routes.dart';
@@ -13,7 +14,9 @@ import '../../widgets/amount_text.dart';
 import '../../widgets/confirm_dialog.dart';
 import '../../widgets/fincy_bottom_sheet.dart';
 import '../../widgets/fincy_card.dart';
+import '../shell/fincy_snack.dart';
 import '../transaction/entry_display.dart';
+import 'people_repository.dart' show peopleProvider;
 import 'round_action.dart';
 import 'settlement_link.dart';
 import 'split_receipt.dart' show splitDay;
@@ -80,6 +83,62 @@ class SettlementRow extends ConsumerWidget {
       onTap: () => showSettlementDetail(context, s, nameOf),
     );
   }
+}
+
+/// Opens the settle-up behind the payment [entry] (the line on its page). A
+/// settle-up that was removed frees the payment at once; one that cannot be
+/// found offers to remove the link. Never throws.
+Future<void> openLinkedSettlement(
+  BuildContext context,
+  WidgetRef ref,
+  LedgerEntry entry,
+) async {
+  final id = entry.settlementId;
+  if (id == null) return;
+  final l10n = AppLocalizations.of(context);
+  final messenger = ScaffoldMessenger.of(context);
+  final navigator = Navigator.of(context);
+  final engine = ref.read(engineProvider);
+  Settlement? found;
+  try {
+    found = await ref.read(splitsRepositoryProvider).settlement(id);
+  } on ApiException catch (e) {
+    if (e.status != 404) {
+      showFincySnack(messenger, l10n.settleOpenFailed);
+      return;
+    }
+  } on Object {
+    showFincySnack(messenger, l10n.settleOpenFailed);
+    return;
+  }
+  if (found != null && found.deleted) {
+    await unlinkSettlement(engine, id);
+    showFincySnack(messenger, l10n.settleLinkCleared);
+    return;
+  }
+  if (found == null) {
+    if (!navigator.mounted) return;
+    final remove = await confirmDestructive(
+      navigator.context,
+      title: l10n.settleLinkMissingTitle,
+      message: l10n.settleLinkMissingMessage,
+      confirmLabel: l10n.settleRemoveLink,
+      cancelLabel: l10n.cancel,
+    );
+    if (remove) await unlinkSettlement(engine, id);
+    return;
+  }
+  final people = ref.read(peopleProvider).value ?? const <Member>[];
+  final me = ref.read(meIdProvider).value;
+  String nameOf(String userId) => userId == me
+      ? l10n.splitsYou
+      : people
+                .where((m) => m.userId == userId)
+                .map((m) => m.name)
+                .firstOrNull ??
+            l10n.splitsSomeone;
+  if (!navigator.mounted) return;
+  await showSettlementDetail(navigator.context, found, nameOf);
 }
 
 /// Opens one settle-up as a bottom sheet.

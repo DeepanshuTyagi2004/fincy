@@ -135,6 +135,28 @@ void main() {
       );
     });
 
+    shellTest('a settled person kept on the phone has no Overview row', (
+      tester,
+    ) async {
+      await openSplits(tester, splitsApi(), keys: await keysWithKabir(owes: 0));
+      await tester.tap(find.text('Overview'));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('Kabir Shah'), findsNothing);
+    });
+
+    shellTest('an amount with paise reads in full on an Overview row', (
+      tester,
+    ) async {
+      await openSplits(
+        tester,
+        splitsApi(),
+        keys: await keysWithKabir(owes: 81050),
+      );
+      await tester.tap(find.text('Overview'));
+      await tester.pumpAndSettle();
+      expect(find.text('Kabir Shah owes you ₹810.50'), findsOneWidget);
+    });
+
     shellTest('opens a pending person', (tester) async {
       await openSplits(tester, splitsApi(), keys: await keysWithKabir());
       await tester.tap(find.text('Overview'));
@@ -153,12 +175,14 @@ void main() {
       expect(find.byType(SplitsPage), findsOneWidget);
     });
 
-    shellTest('New group sits at the end of the Groups header, below the '
-        'summary and the tabs', (tester) async {
+    shellTest('New group is a small action at the end, below the summary and '
+        'the tabs, with no second Groups heading', (tester) async {
       await openSplits(tester, splitsApi());
+      // Only the control says Groups.
+      expect(find.text('Groups'), findsOneWidget);
       final action = tester.getRect(find.text('New group'));
       final summary = tester.getRect(find.text('Owed to you').first);
-      expect(action.right, closeTo(390 - Space.screen, 1));
+      expect(action.right, lessThanOrEqualTo(390 - Space.screen));
       final tabs = tester.getRect(find.byKey(const ValueKey('splits-tab-0')));
       expect(summary.top, lessThan(tabs.top));
       expect(tabs.bottom, lessThan(action.top));
@@ -194,6 +218,7 @@ void main() {
         findsOneWidget,
       );
       expect(find.text('New group'), findsOneWidget);
+      expect(find.text('Groups'), findsOneWidget);
       final newGroup = tester.widget<FincyButton>(
         find.byKey(const ValueKey('groups-empty-new')),
       );

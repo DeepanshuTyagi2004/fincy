@@ -10,21 +10,17 @@ import '../../app/theme/fincy_colors.dart';
 import '../../l10n/gen/app_localizations.dart';
 import '../../widgets/swipe_action.dart';
 import '../sorting/question_when.dart';
+import '../splits/payment_suggestions.dart' show canSplitOrSettle;
 import '../splits/split_detail_sheet.dart' show showSplitDetail;
 import '../splits/split_drawer.dart';
 import '../splits/split_form.dart' show SplitNewArgs;
 import 'entry_display.dart';
 
 /// Whether a payment can be split by swiping it (#176): a debit that counts,
-/// is not a transfer, is not in a linked group and is not split yet (a split
-/// payment opens its split on tap instead).
+/// is not a transfer, is not in a linked group and is not split or settled yet
+/// (a split payment opens its split on tap instead).
 bool canSwipeToSplit(LedgerEntry entry) =>
-    entry.direction == Direction.debit &&
-    !entry.excluded &&
-    entry.ledgerClass != LedgerClass.transfer &&
-    entry.groupStatus == null &&
-    entry.splitId == null &&
-    entry.settlementId == null;
+    canSplitOrSettle(entry, direction: Direction.debit);
 
 /// The screen reader action that splits [entry]: one stop with the row's own
 /// label. Null when the payment cannot be split by swiping.

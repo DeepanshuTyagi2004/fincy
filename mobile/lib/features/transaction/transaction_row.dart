@@ -65,7 +65,7 @@ class TransactionRow extends StatelessWidget {
     final base = entry.txnKind == TxnKind.received
         ? l10n.txnRowSemanticsReceived(payee, type, when)
         : l10n.txnRowSemantics(payee, type, when);
-    return entry.myShare == null
+    return entry.myShare == null && entry.settledPaise == null
         ? base
         : '$base, ${l10n.txnRowOfPaid(formatRupees(entry.paidAmount))}';
   }
@@ -98,7 +98,8 @@ class TransactionRow extends StatelessWidget {
             prefix: kind == TxnKind.selfTransfer ? transferArrow : '',
           );
 
-    final share = entry.myShare;
+    // A split or a settle-up leaves less than was paid: say what was paid.
+    final partOfPayment = entry.myShare != null || entry.settledPaise != null;
     return SwipeToSplit(
       enabled: swipeToSplit && canSwipeToSplit(entry),
       onSplit: () => startSplit(context, entry),
@@ -211,7 +212,7 @@ class TransactionRow extends StatelessWidget {
                       constraints: BoxConstraints(
                         maxWidth: box.maxWidth * Sizes.rowTrailingShare,
                       ),
-                      child: share == null
+                      child: !partOfPayment
                           ? amount
                           : Column(
                               mainAxisSize: MainAxisSize.min,
@@ -219,7 +220,12 @@ class TransactionRow extends StatelessWidget {
                               children: [
                                 amount,
                                 ExcludeSemantics(
-                                  child: _OfPaid(paid: entry.paidAmount),
+                                  child: _OfPaid(
+                                    paid: entry.paidAmount,
+                                    icon: entry.myShare != null
+                                        ? Icons.call_split_rounded
+                                        : Icons.link_rounded,
+                                  ),
                                 ),
                               ],
                             ),
@@ -235,11 +241,13 @@ class TransactionRow extends StatelessWidget {
   }
 }
 
-/// "of ₹5,000" under the share on a split payment, led by the split glyph.
+/// "of ₹5,000" under the share on a split payment (the split glyph) or the
+/// kept part of a settled one (the link glyph).
 class _OfPaid extends StatelessWidget {
-  const _OfPaid({required this.paid});
+  const _OfPaid({required this.paid, required this.icon});
 
   final Paise paid;
+  final IconData icon;
 
   @override
   Widget build(BuildContext context) {
@@ -251,11 +259,7 @@ class _OfPaid extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       children: [
         ExcludeSemantics(
-          child: Icon(
-            Icons.call_split_rounded,
-            size: Sizes.pillIcon,
-            color: colors.text2,
-          ),
+          child: Icon(icon, size: Sizes.pillIcon, color: colors.text2),
         ),
         const SizedBox(width: Space.s4),
         Flexible(

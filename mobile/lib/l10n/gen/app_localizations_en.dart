@@ -5824,4 +5824,57 @@ class AppLocalizationsEn extends AppLocalizations {
   String txnSettleUp(String amount) {
     return 'Settle-up $amount';
   }
+
+  @override
+  String get settleOpenFailed => 'Could not open this settle-up. Try again.';
+
+  @override
+  String get settleLinkCleared =>
+      'That settle-up was removed. The payment counts in full again.';
+
+  @override
+  String get settleLinkMissingTitle => 'Settle-up not found';
+
+  @override
+  String get settleLinkMissingMessage =>
+      'This settle-up is no longer there. Remove the link so the payment counts in full again.';
+
+  @override
+  String get settleRemoveLink => 'Remove link';
+
+  @override
+  String get splitPayModePick => 'Pick a payment';
+
+  @override
+  String get splitPayModeEnter => 'Enter amount';
+
+  @override
+  String get splitsLeftGroup => 'Left group';
+
+  @override
+  String splitsRemovePerson(String name) {
+    return 'Remove $name';
+  }
+
+  @override
+  String splitsRemovePersonTitle(String name) {
+    return 'Remove $name?';
+  }
+
+  @override
+  String splitsRemovePersonMessage(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          'Their $count entries on this phone are deleted. This can\'t be undone.',
+      one: 'Their 1 entry on this phone is deleted. This can\'t be undone.',
+      zero:
+          'Nothing else is kept for them on this phone. This can\'t be undone.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get splitsRemovePersonConfirm => 'Remove';
 }

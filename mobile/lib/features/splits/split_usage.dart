@@ -13,11 +13,13 @@ class SplitUsage {
   int countOf(String id) => counts[id] ?? (lastUsedAt.containsKey(id) ? 1 : 0);
 }
 
-/// [items] used most first: by use count, then most recent, then as given.
-/// Items never used keep their order after the used ones.
+/// [items] used most first: by use count, then most recent, then by
+/// [nameOf] (ignoring case), then as given. Items never used come after the
+/// used ones, by name.
 List<T> orderByUsage<T>(
   Iterable<T> items,
   String Function(T) idOf,
+  String Function(T) nameOf,
   SplitUsage usage,
 ) {
   final indexed = items.toList().asMap().entries.toList()
@@ -34,7 +36,10 @@ List<T> orderByUsage<T>(
       } else if (tx != null || ty != null) {
         return tx == null ? 1 : -1;
       }
-      return a.key - b.key;
+      final byName = nameOf(
+        a.value,
+      ).toLowerCase().compareTo(nameOf(b.value).toLowerCase());
+      return byName != 0 ? byName : a.key - b.key;
     });
   return [for (final e in indexed) e.value];
 }

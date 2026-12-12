@@ -24,6 +24,7 @@ import {
   balanceBreakdown,
   createGroup,
   createSettlement,
+  getSettlement,
   createSplit,
   deleteSettlement,
   deleteSplit,
@@ -230,6 +231,10 @@ export function splitsRouter(deps: SplitsRouterDeps): Router {
     const q = parse(listQuery, req.query);
     if (q.groupId === undefined && q.withUserId === undefined) throw new HttpError(400, 'bad_request');
     res.json(await listSettlements(req.em, req.userId!, q));
+  });
+
+  router.get('/settlements/:id', async (req, res) => {
+    res.json(await getSettlement(req.em, req.userId!, splitId(req.params.id)));
   });
 
   router.delete('/settlements/:id', async (req, res) => {

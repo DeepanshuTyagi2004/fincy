@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart' show listEquals;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart' show ProviderOrFamily;
 
 import '../../app/api/api_client.dart';
 import '../../app/api/api_exception.dart';
@@ -299,6 +300,12 @@ class SplitsRepository {
         as Map<String, Object?>,
   );
 
+  /// One settle-up, a deleted one too (its `deleted` flag says so). A 404 when
+  /// the user can no longer see it.
+  Future<Settlement> settlement(String id) async => Settlement.fromJson(
+    await api.get('/v1/settlements/$id') as Map<String, Object?>,
+  );
+
   Future<void> deleteSettlement(String id) async {
     await api.delete('/v1/settlements/$id');
   }
@@ -373,16 +380,24 @@ final balanceSummaryProvider = FutureProvider.family<BalanceSummary, YearMonth>(
   retry: (_, _) => null,
 );
 
-/// Reloads everything a saved split or settlement changes.
-void refreshSplits(WidgetRef ref) {
-  ref
-    ..invalidate(groupsProvider)
-    ..invalidate(balancesProvider)
-    ..invalidate(balanceBreakdownProvider)
-    ..invalidate(peopleProvider)
-    ..invalidate(groupDetailProvider)
-    ..invalidate(personSplitsProvider)
-    ..invalidate(personSettlementsProvider)
-    ..invalidate(groupSettlementsProvider)
-    ..invalidate(balanceSummaryProvider);
+/// Drops everything read about splits, so it is read again: [invalidate] is
+/// `ref.invalidate` of a [Ref] or a [WidgetRef]. The one list behind
+/// [refreshSplits] and the foreground push.
+void invalidateSplitsData(void Function(ProviderOrFamily provider) invalidate) {
+  for (final p in <ProviderOrFamily>[
+    groupsProvider,
+    balancesProvider,
+    balanceBreakdownProvider,
+    peopleProvider,
+    groupDetailProvider,
+    personSplitsProvider,
+    personSettlementsProvider,
+    groupSettlementsProvider,
+    balanceSummaryProvider,
+  ]) {
+    invalidate(p);
+  }
 }
+
+/// Reloads everything a saved split or settlement changes.
+void refreshSplits(WidgetRef ref) => invalidateSplitsData(ref.invalidate);

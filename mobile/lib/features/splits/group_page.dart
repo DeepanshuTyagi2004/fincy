@@ -27,6 +27,7 @@ import 'settlement_detail_sheet.dart';
 import 'person_grid.dart';
 import 'split_detail_sheet.dart';
 import 'split_drawer.dart';
+import 'history_merge.dart';
 import 'split_snapshot.dart';
 import 'splits_models.dart';
 import 'splits_repository.dart';
@@ -146,12 +147,42 @@ class _ContentState extends ConsumerState<_Content> {
     }
   }
 
+  List<Expense> _rawSplits() => [...group.expenses, ..._more];
+
+  List<Settlement> _rawSettles() => [
+    ...?ref.read(groupSettlementsProvider(group.id)).value?.items,
+    ..._moreSettles,
+  ];
+
+  HistoryStamp? _splitsOldest() {
+    final all = _rawSplits();
+    return all.isEmpty
+        ? null
+        : (on: all.last.occurredOn, at: all.last.createdAt);
+  }
+
+  HistoryStamp? _settlesOldest() {
+    final all = _rawSettles();
+    return all.isEmpty
+        ? null
+        : (on: all.last.occurredOn, at: all.last.createdAt);
+  }
+
+  String? _settlesNext() => _settleNextKnown
+      ? _settleNext
+      : ref.read(groupSettlementsProvider(group.id)).value?.nextBefore;
+
   Future<void> _loadMore() async {
     final before = _next;
-    final settleBefore = _settleNextKnown
-        ? _settleNext
-        : ref.read(groupSettlementsProvider(group.id)).value?.nextBefore;
+    final settleBefore = _settlesNext();
     if ((before == null && settleBefore == null) || _loading) return;
+    // Read on from the stream that holds the history back (newest oldest).
+    final fetch = historyFetch(
+      splitsOldest: _splitsOldest(),
+      splitsMore: before != null,
+      settlesOldest: _settlesOldest(),
+      settlesMore: settleBefore != null,
+    );
     setState(() {
       _loading = true;
       _pageFailed = false;
@@ -159,10 +190,10 @@ class _ContentState extends ConsumerState<_Content> {
     final loaded = widget.group;
     final repo = ref.read(splitsRepositoryProvider);
     try {
-      final page = before == null
+      final page = before == null || !fetch.splits
           ? null
           : await repo.expenses(groupId: group.id, before: before);
-      final settles = settleBefore == null
+      final settles = settleBefore == null || !fetch.settles
           ? null
           : await repo.settlements(groupId: group.id, before: settleBefore);
       if (!mounted || !identical(loaded, widget.group)) return;
@@ -399,6 +430,19 @@ class _ContentState extends ConsumerState<_Content> {
           final c = b.on.compareTo(a.on);
           return c != 0 ? c : b.at.compareTo(a.at);
         });
+    // Until both streams are read to the end, older items could be missing
+    // between the loaded ones: hold those back.
+    final cutoff = historyCutoff(
+      splitsOldest: _splitsOldest(),
+      splitsMore: _next != null,
+      settlesOldest: _settlesOldest(),
+      settlesMore: _settlesNext() != null,
+    );
+    if (cutoff != null) {
+      history.removeWhere(
+        (h) => compareStamps((on: h.on, at: h.at), cutoff) > 0,
+      );
+    }
     return NotificationListener<ScrollNotification>(
       onNotification: _onScroll,
       child: PinnedBody(

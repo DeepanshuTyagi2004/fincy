@@ -12,16 +12,27 @@ const maxSuggestions = 4;
 /// How many search results the settle page shows.
 const maxSearchResults = 8;
 
+/// Whether [entry] can take part in a split or a settle-up: a payment going
+/// the given [direction] that counts (not turned off, not a transfer between
+/// the user's own accounts), is not inside a linked group (suggested or
+/// clubbed: the group's net is what counts) and is not already split or
+/// linked to a settle-up. One rule for the swipe, the Payment step and the
+/// settle picker.
+bool canSplitOrSettle(LedgerEntry entry, {required Direction direction}) =>
+    entry.direction == direction &&
+    !entry.excluded &&
+    entry.ledgerClass != LedgerClass.transfer &&
+    entry.groupStatus == null &&
+    entry.splitId == null &&
+    entry.settlementId == null;
+
 /// Whether [e] can be picked to settle up: money in when the user is
-/// [receiving], money out when paying; a real payment (not a transfer between
-/// the user's own accounts, not turned off) that is not already split or linked
-/// to a settle-up.
+/// [receiving], money out when paying; see [canSplitOrSettle].
 bool canSettleWith(LedgerEntry e, {required bool receiving}) =>
-    e.direction == (receiving ? Direction.credit : Direction.debit) &&
-    !e.excluded &&
-    e.ledgerClass != LedgerClass.transfer &&
-    e.splitId == null &&
-    e.settlementId == null;
+    canSplitOrSettle(
+      e,
+      direction: receiving ? Direction.credit : Direction.debit,
+    );
 
 /// Lower-case words of [name], at least three letters, to match against payee
 /// names.

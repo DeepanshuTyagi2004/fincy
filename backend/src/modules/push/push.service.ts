@@ -124,7 +124,7 @@ export interface SplitEvents {
   split(em: EntityManager, kind: SplitEventKind, splitId: string, actorId: string, alsoNotify?: string[]): Promise<void>;
   settlement(em: EntityManager, actorId: string, withUserId: string, paise: number, groupId?: string): Promise<void>;
   /** A settle-up was removed: tells the other person in it. */
-  settlementDeleted(em: EntityManager, actorId: string, counterpartId: string, paise: number, groupId?: string): Promise<void>;
+  settlementDeleted(em: EntityManager, actorId: string, counterpartId: string, settlementId: string, paise: number, groupId?: string): Promise<void>;
 }
 
 export const noSplitEvents: SplitEvents = {
@@ -185,10 +185,10 @@ export function createSplitEvents(enqueue: PushEnqueue): SplitEvents {
         if (groupId !== undefined) data.groupId = groupId;
         await notifyUsers(em, enqueue, [withUserId], { title: 'Fincy', body, data }, actorId);
       }),
-    settlementDeleted: (em, actorId, counterpartId, paise, groupId) =>
+    settlementDeleted: (em, actorId, counterpartId, settlementId, paise, groupId) =>
       safely(async () => {
         const body = `${await nameOf(em, actorId)} removed a ${formatRupees(paise)} settle-up`;
-        const data: Record<string, string> = { kind: 'settlement' };
+        const data: Record<string, string> = { kind: 'settlement', settlementId };
         if (groupId !== undefined) data.groupId = groupId;
         await notifyUsers(em, enqueue, [counterpartId], { title: 'Fincy', body, data }, actorId);
       }),

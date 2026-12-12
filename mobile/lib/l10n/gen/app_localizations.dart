@@ -9400,6 +9400,78 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Settle-up {amount}'**
   String txnSettleUp(String amount);
+
+  /// Transaction page: opening the settle-up behind a linked payment failed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not open this settle-up. Try again.'**
+  String get settleOpenFailed;
+
+  /// Transaction page: the linked settle-up was deleted, so the link was cleared.
+  ///
+  /// In en, this message translates to:
+  /// **'That settle-up was removed. The payment counts in full again.'**
+  String get settleLinkCleared;
+
+  /// Transaction page: title of the dialog when the linked settle-up cannot be found.
+  ///
+  /// In en, this message translates to:
+  /// **'Settle-up not found'**
+  String get settleLinkMissingTitle;
+
+  /// Transaction page: message of that dialog.
+  ///
+  /// In en, this message translates to:
+  /// **'This settle-up is no longer there. Remove the link so the payment counts in full again.'**
+  String get settleLinkMissingMessage;
+
+  /// Transaction page: button that clears the link between a payment and a settle-up.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove link'**
+  String get settleRemoveLink;
+
+  /// Split drawer, Payment step: segmented choice to pick a payment from the list.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick a payment'**
+  String get splitPayModePick;
+
+  /// Split drawer, Payment step: segmented choice to type an amount by hand.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter amount'**
+  String get splitPayModeEnter;
+
+  /// Split drawer, Who step: under the name of a person on the split who is no longer in its group.
+  ///
+  /// In en, this message translates to:
+  /// **'Left group'**
+  String get splitsLeftGroup;
+
+  /// Person page and Overview menu: removes someone kept only on this phone.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove {name}'**
+  String splitsRemovePerson(String name);
+
+  /// Confirmation title for removing someone kept only on this phone.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove {name}?'**
+  String splitsRemovePersonTitle(String name);
+
+  /// Confirmation text for removing someone kept only on this phone.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =0{Nothing else is kept for them on this phone. This can\'t be undone.} =1{Their 1 entry on this phone is deleted. This can\'t be undone.} other{Their {count} entries on this phone are deleted. This can\'t be undone.}}'**
+  String splitsRemovePersonMessage(int count);
+
+  /// Confirm button for removing someone kept only on this phone.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove'**
+  String get splitsRemovePersonConfirm;
 }
 
 class _AppLocalizationsDelegate

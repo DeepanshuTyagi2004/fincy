@@ -1850,7 +1850,8 @@ final class FincyEngine {
   /// Records that this payment is split and only [myShare] of it is the
   /// user's: spend, budgets and Insights count [myShare]. One per payment; a
   /// new call replaces the old. Throws [ArgumentError] unless 0 <= [myShare]
-  /// <= the payment's amount (a 0 share keeps the payment listed at 0).
+  /// <= the payment's amount (a 0 share keeps the payment listed at 0), or
+  /// when the payment is in a clubbed group.
   Future<void> setSplitShare(
     int txnId, {
     required String splitId,
@@ -1869,6 +1870,7 @@ final class FincyEngine {
     if (await _hasDecision(txnId, decisionSettlementLink)) {
       throw ArgumentError.value(txnId, 'txnId', 'already settled up');
     }
+    await _requireNotClubbed(txnId);
     await _decide(txnId, decisionSplitShare, '${myShare.value}:$splitId');
   }
 
@@ -1892,6 +1894,17 @@ final class FincyEngine {
     return null;
   }
 
+  /// A payment inside a clubbed group is only part of the group's net, so it
+  /// cannot be split or settled on its own.
+  Future<void> _requireNotClubbed(int txnId) async {
+    final rows = await _db.classifiedTransactions(
+      where: (t) => t.id.equals(txnId),
+    );
+    if (rows.isNotEmpty && rows.first.$2?.groupRole != null) {
+      throw ArgumentError.value(txnId, 'txnId', 'in a clubbed group');
+    }
+  }
+
   Future<bool> _hasDecision(int txnId, String kind) async =>
       await (_db.select(_db.userDecisions)
             ..where((d) => d.txnId.equals(txnId) & d.kind.equals(kind)))
@@ -1902,7 +1915,7 @@ final class FincyEngine {
   /// (#187). For a credit that part stops counting as income; a debit stays
   /// spend. One per payment; a new call replaces the old. Throws
   /// [ArgumentError] unless 0 < [settled] <= the payment's amount, or when the
-  /// payment is already split.
+  /// payment is already split or in a clubbed group.
   Future<void> setSettlementLink(
     int txnId, {
     required String settlementId,
@@ -1918,6 +1931,7 @@ final class FincyEngine {
     if (await _hasDecision(txnId, decisionSplitShare)) {
       throw ArgumentError.value(txnId, 'txnId', 'already split');
     }
+    await _requireNotClubbed(txnId);
     await _decide(
       txnId,
       decisionSettlementLink,
