@@ -53,6 +53,7 @@ FakeApi splitsApi({
   List<Object?>? balances,
   List<Object?>? groups,
   Object? detail,
+  List<Object?>? people,
 }) => FakeApi()
   ..on('GET', '/v1/me', (_) => const FakeReply(200, {'id': meId}))
   ..on(
@@ -85,6 +86,28 @@ FakeApi splitsApi({
           [
             balance(rohanId, 'Rohan Mehta', 124000),
             balance(priyaId, 'Priya Nair', -35000, 'azure'),
+          ],
+    ),
+  )
+  // Everyone the user can split with: by default the people with a balance.
+  ..on(
+    'GET',
+    '/v1/people',
+    (_) => FakeReply(
+      200,
+      people ??
+          [
+            for (final b
+                in balances ??
+                    [
+                      balance(rohanId, 'Rohan Mehta', 124000),
+                      balance(priyaId, 'Priya Nair', -35000, 'azure'),
+                    ])
+              {
+                'userId': (b! as Map)['userId'],
+                'name': (b as Map)['name'],
+                'orbHue': b['orbHue'],
+              },
           ],
     ),
   )

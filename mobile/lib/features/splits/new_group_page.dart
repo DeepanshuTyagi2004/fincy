@@ -1,8 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
 
-import '../../app/routes.dart';
 import '../../app/theme/fincy_colors.dart';
 import '../../app/theme/splits_tokens.dart';
 import '../../app/theme/tokens.dart';
@@ -23,7 +21,7 @@ import 'splits_repository.dart';
 import 'splits_widgets.dart';
 
 /// New group, a full screen: a name and the people to start with. Fincy users
-/// are picked from the people the user already has a balance with and go to
+/// are picked from the people the user already splits with and go to
 /// `POST /v1/groups`; a person not on Fincy yet is added here and stays on
 /// this device. A group of only the user is fine: others join later.
 /// The orb a new group shows until it has a photo (it has no id yet).
@@ -49,7 +47,6 @@ class _NewGroupPageState extends ConsumerState<NewGroupPage> {
   String? _createdId;
   bool _busy = false;
   String? _error;
-  bool _notConnected = false;
 
   /// The group's picture, uploaded as soon as it is picked.
   String? _photoId;
@@ -99,17 +96,7 @@ class _NewGroupPageState extends ConsumerState<NewGroupPage> {
     });
   }
 
-  /// The server refused the people picked (no group in common): make the
-  /// group with only the people on this phone, then go to its invite code.
-  Future<void> _inviteInstead() {
-    setState(() {
-      _picked.removeWhere((id) => !id.startsWith(pendingIdPrefix));
-      _notConnected = false;
-    });
-    return _create(thenInvite: true);
-  }
-
-  Future<void> _create({bool thenInvite = false}) async {
+  Future<void> _create() async {
     final l10n = AppLocalizations.of(context);
     final name = _group.text.trim();
     if (name.isEmpty) {
@@ -119,7 +106,6 @@ class _NewGroupPageState extends ConsumerState<NewGroupPage> {
     setState(() {
       _busy = true;
       _error = null;
-      _notConnected = false;
     });
     try {
       _createdId ??= (await ref.read(splitsRepositoryProvider).createGroup(
@@ -150,17 +136,12 @@ class _NewGroupPageState extends ConsumerState<NewGroupPage> {
       ref.invalidate(invitesProvider);
       refreshSplits(ref);
       if (!mounted) return;
-      if (thenInvite) {
-        context.pushReplacement(Routes.groupInviteOf(_createdId!));
-      } else {
-        leave(context);
-      }
-    } on Object catch (e) {
+      leave(context);
+    } on Object {
       if (mounted) {
         setState(() {
           _busy = false;
-          _notConnected = isNotConnected(e);
-          _error = _notConnected ? null : l10n.splitsGroupFailed;
+          _error = l10n.splitsGroupFailed;
         });
       }
     }
@@ -171,18 +152,18 @@ class _NewGroupPageState extends ConsumerState<NewGroupPage> {
     final l10n = AppLocalizations.of(context);
     final colors = context.fincyColors;
     final text = Theme.of(context).textTheme;
-    final balances = ref.watch(balancesProvider);
+    final people = ref.watch(peopleProvider);
     final pending = ref.watch(pendingPeopleProvider).value;
 
     final Widget body;
-    if (balances.hasError) {
+    if (people.hasError) {
       body = ErrorState(
         title: l10n.splitsErrorTitle,
         message: l10n.splitsErrorMessage,
         actionLabel: l10n.splitsErrorRetry,
-        onAction: () => ref.invalidate(balancesProvider),
+        onAction: () => ref.invalidate(peopleProvider),
       );
-    } else if (!balances.hasValue) {
+    } else if (!people.hasValue) {
       body = LoadingState(message: l10n.splitsLoading);
     } else {
       Widget chip(String id, String name, String? hue) => FilterChip(
@@ -236,8 +217,8 @@ class _NewGroupPageState extends ConsumerState<NewGroupPage> {
               spacing: Space.s8,
               runSpacing: Space.s8,
               children: [
-                for (final b in balances.requireValue)
-                  chip(b.userId, b.name, b.orbHue),
+                for (final m in people.requireValue)
+                  chip(m.userId, m.name, m.orbHue),
                 for (final m in pending?.members ?? const <PendingMember>[])
                   chip(m.id, m.name, null),
                 for (final m in _invitees)
@@ -279,10 +260,6 @@ class _NewGroupPageState extends ConsumerState<NewGroupPage> {
                   style: text.bodyMedium!.copyWith(color: colors.error),
                 ),
               ),
-              const SizedBox(height: Space.s12),
-            ],
-            if (_notConnected) ...[
-              NotConnectedNotice(onInvite: _busy ? null : _inviteInstead),
               const SizedBox(height: Space.s12),
             ],
             FincyButton(

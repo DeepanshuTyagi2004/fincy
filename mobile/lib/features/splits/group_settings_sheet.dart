@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -84,6 +86,9 @@ class _SettingsBodyState extends ConsumerState<_SettingsBody> {
   bool _busy = false;
   String? _error;
 
+  /// The name last sent, so a submit followed by a focus loss saves once.
+  String? _sent;
+
   GroupDetail get _group => widget.group;
 
   @override
@@ -129,10 +134,38 @@ class _SettingsBodyState extends ConsumerState<_SettingsBody> {
       return;
     }
     if (name == _group.name) return;
+    _sent = name;
     await _run(() async {
       await ref.read(splitsRepositoryProvider).renameGroup(_group.id, name);
       _refresh();
     });
+  }
+
+  /// Saves a changed name when the field loses focus or the sheet closes, not
+  /// only on the keyboard's Done. Runs on its own: the sheet may be gone by the
+  /// time it answers, so it reads what it needs first and reports only while
+  /// the sheet is still there.
+  void _saveName() {
+    final name = _name.text.trim();
+    if (name.isEmpty || name == _group.name || name == _sent) return;
+    _sent = name;
+    final container = ProviderScope.containerOf(context);
+    final failed = AppLocalizations.of(context).splitsErrorMessage;
+    unawaited(
+      container
+          .read(splitsRepositoryProvider)
+          .renameGroup(_group.id, name)
+          .then(
+            (_) => container
+              ..invalidate(groupsProvider)
+              ..invalidate(groupDetailProvider),
+            onError: (_) {
+              _sent = null;
+              if (mounted) setState(() => _error = failed);
+              return container;
+            },
+          ),
+    );
   }
 
   /// Picks a photo, uploads it and sets it as the group's picture.
@@ -231,130 +264,140 @@ class _SettingsBodyState extends ConsumerState<_SettingsBody> {
     final colors = context.fincyColors;
     final text = Theme.of(context).textTheme;
     final others = _group.members.where((m) => m.userId != widget.me).toList();
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        FincyCard(
-          padding: FincyCard.inset,
-          child: TextField(
-            controller: _name,
-            enabled: !_busy,
-            textCapitalization: TextCapitalization.sentences,
-            textInputAction: TextInputAction.done,
-            onSubmitted: _rename,
-            decoration: InputDecoration(labelText: l10n.splitsGroupName),
+    return PopScope(
+      onPopInvokedWithResult: (didPop, _) {
+        if (didPop) _saveName();
+      },
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          FincyCard(
+            padding: FincyCard.inset,
+            child: Focus(
+              onFocusChange: (focused) {
+                if (!focused) _saveName();
+              },
+              child: TextField(
+                controller: _name,
+                enabled: !_busy,
+                textCapitalization: TextCapitalization.sentences,
+                textInputAction: TextInputAction.done,
+                onSubmitted: _rename,
+                decoration: InputDecoration(labelText: l10n.splitsGroupName),
+              ),
+            ),
           ),
-        ),
-        const SizedBox(height: Space.s16),
-        Row(
-          children: [
-            Semantics(
-              label: l10n.splitsGroupPhotoLabel,
-              child: GroupAvatar(
-                groupId: _group.id,
-                photoFileId: _group.photoFileId,
-                size: SplitsTokens.personOrb,
-              ),
-            ),
-            const SizedBox(width: Space.s16),
-            Expanded(
-              child: FincyButton(
-                label: l10n.splitsGroupPhotoChange,
-                kind: FincyButtonKind.secondary,
-                onPressed: _busy ? null : _changePhoto,
-              ),
-            ),
-            if (_group.photoFileId != null) ...[
-              const SizedBox(width: Space.s12),
-              Expanded(
-                child: FincyButton(
-                  label: l10n.splitsRemovePhoto,
-                  kind: FincyButtonKind.secondary,
-                  onPressed: _busy ? null : _removePhoto,
+          const SizedBox(height: Space.s16),
+          Row(
+            children: [
+              Semantics(
+                label: l10n.splitsGroupPhotoLabel,
+                child: GroupAvatar(
+                  groupId: _group.id,
+                  photoFileId: _group.photoFileId,
+                  size: SplitsTokens.personOrb,
                 ),
               ),
+              const SizedBox(width: Space.s16),
+              Expanded(
+                child: FincyButton(
+                  label: l10n.splitsGroupPhotoChange,
+                  kind: FincyButtonKind.secondary,
+                  onPressed: _busy ? null : _changePhoto,
+                ),
+              ),
+              if (_group.photoFileId != null) ...[
+                const SizedBox(width: Space.s12),
+                Expanded(
+                  child: FincyButton(
+                    label: l10n.splitsRemovePhoto,
+                    kind: FincyButtonKind.secondary,
+                    onPressed: _busy ? null : _removePhoto,
+                  ),
+                ),
+              ],
             ],
+          ),
+          if (others.isNotEmpty) ...[
+            const SizedBox(height: Space.s24),
+            SectionHeader(title: l10n.splitsMembers),
+            const SizedBox(height: Space.s12),
+            FincyCard(
+              child: Column(
+                children: separated([
+                  for (final m in others)
+                    OrbRow(
+                      leading: PersonOrb(
+                        id: m.userId,
+                        hue: m.orbHue,
+                        size: SplitsTokens.rowOrb,
+                      ),
+                      title: m.name,
+                      trailing: IconButton(
+                        tooltip: l10n.splitsRemoveMember(m.name),
+                        icon: const Icon(Icons.person_remove_outlined),
+                        onPressed: _busy ? null : () => _removeMember(m),
+                      ),
+                    ),
+                ]),
+              ),
+            ),
           ],
-        ),
-        if (others.isNotEmpty) ...[
-          const SizedBox(height: Space.s24),
-          SectionHeader(title: l10n.splitsMembers),
-          const SizedBox(height: Space.s12),
-          FincyCard(
-            child: Column(
-              children: separated([
-                for (final m in others)
-                  OrbRow(
-                    leading: PersonOrb(
-                      id: m.userId,
-                      hue: m.orbHue,
-                      size: SplitsTokens.rowOrb,
+          if (_group.pendingInvites.isNotEmpty) ...[
+            const SizedBox(height: Space.s24),
+            SectionHeader(title: l10n.splitsPendingInvites),
+            const SizedBox(height: Space.s12),
+            FincyCard(
+              child: Column(
+                children: separated([
+                  for (final p in _group.pendingInvites)
+                    OrbRow(
+                      leading: PersonOrb(
+                        id: p.userId,
+                        hue: p.orbHue,
+                        size: SplitsTokens.rowOrb,
+                      ),
+                      title: p.name,
+                      trailing: TextButton(
+                        onPressed: _busy ? null : () => _cancelInvite(p),
+                        child: Text(l10n.cancel),
+                      ),
                     ),
-                    title: m.name,
-                    trailing: IconButton(
-                      tooltip: l10n.splitsRemoveMember(m.name),
-                      icon: const Icon(Icons.person_remove_outlined),
-                      onPressed: _busy ? null : () => _removeMember(m),
-                    ),
-                  ),
-              ]),
+                ]),
+              ),
             ),
-          ),
-        ],
-        if (_group.pendingInvites.isNotEmpty) ...[
-          const SizedBox(height: Space.s24),
-          SectionHeader(title: l10n.splitsPendingInvites),
-          const SizedBox(height: Space.s12),
-          FincyCard(
-            child: Column(
-              children: separated([
-                for (final p in _group.pendingInvites)
-                  OrbRow(
-                    leading: PersonOrb(
-                      id: p.userId,
-                      hue: p.orbHue,
-                      size: SplitsTokens.rowOrb,
-                    ),
-                    title: p.name,
-                    trailing: TextButton(
-                      onPressed: _busy ? null : () => _cancelInvite(p),
-                      child: Text(l10n.cancel),
-                    ),
-                  ),
-              ]),
-            ),
-          ),
-        ],
-        const SizedBox(height: Space.s16),
-        FincyButton(
-          label: l10n.splitsAddPeople,
-          icon: Icons.person_add_alt_1_rounded,
-          kind: FincyButtonKind.secondary,
-          onPressed: _busy ? null : _addPeople,
-        ),
-        if (_error != null) ...[
+          ],
           const SizedBox(height: Space.s16),
-          Semantics(
-            liveRegion: true,
-            child: Text(
-              _error!,
-              style: text.bodyMedium!.copyWith(color: colors.error),
+          FincyButton(
+            label: l10n.splitsAddPeople,
+            icon: Icons.person_add_alt_1_rounded,
+            kind: FincyButtonKind.secondary,
+            onPressed: _busy ? null : _addPeople,
+          ),
+          if (_error != null) ...[
+            const SizedBox(height: Space.s16),
+            Semantics(
+              liveRegion: true,
+              child: Text(
+                _error!,
+                style: text.bodyMedium!.copyWith(color: colors.error),
+              ),
             ),
+          ],
+          const SizedBox(height: Space.s24),
+          FincyButton(
+            label: l10n.splitsLeaveGroup,
+            kind: FincyButtonKind.secondary,
+            onPressed: _busy ? null : _leave,
+          ),
+          const SizedBox(height: Space.s12),
+          FincyButton(
+            label: l10n.splitsDeleteGroup,
+            kind: FincyButtonKind.destructive,
+            onPressed: _busy ? null : _delete,
           ),
         ],
-        const SizedBox(height: Space.s24),
-        FincyButton(
-          label: l10n.splitsLeaveGroup,
-          kind: FincyButtonKind.secondary,
-          onPressed: _busy ? null : _leave,
-        ),
-        const SizedBox(height: Space.s12),
-        FincyButton(
-          label: l10n.splitsDeleteGroup,
-          kind: FincyButtonKind.destructive,
-          onPressed: _busy ? null : _delete,
-        ),
-      ],
+      ),
     );
   }
 }

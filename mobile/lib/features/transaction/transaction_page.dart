@@ -17,7 +17,6 @@ import '../../widgets/fincy_card.dart';
 import '../../widgets/states.dart';
 import '../linked/linked_providers.dart';
 import '../splits/more_sheet.dart';
-import '../splits/splits_models.dart' show Expense;
 import '../splits/split_detail_sheet.dart';
 import '../splits/splits_repository.dart';
 import 'category_sheet.dart';
@@ -264,12 +263,6 @@ Future<void> _changeCategory(
   showFincySnack(messenger, message);
 }
 
-/// The split a payment belongs to, for the group named on its "Your share"
-/// line.
-final _splitOfProvider = FutureProvider.family<Expense, String>(
-  (ref, id) => ref.watch(splitsRepositoryProvider).expense(id),
-);
-
 /// "Your share ₹X of ₹Y · group" on a split payment; a tap opens the split.
 class _YourShare extends ConsumerWidget {
   const _YourShare({required this.entry});
@@ -280,7 +273,10 @@ class _YourShare extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
     final colors = context.fincyColors;
-    final groupId = ref.watch(_splitOfProvider(entry.splitId!)).value?.groupId;
+    final groupId = ref
+        .watch(splitDetailProvider(entry.splitId!))
+        .value
+        ?.groupId;
     final group = groupId == null
         ? null
         : ref

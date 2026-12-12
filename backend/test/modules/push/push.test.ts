@@ -335,6 +335,32 @@ describe('splits', () => {
     expect(lastTo(tb)!.msg).toEqual({ title: 'Fincy', body: 'Asha recorded a ₹1,250.50 settle-up with you', data: { kind: 'settlement' } });
   });
 
+  it('a group settlement push carries the group id', async () => {
+    const [a, b] = [await user({ name: 'Asha' }), await user()];
+    const gid = await group('Goa', a, b);
+    const tb = await tokenFor(b.id);
+    await send('post', '/v1/settlements', a.id, { withUserId: b.id, groupId: gid, paise: 5000, direction: 'paid' });
+    expect(lastTo(tb)!.msg.data).toEqual({ kind: 'settlement', groupId: gid });
+  });
+
+  it('a one to one edit also tells a person the edit took off the split', async () => {
+    const [a, b, c] = [await user({ name: 'Asha' }), await user(), await user()];
+    await connect(a, b);
+    await connect(a, c);
+    const [tb, tc] = [await tokenFor(b.id), await tokenFor(c.id)];
+    const made = await send('post', '/v1/splits', a.id, split(a.id, b.id));
+    const before = sent.length;
+    const res = await send('patch', `/v1/splits/${made.body.id}`, a.id, {
+      paise: 10000,
+      shares: [
+        { userId: a.id, paise: 5000 },
+        { userId: c.id, paise: 5000 },
+      ],
+    });
+    expect(res.status).toBe(200);
+    expect(sent.slice(before).flatMap((s) => s.tokens).sort()).toEqual([tb, tc].sort());
+  });
+
   it('events never throw and a failed lookup is only logged', async () => {
     const errs = vi.spyOn(console, 'error').mockImplementation(() => undefined);
     try {

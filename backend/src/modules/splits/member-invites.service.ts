@@ -95,20 +95,20 @@ export async function insertPending(em: EntityManager, groupId: string | null, i
   }
 }
 
-/** 409 `reinvite_too_soon` when the person rejected an invite like this one less than 24 h ago. */
+/** 409 `reinvite_too_soon` when the person rejected (or the inviter cancelled) an invite like this one less than 24 h ago. */
 async function requireCooledDown(em: EntityManager, groupId: string | null, inviterId: string, inviteeId: string, now: Date): Promise<void> {
   const since = new Date(now.getTime() - REINVITE_COOLDOWN_MS).toISOString();
   const recent =
     groupId === null
       ? await rows(
           em,
-          `select 1 from group_member_invites where group_id is null and status = 'rejected' and responded_at > ?
+          `select 1 from group_member_invites where group_id is null and status in ('rejected', 'cancelled') and responded_at > ?
             and invitee_id = ? and inviter_id = ?`,
           [since, inviteeId, inviterId],
         )
       : await rows(
           em,
-          `select 1 from group_member_invites where group_id = ? and status = 'rejected' and responded_at > ? and invitee_id = ?`,
+          `select 1 from group_member_invites where group_id = ? and status in ('rejected', 'cancelled') and responded_at > ? and invitee_id = ?`,
           [groupId, since, inviteeId],
         );
   if (recent.length > 0) throw new HttpError(409, 'reinvite_too_soon');
@@ -265,13 +265,16 @@ export async function rejectInvite(em: EntityManager, userId: string, inviteId: 
   return oneDto(em, inviteId);
 }
 
-/** Withdraws a pending invite: the person who sent it, or any current member of its group. Anyone else gets 404. */
-export async function cancelInvite(em: EntityManager, userId: string, inviteId: string): Promise<void> {
+/** Withdraws a pending invite: the person who sent it (who then waits 24 h to send it again), or any current member of its group. Anyone else gets 404. */
+export async function cancelInvite(em: EntityManager, userId: string, inviteId: string, now: Date): Promise<void> {
   const [invite] = await rows(em, `select group_id, inviter_id from group_member_invites where id = ? and status = 'pending'`, [inviteId]);
   const groupId = (invite?.group_id as string | null | undefined) ?? null;
   const allowed = invite !== undefined && (invite.inviter_id === userId || (groupId !== null && (await isCurrentMember(em, groupId, userId))));
   if (!allowed) throw new HttpError(404, 'not_found');
-  await em.execute(`update group_member_invites set status = 'cancelled', updated_at = now() where id = ? and status = 'pending'`, [
-    inviteId,
-  ] as never[]);
+  // The inviter cancelling starts the same 24 h cooldown as a rejection (no invite/cancel push spam); another member's cancel does not.
+  await em.execute(
+    `update group_member_invites set status = 'cancelled', responded_at = case when inviter_id = ? then ?::timestamptz else responded_at end,
+            updated_at = now() where id = ? and status = 'pending'`,
+    [userId, now.toISOString(), inviteId] as never[],
+  );
 }

@@ -18,6 +18,19 @@ enum FileKind {
   final String wire;
 }
 
+/// The image type of [bytes] by magic bytes; anything else is sent as JPEG.
+String _imageType(Uint8List bytes) {
+  bool starts(List<int> magic, [int at = 0]) =>
+      bytes.length >= at + magic.length &&
+      magic.indexed.every((m) => bytes[at + m.$1] == m.$2);
+  if (starts(const [0x89, 0x50, 0x4e, 0x47])) return 'image/png';
+  if (starts(const [0x52, 0x49, 0x46, 0x46]) &&
+      starts(const [0x57, 0x45, 0x42, 0x50], 8)) {
+    return 'image/webp';
+  }
+  return 'image/jpeg';
+}
+
 final _fileId = RegExp(r'^[0-9a-fA-F-]{8,64}$');
 
 /// Photos on the server. A file never changes, so [bytes] keeps what it
@@ -30,13 +43,14 @@ class FilesRepository {
   final Future<Directory> Function() _cacheDir;
   final _memory = <String, Uint8List>{};
 
-  /// Uploads a JPEG and returns the file id to attach to a split or group.
+  /// Uploads an image (JPEG, PNG or WebP, told by its first bytes, as the
+  /// server does) and returns the file id to attach to a split or group.
   Future<String> upload(Uint8List jpeg, {required FileKind kind}) async {
     final json =
         await api.postBytes(
               '/v1/files',
               jpeg,
-              contentType: 'image/jpeg',
+              contentType: _imageType(jpeg),
               headers: {'x-file-kind': kind.wire},
             )
             as Map<String, Object?>;

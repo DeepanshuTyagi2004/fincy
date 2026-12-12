@@ -5,18 +5,30 @@ import 'package:fincy/app/api/session_store.dart' show DeviceId;
 import 'package:fincy/app/auth/auth_state.dart';
 import 'package:fincy/app/import_controller.dart' show platformProvider;
 import 'package:fincy/app/push.dart';
-import 'package:fincy/app/providers.dart' show keyStoreProvider;
+import 'package:fincy/app/providers.dart' show engineProvider, keyStoreProvider;
 import 'package:fincy/features/profile/profile_providers.dart';
+import 'package:fincy/features/onboarding/notification_permission.dart';
 import 'package:fincy/features/splits/people_repository.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter/foundation.dart' show TargetPlatform;
 import 'package:flutter/material.dart'
-    show BuildContext, Builder, MaterialApp, SizedBox, SnackBar, Switch, Text;
+    show
+        BuildContext,
+        Builder,
+        MaterialApp,
+        Scaffold,
+        SizedBox,
+        SnackBar,
+        Switch,
+        Text;
+import 'package:fincy_engine/fincy_engine.dart' show FincyEngine, Paise;
 import 'package:flutter_test/flutter_test.dart';
 
 import '../support/fake_api.dart';
 import '../support/profile_harness.dart';
 import '../support/shell_harness.dart';
+import '../support/splits_app.dart';
+import '../support/splits_harness.dart';
 
 class _FakeMessaging implements PushMessaging {
   String? current = 'tok-1';
@@ -59,6 +71,22 @@ class _FakeMessaging implements PushMessaging {
   Future<void> deleteToken() async => deleted++;
 }
 
+class _FakePermission implements NotificationPermission {
+  _FakePermission({this.granted = false});
+
+  bool granted;
+  int requests = 0;
+
+  @override
+  Future<bool> request() async {
+    requests++;
+    return granted;
+  }
+
+  @override
+  Future<bool> isGranted() async => granted;
+}
+
 class _FakeUi implements PushUi {
   final bodies = <String>[];
   final opens = <(String, String?)>[];
@@ -71,7 +99,10 @@ class _FakeUi implements PushUi {
 }
 
 class _Rig {
-  _Rig({TargetPlatform platform = TargetPlatform.android}) {
+  _Rig({
+    TargetPlatform platform = TargetPlatform.android,
+    NotificationPermission? permission,
+  }) {
     api = FakeApi()
       ..on('PUT', '/v1/me/push-token', (_) => const FakeReply(204))
       ..on('DELETE', '/v1/me/push-token', (_) => const FakeReply(204))
@@ -93,6 +124,8 @@ class _Rig {
         pushMessagingProvider.overrideWithValue(messaging),
         platformProvider.overrideWithValue(platform),
         initialAuthStateProvider.overrideWithValue(const Ready()),
+        if (permission != null)
+          notificationPermissionProvider.overrideWithValue(permission),
       ],
     );
     service = container.read(pushServiceProvider)..ui = ui;
@@ -118,6 +151,20 @@ class _SpyService extends PushService {
 
   @override
   Future<void> askOnce() async => asked++;
+}
+
+/// Awaits an engine write with frames pumped: a write re-reads the ledger
+/// through streams that only the frame loop drives.
+Future<void> _write(WidgetTester tester, Future<void> change) async {
+  var done = false;
+  final pending = change.whenComplete(() => done = true);
+  while (!done) {
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 10)),
+    );
+    await tester.pump();
+  }
+  await pending;
 }
 
 void main() {
@@ -357,11 +404,76 @@ void main() {
       expect(await flag(rig), isNull);
     });
 
-    test('Android never asks here', () async {
-      final rig = _Rig();
+    test('Android asks for the system permission once when it is not '
+        'granted', () async {
+      final permission = _FakePermission();
+      final rig = _Rig(permission: permission);
       await rig.service.askOnce();
+      expect(permission.requests, 1);
+      expect(await flag(rig), isNotNull);
+      // The iOS prompt is not used.
       expect(rig.messaging.asked, 0);
+      // A later run (a new service on the same store) does not ask again.
+      final later = _Rig(permission: permission);
+      await later.harness.keys.write('push_permission_asked', [49]);
+      await later.service.askOnce();
+      expect(permission.requests, 1);
     });
+
+    test(
+      'Android does not ask when notifications are already allowed',
+      () async {
+        final permission = _FakePermission(granted: true);
+        final rig = _Rig(permission: permission);
+        await rig.service.askOnce();
+        expect(permission.requests, 0);
+        expect(await flag(rig), isNull);
+      },
+    );
+  });
+
+  group('token races', () {
+    test('a register that resolves after sign-out is taken back', () async {
+      final rig = _Rig();
+      final held = Completer<void>();
+      rig.api.on('PUT', '/v1/me/push-token', (_) {
+        rig.api.gate = held.future;
+        return const FakeReply(204);
+      });
+      rig.api.on('DELETE', '/v1/me/push-token', (_) {
+        rig.api.gate = null;
+        return const FakeReply(204);
+      });
+      unawaited(rig.service.start());
+      await _drain();
+      await rig.service.unregister();
+      held.complete();
+      await _drain();
+      final deletes = rig.api.requests.where((r) => r.method == 'DELETE');
+      // The sign-out's own, then the one for the register that came after it.
+      expect(deletes, hasLength(2));
+    });
+
+    test(
+      'a sign-out does not delete the token a newer start registered',
+      () async {
+        final rig = _Rig();
+        final held = Completer<void>();
+        rig.api.on('DELETE', '/v1/me/push-token', (_) {
+          rig.api.gate = held.future;
+          return const FakeReply(204);
+        });
+        await rig.service.start();
+        unawaited(rig.service.unregister());
+        await _drain();
+        // The next account signs in while the sign-out call is still out.
+        unawaited(rig.service.start());
+        held.complete();
+        await _drain();
+        expect(rig.messaging.deleted, 0);
+        expect(rig.puts(), hasLength(2));
+      },
+    );
   });
 
   test('routeFor maps each kind', () {
@@ -468,5 +580,124 @@ void main() {
     expect(api.requests.where((r) => r.method == 'PATCH'), isNotEmpty);
     expect(tester.widget<Switch>(find.byType(Switch).last).value, isTrue);
     expect(find.byType(SnackBar), findsOneWidget);
+  });
+
+  group('a split push brings the payment behind it up to date', () {
+    const split = '/v1/splits/e1';
+
+    /// A fully signed-in app with a payment linked to split e1.
+    Future<(FincyEngine, _FakeMessaging, FakeApi, int)> open(
+      WidgetTester tester,
+      Map<String, Object?> body,
+    ) async {
+      final messaging = _FakeMessaging();
+      final api = splitsApi()..on('GET', split, (_) => FakeReply(200, body));
+      await openSplits(
+        tester,
+        api,
+        overrides: [pushMessagingProvider.overrideWithValue(messaging)],
+        messages: [
+          fixtureSms('icici_upi_debit', receivedAt: DateTime.utc(2026, 12, 8)),
+        ],
+      );
+      final context = tester.element(find.byType(Scaffold).first);
+      final container = ProviderScope.containerOf(context);
+      final engine = container.read(engineProvider);
+      final entry = (await tester.runAsync(
+        () => engine.watchLedger().first,
+      ))!.single;
+      await _write(
+        tester,
+        engine.setSplitShare(entry.id, splitId: 'e1', myShare: Paise(1)),
+      );
+      await tester.runAsync(container.read(pushServiceProvider).start);
+      return (engine, messaging, api, entry.id);
+    }
+
+    Future<void> settle(WidgetTester tester) async {
+      // Not pumpAndSettle: the reloading lists may animate for a while.
+      for (var i = 0; i < 12; i++) {
+        await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 30)),
+        );
+        await tester.pump(const Duration(milliseconds: 100));
+      }
+    }
+
+    Map<String, Object?> body({bool deleted = false}) => {
+      ...expense(paise: 100),
+      'occurredOn': '2026-12-05',
+      'updatedBy': null,
+      'deleted': deleted,
+      'deletedBy': null,
+      'fileIds': <Object?>[],
+      'shares': [
+        {'userId': meId, 'paise': 40},
+        {'userId': rohanId, 'paise': 60},
+      ],
+    };
+
+    shellTest('a message about a deleted split clears my share', (
+      tester,
+    ) async {
+      final (engine, messaging, api, _) = await open(
+        tester,
+        body(deleted: true),
+      );
+      messaging.messages.add(
+        const PushMessage(data: {'kind': 'split_deleted', 'splitId': 'e1'}),
+      );
+      await settle(tester);
+      expect(await tester.runAsync(() => engine.txnForSplit('e1')), isNull);
+      expect(api.count('GET', split), 1);
+    });
+
+    shellTest('a tap on an edited split updates my share', (tester) async {
+      final (engine, messaging, _, _) = await open(tester, body());
+      messaging.opened.add(
+        const PushMessage(
+          data: {'kind': 'split_edited', 'splitId': 'e1', 'groupId': flatId},
+        ),
+      );
+      await settle(tester);
+      final entry = (await tester.runAsync(
+        () => engine.watchLedger().first,
+      ))!.single;
+      expect(entry.myShare, Paise(40));
+    });
+
+    shellTest('a split with no payment behind it is not fetched, and a '
+        'failing read never throws', (tester) async {
+      final (engine, messaging, api, id) = await open(tester, body());
+      await _write(tester, engine.clearSplitShare(id));
+      messaging.messages
+        ..add(
+          const PushMessage(data: {'kind': 'split_edited', 'splitId': 'e1'}),
+        )
+        ..add(const PushMessage(data: {'kind': 'split_added', 'splitId': 'e1'}))
+        ..add(const PushMessage(data: {'kind': 'split_edited'}));
+      await settle(tester);
+      expect(api.count('GET', split), 0);
+      api.on('GET', split, (_) => const FakeReply(500, {'error': 'x'}));
+      await _write(
+        tester,
+        engine.setSplitShare(id, splitId: 'e1', myShare: Paise(1)),
+      );
+      messaging.messages.add(
+        const PushMessage(data: {'kind': 'split_edited', 'splitId': 'e1'}),
+      );
+      await settle(tester);
+      expect(tester.takeException(), isNull);
+    });
+
+    shellTest('a message also reads the people and splits again', (
+      tester,
+    ) async {
+      final (_, messaging, api, _) = await open(tester, body());
+      final before = api.count('GET', '/v1/people');
+      messaging.messages.add(const PushMessage(data: {'kind': 'invite'}));
+      await settle(tester);
+      expect(api.count('GET', '/v1/people'), greaterThan(before));
+    });
   });
 }

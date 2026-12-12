@@ -426,7 +426,11 @@ class _QuickChoices extends StatelessWidget {
       (
         'you-owed',
         l10n.splitQuickYouOwed,
-        SplitPlan(type: SplitType.exact, inputs: {'me': 0, other.id: total}),
+        SplitPlan(
+          type: SplitType.exact,
+          inputs: {'me': 0, other.id: total},
+          owedBy: other.id,
+        ),
       ),
       // Only a person on Fincy can be the payer.
       if (other.onFincy) ...[
@@ -442,6 +446,7 @@ class _QuickChoices extends StatelessWidget {
             type: SplitType.exact,
             payerId: other.id,
             inputs: {'me': total, other.id: 0},
+            owedBy: 'me',
           ),
         ),
       ],
@@ -464,6 +469,7 @@ class _QuickChoices extends StatelessWidget {
   static bool _same(SplitPlan a, SplitPlan b) =>
       a.type == b.type &&
       a.payerId == b.payerId &&
+      a.owedBy == b.owedBy &&
       a.out.isEmpty == b.out.isEmpty &&
       mapEquals(a.inputs, b.inputs);
 }

@@ -107,16 +107,72 @@ void main() {
         ..on('PATCH', _one, (_) => FakeReply(200, _split()));
       await _open(tester, api);
       final reads = api.count('GET', _one);
-      final lists = api.count('GET', '/v1/balances');
+      final lists = api.count('GET', '/v1/people');
       await tester.tap(find.text('Edit'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Save split'));
       await tester.pumpAndSettle();
       expect(api.count('PATCH', _one), 1);
       expect(api.count('GET', _one), greaterThan(reads));
-      expect(api.count('GET', '/v1/balances'), greaterThan(lists));
+      expect(api.count('GET', '/v1/people'), greaterThan(lists));
       expect(find.byType(SplitDetailSheet), findsOneWidget);
     });
+
+    for (final deleted in [true, false]) {
+      shellTest(
+        deleted
+            ? "another member's delete clears my share on open"
+            : "another member's edit updates my share on open",
+        (tester) async {
+          final api = _api({
+            ..._split(deleted: deleted),
+            'paise': 100,
+            'shares': [
+              {'userId': meId, 'paise': 40},
+              {'userId': rohanId, 'paise': 60},
+            ],
+          });
+          await _open(
+            tester,
+            api,
+            messages: [
+              fixtureSms(
+                'icici_upi_debit',
+                receivedAt: DateTime.utc(2026, 12, 8),
+              ),
+            ],
+          );
+          final engine = _engine(tester);
+          final entry = (await tester.runAsync(
+            () => engine.watchLedger().first,
+          ))!.single;
+          // Set before the other member's change, on this device.
+          await tester.runAsync(
+            () => engine.setSplitShare(
+              entry.id,
+              splitId: 'e1',
+              myShare: Paise(1),
+            ),
+          );
+          // Reading the split again (as opening it does): the share follows it.
+          ProviderScope.containerOf(
+            tester.element(find.byType(SplitDetailSheet)),
+          ).invalidate(splitDetailProvider('e1'));
+          await tester.runAsync(
+            () => Future<void>.delayed(const Duration(milliseconds: 100)),
+          );
+          await tester.pumpAndSettle();
+          final after = (await tester.runAsync(
+            () => engine.watchLedger().first,
+          ))!.single;
+          expect(after.myShare, deleted ? isNull : Paise(40));
+          expect(
+            await tester.runAsync(() => engine.txnForSplit('e1')),
+            deleted ? isNull : entry.id,
+          );
+        },
+      );
+    }
 
     shellTest('a failed delete keeps the sheet and says so', (tester) async {
       final api = _api(_split())

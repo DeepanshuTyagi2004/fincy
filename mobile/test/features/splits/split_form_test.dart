@@ -6,6 +6,8 @@ import 'package:fincy/app/routes.dart';
 import 'package:fincy/features/splits/split_form.dart';
 import 'package:fincy/features/splits/split_form_popup.dart';
 import 'package:fincy/features/splits/split_how.dart';
+import 'package:fincy/features/splits/people_repository.dart'
+    show peopleProvider;
 import 'package:fincy/features/splits/split_snapshot.dart';
 import 'package:fincy/features/splits/splits_widgets.dart'
     show NotConnectedNotice, ServerPartNotice;
@@ -128,19 +130,19 @@ Future<MemoryKeyStore> _keysWithCopy(List<Member> people) async {
   return keys;
 }
 
-/// Everything hangs; with [balances] given, me and groups answer at once and
-/// balances answer when it completes.
-List<Override> _hanging([Completer<List<Balance>>? balances]) => [
+/// Everything hangs; with [people] given, me and groups answer at once and
+/// people answer when it completes.
+List<Override> _hanging([Completer<List<Member>>? people]) => [
   meIdProvider.overrideWith(
-    (ref) => balances == null ? Completer<String>().future : Future.value(meId),
+    (ref) => people == null ? Completer<String>().future : Future.value(meId),
   ),
   groupsProvider.overrideWith(
-    (ref) => balances == null
+    (ref) => people == null
         ? Completer<List<Group>>().future
         : Future.value(const <Group>[]),
   ),
-  balancesProvider.overrideWith(
-    (ref) => (balances ?? Completer<List<Balance>>()).future,
+  peopleProvider.overrideWith(
+    (ref) => (people ?? Completer<List<Member>>()).future,
   ),
 ];
 
@@ -415,7 +417,7 @@ void main() {
     });
 
     shellTest('fresh data replaces the saved copy', (tester) async {
-      final fresh = Completer<List<Balance>>();
+      final fresh = Completer<List<Member>>();
       await openSplits(
         tester,
         splitsApi(),
@@ -426,7 +428,7 @@ void main() {
       await _openPopup(tester, results: [], opened: []);
       expect(_chip('Old'), findsOneWidget);
       fresh.complete(const [
-        Balance(userId: rohanId, name: 'New', orbHue: 'cyan', netPaise: 1),
+        Member(userId: rohanId, name: 'New', orbHue: 'cyan'),
       ]);
       await tester.pumpAndSettle();
       expect(_chip('New'), findsOneWidget);
@@ -436,27 +438,17 @@ void main() {
     shellTest('a picked person missing from fresh data is unpicked', (
       tester,
     ) async {
-      final first = Completer<List<Balance>>();
+      final first = Completer<List<Member>>();
       var calls = 0;
       final overrides = [
         meIdProvider.overrideWith((ref) async => meId),
         groupsProvider.overrideWith((ref) async => const <Group>[]),
-        balancesProvider.overrideWith(
+        peopleProvider.overrideWith(
           (ref) => ++calls == 1
               ? first.future
               : Future.value(const [
-                  Balance(
-                    userId: rohanId,
-                    name: 'Rohan Mehta',
-                    orbHue: 'cyan',
-                    netPaise: 1,
-                  ),
-                  Balance(
-                    userId: priyaId,
-                    name: 'Priya Nair',
-                    orbHue: 'azure',
-                    netPaise: 1,
-                  ),
+                  Member(userId: rohanId, name: 'Rohan Mehta', orbHue: 'cyan'),
+                  Member(userId: priyaId, name: 'Priya Nair', orbHue: 'azure'),
                 ]),
         ),
       ];
@@ -473,16 +465,11 @@ void main() {
       await _tap(tester, _chip('Rohan Mehta'));
       expect(tester.widget<FilterChip>(_chip('Rohan Mehta')).selected, isTrue);
       first.complete(const [
-        Balance(
-          userId: priyaId,
-          name: 'Priya Nair',
-          orbHue: 'azure',
-          netPaise: 1,
-        ),
+        Member(userId: priyaId, name: 'Priya Nair', orbHue: 'azure'),
       ]);
       await tester.pumpAndSettle();
       expect(_chip('Rohan Mehta'), findsNothing);
-      ProviderScope.containerOf(_context(tester)).invalidate(balancesProvider);
+      ProviderScope.containerOf(_context(tester)).invalidate(peopleProvider);
       await tester.pumpAndSettle();
       expect(tester.widget<FilterChip>(_chip('Rohan Mehta')).selected, isFalse);
     });
@@ -490,7 +477,7 @@ void main() {
     shellTest('a person who leaves the split leaves its exact inputs', (
       tester,
     ) async {
-      final fresh = Completer<List<Balance>>();
+      final fresh = Completer<List<Member>>();
       await openSplits(
         tester,
         splitsApi(),
@@ -632,6 +619,28 @@ void main() {
       await _openPopup(tester, results: results ?? [], opened: [], args: args);
       return fake;
     }
+
+    shellTest('a quick "owed the full amount" choice follows the amount', (
+      tester,
+    ) async {
+      final api = await open(tester);
+      await _tap(tester, _chip('Rohan Mehta'));
+      await _tap(tester, find.byType(SplitHowRow));
+      await _tap(
+        tester,
+        find.byKey(const ValueKey('split-how-quick-you-owed')),
+      );
+      await _tap(tester, find.byKey(const ValueKey('split-edit-amount')));
+      await _fill(tester, 'Amount (₹)', '200');
+      await _tap(tester, find.text('Save split'));
+      // The new amount, not the one the choice was made at.
+      expect(
+        posts(api).single.body,
+        containsPair('shares', [
+          {'userId': rohanId, 'paise': 20000},
+        ]),
+      );
+    });
 
     shellTest('one sheet with the header, source line and chips', (
       tester,
@@ -915,13 +924,13 @@ void main() {
         (tester) async {
           final api = await open(tester, api: _api(posts: [reply]));
           await _tap(tester, _chip('Rohan Mehta'));
-          final before = api.count('GET', '/v1/balances');
+          final before = api.count('GET', '/v1/people');
           await _tap(tester, find.text('Save split'));
           expect(
             find.text('People changed. Check and save again.'),
             findsOneWidget,
           );
-          expect(api.count('GET', '/v1/balances'), greaterThan(before));
+          expect(api.count('GET', '/v1/people'), greaterThan(before));
         },
       );
     }

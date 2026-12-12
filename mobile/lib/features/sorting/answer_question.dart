@@ -96,7 +96,7 @@ void splitFromQuestion(BuildContext context, CategoryQuestion q) {
   showSplitDrawer(
     context,
     SplitNewArgs(
-      paise: e.amount.value,
+      paise: e.paidAmount.value,
       note: e.payeeLabelText(AppLocalizations.of(context)),
       txnId: e.id,
       occurredOn: istDay(e.occurredAt),

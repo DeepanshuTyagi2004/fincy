@@ -417,8 +417,29 @@ void main() {
       expect(_sent(api, 'PATCH', _patch), hasLength(1));
       expect(_sent(api, 'POST', _post), isEmpty);
       expect(_sent(api, 'POST', _ticket), isEmpty);
-      expect(_body(api, 'PATCH', _patch)['fileIds'], isEmpty);
+      // Nothing changed: nothing but the (empty) patch goes out.
+      expect(_body(api, 'PATCH', _patch), isEmpty);
     });
+
+    for (final groupId in <String?>[null, flatId]) {
+      shellTest('editing a split keeps a payer who has no open balance '
+          '(${groupId == null ? 'one to one' : 'group'})', (tester) async {
+        const ghostId = '00000000-0000-4000-8000-0000000000e9';
+        final split = _saved(
+          paise: 1000,
+          payer: ghostId,
+          groupId: groupId,
+          shares: {meId: 400, ghostId: 600},
+        );
+        final api = _api(reply: split);
+        await _open(tester, api);
+        await _drawer(tester, editing: Expense.fromJson(split));
+        // Known by the split itself, not by the people list.
+        await _tap(tester, find.text('Save split'));
+        // Payer and shares are untouched: nothing is sent for them.
+        expect(_body(api, 'PATCH', _patch), isEmpty);
+      });
+    }
 
     shellTest('delete clears the share', (tester) async {
       final api = _api();
