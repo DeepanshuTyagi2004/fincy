@@ -116,6 +116,13 @@ void main() {
     );
   });
 
+  test('an unknown payment cannot be split', () async {
+    expect(
+      () => engine.setSplitShare(999999, splitId: 's1', myShare: Paise(1)),
+      throwsArgumentError,
+    );
+  });
+
   test('share above a corrected amount is clamped', () async {
     final id = await addDebit();
     await engine.setSplitShare(id, splitId: 's1', myShare: Paise(400000));
