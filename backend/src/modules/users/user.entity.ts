@@ -17,6 +17,8 @@ export const UserSchema = defineEntity({
     orbHue: p.enum(ORB_HUES).default('violet'),
     language: p.string().default('en'),
     registryOptIn: p.boolean().default(false),
+    /** Split and invite notifications (push). */
+    splitPush: p.boolean().default(true),
     referralCode: p.string().unique().nullable(),
     deletedAt: p.datetime().nullable(),
   },

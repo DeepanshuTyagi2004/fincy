@@ -9,6 +9,7 @@ const base = {
   orbHue: 'violet' as const,
   language: 'en',
   registryOptIn: false,
+  splitPush: true,
   createdAt: new Date('2026-12-06T10:00:00Z'),
 };
 
@@ -34,6 +35,7 @@ describe('toUserDto', () => {
       orbHue: 'violet',
       language: 'en',
       registryOptIn: false,
+      splitPush: true,
       createdAt: '2026-12-06T10:00:00.000Z',
     });
   });

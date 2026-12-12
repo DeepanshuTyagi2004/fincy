@@ -14,6 +14,7 @@ const PatchBody = z.strictObject({
   email: z.email().max(254).nullable().optional(),
   orbHue: z.enum(ORB_HUES).optional(),
   language: z.string().regex(/^[a-z]{2,3}(-[A-Za-z0-9]{2,8})?$/).optional(),
+  splitPush: z.boolean().optional(),
 });
 const OptInBody = z.strictObject({ optIn: z.boolean() });
 const DeleteBody = z.strictObject({ recentIdToken: z.string().min(1).max(8192) });
@@ -40,11 +41,12 @@ export function meRouter(
     const parsed = PatchBody.safeParse(req.body);
     if (!parsed.success) throw new HttpError(400, 'invalid_request');
     const user = await load(req.em, req.userId!);
-    const { name, email, orbHue, language } = parsed.data;
+    const { name, email, orbHue, language, splitPush } = parsed.data;
     if (name !== undefined) user.name = name;
     if (email !== undefined) user.email = email;
     if (orbHue !== undefined) user.orbHue = orbHue;
     if (language !== undefined) user.language = language;
+    if (splitPush !== undefined) user.splitPush = splitPush;
     await req.em.flush();
     res.json(toUserDto(user));
   });

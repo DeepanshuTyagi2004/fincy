@@ -324,6 +324,9 @@ describe('/v1/me', () => {
     await request(t.app).patch('/v1/me').set(a.auth).send({ email: 'again@x.co' });
     expect((await request(t.app).patch('/v1/me').set(a.auth).send({ email: '' })).status).toBe(400);
     expect((await request(t.app).get('/v1/me').set(a.auth)).body.email).toBe('again@x.co');
+    expect((await request(t.app).get('/v1/me').set(a.auth)).body.splitPush).toBe(true);
+    expect((await request(t.app).patch('/v1/me').set(a.auth).send({ splitPush: false })).body.splitPush).toBe(false);
+    expect((await request(t.app).patch('/v1/me').set(a.auth).send({ splitPush: 'no' })).status).toBe(400);
     expect((await request(t.app).patch('/v1/me').set(a.auth).send({ email: null, name: 'Kept' })).body).toMatchObject({ name: 'Kept' });
     expect((await request(t.app).patch('/v1/me').set(a.auth).send({ name: 'Only name' })).body.name).toBe('Only name');
     expect((await request(t.app).get('/v1/me').set(other.auth)).body.name).toBe('');

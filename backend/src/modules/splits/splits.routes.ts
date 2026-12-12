@@ -7,6 +7,7 @@ import '../../http/request-context.js';
 import type { BlobStore } from '../files/blob-store.js';
 import { billingEntitlements } from '../billing/entitlements.js';
 import type { EntitlementPort } from '../ports.js';
+import type { SplitEvents } from '../push/push.service.js';
 import { referralsRouter } from '../referrals/referrals.routes.js';
 import { createInvite, joinByCode, revokeInvite } from './invites.service.js';
 import {
@@ -14,7 +15,6 @@ import {
   cancelInvite,
   inviteToGroup,
   listInvites,
-  noInviteEvents,
   rejectInvite,
   requestConnection,
   type InviteEvents,
@@ -43,11 +43,15 @@ export interface SplitsDeps {
   now?: () => Date;
   /** Hooks called after an invite is sent or accepted (push, wired in v1). */
   inviteEvents?: InviteEvents;
+  /** Hooks called after a split or settlement is saved (push, wired in v1). */
+  splitEvents?: SplitEvents;
 }
 
 /** `SplitsDeps` plus the photo store `v1Router` wires in. */
 export interface SplitsRouterDeps extends SplitsDeps {
   blobs: BlobStore;
+  inviteEvents: InviteEvents;
+  splitEvents: SplitEvents;
 }
 
 const PAISE = z.number().int().min(1).max(1_000_000_000);
@@ -128,7 +132,8 @@ export function splitsRouter(deps: SplitsRouterDeps): Router {
   const { blobs } = deps;
   const entitlements = deps.entitlements ?? billingEntitlements;
   const now = deps.now ?? (() => new Date());
-  const events = deps.inviteEvents ?? noInviteEvents;
+  const events = deps.inviteEvents;
+  const splitEvents = deps.splitEvents;
   const router = Router();
   // Scoped by path: this router is mounted at the /v1 root next to public routes.
   router.use(['/groups', '/splits', '/balances', '/settlements', '/referrals', '/people', '/connections', '/invites'], requireAuth);
@@ -137,7 +142,7 @@ export function splitsRouter(deps: SplitsRouterDeps): Router {
     res.json(await listGroups(req.em, req.userId!));
   });
 
-  router.post('/groups', async (req, res) => {
+  router.post('/groups', rateLimit('invite_send', 30, 60, (req) => req.userId!), async (req, res) => {
     const body = parse(groupBody, req.body);
     res.status(201).json(await createGroup(req.em, req.userId!, body.name, body.memberUserIds, body.photoFileId, events));
   });
@@ -198,7 +203,7 @@ export function splitsRouter(deps: SplitsRouterDeps): Router {
 
   router.post('/splits', async (req, res) => {
     const body = parse(splitBody, req.body);
-    res.status(201).json(await createSplit(req.em, req.userId!, body, entitlements, now()));
+    res.status(201).json(await createSplit(req.em, req.userId!, body, entitlements, now(), splitEvents));
   });
 
   router.get('/splits', async (req, res) => {
@@ -213,11 +218,11 @@ export function splitsRouter(deps: SplitsRouterDeps): Router {
 
   router.patch('/splits/:id', async (req, res) => {
     const id = splitId(req.params.id);
-    res.json(await updateSplit(req.em, blobs, req.userId!, id, parse(patchBody, req.body), now()));
+    res.json(await updateSplit(req.em, blobs, req.userId!, id, parse(patchBody, req.body), now(), splitEvents));
   });
 
   router.delete('/splits/:id', async (req, res) => {
-    await deleteSplit(req.em, blobs, req.userId!, splitId(req.params.id), now());
+    await deleteSplit(req.em, blobs, req.userId!, splitId(req.params.id), now(), splitEvents);
     res.status(204).end();
   });
 
@@ -231,7 +236,7 @@ export function splitsRouter(deps: SplitsRouterDeps): Router {
 
   router.post('/settlements', async (req, res) => {
     const body = parse(settlementBody, req.body);
-    res.status(201).json(await createSettlement(req.em, req.userId!, body.withUserId, body.paise, body.direction, body.groupId));
+    res.status(201).json(await createSettlement(req.em, req.userId!, body.withUserId, body.paise, body.direction, body.groupId, splitEvents));
   });
 
   // The phone number is a request body field and is never logged (the app has no request logger; errors log codes only).
