@@ -126,7 +126,10 @@ final class LedgerEntry {
     this.groupId,
     this.groupStatus,
     this.groupRole,
-  });
+    this.myShare,
+    this.splitId,
+    Paise? paidAmount,
+  }) : _paidAmount = paidAmount;
 
   final int id;
 
@@ -231,6 +234,17 @@ final class LedgerEntry {
 
   /// Anchor or member, once the group is clubbed.
   final GroupRole? groupRole;
+
+  /// The user's share when they split this payment; [amount] is then this
+  /// share. Null for a payment that is not split.
+  final Paise? myShare;
+
+  /// The split this payment belongs to; null when it is not split.
+  final String? splitId;
+
+  /// What the bank took: the payment's original amount, before any split.
+  Paise get paidAmount => _paidAmount ?? amount;
+  final Paise? _paidAmount;
 }
 
 /// The rule behind [LedgerEntry.showsUnsure], on the raw fields so the month
@@ -1171,6 +1185,10 @@ final class FincyEngine {
       for (final d in decisions)
         if (d.kind == decisionExclude) d.txnId,
     };
+    final splits = {
+      for (final d in decisions)
+        if (d.kind == decisionSplitShare) d.txnId: ?parseSplitShare(d.value),
+    };
     final scans = await _matchedScans();
     final channels = await _db.channelsByTxn();
     final byId = {for (final (txn, _) in rows) txn.id: txn};
@@ -1183,6 +1201,7 @@ final class FincyEngine {
           _merchants,
           looksRight: confirmed.contains(txn.id),
           excluded: excluded.contains(txn.id),
+          split: splits[txn.id],
           scan: scans[txn.id],
           channels: channels[txn.id],
           original: original,
@@ -1812,6 +1831,45 @@ final class FincyEngine {
     await reclassify();
   }
 
+  /// Records that this payment is split and only [myShare] of it is the
+  /// user's: spend, budgets and Insights count [myShare]. One per payment; a
+  /// new call replaces the old. Throws [ArgumentError] unless 0 <= [myShare]
+  /// <= the payment's amount (a 0 share keeps the payment listed at 0).
+  Future<void> setSplitShare(
+    int txnId, {
+    required String splitId,
+    required Paise myShare,
+  }) async {
+    final row = await (_db.select(
+      _db.transactions,
+    )..where((t) => t.id.equals(txnId))).getSingleOrNull();
+    if (row == null) throw ArgumentError.value(txnId, 'txnId', 'unknown');
+    if (myShare.value < 0 || myShare.value > row.amountPaise) {
+      throw ArgumentError.value(myShare.value, 'myShare', 'out of range');
+    }
+    await _decide(txnId, decisionSplitShare, '${myShare.value}:$splitId');
+  }
+
+  /// Undoes [setSplitShare]: the full payment counts again.
+  Future<void> clearSplitShare(int txnId) async {
+    await (_db.delete(_db.userDecisions)..where(
+          (d) => d.txnId.equals(txnId) & d.kind.equals(decisionSplitShare),
+        ))
+        .go();
+    await reclassify();
+  }
+
+  /// The payment behind [splitId], or null when none carries it.
+  Future<int?> txnForSplit(String splitId) async {
+    final rows = await (_db.select(
+      _db.userDecisions,
+    )..where((d) => d.kind.equals(decisionSplitShare))).get();
+    for (final d in rows) {
+      if (parseSplitShare(d.value)?.splitId == splitId) return d.txnId;
+    }
+    return null;
+  }
+
   Future<void> _decide(int txnId, String kind, String value) async {
     await _storeDecision(txnId, kind, value);
     await reclassify();
@@ -2024,6 +2082,7 @@ LedgerEntry _entryOf(
   MerchantDirectory merchants, {
   required bool looksRight,
   required bool excluded,
+  ({int share, String splitId})? split,
   ScanRow? scan,
   TxnRow? linked,
   Set<Channel>? channels,
@@ -2067,6 +2126,13 @@ LedgerEntry _entryOf(
     unsure: cls?.unsure ?? false,
     looksRightConfirmed: looksRight,
     excluded: excluded,
+    myShare: split == null || row.direction != Direction.debit.name
+        ? null
+        : Paise(split.share),
+    splitId: split == null || row.direction != Direction.debit.name
+        ? null
+        : split.splitId,
+    paidAmount: Paise(row.amountPaise),
     channels: channels ?? const {Channel.sms},
     groupId: cls?.groupId,
     groupStatus: cls?.groupId == null
