@@ -1,0 +1,240 @@
+import 'package:fincy/features/splits/splits_models.dart';
+import 'package:fincy/features/splits/splits_repository.dart';
+import 'package:fincy/features/transaction/swipe_to_split.dart';
+import 'package:fincy/features/transaction/transaction_page.dart';
+import 'package:fincy/features/transaction/transaction_row.dart';
+import 'package:fincy_engine/fincy_engine.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter/semantics.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+import '../../support/entries.dart';
+import '../../support/pump_fincy.dart';
+
+final _now = DateTime.utc(2026, 12, 9, 6);
+const _swipe = Key('swipe');
+
+/// A scrolling list of one swipeable row; the result counts split requests.
+Future<List<int>> _pump(WidgetTester tester, {bool enabled = true}) async {
+  final opened = <int>[];
+  await pumpFincy(
+    tester,
+    Scaffold(
+      body: ListView(
+        children: [
+          SwipeToSplit(
+            key: _swipe,
+            enabled: enabled,
+            onSplit: () => opened.add(1),
+            child: const SizedBox(
+              height: 72,
+              child: Center(child: Text('Swiggy')),
+            ),
+          ),
+          const SizedBox(height: 1600),
+        ],
+      ),
+    ),
+  );
+  return opened;
+}
+
+Future<TestGesture> _hold(WidgetTester tester, Finder at) =>
+    tester.startGesture(tester.getCenter(at));
+
+void main() {
+  group('SwipeToSplit', () {
+    testWidgets('left swipe past 30% opens drawer', (tester) async {
+      final opened = await _pump(tester);
+      // 390 wide: 30% is 117.
+      await tester.drag(find.text('Swiggy'), const Offset(-140, 0));
+      await tester.pumpAndSettle();
+      expect(opened, hasLength(1));
+      // Sprang back to rest.
+      expect(tester.getCenter(find.text('Swiggy')).dx, closeTo(195, 1));
+    });
+
+    testWidgets('short left swipe springs back without opening', (
+      tester,
+    ) async {
+      final opened = await _pump(tester);
+      await tester.drag(find.text('Swiggy'), const Offset(-60, 0));
+      await tester.pumpAndSettle();
+      expect(opened, isEmpty);
+      expect(tester.getCenter(find.text('Swiggy')).dx, closeTo(195, 1));
+    });
+
+    testWidgets('fling opens', (tester) async {
+      final opened = await _pump(tester);
+      await tester.fling(find.text('Swiggy'), const Offset(-60, 0), 1500);
+      await tester.pumpAndSettle();
+      expect(opened, hasLength(1));
+    });
+
+    testWidgets('vertical drag scrolls, does not open drawer', (tester) async {
+      final opened = await _pump(tester);
+      await tester.drag(find.text('Swiggy'), const Offset(-30, -200));
+      await tester.pumpAndSettle();
+      expect(opened, isEmpty);
+      expect(
+        tester.state<ScrollableState>(find.byType(Scrollable)).position.pixels,
+        greaterThan(0),
+      );
+    });
+
+    testWidgets('right drag does nothing', (tester) async {
+      final opened = await _pump(tester);
+      final before = tester.getTopLeft(find.text('Swiggy'));
+      final gesture = await _hold(tester, find.text('Swiggy'));
+      await gesture.moveBy(const Offset(200, 0));
+      await tester.pump();
+      expect(tester.getTopLeft(find.text('Swiggy')), before);
+      await gesture.up();
+      await tester.pumpAndSettle();
+      expect(opened, isEmpty);
+    });
+
+    testWidgets('the panel shows Split while dragging', (tester) async {
+      await _pump(tester);
+      final gesture = await _hold(tester, find.text('Swiggy'));
+      await gesture.moveBy(const Offset(-30, 0));
+      await gesture.moveBy(const Offset(-100, 0));
+      await tester.pump();
+      expect(find.text('Split'), findsOneWidget);
+      await gesture.up();
+      await tester.pumpAndSettle();
+    });
+
+    testWidgets('disabled does not swipe', (tester) async {
+      final opened = await _pump(tester, enabled: false);
+      await tester.drag(find.text('Swiggy'), const Offset(-200, 0));
+      await tester.pumpAndSettle();
+      expect(opened, isEmpty);
+    });
+
+    testWidgets('semantics action Split opens drawer', (tester) async {
+      final handle = tester.ensureSemantics();
+      final opened = await _pump(tester);
+      final node = tester.getSemantics(
+        find
+            .descendant(
+              of: find.byKey(_swipe),
+              matching: find.byType(Semantics),
+            )
+            .first,
+      );
+      final id = node.id;
+      tester.binding.renderViews.first.owner!.semanticsOwner!.performAction(
+        id,
+        SemanticsAction.customAction,
+        CustomSemanticsAction.getIdentifier(
+          const CustomSemanticsAction(label: 'Split'),
+        ),
+      );
+      expect(opened, hasLength(1));
+      handle.dispose();
+    });
+  });
+
+  group('eligibility', () {
+    test('only a plain unsplit debit', () {
+      expect(canSwipeToSplit(entry()), isTrue);
+      expect(canSwipeToSplit(entry(direction: Direction.credit)), isFalse);
+      expect(canSwipeToSplit(entry(excluded: true)), isFalse);
+      expect(
+        canSwipeToSplit(entry(ledgerClass: LedgerClass.transfer)),
+        isFalse,
+      );
+      expect(
+        canSwipeToSplit(entry(groupStatus: GroupStatus.clubbed, groupId: 1)),
+        isFalse,
+      );
+      expect(canSwipeToSplit(entry(splitId: 's1', myShare: 100)), isFalse);
+    });
+
+    testWidgets('credit row has no swipe', (tester) async {
+      await pumpFincy(
+        tester,
+        Scaffold(
+          body: TransactionRow(
+            entry: entry(direction: Direction.credit, paise: 60000),
+            now: _now,
+            fullLogos: const {},
+          ),
+        ),
+      );
+      final gesture = await _hold(tester, find.byType(TransactionRow));
+      await gesture.moveBy(const Offset(-30, 0));
+      await gesture.moveBy(const Offset(-100, 0));
+      await tester.pump();
+      expect(find.text('Split'), findsNothing);
+      await gesture.up();
+    });
+
+    testWidgets('a debit row reveals the panel', (tester) async {
+      await pumpFincy(
+        tester,
+        Scaffold(
+          body: TransactionRow(entry: entry(), now: _now, fullLogos: const {}),
+        ),
+      );
+      final gesture = await _hold(tester, find.byType(TransactionRow));
+      await gesture.moveBy(const Offset(-30, 0));
+      await gesture.moveBy(const Offset(-100, 0));
+      await tester.pump();
+      expect(find.text('Split'), findsOneWidget);
+      await gesture.up();
+      await tester.pumpAndSettle();
+    });
+  });
+
+  testWidgets('split row shows share and "of ₹5,000"', (tester) async {
+    await pumpFincy(
+      tester,
+      Scaffold(
+        body: TransactionRow(
+          entry: entry(
+            paise: 120000,
+            myShare: 120000,
+            paidPaise: 500000,
+            splitId: 's1',
+          ),
+          now: _now,
+          fullLogos: const {},
+        ),
+      ),
+    );
+    expect(find.text('of ₹5,000'), findsOneWidget);
+    expect(find.textContaining('1,200', findRichText: true), findsOneWidget);
+  });
+
+  testWidgets('transaction page shows Your share line', (tester) async {
+    final split = entry(
+      id: 7,
+      paise: 120000,
+      myShare: 120000,
+      paidPaise: 500000,
+      splitId: 's1',
+    );
+    await pumpFincy(
+      tester,
+      ProviderScope(
+        overrides: [
+          ledgerOf([split]),
+          groupsProvider.overrideWith(
+            (ref) async => const [
+              Group(id: 'g1', name: 'Goa trip', memberCount: 3),
+            ],
+          ),
+        ],
+        child: const TransactionPage(id: 7),
+      ),
+    );
+    expect(find.byKey(const ValueKey('txn-your-share')), findsOneWidget);
+    expect(
+      find.textContaining('Your share ₹1,200.00 of ₹5,000.00'),
+      findsOneWidget,
+    );
+  });
+}
