@@ -9,6 +9,10 @@ import { cancelPlayRenewals } from '../modules/billing/account-deletion.js';
 import { healthRouter } from '../modules/health/health.routes.js';
 import { cleanupDeletedAccount, referralOnNewUser } from '../modules/wiring.js';
 import { bankRequestsRouter } from '../modules/bank-requests/bank-requests.routes.js';
+import { createBlobStore } from '../modules/files/blob-factory.js';
+import type { BlobStore } from '../modules/files/blob-store.js';
+import { removeOwnedFiles } from '../modules/files/file-attach.js';
+import { filesRouter } from '../modules/files/files.routes.js';
 import { registryRouter } from '../modules/registry/registry.routes.js';
 
 /**
@@ -20,11 +24,14 @@ export interface V1Deps {
   auth?: Partial<AuthDeps>;
   splits?: SplitsDeps;
   billing?: Partial<BillingDeps>;
+  /** Photo store; default is chosen from config (S3 when `BLOB_BUCKET` is set, else local disk). */
+  files?: { blobs: BlobStore };
 }
 
 export function v1Router(orm: Orm, config: Config, extraRoutes?: Router, deps: V1Deps = {}): Router {
   const router = Router();
   const verifiers = deps.billing?.verifiers ?? createStoreVerifiers(config);
+  const blobs = deps.files?.blobs ?? createBlobStore(config);
   router.use((req, _res, next) => {
     req.em = orm.em.fork();
     next();
@@ -35,13 +42,17 @@ export function v1Router(orm: Orm, config: Config, extraRoutes?: Router, deps: V
       ...defaultAuthDeps(config),
       onNewUser: referralOnNewUser(config),
       onAccountDeleted: cleanupDeletedAccount,
-      afterAccountDeleted: (em, userId) => cancelPlayRenewals(verifiers.play, em, userId),
+      afterAccountDeleted: async (em, userId) => {
+        await removeOwnedFiles(em, blobs, userId);
+        await cancelPlayRenewals(verifiers.play, em, userId);
+      },
       ...deps.auth,
     }),
   );
   router.use('/registry', registryRouter());
   router.use('/bank-requests', bankRequestsRouter());
-  router.use(splitsRouter(deps.splits));
+  router.use(filesRouter(blobs));
+  router.use(splitsRouter({ ...deps.splits, blobs }));
   router.use(billingRouter(config, { ...deps.billing, verifiers }));
   if (extraRoutes !== undefined) router.use(extraRoutes);
   return router;

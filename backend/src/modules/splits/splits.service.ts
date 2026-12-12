@@ -1,6 +1,8 @@
 import type { EntityManager } from '@mikro-orm/postgresql';
 import { z } from 'zod';
 import { HttpError } from '../../http/errors.js';
+import type { BlobStore } from '../files/blob-store.js';
+import { attachFiles, detachSplitFilesExcept, removeFiles, removeGroupFiles, removeSplitFiles } from '../files/file-attach.js';
 import type { EntitlementPort } from '../ports.js';
 import { UserSchema } from '../users/user.entity.js';
 import {
@@ -47,7 +49,7 @@ export interface SplitDto {
   deleted: boolean;
   deletedBy: string | null;
   shares: { userId: string; paise: number }[];
-  /** Always empty until split photos are wired (files task). */
+  /** Photo file ids (`GET /files/:id`), oldest first. */
   fileIds: string[];
 }
 
@@ -114,15 +116,19 @@ export async function requireMember(em: EntityManager, groupId: string, userId: 
   if (!(await isCurrentMember(em, groupId, userId))) throw new HttpError(404, 'not_found');
 }
 
-export async function createGroup(em: EntityManager, userId: string, name: string, memberUserIds: string[]) {
+export async function createGroup(em: EntityManager, userId: string, name: string, memberUserIds: string[], photoFileId?: string) {
   const ids = [...new Set([userId, ...memberUserIds])];
   if ((await existingUserIds(em, ids)).size !== ids.length) throw new HttpError(400, 'invalid_members');
   // Others can only be added when they already share a group with the creator; new people join by invite code.
   await requireConnected(em, userId, ids);
-  const group = em.create(GroupSchema, { name, createdBy: userId } as never);
-  for (const id of ids) em.create(GroupMemberSchema, { group: group.id, user: id } as never);
-  await em.flush();
-  return { id: group.id, name, createdAt: group.createdAt.toISOString(), memberCount: ids.length, photoFileId: null };
+  const group = await em.transactional(async (tem) => {
+    const created = tem.create(GroupSchema, { name, createdBy: userId, photoFileId: photoFileId ?? null } as never);
+    for (const id of ids) tem.create(GroupMemberSchema, { group: created.id, user: id } as never);
+    await tem.flush();
+    if (photoFileId !== undefined) await attachFiles(tem, userId, [photoFileId], { groupId: created.id });
+    return created;
+  });
+  return { id: group.id, name, createdAt: group.createdAt.toISOString(), memberCount: ids.length, photoFileId: photoFileId ?? null };
 }
 
 export async function listGroups(em: EntityManager, userId: string) {
@@ -168,15 +174,29 @@ export interface GroupPatch {
   photoFileId?: string | null | undefined;
 }
 
-/** Any current member may rename the group or set its photo (the file itself is validated in the files task). */
-export async function updateGroup(em: EntityManager, userId: string, groupId: string, patch: GroupPatch) {
+/**
+ * Any current member may rename the group or set its photo. The new photo must be the caller's own
+ * unattached `group_photo` upload (400 `invalid_file`); the photo it replaces, or removes with `null`, is deleted.
+ */
+export async function updateGroup(em: EntityManager, blobs: BlobStore, userId: string, groupId: string, patch: GroupPatch) {
   await requireMember(em, groupId, userId);
   if (patch.name !== undefined) {
     // The route already trimmed and length-checked the name (1-60 chars).
     await em.execute('update groups set name = ?, updated_at = now() where id = ?', [patch.name, groupId] as never[]);
   }
   if (patch.photoFileId !== undefined) {
-    await em.execute('update groups set photo_file_id = ?, updated_at = now() where id = ?', [patch.photoFileId, groupId] as never[]);
+    const photoFileId = patch.photoFileId;
+    const replaced = await em.transactional(async (tem) => {
+      await lockLiveGroup(tem, groupId);
+      const [current] = await rows(tem, 'select photo_file_id from groups where id = ?', [groupId]);
+      const old = (current!.photo_file_id as string | null) ?? null;
+      if (photoFileId !== null) await attachFiles(tem, userId, [photoFileId], { groupId });
+      await tem.execute('update groups set photo_file_id = ?, updated_at = now() where id = ?', [photoFileId, groupId] as never[]);
+      if (old === null || old === photoFileId) return [];
+      await tem.execute('update files set group_id = null, updated_at = now() where id = ?', [old] as never[]);
+      return [old];
+    });
+    await removeFiles(em, blobs, replaced);
   }
   return getGroup(em, userId, groupId);
 }
@@ -191,8 +211,15 @@ async function lockLiveGroup(tx: EntityManager, groupId: string): Promise<void> 
  * Removes a member, or leaves when `memberId` is the caller. The member's net in the group must be
  * zero (409 `balance_not_settled`). The last current member leaving deletes the group.
  */
-export async function removeMember(em: EntityManager, userId: string, groupId: string, memberId: string, now: Date): Promise<void> {
-  await em.transactional(async (tx) => {
+export async function removeMember(
+  em: EntityManager,
+  blobs: BlobStore,
+  userId: string,
+  groupId: string,
+  memberId: string,
+  now: Date,
+): Promise<void> {
+  const groupGone = await em.transactional(async (tx) => {
     await lockLiveGroup(tx, groupId);
     if (!(await isCurrentMember(tx, groupId, userId)) || !(await isCurrentMember(tx, groupId, memberId))) {
       throw new HttpError(404, 'not_found');
@@ -203,14 +230,15 @@ export async function removeMember(em: EntityManager, userId: string, groupId: s
       groupId,
       memberId,
     ] as never[]);
-    if ((await memberIds(tx, groupId)).size === 0) {
-      await tx.execute('update groups set deleted_at = ?, updated_at = now() where id = ?', [now.toISOString(), groupId] as never[]);
-    }
+    if ((await memberIds(tx, groupId)).size > 0) return false;
+    await tx.execute('update groups set deleted_at = ?, updated_at = now() where id = ?', [now.toISOString(), groupId] as never[]);
+    return true;
   });
+  if (groupGone) await removeGroupFiles(em, blobs, groupId);
 }
 
 /** Any current member may delete a group once nobody owes anybody in it (409 `balance_not_settled`). */
-export async function deleteGroup(em: EntityManager, userId: string, groupId: string, now: Date): Promise<void> {
+export async function deleteGroup(em: EntityManager, blobs: BlobStore, userId: string, groupId: string, now: Date): Promise<void> {
   await em.transactional(async (tx) => {
     await lockLiveGroup(tx, groupId);
     await requireMember(tx, groupId, userId);
@@ -219,6 +247,7 @@ export async function deleteGroup(em: EntityManager, userId: string, groupId: st
     }
     await tx.execute('update groups set deleted_at = ?, updated_at = now() where id = ?', [now.toISOString(), groupId] as never[]);
   });
+  await removeGroupFiles(em, blobs, groupId);
 }
 
 const GROUP_EXPENSES_LIMIT = 20;
@@ -237,6 +266,7 @@ async function toSplitDtos(em: EntityManager, ids: string[]): Promise<SplitDto[]
     ids,
   );
   const shares = await rows(em, `select split_id, user_id, paise from split_shares where split_id in (${marks}) order by created_at, user_id`, ids);
+  const files = await rows(em, `select id, split_id from files where split_id in (${marks}) order by created_at, id`, ids);
   const byId = new Map(found.map((r) => [r.id as string, r]));
   return ids.map((id) => {
     const r = byId.get(id)!;
@@ -253,7 +283,7 @@ async function toSplitDtos(em: EntityManager, ids: string[]): Promise<SplitDto[]
       deleted: r.deleted_at !== null,
       deletedBy: (r.deleted_by_id as string | null) ?? null,
       shares: shares.filter((x) => x.split_id === id).map((x) => ({ userId: x.user_id as string, paise: x.paise as number })),
-      fileIds: [],
+      fileIds: files.filter((x) => x.split_id === id).map((x) => x.id as string),
     };
   });
 }
@@ -437,6 +467,7 @@ export async function createSplit(
     } as never);
     for (const s of input.shares) tem.create(SplitShareSchema, { split: split.id, user: s.userId, paise: s.paise } as never);
     await tem.flush();
+    await attachFiles(tem, userId, input.fileIds ?? [], { splitId: split.id });
     await tem.execute('update split_counters set count = count + 1, updated_at = now() where user_id = ? and day = ?', [userId, day] as never[]);
     return (await toSplitDtos(tem, [split.id]))[0]!;
   });
@@ -489,7 +520,14 @@ export interface SplitPatch {
  * Any person who may see a live split may edit it (#171). Never touches `split_counters`:
  * only creates count against the free daily limit.
  */
-export async function updateSplit(em: EntityManager, userId: string, splitId: string, patch: SplitPatch, now: Date): Promise<SplitDto> {
+export async function updateSplit(
+  em: EntityManager,
+  blobs: BlobStore,
+  userId: string,
+  splitId: string,
+  patch: SplitPatch,
+  now: Date,
+): Promise<SplitDto> {
   if ((patch.paise === undefined) !== (patch.shares === undefined)) throw new HttpError(400, 'bad_request');
   if (patch.occurredOn !== undefined) validateOccurredOn(patch.occurredOn, now);
   if (!(await canSeeSplit(em, userId, splitId))) throw new HttpError(404, 'not_found');
@@ -504,7 +542,7 @@ export async function updateSplit(em: EntityManager, userId: string, splitId: st
       shares: patch.shares ?? current.map((x) => ({ userId: x.user.id, paise: x.paise })),
     });
   }
-  await em.transactional(async (tem) => {
+  const detached = await em.transactional(async (tem) => {
     // Lock the row, then check it is still live: a concurrent delete cannot be edited.
     const locked = await rows(tem, 'select deleted_at from splits where id = ? for update', [splitId]);
     if (locked[0]!.deleted_at !== null) throw new HttpError(404, 'not_found');
@@ -519,12 +557,17 @@ export async function updateSplit(em: EntityManager, userId: string, splitId: st
       for (const sh of patch.shares) tem.create(SplitShareSchema, { split: splitId, user: sh.userId, paise: sh.paise } as never);
     }
     await tem.flush();
+    // `fileIds` sets the photo set exactly: new ones attach, the ones left out are detached and deleted after commit.
+    if (patch.fileIds === undefined) return [];
+    await attachFiles(tem, userId, patch.fileIds, { splitId });
+    return detachSplitFilesExcept(tem, splitId, patch.fileIds);
   });
+  await removeFiles(em, blobs, detached);
   return (await toSplitDtos(em, [splitId]))[0]!;
 }
 
-/** Soft delete: the row stays (GET still returns it with `deleted: true`), balances and lists drop it. */
-export async function deleteSplit(em: EntityManager, userId: string, splitId: string, now: Date): Promise<void> {
+/** Soft delete: the row stays (GET still returns it with `deleted: true`), balances and lists drop it. Its photos are deleted. */
+export async function deleteSplit(em: EntityManager, blobs: BlobStore, userId: string, splitId: string, now: Date): Promise<void> {
   if (!(await canSeeSplit(em, userId, splitId))) throw new HttpError(404, 'not_found');
   const done = await rows(
     em,
@@ -532,6 +575,7 @@ export async function deleteSplit(em: EntityManager, userId: string, splitId: st
     [now.toISOString(), userId, splitId],
   );
   if (done.length === 0) throw new HttpError(404, 'not_found');
+  await removeSplitFiles(em, blobs, splitId);
 }
 
 export interface BalanceSummary {

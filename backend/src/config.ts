@@ -65,6 +65,11 @@ const EnvSchema = z
     REGISTRY_SALT: optional,
     /** Server-only secret (>= 32 chars) keying the stored registry hash (HMAC). Never sent to the app. */
     REGISTRY_PEPPER: optional.pipe(z.string().min(32).optional()),
+
+    /** Private photo storage: a local directory (dev), or an S3 bucket when `BLOB_BUCKET` is set. */
+    BLOB_DIR: optional,
+    BLOB_BUCKET: optional,
+    BLOB_REGION: optional,
   })
   .superRefine((env, ctx) => {
     // Sandbox and production purchases must never mix (SECURITY 4.3): fail closed.
@@ -87,6 +92,8 @@ const EnvSchema = z
     TRUST_PROXY_HOPS: env.TRUST_PROXY_HOPS ?? 0,
     DATABASE_URL: env.DATABASE_URL ?? DEV_DATABASE_URL,
     REGISTRY_PEPPER: env.REGISTRY_PEPPER ?? DEV_REGISTRY_PEPPER,
+    BLOB_DIR: env.BLOB_DIR ?? 'var/blobs',
+    BLOB_REGION: env.BLOB_REGION ?? 'ap-south-1',
     STORE_ALLOW_SANDBOX: env.STORE_ALLOW_SANDBOX === undefined ? env.NODE_ENV !== 'production' : env.STORE_ALLOW_SANDBOX === 'true',
   }));
 

@@ -5,6 +5,8 @@ import { createOrm, type Orm } from './db/orm.js';
 import { startJobs } from './jobs/boss.js';
 import { createStoreVerifiers } from './modules/billing/adapters/index.js';
 import { registerBillingJobs } from './modules/billing/jobs.js';
+import { createBlobStore } from './modules/files/blob-factory.js';
+import { registerFileJobs } from './modules/files/jobs.js';
 import { createBillingService } from './modules/billing/service.js';
 
 export interface RunningServer {
@@ -25,7 +27,9 @@ export async function startServer(config: Config): Promise<RunningServer> {
     undo.push(() => boss.stop());
     const billing = createBillingService({ config, verifiers: createStoreVerifiers(config) });
     await registerBillingJobs(boss, orm, billing.reconcile);
-    const app = createApp({ orm, config });
+    const blobs = createBlobStore(config);
+    await registerFileJobs(boss, orm, blobs);
+    const app = createApp({ orm, config, deps: { files: { blobs } } });
     undo.push(() => app.locals.close());
     const server = app.listen(config.PORT);
     // Longer than an AWS ALB's 60 s idle timeout (Node's 5 s default causes intermittent 502s); headers above that.

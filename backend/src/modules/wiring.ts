@@ -41,6 +41,8 @@ export function referralOnNewUser(
  * every entitlement row, devices (ids and attestation keys), refresh tokens and
  * security events, the personal data on store purchases (account link and raw
  * store payload), and the free-text note on splits the user created.
+ * Photos the user uploaded are removed from the store and the table after this transaction commits
+ * (`removeOwnedFiles`, wired in `v1Router`); the hourly purge job also sweeps any a failure left behind.
  * Later store syncs (reconcile, webhooks) only update a deleted user's purchase
  * state and expiry: never the raw payload, account link or entitlements.
  *

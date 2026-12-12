@@ -17,6 +17,7 @@
   },
   "dependencies": {
     "@apple/app-store-server-library": "3.1.0",
+    "@aws-sdk/client-s3": "3.1189.0",
     "@googleapis/androidpublisher": "42.4.0",
     "@mikro-orm/core": "7.2.13",
     "@mikro-orm/migrations": "7.2.13",

@@ -25,6 +25,7 @@ import { ReferralRedemptionSchema } from '../modules/referrals/referral.entity.j
 import { RefreshTokenSchema, SecurityEventSchema } from '../modules/auth/auth.entity.js';
 import { RegistryVoteSchema } from '../modules/registry/registry.entity.js';
 import { BankRequestSchema } from '../modules/bank-requests/bank-request.entity.js';
+import { FileSchema } from '../modules/files/files.entity.js';
 import { migrationsList } from './migrations/index.js';
 
 /** Entities for discovery. Feature modules append their schemas here. */
@@ -51,6 +52,7 @@ export const entities = [
   StoreNotificationSchema,
   EntitlementEventSchema,
   CompGrantSchema,
+  FileSchema,
 ];
 
 export async function createOrm(config: Pick<Config, 'DATABASE_URL'>, extraEntities: typeof entities = []) {

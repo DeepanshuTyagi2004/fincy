@@ -34,3 +34,6 @@ GoogleService-Info.plist
 
 # Cloudflare Tunnel logs and current URL (tool/tunnel.sh).
 .tunnel/
+
+# Local photo store for development (DiskBlobStore)
+backend/var/
