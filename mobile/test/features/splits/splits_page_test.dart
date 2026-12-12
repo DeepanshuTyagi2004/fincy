@@ -8,6 +8,8 @@ import 'package:fincy/features/splits/new_group_page.dart';
 import 'package:fincy/features/splits/person_page.dart';
 import 'package:fincy/features/splits/split_snapshot.dart';
 import 'package:fincy/features/splits/splits_page.dart';
+import 'package:fincy/features/splits/splits_models.dart';
+import 'package:fincy/features/splits/splits_repository.dart';
 import 'package:fincy/widgets/fincy_button.dart';
 import 'package:fincy/widgets/states.dart';
 import 'package:flutter/material.dart';
@@ -26,13 +28,16 @@ void main() {
       await openSplits(tester, splitsApi());
       expect(find.byType(SplitsPage), findsOneWidget);
       expect(find.text('Owed to you'), findsOneWidget);
-      expect(find.text('You owe'), findsNWidgets(2));
+      expect(find.text('You owe'), findsOneWidget);
       expect(find.text('+₹1,240', findRichText: true), findsWidgets);
       expect(find.text('Flat 302'), findsOneWidget);
       expect(find.text('3 people'), findsOneWidget);
-      expect(find.text('Rohan Mehta'), findsOneWidget);
-      expect(find.text('Priya Nair'), findsOneWidget);
-      expect(find.text('Owes you'), findsOneWidget);
+      // People are on the Overview tab, not under the groups.
+      expect(find.text('Rohan Mehta owes you ₹1,240'), findsNothing);
+      await tester.tap(find.text('Overview'));
+      await tester.pumpAndSettle();
+      expect(find.text('Rohan Mehta owes you ₹1,240'), findsOneWidget);
+      expect(find.text('You owe Priya Nair ₹350'), findsOneWidget);
     });
 
     shellTest('opening Splits saves the copy the popup draws from', (
@@ -49,8 +54,10 @@ void main() {
     ) async {
       final api = splitsApi();
       await openSplits(tester, api, keys: await keysWithKabir());
-      expect(find.text('Kabir Shah'), findsOneWidget);
-      expect(find.text('Not on Fincy yet'), findsOneWidget);
+      await tester.tap(find.text('Overview'));
+      await tester.pumpAndSettle();
+      expect(find.text('Kabir Shah owes you ₹810'), findsOneWidget);
+      expect(find.text('Only on your phone · +₹810'), findsOneWidget);
       expect(find.text('+₹2,050', findRichText: true), findsOneWidget);
       // Nothing about them was sent to the server.
       expect(api.requests.where((r) => r.method != 'GET'), isEmpty);
@@ -64,7 +71,9 @@ void main() {
 
     shellTest('opens a pending person', (tester) async {
       await openSplits(tester, splitsApi(), keys: await keysWithKabir());
-      await tester.tap(find.text('Kabir Shah'));
+      await tester.tap(find.text('Overview'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Kabir Shah owes you ₹810'));
       await tester.pumpAndSettle();
       expect(find.byType(PersonPage), findsOneWidget);
     });
@@ -78,22 +87,15 @@ void main() {
       expect(find.byType(SplitsPage), findsOneWidget);
     });
 
-    shellTest('New group sits at the end of the Groups header; sections keep '
-        'one rhythm', (tester) async {
+    shellTest('New group sits at the end of the Groups header, below the '
+        'summary and the tabs', (tester) async {
       await openSplits(tester, splitsApi());
       final action = tester.getRect(find.text('New group'));
       final summary = tester.getRect(find.text('Owed to you').first);
       expect(action.right, closeTo(390 - Space.screen, 1));
-      // Title to card the same under both headers.
-      final groups = tester.getRect(find.text('Groups'));
-      final flat = tester.getRect(find.text('Flat 302'));
-      final people = tester.getRect(find.text('People'));
-      final rohan = tester.getRect(find.text('Rohan Mehta'));
-      expect(
-        (flat.top - groups.bottom) - (rohan.top - people.bottom),
-        closeTo(0, Space.s4),
-      );
-      expect(summary.top, lessThan(groups.top));
+      final tabs = tester.getRect(find.byKey(const ValueKey('splits-tab-0')));
+      expect(summary.top, lessThan(tabs.top));
+      expect(tabs.bottom, lessThan(action.top));
       await tester.tap(find.text('New group'));
       await tester.pumpAndSettle();
       expect(find.byType(NewGroupPage), findsOneWidget);
@@ -131,11 +133,13 @@ void main() {
       );
       expect(newGroup.kind, FincyButtonKind.outline);
       expect(find.text('Join a group'), findsNothing);
+      await tester.ensureVisible(find.text('New group'));
       await tester.tap(find.text('New group'));
       await tester.pumpAndSettle();
       expect(find.byType(NewGroupPage), findsOneWidget);
       await tester.pageBack();
       await tester.pumpAndSettle();
+      await tester.ensureVisible(find.text('Split a bill'));
       await tester.tap(find.text('Split a bill'));
       await tester.pumpAndSettle();
       expect(find.byType(SplitForm), findsOneWidget);
@@ -175,7 +179,9 @@ void main() {
       expect(find.byType(GroupPage), findsOneWidget);
       await tester.tap(find.byKey(const ValueKey('splits-back')));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Rohan Mehta'));
+      await tester.tap(find.text('Overview'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Rohan Mehta owes you ₹1,240'));
       await tester.pumpAndSettle();
       expect(find.byType(PersonPage), findsOneWidget);
       await tester.tap(find.byKey(const ValueKey('splits-back')));
@@ -184,6 +190,195 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.byType(SplitForm), findsOneWidget);
       expect(find.byType(CountdownPage), findsNothing);
+    });
+
+    group('Overview tab', () {
+      final parts = [
+        {
+          'userId': rohanId,
+          'name': 'Rohan Mehta',
+          'orbHue': 'cyan',
+          'netPaise': 82000,
+          'parts': [
+            {'groupId': flatId, 'groupName': 'Flat 302', 'netPaise': 56000},
+            {'groupId': null, 'groupName': null, 'netPaise': 26050},
+          ],
+        },
+        {
+          'userId': priyaId,
+          'name': 'Priya Nair',
+          'orbHue': 'azure',
+          'netPaise': -42000,
+          'parts': [
+            {'groupId': null, 'groupName': null, 'netPaise': -42000},
+          ],
+        },
+      ];
+
+      Future<void> overview(WidgetTester tester) async {
+        await tester.ensureVisible(find.text('Overview'));
+        await tester.tap(find.text('Overview'));
+        await tester.pumpAndSettle();
+      }
+
+      shellTest('Groups is the default and the tabs switch', (tester) async {
+        await openSplits(tester, splitsApi(breakdown: parts));
+        expect(find.text('3 people'), findsOneWidget);
+        expect(find.text('Rohan Mehta owes you ₹820'), findsNothing);
+        await overview(tester);
+        expect(find.text('Rohan Mehta owes you ₹820'), findsOneWidget);
+        expect(find.text('3 people'), findsNothing);
+        await tester.tap(find.byKey(const ValueKey('splits-tab-0')));
+        await tester.pumpAndSettle();
+        expect(find.text('3 people'), findsOneWidget);
+        expect(find.text('Rohan Mehta owes you ₹820'), findsNothing);
+      });
+
+      shellTest('rows show the net and the breakdown, largest first', (
+        tester,
+      ) async {
+        await openSplits(tester, splitsApi(breakdown: parts));
+        await overview(tester);
+        expect(find.text('You owe Priya Nair ₹420'), findsOneWidget);
+        expect(find.text('Flat 302 · +₹560'), findsOneWidget);
+        expect(find.text('Just you two · +₹260.50'), findsOneWidget);
+        expect(find.text('Just you two · −₹420'), findsOneWidget);
+        expect(
+          tester.getTopLeft(find.text('Rohan Mehta owes you ₹820')).dy,
+          lessThan(tester.getTopLeft(find.text('You owe Priya Nair ₹420')).dy),
+        );
+      });
+
+      shellTest('a deleted group and a settled person read plainly', (
+        tester,
+      ) async {
+        await openSplits(
+          tester,
+          splitsApi(
+            breakdown: [
+              {
+                'userId': rohanId,
+                'name': 'Rohan Mehta',
+                'orbHue': 'cyan',
+                'netPaise': 0,
+                'parts': [
+                  {'groupId': flatId, 'groupName': null, 'netPaise': 100},
+                  {'groupId': null, 'groupName': null, 'netPaise': -100},
+                ],
+              },
+            ],
+          ),
+        );
+        await overview(tester);
+        expect(
+          find.text('You are settled up with Rohan Mehta.'),
+          findsOneWidget,
+        );
+        expect(find.text('Deleted group · +₹1'), findsOneWidget);
+      });
+
+      shellTest('a phone-only person is one row, "Only on your phone"', (
+        tester,
+      ) async {
+        await openSplits(
+          tester,
+          splitsApi(breakdown: parts),
+          keys: await keysWithKabir(),
+        );
+        await overview(tester);
+        expect(find.text('Kabir Shah owes you ₹810'), findsOneWidget);
+        expect(find.text('Only on your phone · +₹810'), findsOneWidget);
+        expect(find.text('Not on Fincy yet'), findsNothing);
+        await tester.tap(find.text('Kabir Shah owes you ₹810'));
+        await tester.pumpAndSettle();
+        expect(find.byType(PersonPage), findsOneWidget);
+      });
+
+      shellTest('tapping a row opens that person', (tester) async {
+        await openSplits(tester, splitsApi(breakdown: parts));
+        await overview(tester);
+        await tester.tap(find.text('Rohan Mehta owes you ₹820'));
+        await tester.pumpAndSettle();
+        expect(find.byType(PersonPage), findsOneWidget);
+      });
+
+      shellTest('empty: a line, no rows', (tester) async {
+        await openSplits(
+          tester,
+          splitsApi(groups: [], balances: [], breakdown: []),
+        );
+        await overview(tester);
+        expect(
+          find.text(
+            'No one owes anything yet. Split a bill and it shows here.',
+          ),
+          findsOneWidget,
+        );
+        expect(find.text('No splits yet'), findsNothing);
+      });
+
+      shellTest('a failed breakdown shows no figures and retries (#95)', (
+        tester,
+      ) async {
+        final api = splitsApi(breakdown: parts)
+          ..reply('GET', '/v1/balances/breakdown', [
+            const FakeReply(500, {'error': 'x'}),
+            FakeReply(200, parts),
+          ]);
+        await openSplits(tester, api);
+        await overview(tester);
+        expect(find.byType(UnreachableState), findsOneWidget);
+        expect(find.text('Rohan Mehta owes you ₹820'), findsNothing);
+        await tester.ensureVisible(find.text('Try again'));
+        await tester.tap(find.text('Try again'));
+        await tester.pumpAndSettle();
+        expect(find.byType(UnreachableState), findsNothing);
+        expect(find.text('Rohan Mehta owes you ₹820'), findsOneWidget);
+      });
+
+      shellTest('while it loads: a line, not a figure', (tester) async {
+        final release = Completer<List<BalanceBreakdown>>();
+        await openSplits(
+          tester,
+          splitsApi(),
+          overrides: [
+            balanceBreakdownProvider.overrideWith((_) => release.future),
+          ],
+        );
+        await overview(tester);
+        expect(find.text('Loading your splits'), findsOneWidget);
+        expect(find.text('Rohan Mehta owes you ₹820'), findsNothing);
+        release.complete([
+          const BalanceBreakdown(
+            userId: rohanId,
+            name: 'Rohan Mehta',
+            orbHue: 'cyan',
+            netPaise: 82000,
+            parts: [BalancePart(netPaise: 82000)],
+          ),
+        ]);
+        await tester.pumpAndSettle();
+        expect(find.text('Rohan Mehta owes you ₹820'), findsOneWidget);
+      });
+
+      for (final (dark, scale, size) in [
+        (false, 1.0, const Size(390, 844)),
+        (true, 2.0, const Size(320, 568)),
+      ]) {
+        shellTest('fits at scale $scale on ${size.width} wide', (tester) async {
+          await openSplits(
+            tester,
+            splitsApi(breakdown: parts),
+            keys: await keysWithKabir(),
+            dark: dark,
+            textScale: scale,
+            size: size,
+          );
+          await overview(tester);
+          expect(tester.takeException(), isNull);
+          expect(find.text('Rohan Mehta owes you ₹820'), findsOneWidget);
+        });
+      }
     });
 
     for (final (dark, scale, size) in [

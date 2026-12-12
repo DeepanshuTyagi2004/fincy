@@ -31,13 +31,13 @@ void main() {
     expect(find.text('Lent this month'), findsOneWidget);
     expect(find.text('+₹1,240', findRichText: true), findsWidgets);
     expect(find.text('₹500', findRichText: true), findsWidgets);
-    // Only Priya's row says "You owe", not the header.
-    expect(find.text('You owe'), findsOneWidget);
+    // The header's You owe row is hidden at 0.
+    expect(find.text('You owe'), findsNothing);
   });
 
   shellTest('splits header shows you owe when above 0', (tester) async {
     await openSplits(tester, _api(owe: 35000));
-    expect(find.text('You owe'), findsNWidgets(2));
+    expect(find.text('You owe'), findsOneWidget);
   });
 
   shellTest('home chip shows when owed > 0 and opens splits', (tester) async {
