@@ -30,7 +30,7 @@ FakeApi _api({List<FakeReply>? posts}) {
       (_) => const FakeReply(200, {'ticket': 'tk-1'}),
     );
   if (posts == null) {
-    api.on('POST', _post, (_) => const FakeReply(201, {}));
+    api.on('POST', _post, (_) => splitSaved);
   } else {
     api.reply('POST', _post, posts);
   }
@@ -453,7 +453,7 @@ void main() {
       final api = _api(
         posts: const [
           FakeReply(500, {'error': 'x'}),
-          FakeReply(201, {}),
+          splitSaved,
         ],
       );
       await openSplits(tester, api, location: '/split/new');
@@ -534,7 +534,7 @@ void main() {
         final api = _api(
           posts: const [
             FakeReply(409, {'error': 'countdown_required'}),
-            FakeReply(201, {}),
+            splitSaved,
           ],
         );
         await openSplits(tester, api, location: '/split/new');

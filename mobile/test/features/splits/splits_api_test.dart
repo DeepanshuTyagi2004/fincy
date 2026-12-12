@@ -1,0 +1,451 @@
+import 'dart:io';
+import 'dart:typed_data';
+
+import 'package:fincy/app/api/api_exception.dart';
+import 'package:fincy/features/splits/files_repository.dart';
+import 'package:fincy/features/splits/people_repository.dart';
+import 'package:fincy/features/splits/splits_models.dart';
+import 'package:fincy/features/splits/splits_repository.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
+
+import '../../support/fake_api.dart';
+import '../../support/splits_harness.dart';
+
+const _member = {'userId': rohanId, 'name': 'Rohan', 'orbHue': 'cyan'};
+
+Map<String, Object?> _invite({String? groupId = flatId}) => {
+  'id': 'inv1',
+  'groupId': groupId,
+  'groupName': groupId == null ? null : 'Flat 302',
+  'groupPhotoFileId': null,
+  'inviter': {'userId': meId, 'name': 'Me', 'orbHue': 'azure'},
+  'invitee': _member,
+  'status': 'pending',
+  'createdAt': '2026-12-12T10:00:00.000Z',
+};
+
+Map<String, Object?> _detail() => {
+  ...groupDetail(),
+  'photoFileId': 'f1',
+  'pendingInvites': [
+    {'inviteId': 'i1', 'userId': priyaId, 'name': 'Priya', 'orbHue': null},
+  ],
+  'nextBefore': 'cur',
+};
+
+SeenRequest _last(FakeApi api) => api.requests.last;
+
+SplitsRepository _repo(FakeApi api) =>
+    SplitsRepository(ApiHarness(api, session: oldSession).client);
+
+PeopleRepository _people(FakeApi api) =>
+    PeopleRepository(ApiHarness(api, session: oldSession).client);
+
+void main() {
+  group('models', () {
+    test('Expense parses the new fields', () {
+      final e = Expense.fromJson(splitSaved.json! as Map<String, Object?>);
+      expect(e.occurredOn, DateTime(2026, 12, 12));
+      expect(e.deleted, isFalse);
+      expect(e.fileIds, isEmpty);
+      expect(e.groupId, isNull);
+      final full = Expense.fromJson({
+        ...expense(),
+        'updatedBy': rohanId,
+        'occurredOn': '2026-12-01',
+        'deleted': true,
+        'deletedBy': meId,
+        'fileIds': ['a', 'b'],
+      });
+      expect(full.groupId, flatId);
+      expect(full.updatedBy, rohanId);
+      expect(full.occurredOn, DateTime.parse('2026-12-01'));
+      expect(full.deleted, isTrue);
+      expect(full.deletedBy, meId);
+      expect(full.fileIds, ['a', 'b']);
+    });
+
+    test('an older answer defaults the new fields', () {
+      final e = Expense.fromJson(expense());
+      expect(e.occurredOn, DateTime(2026, 12, 5));
+      expect(e.deleted, isFalse);
+      expect(e.fileIds, isEmpty);
+      expect(e.updatedBy, isNull);
+      final detail = GroupDetail.fromJson(groupDetail());
+      expect(detail.photoFileId, isNull);
+      expect(detail.pendingInvites, isEmpty);
+      expect(detail.nextBefore, isNull);
+      expect(
+        Group.fromJson({'id': 'g', 'name': 'G', 'memberCount': 1}).photoFileId,
+        isNull,
+      );
+    });
+
+    test('GroupDetail parses photo, pending invites and cursor', () {
+      final d = GroupDetail.fromJson(_detail());
+      expect(d.photoFileId, 'f1');
+      expect(d.pendingInvites.single.inviteId, 'i1');
+      expect(d.pendingInvites.single.name, 'Priya');
+      expect(d.nextBefore, 'cur');
+    });
+
+    test('lookup answers parse into the sealed type', () {
+      final on = PersonLookup.fromJson({'onFincy': true, ..._member});
+      expect((on as OnFincy).member.userId, rohanId);
+      expect(PersonLookup.fromJson({'onFincy': false}), isA<NotOnFincy>());
+    });
+  });
+
+  group('SplitsRepository', () {
+    test('createSplit sends date and photos and returns the split', () async {
+      final api = splitsApi()..on('POST', '/v1/splits', (_) => splitSaved);
+      final outcome = await _repo(api).createSplit(
+        SplitRequest(
+          groupId: null,
+          paise: 1000,
+          note: null,
+          payerUserId: meId,
+          shares: const [Share(userId: meId, paise: 1000)],
+          occurredOn: DateTime(2026, 12, 3),
+          fileIds: const ['f1'],
+          ticket: 't',
+        ),
+      );
+      expect((outcome as SplitSaved).expense.id, 'e-new');
+      expect(_last(api).body, {
+        'paise': 1000,
+        'payerUserId': meId,
+        'shares': [
+          {'userId': meId, 'paise': 1000},
+        ],
+        'occurredOn': '2026-12-03',
+        'fileIds': ['f1'],
+        'ticket': 't',
+        'waited': true,
+      });
+    });
+
+    test('expense gets one split', () async {
+      final api = splitsApi()
+        ..on('GET', '/v1/splits/e1', (_) => FakeReply(200, expense()));
+      expect((await _repo(api).expense('e1')).id, 'e1');
+    });
+
+    test('updateSplit patches without the ticket or group', () async {
+      final api = splitsApi()
+        ..on('PATCH', '/v1/splits/e1', (_) => FakeReply(200, expense()));
+      await _repo(api).updateSplit(
+        'e1',
+        const SplitRequest(
+          groupId: flatId,
+          paise: 500,
+          note: '',
+          payerUserId: meId,
+          shares: [Share(userId: meId, paise: 500)],
+          ticket: 'tk',
+        ),
+      );
+      expect(_last(api).method, 'PATCH');
+      expect(_last(api).body, {
+        'paise': 500,
+        'note': null,
+        'payerUserId': meId,
+        'shares': [
+          {'userId': meId, 'paise': 500},
+        ],
+        'fileIds': <Object?>[],
+      });
+    });
+
+    test('deleteSplit deletes', () async {
+      final api = splitsApi()
+        ..on('DELETE', '/v1/splits/e1', (_) => const FakeReply(204));
+      await _repo(api).deleteSplit('e1');
+      expect(_last(api).method, 'DELETE');
+    });
+
+    test('expenses pages by group or person', () async {
+      final api = splitsApi()
+        ..on(
+          'GET',
+          '/v1/splits',
+          (_) => FakeReply(200, {
+            'items': [expense()],
+            'nextBefore': 'cur',
+          }),
+        );
+      final page = await _repo(
+        api,
+      ).expenses(groupId: flatId, before: 'b', limit: 5);
+      expect(page.items.single.id, 'e1');
+      expect(page.nextBefore, 'cur');
+      await _repo(api).expenses(withUserId: rohanId);
+      expect(api.count('GET', '/v1/splits'), 2);
+    });
+
+    test('summary reads the month', () async {
+      final api = splitsApi()
+        ..on(
+          'GET',
+          '/v1/balances/summary',
+          (_) => const FakeReply(200, {
+            'owedToYouPaise': 1,
+            'youOwePaise': 2,
+            'lentThisMonthPaise': 3,
+            'borrowedThisMonthPaise': 4,
+          }),
+        );
+      final s = await _repo(api).summary(DateTime(2026, 3));
+      expect(
+        [s.owedToYou, s.youOwe, s.lentThisMonth, s.borrowedThisMonth],
+        [1, 2, 3, 4],
+      );
+    });
+
+    test('group edits patch name and photo', () async {
+      final api = splitsApi()
+        ..on('PATCH', '/v1/groups/g1', (_) => FakeReply(200, _detail()));
+      final repo = _repo(api);
+      await repo.renameGroup('g1', 'Goa');
+      expect(_last(api).body, {'name': 'Goa'});
+      final d = await repo.setGroupPhoto('g1', null);
+      expect(_last(api).body, {'photoFileId': null});
+      expect(d.photoFileId, 'f1');
+      await repo.setGroupPhoto('g1', 'f2');
+      expect(_last(api).body, {'photoFileId': 'f2'});
+    });
+
+    test('createGroup sends the photo when given', () async {
+      final api = splitsApi()
+        ..on(
+          'POST',
+          '/v1/groups',
+          (_) => const FakeReply(201, {
+            'id': 'g1',
+            'name': 'Goa',
+            'memberCount': 1,
+            'photoFileId': 'f1',
+          }),
+        );
+      final g = await _repo(
+        api,
+      ).createGroup('Goa', [rohanId], photoFileId: 'f1');
+      expect(g.photoFileId, 'f1');
+      expect(_last(api).body, {
+        'name': 'Goa',
+        'memberUserIds': [rohanId],
+        'photoFileId': 'f1',
+      });
+    });
+
+    test('removeMember and deleteGroup map 409 balance_not_settled', () async {
+      final api = splitsApi()
+        ..on(
+          'DELETE',
+          '/v1/groups/g1/members/$rohanId',
+          (_) => const FakeReply(409, {'error': 'balance_not_settled'}),
+        )
+        ..on(
+          'DELETE',
+          '/v1/groups/g1',
+          (_) => const FakeReply(409, {'error': 'balance_not_settled'}),
+        )
+        ..on(
+          'DELETE',
+          '/v1/groups/g2',
+          (_) => const FakeReply(403, {'error': 'forbidden'}),
+        )
+        ..on('DELETE', '/v1/groups/g3', (_) => const FakeReply(204));
+      final repo = _repo(api);
+      await expectLater(
+        repo.removeMember('g1', rohanId),
+        throwsA(isA<BalanceNotSettled>()),
+      );
+      await expectLater(
+        repo.deleteGroup('g1'),
+        throwsA(isA<BalanceNotSettled>()),
+      );
+      await expectLater(
+        repo.deleteGroup('g2'),
+        throwsA(isA<ApiException>().having((e) => e.status, 'status', 403)),
+      );
+      await repo.deleteGroup('g3');
+    });
+  });
+
+  group('PeopleRepository', () {
+    test('lookup posts the phone', () async {
+      final api = FakeApi()
+        ..on(
+          'POST',
+          '/v1/people/lookup',
+          (_) => const FakeReply(200, {'onFincy': false}),
+        );
+      expect(await _people(api).lookup('+919800000001'), isA<NotOnFincy>());
+      expect(_last(api).body, {'phone': '+919800000001'});
+    });
+
+    test('inviteToGroup and its 409 codes', () async {
+      final api = FakeApi()
+        ..reply('POST', '/v1/groups/g1/invites/users', [
+          FakeReply(201, _invite()),
+          const FakeReply(409, {'error': 'reinvite_too_soon'}),
+          const FakeReply(409, {'error': 'already_member'}),
+          const FakeReply(409, {'error': 'group_full'}),
+        ]);
+      final repo = _people(api);
+      final invite = await repo.inviteToGroup('g1', rohanId);
+      expect(invite.groupName, 'Flat 302');
+      expect(invite.invitee.userId, rohanId);
+      expect(_last(api).body, {'userId': rohanId});
+      await expectLater(
+        repo.inviteToGroup('g1', rohanId),
+        throwsA(isA<ReinviteTooSoon>()),
+      );
+      await expectLater(
+        repo.inviteToGroup('g1', rohanId),
+        throwsA(isA<AlreadyMember>()),
+      );
+      await expectLater(
+        repo.inviteToGroup('g1', rohanId),
+        throwsA(isA<ApiException>()),
+      );
+    });
+
+    test('requestConnection gives an invite, or null when connected', () async {
+      final api = FakeApi()
+        ..reply('POST', '/v1/connections', [
+          FakeReply(201, _invite(groupId: null)),
+          const FakeReply(200, {'connected': true}),
+        ]);
+      final repo = _people(api);
+      expect((await repo.requestConnection(rohanId))!.groupId, isNull);
+      expect(_last(api).body, {'userId': rohanId});
+      expect(await repo.requestConnection(rohanId), isNull);
+    });
+
+    test('invites, accept, reject, cancel', () async {
+      final api = FakeApi()
+        ..on(
+          'GET',
+          '/v1/invites',
+          (_) => FakeReply(200, {
+            'incoming': [_invite()],
+            'outgoing': <Object?>[],
+          }),
+        )
+        ..on(
+          'POST',
+          '/v1/invites/inv1/accept',
+          (_) => FakeReply(200, _invite()),
+        )
+        ..on(
+          'POST',
+          '/v1/invites/inv1/reject',
+          (_) => FakeReply(200, _invite()),
+        )
+        ..on('DELETE', '/v1/invites/inv1', (_) => const FakeReply(204));
+      final repo = _people(api);
+      final inbox = await repo.invites();
+      expect(inbox.incoming.single.status, 'pending');
+      expect(inbox.outgoing, isEmpty);
+      await repo.accept('inv1');
+      await repo.reject('inv1');
+      await repo.cancel('inv1');
+      expect(api.requests.map((r) => '${r.method} ${r.path}'), [
+        'GET /v1/invites',
+        'POST /v1/invites/inv1/accept',
+        'POST /v1/invites/inv1/reject',
+        'DELETE /v1/invites/inv1',
+      ]);
+    });
+
+    test('push token and split push', () async {
+      final api = FakeApi()
+        ..on('PUT', '/v1/me/push-token', (_) => const FakeReply(204))
+        ..on('DELETE', '/v1/me/push-token', (_) => const FakeReply(204))
+        ..on('PATCH', '/v1/me', (_) => const FakeReply(200, {}));
+      final repo = _people(api);
+      await repo.registerPushToken('d1', 'tok', 'android');
+      expect(_last(api).body, {
+        'deviceId': 'd1',
+        'token': 'tok',
+        'platform': 'android',
+      });
+      await repo.unregisterPushToken('d1');
+      expect(_last(api).body, {'deviceId': 'd1'});
+      await repo.setSplitPush(false);
+      expect(_last(api).body, {'splitPush': false});
+    });
+  });
+
+  group('FilesRepository', () {
+    late Directory dir;
+    setUp(() => dir = Directory.systemTemp.createTempSync('fincy_files'));
+    tearDown(() => dir.deleteSync(recursive: true));
+
+    final jpeg = Uint8List.fromList([0xff, 0xd8, 0xff, 1, 2, 3]);
+    const id = '00000000-0000-4000-8000-0000000000f1';
+
+    FilesRepository repoWith(MockClient client) => FilesRepository(
+      ApiHarness(FakeApi(), session: oldSession, http: client).client,
+      cacheDir: () async => dir,
+    );
+
+    test('upload posts raw bytes with the kind header', () async {
+      late http.Request seen;
+      final repo = repoWith(
+        MockClient((req) async {
+          seen = req;
+          return http.Response(
+            '{"id":"$id"}',
+            201,
+            headers: {'content-type': 'application/json'},
+          );
+        }),
+      );
+      expect(await repo.upload(jpeg, kind: FileKind.splitPhoto), id);
+      expect(seen.method, 'POST');
+      expect(seen.url.path, '/v1/files');
+      expect(seen.headers['x-file-kind'], 'split_photo');
+      expect(seen.headers['content-type'], 'image/jpeg');
+      expect(seen.bodyBytes, jpeg);
+    });
+
+    test('bytes is fetched once, then served from memory and disk', () async {
+      var gets = 0;
+      MockClient client() => MockClient((req) async {
+        gets++;
+        expect(req.url.path, '/v1/files/$id');
+        return http.Response.bytes(
+          jpeg,
+          200,
+          headers: {'content-type': 'image/jpeg'},
+        );
+      });
+      final repo = repoWith(client());
+      expect(await repo.bytes(id), jpeg);
+      expect(await repo.bytes(id), jpeg);
+      expect(gets, 1);
+      expect(File('${dir.path}/files/$id').readAsBytesSync(), jpeg);
+      // A new repository (app restart) reads the disk copy.
+      expect(await repoWith(client()).bytes(id), jpeg);
+      expect(gets, 1);
+    });
+
+    test('an odd id never touches the disk, and errors surface', () async {
+      final repo = repoWith(
+        MockClient(
+          (req) async => req.url.path.endsWith('nope')
+              ? http.Response('{"error":"not_found"}', 404)
+              : http.Response.bytes(jpeg, 200),
+        ),
+      );
+      expect(await repo.bytes('../x'), jpeg);
+      expect(Directory('${dir.path}/files').existsSync(), isFalse);
+      await expectLater(repo.bytes('nope'), throwsA(isA<ApiException>()));
+    });
+  });
+}

@@ -72,7 +72,7 @@ class _Rig {
 }
 
 FakeApi _api() => splitsApi()
-  ..reply('POST', '/v1/splits', const [FakeReply(201, {})])
+  ..reply('POST', '/v1/splits', [splitSaved])
   ..reply('POST', '/v1/splits/ticket', const [
     FakeReply(200, {'ticket': 'tk-1'}),
   ]);

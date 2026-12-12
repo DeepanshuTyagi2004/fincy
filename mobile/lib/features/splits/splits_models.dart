@@ -4,17 +4,20 @@ class Group {
     required this.id,
     required this.name,
     required this.memberCount,
+    this.photoFileId,
   });
 
   factory Group.fromJson(Map<String, Object?> json) => Group(
     id: json['id']! as String,
     name: json['name']! as String,
     memberCount: json['memberCount']! as int,
+    photoFileId: json['photoFileId'] as String?,
   );
 
   final String id;
   final String name;
   final int memberCount;
+  final String? photoFileId;
 }
 
 /// A Fincy user in a group.
@@ -52,28 +55,59 @@ class Expense {
     required this.createdBy,
     required this.shares,
     required this.createdAt,
+    required this.occurredOn,
+    this.groupId,
+    this.updatedBy,
+    this.deleted = false,
+    this.deletedBy,
+    this.fileIds = const [],
   });
 
-  factory Expense.fromJson(Map<String, Object?> json) => Expense(
-    id: json['id']! as String,
-    paise: json['paise']! as int,
-    note: json['note'] as String?,
-    payerUserId: json['payerUserId']! as String,
-    createdBy: json['createdBy']! as String,
-    shares: [
-      for (final s in json['shares']! as List<Object?>)
-        Share.fromJson(s! as Map<String, Object?>),
-    ],
-    createdAt: DateTime.parse(json['createdAt']! as String),
-  );
+  /// Older answers may lack the newer fields: [occurredOn] falls back to the
+  /// date part of `createdAt`, [fileIds] to none, [deleted] to false.
+  factory Expense.fromJson(Map<String, Object?> json) {
+    final createdAt = DateTime.parse(json['createdAt']! as String);
+    final on = json['occurredOn'] as String?;
+    return Expense(
+      id: json['id']! as String,
+      groupId: json['groupId'] as String?,
+      paise: json['paise']! as int,
+      note: json['note'] as String?,
+      payerUserId: json['payerUserId']! as String,
+      createdBy: json['createdBy']! as String,
+      updatedBy: json['updatedBy'] as String?,
+      shares: [
+        for (final s in json['shares']! as List<Object?>)
+          Share.fromJson(s! as Map<String, Object?>),
+      ],
+      createdAt: createdAt,
+      occurredOn: on == null
+          ? DateTime(createdAt.year, createdAt.month, createdAt.day)
+          : DateTime.parse(on),
+      deleted: json['deleted'] as bool? ?? false,
+      deletedBy: json['deletedBy'] as String?,
+      fileIds: [
+        for (final f in json['fileIds'] as List<Object?>? ?? const [])
+          f! as String,
+      ],
+    );
+  }
 
   final String id;
+  final String? groupId;
   final int paise;
   final String? note;
   final String payerUserId;
   final String createdBy;
+  final String? updatedBy;
   final List<Share> shares;
   final DateTime createdAt;
+
+  /// The calendar day the money was spent (a date, no time of day).
+  final DateTime occurredOn;
+  final bool deleted;
+  final String? deletedBy;
+  final List<String> fileIds;
 }
 
 /// What one person owes: positive means they owe the user.
@@ -105,11 +139,20 @@ class GroupDetail {
     required this.members,
     required this.expenses,
     required this.balances,
+    this.photoFileId,
+    this.pendingInvites = const [],
+    this.nextBefore,
   });
 
   factory GroupDetail.fromJson(Map<String, Object?> json) => GroupDetail(
     id: json['id']! as String,
     name: json['name']! as String,
+    photoFileId: json['photoFileId'] as String?,
+    nextBefore: json['nextBefore'] as String?,
+    pendingInvites: [
+      for (final p in json['pendingInvites'] as List<Object?>? ?? const [])
+        PendingInvite.fromJson(p! as Map<String, Object?>),
+    ],
     members: [
       for (final m in json['members']! as List<Object?>)
         Member.fromJson(m! as Map<String, Object?>),
@@ -126,11 +169,150 @@ class GroupDetail {
 
   final String id;
   final String name;
+  final String? photoFileId;
   final List<Member> members;
+
+  /// People invited to the group who have not accepted yet.
+  final List<PendingInvite> pendingInvites;
   final List<Expense> expenses;
+
+  /// Cursor for the next page of expenses, null when this is the last.
+  final String? nextBefore;
   final List<Balance> balances;
 
   int get net => balances.fold(0, (sum, b) => sum + b.netPaise);
+}
+
+/// Someone invited to a group who has not answered yet.
+class PendingInvite {
+  const PendingInvite({
+    required this.inviteId,
+    required this.userId,
+    required this.name,
+    this.orbHue,
+  });
+
+  factory PendingInvite.fromJson(Map<String, Object?> json) => PendingInvite(
+    inviteId: json['inviteId']! as String,
+    userId: json['userId']! as String,
+    name: json['name']! as String,
+    orbHue: json['orbHue'] as String?,
+  );
+
+  final String inviteId;
+  final String userId;
+  final String name;
+  final String? orbHue;
+}
+
+/// `GET /v1/balances/summary`, all int paise.
+class BalanceSummary {
+  const BalanceSummary({
+    required this.owedToYou,
+    required this.youOwe,
+    required this.lentThisMonth,
+    required this.borrowedThisMonth,
+  });
+
+  factory BalanceSummary.fromJson(Map<String, Object?> json) => BalanceSummary(
+    owedToYou: json['owedToYouPaise']! as int,
+    youOwe: json['youOwePaise']! as int,
+    lentThisMonth: json['lentThisMonthPaise']! as int,
+    borrowedThisMonth: json['borrowedThisMonthPaise']! as int,
+  );
+
+  final int owedToYou;
+  final int youOwe;
+  final int lentThisMonth;
+  final int borrowedThisMonth;
+}
+
+/// One page of splits from `GET /v1/splits`.
+class ExpensePage {
+  const ExpensePage({required this.items, this.nextBefore});
+
+  factory ExpensePage.fromJson(Map<String, Object?> json) => ExpensePage(
+    items: [
+      for (final e in json['items']! as List<Object?>)
+        Expense.fromJson(e! as Map<String, Object?>),
+    ],
+    nextBefore: json['nextBefore'] as String?,
+  );
+
+  final List<Expense> items;
+  final String? nextBefore;
+}
+
+/// A group or connection invite.
+class Invite {
+  const Invite({
+    required this.id,
+    required this.inviter,
+    required this.invitee,
+    required this.status,
+    required this.createdAt,
+    this.groupId,
+    this.groupName,
+    this.groupPhotoFileId,
+  });
+
+  factory Invite.fromJson(Map<String, Object?> json) => Invite(
+    id: json['id']! as String,
+    groupId: json['groupId'] as String?,
+    groupName: json['groupName'] as String?,
+    groupPhotoFileId: json['groupPhotoFileId'] as String?,
+    inviter: Member.fromJson(json['inviter']! as Map<String, Object?>),
+    invitee: Member.fromJson(json['invitee']! as Map<String, Object?>),
+    status: json['status']! as String,
+    createdAt: DateTime.parse(json['createdAt']! as String),
+  );
+
+  final String id;
+  final String? groupId;
+  final String? groupName;
+  final String? groupPhotoFileId;
+  final Member inviter;
+  final Member invitee;
+  final String status;
+  final DateTime createdAt;
+}
+
+/// `GET /v1/invites`.
+class InviteInbox {
+  const InviteInbox({required this.incoming, required this.outgoing});
+
+  factory InviteInbox.fromJson(Map<String, Object?> json) => InviteInbox(
+    incoming: _invites(json['incoming']),
+    outgoing: _invites(json['outgoing']),
+  );
+
+  final List<Invite> incoming;
+  final List<Invite> outgoing;
+}
+
+List<Invite> _invites(Object? list) => [
+  for (final i in list! as List<Object?>)
+    Invite.fromJson(i! as Map<String, Object?>),
+];
+
+/// Answer of `POST /v1/people/lookup`.
+sealed class PersonLookup {
+  const PersonLookup();
+
+  factory PersonLookup.fromJson(Map<String, Object?> json) =>
+      json['onFincy'] == true
+      ? OnFincy(Member.fromJson(json))
+      : const NotOnFincy();
+}
+
+class OnFincy extends PersonLookup {
+  const OnFincy(this.member);
+
+  final Member member;
+}
+
+class NotOnFincy extends PersonLookup {
+  const NotOnFincy();
 }
 
 /// Answer of `POST /v1/splits`: the server decides, the client never counts.
@@ -139,7 +321,9 @@ sealed class SplitOutcome {
 }
 
 class SplitSaved extends SplitOutcome {
-  const SplitSaved();
+  const SplitSaved(this.expense);
+
+  final Expense expense;
 }
 
 /// 409 `countdown_required`: wait for a ticket first.

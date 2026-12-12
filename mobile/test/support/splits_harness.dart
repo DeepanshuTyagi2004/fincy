@@ -95,3 +95,22 @@ List<Override> apiOverrides(FakeApi api, {KeyStore? keys}) => [
     ApiHarness(api, session: oldSession, keys: keys ?? MemoryKeyStore()).client,
   ),
 ];
+
+/// What `POST /v1/splits` answers (the new split).
+const splitSaved = FakeReply(201, {
+  'id': 'e-new',
+  'groupId': null,
+  'paise': 1000,
+  'note': null,
+  'payerUserId': meId,
+  'createdBy': meId,
+  'updatedBy': null,
+  'occurredOn': '2026-12-12',
+  'createdAt': '2026-12-12T10:00:00.000Z',
+  'deleted': false,
+  'deletedBy': null,
+  'shares': [
+    {'userId': meId, 'paise': 1000},
+  ],
+  'fileIds': <Object?>[],
+});
