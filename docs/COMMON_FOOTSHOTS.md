@@ -427,3 +427,9 @@ A word learned from stored rows that include `learned` ones feeds itself: undoin
 - **A photo read answers 404, not 403, and a member who left reads nothing.** A file route that checks only the uploader or the group id leaks to people who left.
 - **Delete storage after the commit.** A blob removed inside the transaction can leave a row pointing at nothing if it rolls back. Delete after commit and let the hourly purge retry.
 - **A vertical drag on a swipeable row must scroll.** The swipe opens the drawer only on a mostly horizontal leftward drag; a rightward drag does nothing (it would fight the iOS back swipe and Android edge-back).
+
+## Splits redesign and settle with a payment (2026-12-12, #182-#188)
+
+- **Engine writes inside `tester.runAsync` hang widget tests.** Start the write, pump frames, then await it (see the `_write` helpers in `split_payment_step_test.dart` and `settlement_flow_test.dart`).
+- **`dart format` or `flutter gen-l10n` over the whole tree rewrites `mobile/lib/platform/contract.g.dart`,** and `npm test`'s `gen_contract --check` then fails. Restore the file from `main` (`git checkout main -- mobile/lib/platform/contract.g.dart`).
+- **A payment has a split share or a settlement link, never both, and clubbed payments get neither.** Do not offer an already split or linked payment in "Pick a payment", and clear the other decision before writing one.
