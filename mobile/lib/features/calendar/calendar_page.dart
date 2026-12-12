@@ -327,7 +327,12 @@ class _DayList extends ConsumerWidget {
           )
         else
           for (final e in entries)
-            TransactionRow(entry: e, now: now, linkedCount: linked[e.groupId]),
+            TransactionRow(
+              entry: e,
+              now: now,
+              linkedCount: linked[e.groupId],
+              swipeToSplit: false,
+            ),
       ],
     );
   }

@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:fincy_engine/fincy_engine.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
@@ -22,6 +24,20 @@ bool canSwipeToSplit(LedgerEntry entry) =>
     entry.ledgerClass != LedgerClass.transfer &&
     entry.groupStatus == null &&
     entry.splitId == null;
+
+/// The screen reader action that splits [entry]: one stop with the row's own
+/// label. Null when the payment cannot be split by swiping.
+Map<CustomSemanticsAction, VoidCallback>? splitSemanticsActions(
+  BuildContext context,
+  LedgerEntry entry,
+) => canSwipeToSplit(entry)
+    ? {
+        CustomSemanticsAction(
+          label: AppLocalizations.of(context).swipeSplitLabel,
+        ): () =>
+            startSplit(context, entry),
+      }
+    : null;
 
 /// Opens the split drawer for a payment that is not split yet, with its bank
 /// amount, payee and day.
@@ -97,6 +113,7 @@ class _SwipeToSplitState extends State<SwipeToSplit>
   }
 
   void _springBack(double v) {
+    if (!mounted) return;
     if (MediaQuery.disableAnimationsOf(context)) {
       _travel.value = 0;
       return;
@@ -106,7 +123,8 @@ class _SwipeToSplitState extends State<SwipeToSplit>
         SpringDescription.withDampingRatio(mass: 1, stiffness: 400, ratio: 1),
         _travel.value,
         0,
-        -v,
+        // A rightward fling must not carry the row past rest.
+        math.max(0, -v),
       ),
     );
   }
@@ -116,80 +134,74 @@ class _SwipeToSplitState extends State<SwipeToSplit>
     if (!widget.enabled) return widget.child;
     final l10n = AppLocalizations.of(context);
     final colors = context.fincyColors;
-    return Semantics(
-      explicitChildNodes: true,
-      customSemanticsActions: {
-        CustomSemanticsAction(label: l10n.swipeSplitLabel): widget.onSplit,
+    return RawGestureDetector(
+      behavior: HitTestBehavior.translucent,
+      gestures: {
+        _LeftSwipeRecognizer:
+            GestureRecognizerFactoryWithHandlers<_LeftSwipeRecognizer>(
+              _LeftSwipeRecognizer.new,
+              (r) => r
+                ..onUpdate = _update
+                ..onEnd = _end
+                ..onCancel = () => _springBack(0),
+            ),
       },
-      child: RawGestureDetector(
-        behavior: HitTestBehavior.translucent,
-        gestures: {
-          _LeftSwipeRecognizer:
-              GestureRecognizerFactoryWithHandlers<_LeftSwipeRecognizer>(
-                _LeftSwipeRecognizer.new,
-                (r) => r
-                  ..onUpdate = _update
-                  ..onEnd = _end
-                  ..onCancel = () => _springBack(0),
-              ),
-        },
-        child: LayoutBuilder(
-          builder: (context, box) {
-            _width = box.maxWidth;
-            return ClipRect(
-              child: AnimatedBuilder(
-                animation: _travel,
-                builder: (context, child) => Stack(
-                  children: [
-                    if (_travel.value > 0)
-                      Positioned.fill(
-                        child: Align(
-                          alignment: Alignment.centerRight,
-                          child: ExcludeSemantics(
-                            child: Container(
-                              width: _travel.value,
-                              color: colors.accent,
+      child: LayoutBuilder(
+        builder: (context, box) {
+          _width = box.maxWidth;
+          return ClipRect(
+            child: AnimatedBuilder(
+              animation: _travel,
+              builder: (context, child) => Stack(
+                children: [
+                  if (_travel.value > 0)
+                    Positioned.fill(
+                      child: Align(
+                        alignment: Alignment.centerRight,
+                        child: ExcludeSemantics(
+                          child: Container(
+                            width: _travel.value,
+                            color: colors.accent,
+                            alignment: Alignment.centerRight,
+                            padding: const EdgeInsets.only(right: Space.s24),
+                            child: OverflowBox(
                               alignment: Alignment.centerRight,
-                              padding: const EdgeInsets.only(right: Space.s24),
-                              child: OverflowBox(
-                                alignment: Alignment.centerRight,
-                                minWidth: 0,
-                                maxWidth: double.infinity,
-                                child: Row(
-                                  mainAxisSize: MainAxisSize.min,
-                                  children: [
-                                    Icon(
-                                      Icons.call_split_rounded,
-                                      color: colors.onAccent,
-                                    ),
-                                    const SizedBox(width: Space.s8),
-                                    Text(
-                                      l10n.swipeSplitLabel,
-                                      maxLines: 1,
-                                      softWrap: false,
-                                      style: Theme.of(context)
-                                          .textTheme
-                                          .labelLarge!
-                                          .copyWith(color: colors.onAccent),
-                                    ),
-                                  ],
-                                ),
+                              minWidth: 0,
+                              maxWidth: double.infinity,
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Icon(
+                                    Icons.call_split_rounded,
+                                    color: colors.onAccent,
+                                  ),
+                                  const SizedBox(width: Space.s8),
+                                  Text(
+                                    l10n.swipeSplitLabel,
+                                    maxLines: 1,
+                                    softWrap: false,
+                                    style: Theme.of(context)
+                                        .textTheme
+                                        .labelLarge!
+                                        .copyWith(color: colors.onAccent),
+                                  ),
+                                ],
                               ),
                             ),
                           ),
                         ),
                       ),
-                    Transform.translate(
-                      offset: Offset(-_travel.value, 0),
-                      child: child,
                     ),
-                  ],
-                ),
-                child: widget.child,
+                  Transform.translate(
+                    offset: Offset(-_travel.value, 0),
+                    child: child,
+                  ),
+                ],
               ),
-            );
-          },
-        ),
+              child: widget.child,
+            ),
+          );
+        },
       ),
     );
   }

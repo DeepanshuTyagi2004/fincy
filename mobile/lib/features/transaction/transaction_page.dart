@@ -367,7 +367,13 @@ class _Detail extends StatelessWidget {
                   child: SwipeToSplit(
                     enabled: canSwipeToSplit(entry),
                     onSplit: () => startSplit(context, entry),
-                    child: PaymentHero(entry: entry),
+                    child: PaymentHero(
+                      entry: entry,
+                      customSemanticsActions: splitSemanticsActions(
+                        context,
+                        entry,
+                      ),
+                    ),
                   ),
                 ),
                 if (entry.splitId != null) ...[

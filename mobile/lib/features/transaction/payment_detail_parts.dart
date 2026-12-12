@@ -1,5 +1,6 @@
 import 'package:fincy_engine/fincy_engine.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/semantics.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
@@ -57,10 +58,18 @@ import 'original_sms.dart';
 /// The tile, payee and hero amount; with [showPills] also the direction and
 /// category pills and the line saying why that category.
 class PaymentHero extends ConsumerWidget {
-  const PaymentHero({super.key, required this.entry, this.showPills = true});
+  const PaymentHero({
+    super.key,
+    required this.entry,
+    this.showPills = true,
+    this.customSemanticsActions,
+  });
 
   final LedgerEntry entry;
   final bool showPills;
+
+  /// Screen reader actions, carried by the payee's own node.
+  final Map<CustomSemanticsAction, VoidCallback>? customSemanticsActions;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -95,12 +104,15 @@ class PaymentHero extends ConsumerWidget {
           ),
         ),
         const SizedBox(height: Space.s12),
-        Text(
-          entry.payeeLabelText(l10n),
-          textAlign: TextAlign.center,
-          maxLines: Sizes.payeeMaxLines,
-          overflow: TextOverflow.ellipsis,
-          style: text.titleLarge,
+        Semantics(
+          customSemanticsActions: customSemanticsActions,
+          child: Text(
+            entry.payeeLabelText(l10n),
+            textAlign: TextAlign.center,
+            maxLines: Sizes.payeeMaxLines,
+            overflow: TextOverflow.ellipsis,
+            style: text.titleLarge,
+          ),
         ),
         const SizedBox(height: Space.s4),
         AmountText(
