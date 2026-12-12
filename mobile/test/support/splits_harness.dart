@@ -87,7 +87,22 @@ FakeApi splitsApi({
             balance(priyaId, 'Priya Nair', -35000, 'azure'),
           ],
     ),
-  );
+  )
+  // The month totals the header and Home chip read, from the same balances.
+  ..on('GET', '/v1/balances/summary', (_) {
+    final nets = [
+      for (final b
+          in balances ??
+              [balance(rohanId, 'R', 124000), balance(priyaId, 'P', -35000)])
+        (b! as Map)['netPaise']! as int,
+    ];
+    return FakeReply(200, {
+      'owedToYouPaise': nets.where((n) => n > 0).fold(0, (a, n) => a + n),
+      'youOwePaise': nets.where((n) => n < 0).fold(0, (a, n) => a - n),
+      'lentThisMonthPaise': 0,
+      'borrowedThisMonthPaise': 0,
+    });
+  });
 
 /// Provider overrides that point the app at [api].
 List<Override> apiOverrides(FakeApi api, {KeyStore? keys}) => [

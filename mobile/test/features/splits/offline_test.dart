@@ -71,7 +71,7 @@ void main() {
         offline: true,
       );
       expect(find.byType(OfflineState), findsOneWidget);
-      expect(find.text('You get back'), findsNothing);
+      expect(find.text('Owed to you'), findsNothing);
     });
 
     shellTest('while the server answers, device balances show with a note', (

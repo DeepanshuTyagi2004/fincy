@@ -19,6 +19,7 @@ import '../../widgets/fincy_card.dart';
 import '../../widgets/section_header.dart';
 import '../../widgets/states.dart';
 import '../../app/format.dart';
+import '../../app/providers.dart';
 import 'pending_people.dart';
 import 'split_snapshot.dart';
 import 'splits_models.dart';
@@ -37,6 +38,9 @@ class SplitsPage extends ConsumerWidget {
     final groups = ref.watch(groupsProvider);
     final balances = ref.watch(balancesProvider);
     final pending = ref.watch(pendingPeopleProvider);
+    final month = istYearMonth(ref.watch(nowProvider));
+    final summary = shownSummary(ref.watch(balanceSummaryProvider(month)));
+    final owedToYou = owedToYouTotal(summary, pending.value);
     // Opening Splits fills the saved copy the next popup draws from.
     ref.listen(splitDataProvider, (_, _) {});
 
@@ -68,6 +72,8 @@ class SplitsPage extends ConsumerWidget {
         balances: balances.value,
         serverError: serverError,
         pending: pending.requireValue,
+        summary: summary,
+        owedToYou: owedToYou,
         onRetry: () => refreshSplits(ref),
         onRefresh: () async {
           refreshSplits(ref);
@@ -132,6 +138,8 @@ class _Content extends StatelessWidget {
     required this.balances,
     required this.serverError,
     required this.pending,
+    required this.summary,
+    required this.owedToYou,
     required this.onRetry,
     required this.onRefresh,
     required this.onHardRefresh,
@@ -142,6 +150,12 @@ class _Content extends StatelessWidget {
   final List<Balance>? balances;
   final Object? serverError;
   final PendingState pending;
+
+  /// This month's server totals; null while loading or on error.
+  final BalanceSummary? summary;
+
+  /// Owed to you with the device-only people; null until both loaded.
+  final int? owedToYou;
   final VoidCallback onRetry;
 
   /// Pull to refresh: the server part again, and a message catch-up (#115).
@@ -157,12 +171,19 @@ class _Content extends StatelessWidget {
     final balances = this.balances;
     // The combined total needs both parts. Without the server part the total
     // is the device part alone, with a note saying so.
+    // The shared figure (the Home chip reads it too); a dash until it loads,
+    // so the two screens never disagree.
     final nets = [
       for (final b in balances ?? const <Balance>[]) b.netPaise,
       for (final m in pending.members) pending.net(m.id),
     ];
-    final getBack = nets.where((n) => n > 0).fold(0, (a, n) => a + n);
-    final owe = nets.where((n) => n < 0).fold(0, (a, n) => a - n);
+    final summary = this.summary;
+    final deviceOwe = [
+      for (final m in pending.members) pending.net(m.id),
+    ].where((n) => n < 0).fold<int>(0, (a, n) => a - n);
+    final owe = summary == null
+        ? nets.where((n) => n < 0).fold<int>(0, (a, n) => a - n)
+        : summary.youOwe + deviceOwe;
     final empty =
         groups != null &&
         balances != null &&
@@ -186,7 +207,11 @@ class _Content extends StatelessWidget {
           children: [
             Entrance(
               index: 0,
-              child: _Summary(getBack: getBack, owe: owe),
+              child: _Summary(
+                owed: owedToYou,
+                owe: owe,
+                lent: summary?.lentThisMonth,
+              ),
             ),
             if (groups == null || balances == null) ...[
               const SizedBox(height: Space.s8),
@@ -314,17 +339,21 @@ class _Content extends StatelessWidget {
 }
 
 class _Summary extends StatelessWidget {
-  const _Summary({required this.getBack, required this.owe});
+  const _Summary({required this.owed, required this.owe, required this.lent});
 
-  final int getBack;
+  /// Null until the month's totals load: a dash, not a zero.
+  final int? owed;
   final int owe;
+
+  /// Null until the month's totals load: the cell shows a dash, not a zero.
+  final int? lent;
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final colors = context.fincyColors;
     final text = Theme.of(context).textTheme;
-    Widget cell(String label, Paise amount, AmountSign sign) => Expanded(
+    Widget cell(String label, Widget amount) => Expanded(
       child: Padding(
         padding: const EdgeInsets.all(Space.s16),
         child: Column(
@@ -332,35 +361,67 @@ class _Summary extends StatelessWidget {
           children: [
             Text(label, style: text.bodyMedium!.copyWith(color: colors.text2)),
             const SizedBox(height: Space.s4),
-            AmountText(
-              amount,
-              sign: sign,
-              size: AmountSize.large,
-              alignment: AlignmentDirectional.centerStart,
-            ),
+            amount,
           ],
         ),
       ),
     );
+    Widget money(int paise, AmountSign sign) => AmountText(
+      Paise(paise),
+      sign: sign,
+      size: AmountSize.large,
+      alignment: AlignmentDirectional.centerStart,
+    );
+    final lent = this.lent;
     return FincyCard(
-      child: IntrinsicHeight(
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            // ₹0 carries no sign: there is nothing to get back or owe.
-            cell(
-              l10n.splitsGetBack,
-              Paise(getBack),
-              getBack == 0 ? AmountSign.none : AmountSign.income,
+      child: Column(
+        children: [
+          IntrinsicHeight(
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                // ₹0 carries no sign: there is nothing to get back.
+                cell(
+                  l10n.splitsOwedToYou,
+                  owed == null
+                      ? Text('–', style: text.headlineMedium)
+                      : money(
+                          owed!,
+                          owed == 0 ? AmountSign.none : AmountSign.income,
+                        ),
+                ),
+                VerticalDivider(width: 1, thickness: 1, color: colors.line),
+                cell(
+                  l10n.splitsLentThisMonth,
+                  lent == null
+                      ? Text('–', style: text.headlineMedium)
+                      : money(lent, AmountSign.none),
+                ),
+              ],
             ),
-            VerticalDivider(width: 1, thickness: 1, color: colors.line),
-            cell(
-              l10n.splitsYouOwe,
-              Paise(owe),
-              owe == 0 ? AmountSign.none : AmountSign.spend,
+          ),
+          if (owe > 0) ...[
+            Divider(height: 1, thickness: 1, color: colors.line),
+            Padding(
+              padding: const EdgeInsets.all(Space.s16),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      l10n.splitsYouOwe,
+                      style: text.bodyMedium!.copyWith(color: colors.text2),
+                    ),
+                  ),
+                  AmountText(
+                    Paise(owe),
+                    sign: AmountSign.spend,
+                    alignment: AlignmentDirectional.centerEnd,
+                  ),
+                ],
+              ),
             ),
           ],
-        ),
+        ],
       ),
     );
   }

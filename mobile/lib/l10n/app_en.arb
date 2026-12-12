@@ -2292,6 +2292,23 @@
   "@splitsGetBack": {
     "description": "Splits: You get back"
   },
+  "splitsOwedToYou": "Owed to you",
+  "@splitsOwedToYou": {
+    "description": "Splits header: what friends owe you"
+  },
+  "splitsLentThisMonth": "Lent this month",
+  "@splitsLentThisMonth": {
+    "description": "Splits header: what you paid for others this month"
+  },
+  "homeOwedToYou": "Owed to you {amount}",
+  "@homeOwedToYou": {
+    "description": "Home chip: what friends owe you in total",
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
   "splitsYouOwe": "You owe",
   "@splitsYouOwe": {
     "description": "Splits: You owe"
