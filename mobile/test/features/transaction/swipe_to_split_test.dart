@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:fincy/features/splits/split_detail_sheet.dart';
+import 'package:fincy/features/splits/split_form.dart';
 import 'package:fincy/features/splits/splits_models.dart';
 import 'package:fincy/features/splits/splits_repository.dart';
 import 'package:fincy/features/transaction/swipe_to_split.dart';
@@ -45,6 +46,20 @@ Future<List<int>> _pump(WidgetTester tester, {bool enabled = true}) async {
 
 Future<TestGesture> _hold(WidgetTester tester, Finder at) =>
     tester.startGesture(tester.getCenter(at));
+
+/// Answers only the one split the Your share line reads.
+class _Repo extends Fake implements SplitsRepository {
+  @override
+  Future<Expense> expense(String id) async => Expense.fromJson({
+    'id': id,
+    'groupId': 'g1',
+    'paise': 500000,
+    'payerUserId': 'me',
+    'createdBy': 'me',
+    'shares': <Object?>[],
+    'createdAt': '2026-12-09T06:00:00.000Z',
+  });
+}
 
 void main() {
   group('SwipeToSplit', () {
@@ -188,6 +203,55 @@ void main() {
     handle.dispose();
   });
 
+  testWidgets('swiping a debit row opens the split drawer for it', (
+    tester,
+  ) async {
+    final e = entry(id: 5, paise: 25000);
+    await pumpFincy(
+      tester,
+      Scaffold(
+        body: TransactionRow(entry: e, now: _now, fullLogos: const {}),
+      ),
+      settle: false,
+      rank: const [],
+    );
+    await tester.drag(find.byType(TransactionRow), const Offset(-250, 0));
+    await tester.pump(const Duration(seconds: 1));
+    final args = tester.widget<SplitForm>(find.byType(SplitForm)).args;
+    expect(args.txnId, 5);
+    expect(args.paise, 25000);
+  });
+
+  testWidgets('the screen reader Split action opens the drawer', (
+    tester,
+  ) async {
+    final handle = tester.ensureSemantics();
+    final e = entry(id: 6, paise: 31000);
+    await pumpFincy(
+      tester,
+      Scaffold(
+        body: TransactionRow(entry: e, now: _now, fullLogos: const {}),
+      ),
+      settle: false,
+      rank: const [],
+    );
+    final node = find.semantics.byAction(SemanticsAction.customAction);
+    final id = node
+        .evaluate()
+        .single
+        .getSemanticsData()
+        .customSemanticsActionIds!
+        .single;
+    tester.semantics.performAction(
+      node,
+      SemanticsAction.customAction,
+      args: id,
+    );
+    await tester.pump(const Duration(seconds: 1));
+    expect(tester.widget<SplitForm>(find.byType(SplitForm)).args.txnId, 6);
+    handle.dispose();
+  });
+
   testWidgets('a row in a pager opts out of the swipe', (tester) async {
     await pumpFincy(
       tester,
@@ -253,6 +317,35 @@ void main() {
     expect(find.byKey(const ValueKey('txn-your-share')), findsOneWidget);
     expect(
       find.textContaining('Your share ₹1,200.00 of ₹5,000.00'),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('Your share line names the group of the split', (tester) async {
+    final split = entry(
+      id: 7,
+      paise: 120000,
+      myShare: 120000,
+      paidPaise: 500000,
+      splitId: 's1',
+    );
+    await pumpFincy(
+      tester,
+      ProviderScope(
+        overrides: [
+          ledgerOf([split]),
+          splitsRepositoryProvider.overrideWithValue(_Repo()),
+          groupsProvider.overrideWith(
+            (ref) async => const [
+              Group(id: 'g1', name: 'Goa trip', memberCount: 3),
+            ],
+          ),
+        ],
+        child: const TransactionPage(id: 7),
+      ),
+    );
+    expect(
+      find.textContaining('Your share ₹1,200.00 of ₹5,000.00 · Goa trip'),
       findsOneWidget,
     );
   });
