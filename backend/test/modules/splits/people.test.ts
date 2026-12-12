@@ -53,14 +53,19 @@ describe('lookup', () => {
     }
   });
 
-  it('an unknown number, a deleted user and the caller own number read as not on Fincy', async () => {
+  it('an unknown number and a deleted user read as not on Fincy', async () => {
     const me = await createUser(db.orm.em.fork());
     const gonePhone = nextPhone();
     await createUser(db.orm.em.fork(), { phoneE164: `+91${gonePhone}`, deletedAt: new Date() });
     expect((await lookup(me.id, nextPhone())).body).toEqual({ onFincy: false });
     expect((await lookup(me.id, gonePhone)).body).toEqual({ onFincy: false });
-    expect((await lookup(me.id, me.phoneE164)).body).toEqual({ onFincy: false });
-    expect(await lookupPerson(db.orm.em.fork(), me.id, me.phoneE164!)).toEqual({ onFincy: false });
+    expect(await lookupPerson(db.orm.em.fork(), me.id, gonePhone)).toEqual({ onFincy: false });
+  });
+
+  it('the caller own number says self, in any format', async () => {
+    const me = await createUser(db.orm.em.fork());
+    expect((await lookup(me.id, me.phoneE164)).body).toEqual({ onFincy: false, self: true });
+    expect(await lookupPerson(db.orm.em.fork(), me.id, me.phoneE164!)).toEqual({ onFincy: false, self: true });
   });
 
   it('a bad number or body is 400; no token is 401', async () => {
