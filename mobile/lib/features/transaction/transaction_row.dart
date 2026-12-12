@@ -102,6 +102,7 @@ class TransactionRow extends StatelessWidget {
     return SwipeToSplit(
       enabled: swipeToSplit && canSwipeToSplit(entry),
       onSplit: () => startSplit(context, entry),
+      verticalInset: Space.s4,
       child: Semantics(
         container: true,
         button: true,

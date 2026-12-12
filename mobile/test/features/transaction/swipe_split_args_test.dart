@@ -38,5 +38,10 @@ void main() {
     expect(args.txnId, e.id);
     expect(args.note, isNotEmpty);
     expect(args.occurredOn, istDay(e.occurredAt));
+    // The header names the payment: amount, payee and the Today card's line.
+    expect(args.payee, args.note);
+    expect(args.sourceLine, contains(e.bank));
+    expect(find.textContaining('Split ₹'), findsOneWidget);
+    expect(find.text(args.sourceLine!), findsOneWidget);
   });
 }

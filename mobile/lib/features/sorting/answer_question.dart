@@ -4,12 +4,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show ProviderListenable;
 
 import '../../app/categories.dart';
-import '../../app/format.dart';
 import '../../app/providers.dart';
 import '../../l10n/gen/app_localizations.dart';
 import '../shell/fincy_snack.dart';
-import '../splits/new_split_page.dart' show SplitNewArgs;
 import '../splits/split_drawer.dart';
+import '../transaction/swipe_to_split.dart' show splitArgsFor;
 import '../transaction/entry_display.dart';
 import 'sorting_providers.dart';
 
@@ -92,14 +91,5 @@ String guessWhy(AppLocalizations l10n, CategoryQuestion q) =>
 /// Opens a split of the payment [q] shows. The question stays on its card:
 /// nothing is answered.
 void splitFromQuestion(BuildContext context, CategoryQuestion q) {
-  final e = q.shown;
-  showSplitDrawer(
-    context,
-    SplitNewArgs(
-      paise: e.paidAmount.value,
-      note: e.payeeLabelText(AppLocalizations.of(context)),
-      txnId: e.id,
-      occurredOn: istDay(e.occurredAt),
-    ),
-  );
+  showSplitDrawer(context, splitArgsFor(context, q.shown));
 }

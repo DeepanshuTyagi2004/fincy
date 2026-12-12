@@ -257,6 +257,29 @@ void main() {
       expect(find.text('Paid by you · by percentages'), findsOneWidget);
     });
 
+    shellTest('a person not on Fincy is marked and flagged as soon as picked', (
+      tester,
+    ) async {
+      final keys = await keysWithKabir(owes: 0);
+      await openSplits(tester, _api(), location: '/split/new', keys: keys);
+      await _fill(tester, 'Amount (₹)', '810');
+      expect(
+        find.descendant(
+          of: _chip('Kabir Shah'),
+          matching: find.text('Not on Fincy yet'),
+        ),
+        findsOneWidget,
+      );
+      expect(find.textContaining('needs to join Fincy first'), findsNothing);
+      await _tap(tester, _chip('Kabir Shah'));
+      // No Save yet: the line and the Invite action are already there.
+      expect(
+        find.text('Kabir Shah needs to join Fincy first. Invite them.'),
+        findsOneWidget,
+      );
+      expect(find.text('Invite'), findsOneWidget);
+    });
+
     shellTest('a person not on Fincy blocks the split and nothing is saved', (
       tester,
     ) async {

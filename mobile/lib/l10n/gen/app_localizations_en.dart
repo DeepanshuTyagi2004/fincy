@@ -5223,6 +5223,23 @@ class AppLocalizationsEn extends AppLocalizations {
   String get splitPayerYou => 'you';
 
   @override
+  String splitAmountTitle(String amount) {
+    return 'Split $amount';
+  }
+
+  @override
+  String splitDeleteRowTitle(String note, String amount) {
+    return 'Delete \"$note\" $amount?';
+  }
+
+  @override
+  String get splitDeleteLocalMessage => 'It is removed from this phone only.';
+
+  @override
+  String get splitDeleteFailed =>
+      'Could not delete that split. It may already be gone.';
+
+  @override
   String splitPopupTitle(String amount, String payee) {
     return 'Split $amount · $payee';
   }

@@ -6,6 +6,7 @@ import '../../app/theme/fincy_colors.dart';
 import '../../app/theme/tokens.dart';
 import '../../l10n/gen/app_localizations.dart';
 import '../../widgets/fincy_button.dart';
+import '../../widgets/fincy_card.dart';
 import '../../widgets/list_row.dart';
 import '../shell/fincy_nav_bar.dart' show tabIcons, tabLabels;
 import 'profile_frame.dart';
@@ -31,38 +32,53 @@ class TabOrderPage extends ConsumerWidget {
             context,
           ).textTheme.bodyMedium!.copyWith(color: colors.text2),
         ),
-        ReorderableListView(
-          shrinkWrap: true,
-          physics: const NeverScrollableScrollPhysics(),
-          buildDefaultDragHandles: false,
-          onReorder: (from, to) {
-            // `to` counts the row being moved when it goes further down.
-            final next = List.of(order);
-            next.insert(to > from ? to - 1 : to, next.removeAt(from));
-            runGuarded(context, () => notifier.set(next));
-          },
-          children: [
-            for (var i = 0; i < order.length; i++)
-              ListRow(
-                key: ValueKey('tab-order-${order[i]}'),
-                icon: tabIcons[order[i]],
-                title: labels[order[i]],
-                trailing: ReorderableDragStartListener(
+        const SizedBox(height: Space.s16),
+        FincyCard(
+          padding: const EdgeInsets.symmetric(horizontal: LitTokens.padX),
+          child: ReorderableListView(
+            shrinkWrap: true,
+            physics: const NeverScrollableScrollPhysics(),
+            buildDefaultDragHandles: false,
+            onReorder: (from, to) {
+              // `to` counts the row being moved when it goes further down.
+              final next = List.of(order);
+              next.insert(to > from ? to - 1 : to, next.removeAt(from));
+              runGuarded(context, () => notifier.set(next));
+            },
+            children: [
+              for (var i = 0; i < order.length; i++)
+                // Holding anywhere on the row starts the drag; the handle
+                // drags at once.
+                ReorderableDelayedDragStartListener(
+                  key: ValueKey('tab-order-${order[i]}'),
                   index: i,
-                  child: Tooltip(
-                    message: l10n.tabOrderDragTooltip(labels[order[i]]),
-                    child: SizedBox.square(
-                      dimension: Space.minTarget,
-                      child: Icon(
-                        Icons.drag_handle_rounded,
-                        color: colors.text3,
+                  child: Column(
+                    children: [
+                      if (i > 0) Divider(height: 1, color: colors.line),
+                      ListRow(
+                        icon: tabIcons[order[i]],
+                        title: labels[order[i]],
+                        trailing: ReorderableDragStartListener(
+                          index: i,
+                          child: Semantics(
+                            label: l10n.tabOrderDragTooltip(labels[order[i]]),
+                            child: SizedBox.square(
+                              dimension: Space.minTarget,
+                              child: Icon(
+                                Icons.drag_handle_rounded,
+                                color: colors.text3,
+                              ),
+                            ),
+                          ),
+                        ),
                       ),
-                    ),
+                    ],
                   ),
                 ),
-              ),
-          ],
+            ],
+          ),
         ),
+        const SizedBox(height: Space.s16),
         FincyButton(
           key: const ValueKey('tab-order-reset'),
           label: l10n.tabOrderReset,

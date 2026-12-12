@@ -142,6 +142,7 @@ class SplitPinnedBar extends StatelessWidget {
     final text = Theme.of(context).textTheme;
     // An error takes the line's place, so the footer never grows.
     final message = error ?? line;
+    final action = errorActionLabel;
     final messageText = message == null
         ? const SizedBox.shrink()
         : Semantics(
@@ -149,8 +150,13 @@ class SplitPinnedBar extends StatelessWidget {
             child: Text(
               message,
               // Two lines at most, so the footer never outgrows the sheet.
-              maxLines: SplitsTokens.pinnedMessageLines,
-              overflow: TextOverflow.ellipsis,
+              // An error with an action is read in full, never cut.
+              maxLines: action != null && error != null
+                  ? null
+                  : SplitsTokens.pinnedMessageLines,
+              overflow: action != null && error != null
+                  ? null
+                  : TextOverflow.ellipsis,
               style: text.bodyLarge!.copyWith(
                 color: error != null || lineIsError
                     ? colors.error
@@ -158,7 +164,6 @@ class SplitPinnedBar extends StatelessWidget {
               ),
             ),
           );
-    final action = errorActionLabel;
     final lineText = error != null && action != null
         ? Row(
             children: [
@@ -172,7 +177,7 @@ class SplitPinnedBar extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        if (stackButtons(context)) ...[
+        if (stackButtons(context) || (error != null && action != null)) ...[
           lineText,
           const SizedBox(height: Space.s8),
           FincyButton(label: label, onPressed: onSave),

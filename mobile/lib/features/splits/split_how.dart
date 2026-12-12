@@ -234,7 +234,12 @@ class _SplitHowState extends State<SplitHow> {
         mainAxisSize: MainAxisSize.min,
         children: [
           if (shares != null && shares[index] > 0)
-            Flexible(child: AmountText(Paise(shares[index]))),
+            Flexible(
+              child: AmountText(
+                Paise(shares[index]),
+                paise: shares[index] % 100 != 0,
+              ),
+            ),
           Semantics(
             label: who.name,
             child: Checkbox(

@@ -8472,6 +8472,30 @@ abstract class AppLocalizations {
   /// **'you'**
   String get splitPayerYou;
 
+  /// Split drawer header when the payment has no payee: the amount being split.
+  ///
+  /// In en, this message translates to:
+  /// **'Split {amount}'**
+  String splitAmountTitle(String amount);
+
+  /// Confirmation title for deleting a split from a list: its name and amount.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete \"{note}\" {amount}?'**
+  String splitDeleteRowTitle(String note, String amount);
+
+  /// Confirmation text for deleting an amount kept on this phone for someone not on Fincy.
+  ///
+  /// In en, this message translates to:
+  /// **'It is removed from this phone only.'**
+  String get splitDeleteLocalMessage;
+
+  /// Shown when deleting a split from a list fails; the list is read again.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not delete that split. It may already be gone.'**
+  String get splitDeleteFailed;
+
   /// Split popup header: the amount being split and who it was paid to.
   ///
   /// In en, this message translates to:
