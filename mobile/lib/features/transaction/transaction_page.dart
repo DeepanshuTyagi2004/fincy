@@ -7,6 +7,7 @@ import '../../app/async_keep.dart';
 import '../../app/categories.dart';
 import '../../app/format.dart';
 import '../../app/providers.dart';
+import '../../app/theme/fincy_colors.dart';
 import '../../app/theme/tokens.dart';
 import '../../l10n/gen/app_localizations.dart';
 import '../../widgets/entrance.dart';
@@ -16,11 +17,12 @@ import '../../widgets/fincy_card.dart';
 import '../../widgets/states.dart';
 import '../linked/linked_providers.dart';
 import '../splits/more_sheet.dart';
-import '../splits/new_split_page.dart' show SplitNewArgs;
-import '../splits/split_drawer.dart';
+import '../splits/splits_models.dart' show Expense;
+import '../splits/splits_repository.dart';
 import 'category_sheet.dart';
 import 'entry_display.dart';
 import 'payment_detail_parts.dart';
+import 'swipe_to_split.dart';
 import '../shell/fincy_snack.dart';
 
 /// One transaction, pushed above the shell. An id that is not in the ledger
@@ -170,7 +172,7 @@ extension on TransactionPage {
       case MoreAction.changeCategory:
         await _changeCategory(context, ref, found);
       case MoreAction.split:
-        _startSplit(context, found);
+        startSplit(context, found);
       case MoreAction.markTransfer:
         await _save(
           context,
@@ -261,16 +263,63 @@ Future<void> _changeCategory(
   showFincySnack(messenger, message);
 }
 
-/// Opens the split drawer with this payment's amount, payee and day.
-void _startSplit(BuildContext context, LedgerEntry entry) => showSplitDrawer(
-  context,
-  SplitNewArgs(
-    paise: entry.amount.value,
-    note: entry.payeeLabelText(AppLocalizations.of(context)),
-    txnId: entry.id,
-    occurredOn: istDay(entry.occurredAt),
-  ),
+/// The split a payment belongs to, for the group named on its "Your share"
+/// line.
+final _splitOfProvider = FutureProvider.family<Expense, String>(
+  (ref, id) => ref.watch(splitsRepositoryProvider).expense(id),
 );
+
+/// "Your share ₹X of ₹Y · group" on a split payment; a tap opens the split.
+class _YourShare extends ConsumerWidget {
+  const _YourShare({required this.entry});
+
+  final LedgerEntry entry;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
+    final colors = context.fincyColors;
+    final groupId = ref.watch(_splitOfProvider(entry.splitId!)).value?.groupId;
+    final group = groupId == null
+        ? null
+        : ref
+              .watch(groupsProvider)
+              .value
+              ?.where((g) => g.id == groupId)
+              .firstOrNull
+              ?.name;
+    final share = formatRupees(entry.amount, paise: true);
+    final paid = formatRupees(entry.paidAmount, paise: true);
+    return FincyCard(
+      key: const ValueKey('txn-your-share'),
+      padding: FincyCard.inset,
+      onTap: () async {
+        final messenger = ScaffoldMessenger.of(context);
+        try {
+          await openSplitOf(context, entry, ref.read(splitsRepositoryProvider));
+        } on Object {
+          showFincySnack(messenger, l10n.splitsErrorTitle);
+        }
+      },
+      child: Row(
+        children: [
+          ExcludeSemantics(
+            child: Icon(Icons.call_split_rounded, color: colors.accent),
+          ),
+          const SizedBox(width: Space.s12),
+          Expanded(
+            child: Text(
+              group == null
+                  ? l10n.txnYourShare(share, paid)
+                  : l10n.txnYourShareGroup(share, paid, group),
+              style: Theme.of(context).textTheme.titleSmall,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
 
 /// What a held guess was read as, in words.
 String _heldReading(AppLocalizations l10n, LedgerEntry entry) {
@@ -319,7 +368,18 @@ class _Detail extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Entrance(index: 0, child: PaymentHero(entry: entry)),
+                Entrance(
+                  index: 0,
+                  child: SwipeToSplit(
+                    enabled: canSwipeToSplit(entry),
+                    onSplit: () => startSplit(context, entry),
+                    child: PaymentHero(entry: entry),
+                  ),
+                ),
+                if (entry.splitId != null) ...[
+                  const SizedBox(height: Space.s16),
+                  _YourShare(entry: entry),
+                ],
                 if (entry.showsUnsure) ...[
                   const SizedBox(height: Space.s16),
                   FincyCard(
@@ -415,7 +475,7 @@ class _Detail extends StatelessWidget {
                   ),
                   second: FincyButton(
                     label: l10n.txnSplitThis,
-                    onPressed: () => _startSplit(context, entry),
+                    onPressed: () => startSplit(context, entry),
                   ),
                 ),
               ],

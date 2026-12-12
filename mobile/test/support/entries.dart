@@ -29,6 +29,9 @@ LedgerEntry entry({
   GroupStatus? groupStatus,
   GroupRole? groupRole,
   int? groupId,
+  int? myShare,
+  String? splitId,
+  int? paidPaise,
 }) => LedgerEntry(
   id: id,
   amount: Paise(paise),
@@ -60,6 +63,9 @@ LedgerEntry entry({
   groupStatus: groupStatus,
   groupRole: groupRole,
   groupId: groupId,
+  myShare: myShare == null ? null : Paise(myShare),
+  splitId: splitId,
+  paidAmount: paidPaise == null ? null : Paise(paidPaise),
 );
 
 /// Makes the ledger stream emit exactly [entries].

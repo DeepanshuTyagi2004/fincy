@@ -6841,5 +6841,45 @@
   "splitsClose": "Close",
   "@splitsClose": {
     "description": "Split popup: tooltip and screen reader label of the close button."
+  },
+  "swipeSplitLabel": "Split",
+  "@swipeSplitLabel": {
+    "description": "Panel revealed by swiping a payment left, and the screen reader action that opens the split drawer."
+  },
+  "txnRowOfPaid": "of {paid}",
+  "@txnRowOfPaid": {
+    "description": "Under the amount of a split payment on a list row: the user's share is the amount, this is what the bank took.",
+    "placeholders": {
+      "paid": {
+        "type": "String"
+      }
+    }
+  },
+  "txnYourShare": "Your share {share} of {paid}",
+  "@txnYourShare": {
+    "description": "Line on a split payment's page, no group.",
+    "placeholders": {
+      "share": {
+        "type": "String"
+      },
+      "paid": {
+        "type": "String"
+      }
+    }
+  },
+  "txnYourShareGroup": "Your share {share} of {paid} · {group}",
+  "@txnYourShareGroup": {
+    "description": "Line on a split payment's page, with the group's name.",
+    "placeholders": {
+      "share": {
+        "type": "String"
+      },
+      "paid": {
+        "type": "String"
+      },
+      "group": {
+        "type": "String"
+      }
+    }
   }
 }

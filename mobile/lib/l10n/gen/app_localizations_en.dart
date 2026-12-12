@@ -5256,4 +5256,22 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get splitsClose => 'Close';
+
+  @override
+  String get swipeSplitLabel => 'Split';
+
+  @override
+  String txnRowOfPaid(String paid) {
+    return 'of $paid';
+  }
+
+  @override
+  String txnYourShare(String share, String paid) {
+    return 'Your share $share of $paid';
+  }
+
+  @override
+  String txnYourShareGroup(String share, String paid, String group) {
+    return 'Your share $share of $paid · $group';
+  }
 }

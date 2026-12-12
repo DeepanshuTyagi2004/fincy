@@ -8513,6 +8513,30 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Close'**
   String get splitsClose;
+
+  /// Panel revealed by swiping a payment left, and the screen reader action that opens the split drawer.
+  ///
+  /// In en, this message translates to:
+  /// **'Split'**
+  String get swipeSplitLabel;
+
+  /// Under the amount of a split payment on a list row: the user's share is the amount, this is what the bank took.
+  ///
+  /// In en, this message translates to:
+  /// **'of {paid}'**
+  String txnRowOfPaid(String paid);
+
+  /// Line on a split payment's page, no group.
+  ///
+  /// In en, this message translates to:
+  /// **'Your share {share} of {paid}'**
+  String txnYourShare(String share, String paid);
+
+  /// Line on a split payment's page, with the group's name.
+  ///
+  /// In en, this message translates to:
+  /// **'Your share {share} of {paid} · {group}'**
+  String txnYourShareGroup(String share, String paid, String group);
 }
 
 class _AppLocalizationsDelegate

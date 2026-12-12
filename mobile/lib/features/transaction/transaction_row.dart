@@ -1,5 +1,6 @@
 import 'package:fincy_engine/fincy_engine.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart' show ProviderScope;
 import 'package:go_router/go_router.dart';
 
 import '../../app/format.dart';
@@ -12,8 +13,11 @@ import '../../l10n/gen/app_localizations.dart';
 import '../../widgets/amount_text.dart';
 import '../../widgets/fincy_card.dart';
 import '../linked/link_suggestion_card.dart';
+import '../shell/fincy_snack.dart';
+import '../splits/splits_repository.dart';
 import 'entry_display.dart';
 import 'income_guess.dart';
+import 'swipe_to_split.dart';
 import 'txn_tile.dart';
 
 /// One transaction as a list row, colour coded by type (#101): a tile (logo,
@@ -86,108 +90,179 @@ class TransactionRow extends StatelessWidget {
             prefix: kind == TxnKind.selfTransfer ? transferArrow : '',
           );
 
-    return Semantics(
-      container: true,
-      button: true,
-      label: _spoken(
-        l10n,
-        payee,
-        entry.showsUnsure ? '$type, ${l10n.txnRowUnsure}' : type,
-        when,
-      ),
-      child: Material(
-        type: MaterialType.transparency,
-        child: InkWell(
-          onTap: () {
-            if (kind == TxnKind.linked) {
-              context.push(Routes.linkedGroupOf(entry.groupId!));
-              return;
-            }
-            final box = context.findRenderObject()! as RenderBox;
-            context.push(
-              Routes.txn(entry.id),
-              extra: box.localToGlobal(Offset.zero) & box.size,
-            );
-          },
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(
-              minHeight: TxnTokens.rowMinHeight,
-            ),
-            child: LayoutBuilder(
-              builder: (context, box) => Row(
-                children: [
-                  ExcludeSemantics(
-                    child: TxnTile(
-                      entry: entry,
-                      bundledLogos: bundledLogos,
-                      fullLogos: fullLogos,
+    final share = entry.myShare;
+    return SwipeToSplit(
+      enabled: canSwipeToSplit(entry),
+      onSplit: () => startSplit(context, entry),
+      child: Semantics(
+        container: true,
+        button: true,
+        label: _spoken(
+          l10n,
+          payee,
+          entry.showsUnsure ? '$type, ${l10n.txnRowUnsure}' : type,
+          when,
+        ),
+        child: Material(
+          type: MaterialType.transparency,
+          child: InkWell(
+            onTap: () {
+              if (entry.splitId != null) {
+                _openSplit(context);
+                return;
+              }
+              if (kind == TxnKind.linked) {
+                context.push(Routes.linkedGroupOf(entry.groupId!));
+                return;
+              }
+              final box = context.findRenderObject()! as RenderBox;
+              context.push(
+                Routes.txn(entry.id),
+                extra: box.localToGlobal(Offset.zero) & box.size,
+              );
+            },
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(
+                minHeight: TxnTokens.rowMinHeight,
+              ),
+              child: LayoutBuilder(
+                builder: (context, box) => Row(
+                  children: [
+                    ExcludeSemantics(
+                      child: TxnTile(
+                        entry: entry,
+                        bundledLogos: bundledLogos,
+                        fullLogos: fullLogos,
+                      ),
                     ),
-                  ),
-                  const SizedBox(width: TxnTokens.tileGap),
-                  Expanded(
-                    child: ExcludeSemantics(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            payee,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: text.titleMedium,
-                          ),
-                          const SizedBox(height: Space.s4),
-                          Text.rich(
-                            TextSpan(
-                              children: [
-                                TextSpan(
-                                  text: type,
-                                  style: TextStyle(
-                                    // A guess is not confirmed: muted.
-                                    color: guess == null ? tone : colors.text2,
-                                    fontWeight: FontWeight.w500,
-                                  ),
-                                ),
-                                TextSpan(text: ' ${l10n.txnRowWhen(when)}'),
-                                // The same rows the Home "unsure" count
-                                // opens (#121).
-                                if (entry.showsUnsure)
+                    const SizedBox(width: TxnTokens.tileGap),
+                    Expanded(
+                      child: ExcludeSemantics(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              payee,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: text.titleMedium,
+                            ),
+                            const SizedBox(height: Space.s4),
+                            Text.rich(
+                              TextSpan(
+                                children: [
                                   TextSpan(
-                                    text: ' · ${l10n.txnRowUnsure}',
+                                    text: type,
                                     style: TextStyle(
-                                      color: colors.needsReview,
+                                      // A guess is not confirmed: muted.
+                                      color: guess == null
+                                          ? tone
+                                          : colors.text2,
                                       fontWeight: FontWeight.w500,
                                     ),
                                   ),
-                              ],
+                                  TextSpan(text: ' ${l10n.txnRowWhen(when)}'),
+                                  // The same rows the Home "unsure" count
+                                  // opens (#121).
+                                  if (entry.showsUnsure)
+                                    TextSpan(
+                                      text: ' · ${l10n.txnRowUnsure}',
+                                      style: TextStyle(
+                                        color: colors.needsReview,
+                                        fontWeight: FontWeight.w500,
+                                      ),
+                                    ),
+                                ],
+                              ),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: text.bodySmall!.copyWith(
+                                color: colors.text2,
+                              ),
                             ),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: text.bodySmall!.copyWith(
-                              color: colors.text2,
-                            ),
-                          ),
-                          if (entry.groupStatus == GroupStatus.suggested) ...[
-                            const SizedBox(height: Space.s4),
-                            _LinkedChip(groupId: entry.groupId!),
+                            if (entry.groupStatus == GroupStatus.suggested) ...[
+                              const SizedBox(height: Space.s4),
+                              _LinkedChip(groupId: entry.groupId!),
+                            ],
                           ],
-                        ],
+                        ),
                       ),
                     ),
-                  ),
-                  if (guess != null) GuessConfirmButton(entry: entry),
-                  const SizedBox(width: Space.s12),
-                  ConstrainedBox(
-                    constraints: BoxConstraints(
-                      maxWidth: box.maxWidth * Sizes.rowTrailingShare,
+                    if (guess != null) GuessConfirmButton(entry: entry),
+                    const SizedBox(width: Space.s12),
+                    ConstrainedBox(
+                      constraints: BoxConstraints(
+                        maxWidth: box.maxWidth * Sizes.rowTrailingShare,
+                      ),
+                      child: share == null
+                          ? amount
+                          : Column(
+                              mainAxisSize: MainAxisSize.min,
+                              crossAxisAlignment: CrossAxisAlignment.end,
+                              children: [
+                                amount,
+                                _OfPaid(paid: entry.paidAmount),
+                              ],
+                            ),
                     ),
-                    child: amount,
-                  ),
-                ],
+                  ],
+                ),
               ),
             ),
           ),
         ),
       ),
+    );
+  }
+
+  /// A tap on a split payment opens its split.
+  Future<void> _openSplit(BuildContext context) async {
+    final messenger = ScaffoldMessenger.of(context);
+    final failed = AppLocalizations.of(context).splitsErrorTitle;
+    try {
+      await openSplitOf(
+        context,
+        entry,
+        ProviderScope.containerOf(context).read(splitsRepositoryProvider),
+      );
+    } on Object {
+      showFincySnack(messenger, failed);
+    }
+  }
+}
+
+/// "of ₹5,000" under the share on a split payment, led by the split glyph.
+class _OfPaid extends StatelessWidget {
+  const _OfPaid({required this.paid});
+
+  final Paise paid;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.fincyColors;
+    final style = Theme.of(
+      context,
+    ).textTheme.bodySmall!.copyWith(color: colors.text2);
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        ExcludeSemantics(
+          child: Icon(
+            Icons.call_split_rounded,
+            size: Sizes.pillIcon,
+            color: colors.text2,
+          ),
+        ),
+        const SizedBox(width: Space.s4),
+        Flexible(
+          child: Text(
+            AppLocalizations.of(context).txnRowOfPaid(formatRupees(paid)),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: style,
+          ),
+        ),
+      ],
     );
   }
 }
