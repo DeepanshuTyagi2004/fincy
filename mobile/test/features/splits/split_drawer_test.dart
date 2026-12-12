@@ -652,6 +652,30 @@ void main() {
       expect(before('Priya Nair', 'Rohan Mehta'), isTrue);
     });
 
+    shellTest('groups tied on use are ordered by name', (tester) async {
+      final api = _api(
+        base: splitsApi(
+          groups: [
+            for (final (id, name) in [
+              (flatId, 'Zed crew'),
+              ('00000000-0000-4000-8000-0000000000a2', 'alpha trip'),
+            ])
+              {
+                'id': id,
+                'name': name,
+                'createdAt': '2026-12-01T00:00:00.000Z',
+                'memberCount': 3,
+              },
+          ],
+        ),
+      );
+      await _open(tester, api);
+      await _drawer(tester);
+      final a = tester.getTopLeft(_chip('alpha trip'));
+      final z = tester.getTopLeft(_chip('Zed crew'));
+      expect(a.dy < z.dy || (a.dy == z.dy && a.dx < z.dx), isTrue);
+    });
+
     shellTest('saving remembers the people as recently used', (tester) async {
       final api = _api();
       final keys = MemoryKeyStore()..values[dataOwnerKeyName] = meId.codeUnits;

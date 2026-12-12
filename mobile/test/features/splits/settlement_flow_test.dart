@@ -193,6 +193,16 @@ void main() {
       expect(dateText('Today'), findsOneWidget);
     });
 
+    shellTest('a day chosen in the calendar is the one posted', (tester) async {
+      final api = _api();
+      await _open(tester, api, '/settle/$rohanId');
+      await _tap(tester, find.byKey(const ValueKey('split-date-row')));
+      await _tap(tester, find.byKey(const ValueKey('split-cal-day-5')));
+      await _tap(tester, find.byKey(const ValueKey('split-cal-done')));
+      await _tap(tester, find.text('Record a payment I received'));
+      expect(_posted(api).single, containsPair('occurredOn', '2026-12-05'));
+    });
+
     shellTest('the note is sent trimmed', (tester) async {
       final api = _api();
       await _open(tester, api, '/settle/$rohanId');
@@ -736,6 +746,25 @@ void main() {
       expect(find.byKey(const ValueKey('settle-detail-who')), findsOneWidget);
     });
 
+    shellTest('the opened settle-up names the user as You', (tester) async {
+      await openLinked(
+        tester,
+        withSettlement(
+          () => FakeReply(
+            200,
+            settlementJson(party: false, from: meId, to: rohanId),
+          ),
+        ),
+      );
+      await _tap(tester, find.byKey(const ValueKey('txn-settle-up')));
+      expect(
+        tester
+            .widget<Text>(find.byKey(const ValueKey('settle-detail-who')))
+            .data,
+        'You paid Someone',
+      );
+    });
+
     shellTest('a removed settle-up frees the payment at once', (tester) async {
       final credit = await openLinked(
         tester,
@@ -761,6 +790,20 @@ void main() {
       await _tap(tester, find.text('Remove link'));
       expect((await _entry(tester, credit)).settlementId, isNull);
       expect(find.byKey(const ValueKey('txn-settle-up')), findsNothing);
+    });
+
+    shellTest('an unexpected error says so and keeps the link', (tester) async {
+      final credit = await openLinked(
+        tester,
+        // A body the app cannot read throws a plain error, not an ApiException.
+        withSettlement(() => const FakeReply(200, {'id': 1})),
+      );
+      await _tap(tester, find.byKey(const ValueKey('txn-settle-up')));
+      expect(
+        find.text('Could not open this settle-up. Try again.'),
+        findsOneWidget,
+      );
+      expect((await _entry(tester, credit)).settlementId, 'st1');
     });
 
     shellTest('a failed read says so and keeps the link', (tester) async {
