@@ -365,6 +365,26 @@ void main() {
       expect(find.text('BESCOM electricity'), findsOneWidget);
     });
 
+    shellTest('a person not on Fincy can be invited from their page', (
+      tester,
+    ) async {
+      await openSplits(
+        tester,
+        splitsApi(),
+        location: '/person/p-kabir',
+        keys: await keysWithKabir(),
+      );
+      await tester.tap(find.byKey(const ValueKey('person-invite')));
+      await tester.pumpAndSettle();
+      expect(find.text('Invite to Fincy'), findsWidgets);
+      expect(find.textContaining('Hi Kabir Shah!'), findsOneWidget);
+    });
+
+    shellTest('a person on Fincy has no invite action', (tester) async {
+      await openSplits(tester, splitsApi(), location: '/person/$rohanId');
+      expect(find.byKey(const ValueKey('person-invite')), findsNothing);
+    });
+
     shellTest('settled pending person has no history and says so', (
       tester,
     ) async {

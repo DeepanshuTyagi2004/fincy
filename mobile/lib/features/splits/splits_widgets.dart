@@ -3,6 +3,7 @@ import 'dart:math' as math;
 
 import 'package:fincy_engine/fincy_engine.dart' show Paise;
 import 'package:flutter/material.dart';
+import 'package:flutter/semantics.dart' show CustomSemanticsAction;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
@@ -221,7 +222,11 @@ class OrbRow extends StatelessWidget {
     this.subtitle,
     this.trailing,
     this.onTap,
+    this.actions,
   });
+
+  /// Screen reader actions on the row's own node.
+  final Map<CustomSemanticsAction, VoidCallback>? actions;
 
   final Widget leading;
   final String title;
@@ -275,6 +280,7 @@ class OrbRow extends StatelessWidget {
     return Semantics(
       container: true,
       button: onTap != null,
+      customSemanticsActions: actions,
       child: Material(
         type: MaterialType.transparency,
         child: onTap == null ? row : InkWell(onTap: onTap, child: row),

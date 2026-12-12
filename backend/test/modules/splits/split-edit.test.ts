@@ -52,6 +52,20 @@ async function make(id: string, b: unknown) {
 const count = async (id: string) =>
   (await db.orm.em.fork().execute('select coalesce(sum(count), 0) as n from split_counters where user_id = ?', [id] as never[]))[0]!.n;
 
+describe('empty edit', () => {
+  it('changes nothing: no updatedBy, and a stranger still gets 404', async () => {
+    const a = await user();
+    const b = await user();
+    const stranger = await user();
+    const gid = await group(a, b);
+    const made = await make(a.id, body(a.id, b.id, { groupId: gid }));
+    const res = await send('patch', `/v1/splits/${made.id}`, a.id, {});
+    expect(res.status).toBe(200);
+    expect(res.body).toMatchObject({ id: made.id, updatedBy: null });
+    expect((await send('patch', `/v1/splits/${made.id}`, stranger.id, {})).status).toBe(404);
+  });
+});
+
 describe('create', () => {
   it('stores occurredOn and defaults to IST today', async () => {
     const a = await user();

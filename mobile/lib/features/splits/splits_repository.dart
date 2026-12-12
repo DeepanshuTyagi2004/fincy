@@ -203,14 +203,17 @@ class SplitsRepository {
   /// Edits the split [from]; the countdown ticket is never sent and only the
   /// fields that changed are. The request's `fileIds` are the photos the split
   /// should have (an empty list removes every photo).
-  Future<Expense> updateSplit(Expense from, SplitRequest request) async =>
-      Expense.fromJson(
-        await api.patch(
-              '/v1/splits/${from.id}',
-              body: request.toPatchJson(from),
-            )
-            as Map<String, Object?>,
-      );
+  ///
+  /// An edit that changes nothing sends nothing and returns [from]: the server
+  /// would otherwise record an edit and tell everyone.
+  Future<Expense> updateSplit(Expense from, SplitRequest request) async {
+    final patch = request.toPatchJson(from);
+    if (patch.isEmpty) return from;
+    return Expense.fromJson(
+      await api.patch('/v1/splits/${from.id}', body: patch)
+          as Map<String, Object?>,
+    );
+  }
 
   Future<void> deleteSplit(String id) async {
     await api.delete('/v1/splits/$id');

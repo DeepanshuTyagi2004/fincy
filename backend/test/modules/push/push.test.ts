@@ -276,6 +276,17 @@ describe('splits', () => {
     expect(lastTo(tb)!.msg.body).toBe('Asha edited a split with you');
   });
 
+  it('an edit that changes nothing sends no push and records no editor', async () => {
+    const [a, b] = [await user({ name: 'Asha' }), await user({ name: 'Bo' })];
+    const gid = await group('Goa', a, b);
+    const made = await send('post', '/v1/splits', a.id, split(a.id, b.id, { groupId: gid }));
+    const before = sent.length;
+    const res = await send('patch', `/v1/splits/${made.body.id}`, a.id, {});
+    expect(res.status).toBe(200);
+    expect(res.body).toMatchObject({ id: made.body.id, updatedBy: null });
+    expect(sent.length).toBe(before);
+  });
+
   it('a group split event goes to current members only, not to a participant who left', async () => {
     const [a, b, c] = [await user({ name: 'Asha' }), await user(), await user()];
     const [ta, tb, tc] = [await tokenFor(a.id), await tokenFor(b.id), await tokenFor(c.id)];

@@ -73,6 +73,78 @@ void main() {
       expect(tester.getCenter(find.text('Swiggy')).dx, closeTo(195, 1));
     });
 
+    testWidgets('after onSplit the panel is gone even under a covering route', (
+      tester,
+    ) async {
+      await pumpFincy(
+        tester,
+        Builder(
+          builder: (context) => Scaffold(
+            body: SwipeToSplit(
+              key: _swipe,
+              enabled: true,
+              // A route over the page pauses its tickers, as the drawer does.
+              onSplit: () => Navigator.of(context).push(
+                MaterialPageRoute<void>(
+                  builder: (_) => const Scaffold(body: Text('drawer')),
+                ),
+              ),
+              child: const SizedBox(
+                height: 72,
+                child: Center(child: Text('Swiggy')),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.drag(find.text('Swiggy'), const Offset(-200, 0));
+      await tester.pumpAndSettle();
+      expect(find.text('drawer'), findsOneWidget);
+      Navigator.of(tester.element(find.text('drawer'))).pop();
+      await tester.pumpAndSettle();
+      // At rest, no teal sliver left behind.
+      expect(tester.getCenter(find.text('Swiggy')).dx, closeTo(195, 1));
+      expect(find.text('Split'), findsNothing);
+      expect(find.byIcon(Icons.call_split_rounded), findsNothing);
+    });
+
+    testWidgets('the panel is a rounded pill, inset from the row', (
+      tester,
+    ) async {
+      await pumpFincy(
+        tester,
+        Scaffold(
+          body: SwipeToSplit(
+            key: _swipe,
+            enabled: true,
+            onSplit: () {},
+            verticalInset: 4,
+            child: const SizedBox(
+              height: 72,
+              child: Center(child: Text('Swiggy')),
+            ),
+          ),
+        ),
+      );
+      final g = await _hold(tester, find.text('Swiggy'));
+      await g.moveBy(const Offset(-30, 0));
+      await g.moveBy(const Offset(-60, 0));
+      await tester.pump();
+      final box = tester.widget<Container>(
+        find
+            .ancestor(
+              of: find.byIcon(Icons.call_split_rounded),
+              matching: find.byType(Container),
+            )
+            .first,
+      );
+      final deco = box.decoration! as BoxDecoration;
+      expect(deco.borderRadius, isNotNull);
+      expect(box.margin, const EdgeInsets.symmetric(vertical: 4));
+      await g.up();
+      await tester.pumpAndSettle();
+    });
+
     testWidgets('short left swipe springs back without opening', (
       tester,
     ) async {

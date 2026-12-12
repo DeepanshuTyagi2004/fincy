@@ -190,7 +190,7 @@ export async function getGroup(em: EntityManager, userId: string, groupId: strin
   const pending = await rows(
     em,
     `select i.id, u.id as user_id, u.name, u.orb_hue from group_member_invites i join users u on u.id = i.invitee_id
-      where i.group_id = ? and i.status = 'pending' order by i.created_at, i.id`,
+      where i.group_id = ? and i.status = 'pending' and u.deleted_at is null order by i.created_at, i.id`,
     [groupId],
   );
   const page = await pageSplits(em, userId, { groupId, limit: GROUP_EXPENSES_LIMIT });
@@ -602,6 +602,8 @@ export async function updateSplit(
   if ((patch.paise === undefined) !== (patch.shares === undefined)) throw new HttpError(400, 'bad_request');
   if (patch.occurredOn !== undefined) validateOccurredOn(patch.occurredOn, now);
   if (!(await canSeeSplit(em, userId, splitId))) throw new HttpError(404, 'not_found');
+  // An edit that changes nothing is not an edit: no updatedBy, no push.
+  if (Object.values(patch).every((v) => v === undefined)) return (await toSplitDtos(em, [splitId]))[0]!;
   const split = await em.findOneOrFail(SplitSchema, { id: splitId });
   const groupId = split.group?.id;
   const current = (await em.find(SplitShareSchema, { split: splitId })).map((x) => ({ userId: x.user.id, paise: x.paise }));

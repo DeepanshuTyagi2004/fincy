@@ -6810,6 +6810,24 @@
   "@splitPayerYou": {
     "description": "Split summary: how the payer is named when it is the user, lowercase, for example Paid by you · by shares."
   },
+  "splitAmountTitle": "Split {amount}",
+  "@splitAmountTitle": {
+    "description": "Split drawer header when the payment has no payee: the amount being split.",
+    "placeholders": {"amount": {"type": "String"}}
+  },
+  "splitDeleteRowTitle": "Delete \"{note}\" {amount}?",
+  "@splitDeleteRowTitle": {
+    "description": "Confirmation title for deleting a split from a list: its name and amount.",
+    "placeholders": {"note": {"type": "String"}, "amount": {"type": "String"}}
+  },
+  "splitDeleteLocalMessage": "It is removed from this phone only.",
+  "@splitDeleteLocalMessage": {
+    "description": "Confirmation text for deleting an amount kept on this phone for someone not on Fincy."
+  },
+  "splitDeleteFailed": "Could not delete that split. It may already be gone.",
+  "@splitDeleteFailed": {
+    "description": "Shown when deleting a split from a list fails; the list is read again."
+  },
   "splitPopupTitle": "Split {amount} · {payee}",
   "@splitPopupTitle": {
     "description": "Split popup header: the amount being split and who it was paid to.",

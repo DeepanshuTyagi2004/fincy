@@ -170,7 +170,10 @@ void main() {
         return _last(api).body;
       }
 
-      expect(await patch(request()), <String, Object?>{});
+      // Nothing changed: no request at all, the split comes back as it was.
+      final calls = api.requests.length;
+      expect(await _repo(api).updateSplit(from, request()), same(from));
+      expect(api.requests.length, calls);
       expect(await patch(request(note: 'New')), {'note': 'New'});
       expect(await patch(request(note: '')), {'note': null});
       expect(await patch(request(payer: rohanId)), {'payerUserId': rohanId});

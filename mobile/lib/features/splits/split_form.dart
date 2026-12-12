@@ -150,6 +150,10 @@ class _SplitFormState extends ConsumerState<SplitForm> {
   );
   final _picked = <String>[];
 
+  /// People of the split being edited that the user took off the form. They
+  /// stay off: only a tap on their chip brings them back.
+  final _removed = <String>{};
+
   /// Fincy people picked or connected while the form is open: shown at once,
   /// before the people list is read again.
   final _added = <String, _Who>{};
@@ -227,8 +231,8 @@ class _SplitFormState extends ConsumerState<SplitForm> {
   int? get _total => parsePaise(_amount.text);
 
   /// The payer and the share holders of the split being edited, besides the
-  /// user. They always stay on the form: an edit never drops or replaces
-  /// anyone the user did not change.
+  /// user. They stay on the form until the user removes them: an edit never
+  /// drops or replaces anyone the user did not change.
   Set<String> _editIds(String? me) => {
     for (final id in [
       ?widget.editing?.payerUserId,
@@ -248,7 +252,8 @@ class _SplitFormState extends ConsumerState<SplitForm> {
     return [
       ...people,
       for (final id in _editIds(me))
-        if (!people.any((p) => p.id == id)) directory[id]!,
+        if (!_removed.contains(id) && !people.any((p) => p.id == id))
+          directory[id]!,
     ];
   }
 
@@ -307,7 +312,13 @@ class _SplitFormState extends ConsumerState<SplitForm> {
   void _toggle(String id) {
     setState(() {
       _error = null;
-      _picked.contains(id) ? _picked.remove(id) : _picked.add(id);
+      if (_picked.contains(id)) {
+        _picked.remove(id);
+        _removed.add(id);
+      } else {
+        _picked.add(id);
+        _removed.remove(id);
+      }
     });
   }
 
@@ -333,6 +344,7 @@ class _SplitFormState extends ConsumerState<SplitForm> {
             member.name,
             member.orbHue,
           );
+          _removed.remove(member.userId);
           if (!_picked.contains(member.userId)) _picked.add(member.userId);
         });
       case FincyPerson():
@@ -340,8 +352,7 @@ class _SplitFormState extends ConsumerState<SplitForm> {
     }
   }
 
-  void _inviteNeedsJoin() {
-    final who = _needsJoin;
+  void _inviteNeedsJoin(PendingMember? who) {
     if (who != null) {
       showInviteToFincy(context, name: who.name, phone: who.phone);
     }
@@ -758,7 +769,20 @@ class _SplitFormState extends ConsumerState<SplitForm> {
 
     Widget chip(_Who who, bool selected, VoidCallback onTap) => FilterChip(
       avatar: PersonOrb(id: who.id, hue: who.hue, size: SplitsTokens.chipOrb),
-      label: Text(who.name),
+      // Someone not on Fincy yet says so on the chip itself.
+      label: who.pending
+          ? Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(who.name),
+                Text(
+                  l10n.splitsNotOnFincy,
+                  style: text.labelSmall!.copyWith(color: colors.text2),
+                ),
+              ],
+            )
+          : Text(who.name),
       selected: selected,
       onSelected: (_) => onTap(),
     );
@@ -852,6 +876,15 @@ class _SplitFormState extends ConsumerState<SplitForm> {
     final photosRow = SplitPhotosRow(controller: _photos);
 
     final (line, lineIsError) = _line(l10n, calc, people);
+    // Someone picked who is not on Fincy yet: say so now, not only at Save.
+    final joinWho = people.where((p) => p.pending).firstOrNull;
+    final joinMember =
+        _needsJoin ??
+        (joinWho == null
+            ? null
+            : state.members.where((m) => m.id == joinWho.id).firstOrNull);
+    final errorText =
+        _error ?? (joinWho == null ? null : l10n.splitNeedsJoin(joinWho.name));
 
     if (_compact) {
       if (_how) {
@@ -876,20 +909,22 @@ class _SplitFormState extends ConsumerState<SplitForm> {
       final payee = widget.args.payee;
       final title = widget.editing != null
           ? l10n.splitEditTitle
-          : payee == null || payee.isEmpty
-          ? l10n.splitsNewTitle
-          : l10n.splitPopupTitle(amount, payee);
+          : payee != null && payee.isNotEmpty
+          ? l10n.splitPopupTitle(amount, payee)
+          : total != null && total > 0
+          ? l10n.splitAmountTitle(amount)
+          : l10n.splitsNewTitle;
       return FincyBottomSheet(
         pinned: SplitPinnedBar(
           line: line,
           lineIsError: lineIsError,
-          error: _error,
+          error: errorText,
           label: l10n.splitsSave,
           onSave: save,
-          errorActionLabel: _needsJoin == null
+          errorActionLabel: joinMember == null || errorText == null
               ? null
               : l10n.splitNeedsJoinAction,
-          onErrorAction: _inviteNeedsJoin,
+          onErrorAction: () => _inviteNeedsJoin(joinMember),
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -957,7 +992,10 @@ class _SplitFormState extends ConsumerState<SplitForm> {
                     subtitle: _rowNote(l10n, everyone[i], everyone),
                     trailing: shares == null
                         ? null
-                        : AmountText(Paise(shares[i])),
+                        : AmountText(
+                            Paise(shares[i]),
+                            paise: shares[i] % 100 != 0,
+                          ),
                   ),
               ]),
             ),
@@ -981,20 +1019,20 @@ class _SplitFormState extends ConsumerState<SplitForm> {
             ),
             const SizedBox(height: Space.s8),
           ],
-          if (_error != null) ...[
+          if (errorText != null) ...[
             const SizedBox(height: Space.s12),
             Semantics(
               liveRegion: true,
               child: Text(
-                _error!,
+                errorText,
                 style: text.bodyMedium!.copyWith(color: colors.error),
               ),
             ),
-            if (_needsJoin != null)
+            if (joinMember != null)
               Align(
                 alignment: AlignmentDirectional.centerStart,
                 child: TextButton(
-                  onPressed: _inviteNeedsJoin,
+                  onPressed: () => _inviteNeedsJoin(joinMember),
                   child: Text(l10n.splitNeedsJoinAction),
                 ),
               ),

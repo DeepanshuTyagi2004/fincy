@@ -62,6 +62,15 @@ AppLocalizations _l10n(WidgetTester tester) =>
 
 void main() {
   group('tabs and equal', () {
+    testWidgets('equal shows exact amounts, paise when not whole', (
+      tester,
+    ) async {
+      await _pump(tester, people: const [_me, _a], total: 51700);
+      // 517 / 2 = 258.50 each, never rounded to 259.
+      expect(find.text('₹258.50'), findsNWidgets(2));
+      expect(find.text('₹259'), findsNothing);
+    });
+
     testWidgets('equal: toggling a person updates out and Done returns it', (
       tester,
     ) async {

@@ -185,7 +185,11 @@ class _Detail extends StatelessWidget {
       children: [
         Text(e.note ?? l10n.splitsExpenseFallback, style: text.titleLarge),
         const SizedBox(height: Space.s8),
-        AmountText(Paise(e.paise), size: AmountSize.large),
+        AmountText(
+          Paise(e.paise),
+          size: AmountSize.large,
+          paise: e.paise % 100 != 0,
+        ),
         const SizedBox(height: Space.s4),
         Text(
           '${l10n.splitsDetailPaidBy(nameOf(e.payerUserId))} · ${day(e.occurredOn)}',
@@ -206,7 +210,7 @@ class _Detail extends StatelessWidget {
                       Expanded(
                         child: Text(nameOf(s.userId), style: text.bodyLarge),
                       ),
-                      AmountText(Paise(s.paise)),
+                      AmountText(Paise(s.paise), paise: s.paise % 100 != 0),
                     ],
                   ),
                 ),

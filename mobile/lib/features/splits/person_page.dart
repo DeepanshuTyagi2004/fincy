@@ -19,9 +19,11 @@ import '../../widgets/rings.dart';
 import '../../widgets/satellite.dart';
 import '../../widgets/section_header.dart';
 import '../../widgets/states.dart';
+import 'invite_to_fincy_sheet.dart';
 import 'pending_people.dart';
 import 'person_view.dart';
 import 'split_detail_sheet.dart';
+import 'split_row_actions.dart';
 import 'splits_models.dart';
 import 'splits_repository.dart';
 import 'splits_widgets.dart';
@@ -90,6 +92,9 @@ class _Content extends ConsumerStatefulWidget {
 class _ContentState extends ConsumerState<_Content> {
   PersonView get person => widget.person;
   String? get groupId => widget.groupId;
+
+  /// Splits deleted from this list, gone before the next read lands.
+  final _gone = <String>{};
 
   PersonSplitsKey get _key => (userId: person.id, groupId: groupId);
 
@@ -163,10 +168,30 @@ class _ContentState extends ConsumerState<_Content> {
         return false;
       },
       child: PinnedBody(
-        actions: FincyButton(
-          label: l10n.splitsSettleUp,
-          onPressed: () =>
-              context.push(Routes.settleOf(person.id, groupId: groupId)),
+        actions: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            // Someone not on Fincy yet can be invited from here.
+            if (person.pending) ...[
+              FincyButton(
+                key: const ValueKey('person-invite'),
+                label: l10n.inviteToFincyTitle,
+                kind: FincyButtonKind.secondary,
+                onPressed: () => showInviteToFincy(
+                  context,
+                  name: person.name,
+                  phone: person.phone!,
+                ),
+              ),
+              const SizedBox(height: Space.s12),
+            ],
+            FincyButton(
+              label: l10n.splitsSettleUp,
+              onPressed: () =>
+                  context.push(Routes.settleOf(person.id, groupId: groupId)),
+            ),
+          ],
         ),
         hero: Center(
           child: Rings(
@@ -234,16 +259,26 @@ class _ContentState extends ConsumerState<_Content> {
                 child: Column(
                   children: separated([
                     for (final e in person.history)
-                      OrbRow(
-                        leading: Icon(
-                          e.paise > 0
-                              ? Icons.call_made_rounded
-                              : Icons.check_rounded,
-                          color: colors.text2,
+                      SplitRowActions(
+                        key: ValueKey(
+                          'local-entry-${e.at.microsecondsSinceEpoch}',
                         ),
+                        local: true,
                         title: e.note ?? l10n.splitsExpenseFallback,
-                        subtitle: formatIstDate(e.at),
-                        trailing: BalanceAmount(e.paise),
+                        paise: e.paise,
+                        onDelete: () => deleteLocalEntry(ref, e),
+                        builder: (actions) => OrbRow(
+                          actions: actions,
+                          leading: Icon(
+                            e.paise > 0
+                                ? Icons.call_made_rounded
+                                : Icons.check_rounded,
+                            color: colors.text2,
+                          ),
+                          title: e.note ?? l10n.splitsExpenseFallback,
+                          subtitle: formatIstDate(e.at),
+                          trailing: BalanceAmount(e.paise),
+                        ),
                       ),
                   ]),
                 ),
@@ -261,7 +296,7 @@ class _ContentState extends ConsumerState<_Content> {
     final colors = context.fincyColors;
     final splits = [
       for (final e in [...?first?.items, ..._more])
-        if (!e.deleted) e,
+        if (!e.deleted && !_gone.contains(e.id)) e,
     ];
     if (splits.isEmpty && !_loading) return const [];
     return [
@@ -272,22 +307,34 @@ class _ContentState extends ConsumerState<_Content> {
         child: Column(
           children: separated([
             for (final e in splits)
-              OrbRow(
-                leading: Icon(
-                  Icons.receipt_long_outlined,
-                  size: Sizes.tileIcon,
-                  color: colors.text,
-                ),
+              SplitRowActions(
+                key: ValueKey('split-row-${e.id}'),
                 title: e.note ?? l10n.splitsExpenseFallback,
-                subtitle: formatIstDate(
-                  istDayStartUtc(
-                    e.occurredOn.year,
-                    e.occurredOn.month,
-                    e.occurredOn.day,
+                paise: e.paise,
+                onEdit: () => editSplitRow(context, ref, e),
+                onDelete: () async {
+                  if (await deleteSplitRow(context, ref, e) && mounted) {
+                    setState(() => _gone.add(e.id));
+                  }
+                },
+                builder: (actions) => OrbRow(
+                  actions: actions,
+                  leading: Icon(
+                    Icons.receipt_long_outlined,
+                    size: Sizes.tileIcon,
+                    color: colors.text,
                   ),
+                  title: e.note ?? l10n.splitsExpenseFallback,
+                  subtitle: formatIstDate(
+                    istDayStartUtc(
+                      e.occurredOn.year,
+                      e.occurredOn.month,
+                      e.occurredOn.day,
+                    ),
+                  ),
+                  trailing: AmountText(Paise(e.paise)),
+                  onTap: () => showSplitDetail(context, e.id),
                 ),
-                trailing: AmountText(Paise(e.paise)),
-                onTap: () => showSplitDetail(context, e.id),
               ),
           ]),
         ),

@@ -27,6 +27,7 @@ import 'split_drawer.dart';
 import 'split_snapshot.dart';
 import 'splits_models.dart';
 import 'splits_repository.dart';
+import 'split_row_actions.dart';
 import 'splits_widgets.dart';
 
 /// How close to the end of the list (in pixels) the next page is read.
@@ -113,6 +114,9 @@ class _Content extends ConsumerStatefulWidget {
 }
 
 class _ContentState extends ConsumerState<_Content> {
+  /// Splits deleted from this list, gone before the next read lands.
+  final _gone = <String>{};
+
   // Expenses read after the group's first page, and where the next page starts.
   final _more = <Expense>[];
   late String? _next = widget.group.nextBefore;
@@ -204,7 +208,7 @@ class _ContentState extends ConsumerState<_Content> {
 
     final expenses = [
       for (final e in [...group.expenses, ..._more])
-        if (!e.deleted) e,
+        if (!e.deleted && !_gone.contains(e.id)) e,
     ];
     return NotificationListener<ScrollNotification>(
       onNotification: _onScroll,
@@ -319,32 +323,45 @@ class _ContentState extends ConsumerState<_Content> {
                   : Column(
                       children: separated([
                         for (final e in expenses)
-                          OrbRow(
-                            leading: FincyCard(
-                              radius: Radii.pill,
-                              child: SizedBox.square(
-                                dimension: SplitsTokens.rowOrb,
-                                child: Icon(
-                                  Icons.receipt_long_outlined,
-                                  size: Sizes.tileIcon,
-                                  color: colors.text,
+                          SplitRowActions(
+                            key: ValueKey('split-row-${e.id}'),
+                            title: e.note ?? l10n.splitsExpenseFallback,
+                            paise: e.paise,
+                            onEdit: () => editSplitRow(context, ref, e),
+                            onDelete: () async {
+                              if (await deleteSplitRow(context, ref, e) &&
+                                  mounted) {
+                                setState(() => _gone.add(e.id));
+                              }
+                            },
+                            builder: (actions) => OrbRow(
+                              actions: actions,
+                              leading: FincyCard(
+                                radius: Radii.pill,
+                                child: SizedBox.square(
+                                  dimension: SplitsTokens.rowOrb,
+                                  child: Icon(
+                                    Icons.receipt_long_outlined,
+                                    size: Sizes.tileIcon,
+                                    color: colors.text,
+                                  ),
                                 ),
                               ),
+                              title: e.note ?? l10n.splitsExpenseFallback,
+                              subtitle: addedBy(
+                                e,
+                                e.payerUserId == me
+                                    ? l10n.splitsYouPaid(
+                                        formatIstDate(e.createdAt),
+                                      )
+                                    : l10n.splitsPaidBy(
+                                        nameOf(e.payerUserId),
+                                        formatIstDate(e.createdAt),
+                                      ),
+                              ),
+                              trailing: AmountText(Paise(e.paise)),
+                              onTap: () => showSplitDetail(context, e.id),
                             ),
-                            title: e.note ?? l10n.splitsExpenseFallback,
-                            subtitle: addedBy(
-                              e,
-                              e.payerUserId == me
-                                  ? l10n.splitsYouPaid(
-                                      formatIstDate(e.createdAt),
-                                    )
-                                  : l10n.splitsPaidBy(
-                                      nameOf(e.payerUserId),
-                                      formatIstDate(e.createdAt),
-                                    ),
-                            ),
-                            trailing: AmountText(Paise(e.paise)),
-                            onTap: () => showSplitDetail(context, e.id),
                           ),
                       ]),
                     ),
