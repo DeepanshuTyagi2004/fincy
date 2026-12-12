@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 
 import '../../app/format.dart';
 import '../../app/theme/fincy_colors.dart';
+import '../../app/theme/splits_tokens.dart';
 import '../../app/theme/tokens.dart';
 import '../../l10n/gen/app_localizations.dart';
 import '../../widgets/amount_text.dart';
@@ -229,8 +230,9 @@ class _Dots extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final paint = Paint()..color = color;
-    for (var x = 1.0; x < size.width; x += 4) {
-      canvas.drawCircle(Offset(x, size.height / 2), 0.75, paint);
+    final middle = size.center(Offset.zero).dy;
+    for (var x = 1.0; x < size.width; x += SplitsTokens.dotStep) {
+      canvas.drawCircle(Offset(x, middle), SplitsTokens.dotRadius, paint);
     }
   }
 

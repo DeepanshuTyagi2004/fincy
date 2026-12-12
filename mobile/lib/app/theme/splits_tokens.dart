@@ -71,4 +71,14 @@ abstract final class SplitsTokens {
 
   /// Lines a split's note takes in its row before it is cut.
   static const int noteMaxLines = 2;
+
+  /// Receipt dotted divider: dot spacing and radius.
+  static const double dotStep = 4;
+  static const double dotRadius = .75;
+
+  /// Selected ring and tab underline thickness (How step).
+  static const double selectStroke = 2;
+
+  /// Invite message field: longest height in lines.
+  static const int inviteMessageMaxLines = 6;
 }

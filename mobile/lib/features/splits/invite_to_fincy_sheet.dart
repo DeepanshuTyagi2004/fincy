@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../app/theme/fincy_colors.dart';
+import '../../app/theme/splits_tokens.dart';
 import '../../app/theme/tokens.dart';
 import '../../l10n/gen/app_localizations.dart';
 import '../../widgets/fincy_bottom_sheet.dart';
@@ -241,7 +242,7 @@ class _InviteBodyState extends ConsumerState<_InviteBody> {
             key: const ValueKey('invite-message'),
             controller: _message,
             minLines: 4,
-            maxLines: 6,
+            maxLines: SplitsTokens.inviteMessageMaxLines,
             textCapitalization: TextCapitalization.sentences,
             decoration: InputDecoration(
               labelText: l10n.inviteMessageLabel,

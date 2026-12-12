@@ -509,8 +509,10 @@ class _PayerOrb extends StatelessWidget {
                   decoration: BoxDecoration(
                     shape: BoxShape.circle,
                     border: Border.all(
-                      color: selected ? colors.accent : Colors.transparent,
-                      width: 2,
+                      color: selected
+                          ? colors.accent
+                          : colors.accent.withValues(alpha: 0),
+                      width: SplitsTokens.selectStroke,
                     ),
                   ),
                   child: Padding(
@@ -587,8 +589,8 @@ class _ModeTabs extends StatelessWidget {
                         bottom: BorderSide(
                           color: i == selected
                               ? colors.accent
-                              : Colors.transparent,
-                          width: 2,
+                              : colors.accent.withValues(alpha: 0),
+                          width: SplitsTokens.selectStroke,
                         ),
                       ),
                     ),
