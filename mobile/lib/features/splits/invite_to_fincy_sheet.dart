@@ -8,7 +8,6 @@ import '../../widgets/fincy_bottom_sheet.dart';
 import '../../widgets/states.dart';
 import '../profile/profile_providers.dart';
 import '../shell/fincy_snack.dart';
-import 'invites.dart' show inviteSharerProvider;
 import 'phone_number.dart';
 import 'share_text.dart';
 import 'url_opener.dart';

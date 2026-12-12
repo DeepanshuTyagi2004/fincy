@@ -16,7 +16,7 @@ import '../../widgets/rings.dart';
 import '../../widgets/satellite.dart';
 import '../../widgets/states.dart';
 import '../shell/fincy_snack.dart';
-import '../splits/invites.dart' show inviteSharerProvider;
+import '../splits/share_text.dart' show inviteSharerProvider;
 import 'ledger_insights.dart';
 import 'profile_frame.dart';
 import 'profile_providers.dart';

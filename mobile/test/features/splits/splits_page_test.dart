@@ -94,6 +94,9 @@ void main() {
         closeTo(0, Space.s4),
       );
       expect(summary.top, lessThan(groups.top));
+      await tester.tap(find.text('New group'));
+      await tester.pumpAndSettle();
+      expect(find.byType(NewGroupPage), findsOneWidget);
     });
 
     shellTest('the error state centres above the nav bar', (tester) async {

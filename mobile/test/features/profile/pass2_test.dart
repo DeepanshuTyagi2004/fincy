@@ -3,7 +3,7 @@ import 'package:fincy/features/premium/paywall_page.dart';
 import 'package:fincy/features/profile/ledger_insights.dart';
 import 'package:fincy/features/profile/list_pages.dart';
 import 'package:fincy/features/profile/profile_strips.dart';
-import 'package:fincy/features/splits/invites.dart';
+import 'package:fincy/features/splits/share_text.dart';
 import 'package:fincy/l10n/gen/app_localizations_en.dart';
 import 'package:fincy/widgets/dot_matrix.dart';
 import 'package:fincy/widgets/locked_card.dart';

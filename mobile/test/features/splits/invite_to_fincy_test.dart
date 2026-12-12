@@ -1,5 +1,5 @@
 import 'package:fincy/features/splits/invite_to_fincy_sheet.dart';
-import 'package:fincy/features/splits/invites.dart';
+import 'package:fincy/features/splits/share_text.dart';
 import 'package:fincy/features/splits/splits_page.dart';
 import 'package:fincy/features/splits/url_opener.dart';
 import 'package:flutter/services.dart';
