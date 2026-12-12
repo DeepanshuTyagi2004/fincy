@@ -8274,6 +8274,66 @@ abstract class AppLocalizations {
   /// **'{name} is owed the full amount'**
   String splitQuickTheyOwed(String name);
 
+  /// Split step: sub-line of a quick card, what the other person owes.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} owes {amount}'**
+  String splitQuickOwes(String name, String amount);
+
+  /// Split step: sub-line of a quick card, what you owe the other person.
+  ///
+  /// In en, this message translates to:
+  /// **'You owe {amount}'**
+  String splitQuickYouOwe(String amount);
+
+  /// Split step: label above the orbs that pick who paid.
+  ///
+  /// In en, this message translates to:
+  /// **'Who paid?'**
+  String get splitWhoPaid;
+
+  /// Split step: text tab for an equal split.
+  ///
+  /// In en, this message translates to:
+  /// **'Equal'**
+  String get splitTabEqualShort;
+
+  /// Split step: text tab for exact rupee amounts.
+  ///
+  /// In en, this message translates to:
+  /// **'Exact ₹'**
+  String get splitTabExactShort;
+
+  /// Split step: text tab for percentages.
+  ///
+  /// In en, this message translates to:
+  /// **'Percent'**
+  String get splitTabPercentShort;
+
+  /// Split step: text tab for an equal split with adjustments.
+  ///
+  /// In en, this message translates to:
+  /// **'Adjust'**
+  String get splitTabAdjustShort;
+
+  /// Split step: the meter above Done when the split adds up to the total.
+  ///
+  /// In en, this message translates to:
+  /// **'Adds up to {amount}'**
+  String splitAddsUp(String amount);
+
+  /// Split step: label of a row's lock button; a locked amount stays put when the others rebalance.
+  ///
+  /// In en, this message translates to:
+  /// **'Lock {name}\'s amount'**
+  String splitLockRow(String name);
+
+  /// Split step: label of a locked row's lock button.
+  ///
+  /// In en, this message translates to:
+  /// **'Unlock {name}\'s amount'**
+  String splitUnlockRow(String name);
+
   /// Split step: divider between the quick choices and the full set of ways to split.
   ///
   /// In en, this message translates to:

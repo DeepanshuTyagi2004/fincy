@@ -6661,6 +6661,51 @@
     "description": "Split step: quick choice for two people, the other person paid and you owe the whole amount.",
     "placeholders": {"name": {"type": "String"}}
   },
+  "splitQuickOwes": "{name} owes {amount}",
+  "@splitQuickOwes": {
+    "description": "Split step: sub-line of a quick card, what the other person owes.",
+    "placeholders": {"name": {"type": "String"}, "amount": {"type": "String"}}
+  },
+  "splitQuickYouOwe": "You owe {amount}",
+  "@splitQuickYouOwe": {
+    "description": "Split step: sub-line of a quick card, what you owe the other person.",
+    "placeholders": {"amount": {"type": "String"}}
+  },
+  "splitWhoPaid": "Who paid?",
+  "@splitWhoPaid": {
+    "description": "Split step: label above the orbs that pick who paid."
+  },
+  "splitTabEqualShort": "Equal",
+  "@splitTabEqualShort": {
+    "description": "Split step: text tab for an equal split."
+  },
+  "splitTabExactShort": "Exact \u20b9",
+  "@splitTabExactShort": {
+    "description": "Split step: text tab for exact rupee amounts."
+  },
+  "splitTabPercentShort": "Percent",
+  "@splitTabPercentShort": {
+    "description": "Split step: text tab for percentages."
+  },
+  "splitTabAdjustShort": "Adjust",
+  "@splitTabAdjustShort": {
+    "description": "Split step: text tab for an equal split with adjustments."
+  },
+  "splitAddsUp": "Adds up to {amount}",
+  "@splitAddsUp": {
+    "description": "Split step: the meter above Done when the split adds up to the total.",
+    "placeholders": {"amount": {"type": "String"}}
+  },
+  "splitLockRow": "Lock {name}'s amount",
+  "@splitLockRow": {
+    "description": "Split step: label of a row's lock button; a locked amount stays put when the others rebalance.",
+    "placeholders": {"name": {"type": "String"}}
+  },
+  "splitUnlockRow": "Unlock {name}'s amount",
+  "@splitUnlockRow": {
+    "description": "Split step: label of a locked row's lock button.",
+    "placeholders": {"name": {"type": "String"}}
+  },
   "splitMoreWays": "More ways",
   "@splitMoreWays": {
     "description": "Split step: divider between the quick choices and the full set of ways to split."

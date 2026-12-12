@@ -175,7 +175,9 @@ void main() {
       await _drawer(tester);
       await _tap(tester, _chip('Rohan Mehta'));
       await _tap(tester, find.text('Paid by you · split equally'));
-      expect(find.byType(ChoiceChip), findsNWidgets(4 + 2));
+      for (final key in ['you-paid', 'you-owed', 'they-paid', 'they-owed']) {
+        expect(find.byKey(ValueKey('split-how-quick-$key')), findsOneWidget);
+      }
       await _tap(tester, find.text('Rohan Mehta is owed the full amount'));
       expect(
         find.text('Paid by Rohan Mehta · by exact amounts'),

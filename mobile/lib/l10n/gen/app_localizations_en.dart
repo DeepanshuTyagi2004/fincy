@@ -5109,6 +5109,46 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String splitQuickOwes(String name, String amount) {
+    return '$name owes $amount';
+  }
+
+  @override
+  String splitQuickYouOwe(String amount) {
+    return 'You owe $amount';
+  }
+
+  @override
+  String get splitWhoPaid => 'Who paid?';
+
+  @override
+  String get splitTabEqualShort => 'Equal';
+
+  @override
+  String get splitTabExactShort => 'Exact ₹';
+
+  @override
+  String get splitTabPercentShort => 'Percent';
+
+  @override
+  String get splitTabAdjustShort => 'Adjust';
+
+  @override
+  String splitAddsUp(String amount) {
+    return 'Adds up to $amount';
+  }
+
+  @override
+  String splitLockRow(String name) {
+    return 'Lock $name\'s amount';
+  }
+
+  @override
+  String splitUnlockRow(String name) {
+    return 'Unlock $name\'s amount';
+  }
+
+  @override
   String get splitMoreWays => 'More ways';
 
   @override
