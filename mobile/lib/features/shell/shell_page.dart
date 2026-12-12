@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import '../../app/providers.dart';
 import '../../app/routes.dart';
 import '../../app/scan_to_pay.dart';
+import '../../app/tab_order.dart';
 import '../../app/theme/fincy_colors.dart';
 import '../../app/theme/fincy_motion.dart';
 import '../../app/theme/tokens.dart';
@@ -67,6 +68,7 @@ class _ShellPageState extends ConsumerState<ShellPage>
     }
   }
 
+  /// [index] is a branch index, whatever position the tab is shown at.
   void _goTab(int index) {
     _setOpen(false);
     widget.navigationShell.goBranch(
@@ -164,6 +166,7 @@ class _ShellPageState extends ConsumerState<ShellPage>
         ),
         bottomNav: FincyNavBar(
           currentIndex: index,
+          order: ref.watch(tabOrderProvider),
           onTab: _goTab,
           onPlus: () => _setOpen(!_open),
           plusTurns: _plusTurns,

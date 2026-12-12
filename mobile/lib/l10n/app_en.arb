@@ -1110,6 +1110,23 @@
   "milestonesGroupTodo": "Not yet",
   "settingsAppearance": "Appearance",
   "settingsTheme": "Theme",
+  "settingsTabOrder": "Tab order",
+  "@settingsTabOrder": {
+    "description": "Settings row and page title: choose the order of the bottom tabs."
+  },
+  "tabOrderHint": "Hold and drag a tab to move it. The first tab is where the app opens.",
+  "@tabOrderHint": {
+    "description": "Tab order page: how to reorder."
+  },
+  "tabOrderReset": "Reset to default",
+  "@tabOrderReset": {
+    "description": "Tab order page: button that puts the tabs back in the original order."
+  },
+  "tabOrderDragTooltip": "Drag to move {tab}",
+  "@tabOrderDragTooltip": {
+    "description": "Tab order page: screen reader label of a row's drag handle.",
+    "placeholders": {"tab": {"type": "String"}}
+  },
   "themeSystem": "System",
   "themeDark": "Dark",
   "themeLight": "Light",
