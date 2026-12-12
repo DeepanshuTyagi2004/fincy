@@ -5333,7 +5333,36 @@ class AppLocalizationsEn extends AppLocalizations {
   String get splitsDetailDeleteMessage => 'It is removed for everyone in it.';
 
   @override
-  String get splitsDetailShares => 'Shares';
+  String get splitsDetailTotal => 'Total';
+
+  @override
+  String splitsDetailPhotos(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count photos',
+      one: '1 photo',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get splitsDetailShare => 'Share';
+
+  @override
+  String splitsShareHeader(
+    String title,
+    String total,
+    String payer,
+    String date,
+  ) {
+    return '$title, $total. Paid by $payer on $date.';
+  }
+
+  @override
+  String splitsShareLine(String name, String amount) {
+    return '$name: $amount';
+  }
 
   @override
   String get splitsLeaveUnsettled =>
@@ -5448,7 +5477,29 @@ class AppLocalizationsEn extends AppLocalizations {
   String get inviteViaWhatsApp => 'WhatsApp';
 
   @override
-  String get inviteViaMore => 'More apps';
+  String get inviteViaEmail => 'Email';
+
+  @override
+  String get inviteViaCopy => 'Copy';
+
+  @override
+  String inviteSendOn(String channel) {
+    return 'Send on $channel';
+  }
+
+  @override
+  String get inviteMoreWays => 'More ways';
+
+  @override
+  String inviteName(String name) {
+    return 'Invite $name';
+  }
+
+  @override
+  String get inviteMessageLabel => 'Message';
+
+  @override
+  String get inviteSendWith => 'Send with';
 
   @override
   String get inviteCopyMessage => 'Copy message';

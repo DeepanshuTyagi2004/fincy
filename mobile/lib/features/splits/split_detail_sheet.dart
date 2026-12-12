@@ -1,6 +1,5 @@
 import 'dart:async';
 
-import 'package:fincy_engine/fincy_engine.dart' show Paise;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -9,18 +8,18 @@ import '../../app/providers.dart' show engineProvider;
 import '../../app/theme/fincy_colors.dart';
 import '../../app/theme/tokens.dart';
 import '../../l10n/gen/app_localizations.dart';
-import '../../widgets/amount_text.dart';
 import '../../widgets/confirm_dialog.dart';
 import '../../widgets/fincy_bottom_sheet.dart';
-import '../../widgets/fincy_button.dart';
-import '../../widgets/fincy_card.dart';
-import '../../widgets/section_header.dart';
 import '../../widgets/states.dart';
+import '../shell/fincy_snack.dart';
 import 'people_repository.dart' show peopleProvider;
+import 'round_action.dart';
+import 'share_text.dart';
 import 'split_drawer.dart';
 import 'split_form.dart';
 import 'split_link.dart';
 import 'split_photos_row.dart';
+import 'split_receipt.dart';
 import 'splits_models.dart';
 import 'splits_repository.dart';
 
@@ -75,6 +74,16 @@ class _SplitDetailSheetState extends ConsumerState<SplitDetailSheet> {
     if (result == SplitResult.saved) {
       ref.invalidate(splitDetailProvider(widget.splitId));
       refreshSplits(ref);
+    }
+  }
+
+  Future<void> _share(Expense e, String Function(String) nameOf) async {
+    final messenger = ScaffoldMessenger.of(context);
+    final l10n = AppLocalizations.of(context);
+    try {
+      await ref.read(inviteSharerProvider)(splitSummary(l10n, e, nameOf));
+    } on Object {
+      showFincySnack(messenger, l10n.inviteOpenFailed);
     }
   }
 
@@ -150,6 +159,7 @@ class _SplitDetailSheetState extends ConsumerState<SplitDetailSheet> {
       busy: _busy,
       failed: _failed,
       onEdit: () => _edit(e),
+      onShare: () => _share(e, nameOf),
       onDelete: () => _delete(e),
     );
   }
@@ -162,6 +172,7 @@ class _Detail extends StatelessWidget {
     required this.busy,
     required this.failed,
     required this.onEdit,
+    required this.onShare,
     required this.onDelete,
   });
 
@@ -170,6 +181,7 @@ class _Detail extends StatelessWidget {
   final bool busy;
   final bool failed;
   final VoidCallback onEdit;
+  final VoidCallback onShare;
   final VoidCallback onDelete;
 
   @override
@@ -178,47 +190,17 @@ class _Detail extends StatelessWidget {
     final colors = context.fincyColors;
     final text = Theme.of(context).textTheme;
     final e = expense;
-    String day(DateTime d) =>
-        formatIstDate(istDayStartUtc(d.year, d.month, d.day));
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text(e.note ?? l10n.splitsExpenseFallback, style: text.titleLarge),
-        const SizedBox(height: Space.s8),
-        AmountText(
-          Paise(e.paise),
-          size: AmountSize.large,
-          paise: e.paise % 100 != 0,
-        ),
-        const SizedBox(height: Space.s4),
-        Text(
-          '${l10n.splitsDetailPaidBy(nameOf(e.payerUserId))} · ${day(e.occurredOn)}',
-          style: text.bodyMedium!.copyWith(color: colors.text2),
-        ),
-        const SizedBox(height: Space.s24),
-        SectionHeader(title: l10n.splitsDetailShares),
-        const SizedBox(height: Space.s12),
-        FincyCard(
-          padding: FincyCard.inset,
-          child: Column(
-            children: [
-              for (final s in e.shares)
-                Padding(
-                  padding: const EdgeInsets.symmetric(vertical: Space.s4),
-                  child: Row(
-                    children: [
-                      Expanded(
-                        child: Text(nameOf(s.userId), style: text.bodyLarge),
-                      ),
-                      AmountText(Paise(s.paise), paise: s.paise % 100 != 0),
-                    ],
-                  ),
-                ),
-            ],
-          ),
-        ),
+        SplitReceipt(expense: e, nameOf: nameOf),
         if (e.fileIds.isNotEmpty) ...[
           const SizedBox(height: Space.s16),
+          Text(
+            l10n.splitsDetailPhotos(e.fileIds.length),
+            style: text.bodySmall!.copyWith(color: colors.text2),
+          ),
+          const SizedBox(height: Space.s8),
           SplitPhotoStrip(fileIds: e.fileIds),
         ],
         const SizedBox(height: Space.s16),
@@ -253,16 +235,35 @@ class _Detail extends StatelessWidget {
             ),
           ],
           const SizedBox(height: Space.s24),
-          FincyButton(
-            kind: FincyButtonKind.outline,
-            label: l10n.splitsDetailEdit,
-            onPressed: busy ? null : onEdit,
-          ),
-          const SizedBox(height: Space.s12),
-          FincyButton(
-            label: l10n.splitsDetailDelete,
-            kind: FincyButtonKind.destructive,
-            onPressed: busy ? null : onDelete,
+          Row(
+            children: [
+              Expanded(
+                child: RoundAction(
+                  key: const ValueKey('detail-edit'),
+                  icon: Icons.edit_outlined,
+                  label: l10n.splitsDetailEdit,
+                  color: colors.accent,
+                  onTap: busy ? null : onEdit,
+                ),
+              ),
+              Expanded(
+                child: RoundAction(
+                  key: const ValueKey('detail-share'),
+                  icon: Icons.ios_share,
+                  label: l10n.splitsDetailShare,
+                  onTap: busy ? null : onShare,
+                ),
+              ),
+              Expanded(
+                child: RoundAction(
+                  key: const ValueKey('detail-delete'),
+                  icon: Icons.delete_outline_rounded,
+                  label: l10n.splitsDetailDelete,
+                  color: colors.error,
+                  onTap: busy ? null : onDelete,
+                ),
+              ),
+            ],
           ),
         ],
       ],
