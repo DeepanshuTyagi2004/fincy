@@ -412,3 +412,33 @@ describe('account deletion', () => {
     expect(exists(kept)).toBe(true);
   });
 });
+
+describe('failing storage', () => {
+  it('a failing blob delete still commits the delete, the file is unreadable, and the purge removes it later', async () => {
+    const [a, b] = [await user(), await user()];
+    const gid = await group(a, b);
+    const errs = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    const del = vi.spyOn(blobs, 'delete').mockRejectedValue(new Error('s3 down'));
+    try {
+      const sp = await up(a.id);
+      const made = await api('post', '/v1/splits', a.id).send(splitBody(a.id, b.id, { groupId: gid, fileIds: [sp] }));
+      expect((await api('delete', `/v1/splits/${made.body.id}`, b.id)).status).toBe(204);
+      expect(errs).toHaveBeenCalledWith('files_remove_failed', { count: 1 });
+      // Detached in the transaction: nobody but the uploader can read it, and the row is still there for the purge.
+      expect((await get(b.id, sp)).status).toBe(404);
+      expect(await sql('select 1 from files where id = ? and split_id is null', [sp])).toHaveLength(1);
+
+      const photo = await up(a.id, 'group_photo');
+      const g = await api('post', '/v1/groups', a.id).send({ name: 'Down', memberUserIds: [], photoFileId: photo });
+      expect((await api('delete', `/v1/groups/${g.body.id}`, a.id)).status).toBe(204);
+      expect(await sql('select 1 from files where id = ? and group_id is null', [photo])).toHaveLength(1);
+      del.mockRestore();
+      await sql('update files set created_at = ? where id in (?, ?)', [new Date(Date.now() - 25 * 3600_000).toISOString(), sp, photo]);
+      expect(await purgeUnattachedFiles(em(), blobs, new Date())).toBeGreaterThanOrEqual(2);
+      expect(exists(sp) || exists(photo)).toBe(false);
+    } finally {
+      del.mockRestore();
+      errs.mockRestore();
+    }
+  });
+});

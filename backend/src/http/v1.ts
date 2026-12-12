@@ -43,8 +43,12 @@ export function v1Router(orm: Orm, config: Config, extraRoutes?: Router, deps: V
       onNewUser: referralOnNewUser(config),
       onAccountDeleted: cleanupDeletedAccount,
       afterAccountDeleted: async (em, userId) => {
-        await removeOwnedFiles(em, blobs, userId);
-        await cancelPlayRenewals(verifiers.play, em, userId);
+        try {
+          await cancelPlayRenewals(verifiers.play, em, userId);
+        } finally {
+          // Isolated: a failure in either step never skips the other.
+          await removeOwnedFiles(em, blobs, userId);
+        }
       },
       ...deps.auth,
     }),

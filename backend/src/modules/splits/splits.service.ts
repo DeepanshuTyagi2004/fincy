@@ -2,7 +2,7 @@ import type { EntityManager } from '@mikro-orm/postgresql';
 import { z } from 'zod';
 import { HttpError } from '../../http/errors.js';
 import type { BlobStore } from '../files/blob-store.js';
-import { attachFiles, detachSplitFilesExcept, removeFiles, removeGroupFiles, removeSplitFiles } from '../files/file-attach.js';
+import { attachFiles, detachGroupFiles, detachSplitFiles, detachSplitFilesExcept, removeFiles, removeFilesQuietly } from '../files/file-attach.js';
 import type { EntitlementPort } from '../ports.js';
 import { UserSchema } from '../users/user.entity.js';
 import {
@@ -219,7 +219,7 @@ export async function removeMember(
   memberId: string,
   now: Date,
 ): Promise<void> {
-  const groupGone = await em.transactional(async (tx) => {
+  const freed = await em.transactional(async (tx) => {
     await lockLiveGroup(tx, groupId);
     if (!(await isCurrentMember(tx, groupId, userId)) || !(await isCurrentMember(tx, groupId, memberId))) {
       throw new HttpError(404, 'not_found');
@@ -230,24 +230,25 @@ export async function removeMember(
       groupId,
       memberId,
     ] as never[]);
-    if ((await memberIds(tx, groupId)).size > 0) return false;
+    if ((await memberIds(tx, groupId)).size > 0) return [];
     await tx.execute('update groups set deleted_at = ?, updated_at = now() where id = ?', [now.toISOString(), groupId] as never[]);
-    return true;
+    return detachGroupFiles(tx, groupId);
   });
-  if (groupGone) await removeGroupFiles(em, blobs, groupId);
+  await removeFilesQuietly(em, blobs, freed);
 }
 
 /** Any current member may delete a group once nobody owes anybody in it (409 `balance_not_settled`). */
 export async function deleteGroup(em: EntityManager, blobs: BlobStore, userId: string, groupId: string, now: Date): Promise<void> {
-  await em.transactional(async (tx) => {
+  const freed = await em.transactional(async (tx) => {
     await lockLiveGroup(tx, groupId);
     await requireMember(tx, groupId, userId);
     for (const id of await memberIds(tx, groupId)) {
       if ((await balances(tx, id, groupId)).length > 0) throw new HttpError(409, 'balance_not_settled');
     }
     await tx.execute('update groups set deleted_at = ?, updated_at = now() where id = ?', [now.toISOString(), groupId] as never[]);
+    return detachGroupFiles(tx, groupId);
   });
-  await removeGroupFiles(em, blobs, groupId);
+  await removeFilesQuietly(em, blobs, freed);
 }
 
 const GROUP_EXPENSES_LIMIT = 20;
@@ -569,13 +570,16 @@ export async function updateSplit(
 /** Soft delete: the row stays (GET still returns it with `deleted: true`), balances and lists drop it. Its photos are deleted. */
 export async function deleteSplit(em: EntityManager, blobs: BlobStore, userId: string, splitId: string, now: Date): Promise<void> {
   if (!(await canSeeSplit(em, userId, splitId))) throw new HttpError(404, 'not_found');
-  const done = await rows(
-    em,
-    'update splits set deleted_at = ?, deleted_by_id = ?, updated_at = now() where id = ? and deleted_at is null returning id',
-    [now.toISOString(), userId, splitId],
-  );
-  if (done.length === 0) throw new HttpError(404, 'not_found');
-  await removeSplitFiles(em, blobs, splitId);
+  const freed = await em.transactional(async (tem) => {
+    const done = await rows(
+      tem,
+      'update splits set deleted_at = ?, deleted_by_id = ?, updated_at = now() where id = ? and deleted_at is null returning id',
+      [now.toISOString(), userId, splitId],
+    );
+    if (done.length === 0) throw new HttpError(404, 'not_found');
+    return detachSplitFiles(tem, splitId);
+  });
+  await removeFilesQuietly(em, blobs, freed);
 }
 
 export interface BalanceSummary {
