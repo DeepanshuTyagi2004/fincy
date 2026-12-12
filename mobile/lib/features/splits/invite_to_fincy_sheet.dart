@@ -9,6 +9,7 @@ import '../../widgets/states.dart';
 import '../profile/profile_providers.dart';
 import '../shell/fincy_snack.dart';
 import 'invites.dart' show inviteSharerProvider;
+import 'phone_number.dart';
 import 'share_text.dart';
 import 'url_opener.dart';
 
@@ -86,7 +87,10 @@ class InviteToFincySheet extends ConsumerWidget {
       fincyInviteLink(referral.value?.code),
     );
     final encoded = Uri.encodeComponent(text);
-    final digits = phone.replaceAll(RegExp(r'\D'), '');
+    // Phones saved before numbers were normalised may be "98765 43210".
+    final e164 = normalizeIndianPhone(phone) ?? phone;
+    final digits = e164.replaceAll(RegExp(r'\D'), '');
+    final bodySeparator = ref.watch(isIosProvider) ? '&' : '?';
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
@@ -100,7 +104,7 @@ class InviteToFincySheet extends ConsumerWidget {
           onTap: () => _open(
             context,
             ref,
-            Uri.parse('sms:$phone?body=$encoded'),
+            Uri.parse('sms:$e164${bodySeparator}body=$encoded'),
             text,
             check: false,
           ),

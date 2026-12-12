@@ -100,9 +100,14 @@ class _ContentState extends ConsumerState<_Content> {
   bool _loading = false;
   bool _pageFailed = false;
 
+  /// Bumped when the first page is read again: a page still on its way for
+  /// the old list is dropped when it arrives.
+  int _generation = 0;
+
   Future<void> _loadMore(ExpensePage first) async {
     final before = _nextKnown ? _next : first.nextBefore;
     if (before == null || _loading) return;
+    final generation = _generation;
     setState(() {
       _loading = true;
       _pageFailed = false;
@@ -111,7 +116,7 @@ class _ContentState extends ConsumerState<_Content> {
       final page = await ref
           .read(splitsRepositoryProvider)
           .expenses(withUserId: person.id, groupId: groupId, before: before);
-      if (!mounted) return;
+      if (!mounted || generation != _generation) return;
       setState(() {
         _more.addAll(page.items);
         _next = page.nextBefore;
@@ -119,7 +124,7 @@ class _ContentState extends ConsumerState<_Content> {
         _loading = false;
       });
     } on Object {
-      if (!mounted) return;
+      if (!mounted || generation != _generation) return;
       setState(() {
         _loading = false;
         _pageFailed = true;
@@ -134,9 +139,11 @@ class _ContentState extends ConsumerState<_Content> {
         : ref.watch(personSplitsProvider(_key)).value;
     // The first page was read again (an edit, a delete): start over.
     ref.listen(personSplitsProvider(_key), (_, _) {
+      _generation++;
       _more.clear();
       _nextKnown = false;
       _pageFailed = false;
+      _loading = false;
     });
     final l10n = AppLocalizations.of(context);
     final colors = context.fincyColors;
@@ -272,7 +279,13 @@ class _ContentState extends ConsumerState<_Content> {
                   color: colors.text,
                 ),
                 title: e.note ?? l10n.splitsExpenseFallback,
-                subtitle: formatIstDate(e.createdAt),
+                subtitle: formatIstDate(
+                  istDayStartUtc(
+                    e.occurredOn.year,
+                    e.occurredOn.month,
+                    e.occurredOn.day,
+                  ),
+                ),
                 trailing: AmountText(Paise(e.paise)),
                 onTap: () => showSplitDetail(context, e.id),
               ),

@@ -7,6 +7,7 @@ import '../../app/auth/auth_state.dart';
 import '../../app/key_store.dart';
 import '../../app/local_data.dart';
 import '../../app/providers.dart';
+import 'phone_number.dart';
 import 'splits_models.dart';
 import 'splits_repository.dart';
 
@@ -218,7 +219,7 @@ class PendingNotifier extends AsyncNotifier<PendingState> {
     final member = PendingMember(
       id: '$pendingIdPrefix${const Uuid().v4()}',
       name: name.trim(),
-      phone: phone.trim(),
+      phone: normalizeIndianPhone(phone.trim()) ?? phone.trim(),
     );
     await _save(
       PendingState(

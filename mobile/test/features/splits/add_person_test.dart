@@ -280,5 +280,28 @@ void main() {
       expect(api.count('POST', '/v1/people/lookup'), 0);
       expect(find.text(_note), findsOneWidget);
     });
+
+    shellTest('your own number is not added', (tester) async {
+      final api = _api()
+        ..on(
+          'GET',
+          '/v1/me',
+          (_) => const FakeReply(200, {
+            'id': meId,
+            'name': 'Aarav',
+            'phone': '+919876543210',
+          }),
+        );
+      await openSplits(
+        tester,
+        api,
+        location: '/split/new',
+        overrides: [contactPickerProvider.overrideWithValue(_aditi)],
+      );
+      await _tap(tester, find.text('Add person'));
+      await _tap(tester, find.text('Pick from contacts'));
+      expect(find.text('That is your own number.'), findsOneWidget);
+      expect(api.count('POST', '/v1/people/lookup'), 0);
+    });
   });
 }
