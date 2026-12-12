@@ -94,7 +94,7 @@ GET /v1/balances/breakdown -> [{ userId, name, orbHue, netPaise,
 - Zero nets and zero parts are dropped.
 - People are sorted by |netPaise| desc.
 - A part with `groupId: null` is one-to-one splits and settlements.
-- Only live users. Groups that were deleted keep their parts, named by their last name, because the debts are still real.
+- Deleted accounts are kept, as in `/v1/balances` (the debt is real and the totals must agree). Groups that were deleted keep their parts, named by their last name, because the debts are still real.
 - Requires auth. There is no rate limit beyond the global one.
 
 ## Non-goals
