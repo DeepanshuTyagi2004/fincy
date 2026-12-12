@@ -613,32 +613,47 @@ export interface SettlementInput {
   note?: string | undefined;
 }
 
-/** Settlement `id` as `userId` sees it. */
-async function toSettlementDto(em: EntityManager, userId: string, id: string): Promise<SettlementDto> {
-  const [r] = await rows(
-    em,
-    `select id, user_id, with_user_id, group_id, direction, paise, note, deleted_at, created_at, to_char(occurred_on, 'YYYY-MM-DD') as occurred_on
-       from settlements where id = ?`,
-    [id],
-  );
-  const recorder = r!.user_id as string;
-  const other = r!.with_user_id as string;
-  const direction = r!.direction as 'paid' | 'received';
+const SETTLEMENT_COLUMNS = `id, user_id, with_user_id, group_id, direction, paise, note, deleted_at, created_at, to_char(occurred_on, 'YYYY-MM-DD') as occurred_on`;
+
+/** One settlement row as `userId` sees it. */
+function settlementDto(userId: string, r: Record<string, unknown>): SettlementDto {
+  const recorder = r.user_id as string;
+  const other = r.with_user_id as string;
+  const direction = r.direction as 'paid' | 'received';
   const party = recorder === userId || other === userId;
   return {
-    id,
-    groupId: (r!.group_id as string | null) ?? null,
+    id: r.id as string,
+    groupId: (r.group_id as string | null) ?? null,
     fromUserId: direction === 'paid' ? recorder : other,
     toUserId: direction === 'paid' ? other : recorder,
     withUserId: party ? (recorder === userId ? other : recorder) : null,
     direction: !party ? null : recorder === userId ? direction : direction === 'paid' ? 'received' : 'paid',
-    paise: r!.paise as number,
-    occurredOn: r!.occurred_on as string,
-    note: (r!.note as string | null) ?? null,
-    createdBy: r!.user_id as string,
-    createdAt: new Date(r!.created_at as string).toISOString(),
-    deleted: r!.deleted_at !== null,
+    paise: r.paise as number,
+    occurredOn: r.occurred_on as string,
+    note: (r.note as string | null) ?? null,
+    createdBy: recorder,
+    createdAt: new Date(r.created_at as string).toISOString(),
+    deleted: r.deleted_at !== null,
   };
+}
+
+/** Settlement `id` as `userId` sees it. */
+async function toSettlementDto(em: EntityManager, userId: string, id: string): Promise<SettlementDto> {
+  const [r] = await rows(em, `select ${SETTLEMENT_COLUMNS} from settlements where id = ?`, [id]);
+  return settlementDto(userId, r!);
+}
+
+/**
+ * One settlement, deleted ones included (so a phone can tell its link is stale). A party sees it, and so does a
+ * current member of its group; anyone else gets a 404.
+ */
+export async function getSettlement(em: EntityManager, userId: string, id: string): Promise<SettlementDto> {
+  const [r] = await rows(em, `select ${SETTLEMENT_COLUMNS} from settlements where id = ?`, [id]);
+  if (r === undefined) throw new HttpError(404, 'not_found');
+  const groupId = (r.group_id as string | null) ?? null;
+  const party = r.user_id === userId || r.with_user_id === userId;
+  if (!party && (groupId === null || !(await memberIds(em, groupId)).has(userId))) throw new HttpError(404, 'not_found');
+  return settlementDto(userId, r);
 }
 
 export async function createSettlement(
@@ -664,7 +679,7 @@ export async function createSettlement(
   if (groupId === undefined) await requireConnected(em, userId, [withUserId]);
   const s = em.create(
     SettlementSchema,
-    { user: userId, withUser: withUserId, group: groupId ?? null, paise, direction, occurredOn, note: input.note ?? null } as never,
+    { user: userId, withUser: withUserId, group: groupId ?? null, paise, direction, occurredOn, note: input.note?.trim() || null } as never,
   );
   await em.flush();
   await events.settlement(em, userId, withUserId, paise, groupId);
@@ -704,10 +719,10 @@ export async function listSettlements(
   }
   const found = await rows(
     em,
-    `select id from settlements where ${where} order by occurred_on desc, date_trunc('milliseconds', created_at) desc, id desc limit ?`,
+    `select ${SETTLEMENT_COLUMNS} from settlements where ${where} order by occurred_on desc, date_trunc('milliseconds', created_at) desc, id desc limit ?`,
     [...params, q.limit],
   );
-  const items = await Promise.all(found.map((r) => toSettlementDto(em, userId, r.id as string)));
+  const items = found.map((r) => settlementDto(userId, r));
   const last = items[items.length - 1];
   return {
     items,
@@ -733,7 +748,7 @@ export async function deleteSettlement(
   if (done.length === 0) throw new HttpError(404, 'not_found');
   const r = done[0]!;
   const counterpart = (r.user_id === userId ? r.with_user_id : r.user_id) as string;
-  await events.settlementDeleted(em, userId, counterpart, r.paise as number, (r.group_id as string | null) ?? undefined);
+  await events.settlementDeleted(em, userId, counterpart, id, r.paise as number, (r.group_id as string | null) ?? undefined);
 }
 
 export interface SplitPatch {

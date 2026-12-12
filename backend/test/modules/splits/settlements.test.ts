@@ -105,6 +105,14 @@ describe('POST /v1/settlements (date and note)', () => {
     expect((await settle(a, b, { note: 'x'.repeat(200) })).note).toHaveLength(200);
   });
 
+  it('stores an empty or blank note as null', async () => {
+    const [a, b] = await pair();
+    expect((await settle(a, b, { note: '' })).note).toBeNull();
+    const blank = await settle(a, b, { note: '   ' });
+    expect(blank.note).toBeNull();
+    expect((await sql('select note from settlements where id = ?', [blank.id]))[0]).toEqual({ note: null });
+  });
+
   it('the recorder sees their direction, the other person sees it flipped', async () => {
     const [a, b] = await pair();
     const dto = await settle(a, b);
@@ -256,6 +264,30 @@ describe('DELETE /v1/settlements/:id', () => {
   });
 });
 
+describe('GET /v1/settlements/:id', () => {
+  it('shows a party the settlement from their view, deleted ones included', async () => {
+    const [a, b] = await pair();
+    const s = await settle(a, b);
+    expect((await send('get', `/v1/settlements/${s.id}`, a.id)).body).toMatchObject({ id: s.id, direction: 'paid', deleted: false });
+    expect((await send('get', `/v1/settlements/${s.id}`, b.id)).body).toMatchObject({ direction: 'received' });
+    await send('delete', `/v1/settlements/${s.id}`, a.id);
+    expect((await send('get', `/v1/settlements/${s.id}`, b.id)).body).toMatchObject({ id: s.id, deleted: true });
+  });
+
+  it('lets a current group member see a group settlement; strangers, a bad id and a missing id get 404', async () => {
+    const [a, b, c] = [await user(), await user(), await user()];
+    const g = await group('Goa', a, b, c);
+    const s = await settle(a, b, { groupId: g });
+    expect((await send('get', `/v1/settlements/${s.id}`, c.id)).body).toMatchObject({ id: s.id, direction: null, withUserId: null });
+    expect((await send('get', `/v1/settlements/${s.id}`, (await user()).id)).status).toBe(404);
+    const one = await pair();
+    const solo = await settle(one[0], one[1]);
+    expect((await send('get', `/v1/settlements/${solo.id}`, c.id)).status).toBe(404);
+    expect((await send('get', '/v1/settlements/nope', a.id)).status).toBe(404);
+    expect((await send('get', `/v1/settlements/${crypto.randomUUID()}`, a.id)).status).toBe(404);
+  });
+});
+
 describe('push on settlement delete', () => {
   const lastJob = () => jobs[jobs.length - 1]!;
 
@@ -267,7 +299,7 @@ describe('push on settlement delete', () => {
     expect(jobs).toHaveLength(1);
     expect(lastJob()).toEqual({
       userIds: [b.id],
-      msg: { title: 'Fincy', body: 'Asha removed a ₹1,250.50 settle-up', data: { kind: 'settlement' } },
+      msg: { title: 'Fincy', body: 'Asha removed a ₹1,250.50 settle-up', data: { kind: 'settlement', settlementId: s.id } },
     });
   });
 
@@ -279,7 +311,7 @@ describe('push on settlement delete', () => {
     await send('delete', `/v1/settlements/${s.id}`, b.id);
     expect(lastJob()).toEqual({
       userIds: [a.id],
-      msg: { title: 'Fincy', body: 'Ben removed a ₹50 settle-up', data: { kind: 'settlement', groupId: g } },
+      msg: { title: 'Fincy', body: 'Ben removed a ₹50 settle-up', data: { kind: 'settlement', settlementId: s.id, groupId: g } },
     });
   });
 
@@ -292,10 +324,10 @@ describe('push on settlement delete', () => {
     const errs = vi.spyOn(console, 'error').mockImplementation(() => undefined);
     try {
       await expect(
-        createSplitEvents(async () => undefined).settlementDeleted(db.orm.em.fork(), crypto.randomUUID(), crypto.randomUUID(), 100),
+        createSplitEvents(async () => undefined).settlementDeleted(db.orm.em.fork(), crypto.randomUUID(), crypto.randomUUID(), crypto.randomUUID(), 100),
       ).resolves.toBeUndefined();
       expect(errs).toHaveBeenCalledWith('push_event_failed');
-      expect(await noSplitEvents.settlementDeleted(db.orm.em.fork(), 'x', 'y', 1)).toBeUndefined();
+      expect(await noSplitEvents.settlementDeleted(db.orm.em.fork(), 'x', 'y', 'z', 1)).toBeUndefined();
     } finally {
       errs.mockRestore();
     }
