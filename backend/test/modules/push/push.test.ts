@@ -14,6 +14,7 @@ import {
   noSplitEvents,
   notifyUsers,
   runPushJob,
+  upsertPushToken,
   type PushMessage,
   type PushPort,
 } from '../../../src/modules/push/push.service.js';
@@ -129,6 +130,25 @@ describe('tokens', () => {
     await em().transactional((tx) => cleanupDeletedAccount(tx, a.id));
     expect(await sql('select 1 from push_tokens where user_id = ?', [a.id])).toHaveLength(0);
     expect(await sql('select 1 from push_tokens where user_id = ?', [b.id])).toHaveLength(1);
+  });
+});
+
+describe('token race', () => {
+  it('a unique violation from a concurrent move is retried once; other errors are not', async () => {
+    const a = await user();
+    const e = em();
+    const real = e.transactional.bind(e);
+    let calls = 0;
+    vi.spyOn(e, 'transactional').mockImplementation((async (fn: never) => {
+      if (++calls === 1) throw Object.assign(new Error('dup'), { code: '23505' });
+      return real(fn);
+    }) as never);
+    await upsertPushToken(e, a.id, 'race-dev', 'RACE-TOKEN', 'ios');
+    expect(calls).toBe(2);
+    expect(await sql('select 1 from push_tokens where token = ?', ['RACE-TOKEN'])).toHaveLength(1);
+    const e2 = em();
+    vi.spyOn(e2, 'transactional').mockRejectedValue(Object.assign(new Error('other'), { code: '40001' }));
+    await expect(upsertPushToken(e2, a.id, 'race-dev', 'X', 'ios')).rejects.toThrow('other');
   });
 });
 
@@ -254,6 +274,22 @@ describe('splits', () => {
     const solo = await send('post', '/v1/splits', a.id, split(a.id, b.id));
     await send('patch', `/v1/splits/${solo.body.id}`, a.id, { note: 'x' });
     expect(lastTo(tb)!.msg.body).toBe('Asha edited a split with you');
+  });
+
+  it('a group split event goes to current members only, not to a participant who left', async () => {
+    const [a, b, c] = [await user({ name: 'Asha' }), await user(), await user()];
+    const [ta, tb, tc] = [await tokenFor(a.id), await tokenFor(b.id), await tokenFor(c.id)];
+    const gid = await group('Goa', a, b, c);
+    // B paid for and owes only their own share: net zero, so B may leave.
+    const made = await send('post', '/v1/splits', a.id, { paise: 10000, payerUserId: b.id, shares: [{ userId: b.id, paise: 10000 }], groupId: gid });
+    expect(made.status).toBe(201);
+    expect((await send('delete', `/v1/groups/${gid}/members/${b.id}`, b.id)).status).toBe(204);
+    const before = sent.length;
+    expect((await send('patch', `/v1/splits/${made.body.id}`, a.id, { note: 'n' })).status).toBe(200);
+    expect(sent.length).toBe(before + 1);
+    expect(sent.at(-1)!.tokens).toEqual([tc]);
+    expect(sent.at(-1)!.tokens).not.toContain(ta);
+    expect(lastTo(tb)!.msg.body).not.toContain('edited');
   });
 
   it('split_push false skips user', async () => {

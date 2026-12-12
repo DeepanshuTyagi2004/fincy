@@ -79,7 +79,7 @@ export async function runPushJob(em: EntityManager, port: PushPort, job: PushJob
 }
 
 /** Stores the token for this device (one row per user and device). A token seen on another account moves here. */
-export async function upsertPushToken(
+async function storePushToken(
   em: EntityManager,
   userId: string,
   deviceId: string,
@@ -95,6 +95,22 @@ export async function upsertPushToken(
       [crypto.randomUUID(), userId, deviceId, token, platform] as never[],
     );
   });
+}
+
+/** Two requests moving the same token at once can both pass the delete and collide on the unique token: the loser retries once. */
+export async function upsertPushToken(
+  em: EntityManager,
+  userId: string,
+  deviceId: string,
+  token: string,
+  platform: 'android' | 'ios',
+): Promise<void> {
+  try {
+    await storePushToken(em, userId, deviceId, token, platform);
+  } catch (err) {
+    if ((err as { code?: string }).code !== '23505') throw err;
+    await storePushToken(em, userId, deviceId, token, platform);
+  }
 }
 
 export async function deletePushToken(em: EntityManager, userId: string, deviceId: string): Promise<void> {
@@ -132,9 +148,12 @@ export function createSplitEvents(enqueue: PushEnqueue): SplitEvents {
           [splitId],
         );
         const groupId = (split!.group_id as string | null) ?? null;
-        const people = new Set<string>([split!.payer_id as string]);
-        for (const r of await rows(em, 'select user_id from split_shares where split_id = ?', [splitId])) people.add(r.user_id as string);
-        if (groupId !== null) {
+        const people = new Set<string>();
+        if (groupId === null) {
+          people.add(split!.payer_id as string);
+          for (const r of await rows(em, 'select user_id from split_shares where split_id = ?', [splitId])) people.add(r.user_id as string);
+        } else {
+          // Only current members can still see the group; someone who left is not told.
           const members = await rows(
             em,
             `select m.user_id from group_members m join groups g on g.id = m.group_id
