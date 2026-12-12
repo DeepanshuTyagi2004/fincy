@@ -389,6 +389,25 @@ void main() {
       );
     });
 
+    shellTest('linkShare keeps the part of the payment that was not split', (
+      tester,
+    ) async {
+      final entry = await _open(tester, _api());
+      final paid = entry.amount.value;
+      // Split 600 paise of the payment; the user's share of the split is 200.
+      expect(paid, greaterThan(600));
+      final saved = Expense.fromJson(
+        _saved(paise: 600, shares: {meId: 200, rohanId: 400}),
+      );
+      await _write(
+        tester,
+        linkShare(_engine(tester), txnId: entry.id, saved: saved, meId: meId),
+      );
+      final after = await _entry(tester, entry.id);
+      expect(after.amount, Paise(paid - 400));
+      expect(after.paidAmount, Paise(paid));
+    });
+
     shellTest('split edit from detail updates the linked txn share', (
       tester,
     ) async {

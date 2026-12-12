@@ -28,18 +28,45 @@ const decisionTransfer = 'transfer';
 const decisionLooksRight = 'looksRight';
 const decisionExclude = 'exclude';
 
-/// The user's share of a split payment: value `<paise>:<splitId>`.
+/// The user's share of a split payment: value `<paise>:<splitId>`, or
+/// `<paise>/<splitPaise>:<splitId>` when the split's own amount is known.
 const decisionSplitShare = 'splitShare';
 
-/// The `(share, splitId)` in a [decisionSplitShare] value; null when it does
-/// not parse.
-({int share, String splitId})? parseSplitShare(String? value) {
+/// The `(share, splitId, splitAmount)` in a [decisionSplitShare] value; null
+/// when it does not parse. `splitAmount` is the amount that was split, null
+/// for a value saved before it was recorded.
+({int share, String splitId, int? splitAmount})? parseSplitShare(
+  String? value,
+) {
   if (value == null) return null;
   final at = value.indexOf(':');
   if (at <= 0) return null;
-  final share = int.tryParse(value.substring(0, at));
+  final head = value.substring(0, at).split('/');
+  if (head.length > 2) return null;
+  final share = int.tryParse(head.first);
   if (share == null || share < 0) return null;
-  return (share: share, splitId: value.substring(at + 1));
+  final splitAmount = head.length == 2 ? int.tryParse(head.last) : null;
+  if (head.length == 2 && (splitAmount == null || splitAmount < share)) {
+    return null;
+  }
+  return (
+    share: share,
+    splitId: value.substring(at + 1),
+    splitAmount: splitAmount,
+  );
+}
+
+/// What a split payment of [paid] counts as the user's own spend. When only
+/// part of the payment was split ([splitAmount] below [paid]), the part that
+/// was not split is still the user's, so only what the others owe leaves
+/// spend. Otherwise it is the user's [share], never more than was paid.
+int splitCountedPaise({
+  required int paid,
+  required int share,
+  int? splitAmount,
+}) {
+  if (splitAmount == null || splitAmount >= paid) return min(share, paid);
+  return paid - (splitAmount - share);
 }
 
 /// The part of a payment the user settled up with: value
@@ -347,7 +374,11 @@ ClassRow classRowOf(
     groupRole: i.group?.role?.name,
     // Clamped: a later amount correction never counts more than was paid.
     effectiveAmountPaise: split != null
-        ? min(split.share, i.amount.value)
+        ? splitCountedPaise(
+            paid: i.amount.value,
+            share: split.share,
+            splitAmount: split.splitAmount,
+          )
         : settle != null
         ? i.amount.value - min(settle.settled, i.amount.value)
         : i.group?.amount?.value,
