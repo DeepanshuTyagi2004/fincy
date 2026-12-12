@@ -2,7 +2,7 @@ import 'package:drift/drift.dart' show Value;
 import 'package:drift/native.dart';
 import 'package:fincy_engine/fincy_engine.dart';
 import 'package:fincy_engine/src/store/database.dart'
-    show TransactionsCompanion;
+    show TransactionsCompanion, TxnClassificationCompanion, TxnGroupsCompanion;
 import 'package:test/test.dart';
 
 import 'support.dart';
@@ -171,5 +171,38 @@ void main() {
     await engine.setSplitShare(id, splitId: 's1', myShare: Paise(100000));
     await engine.wipe();
     expect(await engine.txnForSplit('s1'), isNull);
+  });
+
+  test('a payment in a clubbed group cannot be split or settled', () async {
+    final id = await addDebit();
+    await engine.reclassify();
+    await engine.database
+        .into(engine.database.txnGroups)
+        .insert(
+          TxnGroupsCompanion.insert(
+            memberKey: '$id',
+            status: 'clubbed',
+            createdAt: noon,
+          ),
+        );
+    final group = await engine.database
+        .select(engine.database.txnGroups)
+        .getSingle();
+    await (engine.database.update(
+      engine.database.txnClassification,
+    )..where((c) => c.txnId.equals(id))).write(
+      TxnClassificationCompanion(
+        groupId: Value(group.id),
+        groupRole: Value(GroupRole.member.name),
+      ),
+    );
+    expect(
+      () => engine.setSplitShare(id, splitId: 's1', myShare: Paise(1)),
+      throwsArgumentError,
+    );
+    expect(
+      () => engine.setSettlementLink(id, settlementId: 'x', settled: Paise(1)),
+      throwsArgumentError,
+    );
   });
 }
