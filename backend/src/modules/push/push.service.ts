@@ -121,8 +121,8 @@ export type SplitEventKind = 'added' | 'edited' | 'deleted';
 
 /** Called after the database change has committed. Implementations never throw. */
 export interface SplitEvents {
-  split(em: EntityManager, kind: SplitEventKind, splitId: string, actorId: string): Promise<void>;
-  settlement(em: EntityManager, actorId: string, withUserId: string, paise: number): Promise<void>;
+  split(em: EntityManager, kind: SplitEventKind, splitId: string, actorId: string, alsoNotify?: string[]): Promise<void>;
+  settlement(em: EntityManager, actorId: string, withUserId: string, paise: number, groupId?: string): Promise<void>;
 }
 
 export const noSplitEvents: SplitEvents = { split: async () => undefined, settlement: async () => undefined };
@@ -140,7 +140,7 @@ export function createSplitEvents(enqueue: PushEnqueue): SplitEvents {
     }
   };
   return {
-    split: (em, kind, splitId, actorId) =>
+    split: (em, kind, splitId, actorId, alsoNotify = []) =>
       safely(async () => {
         const [split] = await rows(
           em,
@@ -148,7 +148,7 @@ export function createSplitEvents(enqueue: PushEnqueue): SplitEvents {
           [splitId],
         );
         const groupId = (split!.group_id as string | null) ?? null;
-        const people = new Set<string>();
+        const people = new Set<string>(alsoNotify);
         if (groupId === null) {
           people.add(split!.payer_id as string);
           for (const r of await rows(em, 'select user_id from split_shares where split_id = ?', [splitId])) people.add(r.user_id as string);
@@ -172,10 +172,12 @@ export function createSplitEvents(enqueue: PushEnqueue): SplitEvents {
         if (groupId !== null) data.groupId = groupId;
         await notifyUsers(em, enqueue, [...people], { title: 'Fincy', body, data }, actorId);
       }),
-    settlement: (em, actorId, withUserId, paise) =>
+    settlement: (em, actorId, withUserId, paise, groupId) =>
       safely(async () => {
         const body = `${await nameOf(em, actorId)} recorded a ${formatRupees(paise)} settle-up with you`;
-        await notifyUsers(em, enqueue, [withUserId], { title: 'Fincy', body, data: { kind: 'settlement' } }, actorId);
+        const data: Record<string, string> = { kind: 'settlement' };
+        if (groupId !== undefined) data.groupId = groupId;
+        await notifyUsers(em, enqueue, [withUserId], { title: 'Fincy', body, data }, actorId);
       }),
   };
 }

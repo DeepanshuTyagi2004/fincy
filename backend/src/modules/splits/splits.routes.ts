@@ -19,7 +19,7 @@ import {
   requestConnection,
   type InviteEvents,
 } from './member-invites.service.js';
-import { lookupPerson } from './people.service.js';
+import { listPeople, lookupPerson } from './people.service.js';
 import {
   balances,
   createGroup,
@@ -249,6 +249,10 @@ export function splitsRouter(deps: SplitsRouterDeps): Router {
     },
   );
 
+  router.get('/people', async (req, res) => {
+    res.json(await listPeople(req.em, req.userId!));
+  });
+
   router.post('/connections', rateLimit('invite_send', 30, 60, (req) => req.userId!), async (req, res) => {
     const result = await requestConnection(req.em, req.userId!, parse(userBody, req.body).userId, now(), events);
     res.status('connected' in result ? 200 : 201).json(result);
@@ -267,7 +271,7 @@ export function splitsRouter(deps: SplitsRouterDeps): Router {
   });
 
   router.delete('/invites/:id', async (req, res) => {
-    await cancelInvite(req.em, req.userId!, splitId(req.params.id));
+    await cancelInvite(req.em, req.userId!, splitId(req.params.id), now());
     res.status(204).end();
   });
 

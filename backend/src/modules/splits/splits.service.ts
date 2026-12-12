@@ -187,6 +187,12 @@ export async function getGroup(em: EntityManager, userId: string, groupId: strin
       where m.group_id = ? and m.left_at is null order by m.created_at, u.id`,
     [groupId],
   );
+  const pending = await rows(
+    em,
+    `select i.id, u.id as user_id, u.name, u.orb_hue from group_member_invites i join users u on u.id = i.invitee_id
+      where i.group_id = ? and i.status = 'pending' order by i.created_at, i.id`,
+    [groupId],
+  );
   const page = await pageSplits(em, userId, { groupId, limit: GROUP_EXPENSES_LIMIT });
   return {
     id: group.id,
@@ -194,6 +200,7 @@ export async function getGroup(em: EntityManager, userId: string, groupId: strin
     createdAt: group.createdAt.toISOString(),
     photoFileId: group.photoFileId ?? null,
     members: members.map((r) => ({ userId: r.id as string, name: r.name as string, orbHue: r.orb_hue as string })),
+    pendingInvites: pending.map((r) => ({ inviteId: r.id as string, userId: r.user_id as string, name: r.name as string, orbHue: r.orb_hue as string })),
     expenses: page.items,
     nextBefore: page.nextBefore,
     balances: await balances(em, userId, groupId),
@@ -443,21 +450,26 @@ function validateOccurredOn(day: string, now: Date): void {
   }
 }
 
-async function validateParticipants(em: EntityManager, userId: string, input: SplitInput): Promise<void> {
+/**
+ * `already` are people who were in the split before an edit: they were checked when it was saved, so a person
+ * who has since left the group or deleted their account does not block editing the split.
+ */
+async function validateParticipants(em: EntityManager, userId: string, input: SplitInput, already: Set<string> = new Set()): Promise<void> {
   const shareIds = input.shares.map((s) => s.userId);
   if (new Set(shareIds).size !== shareIds.length) throw new HttpError(400, 'duplicate_share');
   if (input.shares.reduce((sum, s) => sum + s.paise, 0) !== input.paise) throw new HttpError(400, 'shares_mismatch');
   const participants = [...new Set([input.payerUserId, ...shareIds])];
+  const added = participants.filter((id) => !already.has(id));
   if (input.groupId === undefined) {
     // Outside a group the caller must be in the split; in a group any member may record it (#171).
     if (!participants.includes(userId)) throw new HttpError(400, 'not_a_participant');
-    if ((await existingUserIds(em, participants)).size !== participants.length) throw new HttpError(400, 'invalid_members');
-    await requireConnected(em, userId, participants);
+    if ((await existingUserIds(em, added)).size !== added.length) throw new HttpError(400, 'invalid_members');
+    await requireConnected(em, userId, added);
     return;
   }
   await requireMember(em, input.groupId, userId);
   const members = await memberIds(em, input.groupId);
-  if (!participants.every((id) => members.has(id))) throw new HttpError(400, 'invalid_members');
+  if (!added.every((id) => members.has(id))) throw new HttpError(400, 'invalid_members');
 }
 
 /**
@@ -547,7 +559,7 @@ export async function createSettlement(
   if (groupId === undefined) await requireConnected(em, userId, [withUserId]);
   const s = em.create(SettlementSchema, { user: userId, withUser: withUserId, group: groupId ?? null, paise, direction } as never);
   await em.flush();
-  await events.settlement(em, userId, withUserId, paise);
+  await events.settlement(em, userId, withUserId, paise, groupId);
   return { id: s.id, withUserId, groupId: groupId ?? null, paise, direction, createdAt: s.createdAt.toISOString() };
 }
 
@@ -558,6 +570,20 @@ export interface SplitPatch {
   note?: string | null | undefined;
   occurredOn?: string | undefined;
   fileIds?: string[] | undefined;
+}
+
+const sharesKey = (shares: { userId: string; paise: number }[]) =>
+  shares
+    .map((x) => `${x.userId}:${x.paise}`)
+    .sort()
+    .join(',');
+
+function moneyChanged(
+  split: { paise: number; payer: { id: string } },
+  current: { userId: string; paise: number }[],
+  next: { paise: number; payerUserId: string; shares: { userId: string; paise: number }[] },
+): boolean {
+  return next.paise !== split.paise || next.payerUserId !== split.payer.id || sharesKey(next.shares) !== sharesKey(current);
 }
 
 /**
@@ -578,15 +604,16 @@ export async function updateSplit(
   if (!(await canSeeSplit(em, userId, splitId))) throw new HttpError(404, 'not_found');
   const split = await em.findOneOrFail(SplitSchema, { id: splitId });
   const groupId = split.group?.id;
-  if (patch.paise !== undefined || patch.payerUserId !== undefined) {
-    const current = await em.find(SplitShareSchema, { split: splitId });
-    await validateParticipants(em, userId, {
-      groupId,
-      paise: patch.paise ?? split.paise,
-      payerUserId: patch.payerUserId ?? split.payer.id,
-      shares: patch.shares ?? current.map((x) => ({ userId: x.user.id, paise: x.paise })),
-    });
-  }
+  const current = (await em.find(SplitShareSchema, { split: splitId })).map((x) => ({ userId: x.user.id, paise: x.paise }));
+  const before = new Set([split.payer.id, ...current.map((x) => x.userId)]);
+  const next = {
+    groupId,
+    paise: patch.paise ?? split.paise,
+    payerUserId: patch.payerUserId ?? split.payer.id,
+    shares: patch.shares ?? current,
+  };
+  // Only a real change to the money or the people is validated: a note or photo edit always goes through.
+  if (moneyChanged(split, current, next)) await validateParticipants(em, userId, next, before);
   const detached = await em.transactional(async (tem) => {
     // Lock the row, then check it is still live: a concurrent delete cannot be edited.
     const locked = await rows(tem, 'select deleted_at from splits where id = ? for update', [splitId]);
@@ -608,7 +635,8 @@ export async function updateSplit(
     return detachSplitFilesExcept(tem, splitId, patch.fileIds);
   });
   await removeFilesQuietly(em, blobs, detached);
-  await events.split(em, 'edited', splitId, userId);
+  // A one to one split tells the people it had before the edit too (one may have been taken off it).
+  await events.split(em, 'edited', splitId, userId, groupId === undefined ? [...before] : []);
   return (await toSplitDtos(em, [splitId]))[0]!;
 }
 

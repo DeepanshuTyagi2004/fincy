@@ -1,5 +1,6 @@
 import type { EntityManager } from '@mikro-orm/postgresql';
 import { HttpError } from '../../http/errors.js';
+import { balances } from './splits.service.js';
 
 export type PersonLookup = { onFincy: false; self?: true } | { onFincy: true; userId: string; name: string; orbHue: string };
 
@@ -30,4 +31,31 @@ export async function lookupPerson(em: EntityManager, userId: string, rawPhone: 
   if (found === undefined) return { onFincy: false };
   if (found.id === userId) return { onFincy: false, self: true };
   return { onFincy: true, userId: found.id, name: found.name, orbHue: found.orb_hue };
+}
+
+export interface Person {
+  userId: string;
+  name: string;
+  orbHue: string;
+}
+
+/**
+ * Everyone the caller can split with: accepted connections, people in a current shared group, and people
+ * with an open balance (live accounts only, never the caller). No phone numbers.
+ */
+export async function listPeople(em: EntityManager, userId: string): Promise<Person[]> {
+  const owed = (await balances(em, userId)).map((b) => b.userId);
+  const owedMarks = owed.length === 0 ? 'null' : owed.map(() => '?').join(', ');
+  const found = (await em.execute(
+    `select u.id, u.name, u.orb_hue from users u
+      where u.deleted_at is null and u.id <> ?
+        and (u.id in (${owedMarks})
+          or exists (select 1 from connections c where (c.user_a_id = ? and c.user_b_id = u.id) or (c.user_b_id = ? and c.user_a_id = u.id))
+          or exists (select 1 from group_members me join group_members other on other.group_id = me.group_id
+                      join groups g on g.id = me.group_id
+                      where me.user_id = ? and me.left_at is null and other.user_id = u.id and other.left_at is null and g.deleted_at is null))
+      order by u.name, u.id`,
+    [userId, ...owed, userId, userId, userId] as never[],
+  )) as unknown as { id: string; name: string; orb_hue: string }[];
+  return found.map((r) => ({ userId: r.id, name: r.name, orbHue: r.orb_hue }));
 }
