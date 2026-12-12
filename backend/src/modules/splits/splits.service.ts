@@ -4,6 +4,7 @@ import { HttpError } from '../../http/errors.js';
 import type { BlobStore } from '../files/blob-store.js';
 import { attachFiles, detachGroupFiles, detachSplitFiles, detachSplitFilesExcept, removeFiles, removeFilesQuietly } from '../files/file-attach.js';
 import type { EntitlementPort } from '../ports.js';
+import { createGroupInvites, inviteDtos, noInviteEvents, type InviteEvents } from './member-invites.service.js';
 import { UserSchema } from '../users/user.entity.js';
 import {
   GroupMemberSchema,
@@ -80,24 +81,42 @@ async function memberIds(em: EntityManager, groupId: string): Promise<Set<string
   return new Set(members.map((m) => m.user_id as string));
 }
 
-/**
- * Outside a group, a split or settlement needs the caller and every other person to share at
- * least one group (403 `not_connected`). Ids are only ever learned through groups, so honest use
- * is unaffected; a stranger holding a leaked UUID cannot write into someone's balances.
- */
-async function requireConnected(em: EntityManager, userId: string, others: string[]): Promise<void> {
-  const wanted = [...new Set(others.filter((id) => id !== userId))];
-  if (wanted.length === 0) return;
-  const found = await rows(
+/** Which of `wanted` the caller is connected to: they share a current group, or accepted a connection. */
+export async function connectedAmong(em: EntityManager, userId: string, wanted: string[]): Promise<Set<string>> {
+  const marks = wanted.map(() => '?').join(', ');
+  const viaGroups = await rows(
     em,
     `select distinct other.user_id from group_members me
        join group_members other on other.group_id = me.group_id
       where me.user_id = ? and me.left_at is null and other.left_at is null
         and not exists (select 1 from groups g where g.id = me.group_id and g.deleted_at is not null)
-        and other.user_id in (${wanted.map(() => '?').join(', ')})`,
+        and other.user_id in (${marks})`,
     [userId, ...wanted],
   );
-  if (found.length !== wanted.length) throw new HttpError(403, 'not_connected');
+  const viaConnections = await rows(
+    em,
+    `select case when user_a_id = ? then user_b_id else user_a_id end as user_id from connections
+      where (user_a_id = ? and user_b_id in (${marks})) or (user_b_id = ? and user_a_id in (${marks}))`,
+    [userId, userId, ...wanted, userId, ...wanted],
+  );
+  return new Set([...viaGroups, ...viaConnections].map((r) => r.user_id as string));
+}
+
+/**
+ * Outside a group, a split or settlement needs the caller and every other person to share at
+ * least one group, or to have accepted a connection (403 `not_connected`). Ids are only ever learned through
+ * groups, lookups and invites, so honest use is unaffected; a stranger holding a leaked UUID cannot write
+ * into someone's balances.
+ */
+async function requireConnected(em: EntityManager, userId: string, others: string[]): Promise<void> {
+  const wanted = [...new Set(others.filter((id) => id !== userId))];
+  if (wanted.length === 0) return;
+  if ((await connectedAmong(em, userId, wanted)).size !== wanted.length) throw new HttpError(403, 'not_connected');
+}
+
+/** True when `id` is a live (not deleted) account. */
+export async function liveUserExists(em: EntityManager, id: string): Promise<boolean> {
+  return (await existingUserIds(em, [id])).has(id);
 }
 
 /** True while `userId` is in the group and the group is not deleted. */
@@ -116,19 +135,29 @@ export async function requireMember(em: EntityManager, groupId: string, userId: 
   if (!(await isCurrentMember(em, groupId, userId))) throw new HttpError(404, 'not_found');
 }
 
-export async function createGroup(em: EntityManager, userId: string, name: string, memberUserIds: string[], photoFileId?: string) {
-  const ids = [...new Set([userId, ...memberUserIds])];
-  if ((await existingUserIds(em, ids)).size !== ids.length) throw new HttpError(400, 'invalid_members');
-  // Others can only be added when they already share a group with the creator; new people join by invite code.
-  await requireConnected(em, userId, ids);
-  const group = await em.transactional(async (tem) => {
+/**
+ * The creator is the only member at first; everyone in `memberUserIds` gets a pending invite (they join by
+ * accepting, so no prior connection is needed). Invite hooks run after the group is saved.
+ */
+export async function createGroup(
+  em: EntityManager,
+  userId: string,
+  name: string,
+  memberUserIds: string[],
+  photoFileId?: string,
+  events: InviteEvents = noInviteEvents,
+) {
+  const invitees = [...new Set(memberUserIds)].filter((id) => id !== userId);
+  if ((await existingUserIds(em, [userId, ...invitees])).size !== invitees.length + 1) throw new HttpError(400, 'invalid_members');
+  const { group, inviteIds } = await em.transactional(async (tem) => {
     const created = tem.create(GroupSchema, { name, createdBy: userId, photoFileId: photoFileId ?? null } as never);
-    for (const id of ids) tem.create(GroupMemberSchema, { group: created.id, user: id } as never);
+    tem.create(GroupMemberSchema, { group: created.id, user: userId } as never);
     await tem.flush();
     if (photoFileId !== undefined) await attachFiles(tem, userId, [photoFileId], { groupId: created.id });
-    return created;
+    return { group: created, inviteIds: await createGroupInvites(tem, created.id, userId, invitees) };
   });
-  return { id: group.id, name, createdAt: group.createdAt.toISOString(), memberCount: ids.length, photoFileId: photoFileId ?? null };
+  for (const invite of await inviteDtos(em, inviteIds)) await events.onInvite(invite);
+  return { id: group.id, name, createdAt: group.createdAt.toISOString(), memberCount: 1, photoFileId: photoFileId ?? null };
 }
 
 export async function listGroups(em: EntityManager, userId: string) {
@@ -487,6 +516,10 @@ async function consumeTicket(em: EntityManager, userId: string, day: string, inp
   if (used.length === 0) throw refuse();
 }
 
+async function everMember(em: EntityManager, groupId: string, userId: string): Promise<boolean> {
+  return (await rows(em, 'select 1 from group_members where group_id = ? and user_id = ?', [groupId, userId])).length > 0;
+}
+
 export async function createSettlement(
   em: EntityManager,
   userId: string,
@@ -497,7 +530,10 @@ export async function createSettlement(
 ) {
   if (groupId !== undefined) {
     const members = await memberIds(em, groupId);
-    if (!members.has(userId) || !members.has(withUserId)) throw new HttpError(403, 'forbidden');
+    // A person who left can still be settled with, so old debts can be cleared (they were once a member).
+    if (!members.has(userId) || !(members.has(withUserId) || (await everMember(em, groupId, withUserId)))) {
+      throw new HttpError(403, 'forbidden');
+    }
   }
   if (withUserId === userId || !(await existingUserIds(em, [withUserId])).has(withUserId)) {
     throw new HttpError(400, 'invalid_members');

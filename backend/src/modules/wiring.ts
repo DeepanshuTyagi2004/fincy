@@ -36,7 +36,8 @@ export function referralOnNewUser(
  * soft-deleted and anonymised by auth first, so FK cascades do not run).
  *
  * Removed: registry votes (k drops at once), group memberships, groups where
- * the user was the only member (their splits go with them), invite codes the user created, split counters and tickets,
+ * the user was the only current member (their splits go with them), invite codes the user created, member
+ * invites sent to or by the user, one-to-one connections, split counters and tickets,
  * referral rows where the user was the referrer, the user's referral code,
  * every entitlement row, devices (ids and attestation keys), refresh tokens and
  * security events, the personal data on store purchases (account link and raw
@@ -59,14 +60,17 @@ export async function cleanupDeletedAccount(em: EntityManager, userId: string): 
   await run('delete from split_tickets where user_id = ?');
   await run('delete from split_counters where user_id = ?');
   await run('update splits set note = null, updated_at = now() where created_by_id = ? and note is not null');
-  // Groups where the leaver is the only member go first (cascade removes their splits and memberships).
+  // Groups where the leaver is the only CURRENT member go first (members who left do not count; cascade removes
+  // their splits, memberships and pending invites), so no old invite code can reach a group nobody is in.
   await em.execute(
     `delete from groups g
-      where exists (select 1 from group_members m where m.group_id = g.id and m.user_id = ?)
-        and not exists (select 1 from group_members m where m.group_id = g.id and m.user_id <> ?)`,
+      where exists (select 1 from group_members m where m.group_id = g.id and m.user_id = ? and m.left_at is null)
+        and not exists (select 1 from group_members m where m.group_id = g.id and m.user_id <> ? and m.left_at is null)`,
     [userId, userId] as never[],
   );
   await run('delete from group_invites where created_by_id = ?');
+  await em.execute('delete from group_member_invites where inviter_id = ? or invitee_id = ?', [userId, userId] as never[]);
+  await em.execute('delete from connections where user_a_id = ? or user_b_id = ?', [userId, userId] as never[]);
   await run('delete from group_members where user_id = ?');
   await run('delete from referral_redemptions where referrer_id = ?');
   await run('update users set referral_code = null, updated_at = now() where id = ?');

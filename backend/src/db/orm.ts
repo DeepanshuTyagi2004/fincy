@@ -5,6 +5,8 @@ import { BaseSchema } from './base.entity.js';
 import { RateLimitSchema } from './rate-limit.entity.js';
 import { DeviceSchema, UserSchema } from '../modules/users/user.entity.js';
 import {
+  ConnectionSchema,
+  GroupMemberInviteSchema,
   GroupInviteSchema,
   GroupMemberSchema,
   GroupSchema,
@@ -53,6 +55,8 @@ export const entities = [
   EntitlementEventSchema,
   CompGrantSchema,
   FileSchema,
+  GroupMemberInviteSchema,
+  ConnectionSchema,
 ];
 
 export async function createOrm(config: Pick<Config, 'DATABASE_URL'>, extraEntities: typeof entities = []) {

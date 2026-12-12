@@ -47,6 +47,49 @@ export const GroupInviteSchema = defineEntity({
   },
 });
 
+export const MEMBER_INVITE_STATUSES = ['pending', 'accepted', 'rejected', 'cancelled'] as const;
+
+/** An invite by user id: to a group, or (`group` null) a one-to-one connection request. */
+export const GroupMemberInviteSchema = defineEntity({
+  name: 'GroupMemberInvite',
+  tableName: 'group_member_invites',
+  extends: BaseSchema,
+  indexes: [
+    { properties: ['group'] },
+    { properties: ['inviter'] },
+    { properties: ['invitee'] },
+    {
+      name: 'group_member_invites_pending_group_index',
+      expression: `create unique index "group_member_invites_pending_group_index" on "group_member_invites" ("group_id", "invitee_id") where "status" = 'pending' and "group_id" is not null`,
+    },
+    {
+      name: 'group_member_invites_pending_pair_index',
+      expression: `create unique index "group_member_invites_pending_pair_index" on "group_member_invites" (least("inviter_id", "invitee_id"), greatest("inviter_id", "invitee_id")) where "status" = 'pending' and "group_id" is null`,
+    },
+  ],
+  properties: {
+    group: () => p.manyToOne(GroupSchema).deleteRule('cascade').updateRule('cascade').nullable(),
+    inviter: () => p.manyToOne(UserSchema).deleteRule('cascade').updateRule('cascade'),
+    invitee: () => p.manyToOne(UserSchema).deleteRule('cascade').updateRule('cascade'),
+    status: p.enum(MEMBER_INVITE_STATUSES),
+    respondedAt: p.datetime().nullable(),
+  },
+});
+
+/** An accepted one-to-one connection: each pair once, `userA` < `userB`. */
+export const ConnectionSchema = defineEntity({
+  name: 'Connection',
+  tableName: 'connections',
+  extends: BaseSchema,
+  uniques: [{ properties: ['userA', 'userB'] }],
+  indexes: [{ properties: ['userB'] }],
+  checks: [{ name: 'connections_ordered_check', expression: '"user_a_id" < "user_b_id"' }],
+  properties: {
+    userA: () => p.manyToOne(UserSchema).deleteRule('cascade').updateRule('cascade'),
+    userB: () => p.manyToOne(UserSchema).deleteRule('cascade').updateRule('cascade'),
+  },
+});
+
 export const SplitSchema = defineEntity({
   name: 'Split',
   tableName: 'splits',
