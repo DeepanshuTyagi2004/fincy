@@ -99,7 +99,7 @@ describe('join', () => {
     expect(res.status).toBe(200);
     expect(res.body.id).toBe(gid);
     expect(res.body.members.map((m: { userId: string }) => m.userId).sort()).toEqual([a.id, b.id].sort());
-    expect(Object.keys(res.body).sort()).toEqual(['balances', 'createdAt', 'expenses', 'id', 'members', 'name', 'nextBefore']);
+    expect(Object.keys(res.body).sort()).toEqual(['balances', 'createdAt', 'expenses', 'id', 'members', 'name', 'nextBefore', 'photoFileId']);
   });
   it('is idempotent and does not use up the invite', async () => {
     const a = await user();

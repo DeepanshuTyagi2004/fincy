@@ -69,8 +69,13 @@ async function existingUserIds(em: EntityManager, ids: string[]): Promise<Set<st
 }
 
 async function memberIds(em: EntityManager, groupId: string): Promise<Set<string>> {
-  const members = await em.find(GroupMemberSchema, { group: groupId });
-  return new Set(members.map((m) => m.user.id));
+  const members = await rows(
+    em,
+    `select m.user_id from group_members m join groups g on g.id = m.group_id
+      where m.group_id = ? and m.left_at is null and g.deleted_at is null`,
+    [groupId],
+  );
+  return new Set(members.map((m) => m.user_id as string));
 }
 
 /**
@@ -85,17 +90,28 @@ async function requireConnected(em: EntityManager, userId: string, others: strin
     em,
     `select distinct other.user_id from group_members me
        join group_members other on other.group_id = me.group_id
-      where me.user_id = ? and other.user_id in (${wanted.map(() => '?').join(', ')})`,
+      where me.user_id = ? and me.left_at is null and other.left_at is null
+        and not exists (select 1 from groups g where g.id = me.group_id and g.deleted_at is not null)
+        and other.user_id in (${wanted.map(() => '?').join(', ')})`,
     [userId, ...wanted],
   );
   if (found.length !== wanted.length) throw new HttpError(403, 'not_connected');
 }
 
-/** Throws 404 unless `userId` is a member of the group (object-level authz). */
+/** True while `userId` is in the group and the group is not deleted. */
+export async function isCurrentMember(em: EntityManager, groupId: string, userId: string): Promise<boolean> {
+  const found = await rows(
+    em,
+    `select 1 from group_members m join groups g on g.id = m.group_id
+      where m.group_id = ? and m.user_id = ? and m.left_at is null and g.deleted_at is null`,
+    [groupId, userId],
+  );
+  return found.length > 0;
+}
+
+/** Throws 404 unless `userId` is a current member of the group (object-level authz). */
 export async function requireMember(em: EntityManager, groupId: string, userId: string): Promise<void> {
-  if ((await em.count(GroupMemberSchema, { group: groupId, user: userId })) === 0) {
-    throw new HttpError(404, 'not_found');
-  }
+  if (!(await isCurrentMember(em, groupId, userId))) throw new HttpError(404, 'not_found');
 }
 
 export async function createGroup(em: EntityManager, userId: string, name: string, memberUserIds: string[]) {
@@ -106,22 +122,23 @@ export async function createGroup(em: EntityManager, userId: string, name: strin
   const group = em.create(GroupSchema, { name, createdBy: userId } as never);
   for (const id of ids) em.create(GroupMemberSchema, { group: group.id, user: id } as never);
   await em.flush();
-  return { id: group.id, name, createdAt: group.createdAt.toISOString(), memberCount: ids.length };
+  return { id: group.id, name, createdAt: group.createdAt.toISOString(), memberCount: ids.length, photoFileId: null };
 }
 
 export async function listGroups(em: EntityManager, userId: string) {
-  const mine = await em.find(GroupMemberSchema, { user: userId }, { populate: ['group'] });
+  const mine = await em.find(GroupMemberSchema, { user: userId, leftAt: null, group: { deletedAt: null } }, { populate: ['group'] });
   const counts = await rows(
     em,
     `select group_id, count(*) as n from group_members
-      where group_id in (select group_id from group_members where user_id = ?) group by group_id`,
+      where left_at is null and group_id in (select group_id from group_members where user_id = ? and left_at is null)
+      group by group_id`,
     [userId],
   );
   const sizes = new Map(counts.map((r) => [r.group_id as string, Number(r.n)]));
   return mine
     .map((m) => m.group)
     .sort((x, y) => y.createdAt.getTime() - x.createdAt.getTime())
-    .map((g) => ({ id: g.id, name: g.name, createdAt: g.createdAt.toISOString(), memberCount: sizes.get(g.id)! }));
+    .map((g) => ({ id: g.id, name: g.name, createdAt: g.createdAt.toISOString(), memberCount: sizes.get(g.id)!, photoFileId: g.photoFileId ?? null }));
 }
 
 export async function getGroup(em: EntityManager, userId: string, groupId: string) {
@@ -130,7 +147,7 @@ export async function getGroup(em: EntityManager, userId: string, groupId: strin
   const members = await rows(
     em,
     `select u.id, u.name, u.orb_hue from group_members m join users u on u.id = m.user_id
-      where m.group_id = ? order by m.created_at, u.id`,
+      where m.group_id = ? and m.left_at is null order by m.created_at, u.id`,
     [groupId],
   );
   const page = await pageSplits(em, userId, { groupId, limit: GROUP_EXPENSES_LIMIT });
@@ -138,11 +155,70 @@ export async function getGroup(em: EntityManager, userId: string, groupId: strin
     id: group.id,
     name: group.name,
     createdAt: group.createdAt.toISOString(),
+    photoFileId: group.photoFileId ?? null,
     members: members.map((r) => ({ userId: r.id as string, name: r.name as string, orbHue: r.orb_hue as string })),
     expenses: page.items,
     nextBefore: page.nextBefore,
     balances: await balances(em, userId, groupId),
   };
+}
+
+export interface GroupPatch {
+  name?: string | undefined;
+  photoFileId?: string | null | undefined;
+}
+
+/** Any current member may rename the group or set its photo (the file itself is validated in the files task). */
+export async function updateGroup(em: EntityManager, userId: string, groupId: string, patch: GroupPatch) {
+  await requireMember(em, groupId, userId);
+  if (patch.name !== undefined) {
+    // The route already trimmed and length-checked the name (1-60 chars).
+    await em.execute('update groups set name = ?, updated_at = now() where id = ?', [patch.name, groupId] as never[]);
+  }
+  if (patch.photoFileId !== undefined) {
+    await em.execute('update groups set photo_file_id = ?, updated_at = now() where id = ?', [patch.photoFileId, groupId] as never[]);
+  }
+  return getGroup(em, userId, groupId);
+}
+
+/** Locks the group row so member changes in one group run one at a time; 404 when it is deleted. */
+async function lockLiveGroup(tx: EntityManager, groupId: string): Promise<void> {
+  const locked = await rows(tx, 'select 1 from groups where id = ? and deleted_at is null for update', [groupId]);
+  if (locked.length === 0) throw new HttpError(404, 'not_found');
+}
+
+/**
+ * Removes a member, or leaves when `memberId` is the caller. The member's net in the group must be
+ * zero (409 `balance_not_settled`). The last current member leaving deletes the group.
+ */
+export async function removeMember(em: EntityManager, userId: string, groupId: string, memberId: string, now: Date): Promise<void> {
+  await em.transactional(async (tx) => {
+    await lockLiveGroup(tx, groupId);
+    if (!(await isCurrentMember(tx, groupId, userId)) || !(await isCurrentMember(tx, groupId, memberId))) {
+      throw new HttpError(404, 'not_found');
+    }
+    if ((await balances(tx, memberId, groupId)).length > 0) throw new HttpError(409, 'balance_not_settled');
+    await tx.execute('update group_members set left_at = ?, updated_at = now() where group_id = ? and user_id = ?', [
+      now.toISOString(),
+      groupId,
+      memberId,
+    ] as never[]);
+    if ((await memberIds(tx, groupId)).size === 0) {
+      await tx.execute('update groups set deleted_at = ?, updated_at = now() where id = ?', [now.toISOString(), groupId] as never[]);
+    }
+  });
+}
+
+/** Any current member may delete a group once nobody owes anybody in it (409 `balance_not_settled`). */
+export async function deleteGroup(em: EntityManager, userId: string, groupId: string, now: Date): Promise<void> {
+  await em.transactional(async (tx) => {
+    await lockLiveGroup(tx, groupId);
+    await requireMember(tx, groupId, userId);
+    for (const id of await memberIds(tx, groupId)) {
+      if ((await balances(tx, id, groupId)).length > 0) throw new HttpError(409, 'balance_not_settled');
+    }
+    await tx.execute('update groups set deleted_at = ?, updated_at = now() where id = ?', [now.toISOString(), groupId] as never[]);
+  });
 }
 
 const GROUP_EXPENSES_LIMIT = 20;
@@ -183,7 +259,8 @@ async function toSplitDtos(em: EntityManager, ids: string[]): Promise<SplitDto[]
 
 /** SQL (3 params: caller x3) true when the caller may see split alias `s`: group member, or payer / share-holder. */
 const VISIBLE_SQL = `(case when s.group_id is not null
-    then exists (select 1 from group_members gm where gm.group_id = s.group_id and gm.user_id = ?)
+    then exists (select 1 from group_members gm join groups vg on vg.id = gm.group_id
+      where gm.group_id = s.group_id and gm.user_id = ? and gm.left_at is null and vg.deleted_at is null)
     else (s.payer_id = ? or exists (select 1 from split_shares vs where vs.split_id = s.id and vs.user_id = ?)) end)`;
 
 /** True when the caller may see the split (any state). Task 3 reuses it for split files. */

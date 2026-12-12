@@ -10,6 +10,9 @@ export const GroupSchema = defineEntity({
   properties: {
     name: p.string(),
     createdBy: () => p.manyToOne(UserSchema).deleteRule('cascade').updateRule('cascade'),
+    /** Set in the files task; no FK so a removed file never blocks the group. */
+    photoFileId: p.uuid().nullable(),
+    deletedAt: p.datetime().nullable(),
   },
 });
 
@@ -23,6 +26,8 @@ export const GroupMemberSchema = defineEntity({
   properties: {
     group: () => p.manyToOne(GroupSchema).deleteRule('cascade').updateRule('cascade'),
     user: () => p.manyToOne(UserSchema).deleteRule('cascade').updateRule('cascade'),
+    /** Set when the member leaves or is removed; null while they are in the group. */
+    leftAt: p.datetime().nullable(),
   },
 });
 
