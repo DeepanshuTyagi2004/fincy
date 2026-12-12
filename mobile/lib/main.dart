@@ -7,7 +7,7 @@ import 'app/background_main.dart';
 import 'app/engine_container.dart';
 import 'app/key_store.dart';
 import 'app/popup_main.dart';
-import 'app/push.dart';
+import 'app/firebase_push_messaging.dart';
 import 'app/platform_services.dart';
 import 'features/lock/device_authenticator.dart';
 import 'platform/contract.g.dart' show FincyHostApi;

@@ -353,19 +353,13 @@ class _AppPushUi implements PushUi {
     if (splitId != null) _detail(splitId, retry: true);
   }
 
-  void _detail(String splitId, {required bool retry}) {
-    WidgetsBinding.instance
-      ..addPostFrameCallback((_) {
-        final context = _context;
-        if (!_mounted()) return;
-        if (context == null) {
-          if (retry) _detail(splitId, retry: false);
-          return;
-        }
-        unawaited(showSplitDetail(context, splitId));
-      })
-      ..ensureVisualUpdate();
-  }
+  void _detail(String splitId, {required bool retry}) => openDetailWhenReady(
+    context: () => _context,
+    mounted: _mounted,
+    splitId: splitId,
+    open: (context, id) => unawaited(showSplitDetail(context, id)),
+    retry: retry,
+  );
 }
 
 /// The progress glow (#115) over every tab and pushed page, just under the

@@ -3,12 +3,15 @@ import 'dart:async';
 import 'package:fincy/app/api/api_providers.dart';
 import 'package:fincy/app/api/session_store.dart' show DeviceId;
 import 'package:fincy/app/auth/auth_state.dart';
+import 'package:fincy/app/import_controller.dart' show platformProvider;
 import 'package:fincy/app/push.dart';
 import 'package:fincy/app/providers.dart' show keyStoreProvider;
 import 'package:fincy/features/profile/profile_providers.dart';
 import 'package:fincy/features/splits/people_repository.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:flutter/material.dart' show Switch;
+import 'package:flutter/foundation.dart' show TargetPlatform;
+import 'package:flutter/material.dart'
+    show BuildContext, Builder, MaterialApp, SizedBox, SnackBar, Switch, Text;
 import 'package:flutter_test/flutter_test.dart';
 
 import '../support/fake_api.dart';
@@ -23,9 +26,16 @@ class _FakeMessaging implements PushMessaging {
   PushMessage? initial;
   int deleted = 0;
   bool tokenThrows = false;
+  bool allow = true;
+  bool permissionThrows = false;
+  int asked = 0;
 
   @override
-  Future<bool> requestPermission() async => true;
+  Future<bool> requestPermission() async {
+    asked++;
+    if (permissionThrows) throw StateError('no prompt');
+    return allow;
+  }
 
   @override
   Future<String?> token() async {
@@ -61,7 +71,7 @@ class _FakeUi implements PushUi {
 }
 
 class _Rig {
-  _Rig() {
+  _Rig({TargetPlatform platform = TargetPlatform.android}) {
     api = FakeApi()
       ..on('PUT', '/v1/me/push-token', (_) => const FakeReply(204))
       ..on('DELETE', '/v1/me/push-token', (_) => const FakeReply(204))
@@ -81,6 +91,7 @@ class _Rig {
         deviceIdProvider.overrideWithValue(DeviceId(harness.keys)),
         keyStoreProvider.overrideWithValue(harness.keys),
         pushMessagingProvider.overrideWithValue(messaging),
+        platformProvider.overrideWithValue(platform),
         initialAuthStateProvider.overrideWithValue(const Ready()),
       ],
     );
@@ -100,7 +111,59 @@ class _Rig {
 
 Future<void> _drain() => Future<void>.delayed(const Duration(milliseconds: 20));
 
+class _SpyService extends PushService {
+  _SpyService(super.ref);
+
+  int asked = 0;
+
+  @override
+  Future<void> askOnce() async => asked++;
+}
+
 void main() {
+  test('fromRaw keeps the body and turns data values to text', () {
+    final m = PushMessage.fromRaw('Asha invited you', {
+      'kind': 'invite',
+      'n': 3,
+      'gone': null,
+    });
+    expect(m.body, 'Asha invited you');
+    expect(m.data, {'kind': 'invite', 'n': '3'});
+    expect(PushMessage.fromRaw(null, {}).body, isNull);
+  });
+
+  test('no push: every call does nothing', () async {
+    // Built at run time (not const) so the constructor itself runs.
+    // ignore: prefer_const_constructors
+    final m = UnavailablePushMessaging();
+    expect(await m.requestPermission(), isFalse);
+    expect(await m.token(), isNull);
+    expect(await m.initialMessage(), isNull);
+    await m.deleteToken();
+    expect(await m.onTokenRefresh.isEmpty, isTrue);
+    expect(await m.onMessage.isEmpty, isTrue);
+    expect(await m.onOpened.isEmpty, isTrue);
+  });
+
+  testWidgets('the Splits tab wrapper asks for permission once it shows', (
+    tester,
+  ) async {
+    late _SpyService spy;
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          pushServiceProvider.overrideWith((ref) => spy = _SpyService(ref)),
+        ],
+        child: const MaterialApp(
+          home: PushPermissionAsk(child: Text('splits tab')),
+        ),
+      ),
+    );
+    await tester.pump();
+    expect(find.text('splits tab'), findsOneWidget);
+    expect(spy.asked, 1);
+  });
+
   test('token registered after sign-in and on refresh', () async {
     final rig = _Rig();
     await rig.service.start();
@@ -180,6 +243,125 @@ void main() {
       ..initial = const PushMessage(data: {'kind': 'invite'});
     await rig.service.start();
     expect(rig.ui.opens, [('/splits', null)]);
+  });
+
+  group('openDetailWhenReady', () {
+    testWidgets('opens with the context once it is there', (tester) async {
+      BuildContext? ctx;
+      final opened = <String>[];
+      openDetailWhenReady(
+        context: () => ctx,
+        mounted: () => true,
+        splitId: 's1',
+        open: (_, id) => opened.add(id),
+      );
+      await tester.pumpWidget(
+        Builder(
+          builder: (c) {
+            ctx = null;
+            return const SizedBox();
+          },
+        ),
+      );
+      expect(opened, isEmpty);
+      // Present from the second frame on.
+      await tester.pumpWidget(
+        Builder(
+          builder: (c) {
+            ctx = c;
+            return const SizedBox();
+          },
+        ),
+      );
+      await tester.pump();
+      expect(opened, ['s1']);
+    });
+
+    testWidgets('no context twice: gives up without opening', (tester) async {
+      final opened = <String>[];
+      openDetailWhenReady(
+        context: () => null,
+        mounted: () => true,
+        splitId: 's1',
+        open: (_, id) => opened.add(id),
+      );
+      await tester.pump();
+      await tester.pump();
+      await tester.pump();
+      expect(opened, isEmpty);
+    });
+
+    testWidgets('does nothing once unmounted', (tester) async {
+      final opened = <String>[];
+      await tester.pumpWidget(
+        Builder(
+          builder: (c) {
+            openDetailWhenReady(
+              context: () => c,
+              mounted: () => false,
+              splitId: 's1',
+              open: (_, id) => opened.add(id),
+            );
+            return const SizedBox();
+          },
+        ),
+      );
+      await tester.pump();
+      expect(opened, isEmpty);
+    });
+  });
+
+  group('askOnce', () {
+    Future<List<int>?> flag(_Rig rig) =>
+        rig.harness.keys.read('push_permission_asked');
+
+    test(
+      'iOS asks the first time, remembers, and registers the token',
+      () async {
+        final rig = _Rig(platform: TargetPlatform.iOS);
+        await rig.service.start();
+        rig.api.requests.clear();
+        await rig.service.askOnce();
+        expect(rig.messaging.asked, 1);
+        expect(await flag(rig), isNotNull);
+        expect(
+          (rig.puts().single.body! as Map<String, Object?>)['platform'],
+          'ios',
+        );
+        await rig.service.askOnce();
+        expect(rig.messaging.asked, 1);
+      },
+    );
+
+    test('a later run does not ask again', () async {
+      final rig = _Rig(platform: TargetPlatform.iOS);
+      await rig.harness.keys.write('push_permission_asked', [49]);
+      await rig.service.askOnce();
+      expect(rig.messaging.asked, 0);
+    });
+
+    test('a refusal is remembered and registers nothing', () async {
+      final rig = _Rig(platform: TargetPlatform.iOS);
+      rig.messaging.allow = false;
+      await rig.service.start();
+      rig.api.requests.clear();
+      await rig.service.askOnce();
+      expect(await flag(rig), isNotNull);
+      expect(rig.puts(), isEmpty);
+    });
+
+    test('a prompt that fails is not remembered', () async {
+      final rig = _Rig(platform: TargetPlatform.iOS);
+      rig.messaging.permissionThrows = true;
+      await rig.service.askOnce();
+      expect(await flag(rig), isNull);
+    });
+
+    test('Android never asks here', () async {
+      final rig = _Rig();
+      await rig.service.askOnce();
+      expect(rig.messaging.asked, 0);
+    });
   });
 
   test('routeFor maps each kind', () {
@@ -271,5 +453,20 @@ void main() {
     expect(patch.path, '/v1/me');
     expect(patch.body, {'splitPush': false});
     expect(tester.widget<Switch>(find.byType(Switch).last).value, isFalse);
+  });
+
+  shellTest('split updates switch goes back when the save fails', (
+    tester,
+  ) async {
+    final engine = await openEngine(tester);
+    final api = FakeApi()..on('PATCH', '/v1/me', (_) => const FakeReply(500));
+    final rig = ProfileRig(api)..user = (userJson()..['splitPush'] = true);
+    await rig.pump(tester, engine, location: '/settings/notifications');
+    await see(tester, find.text('Split updates'));
+    await tester.tap(find.text('Split updates'));
+    await settleReal(tester);
+    expect(api.requests.where((r) => r.method == 'PATCH'), isNotEmpty);
+    expect(tester.widget<Switch>(find.byType(Switch).last).value, isTrue);
+    expect(find.byType(SnackBar), findsOneWidget);
   });
 }
