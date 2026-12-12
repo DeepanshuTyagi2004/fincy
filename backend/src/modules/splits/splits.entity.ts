@@ -46,13 +46,28 @@ export const SplitSchema = defineEntity({
   name: 'Split',
   tableName: 'splits',
   extends: BaseSchema,
-  indexes: [{ properties: ['group'] }, { properties: ['createdBy'] }, { properties: ['payer'] }],
+  indexes: [
+    { properties: ['group'] },
+    { properties: ['createdBy'] },
+    { properties: ['payer'] },
+    { properties: ['updatedBy'] },
+    { properties: ['deletedBy'] },
+    {
+      name: 'splits_group_id_occurred_on_created_at_index',
+      expression: 'create index "splits_group_id_occurred_on_created_at_index" on "splits" ("group_id", "occurred_on" desc, "created_at" desc)',
+    },
+  ],
   properties: {
     group: () => p.manyToOne(GroupSchema).deleteRule('cascade').updateRule('cascade').nullable(),
     createdBy: () => p.manyToOne(UserSchema).deleteRule('cascade').updateRule('cascade'),
     payer: () => p.manyToOne(UserSchema).deleteRule('cascade').updateRule('cascade'),
     paise: p.integer(),
-    note: p.string().nullable(),
+    note: p.string().length(1000).nullable(),
+    /** IST calendar day the expense happened (YYYY-MM-DD). */
+    occurredOn: p.string().columnType('date').defaultRaw("((now() AT TIME ZONE 'Asia/Kolkata'::text))::date"),
+    updatedBy: () => p.manyToOne(UserSchema).deleteRule('set null').updateRule('cascade').nullable(),
+    deletedAt: p.datetime().nullable(),
+    deletedBy: () => p.manyToOne(UserSchema).deleteRule('set null').updateRule('cascade').nullable(),
   },
 });
 
