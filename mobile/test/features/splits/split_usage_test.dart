@@ -15,13 +15,7 @@ void main() {
       },
       counts: {'a': 4, 'b': 1, 'c': 1},
     );
-    expect(_order(['x', 'b', 'y', 'c', 'a'], usage), [
-      'a',
-      'c',
-      'b',
-      'x',
-      'y',
-    ]);
+    expect(_order(['x', 'b', 'y', 'c', 'a'], usage), ['a', 'c', 'b', 'x', 'y']);
   });
 
   test('an id with a time but no count counts as used once', () {
@@ -46,9 +40,10 @@ void main() {
       'groupMembers': <String, Object?>{},
     });
     expect(old.useCount, isEmpty);
-    final next = old.withUsage({'a': DateTime.utc(2026, 12, 1)}, const {
-      'a': 3,
-    });
+    final next = old.withUsage(
+      {'a': DateTime.utc(2026, 12, 1)},
+      const {'a': 3},
+    );
     expect(SplitSnapshot.fromJson(next.toJson()).useCount, {'a': 3});
   });
 }

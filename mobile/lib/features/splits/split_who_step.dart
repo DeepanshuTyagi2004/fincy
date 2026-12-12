@@ -170,31 +170,31 @@ class _SplitWhoStepState extends State<SplitWhoStep> {
             if (widget.waiting)
               for (var i = 0; i < 3; i++) const SplitChipPlaceholder(),
             for (final p in people)
-                FilterChip(
-                  avatar: PersonOrb(
-                    id: p.id,
-                    hue: p.hue,
-                    size: SplitsTokens.chipOrb,
-                  ),
-                  // Someone not on Fincy yet says so on the chip itself.
-                  label: p.pending
-                      ? Column(
-                          mainAxisSize: MainAxisSize.min,
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(p.name),
-                            Text(
-                              l10n.splitsNotOnFincy,
-                              style: text.labelSmall!.copyWith(
-                                color: colors.text2,
-                              ),
-                            ),
-                          ],
-                        )
-                      : Text(p.name),
-                  selected: p.selected,
-                  onSelected: (_) => widget.onPerson(p.id),
+              FilterChip(
+                avatar: PersonOrb(
+                  id: p.id,
+                  hue: p.hue,
+                  size: SplitsTokens.chipOrb,
                 ),
+                // Someone not on Fincy yet says so on the chip itself.
+                label: p.pending
+                    ? Column(
+                        mainAxisSize: MainAxisSize.min,
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(p.name),
+                          Text(
+                            l10n.splitsNotOnFincy,
+                            style: text.labelSmall!.copyWith(
+                              color: colors.text2,
+                            ),
+                          ),
+                        ],
+                      )
+                    : Text(p.name),
+                selected: p.selected,
+                onSelected: (_) => widget.onPerson(p.id),
+              ),
             ActionChip(
               avatar: const Icon(Icons.person_add_alt_1_rounded),
               label: Text(l10n.splitsAddPerson),

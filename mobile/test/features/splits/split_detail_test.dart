@@ -1,6 +1,8 @@
 import 'package:fincy/app/providers.dart';
+import 'package:fincy/features/splits/share_text.dart';
 import 'package:fincy/features/splits/split_detail_sheet.dart';
 import 'package:fincy/features/splits/split_form.dart';
+import 'package:fincy/features/splits/split_receipt.dart';
 import 'package:fincy/widgets/states.dart';
 import 'package:fincy_engine/fincy_engine.dart'
     show FincyEngine, IncomingSms, Paise;
@@ -58,7 +60,8 @@ void main() {
       expect(find.byType(SplitDetailSheet), findsOneWidget);
       expect(find.text('Added by You · 5 Dec 2026'), findsOneWidget);
       expect(find.text('Edited by Rohan Mehta'), findsOneWidget);
-      expect(find.text('Paid by You · 5 Dec 2026'), findsOneWidget);
+      expect(find.text('Paid by You'), findsOneWidget);
+      expect(find.text('5 Dec 2026'), findsOneWidget);
       await tester.tap(find.text('Edit'));
       await tester.pumpAndSettle();
       expect(find.byType(SplitForm), findsOneWidget);
@@ -209,7 +212,7 @@ void main() {
       await tester.tap(find.text('Try again'));
       await tester.pumpAndSettle();
       expect(find.byType(ErrorState), findsNothing);
-      expect(find.text('Paid by You · 5 Dec 2026'), findsOneWidget);
+      expect(find.text('Paid by You'), findsOneWidget);
     });
 
     shellTest('an unknown adder shows as Someone', (tester) async {
@@ -221,7 +224,106 @@ void main() {
       await _open(tester, _api(_split(deleted: true)));
       expect(find.text('Deleted by Rohan Mehta'), findsOneWidget);
       expect(find.text('Edit'), findsNothing);
+      expect(find.text('Share'), findsNothing);
       expect(find.text('Delete'), findsNothing);
+    });
+
+    for (final dark in [true, false]) {
+      shellTest('fits 320x568 at 2.0 text scale (dark: $dark)', (tester) async {
+        await openSplits(
+          tester,
+          _api(_split()),
+          location: '/group/$flatId',
+          dark: dark,
+          textScale: 2,
+          size: const Size(320, 568),
+        );
+        await tester.ensureVisible(find.text('BESCOM electricity'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('BESCOM electricity'));
+        await tester.pumpAndSettle();
+        expect(find.byType(SplitReceipt), findsOneWidget);
+        expect(tester.takeException(), isNull);
+      });
+    }
+
+    shellTest('the receipt shows who paid, each share and the total', (
+      tester,
+    ) async {
+      await _open(tester, _api(_split()));
+      expect(find.text('BESCOM electricity'), findsWidgets);
+      Finder inReceipt(String text) => find.descendant(
+        of: find.byType(SplitReceipt),
+        matching: find.text(text),
+      );
+      expect(inReceipt('₹3,240'), findsNWidgets(2));
+      expect(find.text('Paid by You'), findsOneWidget);
+      expect(inReceipt('You'), findsOneWidget);
+      expect(inReceipt('Rohan Mehta'), findsOneWidget);
+      expect(inReceipt('₹1,620'), findsNWidgets(2));
+      expect(find.text('Total'), findsOneWidget);
+      expect(find.byKey(const ValueKey('receipt-perforation')), findsOneWidget);
+      expect(find.text('Edit'), findsOneWidget);
+      expect(find.text('Share'), findsOneWidget);
+      expect(find.text('Delete'), findsOneWidget);
+    });
+
+    shellTest('a share with paise shows them', (tester) async {
+      await _open(
+        tester,
+        _api({
+          ..._split(),
+          'paise': 10001,
+          'shares': [
+            {'userId': meId, 'paise': 5001},
+            {'userId': rohanId, 'paise': 5000},
+          ],
+        }),
+      );
+      expect(find.text('₹100.01'), findsWidgets);
+      expect(find.text('₹50.01'), findsOneWidget);
+    });
+
+    shellTest('Share sends a text summary to the share sheet', (tester) async {
+      final shared = <String>[];
+      await openSplits(
+        tester,
+        _api(_split()),
+        location: '/group/$flatId',
+        overrides: [
+          inviteSharerProvider.overrideWithValue((t) async => shared.add(t)),
+        ],
+      );
+      await tester.ensureVisible(find.text('BESCOM electricity'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('BESCOM electricity'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Share'));
+      await tester.pumpAndSettle();
+      expect(shared, [
+        'BESCOM electricity, ₹3,240. Paid by You on 5 Dec 2026.\n'
+            'You: ₹1,620\nRohan Mehta: ₹1,620',
+      ]);
+    });
+
+    shellTest('a share sheet that will not open says so', (tester) async {
+      await openSplits(
+        tester,
+        _api(_split()),
+        location: '/group/$flatId',
+        overrides: [
+          inviteSharerProvider.overrideWithValue(
+            (t) async => throw StateError('no share sheet'),
+          ),
+        ],
+      );
+      await tester.ensureVisible(find.text('BESCOM electricity'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('BESCOM electricity'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Share'));
+      await tester.pumpAndSettle();
+      expect(find.text('Could not open that app.'), findsOneWidget);
     });
   });
 }

@@ -8274,6 +8274,66 @@ abstract class AppLocalizations {
   /// **'{name} is owed the full amount'**
   String splitQuickTheyOwed(String name);
 
+  /// Split step: sub-line of a quick card, what the other person owes.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} owes {amount}'**
+  String splitQuickOwes(String name, String amount);
+
+  /// Split step: sub-line of a quick card, what you owe the other person.
+  ///
+  /// In en, this message translates to:
+  /// **'You owe {amount}'**
+  String splitQuickYouOwe(String amount);
+
+  /// Split step: label above the orbs that pick who paid.
+  ///
+  /// In en, this message translates to:
+  /// **'Who paid?'**
+  String get splitWhoPaid;
+
+  /// Split step: text tab for an equal split.
+  ///
+  /// In en, this message translates to:
+  /// **'Equal'**
+  String get splitTabEqualShort;
+
+  /// Split step: text tab for exact rupee amounts.
+  ///
+  /// In en, this message translates to:
+  /// **'Exact ₹'**
+  String get splitTabExactShort;
+
+  /// Split step: text tab for percentages.
+  ///
+  /// In en, this message translates to:
+  /// **'Percent'**
+  String get splitTabPercentShort;
+
+  /// Split step: text tab for an equal split with adjustments.
+  ///
+  /// In en, this message translates to:
+  /// **'Adjust'**
+  String get splitTabAdjustShort;
+
+  /// Split step: the meter above Done when the split adds up to the total.
+  ///
+  /// In en, this message translates to:
+  /// **'Adds up to {amount}'**
+  String splitAddsUp(String amount);
+
+  /// Split step: label of a row's lock button; a locked amount stays put when the others rebalance.
+  ///
+  /// In en, this message translates to:
+  /// **'Lock {name}\'s amount'**
+  String splitLockRow(String name);
+
+  /// Split step: label of a locked row's lock button.
+  ///
+  /// In en, this message translates to:
+  /// **'Unlock {name}\'s amount'**
+  String splitUnlockRow(String name);
+
   /// Split step: divider between the quick choices and the full set of ways to split.
   ///
   /// In en, this message translates to:
@@ -8610,11 +8670,40 @@ abstract class AppLocalizations {
   /// **'It is removed for everyone in it.'**
   String get splitsDetailDeleteMessage;
 
-  /// Splits: split detail, shares header
+  /// Splits: split detail receipt, total line
   ///
   /// In en, this message translates to:
-  /// **'Shares'**
-  String get splitsDetailShares;
+  /// **'Total'**
+  String get splitsDetailTotal;
+
+  /// Splits: split detail, photo count
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 photo} other{{count} photos}}'**
+  String splitsDetailPhotos(int count);
+
+  /// Splits: split detail, share action
+  ///
+  /// In en, this message translates to:
+  /// **'Share'**
+  String get splitsDetailShare;
+
+  /// Splits: first line of a split shared as text
+  ///
+  /// In en, this message translates to:
+  /// **'{title}, {total}. Paid by {payer} on {date}.'**
+  String splitsShareHeader(
+    String title,
+    String total,
+    String payer,
+    String date,
+  );
+
+  /// Splits: one person's share in a split shared as text
+  ///
+  /// In en, this message translates to:
+  /// **'{name}: {amount}'**
+  String splitsShareLine(String name, String amount);
 
   /// Splits: the user cannot leave a group with a balance
   ///
@@ -8814,11 +8903,47 @@ abstract class AppLocalizations {
   /// **'WhatsApp'**
   String get inviteViaWhatsApp;
 
-  /// Invite to Fincy row
+  /// Invite to Fincy: channel tile
   ///
   /// In en, this message translates to:
-  /// **'More apps'**
-  String get inviteViaMore;
+  /// **'Email'**
+  String get inviteViaEmail;
+
+  /// Invite to Fincy: channel tile that copies the message
+  ///
+  /// In en, this message translates to:
+  /// **'Copy'**
+  String get inviteViaCopy;
+
+  /// Invite to Fincy: send button; channel is SMS, WhatsApp or Email
+  ///
+  /// In en, this message translates to:
+  /// **'Send on {channel}'**
+  String inviteSendOn(String channel);
+
+  /// Invite to Fincy: opens the share sheet
+  ///
+  /// In en, this message translates to:
+  /// **'More ways'**
+  String get inviteMoreWays;
+
+  /// Invite to Fincy: header, the person being invited
+  ///
+  /// In en, this message translates to:
+  /// **'Invite {name}'**
+  String inviteName(String name);
+
+  /// Invite to Fincy: the editable message field
+  ///
+  /// In en, this message translates to:
+  /// **'Message'**
+  String get inviteMessageLabel;
+
+  /// Invite to Fincy: screen reader name of the channel group
+  ///
+  /// In en, this message translates to:
+  /// **'Send with'**
+  String get inviteSendWith;
 
   /// Invite to Fincy row
   ///

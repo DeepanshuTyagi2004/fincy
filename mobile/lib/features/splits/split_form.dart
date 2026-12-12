@@ -16,7 +16,6 @@ import '../../widgets/amount_text.dart';
 import '../../widgets/fincy_bottom_sheet.dart';
 import '../../widgets/fincy_button.dart';
 import '../../widgets/fincy_card.dart';
-import '../../widgets/section_header.dart';
 import '../../widgets/states.dart';
 import '../../app/format.dart';
 import '../profile/profile_providers.dart';

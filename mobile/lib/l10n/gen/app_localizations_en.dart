@@ -5109,6 +5109,46 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String splitQuickOwes(String name, String amount) {
+    return '$name owes $amount';
+  }
+
+  @override
+  String splitQuickYouOwe(String amount) {
+    return 'You owe $amount';
+  }
+
+  @override
+  String get splitWhoPaid => 'Who paid?';
+
+  @override
+  String get splitTabEqualShort => 'Equal';
+
+  @override
+  String get splitTabExactShort => 'Exact ₹';
+
+  @override
+  String get splitTabPercentShort => 'Percent';
+
+  @override
+  String get splitTabAdjustShort => 'Adjust';
+
+  @override
+  String splitAddsUp(String amount) {
+    return 'Adds up to $amount';
+  }
+
+  @override
+  String splitLockRow(String name) {
+    return 'Lock $name\'s amount';
+  }
+
+  @override
+  String splitUnlockRow(String name) {
+    return 'Unlock $name\'s amount';
+  }
+
+  @override
   String get splitMoreWays => 'More ways';
 
   @override
@@ -5333,7 +5373,36 @@ class AppLocalizationsEn extends AppLocalizations {
   String get splitsDetailDeleteMessage => 'It is removed for everyone in it.';
 
   @override
-  String get splitsDetailShares => 'Shares';
+  String get splitsDetailTotal => 'Total';
+
+  @override
+  String splitsDetailPhotos(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count photos',
+      one: '1 photo',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get splitsDetailShare => 'Share';
+
+  @override
+  String splitsShareHeader(
+    String title,
+    String total,
+    String payer,
+    String date,
+  ) {
+    return '$title, $total. Paid by $payer on $date.';
+  }
+
+  @override
+  String splitsShareLine(String name, String amount) {
+    return '$name: $amount';
+  }
 
   @override
   String get splitsLeaveUnsettled =>
@@ -5448,7 +5517,29 @@ class AppLocalizationsEn extends AppLocalizations {
   String get inviteViaWhatsApp => 'WhatsApp';
 
   @override
-  String get inviteViaMore => 'More apps';
+  String get inviteViaEmail => 'Email';
+
+  @override
+  String get inviteViaCopy => 'Copy';
+
+  @override
+  String inviteSendOn(String channel) {
+    return 'Send on $channel';
+  }
+
+  @override
+  String get inviteMoreWays => 'More ways';
+
+  @override
+  String inviteName(String name) {
+    return 'Invite $name';
+  }
+
+  @override
+  String get inviteMessageLabel => 'Message';
+
+  @override
+  String get inviteSendWith => 'Send with';
 
   @override
   String get inviteCopyMessage => 'Copy message';

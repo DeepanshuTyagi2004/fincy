@@ -6661,6 +6661,51 @@
     "description": "Split step: quick choice for two people, the other person paid and you owe the whole amount.",
     "placeholders": {"name": {"type": "String"}}
   },
+  "splitQuickOwes": "{name} owes {amount}",
+  "@splitQuickOwes": {
+    "description": "Split step: sub-line of a quick card, what the other person owes.",
+    "placeholders": {"name": {"type": "String"}, "amount": {"type": "String"}}
+  },
+  "splitQuickYouOwe": "You owe {amount}",
+  "@splitQuickYouOwe": {
+    "description": "Split step: sub-line of a quick card, what you owe the other person.",
+    "placeholders": {"amount": {"type": "String"}}
+  },
+  "splitWhoPaid": "Who paid?",
+  "@splitWhoPaid": {
+    "description": "Split step: label above the orbs that pick who paid."
+  },
+  "splitTabEqualShort": "Equal",
+  "@splitTabEqualShort": {
+    "description": "Split step: text tab for an equal split."
+  },
+  "splitTabExactShort": "Exact \u20b9",
+  "@splitTabExactShort": {
+    "description": "Split step: text tab for exact rupee amounts."
+  },
+  "splitTabPercentShort": "Percent",
+  "@splitTabPercentShort": {
+    "description": "Split step: text tab for percentages."
+  },
+  "splitTabAdjustShort": "Adjust",
+  "@splitTabAdjustShort": {
+    "description": "Split step: text tab for an equal split with adjustments."
+  },
+  "splitAddsUp": "Adds up to {amount}",
+  "@splitAddsUp": {
+    "description": "Split step: the meter above Done when the split adds up to the total.",
+    "placeholders": {"amount": {"type": "String"}}
+  },
+  "splitLockRow": "Lock {name}'s amount",
+  "@splitLockRow": {
+    "description": "Split step: label of a row's lock button; a locked amount stays put when the others rebalance.",
+    "placeholders": {"name": {"type": "String"}}
+  },
+  "splitUnlockRow": "Unlock {name}'s amount",
+  "@splitUnlockRow": {
+    "description": "Split step: label of a locked row's lock button.",
+    "placeholders": {"name": {"type": "String"}}
+  },
   "splitMoreWays": "More ways",
   "@splitMoreWays": {
     "description": "Split step: divider between the quick choices and the full set of ways to split."
@@ -6928,9 +6973,28 @@
   "@splitsDetailDeleteMessage": {
     "description": "Splits: delete split dialog text"
   },
-  "splitsDetailShares": "Shares",
-  "@splitsDetailShares": {
-    "description": "Splits: split detail, shares header"
+  "splitsDetailTotal": "Total",
+  "@splitsDetailTotal": {
+    "description": "Splits: split detail receipt, total line"
+  },
+  "splitsDetailPhotos": "{count, plural, =1{1 photo} other{{count} photos}}",
+  "@splitsDetailPhotos": {
+    "description": "Splits: split detail, photo count",
+    "placeholders": {"count": {"type": "int"}}
+  },
+  "splitsDetailShare": "Share",
+  "@splitsDetailShare": {
+    "description": "Splits: split detail, share action"
+  },
+  "splitsShareHeader": "{title}, {total}. Paid by {payer} on {date}.",
+  "@splitsShareHeader": {
+    "description": "Splits: first line of a split shared as text",
+    "placeholders": {"title": {"type": "String"}, "total": {"type": "String"}, "payer": {"type": "String"}, "date": {"type": "String"}}
+  },
+  "splitsShareLine": "{name}: {amount}",
+  "@splitsShareLine": {
+    "description": "Splits: one person's share in a split shared as text",
+    "placeholders": {"name": {"type": "String"}, "amount": {"type": "String"}}
   },
   "splitsLeaveUnsettled": "You have an unsettled balance in this group. Settle up first.",
   "@splitsLeaveUnsettled": {
@@ -7095,9 +7159,35 @@
   "@inviteViaWhatsApp": {
     "description": "Invite to Fincy row"
   },
-  "inviteViaMore": "More apps",
-  "@inviteViaMore": {
-    "description": "Invite to Fincy row"
+  "inviteViaEmail": "Email",
+  "@inviteViaEmail": {
+    "description": "Invite to Fincy: channel tile"
+  },
+  "inviteViaCopy": "Copy",
+  "@inviteViaCopy": {
+    "description": "Invite to Fincy: channel tile that copies the message"
+  },
+  "inviteSendOn": "Send on {channel}",
+  "@inviteSendOn": {
+    "description": "Invite to Fincy: send button; channel is SMS, WhatsApp or Email",
+    "placeholders": {"channel": {"type": "String"}}
+  },
+  "inviteMoreWays": "More ways",
+  "@inviteMoreWays": {
+    "description": "Invite to Fincy: opens the share sheet"
+  },
+  "inviteName": "Invite {name}",
+  "@inviteName": {
+    "description": "Invite to Fincy: header, the person being invited",
+    "placeholders": {"name": {"type": "String"}}
+  },
+  "inviteMessageLabel": "Message",
+  "@inviteMessageLabel": {
+    "description": "Invite to Fincy: the editable message field"
+  },
+  "inviteSendWith": "Send with",
+  "@inviteSendWith": {
+    "description": "Invite to Fincy: screen reader name of the channel group"
   },
   "inviteCopyMessage": "Copy message",
   "@inviteCopyMessage": {
