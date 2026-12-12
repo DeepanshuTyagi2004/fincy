@@ -1,7 +1,14 @@
+import 'dart:async';
+import 'dart:typed_data';
+
 import 'package:fincy/features/splits/group_avatar.dart';
+import 'package:fincy/app/theme/fincy_theme.dart';
 import 'package:fincy/features/splits/group_page.dart';
+import 'package:fincy/features/splits/group_settings_sheet.dart';
+import 'package:fincy/l10n/gen/app_localizations.dart';
 import 'package:fincy/features/splits/splits_page.dart';
 import 'package:fincy/widgets/orb.dart';
+import 'package:fincy/widgets/states.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -126,6 +133,65 @@ void main() {
       expect(find.byType(GroupPage), findsOneWidget);
     });
 
+    shellTest('settings read again after an edit can fail and retry', (
+      tester,
+    ) async {
+      final api = _api()
+        ..on('PATCH', _group, (_) => FakeReply(200, _detail()))
+        ..reply('GET', _group, [
+          FakeReply(200, _detail()),
+          const FakeReply(500, {'error': 'boom'}),
+          FakeReply(200, _detail()),
+        ]);
+      await _openSettings(tester, api);
+      await tester.enterText(find.byType(TextField), 'Flat 303');
+      await tester.testTextInput.receiveAction(TextInputAction.done);
+      await tester.pumpAndSettle();
+      expect(find.byType(ErrorState), findsWidgets);
+      await tester.tap(find.text('Try again').last);
+      await tester.pumpAndSettle();
+      expect(find.text('Delete group'), findsOneWidget);
+    });
+
+    shellTest('a failed rename says so, an empty name is put back', (
+      tester,
+    ) async {
+      final api = _api()
+        ..on('PATCH', _group, (_) => const FakeReply(500, {'error': 'boom'}));
+      await _openSettings(tester, api);
+      await tester.enterText(find.byType(TextField), '   ');
+      await tester.testTextInput.receiveAction(TextInputAction.done);
+      await tester.pumpAndSettle();
+      expect(api.count('PATCH', _group), 0);
+      expect(find.widgetWithText(TextField, 'Flat 302'), findsOneWidget);
+      await tester.enterText(find.byType(TextField), 'Flat 303');
+      await tester.testTextInput.receiveAction(TextInputAction.done);
+      await tester.pumpAndSettle();
+      expect(api.count('PATCH', _group), 1);
+      expect(find.text('Check your connection and try again.'), findsOneWidget);
+    });
+
+    shellTest('remove photo clears the group picture', (tester) async {
+      final api = _api(detail: _detail()..['photoFileId'] = 'f1')
+        ..on('PATCH', _group, (_) => FakeReply(200, _detail()));
+      await _openSettings(tester, api);
+      await _tap(tester, find.text('Remove photo'));
+      final patch = api.requests.singleWhere((r) => r.method == 'PATCH');
+      expect(patch.body, {'photoFileId': null});
+    });
+
+    shellTest('delete group closes the sheet and goes to splits', (
+      tester,
+    ) async {
+      final api = _api()..on('DELETE', _group, (_) => _noContent);
+      await _openSettings(tester, api);
+      await _tap(tester, find.text('Delete group'));
+      await _confirm(tester, 'Delete');
+      expect(api.count('DELETE', _group), 1);
+      expect(find.byType(SplitsPage), findsOneWidget);
+      expect(find.byType(GroupPage), findsNothing);
+    });
+
     shellTest('leave pops to splits', (tester) async {
       final member = '$_group/members/$meId';
       final api = _api()..on('DELETE', member, (_) => _noContent);
@@ -172,6 +238,52 @@ void main() {
       );
       expect(find.text('BESCOM electricity'), findsOneWidget);
       expect(find.text('Gone'), findsNothing);
+    });
+
+    shellTest('a photo that will not decode falls back to the orb', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            fileBytesProvider(
+              'f1',
+            ).overrideWith((ref) async => Uint8List.fromList([1, 2, 3])),
+          ],
+          child: const MaterialApp(
+            home: GroupAvatar(groupId: flatId, photoFileId: 'f1', size: 40),
+          ),
+        ),
+      );
+      await tester.pump();
+      await tester.pump();
+      expect(find.byKey(const ValueKey('group-photo')), findsOneWidget);
+      expect(find.byType(Orb), findsOneWidget);
+    });
+
+    shellTest('settings show loading until the group is read', (tester) async {
+      final api = splitsApi();
+      final gate = Completer<void>();
+      api.gate = gate.future;
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: apiOverrides(api),
+          child: MaterialApp(
+            theme: FincyTheme.dark(),
+            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            supportedLocales: AppLocalizations.supportedLocales,
+            home: const Scaffold(body: GroupSettingsSheet(groupId: flatId)),
+          ),
+        ),
+      );
+      await tester.pump();
+      expect(find.byType(LoadingState), findsOneWidget);
+      gate.complete();
+      // Orbs animate for ever: pump, do not settle.
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 500));
+      expect(find.byType(LoadingState), findsNothing);
+      expect(find.text('Delete group'), findsOneWidget);
     });
 
     shellTest('group without photo shows orb', (tester) async {

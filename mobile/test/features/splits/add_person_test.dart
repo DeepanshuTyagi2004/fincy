@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:fincy/features/splits/contact_picker.dart';
 import 'package:fincy/features/splits/phone_number.dart';
+import 'package:fincy/widgets/fincy_button.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -279,6 +280,172 @@ void main() {
       await _tap(tester, find.text('Pick from contacts'));
       expect(api.count('POST', '/v1/people/lookup'), 0);
       expect(find.text(_note), findsOneWidget);
+    });
+
+    shellTest('a contact picker that fails, or has no number, says so', (
+      tester,
+    ) async {
+      var calls = 0;
+      await openSplits(
+        tester,
+        _api(),
+        location: '/split/new',
+        overrides: [
+          contactPickerProvider.overrideWithValue(() async {
+            calls++;
+            if (calls == 1) throw StateError('no picker');
+            return const PickedContact(name: 'Nobody', numbers: []);
+          }),
+        ],
+      );
+      const failed = 'Could not open your contacts. Type the number instead.';
+      await _tap(tester, find.text('Add person'));
+      await _tap(tester, find.text('Pick from contacts'));
+      expect(find.text(failed), findsOneWidget);
+      await _tap(tester, find.text('Pick from contacts'));
+      expect(calls, 2);
+      expect(find.text(failed), findsOneWidget);
+    });
+
+    shellTest('closing the number choice looks nothing up', (tester) async {
+      final api = _api();
+      await _openFromGroup(
+        tester,
+        api,
+        () async => const PickedContact(
+          name: 'Aditi Rao',
+          numbers: ['98765 43210', '+91 99999 11111'],
+        ),
+      );
+      await _tap(tester, find.text('Pick from contacts'));
+      expect(find.text('Which number?'), findsOneWidget);
+      await tester.tapAt(const Offset(10, 10));
+      await tester.pumpAndSettle();
+      expect(find.text('Which number?'), findsNothing);
+      expect(api.count('POST', '/v1/people/lookup'), 0);
+      // The sheet is usable again.
+      expect(
+        tester
+            .widget<FincyButton>(
+              find.widgetWithText(FincyButton, 'Pick from contacts'),
+            )
+            .onPressed,
+        isNotNull,
+      );
+    });
+
+    shellTest('an already connected person is picked at once', (tester) async {
+      final api = _api(connect: const FakeReply(200, {'connected': true}));
+      await openSplits(
+        tester,
+        api,
+        location: '/split/new',
+        overrides: [contactPickerProvider.overrideWithValue(_aditi)],
+      );
+      await _tap(tester, find.text('Add person'));
+      await _tap(tester, find.text('Pick from contacts'));
+      expect(find.text('Pick from contacts'), findsNothing);
+      expect(
+        find.widgetWithText(FilterChip, 'Aditi Rao'),
+        findsNothing,
+        reason: 'picked by the form, not listed as a balance',
+      );
+    });
+
+    shellTest('already in the group, and a failed invite, say so', (
+      tester,
+    ) async {
+      final api = _api(
+        groupInvite: const FakeReply(409, {'error': 'already_member'}),
+      );
+      await _openFromGroup(tester, api, _aditi);
+      await _tap(tester, find.text('Pick from contacts'));
+      expect(find.text('Aditi Rao is already in this group.'), findsOneWidget);
+
+      final broken = _api(groupInvite: const FakeReply(500, {}));
+      await _openFromGroup(tester, broken, _aditi);
+      await _tap(tester, find.text('Pick from contacts'));
+      expect(find.text('Check your connection and try again.'), findsOneWidget);
+    });
+
+    shellTest('a number already kept on this phone is not kept twice', (
+      tester,
+    ) async {
+      final keys = await keysWithKabir();
+      await openSplits(
+        tester,
+        _api(onFincy: false),
+        location: '/split/new',
+        keys: keys,
+        overrides: [
+          contactPickerProvider.overrideWithValue(
+            () async =>
+                const PickedContact(name: 'Kabir S', numbers: ['98111 11111']),
+          ),
+        ],
+      );
+      await _tap(tester, find.text('Add person'));
+      await _tap(tester, find.text('Pick from contacts'));
+      expect(find.text('Invite to Fincy'), findsOneWidget);
+      final saved = jsonDecode(
+        utf8.decode(keys.values['pending_people_$meId']!),
+      );
+      expect(((saved as Map)['members']! as List), hasLength(1));
+    });
+
+    shellTest('the sheet lists people to search and pick', (tester) async {
+      final keys = await keysWithKabir();
+      await openSplits(tester, _api(), location: '/split/new', keys: keys);
+      await _tap(tester, find.text('Add person'));
+      expect(find.text('Rohan Mehta'), findsWidgets);
+      expect(find.text('Kabir Shah'), findsWidgets);
+      await tester.enterText(
+        find.widgetWithText(TextField, 'Search people'),
+        'zzz',
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('No one matches.'), findsOneWidget);
+      await tester.enterText(
+        find.widgetWithText(TextField, 'Search people'),
+        'kab',
+      );
+      await tester.pumpAndSettle();
+      expect(find.widgetWithText(ListTile, 'Rohan Mehta'), findsNothing);
+      await _tap(tester, find.widgetWithText(ListTile, 'Kabir Shah'));
+      // Back on the form with Kabir picked.
+      expect(find.text('Which number?'), findsNothing);
+      expect(
+        tester
+            .widget<FilterChip>(find.widgetWithText(FilterChip, 'Kabir Shah'))
+            .selected,
+        isTrue,
+      );
+    });
+
+    shellTest('a known person picked in a group is invited', (tester) async {
+      final api = _api();
+      await openSplits(tester, api, location: '/group/$flatId');
+      await tester.tap(find.byTooltip('Group settings'));
+      await tester.pumpAndSettle();
+      await _tap(tester, find.text('Add people'));
+      await _tap(tester, find.widgetWithText(ListTile, 'Rohan Mehta'));
+      expect(
+        api.requests
+            .singleWhere((r) => r.path == '/v1/groups/$flatId/invites/users')
+            .body,
+        {'userId': rohanId},
+      );
+    });
+
+    shellTest('a known person picked outside a group is picked at once', (
+      tester,
+    ) async {
+      final api = _api();
+      await openSplits(tester, api, location: '/split/new');
+      await _tap(tester, find.text('Add person'));
+      await _tap(tester, find.widgetWithText(ListTile, 'Rohan Mehta'));
+      expect(find.text('Pick from contacts'), findsNothing);
+      expect(api.count('POST', '/v1/connections'), 0);
     });
 
     shellTest('your own number is not added', (tester) async {

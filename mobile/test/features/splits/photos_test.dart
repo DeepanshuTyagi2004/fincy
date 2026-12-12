@@ -3,14 +3,18 @@ import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:fincy/features/splits/files_repository.dart';
+import 'package:fincy/features/splits/group_avatar.dart' show fileBytesProvider;
 import 'package:fincy/features/splits/photo_picker.dart';
+import 'package:fincy/features/splits/split_photos_row.dart';
 import 'package:fincy/features/splits/split_form.dart';
 import 'package:fincy/features/splits/split_form_popup.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart' show ProviderScope;
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../support/fake_api.dart';
+import '../../support/pump_fincy.dart';
 import '../../support/shell_harness.dart';
 import '../../support/splits_app.dart';
 import '../../support/splits_harness.dart';
@@ -280,6 +284,20 @@ void main() {
       });
     });
 
+    shellTest('a group photo that will not upload says so', (tester) async {
+      final rig = _Rig();
+      rig.files.fail = true;
+      final api = splitsApi(balances: [balance(rohanId, 'Rohan Mehta', 100)]);
+      await openSplits(
+        tester,
+        api,
+        location: '/groups/new',
+        overrides: rig.overrides,
+      );
+      await _tap(tester, find.text('Change photo'));
+      expect(find.text('Could not open that photo.'), findsOneWidget);
+    });
+
     shellTest('detail thumb opens viewer', (tester) async {
       final rig = _Rig();
       final split = {
@@ -303,6 +321,87 @@ void main() {
       expect(find.byType(InteractiveViewer), findsNothing);
       await _tap(tester, find.byKey(const ValueKey('photo-thumb-f9')));
       expect(find.byType(InteractiveViewer), findsOneWidget);
+    });
+  });
+
+  group('photo widgets', () {
+    final garbage = Uint8List.fromList([1, 2, 3]);
+
+    Future<void> show(
+      WidgetTester tester,
+      Widget child,
+      List<Override> overrides,
+    ) => pumpFincy(
+      tester,
+      Scaffold(
+        body: ProviderScope(overrides: overrides, child: child),
+      ),
+      settle: false,
+    );
+
+    Future<void> decode(WidgetTester tester) async {
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 100)),
+      );
+      await tester.pump();
+    }
+
+    testWidgets('a saved photo is a blank tile until it loads, and if it '
+        'will not decode', (tester) async {
+      final load = Completer<Uint8List>();
+      final controller = SplitPhotosController(['f1']);
+      addTearDown(controller.dispose);
+      await show(tester, SplitPhotosRow(controller: controller), [
+        fileBytesProvider('f1').overrideWith((ref) => load.future),
+      ]);
+      expect(find.byType(Image), findsNothing);
+      load.complete(garbage);
+      await tester.pump();
+      expect(find.byType(Image), findsOneWidget);
+      await decode(tester);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('a photo the picker cannot open says so', (tester) async {
+      final controller = SplitPhotosController([]);
+      addTearDown(controller.dispose);
+      await show(tester, SplitPhotosRow(controller: controller), [
+        filesRepositoryProvider.overrideWithValue(_FakeFiles()),
+        photoPickerProvider.overrideWithValue(
+          (context, {required square}) async => throw StateError('no camera'),
+        ),
+      ]);
+      await tester.tap(_add);
+      await tester.pump();
+      expect(find.text('Could not open that photo.'), findsOneWidget);
+      expect(controller.ids, isEmpty);
+    });
+
+    testWidgets('a read-only thumb that will not decode stays blank', (
+      tester,
+    ) async {
+      await show(tester, const SplitPhotoStrip(fileIds: ['f1']), [
+        fileBytesProvider('f1').overrideWith((ref) async => garbage),
+      ]);
+      await tester.pump();
+      await decode(tester);
+      expect(find.byType(Image), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('the full screen photo closes with its button', (tester) async {
+      await show(tester, const SplitPhotoStrip(fileIds: ['f1']), [
+        fileBytesProvider('f1').overrideWith((ref) async => _png),
+      ]);
+      await tester.pump();
+      await tester.tap(find.byKey(const ValueKey('photo-thumb-f1')));
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
+      expect(find.byKey(const ValueKey('photo-viewer')), findsOneWidget);
+      await tester.tap(find.byTooltip('Close photo'));
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
+      expect(find.byKey(const ValueKey('photo-viewer')), findsNothing);
     });
   });
 }

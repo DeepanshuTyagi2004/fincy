@@ -27,6 +27,12 @@ const _excluded = {
   'lib/features/splits/share_text.dart':
       'one call into the share_plus plugin, which needs a device; the sharer '
       'is faked at the platform boundary in tests',
+  'lib/features/splits/system_contact.dart':
+      'one call into the flutter_native_contact_picker plugin, which needs a '
+      'device; the picker is faked at the platform boundary in tests',
+  'lib/features/splits/system_photo.dart':
+      'the image_picker camera and gallery call, which needs a device; the '
+      'picker is faked at the platform boundary in tests',
   'lib/features/profile/share_csv.dart':
       'one call into the share_plus plugin, which needs a device; the CSV '
       'sharer is faked at the platform boundary in tests',

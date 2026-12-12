@@ -230,6 +230,57 @@ void main() {
       expect(find.byType(SplitsPage), findsOneWidget);
     });
 
+    shellTest('invitees can be dropped, and refused invites are skipped', (
+      tester,
+    ) async {
+      const people = {
+        '+919876543210': ('00000000-0000-4000-8000-0000000000d4', 'Aditi Rao'),
+        '+919876543211': ('00000000-0000-4000-8000-0000000000d5', 'Bina Das'),
+        '+919876543212': ('00000000-0000-4000-8000-0000000000d6', 'Chirag Jha'),
+      };
+      final api = _api()
+        ..on('POST', '/v1/people/lookup', (r) {
+          final who = people[(r.body! as Map)['phone']]!;
+          return FakeReply(200, {
+            'onFincy': true,
+            'userId': who.$1,
+            'name': who.$2,
+          });
+        })
+        ..on('POST', '/v1/groups/g-new/invites/users', (r) {
+          final id = (r.body! as Map)['userId'];
+          return id == '00000000-0000-4000-8000-0000000000d4'
+              ? const FakeReply(409, {'error': 'reinvite_too_soon'})
+              : const FakeReply(409, {'error': 'already_member'});
+        });
+      final picks = [
+        for (final p in people.entries)
+          PickedContact(name: p.value.$2, numbers: [p.key.substring(3)]),
+      ];
+      await openSplits(
+        tester,
+        api,
+        location: '/groups/new',
+        overrides: [
+          contactPickerProvider.overrideWithValue(
+            () async => picks.removeAt(0),
+          ),
+        ],
+      );
+      await _fill(tester, 'Group name', 'Goa trip');
+      for (var i = 0; i < 3; i++) {
+        await _tap(tester, find.text('Add person'));
+        await _tap(tester, find.text('Pick from contacts'));
+      }
+      expect(find.widgetWithText(FilterChip, 'Chirag Jha'), findsOneWidget);
+      await _tap(tester, find.widgetWithText(FilterChip, 'Chirag Jha'));
+      expect(find.widgetWithText(FilterChip, 'Chirag Jha'), findsNothing);
+      await _tap(tester, find.text('Create group'));
+      // Both refusals are skipped: the group is made, no error, one try each.
+      expect(api.count('POST', '/v1/groups/g-new/invites/users'), 2);
+      expect(find.byType(SplitsPage), findsOneWidget);
+    });
+
     shellTest('a group needs a name; a failure can be retried', (tester) async {
       final api = _api(
         posts: [

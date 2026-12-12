@@ -42,6 +42,7 @@ class _Phone {
   final opened = <Uri>[];
   final shared = <String>[];
   bool canOpen = true;
+  bool shareFails = false;
   String? clipboard;
 }
 
@@ -77,7 +78,10 @@ Future<_Phone> _open(
         return true;
       }),
       urlSupportProvider.overrideWithValue((uri) async => phone.canOpen),
-      inviteSharerProvider.overrideWithValue((t) async => phone.shared.add(t)),
+      inviteSharerProvider.overrideWithValue((t) async {
+        if (phone.shareFails) throw StateError('no share sheet');
+        phone.shared.add(t);
+      }),
     ],
   );
   showInviteToFincy(
@@ -151,6 +155,15 @@ void main() {
       await tester.pumpAndSettle();
       expect(phone.shared, [_message]);
       expect(phone.opened, isEmpty);
+    });
+
+    shellTest('a share sheet that will not open says so', (tester) async {
+      final phone = await _open(tester, _api());
+      phone.shareFails = true;
+      await tester.tap(find.text('More apps'));
+      await tester.pumpAndSettle();
+      expect(phone.shared, isEmpty);
+      expect(find.text("Could not open that app."), findsOneWidget);
     });
 
     shellTest('copy puts message on clipboard', (tester) async {

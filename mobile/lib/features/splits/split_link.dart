@@ -20,7 +20,7 @@ Future<void> linkShare(
   required Expense saved,
   required String meId,
 }) async {
-  try {
+  await _logged('split link', () async {
     final txn = txnId ?? await engine.txnForSplit(saved.id);
     if (txn == null) return;
     if (saved.payerUserId == meId && !saved.deleted) {
@@ -32,9 +32,16 @@ Future<void> linkShare(
     } else {
       await engine.clearSplitShare(txn);
     }
+  });
+}
+
+/// Runs a payment change that must never throw: a failure is logged by type
+/// only (the text of the error can carry amounts).
+Future<void> _logged(String what, Future<void> Function() change) async {
+  try {
+    await change();
   } on Object catch (e) {
-    // Text of the error is never logged: it can carry amounts.
-    if (kDebugMode) debugPrint('split link failed: ${e.runtimeType}');
+    if (kDebugMode) debugPrint('$what failed: ${e.runtimeType}');
   }
 }
 
@@ -45,10 +52,8 @@ Future<void> deleteSplitLinked(
   String splitId,
 ) async {
   await repo.deleteSplit(splitId);
-  try {
+  await _logged('split unlink', () async {
     final txn = await engine.txnForSplit(splitId);
     if (txn != null) await engine.clearSplitShare(txn);
-  } on Object catch (e) {
-    if (kDebugMode) debugPrint('split unlink failed: ${e.runtimeType}');
-  }
+  });
 }
