@@ -61,7 +61,7 @@ Phase 0 (architecture) was approved on 2026-11-09. The engine foundation, the ap
 
 ## In progress
 
-Branch `feat/splits-full` (#175-#188): the splits redesign and settle with a payment are built; the final review fix wave is running, then the owner's device check (not pushed or merged). Earlier state of the branch (#175-#182, from `main` c9da51f), autonomous mode: 16 plan tasks built and reviewed per task; final whole-branch review (Opus), its fix wave and the scoped re-review done; a device check on the owner's S24 (release build over ngrok) found 7 UI issues, fixed and partly rechecked on the phone (drawer amount header, swipe panel at rest and rounded, non-Fincy hint and Invite); owner added delete from the Splits lists (#182). Full suite green on 95980190: app 3,543 tests 100% coverage, engine 1,517 tests 100%, backend 561 tests 100%, native unit tests pass. Not pushed or merged: awaiting the owner's OK. Not rechecked on the phone yet (tested only): person page Invite button, swipe/long-press delete, exact amounts in How to split, tab-order long-press drag.
+`feat/splits-full` (#175-#191) merged into `main` as PR #39 on 2026-12-13, without waiting for CI at the owner's request; full local suite was green with 100% coverage (app, engine, backend) before the merge. Next: owner device check of the merged build; then the before-production items under Waiting on owner.
 
 Branch `feat/sticky-alerts-quick-split` (#167-#171, from `main` 2d0898f), autonomous mode: built, reviewed per task, final whole-branch review (Opus) and its fix wave done (the swipe hold moved out of the serial receiver into WorkManager), full suite green. Not pushed or merged: awaiting the owner's device check and OK.
 
