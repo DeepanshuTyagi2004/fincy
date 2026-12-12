@@ -1,0 +1,99 @@
+import 'package:flutter/material.dart';
+
+import '../../app/theme/fincy_colors.dart';
+import '../../app/theme/tokens.dart';
+import '../../l10n/gen/app_localizations.dart';
+
+/// The three steps of the split drawer, in order.
+enum SplitStep { who, how, details }
+
+/// Height of the progress line's segments.
+const double _progressHeight = 3;
+
+/// The drawer's step header: a back button (from the second step on), the
+/// three step names and a progress line under them. A name is tappable when
+/// [canGo] says its step can be entered; the current one never is.
+class SplitStepHeader extends StatelessWidget {
+  const SplitStepHeader({
+    super.key,
+    required this.step,
+    required this.canGo,
+    required this.onStep,
+  });
+
+  final SplitStep step;
+
+  /// Whether the user may jump to a step from here.
+  final bool Function(SplitStep) canGo;
+  final ValueChanged<SplitStep> onStep;
+
+  String _label(AppLocalizations l10n, SplitStep s) => switch (s) {
+    SplitStep.who => l10n.splitStepWho,
+    SplitStep.how => l10n.splitStepHow,
+    SplitStep.details => l10n.splitStepDetails,
+  };
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final colors = context.fincyColors;
+    final text = Theme.of(context).textTheme;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Row(
+          children: [
+            if (step != SplitStep.who)
+              IconButton(
+                key: const ValueKey('split-step-back'),
+                tooltip: l10n.splitStepBack,
+                icon: const Icon(Icons.arrow_back_rounded),
+                onPressed: () => onStep(SplitStep.values[step.index - 1]),
+              ),
+            for (final s in SplitStep.values)
+              Expanded(
+                child: Semantics(
+                  selected: s == step,
+                  button: s != step && canGo(s),
+                  child: InkWell(
+                    key: ValueKey('split-step-${s.name}'),
+                    onTap: s != step && canGo(s) ? () => onStep(s) : null,
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(
+                        minHeight: Space.minTarget,
+                      ),
+                      child: Center(
+                        child: Text(
+                          '${s.index + 1}  ${_label(l10n, s)}',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: text.labelLarge!.copyWith(
+                            color: s == step ? colors.accent : colors.text2,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+          ],
+        ),
+        Row(
+          children: [
+            for (final s in SplitStep.values)
+              Expanded(
+                child: Container(
+                  height: _progressHeight,
+                  margin: const EdgeInsets.symmetric(horizontal: Space.s4),
+                  decoration: BoxDecoration(
+                    color: s.index <= step.index ? colors.accent : colors.line,
+                    borderRadius: BorderRadius.circular(_progressHeight),
+                  ),
+                ),
+              ),
+          ],
+        ),
+      ],
+    );
+  }
+}

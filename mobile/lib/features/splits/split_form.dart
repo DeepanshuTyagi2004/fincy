@@ -33,6 +33,9 @@ import 'split_math.dart';
 import 'split_plan.dart';
 import 'split_request.dart';
 import 'split_snapshot.dart';
+import 'split_steps.dart';
+import 'split_usage.dart';
+import 'split_who_step.dart';
 import 'splits_models.dart';
 import 'splits_repository.dart';
 import 'splits_widgets.dart';
@@ -64,26 +67,6 @@ class SplitNewArgs {
   /// (the one the Today card shows).
   final String? payee;
   final String? sourceLine;
-}
-
-/// [items] with the ones used most recently first (by [used], keyed by id);
-/// the rest keep their order after them.
-List<T> _byRecent<T>(
-  Iterable<T> items,
-  String Function(T) id,
-  Map<String, DateTime> used,
-) {
-  final indexed = items.toList().asMap().entries.toList()
-    ..sort((a, b) {
-      final x = used[id(a.value)];
-      final y = used[id(b.value)];
-      if (x == null || y == null) {
-        return x == y ? a.key - b.key : (x == null ? 1 : -1);
-      }
-      final byTime = y.compareTo(x);
-      return byTime != 0 ? byTime : a.key - b.key;
-    });
-  return [for (final e in indexed) e.value];
 }
 
 class _Who {
@@ -185,8 +168,10 @@ class _SplitFormState extends ConsumerState<SplitForm> {
   /// Popup only: the amount is a field (the payment's amount is the default).
   late bool _editAmount = _startPaise == null;
 
-  /// Popup only: the How to split step is showing in the sheet.
-  bool _how = false;
+  /// Popup and sheet: the step showing. An edit opens on Details.
+  late SplitStep _step = widget.editing != null
+      ? SplitStep.details
+      : SplitStep.who;
 
   /// The group detail last handed to the saved copy.
   GroupDetail? _remembered;
@@ -265,7 +250,8 @@ class _SplitFormState extends ConsumerState<SplitForm> {
   ) => [
     if (_groupId != null && groupMembers != null)
       for (final m in groupMembers)
-        if (m.userId != me) _Who(m.userId, m.name, m.orbHue),
+        if (m.userId != me && !_removed.contains(m.userId))
+          _Who(m.userId, m.name, m.orbHue),
     // People not on Fincy put in this group before they had to join first
     // are in its splits only when picked (then the split asks them to join).
     if (_groupId != null)
@@ -309,16 +295,44 @@ class _SplitFormState extends ConsumerState<SplitForm> {
         : computeSplit(total: total, ids: _ids(people), plan: _plan);
   }
 
-  void _toggle(String id) {
+  /// Puts [id] in or out of the split. In a group the members are in unless
+  /// taken off ([_removed]); people outside a group are in once picked.
+  void _toggle(String id, {required bool selected}) {
     setState(() {
       _error = null;
-      if (_picked.contains(id)) {
+      final member = _groupId != null && !id.startsWith(pendingIdPrefix);
+      if (selected) {
         _picked.remove(id);
         _removed.add(id);
       } else {
-        _picked.add(id);
+        if (!member) _picked.add(id);
         _removed.remove(id);
       }
+    });
+  }
+
+  void _pickGroup(String? id) {
+    setState(() {
+      _error = null;
+      _groupId = id;
+      // A new group brings its own members, all in.
+      _removed.clear();
+      _picked.removeWhere((p) => !p.startsWith(pendingIdPrefix));
+    });
+  }
+
+  /// Moves to [step]. Past Who needs a person; How needs the amount.
+  void _goStep(SplitStep step, List<_Who> people) {
+    final l10n = AppLocalizations.of(context);
+    if (step != SplitStep.who && people.isEmpty) {
+      return setState(() => _error = l10n.splitsNeedPeople);
+    }
+    if (step == SplitStep.how && _total == null) {
+      return setState(() => _error = l10n.splitsNeedAmount);
+    }
+    setState(() {
+      _error = null;
+      _step = step;
     });
   }
 
@@ -648,12 +662,12 @@ class _SplitFormState extends ConsumerState<SplitForm> {
       // A saved split keeps its group: the group cannot be changed.
       groups: widget.editing != null
           ? const []
-          : _byRecent(
+          : orderByUsage(
               loaded?.groups ?? const <Group>[],
               (g) => g.id,
-              loaded?.lastUsedAt ?? const {},
+              loaded?.usage ?? const SplitUsage(),
             ),
-      lastUsedAt: loaded?.lastUsedAt ?? const {},
+      usage: loaded?.usage ?? const SplitUsage(),
       directory: directory,
       state: state,
       people: people,
@@ -697,7 +711,7 @@ class _SplitFormState extends ConsumerState<SplitForm> {
         () => _error = AppLocalizations.of(context).splitsNeedAmount,
       );
     }
-    if (_compact) return setState(() => _how = true);
+    if (_compact) return setState(() => _step = SplitStep.how);
     final plan = await showFincyBottomSheet<SplitPlan>(
       context,
       builder: (sheet) => SplitHow(
@@ -750,7 +764,7 @@ class _SplitFormState extends ConsumerState<SplitForm> {
     required String? me,
     required Object? serverError,
     required List<Group> groups,
-    required Map<String, DateTime> lastUsedAt,
+    required SplitUsage usage,
     required Map<String, _Who> directory,
     required PendingState state,
     required List<_Who> people,
@@ -767,32 +781,6 @@ class _SplitFormState extends ConsumerState<SplitForm> {
     final everyone = <_Who>[_Who('me', l10n.splitsYou, meHue), ...people];
     final howPeople = _howPeople(l10n, people, meHue);
 
-    Widget chip(_Who who, bool selected, VoidCallback onTap) => FilterChip(
-      avatar: PersonOrb(id: who.id, hue: who.hue, size: SplitsTokens.chipOrb),
-      // Someone not on Fincy yet says so on the chip itself.
-      label: who.pending
-          ? Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(who.name),
-                Text(
-                  l10n.splitsNotOnFincy,
-                  style: text.labelSmall!.copyWith(color: colors.text2),
-                ),
-              ],
-            )
-          : Text(who.name),
-      selected: selected,
-      onSelected: (_) => onTap(),
-    );
-
-    final fincyPeople = _byRecent(
-      directory.values.where((w) => !w.pending),
-      (w) => w.id,
-      lastUsedAt,
-    );
-
     final amountField = TextField(
       controller: _amount,
       keyboardType: const TextInputType.numberWithOptions(decimal: true),
@@ -803,61 +791,44 @@ class _SplitFormState extends ConsumerState<SplitForm> {
       onChanged: (_) => setState(() => _error = null),
     );
 
-    final choosers = <Widget>[
-      if (groups.isNotEmpty) ...[
-        const SizedBox(height: Space.s24),
-        SectionHeader(title: l10n.splitsPickGroup),
-        const SizedBox(height: Space.s12),
-        Wrap(
-          spacing: Space.s8,
-          runSpacing: Space.s8,
-          children: [
-            for (final g in groups)
-              FilterChip(
-                label: Text(g.name),
-                selected: _groupId == g.id,
-                onSelected: (on) => setState(() {
-                  _error = null;
-                  _groupId = on ? g.id : null;
-                  _picked.removeWhere((id) => !id.startsWith(pendingIdPrefix));
-                }),
-              ),
-          ],
-        ),
-      ],
-      if (serverError != null) ...[
-        const SizedBox(height: Space.s24),
-        Text(
-          l10n.splitsDeviceOnlyPeople,
-          style: text.bodyMedium!.copyWith(color: colors.text2),
-        ),
-      ],
-      const SizedBox(height: Space.s24),
-      SectionHeader(title: l10n.splitsPickPeople),
-      const SizedBox(height: Space.s12),
-      Wrap(
-        spacing: Space.s8,
-        runSpacing: Space.s8,
-        children: [
-          if (waiting)
-            for (var i = 0; i < 3; i++) const SplitChipPlaceholder()
-          else if (_groupId == null)
-            for (final w in fincyPeople)
-              chip(w, _picked.contains(w.id), () => _toggle(w.id))
-          else if (groupMembers != null)
-            for (final m in groupMembers)
-              if (m.userId != me)
-                chip(_Who(m.userId, m.name, m.orbHue), true, () {}),
-          for (final m in state.members)
-            chip(directory[m.id]!, _picked.contains(m.id), () => _toggle(m.id)),
-          ActionChip(
-            avatar: const Icon(Icons.person_add_alt_1_rounded),
-            label: Text(l10n.splitsAddPerson),
-            onPressed: _addPerson,
+    final selectedIds = {for (final p in people) p.id};
+    SplitWhoPerson choice(_Who w) => SplitWhoPerson(
+      id: w.id,
+      name: w.name,
+      hue: w.hue,
+      selected: selectedIds.contains(w.id),
+      pending: w.pending,
+    );
+    final whoPeople = <_Who>[
+      if (!waiting)
+        if (_groupId == null)
+          ...orderByUsage(
+            directory.values.where((w) => !w.pending),
+            (w) => w.id,
+            usage,
+          )
+        else
+          ...orderByUsage(
+            [
+              for (final m in groupMembers ?? const <Member>[])
+                if (m.userId != me) _Who(m.userId, m.name, m.orbHue),
+            ],
+            (w) => w.id,
+            usage,
           ),
-        ],
-      ),
+      for (final m in state.members) directory[m.id]!,
     ];
+    final whoStep = SplitWhoStep(
+      groups: groups,
+      groupId: _groupId,
+      onGroup: _pickGroup,
+      people: [for (final w in whoPeople) choice(w)],
+      onPerson: (id) => _toggle(id, selected: selectedIds.contains(id)),
+      onAddPerson: _addPerson,
+      waiting: waiting,
+      deviceOnly: serverError != null,
+      showSearch: _compact,
+    );
 
     final dateRow = SplitDateRow(
       day: _day,
@@ -887,21 +858,10 @@ class _SplitFormState extends ConsumerState<SplitForm> {
         _error ?? (joinWho == null ? null : l10n.splitNeedsJoin(joinWho.name));
 
     if (_compact) {
-      if (_how) {
-        return FincyBottomSheet(
-          child: SplitHow(
-            total: total!,
-            people: howPeople,
-            plan: _plan,
-            onDone: (plan) => setState(() {
-              _error = null;
-              _plan = plan;
-              _how = false;
-            }),
-            onBack: () => setState(() => _how = false),
-          ),
-        );
-      }
+      // The How step needs an amount: without one the form stays on Who.
+      final step = _step == SplitStep.how && total == null
+          ? SplitStep.who
+          : _step;
       final amount = formatRupees(
         Paise(total ?? 0),
         paise: (total ?? 0) % 100 != 0,
@@ -914,43 +874,96 @@ class _SplitFormState extends ConsumerState<SplitForm> {
           : total != null && total > 0
           ? l10n.splitAmountTitle(amount)
           : l10n.splitsNewTitle;
-      return FincyBottomSheet(
-        pinned: SplitPinnedBar(
-          line: line,
-          lineIsError: lineIsError,
-          error: errorText,
-          label: l10n.splitsSave,
-          onSave: save,
-          errorActionLabel: joinMember == null || errorText == null
-              ? null
-              : l10n.splitNeedsJoinAction,
-          onErrorAction: () => _inviteNeedsJoin(joinMember),
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            SplitPopupHeader(
-              title: title,
-              sourceLine: widget.args.sourceLine,
-              editing: _editAmount,
-              amountField: amountField,
-              onEdit: () => setState(() => _editAmount = true),
-              onClose: () => widget.onDone(SplitResult.cancelled),
-            ),
-            ...choosers,
-            const SizedBox(height: Space.s16),
-            howRow,
-            const SizedBox(height: Space.s12),
-            dateRow,
-            const SizedBox(height: Space.s12),
-            SplitNoteRow(controller: _note, photos: photosRow),
-            if (serverNotice != null) ...[
-              const SizedBox(height: Space.s16),
-              serverNotice,
-            ],
-          ],
-        ),
+      final joinAction = joinMember == null || errorText == null
+          ? null
+          : l10n.splitNeedsJoinAction;
+      // The amount is fixed once How is showing, so its field is out of the
+      // header there and shown on Details.
+      final header = SplitPopupHeader(
+        title: title,
+        sourceLine: widget.args.sourceLine,
+        editing:
+            step == SplitStep.details || (_editAmount && step == SplitStep.who),
+        canEditAmount: step == SplitStep.who,
+        amountField: amountField,
+        onEdit: () => setState(() => _editAmount = true),
+        onClose: () => widget.onDone(SplitResult.cancelled),
       );
+      final stepHeader = SplitStepHeader(
+        step: step,
+        canGo: (s) =>
+            (widget.editing != null || s.index < step.index) &&
+            (s == SplitStep.who || people.isNotEmpty),
+        onStep: (s) => _goStep(s, people),
+      );
+      final notice = serverNotice == null
+          ? const <Widget>[]
+          : [const SizedBox(height: Space.s16), serverNotice];
+      return switch (step) {
+        SplitStep.who => FincyBottomSheet(
+          pinned: SplitPinnedBar(
+            line: null,
+            lineIsError: false,
+            error: errorText,
+            label: l10n.splitsNext,
+            onSave: people.isEmpty
+                ? null
+                : () => _goStep(SplitStep.how, people),
+            errorActionLabel: joinAction,
+            onErrorAction: () => _inviteNeedsJoin(joinMember),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [header, stepHeader, whoStep, ...notice],
+          ),
+        ),
+        SplitStep.how => FincyBottomSheet(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              header,
+              stepHeader,
+              const SizedBox(height: Space.s16),
+              SplitHow(
+                total: total!,
+                people: howPeople,
+                plan: _plan,
+                onDone: (plan) => setState(() {
+                  _error = null;
+                  _plan = plan;
+                  _step = SplitStep.details;
+                }),
+                onBack: () => setState(() => _step = SplitStep.who),
+              ),
+            ],
+          ),
+        ),
+        SplitStep.details => FincyBottomSheet(
+          pinned: SplitPinnedBar(
+            line: line,
+            lineIsError: lineIsError,
+            error: errorText,
+            label: l10n.splitsSave,
+            onSave: save,
+            errorActionLabel: joinAction,
+            onErrorAction: () => _inviteNeedsJoin(joinMember),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              header,
+              stepHeader,
+              const SizedBox(height: Space.s16),
+              howRow,
+              const SizedBox(height: Space.s12),
+              dateRow,
+              const SizedBox(height: Space.s12),
+              SplitNoteRow(controller: _note, photos: photosRow),
+              ...notice,
+            ],
+          ),
+        ),
+      };
     }
 
     return PinnedBody(
@@ -972,7 +985,7 @@ class _SplitFormState extends ConsumerState<SplitForm> {
               ],
             ),
           ),
-          ...choosers,
+          whoStep,
           const SizedBox(height: Space.s24),
           howRow,
           const SizedBox(height: Space.s12),

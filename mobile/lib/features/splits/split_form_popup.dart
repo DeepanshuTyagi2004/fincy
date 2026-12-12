@@ -21,6 +21,7 @@ class SplitPopupHeader extends StatelessWidget {
     required this.title,
     required this.sourceLine,
     required this.editing,
+    this.canEditAmount = true,
     required this.amountField,
     required this.onEdit,
     required this.onClose,
@@ -29,6 +30,9 @@ class SplitPopupHeader extends StatelessWidget {
   final String title;
   final String? sourceLine;
   final bool editing;
+
+  /// Whether the edit button shows (not while the field is out of the header).
+  final bool canEditAmount;
   final Widget amountField;
   final VoidCallback onEdit;
   final VoidCallback onClose;
@@ -60,7 +64,7 @@ class SplitPopupHeader extends StatelessWidget {
                 ],
               ),
             ),
-            if (!editing)
+            if (!editing && canEditAmount)
               IconButton(
                 key: const ValueKey('split-edit-amount'),
                 tooltip: l10n.splitEditAmount,

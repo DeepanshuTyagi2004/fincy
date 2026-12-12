@@ -1,0 +1,54 @@
+import 'package:fincy/features/splits/split_snapshot.dart';
+import 'package:fincy/features/splits/split_usage.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+List<String> _order(List<String> ids, SplitUsage u) =>
+    orderByUsage(ids, (id) => id, u);
+
+void main() {
+  test('most used first, then most recent, then as given', () {
+    final usage = SplitUsage(
+      lastUsedAt: {
+        'a': DateTime.utc(2026, 12, 1),
+        'b': DateTime.utc(2026, 12, 5),
+        'c': DateTime.utc(2026, 12, 9),
+      },
+      counts: {'a': 4, 'b': 1, 'c': 1},
+    );
+    expect(_order(['x', 'b', 'y', 'c', 'a'], usage), [
+      'a',
+      'c',
+      'b',
+      'x',
+      'y',
+    ]);
+  });
+
+  test('an id with a time but no count counts as used once', () {
+    final usage = SplitUsage(
+      lastUsedAt: {'a': DateTime.utc(2026, 12, 1)},
+      counts: const {'b': 2},
+    );
+    expect(usage.countOf('a'), 1);
+    expect(usage.countOf('z'), 0);
+    expect(_order(['a', 'b', 'c'], usage), ['b', 'a', 'c']);
+  });
+
+  test('nothing used keeps the order', () {
+    expect(_order(['b', 'a'], const SplitUsage()), ['b', 'a']);
+  });
+
+  test('a copy without use counts still reads, and counts round-trip', () {
+    final old = SplitSnapshot.fromJson({
+      'meId': 'm',
+      'groups': <Object?>[],
+      'people': <Object?>[],
+      'groupMembers': <String, Object?>{},
+    });
+    expect(old.useCount, isEmpty);
+    final next = old.withUsage({'a': DateTime.utc(2026, 12, 1)}, const {
+      'a': 3,
+    });
+    expect(SplitSnapshot.fromJson(next.toJson()).useCount, {'a': 3});
+  });
+}
