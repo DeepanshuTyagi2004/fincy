@@ -435,6 +435,19 @@ void main() {
       expect(gets, 1);
     });
 
+    test('wipePhotoCache removes the cached files', () async {
+      final repo = repoWith(
+        MockClient((req) async => http.Response.bytes(jpeg, 200)),
+      );
+      await repo.bytes(id);
+      expect(File('${dir.path}/files/$id').existsSync(), isTrue);
+      await wipePhotoCache(cacheDir: () async => dir);
+      expect(Directory('${dir.path}/files').existsSync(), isFalse);
+      // Nothing cached, or no plugin: still fine.
+      await wipePhotoCache(cacheDir: () async => dir);
+      await wipePhotoCache(cacheDir: () async => throw StateError('no'));
+    });
+
     test('an odd id never touches the disk, and errors surface', () async {
       final repo = repoWith(
         MockClient(

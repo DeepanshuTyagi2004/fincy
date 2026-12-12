@@ -298,7 +298,10 @@ void main() {
       final seen = <QuestionPeriod>[];
       await _pump(tester, overrides: counted(seen));
       expect(line, findsOneWidget);
-      expect(find.textContaining('3 left to categorise in Dec 2026'), findsOneWidget);
+      expect(
+        find.textContaining('3 left to categorise in Dec 2026'),
+        findsOneWidget,
+      );
       expect(seen.last, month(12));
     });
 
@@ -313,7 +316,10 @@ void main() {
       await tester.drag(find.byType(PageView), const Offset(300, 0));
       await tester.pumpAndSettle();
       expect(seen.last, month(11));
-      expect(find.textContaining('left to categorise in Nov 2026'), findsOneWidget);
+      expect(
+        find.textContaining('left to categorise in Nov 2026'),
+        findsOneWidget,
+      );
       await tester.tap(find.byTooltip('Next month'));
       await tester.pumpAndSettle();
       expect(seen.last, month(12));

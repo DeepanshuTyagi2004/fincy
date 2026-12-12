@@ -75,6 +75,20 @@ class FilesRepository {
       File('${(await _cacheDir()).path}/files/$id');
 }
 
+/// Deletes the on-disk photo cache (`<cache dir>/files`), for the user's own
+/// sign-out and account delete. Never throws: a missing cache or a scope with
+/// no platform plugin (a test) has nothing to wipe.
+Future<void> wipePhotoCache({
+  Future<Directory> Function() cacheDir = getApplicationCacheDirectory,
+}) async {
+  try {
+    final dir = Directory('${(await cacheDir()).path}/files');
+    if (dir.existsSync()) await dir.delete(recursive: true);
+  } on Object {
+    // Best effort: nothing to wipe, or not deletable.
+  }
+}
+
 final filesRepositoryProvider = Provider<FilesRepository>((ref) {
   ref.watch(authStateProvider.select((s) => s is SignedOut));
   return FilesRepository(ref.watch(apiClientProvider));
