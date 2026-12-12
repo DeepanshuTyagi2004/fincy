@@ -5712,9 +5712,6 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get splitsJustYouTwo => 'Just you two';
-
-  @override
   String splitsTagDate(String tag, String date) {
     return '$tag · $date';
   }

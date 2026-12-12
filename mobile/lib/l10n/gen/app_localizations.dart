@@ -3646,7 +3646,7 @@ abstract class AppLocalizations {
   /// **'Only on your phone'**
   String get splitsOnlyOnPhone;
 
-  /// Splits Overview: the breakdown line for splits outside any group.
+  /// Person page: tag on a split outside any group
   ///
   /// In en, this message translates to:
   /// **'Just you two'**
@@ -9214,12 +9214,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Splits with {name}'**
   String splitsWithName(String name);
-
-  /// Person page: tag on a split outside any group
-  ///
-  /// In en, this message translates to:
-  /// **'Just you two'**
-  String get splitsJustYouTwo;
 
   /// Person page: group tag and date on a split row
   ///
