@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Fincy · Splits prototype</title>
-<meta name="claude:search" content="A clickable phone prototype of a personal finance app's bill-splitting flow in a dark theme with teal outline buttons. Swipe a payment to open a three-step split sheet (who, how, details), see balances by group and per person, and open groups, people, invites and settling up. Each screen opens on the chosen design and can be switched to the other options A, B and C.">
+<meta name="claude:search" content="A clickable phone prototype of a personal finance app's bill-splitting flow in a dark theme with teal outline buttons. Swipe a payment to open a split sheet (who, how, details), or start a split without a payment and pick one first. Choose a group or individual people, set the date in a custom calendar, see balances by group and per person, and open groups, people, invites and settling up. Each screen opens on the chosen design and can be switched to the other options A, B and C.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -262,7 +262,7 @@ const pOrb = (id, s = 40, inner = '') => { const p = who(id); return orb(p.orb, 
 const gOrb = (g, s = 40, inner = '') => orb(g.orb, s, g.photo ? 'photo' : '', inner);
 
 /* ================= state ================= */
-// 'X' = the owner's pick (decision #185). CH maps it to the option it builds on; isCh() marks the reworked screens.
+// 'X' = the owner's pick (decisions #185, #186). CH maps it to the option it builds on; isCh() marks the reworked screens.
 const CH = { splits:'B', drawer:'C', how:'B', swipe:'A', add:'A', invite:'B', group:'A', person:'A', newgroup:'B', detail:'B' };
 const N_OPTS = { splits:3, drawer:3, how:3, swipe:2, add:2, invite:2, group:2, person:2, newgroup:2, detail:2 };
 const OPT_DEF = { splits:'X', drawer:'X', how:'X', swipe:'X', add:'X', invite:'X', group:'X', person:'X', newgroup:'X', detail:'X' };
@@ -442,7 +442,7 @@ function drawerSum(d) {
 function newDraft({ txn = null, group = null, people = [] } = {}) {
   const t = txn && txnById(txn);
   return { txn, edit:null, title: t ? t.name : '', amount: t ? t.amt : 0, amtStr: '', amtEdit: !t, group, people: people.slice(), payer:'me', mode:'equal',
-    v:{ exact:{}, pct:{}, shares:{}, adj:{} }, lock:[], excl:[], gout:[], gq:'', pq:'', date: t ? t.date : TODAY, note: t ? t.name : '', photos:[], dateOpen:false, view:'main', step:1, q:'', more:false };
+    v:{ exact:{}, pct:{}, shares:{}, adj:{} }, lock:[], excl:[], gout:[], gq:'', pq:'', date: t ? t.date : TODAY, note: t ? t.name : '', photos:[], dateOpen:false, view:'main', step:1, q:'', more:false, pay: !t, payq:'' };
 }
 function draftFromSplit(sp) {
   const g = sp.group && grpById(sp.group);
@@ -450,6 +450,7 @@ function draftFromSplit(sp) {
   const people = [...new Set(ids)].filter(id => id !== 'me' && !(g && g.members.includes(id)));
   const d = newDraft({ txn: sp.txn, group: sp.group, people });
   if (g) d.gout = g.members.filter(id => id !== 'me' && !ids.includes(id));
+  d.pay = false;
   Object.assign(d, { edit: sp.id, title: sp.title, amount: sp.total, amtEdit:false, payer: sp.payer, date: sp.date, note: sp.txn ? sp.note : sp.title, photos: sp.photos.slice() });
   const cfg = sp.cfg || {};
   const all = parts(d); const vals = all.map(id => sp.shares[id] || 0);
@@ -469,7 +470,7 @@ function skey(rt) { return rt.r + ':' + (rt.id || ''); }
 function pushSheet(type, data = {}) { S.sheets.push(Object.assign({ type }, data)); S.anim = true; render(); }
 function replaceSheet(type, data = {}) { S.sheets.pop(); pushSheet(type, data); }
 function popSheet(then) {
-  const el = $('#ov .sheet, #ov .chooser'), sc = $('#ov .scrim');
+  const els = document.querySelectorAll('#ov .sheet, #ov .chooser'), el = els[els.length - 1], scs = document.querySelectorAll('#ov .scrim'), sc = scs[scs.length - 1];
   const done = () => { S.sheets.pop(); render(); if (then) then(); };
   if (!el || RM.matches) return done();
   el.classList.add('out'); if (sc && S.sheets.length === 1) sc.classList.add('out');
@@ -957,12 +958,35 @@ function pickTargets(d) {
 }
 function warnLines(d) {
   return blockedIn(d).map(id => `<div class="warn" role="status"><span class="err">${ic('info', 16)}</span><span><b>${esc(first(id))}</b> ${who(id).st === 'off' ? `needs to join Fincy first · <button class="lnk ac" style="min-height:32px" data-a="invite" data-x="${id}">Invite</button>` : `has not accepted your invite yet`} · <button class="lnk" style="min-height:32px" data-a="dPerson" data-x="${id}">Remove</button></span></div>`).join('')
-    + (d.group && parts(d).length < 2 && !d.people.length ? `<div class="warn"><span class="err">${ic('info', 16)}</span><span>Nobody in <b>${esc(grpById(d.group).name)}</b> has joined yet. Pick people instead.</span></div>` : '');
+    + (d.group && parts(d).length < 2 && !d.people.length ? `<div class="warn"><span class="err">${ic('info', 16)}</span><span>Nobody in <b>${esc(grpById(d.group).name)}</b> has joined yet. ${isCh('drawer') ? 'Pick another group, or untick it to pick people.' : 'Pick people instead.'}</span></div>` : '');
 }
 function dateBlock(d) {
-  const days = [0, 1, 2, 3, 4, 5, 6, 7, 8].map(shiftDay);
-  return `<button class="inrow f15 b5" style="color:var(--t1)" data-a="dDate" aria-expanded="${d.dateOpen}"><span class="t2">${ic('cal')}</span><span class="f1">${dayLbl(d.date)}${d.date !== TODAY && d.date !== shiftDay(1) ? ', 2026' : ''}</span><span class="t2" style="transform:rotate(${d.dateOpen ? 180 : 0}deg);transition:transform .2s">${ic('chevD')}</span></button>
-  ${d.dateOpen ? `<div class="hs g8 slide" role="radiogroup" aria-label="Date" style="margin:-4px -20px 0;padding:4px 20px">${days.map(iso => `<button role="radio" aria-checked="${d.date === iso}" class="pill nw ${d.date === iso ? 'on' : ''}" data-a="dDatePick" data-x="${iso}">${dayLbl(iso)}</button>`).join('')}</div>` : ''}`;
+  return `<button class="inrow f15 b5" style="color:var(--t1)" data-a="dDate" aria-haspopup="dialog"><span class="t2">${ic('cal')}</span><span class="f1">${dayLbl(d.date)}${d.date !== TODAY && d.date !== shiftDay(1) ? ', 2026' : ''}</span><span class="t2">${ic('chev')}</span></button>`;
+}
+/* custom calendar sheet (#186): month arrows, no future days, today ringed, payment day dotted */
+const MONTHS = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+const pad2 = n => String(n).padStart(2, '0');
+const isoOf = (y, m, day) => `${y}-${pad2(m + 1)}-${pad2(day)}`;
+function vCal(sh) {
+  const d = drawerSheet() && drawerSheet().d, pt = d && d.txn && txnById(d.txn), pday = pt ? pt.date : null;
+  const first0 = (new Date(Date.UTC(sh.y, sh.m, 1)).getUTCDay() + 6) % 7, n = new Date(Date.UTC(sh.y, sh.m + 1, 0)).getUTCDate();
+  const [ty, tm] = [2026, 11], atMax = sh.y === ty && sh.m === tm;
+  let cells = ''; for (let i = 0; i < first0; i++) cells += '<span></span>';
+  for (let day = 1; day <= n; day++) {
+    const iso = isoOf(sh.y, sh.m, day), fut = iso > TODAY, sel = iso === sh.sel, tod = iso === TODAY, pd = iso === pday;
+    const lbl = `${day} ${MONTHS[sh.m]} ${sh.y}${tod ? ', today' : ''}${pd ? ', payment day' : ''}`;
+    const st = `height:48px;border-radius:14px;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:15px;position:relative;font-variant-numeric:tabular-nums;`
+      + (fut ? 'color:var(--t3);opacity:.4;' : sel ? 'background:var(--sbg);box-shadow:var(--sring);color:var(--ac);font-weight:600;' : tod ? 'box-shadow:0 0 0 1.5px rgba(255,255,255,.4);font-weight:600;' : 'font-weight:500;');
+    cells += `<button style="${st}" ${fut ? 'aria-disabled="true"' : `data-a="calDay" data-x="${iso}"`} aria-label="${lbl}" aria-pressed="${sel}" data-day="${iso}">${day}${pd ? `<span aria-hidden="true" style="position:absolute;bottom:6px;width:5px;height:5px;border-radius:999px;background:var(--ac)"></span>` : ''}</button>`;
+  }
+  const chip = (iso, l) => `<button class="pill ${sh.sel === iso ? 'on' : ''}" data-a="calDay" data-x="${iso}" aria-pressed="${sh.sel === iso}">${l}</button>`;
+  return `<div class="scrim ${S.anim ? 'fade' : ''}" data-a="scrimTap" style="z-index:42"></div><section class="sheet ${S.anim ? 'enter' : ''}" role="dialog" aria-modal="true" aria-label="Choose date" style="z-index:43"><div class="grab" data-grab="1"><span></span></div>
+    <div class="sb" data-sk="sh-cal" style="padding-top:28px">
+      <div class="rw sb-j"><button class="ibtn" data-a="calNav" data-x="-1" aria-label="Previous month">${ic('back')}</button><h2 class="h20" aria-live="polite" data-cal-title="1">${MONTHS[sh.m]} ${sh.y}</h2><button class="ibtn" data-a="calNav" data-x="1" aria-label="Next month" ${atMax ? 'aria-disabled="true" style="opacity:.35"' : ''}>${ic('chev')}</button></div>
+      <div style="display:grid;grid-template-columns:repeat(7,1fr);text-align:center" aria-hidden="true">${['M', 'T', 'W', 'T', 'F', 'S', 'S'].map(l => `<span class="f13 b5 t2">${l}</span>`).join('')}</div>
+      <div role="group" aria-label="Days" style="display:grid;grid-template-columns:repeat(7,1fr);grid-auto-rows:48px;gap:0;margin-top:-8px">${cells}</div>
+      <div class="rw g8">${chip(TODAY, 'Today')}${chip(shiftDay(1), 'Yesterday')}${pday ? `<span class="rw g6 f12 t2" style="margin-left:auto"><span aria-hidden="true" style="width:5px;height:5px;border-radius:999px;background:var(--ac)"></span>Payment day</span>` : ''}</div>
+    </div><div class="sf"><button class="btn pri" data-a="calDone">Done</button></div></section>`;
 }
 function noteBlock(d) {
   return `<div class="rw g12"><label class="inrow f1">${ic('note')}<input data-i="dNote" data-k="dnote" value="${esc(d.note)}" placeholder="${d.txn ? 'Add a note' : 'What was it for?'}" aria-label="Note"></label>
@@ -1028,7 +1052,7 @@ function whoChosen(d) {
   const u = usage(), P = parts(d), g0 = d.group && grpById(d.group), gm = g0 ? g0.members : [];
   const gq = d.gq.trim().toLowerCase(), pq = d.pq.trim().toLowerCase(), pqd = pq.replace(/\s/g, '');
   const gl = S.groups.filter(g => !gq || g.name.toLowerCase().includes(gq)).sort((a, b) => (u.g[b.id] || 0) - (u.g[a.id] || 0));
-  const pl = knownPeople().filter(p => !pq || p.name.toLowerCase().includes(pq) || (pqd && (p.phone || '').replace(/\s/g, '').includes(pqd)))
+  const pl = knownPeople().filter(p => !g0 || gm.includes(p.id)).filter(p => !pq || p.name.toLowerCase().includes(pq) || (pqd && (p.phone || '').replace(/\s/g, '').includes(pqd)))
     .sort((a, b) => (gm.includes(b.id) ? 1 : 0) - (gm.includes(a.id) ? 1 : 0) || (u.p[b.id] || 0) - (u.p[a.id] || 0));
   const grows = gl.map(g => { const on = d.group === g.id;
     return `<button class="li" style="min-height:60px;padding:10px 16px" role="radio" aria-checked="${on}" data-a="dGroup" data-x="${g.id}">${gOrb(g, 40)}<span class="f1 col g2"><span class="f15 b5 ${on ? 'pos' : ''}">${esc(g.name)}</span><span class="f13 t2 ell">${esc(names(g.members))}</span></span>${rd(on)}</button>`; }).join('');
@@ -1036,26 +1060,44 @@ function whoChosen(d) {
     const sub = inG ? `In ${esc(g0.name)}` : p.st === 'off' ? 'Not on Fincy yet' : p.st === 'waiting' ? 'Invited, waiting' : 'On Fincy';
     return `<button class="li" style="min-height:60px;padding:10px 16px" role="checkbox" aria-checked="${on}" data-a="dPerson" data-x="${p.id}">${pOrb(p.id, 40)}<span class="f1 col g2"><span class="f15 b5 ell">${esc(p.name)}</span><span class="f13 ${on && p.st !== 'fincy' ? 'err' : 't2'}">${on && p.st !== 'fincy' ? esc(blockMsg(p.id).replace(first(p.id) + ' ', '').replace(/^./, c => c.toUpperCase())) : sub}</span></span>${cb(on)}</button>`; }).join('');
   const np = P.length - 1;
-  const body = `${d.txn ? '' : `<div class="card rw g8" style="padding:8px 16px;min-height:56px"><span class="f14 t2 f1">Amount</span>${amountInline(d)}</div>`}
+  const body = `${d.txn || d.pay ? '' : `<div class="card rw g8" style="padding:8px 16px;min-height:56px"><span class="f14 t2 f1">Amount</span>${amountInline(d)}</div>`}
     <div class="col g10"><div class="rw sb-j"><h3 class="f14 b6 t2" style="margin:0">Groups</h3><span class="f12 t2">${g0 ? `<span class="pos b6">${esc(g0.name)}</span>` : 'Pick one, or none'}</span></div>
       ${srch('dgq', 'dGQ', d.gq, 'Search groups')}
       <div class="card list" role="radiogroup" aria-label="Group">${grows || `<div class="li f14 t2">${S.groups.length ? 'No group matches.' : 'No groups yet.'}</div>`}</div></div>
     <div class="col g10"><div class="rw sb-j"><h3 class="f14 b6 t2" style="margin:0">People</h3><span class="f12 b6 ${np ? 'pos' : 't2'}">You + ${np} ${np === 1 ? 'person' : 'people'}</span></div>
       ${srch('dpq', 'dPQ', d.pq, 'Search name or number')}
-      ${g0 ? `<div class="f12 t2" style="margin-top:-2px">Everyone in ${esc(g0.name)} is ticked. Untick anyone who was not in it.</div>` : ''}
-      <div class="card list">${prows || `<div class="li f14 t2">No match. <button class="lnk ac" data-a="dAddPerson">Add someone</button></div>`}</div>
+      ${g0 ? `<div class="f12 t2" style="margin-top:-2px">Only ${esc(g0.name)} members. Untick anyone who was not in it, or tap the group again to pick people.</div>` : ''}
+      <div class="card list">${prows || `<div class="li f14 t2">${g0 ? `No member matches.` : `No match. <button class="lnk ac" data-a="dAddPerson">Add someone</button>`}</div>`}</div>
       ${warnLines(d)}
-      <button class="lnk" style="align-self:flex-start" data-a="dAddPerson">${ic('userPlus', 18)}Add someone new</button></div>`;
+      ${g0 ? '' : `<button class="lnk" style="align-self:flex-start" data-a="dAddPerson">${ic('userPlus', 18)}Add someone new</button>`}</div>`;
   const iss = blockedIn(d).length ? blockMsg(blockedIn(d)[0]) : P.length < 2 ? 'Pick a group or people' : !d.amount ? 'Enter an amount' : null;
   const sum = iss ? `<span class="f13 ell ${blockedIn(d).length ? 'err' : 't2'}">${esc(iss)}</span>` : `<span class="f13 t2">Splitting ${M(d.amount)}</span><span class="f15 b6 ell">You + ${np} ${np === 1 ? 'person' : 'people'}</span>`;
-  const foot = `<div class="sf rw g12" style="padding-top:12px"><div class="col g2 f1" style="min-width:0">${sum}</div><button class="btn pri" style="width:150px" data-a="dStep" data-x="2" aria-disabled="${!!iss}">Next${ic('chev', 18)}</button></div>`;
+  const foot = `<div class="sf rw g12" style="padding-top:12px">${usePay(d) ? `<button class="ibtn" data-a="dStep" data-x="0" aria-label="Back">${ic('back')}</button>` : ''}<div class="col g2 f1" style="min-width:0">${sum}</div><button class="btn pri" style="width:150px" data-a="dStep" data-x="2" aria-disabled="${!!iss}">Next${ic('chev', 18)}</button></div>`;
+  return { body, foot };
+}
+/* Payment step (#186): only when the split starts without a payment */
+function payStep(d) {
+  const q = d.payq.trim().toLowerCase();
+  const list = S.txns.filter(t => !t.split && (!q || t.name.toLowerCase().includes(q) || t.cat.toLowerCase().includes(q)));
+  const rows = list.map(t => { const on = d.txn === t.id;
+    return `<button class="li" style="min-height:64px;padding:10px 16px" role="radio" aria-checked="${on}" data-a="dPick" data-x="${t.id}">${logo(t, 40)}<span class="f1 col g2"><span class="f15 b5 ell ${on ? 'pos' : ''}">${esc(t.name)}</span><span class="f13 t2 ell">${dayLbl(t.date)}${t.date === TODAY ? ' · ' + t.time : ''}</span></span><span class="f15 b6 tn">${M(-t.amt)}</span></button>`; }).join('');
+  const body = `<div class="col g10"><h3 class="f14 b6 t2" style="margin:0">Recent payments</h3>
+      ${srch('dpayq', 'dPayQ', d.payq, 'Search payments')}
+      <div class="card list" role="radiogroup" aria-label="Recent payments">${rows || `<div class="li f14 t2">${q ? 'No payment matches.' : 'All recent payments are split.'}</div>`}</div></div>
+    ${d.txn ? `<button class="lnk" style="align-self:flex-start" data-a="dUnpick">Enter an amount instead</button>` : `<div class="rw g12 f13 t2" aria-hidden="true"><span class="hr1 f1"></span>or<span class="hr1 f1"></span></div>
+    <div class="card col g12" style="padding:16px"><h3 class="f14 b6 t2" style="margin:0">Enter amount</h3>${amountInline(d, true)}
+      <label class="inrow">${ic('note')}<input data-i="dNote" data-k="dnote" value="${esc(d.note)}" placeholder="Note (optional)" aria-label="Note"></label></div>`}`;
+  const iss = d.txn || d.amount ? null : 'Pick a payment or amount';
+  const foot = `<div class="sf rw g12" style="padding-top:12px"><div class="col g2 f1" style="min-width:0">${iss ? `<span class="f13 t2 ell">${iss}</span>` : `<span class="f13 t2">Splitting</span><span class="f15 b6 ell tn">${M(d.amount)}</span>`}</div><button class="btn pri" style="width:150px" data-a="dStep" data-x="1" aria-disabled="${!!iss}">Next${ic('chev', 18)}</button></div>`;
   return { body, foot };
 }
 function vDrawerC(d) {
   const st = d.step, P = parts(d);
-  const steps = ['Who', 'How', 'Details'].map((l, i) => `<li ${st === i + 1 ? 'aria-current="step"' : ''} class="col g8"><span style="height:4px;border-radius:999px;background:${st >= i + 1 ? '#5CC8B2' : 'rgba(255,255,255,.1)'}"></span><span class="f13 ${st === i + 1 ? 'b6 pos' : 't2'}">${i + 1} · ${l}</span></li>`).join('');
+  const pay = usePay(d), labels = pay ? ['Payment', 'Who', 'How', 'Details'] : ['Who', 'How', 'Details'], pos = pay ? st : st - 1;
+  const steps = labels.map((l, i) => `<li ${pos === i ? 'aria-current="step"' : ''} class="col g8"><span style="height:4px;border-radius:999px;background:${pos >= i ? '#5CC8B2' : 'rgba(255,255,255,.1)'}"></span><span class="f13 ${pos === i ? 'b6 pos' : 't2'}">${i + 1} · ${l}</span></li>`).join('');
   let body = '', foot = '';
-  if (st === 1 && isCh('drawer')) ({ body, foot } = whoChosen(d));
+  if (st === 0) ({ body, foot } = payStep(d));
+  else if (st === 1 && isCh('drawer')) ({ body, foot } = whoChosen(d));
   else if (st === 1) {
     const q = d.q.trim().toLowerCase();
     const gl = S.groups.filter(g => !q || g.name.toLowerCase().includes(q)), pl = knownPeople().filter(p => !q || p.name.toLowerCase().includes(q) || (p.phone || '').replace(/\s/g, '').includes(q.replace(/\s/g, '')));
@@ -1082,8 +1124,9 @@ function vDrawerC(d) {
       <span class="f13 t2">${esc(howLabel(d))} · ${esc(l)} <span class="tn" style="color:var(--t1)">${v}</span></span></div>${dateBlock(d)}${noteBlock(d)}`;
     foot = `<div class="sf rw g12" style="padding-top:12px"><button class="btn" style="width:120px" data-a="dStep" data-x="2">${ic('back', 18)}Back</button><button class="btn pri f1" data-a="dSave" aria-disabled="${!!issue(d)}">Save split</button></div>`;
   }
-  return `<div class="sb" data-sk="sh-drawer-${st}"><div class="sh-head" style="align-items:center"><div class="f1 col g2"><h2 class="h20 tn">Split ${M(d.amount)} · ${esc(dTitle(d))}</h2><span class="f13 t2">${esc(dMeta(d))}</span></div><button class="ibtn gh" data-a="closeSheet" aria-label="Close">${ic('close')}</button></div>
-    <ol aria-label="Steps" style="margin:0;padding:0;list-style:none;display:grid;grid-template-columns:repeat(3,1fr);gap:8px">${steps}</ol>
+  const blank = st === 0 && !d.txn;
+  return `<div class="sb" data-sk="sh-drawer-${st}"><div class="sh-head" style="align-items:center"><div class="f1 col g2"><h2 class="h20 tn">${blank ? 'What are you splitting?' : `Split ${M(d.amount)} · ${esc(dTitle(d))}`}</h2><span class="f13 t2">${blank ? 'Pick a payment or enter an amount' : esc(dMeta(d))}</span></div><button class="ibtn gh" data-a="closeSheet" aria-label="Close">${ic('close')}</button></div>
+    <ol aria-label="Steps" style="margin:0;padding:0;list-style:none;display:grid;grid-template-columns:repeat(${labels.length},1fr);gap:8px">${steps}</ol>
     <div class="col g16 ${S.slide ? 'slide' : ''}">${body}</div></div>${foot}`;
 }
 
@@ -1347,6 +1390,7 @@ function vSheet(sh) {
       return sheetWrap(inner, { label:`Split ${dTitle(d)}`, top: O('drawer') === 'C' ? 104 : O('drawer') === 'B' ? 124 : 150 });
     }
     case 'detail': return vDetail(sh);
+    case 'cal': return vCal(sh);
     case 'gset': return vGSet(sh);
     case 'settlePick': return vSettlePick(sh);
     case 'add': return vAdd(sh);
@@ -1357,7 +1401,9 @@ function vSheet(sh) {
 }
 function vOverlays() {
   let h = '';
-  const t = topSheet(); if (t) h += vSheet(t);
+  const t = topSheet();
+  if (t && t.type === 'cal' && S.sheets.length > 1) { const a = S.anim; S.anim = false; h += vSheet(S.sheets[S.sheets.length - 2]).replace(/<div class="scrim[^>]*><\/div>/, '<div class="scrim" style="z-index:40"></div>'); S.anim = a; }
+  if (t) h += vSheet(t);
   if (S.contacts) h += vContacts();
   if (S.menu) h += vMenu();
   if (S.confirm) h += vConfirm();
@@ -1397,22 +1443,27 @@ const ACT = {
   reject(id) { const iv = S.invites.find(i => i.id === id); S.invites = S.invites.filter(i => i.id !== id); render(); snack(iv && iv.kind === 'group' ? `Invite to ${iv.payload.group.name} rejected` : 'Invite rejected', 'close'); },
   cancelInv(x) { const [gid, pid] = x.split(':'); const g = grpById(gid); if (!g) return; g.invited = g.invited.filter(i => i.pid !== pid); render(); snack(`Invite to ${nm(pid)} cancelled`, 'close'); },
   /* drawer */
-  dGroup(id) { const d = drawerSheet().d; d.group = d.group === id ? null : id; d.gout = []; if (d.group) { const m = grpById(id).members; d.people = d.people.filter(p => !m.includes(p)); } fixPayer(d); render(); },
+  dGroup(id) { const d = drawerSheet().d; d.group = d.group === id ? null : id; d.gout = []; if (isCh('drawer')) d.people = []; else if (d.group) { const m = grpById(id).members; d.people = d.people.filter(p => !m.includes(p)); } fixPayer(d); render(); },
   dPerson(id) { const d = drawerSheet().d, g = d.group && grpById(d.group);
     if (g && g.members.includes(id)) d.gout = d.gout.includes(id) ? d.gout.filter(p => p !== id) : d.gout.concat(id); // group member: tick / untick
     else d.people = d.people.includes(id) ? d.people.filter(p => p !== id) : d.people.concat(id);
     fixPayer(d); render(); },
   dAddPerson() { pushSheet('add', { ctx:{ kind:'drawer' }, view:'list', q:'', name:'', phone:'' }); },
   dHow() { const d = drawerSheet().d; if (parts(d).length < 2) return snack('Pick a group or people first', 'info'); d.snap = clone({ payer:d.payer, mode:d.mode, v:d.v, lock:d.lock, excl:d.excl }); d.view = 'how'; S.slide = true; render(); },
-  dDate() { const d = drawerSheet().d; d.dateOpen = !d.dateOpen; render(); },
-  dDatePick(iso) { const d = drawerSheet().d; d.date = iso; d.dateOpen = false; render(); },
+  dDate() { const d = drawerSheet().d, [y, m] = d.date.split('-').map(Number); pushSheet('cal', { y, m: m - 1, sel: d.date }); },
+  calNav(x) { const sh = topSheet(); let y = sh.y, m = sh.m + +x; if (m < 0) { m = 11; y--; } if (m > 11) { m = 0; y++; } if (isoOf(y, m, 1) > TODAY) return; sh.y = y; sh.m = m; render(); },
+  calDay(iso) { const sh = topSheet(); if (iso > TODAY) return; sh.sel = iso; const [y, m] = iso.split('-').map(Number); sh.y = y; sh.m = m - 1; render(); },
+  calDone() { const sh = topSheet(), d = drawerSheet().d; d.date = sh.sel; popSheet(); },
+  dPick(id) { const d = drawerSheet().d, t = txnById(id); Object.assign(d, { txn:id, title:t.name, amount:t.amt, amtStr:'', amtEdit:false, note:t.name, date:t.date, step:1 }); S.slide = true; render(); },
+  dUnpick() { const d = drawerSheet().d; Object.assign(d, { txn:null, title:'', amount:0, amtStr:'', amtEdit:false, note:'', date:TODAY }); render(); },
   dPhoto() { const d = drawerSheet().d; if (d.photos.length >= 4) return snack('Up to 4 photos', 'info'); d.photos.push(d.photos.length % 2 ? 'm' : 'r'); render(); },
   dPhotoDel(i) { const d = drawerSheet().d; d.photos.splice(+i, 1); render(); },
   dAmtEdit() { const d = drawerSheet().d; d.amtEdit = true; d.amtStr = toStr(d.amount).replace(/\.00$/, ''); render(); const el = $('[data-k="damt"]'); if (el) { el.focus(); el.select(); } },
   dAmtDone() { const d = drawerSheet().d; if (d.amount <= 0) return snack('Enter an amount', 'info'); d.amtEdit = false; d.amtStr = ''; render(); },
   dMore() { const d = drawerSheet().d; d.more = !d.more; render(); },
   dStep(n) { const d = drawerSheet().d; n = +n;
-    if (n > d.step) { const P = parts(d); if (d.step === 1) { if (blockedIn(d).length) return snack(blockMsg(blockedIn(d)[0]), 'info'); if (P.length < 2) return snack('Pick a group or people', 'info'); if (!d.amount) return snack('Enter an amount', 'info'); }
+    if (n > d.step) { const P = parts(d); if (d.step === 0 && !d.txn && !d.amount) return snack('Pick a payment or enter an amount', 'info');
+      if (d.step === 1) { if (blockedIn(d).length) return snack(blockMsg(blockedIn(d)[0]), 'info'); if (P.length < 2) return snack('Pick a group or people', 'info'); if (!d.amount) return snack('Enter an amount', 'info'); }
       if (d.step === 2) { const c = calc(d); if (!c.ok) return snack(c.msg, 'info'); } }
     d.step = n; S.slide = true; render(); },
   dSaveEqual() { const d = drawerSheet().d; d.mode = 'equal'; d.payer = 'me'; d.excl = []; ACT.dSave(); },
@@ -1509,6 +1560,7 @@ const INP = {
   dAmt(v) { const d = drawerSheet().d; d.amtStr = v; d.amount = Math.max(0, parseRs(v)); if (d.mode === 'exact' && O('how') === 'B') rebalance(d); render(); },
   dNote(v) { const d = drawerSheet().d; d.note = v; },
   dQ(v) { drawerSheet().d.q = v; render(); },
+  dPayQ(v) { drawerSheet().d.payq = v; render(); },
   dGQ(v) { drawerSheet().d.gq = v; render(); }, dPQ(v) { drawerSheet().d.pq = v; render(); },
   hExact(v, id) { const d = drawerSheet().d; d.v.exact[id] = v; if (O('how') === 'B') { if (!d.lock.includes(id)) d.lock.push(id); rebalance(d, id); } render(); },
   hPct(v, id) { drawerSheet().d.v.pct[id] = v; render(); },
@@ -1534,7 +1586,8 @@ function rebalance(d, keep) {
   if (!free.length) return; const used = locked.reduce((a, id) => a + Math.max(0, parseRs(d.v.exact[id])), 0);
   const ev = even(Math.max(0, d.amount - used), free); free.forEach(id => d.v.exact[id] = toStr(ev[id]));
 }
-function openDrawer(d) { if (O('drawer') === 'C') d.step = 1; S.sheets = S.sheets.filter(s => s.type !== 'chooser'); pushSheet('drawer', { d }); }
+function usePay(d) { return !!d.pay && isCh('drawer'); }
+function openDrawer(d) { if (O('drawer') === 'C') d.step = usePay(d) ? 0 : 1; if (usePay(d)) d.amtEdit = false; S.sheets = S.sheets.filter(s => s.type !== 'chooser'); pushSheet('drawer', { d }); }
 function removeGroup(gid) { S.groups = S.groups.filter(g => g.id !== gid); S.splits = S.splits.filter(s => { if (s.group === gid) { S.txns.forEach(t => { if (t.split === s.id) t.split = null; }); return false; } return true; }); S.settles = S.settles.filter(s => s.group !== gid); }
 function addPicked(pid, ctx) {
   const p = who(pid);
@@ -1576,6 +1629,7 @@ phone.addEventListener('click', e => {
 });
 function disabledWhy(a) {
   const ds = drawerSheet();
+  if (a === 'dStep' && ds && isCh('drawer') && ds.d.pay && ds.d.step === 0) return 'Pick a payment or enter an amount';
   if ((a === 'dSave' || a === 'dSaveEqual' || a === 'dStep' || a === 'hDone') && ds) return issue(ds.d) || (calc(ds.d).ok ? null : calc(ds.d).msg) || 'Enter an amount';
   if (a === 'gDelete') return 'Everyone must be settled up first';
   if (a === 'dPhoto') return 'Up to 4 photos';
@@ -1591,7 +1645,7 @@ phone.addEventListener('input', e => {
   if (el.dataset.i && INP[el.dataset.i]) INP[el.dataset.i](el.value, el.dataset.x, el);
 });
 phone.addEventListener('change', e => { if (e.target.dataset.r === 'pct') render(); });
-phone.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.tagName === 'INPUT') { const a = e.target.dataset.i; if (a === 'dAmt') ACT.dAmtDone(); else e.target.blur(); } });
+phone.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.tagName === 'INPUT') { const a = e.target.dataset.i; if (a === 'dAmt') { const dd = drawerSheet().d; if (dd.pay && dd.step === 0 && isCh('drawer')) ACT.dStep(1); else ACT.dAmtDone(); } else e.target.blur(); } });
 function patchHow(d) {
   const c = calc(d);
   parts(d).forEach(id => { const a = $(`#ov [data-pa="${id}"]`); if (a) a.innerHTML = M(c.sh[id] || 0); const v = $(`#ov [data-pv="${id}"]`); if (v) v.textContent = num(parseFloat(d.v.pct[id]) || 0) + '%'; });
@@ -1658,15 +1712,16 @@ const OPTS = [
   ['add', 'Add person', ['Search list', 'Number first']], ['invite', 'Invite to Fincy', ['Message + list', 'Pick an app']],
   ['group', 'Group page', ['Orbit', 'Header + tabs']], ['person', 'Person page', ['Orbit', 'Card']], ['newgroup', 'New group', ['Full page', 'Sheet']], ['detail', 'Split detail', ['Sheet', 'Receipt']]
 ];
-const CH_DESC = { splits:'B with Groups and Overview tabs', drawer:'C with Groups and People in Who', how:'B with quick cards on top', swipe:'A · Swipe action', add:'A · Search list',
+const CH_DESC = { splits:'B with Groups and Overview tabs', drawer:'C · Payment (when none), Who (a group or individuals), How, Details', how:'B with quick cards on top', swipe:'A · Swipe action', add:'A · Search list',
   invite:'B · Pick an app', group:'A · Orbit', person:'A · Orbit', newgroup:'B · Sheet with search', detail:'B · Receipt' };
 const FLOW = [
   ['home', 'Home', () => tabTo('home')],
   ['chooser', 'Add / split chooser', () => { tabTo('home'); S.sheets = [{ type:'chooser' }]; }],
   ['txn', 'Transaction page', () => { tabTo('home'); S.stack.push({ r:'txn', id: (S.txns.find(t => t.split) || S.txns[0]).id }); }],
-  ['drawer', 'Split · 1 Who', () => { tabTo('home'); const t = S.txns.find(x => !x.split); S.sheets = [{ type:'drawer', d: Object.assign(newDraft(t ? { txn:t.id } : {}), { step:1 }) }]; }],
-  ['how', 'Split · 2 How', () => { tabTo('home'); const d = flowDraft(); d.view = O('drawer') === 'C' ? 'main' : 'how'; d.step = 2; S.sheets = [{ type:'drawer', d }]; }],
-  ['details', 'Split · 3 Details', () => { tabTo('home'); const d = flowDraft(); d.step = 3; d.more = true; S.sheets = [{ type:'drawer', d }]; }],
+  ['payment', 'Split · Payment (none yet)', () => { tabTo('home'); const d = newDraft({}); d.amtEdit = false; d.step = usePay(d) ? 0 : 1; S.sheets = [{ type:'drawer', d }]; }],
+  ['drawer', 'Split · Who', () => { tabTo('home'); const t = S.txns.find(x => !x.split); S.sheets = [{ type:'drawer', d: Object.assign(newDraft(t ? { txn:t.id } : {}), { step:1 }) }]; }],
+  ['how', 'Split · How', () => { tabTo('home'); const d = flowDraft(); d.view = O('drawer') === 'C' ? 'main' : 'how'; d.step = 2; S.sheets = [{ type:'drawer', d }]; }],
+  ['details', 'Split · Details', () => { tabTo('home'); const d = flowDraft(); d.step = 3; d.more = true; S.sheets = [{ type:'drawer', d }]; }],
   ['invite', 'Invite to Fincy', () => { tabTo('home'); S.sheets = [{ type:'invite', pid:'aditya' }]; }],
   ['splits', 'Splits tab · Groups', () => { tabTo('splits'); S.ui.ctab = 'groups'; }],
   ['overview', 'Splits tab · Overview', () => { tabTo('splits'); S.ui.ctab = 'overview'; }],
@@ -1685,7 +1740,7 @@ function tabTo(r) { S.stack = [{ r }]; S.sheets = []; S.menu = null; S.confirm =
 function screenKey() {
   const t = topSheet(), r = cur().r;
   if (S.contacts) return 'add';
-  if (t) { if (t.type === 'drawer') return t.d.view === 'how' || (O('drawer') === 'C' && t.d.step === 2) ? 'how' : O('drawer') === 'C' && t.d.step === 3 ? 'details' : 'drawer'; if (t.type === 'newgroup') return 'newgroup'; if (t.type === 'settlePick') return 'settle'; return t.type; }
+  if (t) { if (t.type === 'cal') return 'details'; if (t.type === 'drawer' && isCh('drawer') && t.d.pay && t.d.step === 0) return 'payment'; if (t.type === 'drawer') return t.d.view === 'how' || (O('drawer') === 'C' && t.d.step === 2) ? 'how' : O('drawer') === 'C' && t.d.step === 3 ? 'details' : 'drawer'; if (t.type === 'newgroup') return 'newgroup'; if (t.type === 'settlePick') return 'settle'; return t.type; }
   if (r === 'splits' && isCh('splits') && S.ui.ctab === 'overview') return 'overview';
   if (r === 'person') return cur().id === 'rohan' || who(cur().id).st === 'fincy' ? 'person' : 'person2';
   return r;
@@ -1700,12 +1755,14 @@ function hint() {
     if (t.type === 'drawer') { const d = t.d;
       if ((d.view === 'how' || (O('drawer') === 'C' && d.step === 2)) && isCh('how')) return parts(d).length === 2 ? 'Tap a quick card, or under <b>More ways</b> pick who paid and a tab. On <b>Exact ₹</b> a typed amount locks; the rest share what is left. <b>Next</b> when it adds up.' : 'Pick who paid and a tab. On <b>Exact ₹</b> a typed amount locks; the rest share what is left. <b>Next</b> when the meter says <b>Adds up</b>.';
       if (d.view === 'how' || (O('drawer') === 'C' && d.step === 2)) return parts(d).length === 2 ? 'Try a quick choice, or a tab (<b>₹ % Shares ±</b>) and edit the numbers. <b>Done</b> when it adds up.' : 'Switch tabs and edit amounts; the status line shows what is left. <b>Done</b> when it adds up.';
+      if (isCh('drawer') && d.pay && d.step === 0) return 'Tap a recent payment to link it, or type an amount (and a note) and tap <b>Next</b>. Payments already split are not listed.';
       if (blockedIn(d).length) return `${esc(first(blockedIn(d)[0]))} cannot be split with yet. Tap <b>Invite</b>, or remove them.`;
-      if (O('drawer') === 'C' && d.step === 3) return 'Set the date, a note and up to 4 photos, then <b>Save split</b>. Totals update.';
-      if (isCh('drawer') && d.step === 1) return d.group ? `Everyone in <b>${esc(grpById(d.group).name)}</b> is ticked. Untick someone, add people, then <b>Next</b>.` : parts(d).length < 2 ? 'Pick <b>Flat 302</b> to fill People with its members, or tick people. Try <b>Aditya</b> to see the "not on Fincy" rule.' : 'Tap <b>Next</b> to choose how to split.';
+      if (O('drawer') === 'C' && d.step === 3) return 'Tap the date for the calendar (today ringed, the payment day dotted, no future days). Add a note and up to 4 photos, then <b>Save split</b>.';
+      if (isCh('drawer') && d.step === 1) return d.group ? `Only <b>${esc(grpById(d.group).name)}</b> members are shown, all ticked. Untick anyone who was not in it, or tap the group again to pick individuals. Then <b>Next</b>.` : parts(d).length < 2 ? 'Pick <b>Flat 302</b> to fill People with its members, or tick people. Try <b>Aditya</b> to see the "not on Fincy" rule.' : 'Tap <b>Next</b> to choose how to split.';
       if (parts(d).length < 2) return 'Pick <b>Flat 302</b> or a person. Try <b>Aditya</b> to see the "not on Fincy" rule.';
       if (O('drawer') === 'C' && d.step === 1) return 'Tap <b>Next</b> to choose how, or <b>Save as equal split</b>.';
       return 'Tap the how-to-split row, the date, the camera; then <b>Save split</b>.'; }
+    if (t.type === 'cal') return 'Pick a day, or <b>Today</b> / <b>Yesterday</b>, then <b>Done</b>. Arrows change month; future days are off.';
     if (t.type === 'detail') return '<b>Edit</b> opens the drawer prefilled. <b>Delete</b> asks to confirm.';
     if (t.type === 'gset') return 'Rename, add a photo, add people, cancel an invite. Delete needs everyone settled.';
     if (t.type === 'add') return 'Search, <b>Pick from contacts</b>, or <b>Type a number</b> (even last digit = on Fincy).';
@@ -1731,14 +1788,14 @@ function renderPanel() {
   $('#panel').innerHTML = `<div class="brand">${orb('teal', 28)}<div><div class="f15 b6">Fincy splits</div><div class="f12 t2">Clickable prototype · in-memory data</div></div></div>
     <div class="hint" role="status" aria-live="polite">${hint()}</div>
     <div class="col g8"><h3>Flow</h3><div class="flow">${FLOW.map(([id, l], i) => `<button class="${id === k ? 'on' : ''}" data-j="${i}"><span>${i + 1}</span>${l}</button>`).join('')}</div></div>
-    <div class="col g12"><h3>Options</h3><div class="f12 t2" style="margin-top:-4px;line-height:1.45"><b class="pos b6">Chosen</b> is the owner's pick per screen (decision #185). A, B and C are the other designs.</div>${OPTS.map(([key, l, names]) => { const v = OPT[key]; return `<div class="opt"><div class="lab">${l}</div><div class="seg" role="radiogroup" aria-label="${l}" style="grid-template-columns:auto repeat(${names.length},1fr)"><button role="radio" aria-checked="${v === 'X'}" title="Owner's pick: ${CH_DESC[key]}" class="${v === 'X' ? 'on' : ''}" style="width:58px" data-o="${key}:X">Chosen</button>${names.map((n, i) => { const L = String.fromCharCode(65 + i); return `<button role="radio" aria-checked="${v === L}" title="${n}" class="${v === L ? 'on' : ''}" data-o="${key}:${L}">${L}</button>`; }).join('')}</div><small class="od">${v === 'X' ? 'Chosen · ' + CH_DESC[key] : v + ' · ' + names[v.charCodeAt(0) - 65]}</small></div>`; }).join('')}</div>
+    <div class="col g12"><h3>Options</h3><div class="f12 t2" style="margin-top:-4px;line-height:1.45"><b class="pos b6">Chosen</b> is the owner's pick per screen (decisions #185, #186). A, B and C are the other designs.</div>${OPTS.map(([key, l, names]) => { const v = OPT[key]; return `<div class="opt"><div class="lab">${l}</div><div class="seg" role="radiogroup" aria-label="${l}" style="grid-template-columns:auto repeat(${names.length},1fr)"><button role="radio" aria-checked="${v === 'X'}" title="Owner's pick: ${CH_DESC[key]}" class="${v === 'X' ? 'on' : ''}" style="width:58px" data-o="${key}:X">Chosen</button>${names.map((n, i) => { const L = String.fromCharCode(65 + i); return `<button role="radio" aria-checked="${v === L}" title="${n}" class="${v === L ? 'on' : ''}" data-o="${key}:${L}">${L}</button>`; }).join('')}</div><small class="od">${v === 'X' ? 'Chosen · ' + CH_DESC[key] : v + ' · ' + names[v.charCodeAt(0) - 65]}</small></div>`; }).join('')}</div>
     <button class="btn sm" style="flex:none" data-reset="1">${ic('reset', 18)}Reset demo</button>
     <div class="f12 t3" style="line-height:1.5">Drag rows with the mouse to swipe. Hold a split for its menu. Esc closes sheets. Options are saved in this browser.</div>`;
 }
 $('#panel').addEventListener('click', e => {
   const j = e.target.closest('[data-j]'), o = e.target.closest('[data-o]'), r = e.target.closest('[data-reset]');
   if (j) { FLOW[+j.dataset.j][2](); S.anim = true; render(); }
-  if (o) { const [k, v] = o.dataset.o.split(':'); OPT[k] = v; try { localStorage.setItem(LS, JSON.stringify(OPT)); } catch (err) {} const t = topSheet(); if (t && t.type === 'drawer' && k === 'drawer') { t.d.step = 1; t.d.view = 'main'; } render(); }
+  if (o) { const [k, v] = o.dataset.o.split(':'); OPT[k] = v; try { localStorage.setItem(LS, JSON.stringify(OPT)); } catch (err) {} const t = topSheet(); if (t && t.type === 'drawer' && k === 'drawer') { t.d.step = usePay(t.d) ? 0 : 1; t.d.view = 'main'; } render(); }
   if (r) { resetDemo(); render(); snack('Demo reset'); }
 });
 
