@@ -425,6 +425,55 @@ export async function balances(em: EntityManager, userId: string, groupId?: stri
   }));
 }
 
+export interface BalancePart {
+  groupId: string | null;
+  groupName: string | null;
+  netPaise: number;
+}
+export interface BalanceBreakdown {
+  userId: string;
+  name: string;
+  orbHue: string;
+  netPaise: number;
+  parts: BalancePart[];
+}
+
+/**
+ * Net per live counterpart split into parts: one per group, plus one (`groupId: null`) for splits and
+ * settlements outside any group. Positive = they owe `userId`. Zero parts and zero nets are dropped;
+ * deleted groups keep their part (the debt is real). People are sorted by |net| desc.
+ */
+export async function balanceBreakdown(em: EntityManager, userId: string): Promise<BalanceBreakdown[]> {
+  const result = await rows(
+    em,
+    `select t.other_id, t.group_id, g.name as group_name, sum(t.net) as net, u.name, u.orb_hue
+       from (
+         select ss.user_id as other_id, s.group_id, ss.paise as net from split_shares ss join splits s on s.id = ss.split_id
+          where s.deleted_at is null and s.payer_id = ? and ss.user_id <> ?
+         union all
+         select s.payer_id, s.group_id, -ss.paise from split_shares ss join splits s on s.id = ss.split_id
+          where s.deleted_at is null and ss.user_id = ? and s.payer_id <> ?
+         union all select with_user_id, group_id, case direction when 'paid' then paise else -paise end from settlements where user_id = ?
+         union all select user_id, group_id, case direction when 'paid' then -paise else paise end from settlements where with_user_id = ?
+       ) t join users u on u.id = t.other_id and u.deleted_at is null
+       left join groups g on g.id = t.group_id
+      group by t.other_id, t.group_id, g.name, u.name, u.orb_hue
+     having sum(t.net) <> 0
+      order by u.name, t.other_id, g.name nulls last, t.group_id`,
+    [userId, userId, userId, userId, userId, userId],
+  );
+  const people = new Map<string, BalanceBreakdown>();
+  for (const r of result) {
+    const id = r.other_id as string;
+    const person = people.get(id) ?? { userId: id, name: r.name as string, orbHue: r.orb_hue as string, netPaise: 0, parts: [] };
+    const net = Number(r.net);
+    person.netPaise += net;
+    person.parts.push({ groupId: (r.group_id as string | null) ?? null, groupName: (r.group_name as string | null) ?? null, netPaise: net });
+    people.set(id, person);
+  }
+  return [...people.values()].filter((p) => p.netPaise !== 0).sort((a, b) => Math.abs(b.netPaise) - Math.abs(a.netPaise));
+}
+
 export async function splitsToday(em: EntityManager, userId: string, day: string): Promise<number> {
   const found = await rows(em, 'select count from split_counters where user_id = ? and day = ?', [userId, day]);
   return found.length === 0 ? 0 : Number(found[0]!.count);

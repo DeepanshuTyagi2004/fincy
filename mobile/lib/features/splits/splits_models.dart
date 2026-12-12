@@ -132,6 +132,50 @@ class Balance {
   final int netPaise;
 }
 
+/// One slice of a person's net: a group, or (`groupId` null) one-to-one splits and settlements.
+class BalancePart {
+  const BalancePart({required this.netPaise, this.groupId, this.groupName});
+
+  factory BalancePart.fromJson(Map<String, Object?> json) => BalancePart(
+    groupId: json['groupId'] as String?,
+    groupName: json['groupName'] as String?,
+    netPaise: json['netPaise']! as int,
+  );
+
+  final String? groupId;
+  final String? groupName;
+  final int netPaise;
+}
+
+/// `GET /v1/balances/breakdown`: one person's net and where it comes from.
+class BalanceBreakdown {
+  const BalanceBreakdown({
+    required this.userId,
+    required this.name,
+    required this.orbHue,
+    required this.netPaise,
+    required this.parts,
+  });
+
+  factory BalanceBreakdown.fromJson(Map<String, Object?> json) =>
+      BalanceBreakdown(
+        userId: json['userId']! as String,
+        name: json['name']! as String,
+        orbHue: json['orbHue'] as String?,
+        netPaise: json['netPaise']! as int,
+        parts: [
+          for (final p in json['parts']! as List<Object?>)
+            BalancePart.fromJson(p! as Map<String, Object?>),
+        ],
+      );
+
+  final String userId;
+  final String name;
+  final String? orbHue;
+  final int netPaise;
+  final List<BalancePart> parts;
+}
+
 class GroupDetail {
   const GroupDetail({
     required this.id,

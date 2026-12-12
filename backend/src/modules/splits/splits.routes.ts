@@ -21,6 +21,7 @@ import {
 import { listPeople, lookupPerson } from './people.service.js';
 import {
   balances,
+  balanceBreakdown,
   createGroup,
   createSettlement,
   createSplit,
@@ -201,6 +202,10 @@ export function splitsRouter(deps: SplitsRouterDeps): Router {
 
   router.get('/balances/summary', async (req, res) => {
     res.json(await balanceSummary(req.em, req.userId!, parse(summaryQuery, req.query).month));
+  });
+
+  router.get('/balances/breakdown', async (req, res) => {
+    res.json(await balanceBreakdown(req.em, req.userId!));
   });
 
   router.get('/balances', async (req, res) => {

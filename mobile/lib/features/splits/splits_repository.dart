@@ -174,6 +174,11 @@ class SplitsRepository {
       Balance.fromJson(b! as Map<String, Object?>),
   ];
 
+  Future<List<BalanceBreakdown>> breakdown() async => [
+    for (final b in await api.get('/v1/balances/breakdown') as List<Object?>)
+      BalanceBreakdown.fromJson(b! as Map<String, Object?>),
+  ];
+
   /// A countdown ticket; the server checks its age when the split is saved.
   Future<String> ticket() async {
     final json = await api.post('/v1/splits/ticket') as Map<String, Object?>;
@@ -290,6 +295,11 @@ final balancesProvider = FutureProvider<List<Balance>>(
   retry: (_, _) => null,
 );
 
+final balanceBreakdownProvider = FutureProvider<List<BalanceBreakdown>>(
+  (ref) => ref.watch(splitsRepositoryProvider).breakdown(),
+  retry: (_, _) => null,
+);
+
 /// The first page of splits with one person (and, when set, in one group).
 typedef PersonSplitsKey = ({String userId, String? groupId});
 
@@ -319,6 +329,7 @@ void refreshSplits(WidgetRef ref) {
   ref
     ..invalidate(groupsProvider)
     ..invalidate(balancesProvider)
+    ..invalidate(balanceBreakdownProvider)
     ..invalidate(peopleProvider)
     ..invalidate(groupDetailProvider)
     ..invalidate(personSplitsProvider)
