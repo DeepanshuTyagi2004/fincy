@@ -127,7 +127,7 @@ Push: settlement deleted -> kind "settlement" to the counterpart, body "{actor} 
 ```
 
 App and engine:
-- The settle page has "Pick a payment": suggested payments (UPI or bank payments whose counterparty or UPI ID matches the person's name, or any payment in the right direction in the last 30 days, the best matches first), plus search across all payments. Picking one prefills the amount and date.
-- After a successful POST, `engine.setSettlementLink(txnId, settlementId)` stores a UserDecision `settlementLink`. A linked credit is excluded from income (counted as a transfer); a linked debit stays spend.
+- The settle page has "Pick a payment": suggested payments (UPI or bank payments whose counterparty or UPI ID matches the person's name, or any payment in the right direction in the last 30 days, the best matches first), plus search across all payments. Picking one prefills the date and the amount = min(payment amount, open balance with that person); the user can change the amount (1 paisa up to the payment's amount) to use only part of the payment (#188).
+- After a successful POST, `engine.setSettlementLink(txnId, settlementId: id, settled: Paise)` stores a UserDecision `settlementLink` with value `<paise>:<settlementId>` (one per payment; 0 < paise <= payment amount). For a linked credit only `settled` is excluded from income (the effective amount drops by it; the rest stays income); a linked debit stays spend. `clearSettlementLink(txnId)` and `txnForSettlement(settlementId)` mirror the split-share API.
 - Payments that are already linked, or already split, are not offered.
 - Group and person histories list settlements beside splits, ordered by date. A settlement row opens a settlement detail sheet (receipt style like Split detail B) showing who paid whom, the amount, the date, the note and, on this phone, the linked payment (tap to open it). It has Delete (with confirm; clears the link).
