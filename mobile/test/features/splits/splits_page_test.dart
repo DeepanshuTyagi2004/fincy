@@ -111,7 +111,7 @@ void main() {
       await openSplits(tester, splitsApi(groups: [], balances: []));
       expect(find.text('No splits yet'), findsOneWidget);
       // Nothing to get back or owe: plain ₹0, no + or − sign.
-      expect(find.text('₹0', findRichText: true), findsOneWidget);
+      expect(find.text('₹0', findRichText: true), findsNWidgets(2));
       expect(find.text('+₹0', findRichText: true), findsNothing);
       expect(find.text('−₹0', findRichText: true), findsNothing);
       // No groups: Join sits right under the Groups header, no empty band.

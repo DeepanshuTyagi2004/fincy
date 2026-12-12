@@ -333,7 +333,7 @@ class _HomePageState extends ConsumerState<HomePage> {
 
     final owedToYou =
         owedToYouTotal(
-          ref.watch(balanceSummaryProvider(istYearMonth(now))).value,
+          shownSummary(ref.watch(balanceSummaryProvider(istYearMonth(now)))),
           ref.watch(pendingPeopleProvider).value,
         ) ??
         0;

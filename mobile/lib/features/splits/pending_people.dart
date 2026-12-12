@@ -266,6 +266,12 @@ class PendingNotifier extends AsyncNotifier<PendingState> {
 final pendingPeopleProvider =
     AsyncNotifierProvider<PendingNotifier, PendingState>(PendingNotifier.new);
 
+/// The summary to show, or null. Riverpod keeps the last data on an error, so a
+/// failed refresh must not show it (#95); a plain reload keeps the last figure
+/// (#115).
+BalanceSummary? shownSummary(AsyncValue<BalanceSummary> summary) =>
+    summary.hasError ? null : summary.value;
+
 /// What friends owe you this month: the server total plus the legacy
 /// device-only people (#21). Null until both have loaded, so neither screen
 /// shows a half figure. The Splits header and the Home chip both call this

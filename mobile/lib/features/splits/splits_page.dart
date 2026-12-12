@@ -39,7 +39,7 @@ class SplitsPage extends ConsumerWidget {
     final balances = ref.watch(balancesProvider);
     final pending = ref.watch(pendingPeopleProvider);
     final month = istYearMonth(ref.watch(nowProvider));
-    final summary = ref.watch(balanceSummaryProvider(month)).value;
+    final summary = shownSummary(ref.watch(balanceSummaryProvider(month)));
     final owedToYou = owedToYouTotal(summary, pending.value);
     // Opening Splits fills the saved copy the next popup draws from.
     ref.listen(splitDataProvider, (_, _) {});
@@ -171,15 +171,13 @@ class _Content extends StatelessWidget {
     final balances = this.balances;
     // The combined total needs both parts. Without the server part the total
     // is the device part alone, with a note saying so.
-    // The shared figure (the Home chip reads it too). Until it loads, the
-    // balances and device people give the same total.
+    // The shared figure (the Home chip reads it too); a dash until it loads,
+    // so the two screens never disagree.
     final nets = [
       for (final b in balances ?? const <Balance>[]) b.netPaise,
       for (final m in pending.members) pending.net(m.id),
     ];
     final summary = this.summary;
-    final owed =
-        owedToYou ?? nets.where((n) => n > 0).fold<int>(0, (a, n) => a + n);
     final deviceOwe = [
       for (final m in pending.members) pending.net(m.id),
     ].where((n) => n < 0).fold<int>(0, (a, n) => a - n);
@@ -210,7 +208,7 @@ class _Content extends StatelessWidget {
             Entrance(
               index: 0,
               child: _Summary(
-                owed: owed,
+                owed: owedToYou,
                 owe: owe,
                 lent: summary?.lentThisMonth,
               ),
@@ -343,7 +341,8 @@ class _Content extends StatelessWidget {
 class _Summary extends StatelessWidget {
   const _Summary({required this.owed, required this.owe, required this.lent});
 
-  final int owed;
+  /// Null until the month's totals load: a dash, not a zero.
+  final int? owed;
   final int owe;
 
   /// Null until the month's totals load: the cell shows a dash, not a zero.
@@ -384,7 +383,12 @@ class _Summary extends StatelessWidget {
                 // ₹0 carries no sign: there is nothing to get back.
                 cell(
                   l10n.splitsOwedToYou,
-                  money(owed, owed == 0 ? AmountSign.none : AmountSign.income),
+                  owed == null
+                      ? Text('–', style: text.headlineMedium)
+                      : money(
+                          owed!,
+                          owed == 0 ? AmountSign.none : AmountSign.income,
+                        ),
                 ),
                 VerticalDivider(width: 1, thickness: 1, color: colors.line),
                 cell(

@@ -1,5 +1,7 @@
 import 'package:fincy/features/splits/splits_page.dart';
+import 'package:fincy/features/splits/splits_repository.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../support/fake_api.dart';
@@ -55,7 +57,40 @@ void main() {
   });
 
   shellTest('home chip hidden on error', (tester) async {
-    await openSplits(tester, splitsApi(), location: '/home');
+    await openSplits(
+      tester,
+      splitsApi()
+        ..on('GET', '/v1/balances/summary', (_) => const FakeReply(500)),
+      location: '/home',
+    );
     expect(find.byKey(const ValueKey('owed-chip')), findsNothing);
+  });
+
+  shellTest('a failed refresh hides the chip and dashes the header', (
+    tester,
+  ) async {
+    final api = _api()
+      ..reply('GET', '/v1/balances/summary', [
+        const FakeReply(200, {
+          'owedToYouPaise': 124000,
+          'youOwePaise': 0,
+          'lentThisMonthPaise': 50000,
+          'borrowedThisMonthPaise': 0,
+        }),
+        const FakeReply(500, {'error': 'boom'}),
+      ]);
+    await openSplits(tester, api, location: '/home');
+    expect(find.byKey(const ValueKey('owed-chip')), findsOneWidget);
+    final container = ProviderScope.containerOf(
+      tester.element(find.byKey(const ValueKey('owed-chip'))),
+    );
+    container.invalidate(balanceSummaryProvider);
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('owed-chip')), findsNothing);
+    await tester.tap(find.text('Splits'));
+    await tester.pumpAndSettle();
+    expect(find.byType(SplitsPage), findsOneWidget);
+    expect(find.text('Owed to you'), findsOneWidget);
+    expect(find.text('–'), findsNWidgets(2));
   });
 }
