@@ -149,6 +149,10 @@ class _SplitFormState extends ConsumerState<SplitForm> {
         : widget.args.note ?? '',
   );
   final _picked = <String>[];
+
+  /// Fincy people picked or connected while the form is open: shown at once,
+  /// before the people list is read again.
+  final _added = <String, _Who>{};
   late String? _groupId = widget.editing?.groupId ?? widget.args.groupId;
   SplitPlan _plan = const SplitPlan();
 
@@ -222,8 +226,33 @@ class _SplitFormState extends ConsumerState<SplitForm> {
 
   int? get _total => parsePaise(_amount.text);
 
+  /// The payer and the share holders of the split being edited, besides the
+  /// user. They always stay on the form: an edit never drops or replaces
+  /// anyone the user did not change.
+  Set<String> _editIds(String? me) => {
+    for (final id in [
+      ?widget.editing?.payerUserId,
+      for (final s in widget.editing?.shares ?? const <Share>[]) s.userId,
+    ])
+      if (id != me) id,
+  };
+
   /// The people sharing the bill besides the user, in display order.
   List<_Who> _participants(
+    Map<String, _Who> directory,
+    List<Member>? groupMembers,
+    String? me,
+    PendingState state,
+  ) {
+    final people = _chosen(directory, groupMembers, me, state);
+    return [
+      ...people,
+      for (final id in _editIds(me))
+        if (!people.any((p) => p.id == id)) directory[id]!,
+    ];
+  }
+
+  List<_Who> _chosen(
     Map<String, _Who> directory,
     List<Member>? groupMembers,
     String? me,
@@ -299,6 +328,11 @@ class _SplitFormState extends ConsumerState<SplitForm> {
         refreshSplits(ref);
         setState(() {
           _error = null;
+          _added[member.userId] = _Who(
+            member.userId,
+            member.name,
+            member.orbHue,
+          );
           if (!_picked.contains(member.userId)) _picked.add(member.userId);
         });
       case FincyPerson():
@@ -389,7 +423,7 @@ class _SplitFormState extends ConsumerState<SplitForm> {
       final repo = ref.read(splitsRepositoryProvider);
       // An edit changes a split already counted: no ticket, no countdown.
       SplitOutcome outcome = editing != null
-          ? SplitSaved(await repo.updateSplit(editing.id, request))
+          ? SplitSaved(await repo.updateSplit(editing, request))
           : await repo.createSplit(request);
       if (outcome is SplitNeedsCountdown) {
         if (!mounted) return;
@@ -469,10 +503,15 @@ class _SplitFormState extends ConsumerState<SplitForm> {
   }
 
   /// Drops picks the fresh people no longer include (never a pending person,
-  /// who lives on this device).
+  /// who lives on this device, nor one just added here, nor anyone on the
+  /// split being edited).
   void _dropMissing(SplitData data) {
     if (!data.fresh) return;
-    final ids = {for (final m in data.people) m.userId};
+    final ids = {
+      for (final m in data.people) m.userId,
+      ..._added.keys,
+      ..._editIds(data.meId),
+    };
     final before = _picked.length;
     _picked.removeWhere(
       (id) => !id.startsWith(pendingIdPrefix) && !ids.contains(id),
@@ -562,19 +601,35 @@ class _SplitFormState extends ConsumerState<SplitForm> {
       );
     }
     final state = pending.requireValue;
+    final me = loaded?.meId;
     final directory = <String, _Who>{
       for (final m in loaded?.people ?? const <Member>[])
         m.userId: _Who(m.userId, m.name, m.orbHue),
+      ..._added,
       for (final m in state.members)
         m.id: _Who(m.id, m.name, null, pending: true),
     };
-    final me = loaded?.meId;
+    // The people on a split being edited are known by the split itself, so a
+    // payer with no open balance still has a place; the name comes from the
+    // people list, the group, or is "Someone".
+    final names = {for (final m in members ?? const <Member>[]) m.userId: m};
+    for (final id in _editIds(me)) {
+      final known = names[id];
+      directory.putIfAbsent(
+        id,
+        () => _Who(id, known?.name ?? l10n.splitsSomeone, known?.orbHue),
+      );
+    }
     if (!_seeded && me != null && widget.editing != null) {
       _seeded = true;
       _seedFromEditing(me);
     }
     final people = _participants(directory, members, me, state);
-    _plan = _pruned(_ids(people));
+    final ids = _ids(people);
+    final total = _total;
+    final pruned = _pruned(ids);
+    // A quick "owed everything" choice follows the amount as it changes.
+    _plan = total == null ? pruned : pruned.rebased(total, ids);
     return _form(
       context,
       me: me,

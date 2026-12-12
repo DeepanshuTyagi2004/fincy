@@ -34,6 +34,13 @@ class PeopleRepository {
         as Map<String, Object?>,
   );
 
+  /// Everyone the user can split with: connections, people in a shared group
+  /// and people with an open balance. Names and orb colours only.
+  Future<List<Member>> people() async => [
+    for (final m in await api.get('/v1/people') as List<Object?>)
+      Member.fromJson(m! as Map<String, Object?>),
+  ];
+
   Future<Invite> inviteToGroup(String groupId, String userId) => _conflicts(
     () async => Invite.fromJson(
       await api.post(
@@ -110,5 +117,12 @@ final peopleRepositoryProvider = Provider<PeopleRepository>((ref) {
 /// The user's incoming and outgoing invites.
 final invitesProvider = FutureProvider<InviteInbox>(
   (ref) => ref.watch(peopleRepositoryProvider).invites(),
+  retry: (_, _) => null,
+);
+
+/// The people the user can split with, from `GET /v1/people`. Unlike the
+/// balances it includes a connected person who owes nothing yet.
+final peopleProvider = FutureProvider<List<Member>>(
+  (ref) => ref.watch(peopleRepositoryProvider).people(),
   retry: (_, _) => null,
 );

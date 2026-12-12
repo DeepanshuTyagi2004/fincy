@@ -334,22 +334,76 @@ void main() {
       );
     });
 
-    shellTest('an already connected person is picked at once', (tester) async {
-      final api = _api(connect: const FakeReply(200, {'connected': true}));
-      await openSplits(
-        tester,
-        api,
-        location: '/split/new',
-        overrides: [contactPickerProvider.overrideWithValue(_aditi)],
-      );
+    shellTest(
+      'an already connected person with no balance is picked at once and '
+      'gets their share',
+      (tester) async {
+        final api = _api(connect: const FakeReply(200, {'connected': true}))
+          ..reply('POST', '/v1/splits', [splitSaved]);
+        await openSplits(
+          tester,
+          api,
+          location: '/split/new',
+          overrides: [contactPickerProvider.overrideWithValue(_aditi)],
+        );
+        await _tap(tester, find.text('Add person'));
+        await _tap(tester, find.text('Pick from contacts'));
+        expect(find.text('Pick from contacts'), findsNothing);
+        // Not in the balances: shown from the pick itself, ticked.
+        final chip = find.widgetWithText(FilterChip, 'Aditi Rao');
+        expect(tester.widget<FilterChip>(chip).selected, isTrue);
+        await tester.enterText(
+          find.widgetWithText(TextField, 'Amount (₹)'),
+          '100',
+        );
+        await tester.pumpAndSettle();
+        // The "already connected" note covers the button until it goes.
+        await tester.pump(const Duration(seconds: 6));
+        await _tap(tester, find.text('Save split'));
+        final body =
+            api.requests
+                    .lastWhere(
+                      (r) => r.method == 'POST' && r.path == '/v1/splits',
+                    )
+                    .body!
+                as Map<String, Object?>;
+        expect([
+          for (final s in body['shares']! as List) (s as Map)['userId'],
+        ], containsAll([meId, _aditiId]));
+      },
+    );
+
+    shellTest('a person with no balance who is connected is listed to pick', (
+      tester,
+    ) async {
+      final api = _api()
+        ..on(
+          'GET',
+          '/v1/people',
+          (_) => const FakeReply(200, [
+            {'userId': _aditiId, 'name': 'Aditi Rao', 'orbHue': 'azure'},
+          ]),
+        );
+      await openSplits(tester, api, location: '/split/new');
+      expect(find.widgetWithText(FilterChip, 'Aditi Rao'), findsOneWidget);
+    });
+
+    shellTest('a request sent and not answered shows as invited, waiting', (
+      tester,
+    ) async {
+      final api = _api()
+        ..on(
+          'GET',
+          '/v1/invites',
+          (_) => FakeReply(200, {
+            'incoming': <Object>[],
+            'outgoing': [_invite()],
+          }),
+        );
+      await openSplits(tester, api, location: '/split/new');
       await _tap(tester, find.text('Add person'));
-      await _tap(tester, find.text('Pick from contacts'));
-      expect(find.text('Pick from contacts'), findsNothing);
-      expect(
-        find.widgetWithText(FilterChip, 'Aditi Rao'),
-        findsNothing,
-        reason: 'picked by the form, not listed as a balance',
-      );
+      expect(find.text('Aditi Rao'), findsOneWidget);
+      expect(find.text('Invited, waiting'), findsOneWidget);
     });
 
     shellTest('already in the group, and a failed invite, say so', (

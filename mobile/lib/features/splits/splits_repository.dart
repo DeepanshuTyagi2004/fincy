@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show listEquals;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../app/api/api_client.dart';
@@ -5,6 +6,7 @@ import '../../app/api/api_exception.dart';
 import '../../app/api/api_providers.dart';
 import '../../app/auth/auth_state.dart';
 import '../../app/providers.dart' show YearMonth;
+import 'people_repository.dart' show peopleProvider;
 import 'splits_models.dart';
 
 /// What `POST /v1/splits` takes. [ticket] and [waited] come after a countdown.
@@ -56,19 +58,33 @@ class SplitRequest {
     if (ticket != null) ...{'ticket': ticket, 'waited': true},
   };
 
-  /// The body of `PATCH /v1/splits/:id`: no group, no ticket. An empty note
-  /// is sent as null so editing can clear it, and [fileIds] is always sent so
-  /// editing can remove photos.
-  Map<String, Object?> toPatchJson() => {
-    'paise': paise,
-    'note': note == null || note!.isEmpty ? null : note,
-    'payerUserId': payerUserId,
-    'shares': [
-      for (final s in shares) {'userId': s.userId, 'paise': s.paise},
-    ],
-    if (occurredOn != null) 'occurredOn': _date(occurredOn!),
-    'fileIds': fileIds,
-  };
+  /// The body of `PATCH /v1/splits/:id`: no group, no ticket, and only what
+  /// differs from [from], the saved split. The server checks the people only
+  /// when the money or the people change, so a note or photo edit still works
+  /// after someone left the group. An empty note is sent as null so editing
+  /// can clear it; [fileIds] replaces the photo set exactly.
+  Map<String, Object?> toPatchJson(Expense from) {
+    final savedShares = {for (final s in from.shares) s.userId: s.paise};
+    final sameShares =
+        savedShares.length == shares.length &&
+        shares.every((s) => savedShares[s.userId] == s.paise);
+    final noteNow = note == null || note!.isEmpty ? null : note;
+    final noteWas = from.note == null || from.note!.isEmpty ? null : from.note;
+    return {
+      // The server wants the amount and the shares together.
+      if (paise != from.paise || !sameShares) ...{
+        'paise': paise,
+        'shares': [
+          for (final s in shares) {'userId': s.userId, 'paise': s.paise},
+        ],
+      },
+      if (payerUserId != from.payerUserId) 'payerUserId': payerUserId,
+      if (noteNow != noteWas) 'note': noteNow,
+      if (occurredOn != null && _date(occurredOn!) != _date(from.occurredOn))
+        'occurredOn': _date(occurredOn!),
+      if (!listEquals(fileIds, from.fileIds)) 'fileIds': fileIds,
+    };
+  }
 }
 
 String _two(int n) => n.toString().padLeft(2, '0');
@@ -184,12 +200,15 @@ class SplitsRepository {
   Future<Expense> expense(String id) async =>
       Expense.fromJson(await api.get('/v1/splits/$id') as Map<String, Object?>);
 
-  /// Edits a split; the countdown ticket is never sent. The request's
-  /// `fileIds` replace the split's photo set exactly, so callers must pass
-  /// the expense's current `fileIds` (an empty list removes every photo).
-  Future<Expense> updateSplit(String id, SplitRequest request) async =>
+  /// Edits the split [from]; the countdown ticket is never sent and only the
+  /// fields that changed are. The request's `fileIds` are the photos the split
+  /// should have (an empty list removes every photo).
+  Future<Expense> updateSplit(Expense from, SplitRequest request) async =>
       Expense.fromJson(
-        await api.patch('/v1/splits/$id', body: request.toPatchJson())
+        await api.patch(
+              '/v1/splits/${from.id}',
+              body: request.toPatchJson(from),
+            )
             as Map<String, Object?>,
       );
 
@@ -297,6 +316,7 @@ void refreshSplits(WidgetRef ref) {
   ref
     ..invalidate(groupsProvider)
     ..invalidate(balancesProvider)
+    ..invalidate(peopleProvider)
     ..invalidate(groupDetailProvider)
     ..invalidate(personSplitsProvider)
     ..invalidate(balanceSummaryProvider);

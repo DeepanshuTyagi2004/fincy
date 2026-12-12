@@ -5464,6 +5464,9 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get addPersonInvitedWaiting => 'Invited, waiting';
+
+  @override
   String addPersonDeclined(String name) {
     return '$name declined recently. Try again tomorrow.';
   }

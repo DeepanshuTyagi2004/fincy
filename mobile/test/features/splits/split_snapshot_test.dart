@@ -4,6 +4,8 @@ import 'dart:convert';
 import 'package:fincy/app/key_store.dart';
 import 'package:fincy/app/providers.dart';
 import 'package:fincy/features/splits/pending_people.dart';
+import 'package:fincy/features/splits/people_repository.dart'
+    show peopleProvider;
 import 'package:fincy/features/splits/split_snapshot.dart';
 import 'package:fincy/features/splits/splits_models.dart';
 import 'package:fincy/features/splits/splits_repository.dart';
@@ -61,7 +63,7 @@ ProviderContainer _container(
   Future<String> Function()? owner,
   Future<String> Function()? me,
   Future<List<Group>> Function()? groups,
-  Future<List<Balance>> Function()? balances,
+  Future<List<Member>> Function()? people,
 }) {
   final List<Override> overrides = [
     keyStoreProvider.overrideWithValue(keys),
@@ -70,11 +72,11 @@ ProviderContainer _container(
     groupsProvider.overrideWith(
       (ref) => (groups ?? () async => const [_flat])(),
     ),
-    balancesProvider.overrideWith(
+    peopleProvider.overrideWith(
       (ref) =>
-          (balances ??
+          (people ??
           () async => const [
-            Balance(userId: 'u2', name: 'Rohan', orbHue: 'cyan', netPaise: 500),
+            Member(userId: 'u2', name: 'Rohan', orbHue: 'cyan'),
           ])(),
     ),
   ];
@@ -192,7 +194,7 @@ void main() {
         keys,
         me: () => never.future,
         groups: () => never.future,
-        balances: () => never.future,
+        people: () => never.future,
       );
       await _settle();
       final data = c.read(splitDataProvider).requireValue;
@@ -207,7 +209,7 @@ void main() {
         MemoryKeyStore(),
         me: () => never.future,
         groups: () => never.future,
-        balances: () => never.future,
+        people: () => never.future,
       );
       await _settle();
       expect(c.read(splitDataProvider).isLoading, isTrue);
@@ -227,7 +229,7 @@ void main() {
     test('a failure with no copy is device-only data with the error', () async {
       final c = _container(
         MemoryKeyStore(),
-        balances: () async => throw StateError('down'),
+        people: () async => throw StateError('down'),
       );
       await _settle();
       final data = c.read(splitDataProvider).requireValue;
@@ -274,7 +276,7 @@ void main() {
         keys,
         me: () => never.future,
         groups: () => never.future,
-        balances: () => never.future,
+        people: () => never.future,
       );
       final notifier = c.read(splitSnapshotProvider.notifier);
       await notifier.rememberGroup('g1', [_rohan, _priya]);
@@ -302,7 +304,7 @@ void main() {
         keys,
         me: () => never.future,
         groups: () => never.future,
-        balances: () => never.future,
+        people: () => never.future,
       );
       await c.read(splitSnapshotProvider.notifier).rememberGroup('g1', [
         _rohan,
@@ -321,7 +323,7 @@ void main() {
         owner: () async => 'b',
         me: () => never.future,
         groups: () => never.future,
-        balances: () => never.future,
+        people: () => never.future,
       );
       expect(await c.read(splitSnapshotProvider.future), isNull);
     });

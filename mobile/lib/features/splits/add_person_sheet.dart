@@ -254,14 +254,24 @@ class _AddPersonSheetState extends ConsumerState<AddPersonSheet> {
     final colors = context.fincyColors;
     final text = Theme.of(context).textTheme;
     final query = _search.text.trim().toLowerCase();
-    final balances = ref.watch(balancesProvider).value ?? const <Balance>[];
+    final people = ref.watch(peopleProvider).value ?? const <Member>[];
+    // Requests (or invites to this group) sent and not answered yet.
+    final waiting = [
+      for (final i
+          in ref.watch(invitesProvider).value?.outgoing ?? const <Invite>[])
+        if (i.status == 'pending' &&
+            i.groupId == widget.groupId &&
+            !people.any((p) => p.userId == i.invitee.userId) &&
+            (query.isEmpty || i.invitee.name.toLowerCase().contains(query)))
+          i.invitee,
+    ];
     final pending = widget.groupId == null
         ? ref.watch(pendingPeopleProvider).value?.members ??
               const <PendingMember>[]
         : const <PendingMember>[];
     final known = [
-      for (final b in balances)
-        if (query.isEmpty || b.name.toLowerCase().contains(query)) b,
+      for (final m in people)
+        if (query.isEmpty || m.name.toLowerCase().contains(query)) m,
     ];
     final local = [
       for (final m in pending)
@@ -280,9 +290,9 @@ class _AddPersonSheetState extends ConsumerState<AddPersonSheet> {
           ),
           onChanged: (_) => setState(() {}),
         ),
-        if (balances.isNotEmpty || pending.isNotEmpty) ...[
+        if (people.isNotEmpty || pending.isNotEmpty || waiting.isNotEmpty) ...[
           const SizedBox(height: Space.s8),
-          if (known.isEmpty && local.isEmpty)
+          if (known.isEmpty && local.isEmpty && waiting.isEmpty)
             Padding(
               padding: const EdgeInsets.all(Space.s12),
               child: Text(
@@ -290,18 +300,27 @@ class _AddPersonSheetState extends ConsumerState<AddPersonSheet> {
                 style: text.bodyMedium!.copyWith(color: colors.text3),
               ),
             ),
-          for (final b in known)
+          for (final m in known)
             ListTile(
               leading: PersonOrb(
-                id: b.userId,
-                hue: b.orbHue,
+                id: m.userId,
+                hue: m.orbHue,
                 size: SplitsTokens.rowOrb,
               ),
-              title: Text(b.name),
+              title: Text(m.name),
               enabled: !_busy,
-              onTap: () => _pickKnown(
-                Member(userId: b.userId, name: b.name, orbHue: b.orbHue),
+              onTap: () => _pickKnown(m),
+            ),
+          for (final m in waiting)
+            ListTile(
+              leading: PersonOrb(
+                id: m.userId,
+                hue: m.orbHue,
+                size: SplitsTokens.rowOrb,
               ),
+              title: Text(m.name),
+              subtitle: Text(l10n.addPersonInvitedWaiting),
+              enabled: false,
             ),
           for (final m in local)
             ListTile(

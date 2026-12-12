@@ -8856,6 +8856,12 @@ abstract class AppLocalizations {
   /// **'Invite sent to {name}. They\'ll join once they accept.'**
   String addPersonInvited(String name);
 
+  /// Add person: row note for someone a request or invite was sent to and who has not answered yet
+  ///
+  /// In en, this message translates to:
+  /// **'Invited, waiting'**
+  String get addPersonInvitedWaiting;
+
   /// Add person: the person declined a day ago or less
   ///
   /// In en, this message translates to:
