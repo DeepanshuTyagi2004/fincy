@@ -206,6 +206,7 @@ Do not record routine implementation choices that the code already makes obvious
 | 179 | 2026-12-12 | Fincy stores photos on the server: group photos and photos attached to a split (receipts, bills), with notes. This adds file storage to the backend | Owner: group icons and split photos are needed | Active |
 | 180 | 2026-12-12 | A split changes the user's spending: a payment the user split counts only the user's own share in this month's spend, budgets and Insights, and Fincy shows "owed to you this month" across groups and people | Owner: a ₹5,000 dinner where the user's share is ₹1,000 must count as ₹1,000 | Active |
 | 181 | 2026-12-12 | The order of the bottom tabs can be changed in Settings; the default is today's order (Home, Insights, Budgets, Splits) | Owner request | Active |
+| 182 | 2026-12-12 | Splits can be deleted straight from the Splits lists (group expenses and a person's history, including entries kept only on the phone): swipe left shows Delete, long-press offers Edit and Delete, and every delete asks to confirm. The split detail keeps its Delete too | Owner request after the device check | Active |
 
 ## Details
 
