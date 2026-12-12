@@ -244,6 +244,28 @@ class PendingNotifier extends AsyncNotifier<PendingState> {
     );
   }
 
+  /// Takes one entry off this device (the first that matches).
+  Future<void> removeEntry(PendingEntry entry) async {
+    final current = await _current();
+    final entries = [...current.entries];
+    final i = entries.indexWhere(
+      (e) =>
+          e.memberId == entry.memberId &&
+          e.paise == entry.paise &&
+          e.note == entry.note &&
+          e.at == entry.at,
+    );
+    if (i < 0) return;
+    entries.removeAt(i);
+    await _save(
+      PendingState(
+        members: current.members,
+        entries: entries,
+        groups: current.groups,
+      ),
+    );
+  }
+
   /// Puts pending members into a server group, on this device only.
   Future<void> addToGroup(String groupId, List<String> memberIds) async {
     if (memberIds.isEmpty) return;
