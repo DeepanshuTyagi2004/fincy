@@ -172,7 +172,12 @@ class SplitPinnedBar extends StatelessWidget {
             ],
           )
         : messageText;
-    final save = FincyButton(label: label, expand: false, onPressed: onSave);
+    final save = FincyButton(
+      kind: FincyButtonKind.outline,
+      label: label,
+      expand: false,
+      onPressed: onSave,
+    );
     return Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -180,7 +185,11 @@ class SplitPinnedBar extends StatelessWidget {
         if (stackButtons(context) || (error != null && action != null)) ...[
           lineText,
           const SizedBox(height: Space.s8),
-          FincyButton(label: label, onPressed: onSave),
+          FincyButton(
+            kind: FincyButtonKind.outline,
+            label: label,
+            onPressed: onSave,
+          ),
         ] else
           Row(
             children: [
@@ -288,6 +297,7 @@ class SplitPopupWait extends StatelessWidget {
                 const SizedBox(height: Space.s24),
                 if (onOpenApp != null) ...[
                   FincyButton(
+                    kind: FincyButtonKind.outline,
                     label: l10n.splitsGoUnlimited,
                     onPressed: () => onOpenApp(Routes.paywall),
                   ),
@@ -361,6 +371,7 @@ class SplitPopupLimit extends StatelessWidget {
         const SizedBox(height: Space.s24),
         if (onOpenApp != null) ...[
           FincyButton(
+            kind: FincyButtonKind.outline,
             label: l10n.splitsSeePremium,
             onPressed: () => onOpenApp(Routes.paywall),
           ),

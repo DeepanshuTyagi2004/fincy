@@ -5,10 +5,12 @@ import 'package:flutter/material.dart';
 import 'package:flutter/physics.dart';
 import 'package:flutter/services.dart';
 
+import '../app/theme/fincy_colors.dart';
 import '../app/theme/tokens.dart';
+import 'fincy_card.dart';
 
-/// Swipe a row left to reveal an action panel ([icon] and [label] on
-/// [color]); past [commitFraction] of the width, or on a fast fling, it is
+/// Swipe a row left to reveal an action panel (a lit dark box ringed in
+/// [color], with [icon] and [label] in [color], #184); past [commitFraction] of the width, or on a fast fling, it is
 /// back at rest and calls [onTrigger]. A rightward or mostly vertical drag is
 /// left to the scroll view.
 class SwipeAction extends StatefulWidget {
@@ -20,7 +22,6 @@ class SwipeAction extends StatefulWidget {
     required this.icon,
     required this.label,
     required this.color,
-    required this.onColor,
     this.verticalInset = 0,
   });
 
@@ -29,10 +30,9 @@ class SwipeAction extends StatefulWidget {
   final VoidCallback onTrigger;
   final IconData icon;
   final String label;
-  final Color color;
 
-  /// Icon and label colour on [color].
-  final Color onColor;
+  /// Ring, icon and label colour.
+  final Color color;
 
   /// Gap above and below the panel, so it reads as a pill behind a row.
   final double verticalInset;
@@ -139,32 +139,34 @@ class _SwipeActionState extends State<SwipeAction>
                             margin: EdgeInsets.symmetric(
                               vertical: widget.verticalInset,
                             ),
-                            decoration: BoxDecoration(
-                              color: widget.color,
-                              borderRadius: BorderRadius.circular(Radii.card),
-                            ),
-                            clipBehavior: Clip.antiAlias,
-                            alignment: Alignment.centerRight,
-                            padding: const EdgeInsets.only(right: Space.s24),
-                            child: OverflowBox(
-                              alignment: Alignment.centerRight,
-                              minWidth: 0,
-                              maxWidth: double.infinity,
-                              child: Row(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  Icon(widget.icon, color: widget.onColor),
-                                  const SizedBox(width: Space.s8),
-                                  Text(
-                                    widget.label,
-                                    maxLines: 1,
-                                    softWrap: false,
-                                    style: Theme.of(context)
-                                        .textTheme
-                                        .labelLarge!
-                                        .copyWith(color: widget.onColor),
+                            child: FincyCard(
+                              style: context.fincyColors.litCard.withRing(
+                                widget.color,
+                              ),
+                              padding: const EdgeInsets.only(right: Space.s24),
+                              child: Align(
+                                alignment: Alignment.centerRight,
+                                child: OverflowBox(
+                                  alignment: Alignment.centerRight,
+                                  minWidth: 0,
+                                  maxWidth: double.infinity,
+                                  child: Row(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      Icon(widget.icon, color: widget.color),
+                                      const SizedBox(width: Space.s8),
+                                      Text(
+                                        widget.label,
+                                        maxLines: 1,
+                                        softWrap: false,
+                                        style: Theme.of(context)
+                                            .textTheme
+                                            .labelLarge!
+                                            .copyWith(color: widget.color),
+                                      ),
+                                    ],
                                   ),
-                                ],
+                                ),
                               ),
                             ),
                           ),

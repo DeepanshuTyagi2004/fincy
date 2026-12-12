@@ -1,5 +1,6 @@
 import 'package:fincy/app/theme/fincy_colors.dart';
 import 'package:fincy/widgets/fincy_button.dart';
+import 'package:fincy/widgets/fincy_card.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -30,6 +31,34 @@ double _scale(WidgetTester tester) =>
 
 void main() {
   _busyTests();
+  testWidgets('outline is a lit dark box with an accent ring and label', (
+    tester,
+  ) async {
+    await pumpFincy(
+      tester,
+      _button(onPressed: () {}, kind: FincyButtonKind.outline),
+    );
+    final style = tester
+        .widget<FincyCard>(
+          find.descendant(
+            of: find.byType(FincyButton),
+            matching: find.byType(FincyCard),
+          ),
+        )
+        .style!;
+    expect(style.ring, FincyColors.dark.accent);
+    expect(style.top, FincyColors.dark.litCard.top);
+    expect(
+      tester.widget<Text>(find.text('Allow SMS access')).style!.color,
+      FincyColors.dark.accent,
+    );
+  });
+
+  testWidgets('a disabled outline button is dimmed', (tester) async {
+    await pumpFincy(tester, _button(kind: FincyButtonKind.outline));
+    expect(tester.widget<Opacity>(find.byType(Opacity).first).opacity, .4);
+  });
+
   testWidgets('destructive uses the error colour on a clear fill', (
     tester,
   ) async {

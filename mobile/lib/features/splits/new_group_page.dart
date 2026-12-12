@@ -263,6 +263,7 @@ class _NewGroupPageState extends ConsumerState<NewGroupPage> {
               const SizedBox(height: Space.s12),
             ],
             FincyButton(
+              kind: FincyButtonKind.outline,
               label: l10n.splitsGroupCreate,
               onPressed: _busy || _photoUploading ? null : _create,
             ),

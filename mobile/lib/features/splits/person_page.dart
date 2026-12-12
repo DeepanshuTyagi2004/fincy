@@ -187,6 +187,7 @@ class _ContentState extends ConsumerState<_Content> {
               const SizedBox(height: Space.s12),
             ],
             FincyButton(
+              kind: FincyButtonKind.outline,
               label: l10n.splitsSettleUp,
               onPressed: () =>
                   context.push(Routes.settleOf(person.id, groupId: groupId)),

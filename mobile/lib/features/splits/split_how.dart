@@ -398,6 +398,7 @@ class _SplitHowState extends State<SplitHow> {
           ],
           const SizedBox(height: Space.s16),
           FincyButton(
+            kind: FincyButtonKind.outline,
             key: const ValueKey('split-how-done'),
             label: l10n.splitDone,
             onPressed: canDone ? () => widget.onDone(_plan) : null,

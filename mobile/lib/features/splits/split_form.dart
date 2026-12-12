@@ -1042,7 +1042,11 @@ class _SplitFormState extends ConsumerState<SplitForm> {
             const NotConnectedNotice(),
           ],
           const SizedBox(height: Space.s12),
-          FincyButton(label: l10n.splitsSave, onPressed: save),
+          FincyButton(
+            kind: FincyButtonKind.outline,
+            label: l10n.splitsSave,
+            onPressed: save,
+          ),
         ],
       ),
     );

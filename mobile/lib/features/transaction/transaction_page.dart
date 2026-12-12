@@ -471,6 +471,7 @@ class _Detail extends StatelessWidget {
                   ),
                   second: FincyButton(
                     label: l10n.txnSplitThis,
+                    kind: FincyButtonKind.outline,
                     onPressed: () => startSplit(context, entry),
                   ),
                 ),

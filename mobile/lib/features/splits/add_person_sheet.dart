@@ -360,6 +360,7 @@ class _AddPersonSheetState extends ConsumerState<AddPersonSheet> {
           ),
           const SizedBox(height: Space.s12),
           FincyButton(
+            kind: FincyButtonKind.outline,
             label: l10n.addPersonCheck,
             onPressed: _busy ? null : _submitTyped,
           ),

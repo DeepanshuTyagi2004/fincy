@@ -273,11 +273,13 @@ class _FormState extends ConsumerState<_Form> {
           const SizedBox(height: Space.s16),
           if (_iOwe)
             FincyButton(
+              kind: FincyButtonKind.outline,
               label: l10n.splitsRecordPaid,
               onPressed: _busy ? null : () => _recordTapped(paid: true),
             )
           else
             FincyButton(
+              kind: FincyButtonKind.outline,
               label: l10n.splitsRecordReceived,
               onPressed: _busy ? null : () => _recordTapped(paid: false),
             ),

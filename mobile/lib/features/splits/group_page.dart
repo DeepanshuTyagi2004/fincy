@@ -386,6 +386,7 @@ class _ContentState extends ConsumerState<_Content> {
           mainAxisSize: MainAxisSize.min,
           children: [
             FincyButton(
+              kind: FincyButtonKind.outline,
               label: l10n.splitsGroupSplit,
               onPressed: () =>
                   showSplitDrawer(context, SplitNewArgs(groupId: group.id)),

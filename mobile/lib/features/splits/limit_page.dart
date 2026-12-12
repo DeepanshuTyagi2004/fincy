@@ -68,6 +68,7 @@ class LimitPage extends StatelessWidget {
           ),
           const SizedBox(height: Space.s24),
           FincyButton(
+            kind: FincyButtonKind.outline,
             label: l10n.splitsGoUnlimited,
             onPressed: () => context.push(Routes.paywall),
           ),

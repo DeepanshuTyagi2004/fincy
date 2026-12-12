@@ -158,7 +158,6 @@ class SplitRowActions extends StatelessWidget {
         icon: Icons.delete_outline_rounded,
         label: l10n.splitsDetailDelete,
         color: colors.error,
-        onColor: colors.onAccent,
         verticalInset: Space.s4,
         child: builder({
           CustomSemanticsAction(label: l10n.splitsDetailDelete): () =>
