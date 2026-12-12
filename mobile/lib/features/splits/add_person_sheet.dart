@@ -8,7 +8,6 @@ import '../../l10n/gen/app_localizations.dart';
 import '../../widgets/fincy_bottom_sheet.dart';
 import '../../widgets/fincy_button.dart';
 import '../shell/fincy_snack.dart';
-import '../profile/profile_providers.dart';
 import 'contact_picker.dart';
 import 'invite_to_fincy_sheet.dart';
 import 'pending_people.dart';
@@ -154,17 +153,6 @@ class _AddPersonSheetState extends ConsumerState<AddPersonSheet> {
       _busy = true;
       _error = null;
     });
-    final mine = await ref
-        .read(profileProvider.future)
-        .then<String?>((p) => p.phone, onError: (_) => null);
-    if (!mounted) return;
-    if (mine != null && normalizeIndianPhone(mine) == phone) {
-      setState(() {
-        _busy = false;
-        _error = l10n.addPersonYourself;
-      });
-      return;
-    }
     final PersonLookup found;
     try {
       found = await ref.read(peopleRepositoryProvider).lookup(phone);
@@ -181,6 +169,11 @@ class _AddPersonSheetState extends ConsumerState<AddPersonSheet> {
     switch (found) {
       case OnFincy(:final member):
         await _addFincy(member);
+      case SelfLookup():
+        setState(() {
+          _busy = false;
+          _error = l10n.addPersonYourself;
+        });
       case NotOnFincy():
         await _addLocal(name, phone);
     }

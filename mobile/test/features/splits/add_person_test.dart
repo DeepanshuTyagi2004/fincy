@@ -451,15 +451,11 @@ void main() {
     shellTest('your own number is not added', (tester) async {
       final api = _api()
         ..on(
-          'GET',
-          '/v1/me',
-          (_) => const FakeReply(200, {
-            'id': meId,
-            'name': 'Aarav',
-            'phone': '+919876543210',
-          }),
+          'POST',
+          '/v1/people/lookup',
+          (_) => const FakeReply(200, {'onFincy': false, 'self': true}),
         );
-      await openSplits(
+      final keys = await openSplits(
         tester,
         api,
         location: '/split/new',
@@ -468,7 +464,8 @@ void main() {
       await _tap(tester, find.text('Add person'));
       await _tap(tester, find.text('Pick from contacts'));
       expect(find.text('That is your own number.'), findsOneWidget);
-      expect(api.count('POST', '/v1/people/lookup'), 0);
+      expect(keys.values['pending_people_$meId'], isNull);
+      expect(find.text('Invite to Fincy'), findsNothing);
     });
   });
 }

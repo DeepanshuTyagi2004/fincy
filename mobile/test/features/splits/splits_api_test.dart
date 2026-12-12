@@ -96,6 +96,10 @@ void main() {
       final on = PersonLookup.fromJson({'onFincy': true, ..._member});
       expect((on as OnFincy).member.userId, rohanId);
       expect(PersonLookup.fromJson({'onFincy': false}), isA<NotOnFincy>());
+      expect(
+        PersonLookup.fromJson({'onFincy': false, 'self': true}),
+        isA<SelfLookup>(),
+      );
     });
   });
 

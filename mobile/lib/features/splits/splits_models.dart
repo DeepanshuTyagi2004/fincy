@@ -302,6 +302,8 @@ sealed class PersonLookup {
   factory PersonLookup.fromJson(Map<String, Object?> json) =>
       json['onFincy'] == true
       ? OnFincy(Member.fromJson(json))
+      : json['self'] == true
+      ? const SelfLookup()
       : const NotOnFincy();
 }
 
@@ -309,6 +311,11 @@ class OnFincy extends PersonLookup {
   const OnFincy(this.member);
 
   final Member member;
+}
+
+/// The number looked up is the caller's own.
+class SelfLookup extends PersonLookup {
+  const SelfLookup();
 }
 
 class NotOnFincy extends PersonLookup {
