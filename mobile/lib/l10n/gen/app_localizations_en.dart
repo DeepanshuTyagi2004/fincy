@@ -5596,4 +5596,28 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get inviteSenderFallback => 'A friend';
+
+  @override
+  String get splitStepWho => 'Who';
+
+  @override
+  String get splitStepHow => 'How';
+
+  @override
+  String get splitStepDetails => 'Details';
+
+  @override
+  String get splitStepBack => 'Previous step';
+
+  @override
+  String get splitsNext => 'Next';
+
+  @override
+  String get splitSearchGroups => 'Search groups';
+
+  @override
+  String get splitSearchPeople => 'Search people';
+
+  @override
+  String get splitSearchNoMatch => 'No match';
 }

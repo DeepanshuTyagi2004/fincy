@@ -13,6 +13,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart' show ProviderScope;
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 
+import '../../support/split_steps.dart';
 import '../../support/fake_api.dart';
 import '../../support/pump_fincy.dart';
 import '../../support/shell_harness.dart';
@@ -218,6 +219,7 @@ void main() {
       );
       await tester.pumpAndSettle();
       await _tap(tester, find.widgetWithText(FilterChip, 'Rohan Mehta'));
+      await splitToDetails(tester);
       await tester.ensureVisible(_add);
       await tester.pumpAndSettle();
       await tester.tap(_add);

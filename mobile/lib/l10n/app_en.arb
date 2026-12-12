@@ -7267,5 +7267,37 @@
   "inviteSenderFallback": "A friend",
   "@inviteSenderFallback": {
     "description": "Invite message: the sender name when the profile has none"
+  },
+  "splitStepWho": "Who",
+  "@splitStepWho": {
+    "description": "Split drawer step header: who is in the split"
+  },
+  "splitStepHow": "How",
+  "@splitStepHow": {
+    "description": "Split drawer step header: how it is divided"
+  },
+  "splitStepDetails": "Details",
+  "@splitStepDetails": {
+    "description": "Split drawer step header: amount, date, note and photos"
+  },
+  "splitStepBack": "Previous step",
+  "@splitStepBack": {
+    "description": "Split drawer: back to the previous step (button tooltip)"
+  },
+  "splitsNext": "Next",
+  "@splitsNext": {
+    "description": "Split drawer: go to the next step"
+  },
+  "splitSearchGroups": "Search groups",
+  "@splitSearchGroups": {
+    "description": "Split drawer Who step: search field hint for groups"
+  },
+  "splitSearchPeople": "Search people",
+  "@splitSearchPeople": {
+    "description": "Split drawer Who step: search field hint for people"
+  },
+  "splitSearchNoMatch": "No match",
+  "@splitSearchNoMatch": {
+    "description": "Split drawer Who step: nothing matches the search"
   }
 }

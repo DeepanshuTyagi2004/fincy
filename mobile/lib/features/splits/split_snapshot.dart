@@ -8,6 +8,7 @@ import '../../app/providers.dart';
 import 'pending_people.dart';
 import 'people_repository.dart' show peopleProvider;
 import 'splits_models.dart';
+import 'split_usage.dart';
 import 'splits_repository.dart';
 
 /// Most people and groups one saved copy keeps; a bigger list is cut on write.
@@ -25,6 +26,7 @@ class SplitSnapshot {
     required this.people,
     required this.groupMembers,
     this.lastUsedAt = const {},
+    this.useCount = const {},
   });
 
   factory SplitSnapshot.fromJson(Map<String, Object?> json) {
@@ -49,6 +51,12 @@ class SplitSnapshot {
                 .entries)
           e.key: DateTime.parse(e.value! as String),
       },
+      // Absent in copies saved before use counts existed.
+      useCount: {
+        for (final e
+            in (json['useCount'] as Map<String, Object?>? ?? const {}).entries)
+          e.key: e.value! as int,
+      },
     );
   }
 
@@ -61,12 +69,21 @@ class SplitSnapshot {
   /// lists the ones used most recently first.
   final Map<String, DateTime> lastUsedAt;
 
-  SplitSnapshot withLastUsed(Map<String, DateTime> lastUsedAt) => SplitSnapshot(
+  /// How many splits the user made with each group or person (by id).
+  final Map<String, int> useCount;
+
+  SplitUsage get usage => SplitUsage(lastUsedAt: lastUsedAt, counts: useCount);
+
+  SplitSnapshot withUsage(
+    Map<String, DateTime> lastUsedAt,
+    Map<String, int> useCount,
+  ) => SplitSnapshot(
     meId: meId,
     groups: groups,
     people: people,
     groupMembers: groupMembers,
     lastUsedAt: lastUsedAt,
+    useCount: useCount,
   );
 
   Map<String, Object?> toJson() {
@@ -78,10 +95,17 @@ class SplitSnapshot {
     final kept = groups.take(_maxGroups).toList();
     final recent = lastUsedAt.entries.toList()
       ..sort((a, b) => b.value.compareTo(a.value));
+    final keptUsed = recent.take(_maxPeople + _maxGroups).toList();
     return {
       'lastUsedAt': {
-        for (final e in recent.take(_maxPeople + _maxGroups))
-          e.key: e.value.toUtc().toIso8601String(),
+        for (final e in keptUsed) e.key: e.value.toUtc().toIso8601String(),
+      },
+      'useCount': {
+        for (final e
+            in (useCount.entries.toList()
+                  ..sort((a, b) => b.value.compareTo(a.value)))
+                .take(_maxPeople + _maxGroups))
+          e.key: e.value,
       },
       'meId': meId,
       'groups': [
@@ -224,13 +248,15 @@ class SplitSnapshotNotifier extends AsyncNotifier<SplitSnapshot?> {
       people: current.people,
       groupMembers: {...current.groupMembers, groupId: members},
       lastUsedAt: current.lastUsedAt,
+      useCount: current.useCount,
     );
     if (jsonEncode(next.toJson()) == jsonEncode(current.toJson())) return;
     await save(next);
   }
 
   /// Notes that the user just split with the group and the people in [ids]
-  /// (ids of groups and of people), at [at]. Does nothing without a copy.
+  /// (ids of groups and of people), at [at], and counts one more use for each.
+  /// Does nothing without a copy.
   Future<void> markUsed(Iterable<String> ids, DateTime at) async {
     final SplitSnapshot? current;
     try {
@@ -240,11 +266,15 @@ class SplitSnapshotNotifier extends AsyncNotifier<SplitSnapshot?> {
       return;
     }
     if (current == null) return;
+    final used = ids.toSet();
     await save(
-      current.withLastUsed({
-        ...current.lastUsedAt,
-        for (final id in ids) id: at,
-      }),
+      current.withUsage(
+        {...current.lastUsedAt, for (final id in used) id: at},
+        {
+          ...current.useCount,
+          for (final id in used) id: current.usage.countOf(id) + 1,
+        },
+      ),
     );
   }
 }
@@ -267,6 +297,7 @@ class SplitData {
     required this.fresh,
     this.error,
     this.lastUsedAt = const {},
+    this.useCount = const {},
   });
 
   final String? meId;
@@ -277,6 +308,11 @@ class SplitData {
 
   /// See [SplitSnapshot.lastUsedAt].
   final Map<String, DateTime> lastUsedAt;
+
+  /// See [SplitSnapshot.useCount].
+  final Map<String, int> useCount;
+
+  SplitUsage get usage => SplitUsage(lastUsedAt: lastUsedAt, counts: useCount);
 
   /// The first error of me, groups and people; null when none failed.
   final Object? error;
@@ -316,6 +352,7 @@ final _snapshotWriter = Provider<void>((ref) {
         people: server.people,
         groupMembers: _knownMembers(known, server.groups),
         lastUsedAt: known?.lastUsedAt ?? const {},
+        useCount: known?.useCount ?? const {},
       ),
     );
   }, fireImmediately: true);
@@ -349,6 +386,7 @@ final splitDataProvider = Provider<AsyncValue<SplitData>>((ref) {
         groupMembers: _knownMembers(known, server.groups),
         fresh: true,
         lastUsedAt: known?.lastUsedAt ?? const {},
+        useCount: known?.useCount ?? const {},
       ),
     );
   }
@@ -362,6 +400,7 @@ final splitDataProvider = Provider<AsyncValue<SplitData>>((ref) {
         fresh: false,
         error: error,
         lastUsedAt: known.lastUsedAt,
+        useCount: known.useCount,
       ),
     );
   }

@@ -9028,6 +9028,54 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'A friend'**
   String get inviteSenderFallback;
+
+  /// Split drawer step header: who is in the split
+  ///
+  /// In en, this message translates to:
+  /// **'Who'**
+  String get splitStepWho;
+
+  /// Split drawer step header: how it is divided
+  ///
+  /// In en, this message translates to:
+  /// **'How'**
+  String get splitStepHow;
+
+  /// Split drawer step header: amount, date, note and photos
+  ///
+  /// In en, this message translates to:
+  /// **'Details'**
+  String get splitStepDetails;
+
+  /// Split drawer: back to the previous step (button tooltip)
+  ///
+  /// In en, this message translates to:
+  /// **'Previous step'**
+  String get splitStepBack;
+
+  /// Split drawer: go to the next step
+  ///
+  /// In en, this message translates to:
+  /// **'Next'**
+  String get splitsNext;
+
+  /// Split drawer Who step: search field hint for groups
+  ///
+  /// In en, this message translates to:
+  /// **'Search groups'**
+  String get splitSearchGroups;
+
+  /// Split drawer Who step: search field hint for people
+  ///
+  /// In en, this message translates to:
+  /// **'Search people'**
+  String get splitSearchPeople;
+
+  /// Split drawer Who step: nothing matches the search
+  ///
+  /// In en, this message translates to:
+  /// **'No match'**
+  String get splitSearchNoMatch;
 }
 
 class _AppLocalizationsDelegate

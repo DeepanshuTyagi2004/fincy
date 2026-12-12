@@ -190,6 +190,8 @@ Future<_Rig> _open(
 Future<void> _saveWithRohan(WidgetTester tester) async {
   for (final f in [
     find.widgetWithText(FilterChip, 'Rohan Mehta'),
+    find.text('Next'),
+    find.byKey(const ValueKey('split-how-done')),
     find.text('Save split'),
   ]) {
     await tester.ensureVisible(f);
