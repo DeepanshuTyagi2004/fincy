@@ -22,12 +22,16 @@ class _FakeMessaging implements PushMessaging {
   final opened = StreamController<PushMessage>.broadcast();
   PushMessage? initial;
   int deleted = 0;
+  bool tokenThrows = false;
 
   @override
   Future<bool> requestPermission() async => true;
 
   @override
-  Future<String?> token() async => current;
+  Future<String?> token() async {
+    if (tokenThrows) throw StateError('no APNs token');
+    return current;
+  }
 
   @override
   Stream<String> get onTokenRefresh => refresh.stream;
@@ -145,6 +149,39 @@ void main() {
     expect(rig.messaging.deleted, 1);
   });
 
+  test(
+    'a forced sign-out resets, and the next account registers again',
+    () async {
+      final rig = _Rig();
+      await rig.service.start();
+      expect(rig.puts(), hasLength(1));
+      // No session call: only the local token goes.
+      await rig.service.reset();
+      expect(rig.messaging.deleted, 1);
+      expect(rig.api.requests.where((r) => r.method == 'DELETE'), isEmpty);
+      rig.messaging.refresh.add('ignored');
+      await _drain();
+      expect(rig.puts(), hasLength(1));
+      rig.messaging.current = 'tok-new';
+      await rig.service.start();
+      await _drain();
+      expect(rig.puts(), hasLength(2));
+      expect(
+        (rig.puts().last.body! as Map<String, Object?>)['token'],
+        'tok-new',
+      );
+    },
+  );
+
+  test('a cold-start tap survives a token call that throws', () async {
+    final rig = _Rig();
+    rig.messaging
+      ..tokenThrows = true
+      ..initial = const PushMessage(data: {'kind': 'invite'});
+    await rig.service.start();
+    expect(rig.ui.opens, [('/splits', null)]);
+  });
+
   test('routeFor maps each kind', () {
     String? route(String kind, {String? group}) =>
         PushService.routeFor({'kind': kind, 'groupId': ?group});
@@ -200,14 +237,31 @@ void main() {
     sub.close();
   });
 
+  shellTest(
+    'split updates switch is off and disabled until the profile loads',
+    (tester) async {
+      final engine = await openEngine(tester);
+      final api = FakeApi();
+      final rig = ProfileRig(api);
+      api.on('GET', '/v1/me', (_) => const FakeReply(500));
+      await rig.pump(tester, engine, location: '/settings/notifications');
+      await see(tester, find.text('Split updates'));
+      final sw = tester.widget<Switch>(find.byType(Switch).last);
+      expect(sw.value, isFalse);
+      expect(sw.onChanged, isNull);
+    },
+  );
+
   shellTest('split updates switch calls setSplitPush', (tester) async {
     final engine = await openEngine(tester);
+    late final ProfileRig rig;
     final api = FakeApi()
       ..on('PATCH', '/v1/me', (r) {
         final on = (r.body! as Map<String, Object?>)['splitPush'];
-        return FakeReply(200, userJson()..['splitPush'] = on);
+        rig.user = userJson()..['splitPush'] = on;
+        return FakeReply(200, rig.user);
       });
-    final rig = ProfileRig(api)..user = (userJson()..['splitPush'] = true);
+    rig = ProfileRig(api)..user = (userJson()..['splitPush'] = true);
     await rig.pump(tester, engine, location: '/settings/notifications');
     await see(tester, find.text('Split updates'));
     expect(tester.widget<Switch>(find.byType(Switch).last).value, isTrue);
