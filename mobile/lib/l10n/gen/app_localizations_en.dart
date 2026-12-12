@@ -5256,4 +5256,115 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get splitsClose => 'Close';
+
+  @override
+  String get splitsGroupSettings => 'Group settings';
+
+  @override
+  String get splitsGroupPhotoLabel => 'Group photo';
+
+  @override
+  String get splitsRemovePhoto => 'Remove photo';
+
+  @override
+  String splitsRemoveMember(String name) {
+    return 'Remove $name';
+  }
+
+  @override
+  String splitsRemoveMemberTitle(String name) {
+    return 'Remove $name?';
+  }
+
+  @override
+  String splitsRemoveMemberMessage(String name) {
+    return '$name will no longer be in this group.';
+  }
+
+  @override
+  String get splitsRemoveConfirm => 'Remove';
+
+  @override
+  String splitsMemberUnsettled(String name) {
+    return '$name has an unsettled balance in this group. Settle up first.';
+  }
+
+  @override
+  String get splitsPendingInvites => 'Invited';
+
+  @override
+  String get splitsLeaveGroup => 'Leave group';
+
+  @override
+  String splitsLeaveTitle(String group) {
+    return 'Leave $group?';
+  }
+
+  @override
+  String get splitsLeaveMessage =>
+      'You will no longer see this group or its expenses.';
+
+  @override
+  String get splitsLeaveConfirm => 'Leave';
+
+  @override
+  String get splitsDeleteGroup => 'Delete group';
+
+  @override
+  String splitsDeleteGroupTitle(String group) {
+    return 'Delete $group?';
+  }
+
+  @override
+  String get splitsDeleteGroupMessage =>
+      'The group and all its expenses are deleted for everyone. This cannot be undone.';
+
+  @override
+  String get splitsDeleteConfirm => 'Delete';
+
+  @override
+  String get splitsGroupNotSettled =>
+      'Everyone must be settled up before the group can be deleted.';
+
+  @override
+  String get splitsSomeone => 'Someone';
+
+  @override
+  String splitsDetailPaidBy(String name) {
+    return 'Paid by $name';
+  }
+
+  @override
+  String splitsDetailAddedBy(String name, String date) {
+    return 'Added by $name · $date';
+  }
+
+  @override
+  String splitsDetailEditedBy(String name) {
+    return 'Edited by $name';
+  }
+
+  @override
+  String splitsDetailDeletedBy(String name) {
+    return 'Deleted by $name';
+  }
+
+  @override
+  String get splitsDetailEdit => 'Edit';
+
+  @override
+  String get splitsDetailDelete => 'Delete';
+
+  @override
+  String get splitsDetailDeleteTitle => 'Delete this split?';
+
+  @override
+  String get splitsDetailDeleteMessage => 'It is removed for everyone in it.';
+
+  @override
+  String get splitsDetailShares => 'Shares';
+
+  @override
+  String get splitsLeaveUnsettled =>
+      'You have an unsettled balance in this group. Settle up first.';
 }

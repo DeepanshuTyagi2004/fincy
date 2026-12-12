@@ -8513,6 +8513,180 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Close'**
   String get splitsClose;
+
+  /// Splits: group settings title and the icon label
+  ///
+  /// In en, this message translates to:
+  /// **'Group settings'**
+  String get splitsGroupSettings;
+
+  /// Splits: group settings, photo row label
+  ///
+  /// In en, this message translates to:
+  /// **'Group photo'**
+  String get splitsGroupPhotoLabel;
+
+  /// Splits: group settings, remove the group photo
+  ///
+  /// In en, this message translates to:
+  /// **'Remove photo'**
+  String get splitsRemovePhoto;
+
+  /// Splits: group settings, remove icon label for a member
+  ///
+  /// In en, this message translates to:
+  /// **'Remove {name}'**
+  String splitsRemoveMember(String name);
+
+  /// Splits: remove a member dialog title
+  ///
+  /// In en, this message translates to:
+  /// **'Remove {name}?'**
+  String splitsRemoveMemberTitle(String name);
+
+  /// Splits: remove a member dialog text
+  ///
+  /// In en, this message translates to:
+  /// **'{name} will no longer be in this group.'**
+  String splitsRemoveMemberMessage(String name);
+
+  /// Splits: remove a member dialog confirm
+  ///
+  /// In en, this message translates to:
+  /// **'Remove'**
+  String get splitsRemoveConfirm;
+
+  /// Splits: a member with a balance cannot be removed
+  ///
+  /// In en, this message translates to:
+  /// **'{name} has an unsettled balance in this group. Settle up first.'**
+  String splitsMemberUnsettled(String name);
+
+  /// Splits: group settings, people invited but not joined
+  ///
+  /// In en, this message translates to:
+  /// **'Invited'**
+  String get splitsPendingInvites;
+
+  /// Splits: group settings, leave the group
+  ///
+  /// In en, this message translates to:
+  /// **'Leave group'**
+  String get splitsLeaveGroup;
+
+  /// Splits: leave group dialog title
+  ///
+  /// In en, this message translates to:
+  /// **'Leave {group}?'**
+  String splitsLeaveTitle(String group);
+
+  /// Splits: leave group dialog text
+  ///
+  /// In en, this message translates to:
+  /// **'You will no longer see this group or its expenses.'**
+  String get splitsLeaveMessage;
+
+  /// Splits: leave group dialog confirm
+  ///
+  /// In en, this message translates to:
+  /// **'Leave'**
+  String get splitsLeaveConfirm;
+
+  /// Splits: group settings, delete the group
+  ///
+  /// In en, this message translates to:
+  /// **'Delete group'**
+  String get splitsDeleteGroup;
+
+  /// Splits: delete group dialog title
+  ///
+  /// In en, this message translates to:
+  /// **'Delete {group}?'**
+  String splitsDeleteGroupTitle(String group);
+
+  /// Splits: delete group dialog text
+  ///
+  /// In en, this message translates to:
+  /// **'The group and all its expenses are deleted for everyone. This cannot be undone.'**
+  String get splitsDeleteGroupMessage;
+
+  /// Splits: delete dialog confirm
+  ///
+  /// In en, this message translates to:
+  /// **'Delete'**
+  String get splitsDeleteConfirm;
+
+  /// Splits: a group with balances cannot be deleted
+  ///
+  /// In en, this message translates to:
+  /// **'Everyone must be settled up before the group can be deleted.'**
+  String get splitsGroupNotSettled;
+
+  /// Splits: a person whose name is not known
+  ///
+  /// In en, this message translates to:
+  /// **'Someone'**
+  String get splitsSomeone;
+
+  /// Splits: split detail, who paid
+  ///
+  /// In en, this message translates to:
+  /// **'Paid by {name}'**
+  String splitsDetailPaidBy(String name);
+
+  /// Splits: split detail, who added it and when
+  ///
+  /// In en, this message translates to:
+  /// **'Added by {name} · {date}'**
+  String splitsDetailAddedBy(String name, String date);
+
+  /// Splits: split detail, who edited it last
+  ///
+  /// In en, this message translates to:
+  /// **'Edited by {name}'**
+  String splitsDetailEditedBy(String name);
+
+  /// Splits: split detail, who deleted it
+  ///
+  /// In en, this message translates to:
+  /// **'Deleted by {name}'**
+  String splitsDetailDeletedBy(String name);
+
+  /// Splits: split detail, edit action
+  ///
+  /// In en, this message translates to:
+  /// **'Edit'**
+  String get splitsDetailEdit;
+
+  /// Splits: split detail, delete action
+  ///
+  /// In en, this message translates to:
+  /// **'Delete'**
+  String get splitsDetailDelete;
+
+  /// Splits: delete split dialog title
+  ///
+  /// In en, this message translates to:
+  /// **'Delete this split?'**
+  String get splitsDetailDeleteTitle;
+
+  /// Splits: delete split dialog text
+  ///
+  /// In en, this message translates to:
+  /// **'It is removed for everyone in it.'**
+  String get splitsDetailDeleteMessage;
+
+  /// Splits: split detail, shares header
+  ///
+  /// In en, this message translates to:
+  /// **'Shares'**
+  String get splitsDetailShares;
+
+  /// Splits: the user cannot leave a group with a balance
+  ///
+  /// In en, this message translates to:
+  /// **'You have an unsettled balance in this group. Settle up first.'**
+  String get splitsLeaveUnsettled;
 }
 
 class _AppLocalizationsDelegate
