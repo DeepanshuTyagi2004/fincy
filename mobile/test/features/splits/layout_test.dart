@@ -126,23 +126,21 @@ void main() {
       }
     }
 
-    shellTest('person: rings on top, the balance centred below them', (
+    shellTest('person: the caption and the figure centred above Settle up', (
       tester,
     ) async {
       await openSplits(tester, splitsApi(), location: '/person/$rohanId');
-      final rings = tester.getRect(find.byType(Rings));
-      final name = tester.getRect(find.text('Rohan Mehta'));
-      final button = tester.getRect(find.text('Settle up'));
-      // The hero right under the header, not floating mid-screen.
-      expect(rings.top, lessThan(844 / 4));
-      // The name and amount split the room left into two even gaps.
+      final caption = tester.getRect(find.text('Rohan Mehta owes you'));
       final amount = tester.getRect(
         find.text('+₹1,240', findRichText: true).last,
       );
-      final above = name.top - rings.bottom;
-      final below = button.top - amount.bottom;
-      expect(above, greaterThan(Space.s24));
-      expect((above - below).abs(), lessThan(Space.s48));
+      final button = tester.getRect(find.text('Settle up'));
+      // The figure sits right under the header, its caption above it.
+      expect(caption.top, lessThan(844 / 4));
+      expect(amount.top, greaterThan(caption.bottom));
+      expect(amount.bottom, lessThan(button.top));
+      expect(caption.center.dx, closeTo(390 / 2, 1));
+      expect(amount.center.dx, closeTo(390 / 2, 1));
     });
 
     shellTest('settle: rings on top, the caption clear of them, the amount '

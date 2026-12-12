@@ -2,7 +2,10 @@ import 'dart:convert';
 
 import 'package:fincy/features/splits/contact_picker.dart';
 import 'package:fincy/features/splits/new_group_page.dart';
+import 'package:fincy/features/splits/person_grid.dart';
 import 'package:fincy/features/splits/group_page.dart';
+import 'package:fincy/features/splits/photo_picker.dart';
+import 'package:fincy/features/splits/split_snapshot.dart';
 import 'package:fincy/features/splits/splits_page.dart';
 import 'package:fincy/widgets/states.dart';
 import 'package:flutter/material.dart';
@@ -15,10 +18,14 @@ import '../../support/splits_app.dart';
 import '../../support/splits_harness.dart';
 
 /// A backend where a posted group shows up in the next group list.
-FakeApi _api({List<FakeReply>? posts}) {
+FakeApi _api({List<FakeReply>? posts, bool priya = false}) {
   final groups = <Object?>[];
-  final api = splitsApi(balances: [balance(rohanId, 'Rohan Mehta', 100)])
-    ..on('GET', '/v1/groups', (_) => FakeReply(200, groups));
+  final api = splitsApi(
+    balances: [
+      balance(rohanId, 'Rohan Mehta', 100),
+      if (priya) balance(priyaId, 'Priya Nair', -100, 'azure'),
+    ],
+  )..on('GET', '/v1/groups', (_) => FakeReply(200, groups));
   api.on('POST', '/v1/groups', (r) {
     if (posts != null && posts.isNotEmpty) {
       final reply = posts.removeAt(0);
@@ -49,6 +56,8 @@ FakeApi _api({List<FakeReply>? posts}) {
   return api;
 }
 
+Finder _person(String name) => find.widgetWithText(PersonGridTile, name);
+
 Future<void> _tap(WidgetTester tester, Finder finder) async {
   await tester.ensureVisible(finder);
   await tester.pumpAndSettle();
@@ -71,8 +80,8 @@ void main() {
       await _tap(tester, find.text('New group'));
       expect(find.byType(NewGroupPage), findsOneWidget);
       await _fill(tester, 'Group name', 'Goa trip');
-      await _tap(tester, find.widgetWithText(FilterChip, 'Rohan Mehta'));
-      await _tap(tester, find.text('Create group'));
+      await _tap(tester, _person('Rohan Mehta'));
+      await _tap(tester, find.text('Create and invite 1'));
       expect(api.requests.singleWhere((r) => r.method == 'POST').body, {
         'name': 'Goa trip',
         'memberUserIds': [rohanId],
@@ -124,19 +133,17 @@ void main() {
         ],
       );
       await _fill(tester, 'Group name', 'Flat');
-      await _tap(tester, find.text('Add person'));
+      await _tap(tester, find.text('Contacts'));
       await _tap(tester, find.text('Pick from contacts'));
       // The invite message opens; close it.
       expect(find.text('Invite to Fincy'), findsOneWidget);
       await tester.tapAt(const Offset(10, 10));
       await tester.pumpAndSettle();
       expect(
-        tester
-            .widget<FilterChip>(find.widgetWithText(FilterChip, 'Kabir Shah'))
-            .selected,
+        tester.widget<PersonGridTile>(_person('Kabir Shah')).selected,
         isTrue,
       );
-      await _tap(tester, find.text('Create group'));
+      await _tap(tester, find.text('Create and invite 1'));
       final body = api.requests
           .singleWhere((r) => r.path == '/v1/groups' && r.method == 'POST')
           .body!;
@@ -188,12 +195,12 @@ void main() {
         ],
       );
       await _fill(tester, 'Group name', 'Goa trip');
-      await _tap(tester, find.text('Add person'));
+      await _tap(tester, find.text('Contacts'));
       await _tap(tester, find.text('Pick from contacts'));
       // Nothing is sent before the group exists.
       expect(api.count('POST', '/v1/groups/g-new/invites/users'), 0);
-      expect(find.widgetWithText(FilterChip, 'Aditi Rao'), findsOneWidget);
-      await _tap(tester, find.text('Create group'));
+      expect(_person('Aditi Rao'), findsOneWidget);
+      await _tap(tester, find.text('Create and invite 1'));
       final create = api.requests.singleWhere(
         (r) => r.path == '/v1/groups' && r.method == 'POST',
       );
@@ -246,13 +253,13 @@ void main() {
       );
       await _fill(tester, 'Group name', 'Goa trip');
       for (var i = 0; i < 3; i++) {
-        await _tap(tester, find.text('Add person'));
+        await _tap(tester, find.text('Contacts'));
         await _tap(tester, find.text('Pick from contacts'));
       }
-      expect(find.widgetWithText(FilterChip, 'Chirag Jha'), findsOneWidget);
-      await _tap(tester, find.widgetWithText(FilterChip, 'Chirag Jha'));
-      expect(find.widgetWithText(FilterChip, 'Chirag Jha'), findsNothing);
-      await _tap(tester, find.text('Create group'));
+      expect(_person('Chirag Jha'), findsOneWidget);
+      await _tap(tester, _person('Chirag Jha'));
+      expect(_person('Chirag Jha'), findsNothing);
+      await _tap(tester, find.text('Create and invite 2'));
       // Both refusals are skipped: the group is made, no error, one try each.
       expect(api.count('POST', '/v1/groups/g-new/invites/users'), 2);
       expect(find.byType(GroupPage), findsOneWidget);
@@ -284,21 +291,133 @@ void main() {
       final keys = _FlakyPending(await keysWithKabir(owes: 0));
       await openSplits(tester, api, location: '/groups/new', keys: keys);
       await _fill(tester, 'Group name', 'Flat');
-      await _tap(tester, find.widgetWithText(FilterChip, 'Kabir Shah'));
+      await _tap(tester, _person('Kabir Shah'));
       keys.fail = true;
-      await _tap(tester, find.text('Create group'));
+      await _tap(tester, find.text('Create and invite 1'));
       expect(
         find.text('Could not create the group. Try again.'),
         findsOneWidget,
       );
       keys.fail = false;
-      await _tap(tester, find.text('Create group'));
+      await _tap(tester, find.text('Create and invite 1'));
       expect(api.count('POST', '/v1/groups'), 1);
       expect(find.byType(GroupPage), findsOneWidget);
       final saved = jsonDecode(
         utf8.decode(keys.values['pending_people_$meId']!),
       );
       expect(((saved as Map)['groups']! as Map)['g-new'], ['p-kabir']);
+    });
+
+    shellTest('Who\'s in counts the picks and tags each person', (
+      tester,
+    ) async {
+      await openSplits(
+        tester,
+        _api(priya: true),
+        location: '/groups/new',
+        keys: await keysWithKabir(),
+      );
+      expect(find.text('Who\'s in?'), findsOneWidget);
+      expect(find.text('0 picked'), findsOneWidget);
+      // On Fincy, or not yet: the second is faded until picked.
+      expect(find.text('On Fincy'), findsNWidgets(2));
+      expect(find.text('Invite'), findsOneWidget);
+      Finder faded(String name) =>
+          find.descendant(of: _person(name), matching: find.byType(Opacity));
+      expect(faded('Kabir Shah'), findsOneWidget);
+      await _tap(tester, _person('Kabir Shah'));
+      await _tap(tester, _person('Rohan Mehta'));
+      expect(find.text('2 picked'), findsOneWidget);
+      expect(find.text('Create and invite 2'), findsOneWidget);
+      expect(find.byIcon(Icons.check_rounded), findsNWidgets(2));
+      expect(faded('Kabir Shah'), findsNothing);
+      await _tap(tester, _person('Rohan Mehta'));
+      expect(find.text('1 picked'), findsOneWidget);
+    });
+
+    shellTest('the search narrows the people', (tester) async {
+      await openSplits(
+        tester,
+        _api(priya: true),
+        location: '/groups/new',
+        keys: await keysWithKabir(),
+      );
+      final search = find.byKey(const ValueKey('new-group-search'));
+      await tester.enterText(search, 'ROH');
+      await tester.pumpAndSettle();
+      expect(_person('Rohan Mehta'), findsOneWidget);
+      expect(_person('Priya Nair'), findsNothing);
+      expect(_person('Kabir Shah'), findsNothing);
+      await tester.enterText(search, 'zzz');
+      await tester.pumpAndSettle();
+      expect(find.text('No match'), findsOneWidget);
+      await tester.enterText(search, '');
+      await tester.pumpAndSettle();
+      expect(_person('Priya Nair'), findsOneWidget);
+      expect(find.text('No match'), findsNothing);
+    });
+
+    shellTest('people are ordered by how often they were used', (tester) async {
+      final keys = await keysWithKabir();
+      await SplitSnapshotStore(keys, meId).write(
+        const SplitSnapshot(
+          meId: meId,
+          groups: [],
+          people: [],
+          groupMembers: {},
+          useCount: {'p-kabir': 9, priyaId: 5, rohanId: 1},
+        ),
+      );
+      await openSplits(
+        tester,
+        _api(priya: true),
+        location: '/groups/new',
+        keys: keys,
+      );
+      bool before(String a, String b) {
+        final x = tester.getTopLeft(_person(a));
+        final y = tester.getTopLeft(_person(b));
+        return x.dy < y.dy || (x.dy == y.dy && x.dx < y.dx);
+      }
+
+      expect(before('Kabir Shah', 'Priya Nair'), isTrue);
+      expect(before('Priya Nair', 'Rohan Mehta'), isTrue);
+    });
+
+    shellTest('Contacts and Number both open the Add person flow', (
+      tester,
+    ) async {
+      await openSplits(tester, _api(), location: '/groups/new');
+      await _tap(tester, find.text('Number'));
+      expect(find.text('Add someone'), findsOneWidget);
+      await tester.tapAt(const Offset(10, 10));
+      await tester.pumpAndSettle();
+      expect(find.text('Add someone'), findsNothing);
+      await _tap(tester, find.text('Contacts'));
+      expect(find.text('Add someone'), findsOneWidget);
+    });
+
+    shellTest('tapping the orb asks for a photo, and backing out keeps none', (
+      tester,
+    ) async {
+      var asked = 0;
+      await openSplits(
+        tester,
+        _api(),
+        location: '/groups/new',
+        overrides: [
+          photoPickerProvider.overrideWithValue((
+            context, {
+            required square,
+          }) async {
+            asked++;
+            return null;
+          }),
+        ],
+      );
+      await _tap(tester, find.byIcon(Icons.photo_camera_outlined));
+      expect(asked, 1);
+      expect(find.text('Add photo'), findsOneWidget);
     });
 
     shellTest('the load error retries', (tester) async {
@@ -317,7 +436,7 @@ void main() {
     shellTest('fits at 2.0 scale on a 320 phone, light', (tester) async {
       await openSplits(
         tester,
-        _api(),
+        _api(priya: true),
         location: '/groups/new',
         keys: await keysWithKabir(),
         dark: false,

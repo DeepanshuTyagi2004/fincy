@@ -8,15 +8,12 @@ import 'package:go_router/go_router.dart';
 import '../../app/format.dart';
 import '../../app/routes.dart';
 import '../../app/theme/fincy_colors.dart';
-import '../../app/theme/splits_tokens.dart';
 import '../../app/theme/tokens.dart';
 import '../../l10n/gen/app_localizations.dart';
 import '../../widgets/amount_text.dart';
 import '../../widgets/fincy_button.dart';
 import '../../widgets/fincy_scaffold.dart';
 import '../../widgets/fincy_card.dart';
-import '../../widgets/rings.dart';
-import '../../widgets/satellite.dart';
 import '../../widgets/section_header.dart';
 import '../../widgets/states.dart';
 import 'invite_to_fincy_sheet.dart';
@@ -71,7 +68,7 @@ class PersonPage extends ConsumerWidget {
     return FincyScaffold(
       body: Column(
         children: [
-          SplitsHeader(title: l10n.splitsBalanceTitle),
+          SplitsHeader(title: person.value?.name ?? l10n.splitsBalanceTitle),
           Expanded(child: body),
         ],
       ),
@@ -154,11 +151,15 @@ class _ContentState extends ConsumerState<_Content> {
     final colors = context.fincyColors;
     final text = Theme.of(context).textTheme;
     final net = person.net;
-    // The amount is in the orbit pill and the big figure, so a line under the
-    // name only says what they do not: a person with nothing owed.
+    // The name is in the header; the caption says what the big figure means.
     final lines = [
       if (person.pending) l10n.splitsPendingPhone(person.phone!),
-      if (net == 0) l10n.splitsSettledWith(person.name),
+      if (net > 0)
+        l10n.splitsPersonOwesYou(person.name)
+      else if (net < 0)
+        l10n.splitsPersonYouOwe(person.name)
+      else
+        l10n.splitsSettledWith(person.name),
     ];
 
     return NotificationListener<ScrollNotification>(
@@ -195,49 +196,17 @@ class _ContentState extends ConsumerState<_Content> {
             ),
           ],
         ),
-        hero: Center(
-          child: Rings(
-            size: SplitsTokens.settleRings,
-            ringCount: 2,
-            center: PersonOrb(
-              id: person.id,
-              hue: person.hue,
-              size: SplitsTokens.personOrb,
-            ),
-            satellites: [
-              RingSatellite(
-                angle: SplitsTokens.personMeAngle,
-                child: PersonOrb(id: 'me', size: SplitsTokens.chipRingOrb),
-              ),
-              if (net != 0)
-                RingSatellite(
-                  angle: SplitsTokens.personChipAngle,
-                  child: Satellite(
-                    label: balanceCaption(l10n, net),
-                    value:
-                        '${net > 0 ? '+' : '−'}${formatRupees(Paise(net.abs()))}',
-                  ),
-                ),
-            ],
-          ),
-        ),
         body: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            const SizedBox(height: Space.s16),
-            Text(
-              person.name,
-              textAlign: TextAlign.center,
-              style: text.titleLarge,
-            ),
-            const SizedBox(height: Space.s4),
+            const SizedBox(height: Space.s24),
             for (final line in lines)
               Text(
                 line,
                 textAlign: TextAlign.center,
                 style: text.bodyMedium!.copyWith(color: colors.text2),
               ),
-            const SizedBox(height: Space.s12),
+            const SizedBox(height: Space.s4),
             Center(
               child: BalanceAmount(
                 net,
@@ -293,9 +262,27 @@ class _ContentState extends ConsumerState<_Content> {
         if (!e.deleted && !_gone.contains(e.id)) e,
     ];
     if (splits.isEmpty && !_loading) return const [];
+    final me = ref.watch(meIdProvider).value;
+    final groupNames = {
+      for (final g in ref.watch(groupsProvider).value ?? const <Group>[])
+        g.id: g.name,
+    };
+    // What this split did between the two of them: the person's share when the
+    // user paid, minus the user's share when the person paid; null when a third
+    // party paid.
+    int? netOf(Expense e) {
+      int shareOf(String id) =>
+          e.shares.where((x) => x.userId == id).fold(0, (a, x) => a + x.paise);
+      if (e.payerUserId == me) return shareOf(person.id);
+      if (e.payerUserId == person.id && me != null) return -shareOf(me);
+      return null;
+    }
+
+    String tagOf(Expense e) =>
+        e.groupId == null ? l10n.splitsJustYouTwo : groupNames[e.groupId] ?? '';
     return [
       const SizedBox(height: Space.s24),
-      SectionHeader(title: l10n.splitsPersonSplitsHeader),
+      SectionHeader(title: l10n.splitsWithName(person.name)),
       const SizedBox(height: Space.s12),
       FincyCard(
         child: Column(
@@ -319,14 +306,33 @@ class _ContentState extends ConsumerState<_Content> {
                     color: colors.text,
                   ),
                   title: e.note ?? l10n.splitsExpenseFallback,
-                  subtitle: formatIstDate(
-                    istDayStartUtc(
-                      e.occurredOn.year,
-                      e.occurredOn.month,
-                      e.occurredOn.day,
+                  subtitle: () {
+                    final date = formatIstDate(
+                      istDayStartUtc(
+                        e.occurredOn.year,
+                        e.occurredOn.month,
+                        e.occurredOn.day,
+                      ),
+                    );
+                    final tag = tagOf(e);
+                    return tag.isEmpty ? date : l10n.splitsTagDate(tag, date);
+                  }(),
+                  trailing: switch (netOf(e)) {
+                    null || 0 => AmountText(Paise(e.paise)),
+                    final n => Column(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.end,
+                      children: [
+                        BalanceAmount(n),
+                        Text(
+                          balanceCaption(l10n, n),
+                          style: Theme.of(
+                            context,
+                          ).textTheme.labelSmall!.copyWith(color: colors.text2),
+                        ),
+                      ],
                     ),
-                  ),
-                  trailing: AmountText(Paise(e.paise)),
+                  },
                   onTap: () => showSplitDetail(context, e.id),
                 ),
               ),

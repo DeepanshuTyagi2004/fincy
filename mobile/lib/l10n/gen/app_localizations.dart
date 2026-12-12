@@ -9136,6 +9136,96 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'No match'**
   String get splitSearchNoMatch;
+
+  /// New group: section title for the people to start with
+  ///
+  /// In en, this message translates to:
+  /// **'Who\'s in?'**
+  String get splitsWhosIn;
+
+  /// New group: how many people are picked
+  ///
+  /// In en, this message translates to:
+  /// **'{count} picked'**
+  String splitsPickedCount(int count);
+
+  /// New group: tag under a person who is on Fincy
+  ///
+  /// In en, this message translates to:
+  /// **'On Fincy'**
+  String get splitsOnFincy;
+
+  /// New group: tag under a person not on Fincy yet, who gets an invite
+  ///
+  /// In en, this message translates to:
+  /// **'Invite'**
+  String get splitsInviteTag;
+
+  /// New group: tile that adds a person from the contacts
+  ///
+  /// In en, this message translates to:
+  /// **'Contacts'**
+  String get splitsContactsTile;
+
+  /// New group: tile that adds a person by phone number
+  ///
+  /// In en, this message translates to:
+  /// **'Number'**
+  String get splitsNumberTile;
+
+  /// New group: button when people are picked
+  ///
+  /// In en, this message translates to:
+  /// **'Create and invite {count}'**
+  String splitsGroupCreateInvite(int count);
+
+  /// Group page: what the user owes on an expense
+  ///
+  /// In en, this message translates to:
+  /// **'your share {amount}'**
+  String splitsGroupYourShare(String amount);
+
+  /// Group page: what the user gets back on an expense they paid
+  ///
+  /// In en, this message translates to:
+  /// **'you get back {amount}'**
+  String splitsGroupGetBack(String amount);
+
+  /// Group page: title of the sheet that picks who to settle with
+  ///
+  /// In en, this message translates to:
+  /// **'Settle up with'**
+  String get splitsGroupSettlePick;
+
+  /// Person page: caption above the big figure
+  ///
+  /// In en, this message translates to:
+  /// **'{name} owes you'**
+  String splitsPersonOwesYou(String name);
+
+  /// Person page: caption above the big figure
+  ///
+  /// In en, this message translates to:
+  /// **'You owe {name}'**
+  String splitsPersonYouOwe(String name);
+
+  /// Person page: section title
+  ///
+  /// In en, this message translates to:
+  /// **'Splits with {name}'**
+  String splitsWithName(String name);
+
+  /// Person page: tag on a split outside any group
+  ///
+  /// In en, this message translates to:
+  /// **'Just you two'**
+  String get splitsJustYouTwo;
+
+  /// Person page: group tag and date on a split row
+  ///
+  /// In en, this message translates to:
+  /// **'{tag} · {date}'**
+  String splitsTagDate(String tag, String date);
 }
 
 class _AppLocalizationsDelegate

@@ -35,11 +35,6 @@ abstract final class SplitsTokens {
   static const double blockAngleA = 70;
   static const double blockAngleB = 250;
 
-  /// Person screen rings: the user's small orb and the balance chip.
-  static const double chipRingOrb = 36;
-  static const double personMeAngle = 50;
-  static const double personChipAngle = 235;
-
   /// Members shown on the group rings before the rest are left out.
   static const int maxRingOrbs = 5;
 
@@ -60,6 +55,19 @@ abstract final class SplitsTokens {
   static const double photoMaxSide = 1600;
   static const double groupPhotoMaxSide = 512;
   static const int photoQuality = 80;
+
+  /// Orb grid of people (new group, group members): the orb, the gap to its
+  /// dashed ring, a tile's width, the check badge and the faded opacity.
+  static const double gridOrb = 52;
+  static const double gridRingGap = 4;
+  static const double gridTileWidth = 84;
+  static const double gridCheck = 18;
+  static const double gridCheckBorder = 2;
+  static const int gridNoteLines = 2;
+  static const double dimmed = .55;
+
+  /// New group: the big avatar orb.
+  static const double newGroupOrb = 96;
 
   /// Lines a split's note takes in its row before it is cut.
   static const int noteMaxLines = 2;

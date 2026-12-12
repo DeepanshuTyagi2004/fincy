@@ -7357,5 +7357,108 @@
   "splitSearchNoMatch": "No match",
   "@splitSearchNoMatch": {
     "description": "Split drawer Who step: nothing matches the search"
+  },
+  "splitsWhosIn": "Who's in?",
+  "@splitsWhosIn": {
+    "description": "New group: section title for the people to start with"
+  },
+  "splitsPickedCount": "{count} picked",
+  "@splitsPickedCount": {
+    "description": "New group: how many people are picked",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "splitsOnFincy": "On Fincy",
+  "@splitsOnFincy": {
+    "description": "New group: tag under a person who is on Fincy"
+  },
+  "splitsInviteTag": "Invite",
+  "@splitsInviteTag": {
+    "description": "New group: tag under a person not on Fincy yet, who gets an invite"
+  },
+  "splitsContactsTile": "Contacts",
+  "@splitsContactsTile": {
+    "description": "New group: tile that adds a person from the contacts"
+  },
+  "splitsNumberTile": "Number",
+  "@splitsNumberTile": {
+    "description": "New group: tile that adds a person by phone number"
+  },
+  "splitsGroupCreateInvite": "Create and invite {count}",
+  "@splitsGroupCreateInvite": {
+    "description": "New group: button when people are picked",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "splitsGroupYourShare": "your share {amount}",
+  "@splitsGroupYourShare": {
+    "description": "Group page: what the user owes on an expense",
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "splitsGroupGetBack": "you get back {amount}",
+  "@splitsGroupGetBack": {
+    "description": "Group page: what the user gets back on an expense they paid",
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "splitsGroupSettlePick": "Settle up with",
+  "@splitsGroupSettlePick": {
+    "description": "Group page: title of the sheet that picks who to settle with"
+  },
+  "splitsPersonOwesYou": "{name} owes you",
+  "@splitsPersonOwesYou": {
+    "description": "Person page: caption above the big figure",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "splitsPersonYouOwe": "You owe {name}",
+  "@splitsPersonYouOwe": {
+    "description": "Person page: caption above the big figure",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "splitsWithName": "Splits with {name}",
+  "@splitsWithName": {
+    "description": "Person page: section title",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "splitsJustYouTwo": "Just you two",
+  "@splitsJustYouTwo": {
+    "description": "Person page: tag on a split outside any group"
+  },
+  "splitsTagDate": "{tag} · {date}",
+  "@splitsTagDate": {
+    "description": "Person page: group tag and date on a split row",
+    "placeholders": {
+      "tag": {
+        "type": "String"
+      },
+      "date": {
+        "type": "String"
+      }
+    }
   }
 }
