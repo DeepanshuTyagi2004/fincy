@@ -589,9 +589,13 @@ async function everMember(em: EntityManager, groupId: string, userId: string): P
 export interface SettlementDto {
   id: string;
   groupId: string | null;
-  withUserId: string;
-  /** From the caller's view. */
-  direction: 'paid' | 'received';
+  /** Who paid and who received the money. */
+  fromUserId: string;
+  toUserId: string;
+  /** The other person, from the caller's view; null when the caller is not in the settlement (a group mate). */
+  withUserId: string | null;
+  /** From the caller's view; null when the caller is not in the settlement. */
+  direction: 'paid' | 'received' | null;
   paise: number;
   occurredOn: string;
   note: string | null;
@@ -609,7 +613,7 @@ export interface SettlementInput {
   note?: string | undefined;
 }
 
-/** Settlement `id` as `userId` sees it (they must be one of the two people in it). */
+/** Settlement `id` as `userId` sees it. */
 async function toSettlementDto(em: EntityManager, userId: string, id: string): Promise<SettlementDto> {
   const [r] = await rows(
     em,
@@ -617,13 +621,17 @@ async function toSettlementDto(em: EntityManager, userId: string, id: string): P
        from settlements where id = ?`,
     [id],
   );
-  const mine = r!.user_id === userId;
+  const recorder = r!.user_id as string;
+  const other = r!.with_user_id as string;
   const direction = r!.direction as 'paid' | 'received';
+  const party = recorder === userId || other === userId;
   return {
     id,
     groupId: (r!.group_id as string | null) ?? null,
-    withUserId: (mine ? r!.with_user_id : r!.user_id) as string,
-    direction: mine ? direction : direction === 'paid' ? 'received' : 'paid',
+    fromUserId: direction === 'paid' ? recorder : other,
+    toUserId: direction === 'paid' ? other : recorder,
+    withUserId: party ? (recorder === userId ? other : recorder) : null,
+    direction: !party ? null : recorder === userId ? direction : direction === 'paid' ? 'received' : 'paid',
     paise: r!.paise as number,
     occurredOn: r!.occurred_on as string,
     note: (r!.note as string | null) ?? null,
@@ -671,8 +679,8 @@ interface SettlementQuery {
 }
 
 /**
- * The caller's own non-deleted settlements, newest first, one page. A group's list needs current membership
- * and holds only settlements the caller is part of (the DTO direction is the caller's view).
+ * Non-deleted settlements, newest first, one page. A group's list needs current membership and holds every
+ * settlement in the group; `withUserId` lists only those between the caller and that person.
  */
 export async function listSettlements(
   em: EntityManager,
@@ -680,15 +688,15 @@ export async function listSettlements(
   q: SettlementQuery,
 ): Promise<{ items: SettlementDto[]; nextBefore: string | null }> {
   if (q.groupId !== undefined) await requireMember(em, q.groupId, userId);
-  let where = 'deleted_at is null and (user_id = ? or with_user_id = ?)';
-  const params: unknown[] = [userId, userId];
+  let where = 'deleted_at is null';
+  const params: unknown[] = [];
   if (q.groupId !== undefined) {
     where += ' and group_id = ?';
     params.push(q.groupId);
   }
   if (q.withUserId !== undefined) {
-    where += ' and (user_id = ? or with_user_id = ?)';
-    params.push(q.withUserId, q.withUserId);
+    where += ' and ((user_id = ? and with_user_id = ?) or (user_id = ? and with_user_id = ?))';
+    params.push(userId, q.withUserId, q.withUserId, userId);
   }
   if (q.before !== undefined) {
     where += " and (occurred_on, date_trunc('milliseconds', created_at), id) < (?::date, ?::timestamptz, ?::uuid)";

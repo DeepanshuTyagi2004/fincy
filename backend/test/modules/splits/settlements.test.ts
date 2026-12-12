@@ -71,6 +71,8 @@ describe('POST /v1/settlements (date and note)', () => {
     expect(dto).toEqual({
       id: dto.id,
       groupId: null,
+      fromUserId: a.id,
+      toUserId: b.id,
       withUserId: b.id,
       direction: 'paid',
       paise: 1000,
@@ -128,20 +130,35 @@ describe('GET /v1/settlements', () => {
     expect((await request(app).get(`/v1/settlements?withUserId=${a.id}`)).status).toBe(401);
   });
 
-  it('lists a group for a current member only, with the caller own settlements', async () => {
+  it('lists every settlement of a group for a current member; a third member has no direction', async () => {
     const [a, b, c] = [await user(), await user(), await user()];
     const g = await group('Goa', a, b, c);
-    const mineWithB = await settle(a, b, { groupId: g });
-    await settle(b, c, { groupId: g });
+    const ab = await settle(a, b, { groupId: g, occurredOn: '2026-12-02' });
+    const bc = await settle(c, b, { groupId: g, occurredOn: '2026-12-03', direction: 'received' }); // b paid c
     await settle(a, b); // not in the group
-    const list = await send('get', `/v1/settlements?groupId=${g}`, a.id);
-    expect(list.status).toBe(200);
-    expect(list.body).toEqual({ items: [expect.objectContaining({ id: mineWithB.id, groupId: g })], nextBefore: null });
-    expect((await send('get', `/v1/settlements?groupId=${g}`, b.id)).body.items).toHaveLength(2);
+    const asA = await send('get', `/v1/settlements?groupId=${g}`, a.id);
+    expect(asA.status).toBe(200);
+    expect(asA.body.nextBefore).toBeNull();
+    expect(asA.body.items).toEqual([
+      expect.objectContaining({ id: bc.id, groupId: g, fromUserId: b.id, toUserId: c.id, withUserId: null, direction: null, createdBy: c.id }),
+      expect.objectContaining({ id: ab.id, fromUserId: a.id, toUserId: b.id, withUserId: b.id, direction: 'paid' }),
+    ]);
+    const asB = (await send('get', `/v1/settlements?groupId=${g}`, b.id)).body.items;
+    expect(asB).toEqual([
+      expect.objectContaining({ id: bc.id, withUserId: c.id, direction: 'paid' }),
+      expect.objectContaining({ id: ab.id, withUserId: a.id, direction: 'received' }),
+    ]);
     const outsider = await user();
     expect((await send('get', `/v1/settlements?groupId=${g}`, outsider.id)).status).toBe(404);
     await sql('update group_members set left_at = now() where group_id = ? and user_id = ?', [g, c.id]);
     expect((await send('get', `/v1/settlements?groupId=${g}`, c.id)).status).toBe(404);
+  });
+
+  it('a group mate who is not in the settlement cannot delete it', async () => {
+    const [a, b, c] = [await user(), await user(), await user()];
+    const g = await group('Goa', a, b, c);
+    const s = await settle(a, b, { groupId: g });
+    expect((await send('delete', `/v1/settlements/${s.id}`, c.id)).status).toBe(404);
   });
 
   it('lists withUserId across groups and one-to-one, never another pair or a deleted one', async () => {
