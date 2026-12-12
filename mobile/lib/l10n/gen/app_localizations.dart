@@ -9442,6 +9442,36 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Enter amount'**
   String get splitPayModeEnter;
+
+  /// Split drawer, Who step: under the name of a person on the split who is no longer in its group.
+  ///
+  /// In en, this message translates to:
+  /// **'Left group'**
+  String get splitsLeftGroup;
+
+  /// Person page and Overview menu: removes someone kept only on this phone.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove {name}'**
+  String splitsRemovePerson(String name);
+
+  /// Confirmation title for removing someone kept only on this phone.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove {name}?'**
+  String splitsRemovePersonTitle(String name);
+
+  /// Confirmation text for removing someone kept only on this phone.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =0{Nothing else is kept for them on this phone. This can\'t be undone.} =1{Their 1 entry on this phone is deleted. This can\'t be undone.} other{Their {count} entries on this phone are deleted. This can\'t be undone.}}'**
+  String splitsRemovePersonMessage(int count);
+
+  /// Confirm button for removing someone kept only on this phone.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove'**
+  String get splitsRemovePersonConfirm;
 }
 
 class _AppLocalizationsDelegate

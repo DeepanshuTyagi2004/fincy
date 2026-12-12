@@ -1,4 +1,5 @@
 import 'package:fincy/app/providers.dart';
+import 'package:fincy/app/routes.dart';
 import 'package:fincy/features/splits/group_page.dart';
 import 'package:fincy/features/splits/person_page.dart';
 import 'package:fincy/features/splits/settle_page.dart';
@@ -8,6 +9,7 @@ import 'package:fincy_engine/fincy_engine.dart'
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../support/fake_api.dart';
 import '../../support/shell_harness.dart';
@@ -70,7 +72,7 @@ Future<void> _write(WidgetTester tester, Future<void> write) async {
   await write;
 }
 
-Finder _amountField() => find.byType(TextField).last;
+Finder _amountField() => find.byKey(const ValueKey('settle-amount'));
 
 String _amountText(WidgetTester tester) =>
     tester.widget<TextField>(_amountField()).controller!.text;
@@ -173,8 +175,62 @@ void main() {
       await tester.enterText(_amountField(), '500');
       await tester.pump();
       await _tap(tester, find.text('Record a payment'));
-      expect(_posted(api).single, isNot(contains('occurredOn')));
+      expect(_posted(api).single, containsPair('occurredOn', '2026-12-12'));
       expect((await _entry(tester, chai)).settlementId, isNull);
+    });
+
+    shellTest('the day starts today, follows the picked payment, and goes '
+        'back to today when the pick is cleared', (tester) async {
+      await _open(tester, _api(), '/settle/$priyaId');
+      Finder dateText(String t) => find.descendant(
+        of: find.byKey(const ValueKey('split-date-row')),
+        matching: find.text(t),
+      );
+      expect(dateText('Today'), findsOneWidget);
+      await _tap(tester, _pay(await _idOf(tester, _chai)));
+      expect(dateText('7 Dec'), findsOneWidget);
+      await _tap(tester, find.byKey(const ValueKey('settle-unpick')));
+      expect(dateText('Today'), findsOneWidget);
+    });
+
+    shellTest('the note is sent trimmed', (tester) async {
+      final api = _api();
+      await _open(tester, api, '/settle/$rohanId');
+      await tester.enterText(
+        find.byKey(const ValueKey('settle-note-field')),
+        '  cash at lunch  ',
+      );
+      await tester.pump();
+      await _tap(tester, find.text('Record a payment I received'));
+      expect(_posted(api).single, containsPair('note', 'cash at lunch'));
+    });
+
+    shellTest('a blank note is left out', (tester) async {
+      final bare = _api();
+      await _open(tester, bare, '/settle/$rohanId');
+      await tester.enterText(
+        find.byKey(const ValueKey('settle-note-field')),
+        '   ',
+      );
+      await tester.pump();
+      await _tap(tester, find.text('Record a payment I received'));
+      expect(_posted(bare).single, isNot(contains('note')));
+    });
+
+    shellTest('the note stops at 200 characters', (tester) async {
+      await _open(tester, _api(), '/settle/$rohanId');
+      await tester.enterText(
+        find.byKey(const ValueKey('settle-note-field')),
+        'x' * 250,
+      );
+      await tester.pump();
+      expect(
+        tester
+            .widget<TextField>(find.byKey(const ValueKey('settle-note-field')))
+            .controller!
+            .text,
+        hasLength(200),
+      );
     });
 
     shellTest('search finds any payment, or says none match', (tester) async {
@@ -332,10 +388,60 @@ void main() {
       await _open(tester, api, '/group/$flatId');
       expect(find.text('Settled ₹1,111 · 12 Dec'), findsOneWidget);
       expect(find.text('Settled ₹2,222 · 12 Dec'), findsNothing);
+      // The settle-ups are the newer stream (12 Dec against 5 Dec): they are
+      // read on first, the splits after.
       await tester.drag(find.byType(Scrollable).first, const Offset(0, -3000));
       await tester.pumpAndSettle();
       expect(find.text('Settled ₹2,222 · 12 Dec'), findsOneWidget);
+      expect(find.text('Second page'), findsNothing);
+      expect(api.count('GET', '/v1/splits'), 0);
+      await tester.drag(find.byType(Scrollable).first, const Offset(0, -3000));
+      await tester.pumpAndSettle();
       expect(find.text('Second page'), findsOneWidget);
+    });
+
+    shellTest('older settle-ups wait until the splits between are read', (
+      tester,
+    ) async {
+      Map<String, Object?> dated(String id, String note, String day) =>
+          expense(id: id, note: note)..['occurredOn'] = day;
+      final first = [
+        for (var i = 0; i < 3; i++) dated('a$i', 'First $i', '2026-12-10'),
+      ];
+      final api =
+          splitsApi(
+              detail: groupDetail(expenses: first)..['nextBefore'] = 'cursor-1',
+            )
+            ..on(
+              'GET',
+              '/v1/settlements',
+              (_) => FakeReply(200, {
+                'items': [
+                  settlementJson(id: 's-new', paise: 111100),
+                  settlementJson(
+                    id: 's-old',
+                    paise: 222200,
+                    occurredOn: '2026-12-03',
+                  ),
+                ],
+                'nextBefore': 'sc-1',
+              }),
+            )
+            ..reply('GET', '/v1/splits', [
+              FakeReply(200, {
+                'items': [dated('b1', 'Between', '2026-12-08')],
+                'nextBefore': null,
+              }),
+            ]);
+      await _open(tester, api, '/group/$flatId');
+      // The 3 Dec settle-up could have 4-9 Dec splits above it that are not
+      // read yet: it is held back, the newer one shows.
+      expect(find.text('Settled ₹1,111 · 12 Dec'), findsOneWidget);
+      expect(find.text('Settled ₹2,222 · 3 Dec'), findsNothing);
+      await tester.drag(find.byType(Scrollable).first, const Offset(0, -3000));
+      await tester.pumpAndSettle();
+      expect(find.text('Between'), findsOneWidget);
+      expect(api.count('GET', '/v1/splits'), 1);
     });
 
     shellTest('the group page pages on when only settle-ups are left', (
@@ -595,6 +701,79 @@ void main() {
       await _tap(tester, find.byKey(const ValueKey('settle-detail-delete')));
       await _tap(tester, find.text('Delete').last);
       expect(find.text('Settled ₹1,240 · 12 Dec'), findsNothing);
+    });
+  });
+
+  group('the Settle-up line on the payment page', () {
+    /// Opens the credit's page with it linked to settle-up st1.
+    Future<int> openLinked(WidgetTester tester, FakeApi api) async {
+      await _open(tester, api, '/home');
+      final credit = await _idOf(tester, _credit);
+      await _write(
+        tester,
+        _engine(tester).setSettlementLink(
+          credit,
+          settlementId: 'st1',
+          settled: const Paise(82000),
+        ),
+      );
+      GoRouter.of(
+        tester.element(find.byType(Scaffold).first),
+      ).push(Routes.txn(credit));
+      await tester.pumpAndSettle();
+      return credit;
+    }
+
+    FakeApi withSettlement(FakeReply Function() reply) =>
+        _api()..on('GET', '/v1/settlements/st1', (_) => reply());
+
+    shellTest('a tap opens the settle-up', (tester) async {
+      await openLinked(
+        tester,
+        withSettlement(() => FakeReply(200, settlementJson())),
+      );
+      await _tap(tester, find.byKey(const ValueKey('txn-settle-up')));
+      expect(find.byKey(const ValueKey('settle-detail-who')), findsOneWidget);
+    });
+
+    shellTest('a removed settle-up frees the payment at once', (tester) async {
+      final credit = await openLinked(
+        tester,
+        withSettlement(() => FakeReply(200, settlementJson(deleted: true))),
+      );
+      await _tap(tester, find.byKey(const ValueKey('txn-settle-up')));
+      expect((await _entry(tester, credit)).settlementId, isNull);
+      expect(find.byKey(const ValueKey('txn-settle-up')), findsNothing);
+    });
+
+    shellTest('one that cannot be found offers to remove the link', (
+      tester,
+    ) async {
+      final credit = await openLinked(
+        tester,
+        withSettlement(() => const FakeReply(404, {'error': 'not_found'})),
+      );
+      await _tap(tester, find.byKey(const ValueKey('txn-settle-up')));
+      expect(find.text('Settle-up not found'), findsOneWidget);
+      await _tap(tester, find.text('Cancel'));
+      expect((await _entry(tester, credit)).settlementId, 'st1');
+      await _tap(tester, find.byKey(const ValueKey('txn-settle-up')));
+      await _tap(tester, find.text('Remove link'));
+      expect((await _entry(tester, credit)).settlementId, isNull);
+      expect(find.byKey(const ValueKey('txn-settle-up')), findsNothing);
+    });
+
+    shellTest('a failed read says so and keeps the link', (tester) async {
+      final credit = await openLinked(
+        tester,
+        withSettlement(() => const FakeReply(500, {'error': 'boom'})),
+      );
+      await _tap(tester, find.byKey(const ValueKey('txn-settle-up')));
+      expect(
+        find.text('Could not open this settle-up. Try again.'),
+        findsOneWidget,
+      );
+      expect((await _entry(tester, credit)).settlementId, 'st1');
     });
   });
 }

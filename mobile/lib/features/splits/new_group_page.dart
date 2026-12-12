@@ -230,6 +230,7 @@ class _NewGroupPageState extends ConsumerState<NewGroupPage> {
             (id: m.id, name: m.name, hue: null, pending: true),
         ],
         (e) => e.id,
+        (e) => e.name,
         usage,
       );
       final tiles = <Widget>[

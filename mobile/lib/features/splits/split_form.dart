@@ -153,6 +153,9 @@ class _SplitFormState extends ConsumerState<SplitForm> {
 
   /// An edit starts from the saved split once the user's id is known.
   bool _seeded = false;
+
+  /// An edit of a group split has taken off the members who are not on it.
+  bool _groupSeeded = false;
   bool _busy = false;
   String? _error;
 
@@ -364,6 +367,7 @@ class _SplitFormState extends ConsumerState<SplitForm> {
       _error = null;
       _manual = manual;
       _payment = SplitNewArgs(groupId: widget.args.groupId);
+      _day = istDay(ref.read(nowProvider));
       _amount.clear();
       _note.clear();
     });
@@ -708,6 +712,20 @@ class _SplitFormState extends ConsumerState<SplitForm> {
       _seeded = true;
       _seedFromEditing(me);
     }
+    if (!_groupSeeded &&
+        me != null &&
+        widget.editing != null &&
+        _groupId != null &&
+        members != null) {
+      // Only the people on the split show as in: the other members start
+      // off and can be added.
+      _groupSeeded = true;
+      final onSplit = _editIds(me);
+      _removed.addAll([
+        for (final m in members)
+          if (m.userId != me && !onSplit.contains(m.userId)) m.userId,
+      ]);
+    }
     final people = _participants(directory, members, me, state);
     final ids = _ids(people);
     final total = _total;
@@ -724,6 +742,7 @@ class _SplitFormState extends ConsumerState<SplitForm> {
           : orderByUsage(
               loaded?.groups ?? const <Group>[],
               (g) => g.id,
+              (g) => g.name,
               loaded?.usage ?? const SplitUsage(),
             ),
       usage: loaded?.usage ?? const SplitUsage(),
@@ -857,12 +876,20 @@ class _SplitFormState extends ConsumerState<SplitForm> {
     final ledger = _needsPayment ? ref.watch(ledgerProvider) : null;
 
     final selectedIds = {for (final p in people) p.id};
+    // On the split being edited but no longer in its group.
+    final leftIds = _groupId == null || groupMembers == null
+        ? const <String>{}
+        : {
+            for (final id in _editIds(me))
+              if (!groupMembers.any((m) => m.userId == id)) id,
+          };
     SplitWhoPerson choice(_Who w) => SplitWhoPerson(
       id: w.id,
       name: w.name,
       hue: w.hue,
       selected: selectedIds.contains(w.id),
       pending: w.pending,
+      leftGroup: leftIds.contains(w.id),
     );
     final whoPeople = <_Who>[
       if (!waiting)
@@ -870,6 +897,7 @@ class _SplitFormState extends ConsumerState<SplitForm> {
           ...orderByUsage(
             directory.values.where((w) => !w.pending),
             (w) => w.id,
+            (w) => w.name,
             usage,
           )
         else
@@ -879,8 +907,11 @@ class _SplitFormState extends ConsumerState<SplitForm> {
                 if (m.userId != me) _Who(m.userId, m.name, m.orbHue),
             ],
             (w) => w.id,
+            (w) => w.name,
             usage,
           ),
+      // Someone who left the group stays while they are on the split.
+      for (final id in leftIds) directory[id]!,
       // People not on Fincy yet are individuals: never beside a group.
       if (_groupId == null)
         for (final m in state.members) directory[m.id]!,

@@ -1,5 +1,7 @@
 import 'package:fincy/features/splits/payment_suggestions.dart';
 import 'package:fincy/features/splits/settlement_link.dart';
+import 'package:fincy/features/splits/split_payment_step.dart'
+    show splittablePayments;
 import 'package:fincy/features/splits/splits_models.dart';
 import 'package:fincy/features/splits/splits_repository.dart';
 import 'package:fincy/features/transaction/swipe_to_split.dart';
@@ -126,6 +128,23 @@ void main() {
       counterparty: who,
       at: _now.subtract(Duration(days: daysAgo)),
     );
+
+    test('a payment in a linked group is never offered, split or settled', () {
+      for (final status in GroupStatus.values) {
+        final inGroup = entry(groupStatus: status, groupId: 1);
+        expect(canSettleWith(inGroup, receiving: false), isFalse);
+        expect(canSplitOrSettle(inGroup, direction: Direction.debit), isFalse);
+        expect(canSwipeToSplit(inGroup), isFalse);
+        expect(splittablePayments([inGroup], _now), isEmpty);
+        expect(
+          suggestPayments([inGroup], receiving: false, name: 'x', now: _now),
+          isEmpty,
+        );
+        expect(searchPayments([inGroup], 'swiggy', receiving: false), isEmpty);
+      }
+      expect(canSplitOrSettle(entry(), direction: Direction.debit), isTrue);
+      expect(canSplitOrSettle(entry(), direction: Direction.credit), isFalse);
+    });
 
     test('canSettleWith needs the right direction and a free payment', () {
       expect(canSettleWith(credit(1), receiving: true), isTrue);
@@ -351,6 +370,24 @@ void main() {
         ),
       );
       expect(find.byKey(const ValueKey('txn-settle-up')), findsNothing);
+    });
+
+    testWidgets('the row says what was paid under a settled credit', (
+      tester,
+    ) async {
+      await pumpFincy(
+        tester,
+        Scaffold(
+          body: TransactionRow(
+            entry: linked,
+            now: _now,
+            bundledLogos: const {},
+            fullLogos: const {},
+          ),
+        ),
+      );
+      expect(find.text('of ₹10,000'), findsOneWidget);
+      expect(find.byIcon(Icons.link_rounded), findsOneWidget);
     });
 
     testWidgets('the row tags a linked payment', (tester) async {

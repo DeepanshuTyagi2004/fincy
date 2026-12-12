@@ -533,6 +533,57 @@ void main() {
       expect(_sent(api, 'PATCH', _patch), isEmpty);
     });
 
+    shellTest('editing a group split shows only the people on it as in', (
+      tester,
+    ) async {
+      final split = _saved(
+        paise: 1000,
+        groupId: flatId,
+        shares: {meId: 500, rohanId: 500},
+      );
+      final api = _api(reply: split);
+      await _open(tester, api);
+      await _drawer(tester, editing: Expense.fromJson(split));
+      await _tap(tester, splitStep('who'));
+      expect(tester.widget<FilterChip>(_chip('Rohan Mehta')).selected, isTrue);
+      // Priya is a member but not on the split: off until added.
+      expect(tester.widget<FilterChip>(_chip('Priya Nair')).selected, isFalse);
+      await _tap(tester, splitStep('details'));
+      await _tap(tester, find.text('Save split'));
+      expect(_sent(api, 'PATCH', _patch), isEmpty);
+    });
+
+    shellTest('a member who left but is on the split stays, and can be taken '
+        'off', (tester) async {
+      const ghostId = '00000000-0000-4000-8000-0000000000e9';
+      final split = _saved(
+        paise: 1000,
+        groupId: flatId,
+        shares: {meId: 500, ghostId: 500},
+      );
+      final api = _api(reply: split);
+      await _open(tester, api);
+      await _drawer(tester, editing: Expense.fromJson(split));
+      await _tap(tester, splitStep('who'));
+      expect(find.text('Left group'), findsOneWidget);
+      expect(tester.widget<FilterChip>(_chip('Someone')).selected, isTrue);
+      await _tap(tester, _chip('Someone'));
+      expect(tester.widget<FilterChip>(_chip('Someone')).selected, isFalse);
+      await _tap(tester, _chip('Rohan Mehta'));
+      await splitNext(tester);
+      await _tap(
+        tester,
+        find.byKey(const ValueKey('split-how-quick-you-paid')),
+      );
+      await _details(tester);
+      await _tap(tester, find.text('Save split'));
+      final shares = _body(api, 'PATCH', _patch)['shares']! as List;
+      expect(shares, [
+        {'userId': meId, 'paise': 500},
+        {'userId': rohanId, 'paise': 500},
+      ]);
+    });
+
     shellTest('delete clears the share', (tester) async {
       final api = _api();
       final entry = await _open(tester, api);

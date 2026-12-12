@@ -5847,4 +5847,34 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get splitPayModeEnter => 'Enter amount';
+
+  @override
+  String get splitsLeftGroup => 'Left group';
+
+  @override
+  String splitsRemovePerson(String name) {
+    return 'Remove $name';
+  }
+
+  @override
+  String splitsRemovePersonTitle(String name) {
+    return 'Remove $name?';
+  }
+
+  @override
+  String splitsRemovePersonMessage(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          'Their $count entries on this phone are deleted. This can\'t be undone.',
+      one: 'Their 1 entry on this phone is deleted. This can\'t be undone.',
+      zero:
+          'Nothing else is kept for them on this phone. This can\'t be undone.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get splitsRemovePersonConfirm => 'Remove';
 }

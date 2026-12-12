@@ -3,7 +3,7 @@ import 'package:fincy/features/splits/split_usage.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 List<String> _order(List<String> ids, SplitUsage u) =>
-    orderByUsage(ids, (id) => id, u);
+    orderByUsage(ids, (id) => id, (id) => id, u);
 
 void main() {
   test('most used first, then most recent, then as given', () {
@@ -37,8 +37,25 @@ void main() {
     expect(_order(['a', 'b'], usage), ['a', 'b']);
   });
 
-  test('nothing used keeps the order', () {
-    expect(_order(['b', 'a'], const SplitUsage()), ['b', 'a']);
+  test('nothing used: by name, ignoring case', () {
+    expect(_order(['b', 'C', 'a'], const SplitUsage()), ['a', 'b', 'C']);
+  });
+
+  test('same count and last use: by name, then as given', () {
+    final day = DateTime.utc(2026, 12, 1);
+    final usage = SplitUsage(
+      lastUsedAt: {'b': day, 'a': day},
+      counts: const {'b': 2, 'a': 2},
+    );
+    expect(_order(['b', 'a'], usage), ['a', 'b']);
+    // Equal names keep the order given.
+    final same = orderByUsage<(String, String)>(
+      [('2', 'Sam'), ('1', 'sam')],
+      (e) => e.$1,
+      (e) => e.$2,
+      const SplitUsage(),
+    );
+    expect([for (final e in same) e.$1], ['2', '1']);
   });
 
   test('a copy without use counts still reads, and counts round-trip', () {

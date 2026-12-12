@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:fincy_engine/fincy_engine.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -17,6 +19,7 @@ import '../../widgets/fincy_card.dart';
 import '../../widgets/states.dart';
 import '../linked/linked_providers.dart';
 import '../splits/more_sheet.dart';
+import '../splits/settlement_detail_sheet.dart' show openLinkedSettlement;
 import '../splits/split_detail_sheet.dart';
 import '../splits/splits_repository.dart';
 import 'category_sheet.dart';
@@ -85,6 +88,9 @@ class TransactionPage extends ConsumerWidget {
         }
         return _Detail(
           entry: shown,
+          // A clubbed member is shown as its own payment, but it stays part of
+          // the group: no split from it.
+          canSplit: canSwipeToSplit(matches.first),
           onChangeCategory: () => _changeCategory(context, ref, matches.first),
           onLooksRight: () => _looksRight(context, ref, matches.first),
           onNotPayment: (excluded) =>
@@ -312,17 +318,18 @@ class _YourShare extends ConsumerWidget {
 }
 
 /// "Settle-up ₹820" on a payment linked to a settle-up (#187).
-class _SettleUp extends StatelessWidget {
+class _SettleUp extends ConsumerWidget {
   const _SettleUp({required this.entry});
 
   final LedgerEntry entry;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final colors = context.fincyColors;
     return FincyCard(
       key: const ValueKey('txn-settle-up'),
       padding: FincyCard.inset,
+      onTap: () => unawaited(openLinkedSettlement(context, ref, entry)),
       child: Row(
         children: [
           ExcludeSemantics(
@@ -336,6 +343,9 @@ class _SettleUp extends StatelessWidget {
               ).txnSettleUp(formatRupees(entry.settledPaise!, paise: true)),
               style: Theme.of(context).textTheme.titleSmall,
             ),
+          ),
+          ExcludeSemantics(
+            child: Icon(Icons.chevron_right_rounded, color: colors.text2),
           ),
         ],
       ),
@@ -360,6 +370,7 @@ String _heldConfirmLabel(AppLocalizations l10n, LedgerEntry entry) =>
 class _Detail extends StatelessWidget {
   const _Detail({
     required this.entry,
+    required this.canSplit,
     required this.onChangeCategory,
     required this.onLooksRight,
     required this.onNotPayment,
@@ -372,6 +383,9 @@ class _Detail extends StatelessWidget {
   final ValueChanged<bool> onNotPayment;
 
   final LedgerEntry entry;
+
+  /// Whether the payment can be split by swiping it.
+  final bool canSplit;
 
   @override
   Widget build(BuildContext context) {
@@ -393,14 +407,13 @@ class _Detail extends StatelessWidget {
                 Entrance(
                   index: 0,
                   child: SwipeToSplit(
-                    enabled: canSwipeToSplit(entry),
+                    enabled: canSplit,
                     onSplit: () => startSplit(context, entry),
                     child: PaymentHero(
                       entry: entry,
-                      customSemanticsActions: splitSemanticsActions(
-                        context,
-                        entry,
-                      ),
+                      customSemanticsActions: canSplit
+                          ? splitSemanticsActions(context, entry)
+                          : null,
                     ),
                   ),
                 ),

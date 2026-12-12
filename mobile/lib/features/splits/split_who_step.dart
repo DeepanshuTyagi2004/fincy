@@ -17,6 +17,7 @@ class SplitWhoPerson {
     required this.hue,
     required this.selected,
     this.pending = false,
+    this.leftGroup = false,
   });
 
   final String id;
@@ -26,6 +27,9 @@ class SplitWhoPerson {
 
   /// Not on Fincy yet: kept on this device, and must join before a save.
   final bool pending;
+
+  /// On the split being edited but no longer a member of its group.
+  final bool leftGroup;
 }
 
 bool _matches(String name, String query) =>
@@ -180,14 +184,16 @@ class _SplitWhoStepState extends State<SplitWhoStep> {
                   size: SplitsTokens.chipOrb,
                 ),
                 // Someone not on Fincy yet says so on the chip itself.
-                label: p.pending
+                label: p.pending || p.leftGroup
                     ? Column(
                         mainAxisSize: MainAxisSize.min,
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(p.name),
                           Text(
-                            l10n.splitsNotOnFincy,
+                            p.pending
+                                ? l10n.splitsNotOnFincy
+                                : l10n.splitsLeftGroup,
                             style: text.labelSmall!.copyWith(
                               color: colors.text2,
                             ),

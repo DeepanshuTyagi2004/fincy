@@ -135,6 +135,28 @@ void main() {
       );
     });
 
+    shellTest('a settled person kept on the phone has no Overview row', (
+      tester,
+    ) async {
+      await openSplits(tester, splitsApi(), keys: await keysWithKabir(owes: 0));
+      await tester.tap(find.text('Overview'));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('Kabir Shah'), findsNothing);
+    });
+
+    shellTest('an amount with paise reads in full on an Overview row', (
+      tester,
+    ) async {
+      await openSplits(
+        tester,
+        splitsApi(),
+        keys: await keysWithKabir(owes: 81050),
+      );
+      await tester.tap(find.text('Overview'));
+      await tester.pumpAndSettle();
+      expect(find.text('Kabir Shah owes you ₹810.50'), findsOneWidget);
+    });
+
     shellTest('opens a pending person', (tester) async {
       await openSplits(tester, splitsApi(), keys: await keysWithKabir());
       await tester.tap(find.text('Overview'));

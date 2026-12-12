@@ -699,5 +699,68 @@ void main() {
       await settle(tester);
       expect(api.count('GET', '/v1/people'), greaterThan(before));
     });
+
+    shellTest('a removed settle-up frees the payment linked to it, on a '
+        'message and on a tap', (tester) async {
+      final (engine, messaging, _, id) = await open(tester, body());
+      await _write(tester, engine.clearSplitShare(id));
+      await _write(
+        tester,
+        engine.setSettlementLink(id, settlementId: 'st9', settled: Paise(1)),
+      );
+      messaging.messages.add(
+        const PushMessage(data: {'kind': 'settlement', 'settlementId': 'st9'}),
+      );
+      await settle(tester);
+      expect(
+        await tester.runAsync(() => engine.txnForSettlement('st9')),
+        isNull,
+      );
+
+      await _write(
+        tester,
+        engine.setSettlementLink(id, settlementId: 'st8', settled: Paise(1)),
+      );
+      messaging.opened.add(
+        const PushMessage(data: {'kind': 'settlement', 'settlementId': 'st8'}),
+      );
+      await settle(tester);
+      expect(
+        await tester.runAsync(() => engine.txnForSettlement('st8')),
+        isNull,
+      );
+    });
+
+    shellTest('a settle-up message with no link here, or no id, changes '
+        'nothing and never throws', (tester) async {
+      final (engine, messaging, _, id) = await open(tester, body());
+      await _write(tester, engine.clearSplitShare(id));
+      await _write(
+        tester,
+        engine.setSettlementLink(id, settlementId: 'st7', settled: Paise(1)),
+      );
+      messaging.messages
+        ..add(const PushMessage(data: {'kind': 'settlement'}))
+        ..add(
+          const PushMessage(
+            data: {'kind': 'settlement', 'settlementId': 'other'},
+          ),
+        );
+      await settle(tester);
+      expect(await tester.runAsync(() => engine.txnForSettlement('st7')), id);
+      expect(tester.takeException(), isNull);
+    });
+
+    shellTest('a message refreshes the balance breakdown and settle-up '
+        'lists too', (tester) async {
+      final (_, messaging, api, _) = await open(tester, body());
+      final breakdown = api.count('GET', '/v1/balances/breakdown');
+      messaging.messages.add(const PushMessage(data: {'kind': 'split_added'}));
+      await settle(tester);
+      expect(
+        api.count('GET', '/v1/balances/breakdown'),
+        greaterThan(breakdown),
+      );
+    });
   });
 }
