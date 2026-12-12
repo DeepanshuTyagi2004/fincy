@@ -38,3 +38,21 @@ describe('schema drift guard', () => {
     });
   });
 });
+
+describe('split_edit migration', () => {
+  it('backfills occurred_on from the IST creation day of existing splits', async () => {
+    await withEmptyOrm(async (orm) => {
+      await orm.migrator.up({ to: 'Migration20261209000100_comp_grants' });
+      const conn = orm.em.getConnection();
+      const uid = crypto.randomUUID();
+      await conn.execute(`insert into users (id, created_at, updated_at) values ('${uid}', now(), now())`);
+      // 20:00 UTC on 11 Dec is already 12 Dec in IST.
+      await conn.execute(
+        `insert into splits (id, created_at, updated_at, created_by_id, payer_id, paise) values ('${crypto.randomUUID()}', '2026-12-11T20:00:00Z', now(), '${uid}', '${uid}', 100)`,
+      );
+      await orm.migrator.up();
+      const [row] = (await conn.execute(`select to_char(occurred_on, 'YYYY-MM-DD') as d from splits`)) as { d: string }[];
+      expect(row!.d).toBe('2026-12-12');
+    });
+  });
+});

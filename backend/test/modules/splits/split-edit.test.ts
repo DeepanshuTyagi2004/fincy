@@ -243,6 +243,17 @@ describe('list', () => {
     expect((await send('get', `/v1/splits?withUserId=${b.id}&groupId=${gid}`, a.id)).body.items).toHaveLength(1);
   });
 
+  it('list withUserId excludes group splits where caller is only a member', async () => {
+    const a = await user();
+    const b = await user();
+    const c = await user();
+    const gid = await group(a, b, c);
+    const mine = await make(a.id, body(a.id, b.id, { groupId: gid }));
+    await make(b.id, body(b.id, c.id, { groupId: gid }));
+    const res = await send('get', `/v1/splits?withUserId=${b.id}`, a.id);
+    expect(res.body.items.map((x: { id: string }) => x.id)).toEqual([mine.id]);
+  });
+
   it('rejects missing filter, bad query, bad cursor and non-member groups', async () => {
     const a = await user();
     const b = await user();
