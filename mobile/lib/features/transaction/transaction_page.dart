@@ -380,21 +380,22 @@ class _Detail extends StatelessWidget {
     return Column(
       children: [
         Expanded(
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.fromLTRB(
-              Space.screen,
-              Space.s16,
-              Space.screen,
-              Space.s16,
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Entrance(
-                  index: 0,
-                  child: SwipeToSplit(
-                    enabled: canSwipeToSplit(entry),
-                    onSplit: () => startSplit(context, entry),
+          // The whole page swipes left to split (#176), not only the hero.
+          child: SwipeToSplit(
+            enabled: canSwipeToSplit(entry),
+            onSplit: () => startSplit(context, entry),
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.fromLTRB(
+                Space.screen,
+                Space.s16,
+                Space.screen,
+                Space.s16,
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Entrance(
+                    index: 0,
                     child: PaymentHero(
                       entry: entry,
                       customSemanticsActions: splitSemanticsActions(
@@ -403,88 +404,88 @@ class _Detail extends StatelessWidget {
                       ),
                     ),
                   ),
-                ),
-                if (entry.splitId != null) ...[
-                  const SizedBox(height: Space.s16),
-                  _YourShare(entry: entry),
-                ],
-                if (entry.settledPaise != null) ...[
-                  const SizedBox(height: Space.s16),
-                  _SettleUp(entry: entry),
-                ],
-                if (entry.showsUnsure) ...[
-                  const SizedBox(height: Space.s16),
-                  FincyCard(
-                    padding: FincyCard.inset,
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        Text(l10n.txnUnsure, style: text.titleSmall),
-                        if (entry.isHeldGuess) ...[
-                          const SizedBox(height: Space.s8),
-                          Text(
-                            _heldReading(l10n, entry),
-                            key: const ValueKey('txn-held-reading'),
-                            style: text.bodyMedium,
+                  if (entry.splitId != null) ...[
+                    const SizedBox(height: Space.s16),
+                    _YourShare(entry: entry),
+                  ],
+                  if (entry.settledPaise != null) ...[
+                    const SizedBox(height: Space.s16),
+                    _SettleUp(entry: entry),
+                  ],
+                  if (entry.showsUnsure) ...[
+                    const SizedBox(height: Space.s16),
+                    FincyCard(
+                      padding: FincyCard.inset,
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          Text(l10n.txnUnsure, style: text.titleSmall),
+                          if (entry.isHeldGuess) ...[
+                            const SizedBox(height: Space.s8),
+                            Text(
+                              _heldReading(l10n, entry),
+                              key: const ValueKey('txn-held-reading'),
+                              style: text.bodyMedium,
+                            ),
+                          ],
+                          const SizedBox(height: Space.s12),
+                          _ButtonPair(
+                            first: FincyButton(
+                              key: const ValueKey('txn-looks-right'),
+                              label: entry.isHeldGuess
+                                  ? _heldConfirmLabel(l10n, entry)
+                                  : l10n.txnLooksRight,
+                              onPressed: onLooksRight,
+                            ),
+                            second: FincyButton(
+                              key: const ValueKey('txn-fix'),
+                              label: l10n.txnFix,
+                              kind: FincyButtonKind.secondary,
+                              onPressed: onChangeCategory,
+                            ),
+                          ),
+                          const SizedBox(height: Space.s12),
+                          FincyButton(
+                            key: const ValueKey('txn-not-payment'),
+                            label: l10n.txnNotPayment,
+                            kind: FincyButtonKind.text,
+                            onPressed: () => onNotPayment(true),
                           ),
                         ],
-                        const SizedBox(height: Space.s12),
-                        _ButtonPair(
-                          first: FincyButton(
-                            key: const ValueKey('txn-looks-right'),
-                            label: entry.isHeldGuess
-                                ? _heldConfirmLabel(l10n, entry)
-                                : l10n.txnLooksRight,
-                            onPressed: onLooksRight,
-                          ),
-                          second: FincyButton(
-                            key: const ValueKey('txn-fix'),
-                            label: l10n.txnFix,
+                      ),
+                    ),
+                  ],
+                  if (entry.excluded) ...[
+                    const SizedBox(height: Space.s16),
+                    FincyCard(
+                      padding: FincyCard.inset,
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          Text(l10n.txnNotPaymentNote, style: text.titleSmall),
+                          const SizedBox(height: Space.s12),
+                          FincyButton(
+                            key: const ValueKey('txn-not-payment-undo'),
+                            label: l10n.txnNotPaymentUndo,
                             kind: FincyButtonKind.secondary,
-                            onPressed: onChangeCategory,
+                            onPressed: () => onNotPayment(false),
                           ),
-                        ),
-                        const SizedBox(height: Space.s12),
-                        FincyButton(
-                          key: const ValueKey('txn-not-payment'),
-                          label: l10n.txnNotPayment,
-                          kind: FincyButtonKind.text,
-                          onPressed: () => onNotPayment(true),
-                        ),
-                      ],
+                        ],
+                      ),
                     ),
+                  ],
+                  const SizedBox(height: Space.s24),
+                  Entrance(
+                    index: 1,
+                    child: FincyCard(child: PaymentDetailRows(entry: entry)),
                   ),
+                  ViewOriginalSms(entry: entry),
+                  if (entry.payee != null) ...[
+                    const SizedBox(height: Space.s12),
+                    Entrance(index: 2, child: PayeeMonth(entry: entry)),
+                  ],
                 ],
-                if (entry.excluded) ...[
-                  const SizedBox(height: Space.s16),
-                  FincyCard(
-                    padding: FincyCard.inset,
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        Text(l10n.txnNotPaymentNote, style: text.titleSmall),
-                        const SizedBox(height: Space.s12),
-                        FincyButton(
-                          key: const ValueKey('txn-not-payment-undo'),
-                          label: l10n.txnNotPaymentUndo,
-                          kind: FincyButtonKind.secondary,
-                          onPressed: () => onNotPayment(false),
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
-                const SizedBox(height: Space.s24),
-                Entrance(
-                  index: 1,
-                  child: FincyCard(child: PaymentDetailRows(entry: entry)),
-                ),
-                ViewOriginalSms(entry: entry),
-                if (entry.payee != null) ...[
-                  const SizedBox(height: Space.s12),
-                  Entrance(index: 2, child: PayeeMonth(entry: entry)),
-                ],
-              ],
+              ),
             ),
           ),
         ),

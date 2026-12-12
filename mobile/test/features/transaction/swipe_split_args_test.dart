@@ -44,4 +44,49 @@ void main() {
     expect(find.textContaining('Split ₹'), findsOneWidget);
     expect(find.text(args.sourceLine!), findsOneWidget);
   });
+
+  shellTest('a swipe anywhere on the payment page opens the drawer', (
+    tester,
+  ) async {
+    await openSplits(
+      tester,
+      splitsApi(),
+      clock: () => DateTime.utc(2026, 12, 12, 6),
+      messages: [
+        fixtureSms('icici_upi_debit', receivedAt: DateTime.utc(2026, 12, 8)),
+      ],
+    );
+    final context = tester.element(find.byType(Scaffold).first);
+    final engine = ProviderScope.containerOf(context).read(engineProvider);
+    final e = (await tester.runAsync(() => engine.watchLedger().first))!.single;
+    GoRouter.of(context).push('/txn/${e.id}');
+    await tester.pumpAndSettle();
+
+    // On the detail rows, below the amount card.
+    await tester.drag(find.text('When'), const Offset(-250, 0));
+    await tester.pumpAndSettle();
+
+    expect(tester.widget<SplitForm>(find.byType(SplitForm)).args.txnId, e.id);
+  });
+
+  shellTest('the amount card is centred on the page', (tester) async {
+    await openSplits(
+      tester,
+      splitsApi(),
+      clock: () => DateTime.utc(2026, 12, 12, 6),
+      messages: [
+        fixtureSms('icici_upi_debit', receivedAt: DateTime.utc(2026, 12, 8)),
+      ],
+    );
+    final context = tester.element(find.byType(Scaffold).first);
+    final engine = ProviderScope.containerOf(context).read(engineProvider);
+    final e = (await tester.runAsync(() => engine.watchLedger().first))!.single;
+    GoRouter.of(context).push('/txn/${e.id}');
+    await tester.pumpAndSettle();
+    final width = tester.getSize(find.byType(Scaffold).last).width;
+    expect(
+      tester.getCenter(find.byType(PaymentHero)).dx,
+      closeTo(width / 2, 1),
+    );
+  });
 }
