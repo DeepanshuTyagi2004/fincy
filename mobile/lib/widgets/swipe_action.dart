@@ -53,6 +53,10 @@ class _SwipeActionState extends State<SwipeAction>
   late final AnimationController _travel;
   double _width = 0;
 
+  // The last touch was cancelled by the system (not lifted): it triggers
+  // nothing, whatever the distance.
+  bool _cancelled = false;
+
   @override
   void initState() {
     super.initState();
@@ -71,8 +75,20 @@ class _SwipeActionState extends State<SwipeAction>
       ..value = (_travel.value - d.delta.dx).clamp(0, _width);
   }
 
+  @override
+  void didUpdateWidget(SwipeAction old) {
+    super.didUpdateWidget(old);
+    // A row switched off mid-swipe must not stay pulled open.
+    if (!widget.enabled && _travel.value != 0) {
+      _travel
+        ..stop()
+        ..value = 0;
+    }
+  }
+
   void _end(DragEndDetails d) {
     final v = d.primaryVelocity ?? 0;
+    if (_cancelled) return _springBack(0);
     final commit =
         _travel.value >= _width * SwipeAction.commitFraction ||
         v < -SwipeAction.flingVelocity;
@@ -119,81 +135,90 @@ class _SwipeActionState extends State<SwipeAction>
   @override
   Widget build(BuildContext context) {
     if (!widget.enabled) return widget.child;
-    return RawGestureDetector(
+    return Listener(
+      onPointerDown: (_) => _cancelled = false,
+      onPointerCancel: (_) => _cancelled = true,
       behavior: HitTestBehavior.translucent,
-      gestures: {
-        _LeftSwipeRecognizer:
-            GestureRecognizerFactoryWithHandlers<_LeftSwipeRecognizer>(
-              _LeftSwipeRecognizer.new,
-              (r) => r
-                ..onUpdate = _update
-                ..onEnd = _end
-                ..onCancel = () => _springBack(0),
-            ),
-      },
-      child: LayoutBuilder(
-        builder: (context, box) {
-          _width = box.maxWidth;
-          return ClipRect(
-            child: AnimatedBuilder(
-              animation: _travel,
-              // passthrough: the child keeps its parent's width constraints
-              // (a loose Stack shrank the payment hero to its content and
-              // left-aligned it).
-              builder: (context, child) => Stack(
-                fit: StackFit.passthrough,
-                children: [
-                  // Under a pixel the panel is not drawn at all.
-                  if (_travel.value >= 1)
-                    Positioned.fill(
-                      child: Align(
-                        alignment: Alignment.centerRight,
-                        child: ExcludeSemantics(
-                          child: Container(
-                            width: _travel.value,
-                            margin: EdgeInsets.symmetric(
-                              vertical: widget.verticalInset,
-                            ),
-                            child: FincyCard(
-                              // Plain lit card, no coloured ring: only the
-                              // icon and label carry [color] (owner, device
-                              // check 2026-12-12).
-                              style: context.fincyColors.litCard,
-                              padding: const EdgeInsets.only(right: Space.s24),
-                              child: Align(
-                                alignment: Alignment.centerRight,
-                                // Clipped to the panel and faded in with the
-                                // drag, so a short swipe never leaves the
-                                // label showing outside the panel.
-                                child: Opacity(
-                                  opacity:
-                                      (_travel.value /
-                                              (_width *
-                                                  SwipeAction.commitFraction))
-                                          .clamp(0.0, 1.0),
-                                  child: ClipRect(
-                                    child: OverflowBox(
-                                      alignment: Alignment.centerRight,
-                                      minWidth: 0,
-                                      maxWidth: double.infinity,
-                                      child: Row(
-                                        mainAxisSize: MainAxisSize.min,
-                                        children: [
-                                          Icon(
-                                            widget.icon,
-                                            color: widget.color,
-                                          ),
-                                          const SizedBox(width: Space.s8),
-                                          Text(
-                                            widget.label,
-                                            maxLines: 1,
-                                            softWrap: false,
-                                            style: Theme.of(context)
-                                                .textTheme
-                                                .labelLarge!
-                                                .copyWith(color: widget.color),
-                                          ),
-                                        ],
+      child: RawGestureDetector(
+        behavior: HitTestBehavior.translucent,
+        gestures: {
+          _LeftSwipeRecognizer:
+              GestureRecognizerFactoryWithHandlers<_LeftSwipeRecognizer>(
+                _LeftSwipeRecognizer.new,
+                (r) => r
+                  ..onUpdate = _update
+                  ..onEnd = _end
+                  ..onCancel = () => _springBack(0),
+              ),
+        },
+        child: LayoutBuilder(
+          builder: (context, box) {
+            _width = box.maxWidth;
+            return ClipRect(
+              child: AnimatedBuilder(
+                animation: _travel,
+                // passthrough: the child keeps its parent's width constraints
+                // (a loose Stack shrank the payment hero to its content and
+                // left-aligned it).
+                builder: (context, child) => Stack(
+                  fit: StackFit.passthrough,
+                  children: [
+                    // Under a pixel the panel is not drawn at all.
+                    if (_travel.value >= 1)
+                      Positioned.fill(
+                        child: Align(
+                          alignment: Alignment.centerRight,
+                          child: ExcludeSemantics(
+                            child: Container(
+                              width: _travel.value,
+                              margin: EdgeInsets.symmetric(
+                                vertical: widget.verticalInset,
+                              ),
+                              child: FincyCard(
+                                // Plain lit card, no coloured ring: only the
+                                // icon and label carry [color] (owner, device
+                                // check 2026-12-12).
+                                style: context.fincyColors.litCard,
+                                padding: const EdgeInsets.only(
+                                  right: Space.s24,
+                                ),
+                                child: Align(
+                                  alignment: Alignment.centerRight,
+                                  // Clipped to the panel and faded in with the
+                                  // drag, so a short swipe never leaves the
+                                  // label showing outside the panel.
+                                  child: Opacity(
+                                    opacity:
+                                        (_travel.value /
+                                                (_width *
+                                                    SwipeAction.commitFraction))
+                                            .clamp(0.0, 1.0),
+                                    child: ClipRect(
+                                      child: OverflowBox(
+                                        alignment: Alignment.centerRight,
+                                        minWidth: 0,
+                                        maxWidth: double.infinity,
+                                        child: Row(
+                                          mainAxisSize: MainAxisSize.min,
+                                          children: [
+                                            Icon(
+                                              widget.icon,
+                                              color: widget.color,
+                                            ),
+                                            const SizedBox(width: Space.s8),
+                                            Text(
+                                              widget.label,
+                                              maxLines: 1,
+                                              softWrap: false,
+                                              style: Theme.of(context)
+                                                  .textTheme
+                                                  .labelLarge!
+                                                  .copyWith(
+                                                    color: widget.color,
+                                                  ),
+                                            ),
+                                          ],
+                                        ),
                                       ),
                                     ),
                                   ),
@@ -203,17 +228,17 @@ class _SwipeActionState extends State<SwipeAction>
                           ),
                         ),
                       ),
+                    Transform.translate(
+                      offset: Offset(-_travel.value, 0),
+                      child: child,
                     ),
-                  Transform.translate(
-                    offset: Offset(-_travel.value, 0),
-                    child: child,
-                  ),
-                ],
+                  ],
+                ),
+                child: widget.child,
               ),
-              child: widget.child,
-            ),
-          );
-        },
+            );
+          },
+        ),
       ),
     );
   }

@@ -103,4 +103,46 @@ void main() {
     expect(find.byType(FincyCard), findsNothing);
     expect(tester.getTopLeft(find.text('Row')).dx, 0);
   });
+
+  Widget row({bool enabled = true, VoidCallback? onTrigger}) => Scaffold(
+    body: SwipeAction(
+      enabled: enabled,
+      onTrigger: onTrigger ?? () {},
+      icon: Icons.call_split_rounded,
+      label: 'Split',
+      color: const Color(0xFF00FF00),
+      child: const SizedBox(height: 72, child: Text('Row')),
+    ),
+  );
+
+  testWidgets('a swipe cancelled past the commit point triggers nothing', (
+    tester,
+  ) async {
+    var triggered = false;
+    await pumpFincy(tester, row(onTrigger: () => triggered = true));
+    final g = await tester.startGesture(tester.getCenter(find.text('Row')));
+    await g.moveBy(const Offset(-60, 0));
+    await g.moveBy(const Offset(-200, 0));
+    await tester.pump();
+    expect(find.text('Split'), findsOneWidget);
+    await g.cancel();
+    await tester.pumpAndSettle();
+    expect(triggered, isFalse);
+    expect(find.text('Split'), findsNothing);
+    expect(tester.getTopLeft(find.text('Row')).dx, 0);
+  });
+
+  testWidgets('a row switched off mid-swipe is back at rest', (tester) async {
+    await pumpFincy(tester, row());
+    final g = await tester.startGesture(tester.getCenter(find.text('Row')));
+    await g.moveBy(const Offset(-60, 0));
+    await g.moveBy(const Offset(-30, 0));
+    await tester.pump();
+    expect(find.text('Split'), findsOneWidget);
+    await pumpFincy(tester, row(enabled: false));
+    await g.up();
+    await pumpFincy(tester, row());
+    expect(find.text('Split'), findsNothing);
+    expect(tester.getTopLeft(find.text('Row')).dx, 0);
+  });
 }
