@@ -109,3 +109,25 @@ GET /v1/balances/breakdown -> [{ userId, name, orbHue, netPaise,
 - All existing tests are kept or updated for the new structure.
 - Coverage stays 100% (app, engine, backend).
 - Never reformat `mobile/lib/platform/contract.g.dart`.
+
+## Addendum: settle with a payment (#187)
+
+Wire contract (backend and app agree exactly):
+
+```
+POST   /v1/settlements   body + occurredOn?: "YYYY-MM-DD" (IST day, default today, not future, >= 2000-01-01), note?: string <= 200
+                         -> 201 SettlementDto
+GET    /v1/settlements?groupId=|withUserId=&before=&limit=  -> { items: SettlementDto[], nextBefore: string|null }
+                         (newest first by occurredOn, createdAt, id; limit default 20, max 50; one of groupId/withUserId required;
+                          groupId requires current membership; withUserId lists settlements between caller and that user, any group)
+DELETE /v1/settlements/:id  -> 204 (recorder or counterpart; 404 otherwise); balances, summary and breakdown exclude deleted
+SettlementDto = { id, groupId|null, withUserId, direction: "paid"|"received" (FROM THE CALLER'S VIEW), paise,
+                  occurredOn: "YYYY-MM-DD", note|null, createdBy, createdAt, deleted: bool }
+Push: settlement deleted -> kind "settlement" to the counterpart, body "{actor} removed a ₹{amount} settle-up".
+```
+
+App and engine:
+- The settle page has "Pick a payment": suggested payments (UPI or bank payments whose counterparty or UPI ID matches the person's name, or any payment in the right direction in the last 30 days, the best matches first), plus search across all payments. Picking one prefills the amount and date.
+- After a successful POST, `engine.setSettlementLink(txnId, settlementId)` stores a UserDecision `settlementLink`. A linked credit is excluded from income (counted as a transfer); a linked debit stays spend.
+- Payments that are already linked, or already split, are not offered.
+- Group and person histories list settlements beside splits, ordered by date. A settlement row opens a settlement detail sheet (receipt style like Split detail B) showing who paid whom, the amount, the date, the note and, on this phone, the linked payment (tap to open it). It has Delete (with confirm; clears the link).
