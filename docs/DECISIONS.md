@@ -207,6 +207,8 @@ Do not record routine implementation choices that the code already makes obvious
 | 180 | 2026-12-12 | A split changes the user's spending: a payment the user split counts only the user's own share in this month's spend, budgets and Insights, and Fincy shows "owed to you this month" across groups and people | Owner: a ₹5,000 dinner where the user's share is ₹1,000 must count as ₹1,000 | Active |
 | 181 | 2026-12-12 | The order of the bottom tabs can be changed in Settings; the default is today's order (Home, Insights, Budgets, Splits) | Owner request | Active |
 | 182 | 2026-12-12 | Splits can be deleted straight from the Splits lists (group expenses and a person's history, including entries kept only on the phone): swipe left shows Delete, long-press offers Edit and Delete, and every delete asks to confirm. The split detail keeps its Delete too | Owner request after the device check | Active |
+| 183 | 2026-12-12 | People join a group only by creating it or by accepting an in-app invite from a member (#178). Joining by an invite code is removed: no "Join a group" on the Splits tab, no "Invite with a code" on the group page, and the code-join API is removed | Owner: a user should only be in a group they created or were invited to, never one they found | Active |
+| 184 | 2026-12-12 | Buttons in the splits section and split screens (drawer, how step, settle, person and group pages, new group, transaction page "Split this") use the outline style (lit dark box with a coloured outline and label), not solid colour fills; swipe action panels follow the same outline look | Owner: the split screens must match the app theme with the new outline buttons, no solid colour buttons | Active |
 
 ## Details
 
