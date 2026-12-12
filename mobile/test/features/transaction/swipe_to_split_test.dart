@@ -143,7 +143,7 @@ void main() {
       );
       final card = tester.widget<FincyCard>(find.byType(FincyCard));
       expect(card.radius, Radii.card);
-      expect(card.style!.ring, FincyColors.dark.accent);
+      expect(card.style!.ring, FincyColors.dark.litCard.ring);
       expect(box.margin, const EdgeInsets.symmetric(vertical: 4));
       await g.up();
       await tester.pumpAndSettle();

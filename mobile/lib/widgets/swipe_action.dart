@@ -9,8 +9,8 @@ import '../app/theme/fincy_colors.dart';
 import '../app/theme/tokens.dart';
 import 'fincy_card.dart';
 
-/// Swipe a row left to reveal an action panel (a lit dark box ringed in
-/// [color], with [icon] and [label] in [color], #184); past [commitFraction] of the width, or on a fast fling, it is
+/// Swipe a row left to reveal an action panel (a plain lit dark box with
+/// [icon] and [label] in [color], #184, #190); past [commitFraction] of the width, or on a fast fling, it is
 /// back at rest and calls [onTrigger]. A rightward or mostly vertical drag is
 /// left to the scroll view.
 class SwipeAction extends StatefulWidget {
@@ -144,9 +144,10 @@ class _SwipeActionState extends State<SwipeAction>
                               vertical: widget.verticalInset,
                             ),
                             child: FincyCard(
-                              style: context.fincyColors.litCard.withRing(
-                                widget.color,
-                              ),
+                              // Plain lit card, no coloured ring: only the
+                              // icon and label carry [color] (owner, device
+                              // check 2026-12-12).
+                              style: context.fincyColors.litCard,
                               padding: const EdgeInsets.only(right: Space.s24),
                               child: Align(
                                 alignment: Alignment.centerRight,

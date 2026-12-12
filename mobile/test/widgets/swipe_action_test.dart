@@ -31,7 +31,7 @@ void main() {
     await gesture.moveBy(const Offset(-40, 0));
     await tester.pump();
     final card = tester.widget<FincyCard>(find.byType(FincyCard));
-    expect(card.style!.ring, ring);
+    expect(card.style!.ring, FincyColors.dark.litCard.ring);
     expect(card.style!.top, FincyColors.dark.litCard.top);
     expect(tester.widget<Text>(find.text('Delete')).style!.color, ring);
     expect(tester.widget<Icon>(find.byType(Icon)).color, ring);
