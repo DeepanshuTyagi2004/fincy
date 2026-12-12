@@ -2078,6 +2078,17 @@ class AppLocalizationsEn extends AppLocalizations {
   String get splitsGetBack => 'You get back';
 
   @override
+  String get splitsOwedToYou => 'Owed to you';
+
+  @override
+  String get splitsLentThisMonth => 'Lent this month';
+
+  @override
+  String homeOwedToYou(String amount) {
+    return 'Owed to you $amount';
+  }
+
+  @override
   String get splitsYouOwe => 'You owe';
 
   @override

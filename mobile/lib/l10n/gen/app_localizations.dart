@@ -3568,6 +3568,24 @@ abstract class AppLocalizations {
   /// **'You get back'**
   String get splitsGetBack;
 
+  /// Splits header: what friends owe you
+  ///
+  /// In en, this message translates to:
+  /// **'Owed to you'**
+  String get splitsOwedToYou;
+
+  /// Splits header: what you paid for others this month
+  ///
+  /// In en, this message translates to:
+  /// **'Lent this month'**
+  String get splitsLentThisMonth;
+
+  /// Home chip: what friends owe you in total
+  ///
+  /// In en, this message translates to:
+  /// **'Owed to you {amount}'**
+  String homeOwedToYou(String amount);
+
   /// Splits: You owe
   ///
   /// In en, this message translates to:

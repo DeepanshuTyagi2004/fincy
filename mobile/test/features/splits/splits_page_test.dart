@@ -23,7 +23,7 @@ void main() {
     ) async {
       await openSplits(tester, splitsApi());
       expect(find.byType(SplitsPage), findsOneWidget);
-      expect(find.text('You get back'), findsOneWidget);
+      expect(find.text('Owed to you'), findsOneWidget);
       expect(find.text('You owe'), findsNWidgets(2));
       expect(find.text('+₹1,240', findRichText: true), findsWidgets);
       expect(find.text('Flat 302'), findsOneWidget);
@@ -80,7 +80,7 @@ void main() {
         'one rhythm', (tester) async {
       await openSplits(tester, splitsApi());
       final action = tester.getRect(find.text('New group'));
-      final summary = tester.getRect(find.text('You owe').first);
+      final summary = tester.getRect(find.text('Owed to you').first);
       expect(action.right, closeTo(390 - Space.screen, 1));
       // Title to card the same under both headers.
       final groups = tester.getRect(find.text('Groups'));
@@ -111,7 +111,7 @@ void main() {
       await openSplits(tester, splitsApi(groups: [], balances: []));
       expect(find.text('No splits yet'), findsOneWidget);
       // Nothing to get back or owe: plain ₹0, no + or − sign.
-      expect(find.text('₹0', findRichText: true), findsNWidgets(2));
+      expect(find.text('₹0', findRichText: true), findsOneWidget);
       expect(find.text('+₹0', findRichText: true), findsNothing);
       expect(find.text('−₹0', findRichText: true), findsNothing);
       // No groups: Join sits right under the Groups header, no empty band.

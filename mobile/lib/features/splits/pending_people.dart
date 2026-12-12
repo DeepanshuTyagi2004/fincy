@@ -7,6 +7,7 @@ import '../../app/auth/auth_state.dart';
 import '../../app/key_store.dart';
 import '../../app/local_data.dart';
 import '../../app/providers.dart';
+import 'splits_models.dart';
 import 'splits_repository.dart';
 
 /// Someone who is not on Fincy yet. Kept on this device only: the name and
@@ -264,3 +265,18 @@ class PendingNotifier extends AsyncNotifier<PendingState> {
 
 final pendingPeopleProvider =
     AsyncNotifierProvider<PendingNotifier, PendingState>(PendingNotifier.new);
+
+/// What friends owe you this month: the server total plus the legacy
+/// device-only people (#21). Null until both have loaded, so neither screen
+/// shows a half figure. The Splits header and the Home chip both call this
+/// with the same two providers' values (a derived provider would rebuild
+/// during a tab switch).
+int? owedToYouTotal(BalanceSummary? summary, PendingState? pending) {
+  if (summary == null || pending == null) return null;
+  var local = 0;
+  for (final m in pending.members) {
+    final net = pending.net(m.id);
+    if (net > 0) local += net;
+  }
+  return summary.owedToYou + local;
+}
