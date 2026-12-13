@@ -177,6 +177,30 @@ void main() {
       expect(_text('net received · 2 payments · 3 Dec'), findsOneWidget);
     });
 
+    testWidgets('a statement payment is tagged Statement', (tester) async {
+      await _pump(
+        tester,
+        LinkSuggestion(
+          id: 7,
+          counterparty: 'Aditya Sharma',
+          members: [
+            _m(
+              1,
+              Direction.credit,
+              1000,
+              DateTime.utc(2026, 12, 3),
+              channels: const {Channel.statement},
+            ),
+            _m(2, Direction.debit, 500, DateTime.utc(2026, 12, 3, 5)),
+          ],
+          net: const Paise(500),
+          netDirection: Direction.credit,
+        ),
+      );
+      expect(_text('STATEMENT'), findsOneWidget);
+      expect(_text('SMS'), findsOneWidget);
+    });
+
     testWidgets('unticking a row updates net, totals, caption and button', (
       tester,
     ) async {

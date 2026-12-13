@@ -7477,6 +7477,12 @@ abstract class AppLocalizations {
   /// **'SMS'**
   String get linkedSourceSms;
 
+  /// Small tag: the payment came from a bank statement.
+  ///
+  /// In en, this message translates to:
+  /// **'Statement'**
+  String get linkedSourceStatement;
+
   /// Small tag: the payment came from an email.
   ///
   /// In en, this message translates to:

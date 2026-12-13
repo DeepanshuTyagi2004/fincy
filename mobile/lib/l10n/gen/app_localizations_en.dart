@@ -4590,6 +4590,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get linkedSourceSms => 'SMS';
 
   @override
+  String get linkedSourceStatement => 'Statement';
+
+  @override
   String get linkedSourceEmail => 'Email';
 
   @override

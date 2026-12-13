@@ -245,6 +245,26 @@ void main() {
     );
   });
 
+  test('an anchor from another IST day does not move an added row', () async {
+    // 23:50 IST on day 5 is 18:20 UTC.
+    await _insertLedger(
+      engine,
+      rupees: 500,
+      at: DateTime.utc(2026, 12, 5, 18, 20),
+      last4: '111',
+    );
+    final reading = _reading([
+      _row(6, 500, Direction.debit, 9500),
+      _row(6, 480, Direction.credit, 9980, payee: 'Ravi', position: 1),
+    ]);
+    expect(await import(reading), 1);
+    final credit = await (engine.database.select(
+      engine.database.transactions,
+    )..where((t) => t.direction.equals('credit'))).getSingle();
+    // 12:00 IST on day 6.
+    expect(credit.occurredAt.toUtc(), DateTime.utc(2026, 12, 6, 6, 30));
+  });
+
   test('a ledger row without account on the same bank matches', () async {
     await _insertLedger(engine, rupees: 300, at: _at(6));
     final p = await preview(_reading([_row(6, 300, Direction.debit, 100)]));

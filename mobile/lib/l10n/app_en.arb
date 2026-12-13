@@ -5928,6 +5928,10 @@
   "@linkedSourceSms": {
     "description": "Small tag: the payment came from a bank text message."
   },
+  "linkedSourceStatement": "Statement",
+  "@linkedSourceStatement": {
+    "description": "Small tag: the payment came from a bank statement."
+  },
   "linkedSourceEmail": "Email",
   "@linkedSourceEmail": {
     "description": "Small tag: the payment came from an email."

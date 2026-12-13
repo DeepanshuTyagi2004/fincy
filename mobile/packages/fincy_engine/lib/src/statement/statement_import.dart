@@ -169,7 +169,8 @@ Future<List<_Planned>> _plan(
 
   // An added row sits just after the nearest earlier row of its day, else
   // just before the nearest later matched one, else at noon IST, so it falls
-  // inside the same balance window the statement puts it in.
+  // inside the same balance window the statement puts it in. A matched row
+  // from an adjacent IST day is no anchor: the added row stays on its day.
   for (var i = 0; i < planned.length; i++) {
     final p = planned[i];
     if (p.present) continue;
@@ -177,7 +178,7 @@ Future<List<_Planned>> _plan(
     for (var j = i - 1; j >= 0; j--) {
       if (planned[j].row.day != p.row.day) break;
       final prior = planned[j].at ?? planned[j].addAt;
-      if (prior != null) {
+      if (prior != null && _istDay(prior) == p.row.day) {
         at = prior.add(const Duration(seconds: 1));
         break;
       }
@@ -186,7 +187,7 @@ Future<List<_Planned>> _plan(
       for (var j = i + 1; j < planned.length; j++) {
         if (planned[j].row.day != p.row.day) break;
         final next = planned[j].at;
-        if (next != null) {
+        if (next != null && _istDay(next) == p.row.day) {
           at = next.subtract(const Duration(seconds: 1));
           break;
         }

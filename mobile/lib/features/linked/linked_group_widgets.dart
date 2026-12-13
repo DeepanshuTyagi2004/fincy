@@ -70,6 +70,9 @@ String linkedSourceLabel(AppLocalizations l10n, LedgerEntry e) {
   if (e.channels.contains(Channel.notification)) {
     return l10n.linkedSourceNotification;
   }
+  if (e.channels.contains(Channel.statement)) {
+    return l10n.linkedSourceStatement;
+  }
   return l10n.linkedSourceSms;
 }
 
