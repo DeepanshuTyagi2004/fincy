@@ -451,6 +451,61 @@ void main() {
     });
   });
 
+  group('addManualIncome', () {
+    test('adds money received by hand', () async {
+      final at = DateTime.utc(2026, 12, 5, 6);
+      final id = await engine.addManualIncome(
+        amount: const Paise(48000),
+        occurredAt: at,
+        label: 'Ravi',
+      );
+      final entry = (await engine.watchLedger().first).single;
+      expect(entry.id, id);
+      expect(entry.direction, Direction.credit);
+      expect(entry.ledgerClass, LedgerClass.income);
+      expect(entry.bank, manualBank);
+      expect(entry.counterparty, 'Ravi');
+      expect(entry.category, 'from_people');
+      expect((await engine.monthSummary(2026, 12)).income, const Paise(48000));
+    });
+
+    test('money received rejects a spend category', () {
+      expect(
+        () => engine.addManualIncome(
+          amount: const Paise(100),
+          occurredAt: DateTime.utc(2026, 1, 5),
+          label: 'x',
+          category: 'food',
+        ),
+        throwsArgumentError,
+      );
+    });
+
+    test('money received rejects a zero amount', () {
+      expect(
+        () => engine.addManualIncome(
+          amount: const Paise(0),
+          occurredAt: DateTime.utc(2026, 1, 5),
+          label: 'x',
+        ),
+        throwsArgumentError,
+      );
+    });
+
+    test('keeps the bank and account given', () async {
+      await engine.addManualIncome(
+        amount: const Paise(100),
+        occurredAt: DateTime.utc(2026, 1, 5),
+        label: 'x',
+        bank: 'Canara',
+        accountLast4: '1234',
+      );
+      final entry = (await engine.watchLedger().first).single;
+      expect(entry.bank, 'Canara');
+      expect(entry.accountLast4, '1234');
+    });
+  });
+
   test('wipe deletes the ledger, budgets and rules', () async {
     await add(100, DateTime.utc(2026, 1, 5, 4), payee: 'Shop');
     await engine.setBudget(monthlyPaise: 5000);

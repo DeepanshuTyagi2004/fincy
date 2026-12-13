@@ -1678,55 +1678,103 @@ final class FincyEngine {
   /// [label] is what the entry is called in the ledger (stored as its payee).
   /// A [category] other than the default is kept by a rule on [label], so the
   /// entry resolves to it like any other; a rule the user already made for
-  /// that label wins. Throws [ArgumentError] unless [amount] is positive.
+  /// that label wins. [bank] (default [manualBank]) and [accountLast4] put it
+  /// on a bank account. Throws [ArgumentError] unless [amount] is positive.
   Future<int> addManualExpense({
     required Paise amount,
     required DateTime occurredAt,
     required String label,
     String category = rules_.defaultCategory,
+    String? bank,
+    String? accountLast4,
   }) {
-    if (amount.value <= 0) {
-      throw ArgumentError.value(amount.value, 'amount', 'must be positive');
-    }
+    _checkManualAmount(amount);
     return _db.transaction(() async {
-      final id = await _addManualRow(amount, occurredAt, label, category);
+      if (category != rules_.defaultCategory) {
+        await _db
+            .into(_db.categoryRules)
+            .insert(
+              CategoryRulesCompanion.insert(
+                pattern: rules_.normalizeRulePattern(label),
+                category: category.trim().toLowerCase(),
+                source: 'manual',
+              ),
+              mode: InsertMode.insertOrIgnore,
+            );
+      }
+      final id = await _addManualRow(
+        Direction.debit,
+        amount,
+        occurredAt,
+        label,
+        bank,
+        accountLast4,
+      );
       await reclassify();
       return id;
     });
   }
 
+  /// Records money the user received and the app missed, and returns its
+  /// ledger id. [category] is an income key, kept as the user's own decision
+  /// on the entry. [bank] and [accountLast4] put it on a bank account, which
+  /// closes a balance gap there. Throws [ArgumentError] unless [amount] is
+  /// positive and [category] is an income category.
+  Future<int> addManualIncome({
+    required Paise amount,
+    required DateTime occurredAt,
+    required String label,
+    String category = 'from_people',
+    String? bank,
+    String? accountLast4,
+  }) {
+    _checkManualAmount(amount);
+    final value = category.trim().toLowerCase();
+    if (!incomeCategoryKeys.contains(value)) {
+      throw ArgumentError.value(category, 'category', 'not an income category');
+    }
+    return _db.transaction(() async {
+      final id = await _addManualRow(
+        Direction.credit,
+        amount,
+        occurredAt,
+        label,
+        bank,
+        accountLast4,
+      );
+      await _storeDecision(id, decisionCategory, value);
+      await reclassify();
+      return id;
+    });
+  }
+
+  void _checkManualAmount(Paise amount) {
+    if (amount.value <= 0) {
+      throw ArgumentError.value(amount.value, 'amount', 'must be positive');
+    }
+  }
+
   Future<int> _addManualRow(
+    Direction direction,
     Paise amount,
     DateTime occurredAt,
     String label,
-    String category,
-  ) async {
-    if (category != rules_.defaultCategory) {
-      await _db
-          .into(_db.categoryRules)
-          .insert(
-            CategoryRulesCompanion.insert(
-              pattern: rules_.normalizeRulePattern(label),
-              category: category.trim().toLowerCase(),
-              source: 'manual',
-            ),
-            mode: InsertMode.insertOrIgnore,
-          );
-    }
-    return _db
-        .into(_db.transactions)
-        .insert(
-          TransactionsCompanion.insert(
-            amountPaise: amount.value,
-            direction: Direction.debit.name,
-            ledgerClass: LedgerClass.spend.name,
-            occurredAt: occurredAt.toUtc(),
-            bank: manualBank,
-            method: PaymentMethod.other.name,
-            counterparty: Value(label.trim()),
-          ),
-        );
-  }
+    String? bank,
+    String? accountLast4,
+  ) => _db
+      .into(_db.transactions)
+      .insert(
+        TransactionsCompanion.insert(
+          amountPaise: amount.value,
+          direction: direction.name,
+          ledgerClass: ledgerClassOf(direction).name,
+          occurredAt: occurredAt.toUtc(),
+          bank: bank ?? manualBank,
+          accountLast4: Value(accountLast4),
+          method: PaymentMethod.other.name,
+          counterparty: Value(label.trim()),
+        ),
+      );
 
   Future<MonthSummary> monthSummary(int year, int month) async {
     if (month < 1 || month > 12) {

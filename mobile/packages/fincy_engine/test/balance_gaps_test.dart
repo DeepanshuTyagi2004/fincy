@@ -72,6 +72,22 @@ void main() {
     expect(g.to, _at(6));
   });
 
+  test('manual entry on the account closes the gap', () async {
+    await engine.ingest([
+      _credit(10000, 10000, _at(5)),
+      _debit(500, 9980, _at(6)),
+    ]);
+    expect(await gaps(), hasLength(1));
+    await engine.addManualIncome(
+      amount: const Paise(48000),
+      occurredAt: _at(5, 15),
+      label: 'Ravi',
+      bank: 'Canara',
+      accountLast4: '111',
+    );
+    expect(await gaps(), isEmpty);
+  });
+
   test('a missed debit shows as money spent', () async {
     await engine.ingest([
       _credit(10000, 10000, _at(5)),
