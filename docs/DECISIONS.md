@@ -216,6 +216,9 @@ Do not record routine implementation choices that the code already makes obvious
 | 189 | 2026-12-12 | Refines #176. On the transaction page, a left swipe anywhere on the page (not only the amount card) opens the split drawer for that payment | Owner request on the device | Active |
 | 190 | 2026-12-12 | Refines #184. Swipe action panels (Split, Delete) are a plain lit dark card with the app's normal faint edge, with no coloured ring; only the icon and label carry the action colour | Owner on the device: no solid colour border on the swipe panel | Active |
 | 191 | 2026-12-12 | A person kept only on the phone (not on Fincy) can be removed with all of their phone-only entries: swipe left or long-press their row on the Splits Overview, or "Remove {name}" on their page, after a confirm. People on Fincy cannot be removed this way (their splits live on the server) | Owner on the device: no way to delete the Aditya entry | Active |
+| 192 | 2026-12-13 | When two available balances quoted for one account do not add up with the payments Fincy saw between them, Fincy tells the user that money may have come in or gone out unseen (a Home notice, and a notification while payment alerts are on) and offers to add it | Owner: a ₹480 credit to slice reached the account with no SMS or email and Fincy missed it; balances in later SMS reveal such misses | Active |
+| 193 | 2026-12-13 | Money received can be added by hand on the Add page, as well as money spent | Owner request: a missed credit must be repairable | Active |
+| 194 | 2026-12-13 | Users can import a bank statement PDF; Fincy reads it on the phone, matches its rows with the ledger and adds the missing ones | Owner request: fills payments no SMS, email or notification reported, and gives iPhone users history (#31) | Active |
 
 ## Details
 
