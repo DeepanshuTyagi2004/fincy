@@ -55,6 +55,10 @@ void main() {
       'Best',
       'Team slice',
       'Digital safety tips',
+      'reply',
+      'report',
+      'terms',
+      'this email',
     ];
     final bodies = {
       'no name at all':
@@ -62,6 +66,12 @@ void main() {
       'upi id after To': '$lead\nTo: pay.ee@okaxis\nRRN: 123456789012\n$tail',
       'date after To': '$lead\nTo 08-Dec-26\nRRN 123456789012\n$tail',
       'ref after To': '$lead\nTo: 123456789012\n$tail',
+      'reply to': '$lead Please reply to this email for help. $tail',
+      'reply to lines': '$lead\nPlease reply to this email for help.\n$tail',
+      'call to': '$lead Call to report fraud $tail',
+      'subject to': '$lead Subject to terms $tail',
+      'ref past the footer':
+          '$lead Call to report fraud $tail\n\nOffer ref 998877665544',
       'boilerplate only': '$lead $tail',
     };
     bodies.forEach((name, body) {
@@ -78,6 +88,27 @@ void main() {
       });
     });
   });
+
+  test(
+    'slice mail with no payee label has no payee and no footer ref',
+    () async {
+      const body =
+          'Hi NAME, \u20b940 debited from your slice account xx1234 via UPI. '
+          'Call to report fraud Best, Team slice Digital safety tips\n\n'
+          'Offer ref 998877665544';
+      await engine.ingestEmails([
+        emailOf(from: 'noreply@slice.bank.in', body: body, at: at),
+      ]);
+      final entry = (await ledger()).single;
+      expect(entry.counterparty, isNull);
+      expect(entry.unsure, isFalse);
+      expect(await storedTemplateIds(engine), ['slice_email_upi_debit']);
+      final ref = await engine.database
+          .customSelect('SELECT reference FROM source_events')
+          .getSingle();
+      expect(ref.read<String?>('reference'), isNull);
+    },
+  );
 
   test('parses HDFC UPI debit email', () async {
     final fixture = loadEmailFixtures().firstWhere(
