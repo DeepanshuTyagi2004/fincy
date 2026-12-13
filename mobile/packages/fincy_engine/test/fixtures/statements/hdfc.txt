@@ -1,0 +1,17 @@
+HDFC BANK LTD.
+Statement of account for the period 01/12/2026 to 31/12/2026
+Account No : XXXXXXXX1234
+Customer ID : 12345678
+Date       Narration                                       Chq./Ref.No.       Value Dt    Withdrawal Amt.   Deposit Amt.   Closing Balance
+01/12/26   UPI payment to RAVI KUMAR ref 634512345678      0000634512345678   01/12/26    1,500.00                         98,500.00
+03/12/26   NEFT Cr-HDFC0000001-ACME CORP-N123456789        N123456789012      03/12/26                      1,25,000.00     2,23,500.00
+04/12/26   POS 436412XXXXXX9876 BIG BAZAAR                 0000000004123      04/12/26    2,350.50                          2,21,149.50
+Page 1 of 2
+-----PAGE-----
+HDFC BANK LTD.
+Account No : XXXXXXXX1234
+Date       Narration                                       Chq./Ref.No.       Value Dt    Withdrawal Amt.   Deposit Amt.   Closing Balance
+05/12/26   CHQ PAID 000123                                 000123             05/12/26    21,149.50                         2,00,000.00
+05/12/26   NEFT Cr-HDFC0000001-RAVI KUMAR-N123456790       N123456790123      05/12/26                      500.00          2,00,500.00
+*** End of statement ***
+Page 2 of 2

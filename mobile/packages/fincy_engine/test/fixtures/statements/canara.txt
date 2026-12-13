@@ -1,0 +1,15 @@
+Canara Bank
+Statement of Account for the period 01-12-2026 to 31-12-2026
+Account No : XXXXXXX1234
+Date          Particulars                                    Deposits      Withdrawals    Balance
+Opening Balance                                                                           25,000.00
+01-12-2026    UPI DEBIT                                                    2,000.00       23,000.00
+              to RAVI KUMAR ref 634512345678
+02-12-2026    SALARY CREDIT                                  1,00,000.00                  1,23,000.00
+              from ACME CORP LTD ref SAL1212
+Page 1 of 2
+-----PAGE-----
+Canara Bank
+Date          Particulars                                    Deposits      Withdrawals    Balance
+10-12-26      CHQ 000789 CLEARING                                          3,000.00       1,20,000.00
+              BRANCH DELHI

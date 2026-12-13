@@ -159,7 +159,6 @@ TransactionFacts? readGeneric(
   final amount =
       _firstAmount(text) ?? (bare == null ? null : Paise.tryParseRupees(bare));
   if (amount == null || !amountInRange(amount)) return null;
-  final account = _account.firstMatch(text)?.group(1);
   final direction = verbDirection(text, bundle) ?? Direction.unknown;
   return TransactionFacts(
     amount: amount,
@@ -171,14 +170,10 @@ TransactionFacts? readGeneric(
         : _card.hasMatch(text)
         ? PaymentMethod.card
         : PaymentMethod.other,
-    accountLast4: account == null || account.length <= 4
-        ? account
-        : account.substring(account.length - 4),
-    counterparty: _payee(text),
+    accountLast4: accountLast4In(text),
+    counterparty: payeeIn(text),
     upiId: _upiId(text),
-    reference:
-        _reference.firstMatch(text)?.group(1) ??
-        _railReference.firstMatch(text)?.group(1),
+    reference: referenceIn(text),
     creditHint: creditHintOf(text, direction),
   );
 }
@@ -267,7 +262,21 @@ bool _looksLikeName(String raw) {
       _letterWord.allMatches(text).any((m) => !_fillerWords.contains(m[0]));
 }
 
-CounterpartyName? _payee(String text) {
+/// The account or card ending named in [text] (its last four digits), or null.
+String? accountLast4In(String text) {
+  final account = _account.firstMatch(text)?.group(1);
+  return account == null || account.length <= 4
+      ? account
+      : account.substring(account.length - 4);
+}
+
+/// The bank reference (UTR, RRN, UPI ref) named in [text], or null.
+String? referenceIn(String text) =>
+    _reference.firstMatch(text)?.group(1) ??
+    _railReference.firstMatch(text)?.group(1);
+
+/// The payee named in [text] by the first pattern that yields a real name.
+CounterpartyName? payeeIn(String text) {
   for (final pattern in _payees) {
     final raw = pattern.firstMatch(text)?.group(1);
     if (raw == null) continue;

@@ -1,0 +1,210 @@
+import 'dart:io';
+import 'dart:math';
+
+import 'package:fincy_engine/fincy_engine.dart';
+import 'package:test/test.dart';
+
+import 'support.dart';
+
+List<String> _pages(String name) => File(
+  'test/fixtures/statements/$name.txt',
+).readAsStringSync().split('\n-----PAGE-----\n');
+
+StatementReading _read(List<String> pages) =>
+    readStatement(pages, loadBundle());
+
+StatementReading _readFixture(String name) => _read(_pages(name));
+
+DateTime _d(int y, int m, int d) => DateTime.utc(y, m, d);
+
+void main() {
+  group('reads each layout', () {
+    // name, bank, rows, first (rupee paise, dir, balance), last, from, to
+    final cases =
+        <(String, String, int, (int, Direction, int), (int, Direction, int))>[
+          (
+            'hdfc',
+            'hdfc',
+            4,
+            (12500000, Direction.credit, 22350000),
+            (50000, Direction.credit, 20050000),
+          ),
+          (
+            'sbi',
+            'sbi',
+            3,
+            (3000000, Direction.credit, 8000000),
+            (870100, Direction.debit, 7000000),
+          ),
+          (
+            'icici',
+            'icici',
+            3,
+            (400000, Direction.debit, 4600000),
+            (600000, Direction.debit, 5000000),
+          ),
+          (
+            'canara',
+            'canara',
+            3,
+            (200000, Direction.debit, 2300000),
+            (300000, Direction.debit, 12000000),
+          ),
+        ];
+    for (final (name, bank, count, first, last) in cases) {
+      test(name, () {
+        final r = _readFixture(name);
+        expect(r.bankId, bank);
+        expect(r.accountLast4, '1234');
+        expect(r.rows, hasLength(count));
+        expect(r.unreadable, 0);
+        expect(r.readable, isTrue);
+        expect((
+          r.rows.first.amount.value,
+          r.rows.first.direction,
+          r.rows.first.balance.value,
+        ), first);
+        expect((
+          r.rows.last.amount.value,
+          r.rows.last.direction,
+          r.rows.last.balance.value,
+        ), last);
+        expect(r.from, r.rows.first.day);
+        expect(r.to, r.rows.last.day);
+      });
+    }
+
+    test('days are IST calendar days at UTC midnight, in order', () {
+      final r = _readFixture('hdfc');
+      expect(r.from, _d(2026, 12, 3));
+      expect(r.to, _d(2026, 12, 5));
+      expect(r.rows.map((e) => e.positionInDay), [0, 0, 0, 1]);
+      expect(_readFixture('icici').from, _d(2026, 12, 1));
+      expect(_readFixture('canara').to, _d(2026, 12, 10));
+    });
+
+    test('payee and reference come from the narration', () {
+      final canara = _readFixture('canara').rows;
+      expect(canara[0].payee?.value, 'RAVI KUMAR');
+      expect(canara[0].reference, '634512345678');
+      expect(canara[1].payee?.value, 'ACME CORP LTD');
+      expect(canara[1].reference, 'SAL1212');
+      expect(canara[2].payee, isNull);
+      expect(canara[2].reference, isNull);
+    });
+
+    test('page headers and footers do not join a narration', () {
+      final hdfc = _readFixture('hdfc').rows;
+      expect(hdfc[1].payee, isNull);
+      expect(hdfc[1].reference, isNull);
+    });
+
+    test('unknown bank gives a null bank id', () {
+      final r = _read([
+        'Some Co-op\n01/12/26 x 100.00 1,000.00\n02/12/26 y 50.00 1,050.00',
+      ]);
+      expect(r.bankId, isNull);
+      expect(r.accountLast4, isNull);
+    });
+  });
+
+  test('first row without opening balance is an anchor only', () {
+    final r = _read([
+      '01/12/2026 Salary 5,000.00 15,000.00\n02/12/2026 Tea 20.00 14,980.00',
+    ]);
+    expect(r.rows, hasLength(1));
+    expect(r.rows.single.direction, Direction.debit);
+    expect(r.rows.single.amount.value, 2000);
+    expect(r.unreadable, 0);
+  });
+
+  test('Dr/Cr marker sets the first row\'s direction', () {
+    final cr = _read(['01/12/2026 Deposit 500.00 Cr 5,500.00 Cr']);
+    expect(cr.rows.single.direction, Direction.credit);
+    expect(cr.rows.single.amount.value, 50000);
+    final dr = _read(['01/12/2026 ATM 500.00Dr 4,500.00Cr']);
+    expect(dr.rows.single.direction, Direction.debit);
+  });
+
+  test('multi-line narration joins the previous row', () {
+    final r = _read([
+      '01/12/2026 Opening Balance 1,000.00\n'
+          'Opening Balance 1,000.00\n'
+          '02/12/2026 UPI DEBIT 100.00 900.00\n'
+          '   to MEERA SHARMA ref 123456789012',
+    ]);
+    expect(r.rows.single.payee?.value, 'MEERA SHARMA');
+    expect(r.rows.single.reference, '123456789012');
+  });
+
+  test('a row whose amount breaks the balance chain is unreadable', () {
+    final r = _read([
+      'Opening Balance 1,000.00\n'
+          '01/12/2026 a 500.00 1,500.00\n'
+          '02/12/2026 b 700.00 2,000.00\n'
+          '03/12/2026 c 300.00 2,300.00\n'
+          '04/12/2026 d 0.00 2,300.00',
+    ]);
+    expect(r.rows.map((e) => e.amount.value), [50000, 30000]);
+    expect(r.unreadable, 2);
+    expect(r.readable, isTrue);
+  });
+
+  test('mostly unreadable text is not readable', () {
+    final r = _read([
+      '01/12/2026 a 100.00 1,000.00\n'
+          '02/12/2026 b 100.00 1,100.00\n'
+          '03/12/2026 c 700.00 3,000.00\n'
+          '04/12/2026 d 100.00 9,000.00\n',
+    ]);
+    expect(r.rows, hasLength(1));
+    expect(r.unreadable, 2);
+    expect(r.readable, isFalse);
+  });
+
+  test('scan-like empty text gives no rows', () {
+    for (final pages in [
+      <String>[],
+      ['', '   \n  '],
+    ]) {
+      final r = _read(pages);
+      expect(r.rows, isEmpty);
+      expect(r.readable, isFalse);
+      expect(r.from, isNull);
+      expect(r.to, isNull);
+    }
+  });
+
+  test('non-statement dates and amounts are skipped', () {
+    final r = _read([
+      '31/02/2026 impossible 1.00 2.00\n'
+          '01/13/2026 bad month 1.00 2.00\n'
+          '05 Foo 2026 bad name 1.00 2.00\n'
+          '01/12/2026 12,34.50 1,000.00\n'
+          '01/12/2026 ok 1.00 2.00\n',
+    ]);
+    expect(r.rows, isEmpty);
+  });
+
+  test('never throws', () {
+    final random = Random(7);
+    const alphabet = '0123456789/-., \nCrDrJanDec:XZ*₹ABCabc';
+    for (var i = 0; i < 300; i++) {
+      final text = String.fromCharCodes([
+        for (var j = random.nextInt(200); j > 0; j--)
+          alphabet.codeUnitAt(random.nextInt(alphabet.length)),
+      ]);
+      expect(() => _read([text, text]), returnsNormally);
+    }
+    for (final name in ['hdfc', 'sbi', 'icici', 'canara']) {
+      final text = File(
+        'test/fixtures/statements/$name.txt',
+      ).readAsStringSync();
+      for (var i = 0; i < 100; i++) {
+        final cut = random.nextInt(text.length);
+        final pages = [text.substring(0, cut), text.substring(cut)];
+        expect(() => _read(pages), returnsNormally);
+      }
+    }
+  });
+}

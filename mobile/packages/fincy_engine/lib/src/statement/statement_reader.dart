@@ -1,0 +1,277 @@
+import '../domain/counterparty.dart';
+import '../domain/money.dart';
+import '../domain/transaction.dart';
+import '../parse/bundle.dart';
+import '../parse/generic.dart';
+
+/// One row read from a bank statement. Holds a payee read from statement
+/// text, so it is a plain class: no `toString` or `==` that could print it.
+final class StatementRow {
+  const StatementRow({
+    required this.day,
+    required this.amount,
+    required this.direction,
+    required this.balance,
+    required this.payee,
+    required this.reference,
+    required this.positionInDay,
+  });
+
+  /// The IST calendar day, as UTC midnight of that IST date.
+  final DateTime day;
+  final Paise amount;
+  final Direction direction;
+  final Paise balance;
+  final CounterpartyName? payee;
+  final String? reference;
+
+  /// 0-based order among the statement's rows of [day] (the anchor row and
+  /// unreadable rows count, so the number does not move with a misread).
+  final int positionInDay;
+}
+
+/// What [readStatement] found in a statement's text.
+final class StatementReading {
+  const StatementReading({
+    required this.bankId,
+    required this.accountLast4,
+    required this.from,
+    required this.to,
+    required this.rows,
+    required this.unreadable,
+  });
+
+  /// The bundle bank named in the header, or null.
+  final String? bankId;
+  final String? accountLast4;
+
+  /// The first and last row's day.
+  final DateTime? from;
+  final DateTime? to;
+
+  /// Rows that passed the balance check.
+  final List<StatementRow> rows;
+
+  /// Rows that failed it (the anchor row is not counted).
+  final int unreadable;
+
+  /// Whether at least half of the rows checked out (spec: below half the
+  /// import stops).
+  bool get readable => rows.isNotEmpty && rows.length >= unreadable;
+}
+
+const _months = [
+  'jan',
+  'feb',
+  'mar',
+  'apr',
+  'may',
+  'jun',
+  'jul',
+  'aug',
+  'sep',
+  'oct',
+  'nov',
+  'dec',
+];
+
+// Day first only, as Indian banks print it. The guards keep a date out of a
+// longer number.
+final _numericDate = RegExp(
+  r'(?<![\d/-])(\d{1,2})[/-](\d{1,2})[/-](\d{4}|\d{2})(?![\d/-])',
+);
+final _namedDate = RegExp(
+  r'(?<![\d/-])(\d{1,2})[ -]([A-Za-z]{3})[ -](\d{4}|\d{2})(?!\d)',
+);
+final _amountToken = RegExp(
+  r'^(\d[\d,]*\.\d{2})(cr|dr)?$',
+  caseSensitive: false,
+);
+final _footer = RegExp(
+  r'^\W*(?:page\s+\d+(?:\s+of\s+\d+)?|.*end of statement.*)\W*$',
+  caseSensitive: false,
+);
+final _openingBalance = RegExp(r'opening\s+balance', caseSensitive: false);
+final _whitespace = RegExp(r'\s+');
+final _fullAccount = RegExp(
+  r'account\s*(?:no\.?|number)?\s*:?\s*[x*]*(\d{7,})',
+  caseSensitive: false,
+);
+
+final class _Amount {
+  const _Amount(this.value, this.mark);
+  final Paise value;
+  final String? mark;
+}
+
+final class _RawRow {
+  _RawRow(this.day, this.amounts, String text) : text = StringBuffer(text);
+  final DateTime day;
+  final List<_Amount> amounts;
+  final StringBuffer text;
+}
+
+/// [text] starts with a date: its day and the text after it.
+({DateTime day, String rest})? _leadingDate(String text) {
+  for (final (pattern, named) in [(_numericDate, false), (_namedDate, true)]) {
+    final m = pattern.firstMatch(text);
+    if (m == null || text.substring(0, m.start).trim().isNotEmpty) continue;
+    final day = _toDay(m, named: named);
+    if (day != null) return (day: day, rest: text.substring(m.end));
+  }
+  return null;
+}
+
+DateTime? _toDay(RegExpMatch m, {required bool named}) {
+  final d = int.parse(m[1]!);
+  final month = named
+      ? _months.indexOf(m[2]!.toLowerCase()) + 1
+      : int.parse(m[2]!);
+  final y = int.parse(m[3]!);
+  final year = y < 100 ? 2000 + y : y;
+  final day = DateTime.utc(year, month, d);
+  // DateTime rolls 31 Feb into March; a real date keeps its month and day.
+  return month >= 1 && day.month == month && day.day == d ? day : null;
+}
+
+/// The amounts closing [text] (each with an optional Cr/Dr) and what is left.
+({List<_Amount> amounts, String rest}) _splitAmounts(String text) {
+  final tokens = text.trim().split(_whitespace);
+  final amounts = <_Amount>[];
+  String? pending;
+  var end = tokens.length;
+  while (end > 0) {
+    final token = tokens[end - 1];
+    final lower = token.toLowerCase();
+    if (lower == 'cr' || lower == 'dr') {
+      pending = lower;
+    } else {
+      final m = _amountToken.firstMatch(token);
+      final value = m == null ? null : Paise.tryParseRupees(m[1]!);
+      if (value == null) break;
+      amounts.add(_Amount(value, m![2]?.toLowerCase() ?? pending));
+      pending = null;
+    }
+    end--;
+  }
+  return (amounts: amounts.reversed.toList(), rest: tokens.take(end).join(' '));
+}
+
+String _withoutDates(String text) =>
+    text.replaceAll(_numericDate, ' ').replaceAll(_namedDate, ' ');
+
+/// Reads bank statement text (one string per PDF page) into rows, checking
+/// each against the running balance. Never throws; text that does not look
+/// like a statement gives no rows.
+StatementReading readStatement(List<String> pages, ParserBundle bundle) {
+  final header = StringBuffer();
+  final raws = <_RawRow>[];
+  Paise? opening;
+  for (final page in pages) {
+    _RawRow? current;
+    for (final line in page.split('\n')) {
+      final text = line.trim();
+      if (text.isEmpty || _footer.hasMatch(text)) continue;
+      final dated = _leadingDate(text);
+      final split = _splitAmounts(dated?.rest ?? text);
+      if (raws.isEmpty &&
+          opening == null &&
+          _openingBalance.hasMatch(text) &&
+          split.amounts.length == 1) {
+        opening = split.amounts.single.value;
+      } else if (dated != null && split.amounts.length >= 2) {
+        current = _RawRow(dated.day, split.amounts, split.rest);
+        raws.add(current);
+      } else if (current != null) {
+        current.text
+          ..write(' ')
+          ..write(text);
+      } else if (raws.isEmpty) {
+        header
+          ..write(text)
+          ..write('\n');
+      }
+    }
+  }
+  return _check(raws, opening, header.toString(), bundle);
+}
+
+StatementReading _check(
+  List<_RawRow> raws,
+  Paise? opening,
+  String header,
+  ParserBundle bundle,
+) {
+  final rows = <StatementRow>[];
+  final perDay = <DateTime, int>{};
+  var unreadable = 0;
+  var previous = opening;
+  for (final raw in raws) {
+    final position = perDay.update(raw.day, (n) => n + 1, ifAbsent: () => 0);
+    final balance = raw.amounts.last.value;
+    final others = raw.amounts.take(raw.amounts.length - 1);
+    Paise? amount;
+    Direction? direction;
+    if (previous == null) {
+      // No opening balance: only a Dr/Cr marker tells the first row's
+      // direction, otherwise it is just the anchor.
+      for (final a in others) {
+        if (a.mark == null) continue;
+        amount = a.value;
+        direction = a.mark == 'cr' ? Direction.credit : Direction.debit;
+        break;
+      }
+    } else {
+      final change = balance.value - previous.value;
+      direction = change > 0 ? Direction.credit : Direction.debit;
+      amount = Paise(change.abs());
+      if (change == 0 || !others.any((a) => a.value == amount)) {
+        amount = null;
+        unreadable++;
+      }
+    }
+    previous = balance;
+    if (amount == null || direction == null) continue;
+    final text = _withoutDates(raw.text.toString());
+    rows.add(
+      StatementRow(
+        day: raw.day,
+        amount: amount,
+        direction: direction,
+        balance: balance,
+        payee: payeeIn(text),
+        reference: referenceIn(text),
+        positionInDay: position,
+      ),
+    );
+  }
+  return StatementReading(
+    bankId: _bankIn(header, bundle),
+    accountLast4: _accountIn(header),
+    from: rows.isEmpty ? null : rows.first.day,
+    to: rows.isEmpty ? null : rows.last.day,
+    rows: rows,
+    unreadable: unreadable,
+  );
+}
+
+/// The listed bank whose name the header holds, longest name first so "State
+/// Bank of India" wins over "Bank of India".
+String? _bankIn(String header, ParserBundle bundle) {
+  final lower = header.toLowerCase();
+  final banks = [...bundle.banks]
+    ..sort((a, b) => b.name.length.compareTo(a.name.length));
+  for (final bank in banks) {
+    if (lower.contains(bank.name.toLowerCase())) return bank.id;
+  }
+  return null;
+}
+
+String? _accountIn(String header) {
+  // "Account No : XXXX1234": the generic pattern does not take the colon.
+  final flat = header.replaceAll(':', ' ');
+  final masked = accountLast4In(flat);
+  if (masked != null) return masked;
+  final full = _fullAccount.firstMatch(flat)?.group(1);
+  return full?.substring(full.length - 4);
+}

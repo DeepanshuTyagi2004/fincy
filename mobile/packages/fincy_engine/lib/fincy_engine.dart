@@ -73,5 +73,7 @@ export 'src/insights/tips.dart' show SavingsReport, SavingsTip, TipKind;
 export 'src/ports.dart' show SmsArchive, SmsInboxTop, SmsPage, SmsTop;
 export 'src/recurring/recurring.dart' show RecurringPayment;
 export 'src/rules/rules.dart' show CategoryRule, defaultCategory;
+export 'src/statement/statement_reader.dart'
+    show StatementReading, StatementRow, readStatement;
 export 'src/scan/mcc.dart' show categoryForMcc;
 export 'src/scan/upi_qr.dart' show UpiQr, parseUpiQr;
