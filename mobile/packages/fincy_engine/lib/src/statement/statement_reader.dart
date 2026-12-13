@@ -193,14 +193,26 @@ StatementReading readStatement(List<String> pages, ParserBundle bundle) {
       }
     }
   }
-  return _check(raws, opening, header.toString(), bundle);
+  // A newest-first statement reads backwards: try both orders and keep the
+  // one that checks out more rows (a tie keeps the printed order).
+  final forward = _check(raws, opening);
+  final backward = _check(raws.reversed.toList(), null);
+  final best = backward.rows.length > forward.rows.length ? backward : forward;
+  final rows = best.rows;
+  return StatementReading(
+    bankId: _bankIn(header.toString(), bundle),
+    accountLast4: _accountIn(header.toString()),
+    from: rows.isEmpty ? null : rows.first.day,
+    to: rows.isEmpty ? null : rows.last.day,
+    rows: rows,
+    unreadable: best.unreadable,
+  );
 }
 
-StatementReading _check(
+/// Checks [raws], oldest first, against the running balance.
+({List<StatementRow> rows, int unreadable}) _check(
   List<_RawRow> raws,
   Paise? opening,
-  String header,
-  ParserBundle bundle,
 ) {
   final rows = <StatementRow>[];
   final perDay = <DateTime, int>{};
@@ -239,21 +251,24 @@ StatementReading _check(
         amount: amount,
         direction: direction,
         balance: balance,
-        payee: payeeIn(text),
+        payee: _upiPayee(text) ?? payeeIn(text),
         reference: referenceIn(text),
         positionInDay: position,
       ),
     );
   }
-  return StatementReading(
-    bankId: _bankIn(header, bundle),
-    accountLast4: _accountIn(header),
-    from: rows.isEmpty ? null : rows.first.day,
-    to: rows.isEmpty ? null : rows.last.day,
-    rows: rows,
-    unreadable: unreadable,
-  );
+  return (rows: rows, unreadable: unreadable);
 }
+
+// "UPI/DR/412345678901/NAME/BANK/id/note" and "UPI-NAME-id-...": the name is
+// the segment after the optional CR/DR and reference number.
+final _upiNarration = RegExp(
+  r'^UPI[/-](?:(?:cr|dr)/)?(?:\d+/)?([^/-]*)',
+  caseSensitive: false,
+);
+
+CounterpartyName? _upiPayee(String text) =>
+    payeeNameFrom(_upiNarration.firstMatch(text.trim())?.group(1));
 
 /// The listed bank whose name the header holds, longest name first so "State
 /// Bank of India" wins over "Bank of India".

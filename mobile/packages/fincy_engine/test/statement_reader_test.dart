@@ -186,6 +186,78 @@ void main() {
     expect(r.rows, isEmpty);
   });
 
+  group('newest-first statements', () {
+    // Oldest-first: 1,000 -> +500 -> -200 -> -200 -> +50 (equal amounts 200).
+    const forward = [
+      '01/12/2026 a 1,000.00 1,000.00',
+      '02/12/2026 b 500.00 1,500.00',
+      '03/12/2026 c 200.00 1,300.00',
+      '03/12/2026 d 200.00 1,100.00',
+      '04/12/2026 e 50.00 1,150.00',
+    ];
+
+    test('read the same rows as oldest-first, directions intact', () {
+      final fwd = _read([forward.join('\n')]);
+      final rev = _read([forward.reversed.join('\n')]);
+      List<(int, Direction, int, int)> shape(StatementReading r) => [
+        for (final e in r.rows)
+          (e.amount.value, e.direction, e.balance.value, e.positionInDay),
+      ];
+      expect(rev.rows, hasLength(fwd.rows.length));
+      expect(shape(rev), shape(fwd));
+      expect(rev.unreadable, 0);
+      expect(rev.from, _d(2026, 12, 2));
+      expect(rev.to, _d(2026, 12, 4));
+    });
+
+    test('repeated amounts do not flip a direction', () {
+      final rev = _read([
+        [
+          '03/12/2026 c 200.00 1,000.00',
+          '02/12/2026 b 200.00 1,200.00',
+          '01/12/2026 a 5,000.00 1,400.00',
+        ].join('\n'),
+      ]);
+      expect(rev.rows.map((e) => e.direction), [
+        Direction.debit,
+        Direction.debit,
+      ]);
+    });
+  });
+
+  group('UPI narrations', () {
+    String? payee(String narration) => _read([
+      '01/12/2026 x 100.00 1,000.00\n'
+          '02/12/2026 $narration 100.00 900.00',
+    ]).rows.single.payee?.value;
+
+    test('UPI/DR/ref/NAME/bank/id/note', () {
+      expect(
+        payee('UPI/DR/412345678901/RAHUL KUMAR/YESB/rahul@ybl/Payment'),
+        'RAHUL KUMAR',
+      );
+      expect(payee('UPI/CR/412345678901/ASHA ROY/SBIN/asha@sbi'), 'ASHA ROY');
+      expect(payee('UPI/412345678901/MEDPLUS/HDFC'), 'MEDPLUS');
+    });
+
+    test('UPI-NAME-id-...', () {
+      expect(
+        payee('UPI-RAHUL KUMAR-rahul@okaxis-HDFC0000001-412345678901-Pay'),
+        'RAHUL KUMAR',
+      );
+    });
+
+    test('a UPI id or non-name is not a payee; other rails still read', () {
+      expect(payee('UPI/DR/412345678901/rahul@ybl/YESB'), isNull);
+      expect(payee('UPI/DR/412345678901//YESB'), isNull);
+      expect(payee('NEFT Cr-HDFC0000001-ACME CORP-N123456789'), 'ACME CORP');
+      expect(
+        payee('IMPS payment to RAVI KUMAR ref 412345678901'),
+        'RAVI KUMAR',
+      );
+    });
+  });
+
   test('never throws', () {
     final random = Random(7);
     const alphabet = '0123456789/-., \nCrDrJanDec:XZ*₹ABCabc';

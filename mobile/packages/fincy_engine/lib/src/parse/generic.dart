@@ -278,18 +278,23 @@ String? referenceIn(String text) =>
 /// The payee named in [text] by the first pattern that yields a real name.
 CounterpartyName? payeeIn(String text) {
   for (final pattern in _payees) {
-    final raw = pattern.firstMatch(text)?.group(1);
-    if (raw == null) continue;
-    // A UPI id is kept in its own field, never as the payee's name.
-    if (_ownAccount.hasMatch(raw.trim()) ||
-        _channelWord.hasMatch(raw.trim()) ||
-        _amountInName.hasMatch(raw.trim()) ||
-        !_looksLikeName(raw) ||
-        raw.contains('@')) {
-      continue;
-    }
-    final name = CounterpartyName.tryFrom(raw);
+    final name = payeeNameFrom(pattern.firstMatch(text)?.group(1));
     if (name != null) return name;
   }
   return null;
+}
+
+/// [raw] as a payee name, or null when it is not one: the user's own account,
+/// a channel word, an amount, a UPI id or text with no real word.
+CounterpartyName? payeeNameFrom(String? raw) {
+  if (raw == null) return null;
+  // A UPI id is kept in its own field, never as the payee's name.
+  if (_ownAccount.hasMatch(raw.trim()) ||
+      _channelWord.hasMatch(raw.trim()) ||
+      _amountInName.hasMatch(raw.trim()) ||
+      !_looksLikeName(raw) ||
+      raw.contains('@')) {
+    return null;
+  }
+  return CounterpartyName.tryFrom(raw);
 }
