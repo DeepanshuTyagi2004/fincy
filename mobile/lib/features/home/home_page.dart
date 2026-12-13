@@ -12,6 +12,7 @@ import '../../app/refresh_actions.dart';
 import '../../app/clock.dart';
 import '../../app/format.dart';
 import '../../app/import_controller.dart';
+import '../../app/mask_amounts.dart';
 import '../../app/providers.dart';
 import '../../app/routes.dart';
 import '../../app/theme/fincy_motion.dart';
@@ -427,7 +428,11 @@ class _HomePageState extends ConsumerState<HomePage> {
                       : _Notice(
                           child: _NoticeBanner(
                             icon: Icons.account_balance_wallet_outlined,
-                            message: balanceGapMessage(l10n, gaps.first),
+                            message: balanceGapMessage(
+                              l10n,
+                              gaps.first,
+                              masked: AmountMask.of(context),
+                            ),
                             detail: balanceGapWindow(context, gaps.first),
                             actions: GapActions(
                               onAdd: () => addBalanceGap(context, gaps.first),

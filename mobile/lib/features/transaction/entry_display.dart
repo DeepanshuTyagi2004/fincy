@@ -146,9 +146,6 @@ extension EntryDisplay on LedgerEntry {
     LedgerClass.grouped => AmountSign.none,
   };
 
-  /// Typed in by the user rather than read from a message.
-  bool get isManual => bank == manualBank;
-
   bool get isTransfer => ledgerClass == LedgerClass.transfer;
 
   /// A guess from an unlisted sender, held in review with the direction it

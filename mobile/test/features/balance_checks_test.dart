@@ -5,6 +5,7 @@ import 'package:fincy_engine/fincy_engine.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../support/memory_key_store.dart';
 import '../support/pump_fincy.dart' show smallPhone;
 import '../support/profile_harness.dart' show settleReal;
 import '../support/shell_harness.dart';
@@ -63,11 +64,15 @@ Future<FincyEngine> _open(
   String location = '/home',
   double textScale = 1,
   Size size = const Size(390, 844),
+  bool hideAmounts = false,
 }) async {
   final engine = await openEngine(tester, messages: messages);
+  final keys = MemoryKeyStore();
+  if (hideAmounts) keys.values['mask_amounts'] = 'on'.codeUnits;
   await pumpApp(
     tester,
     engine,
+    keys: keys,
     now: _now,
     initialLocation: location,
     textScale: textScale,
@@ -99,8 +104,46 @@ void main() {
       await settleReal(tester);
       expect(find.byType(AddExpensePage), findsOneWidget);
       final page = tester.widget<AddExpensePage>(find.byType(AddExpensePage));
+      expect(page.prefill.direction, Direction.credit);
       expect(page.prefill.amount, const Paise(48000));
       expect(page.prefill.at, _second);
+      expect(page.prefill.bank, 'Canara');
+      expect(page.prefill.acct, '1234');
+    });
+
+    shellTest('saving what Add it opened closes the gap', (tester) async {
+      final engine = await _open(tester, _credited);
+      await tester.tap(_add);
+      await settleReal(tester);
+      await tester.tap(find.byKey(const ValueKey('add-save')));
+      await settleReal(tester);
+      expect(
+        await tester.runAsync(() => engine.balanceGaps(now: _now)),
+        isEmpty,
+      );
+      final entry = (await tester.runAsync(
+        () => engine.watchLedger().first,
+      ))!.firstWhere((e) => e.bank == 'Canara' && e.isManual);
+      expect(entry.accountLast4, '1234');
+      expect(entry.direction, Direction.credit);
+      expect(entry.amount, const Paise(48000));
+      // Back on Home, the notice is gone.
+      expect(find.text(_receivedCopy), findsNothing);
+      expect(_add, findsNothing);
+    });
+
+    shellTest('Hide amounts on Home masks the amount in the notice', (
+      tester,
+    ) async {
+      await _open(tester, _credited, hideAmounts: true);
+      expect(
+        find.text(
+          '₹ •••• more in Canara ••1234 than Fincy saw. Money received?',
+        ),
+        findsOneWidget,
+      );
+      expect(find.text(_receivedCopy), findsNothing);
+      expect(_add, findsOneWidget);
     });
 
     shellTest('Not now hides it for good', (tester) async {

@@ -459,7 +459,7 @@ void main() {
         entry(counterparty: 'R. Kumar', category: 'food', patternId: 'p1'),
       );
       expect(_type('Food · your pattern'), findsOneWidget);
-      await _pump(tester, entry(bank: manualBank, category: 'food'));
+      await _pump(tester, entry(bank: manualBank, category: 'food', channels: const {}));
       expect(_type('Food · Added by you'), findsOneWidget);
     });
   });

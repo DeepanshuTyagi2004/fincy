@@ -109,7 +109,11 @@ void main() {
     shellTest('a typed-in entry with no label says it was added by you', (
       tester,
     ) async {
-      await show(tester, bare(bank: manualBank, method: PaymentMethod.other));
+      await show(tester, bare(
+          bank: manualBank,
+          method: PaymentMethod.other,
+          channels: const {},
+        ));
       expect(find.text('Added by you'), findsWidgets);
       expect(viewSms, findsNothing);
     });

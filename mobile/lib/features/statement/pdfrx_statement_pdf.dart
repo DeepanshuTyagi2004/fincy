@@ -1,7 +1,7 @@
-import 'dart:io';
-
+import 'package:path_provider/path_provider.dart';
 import 'package:pdfrx/pdfrx.dart';
 
+import 'statement_copy.dart';
 import 'statement_pdf.dart';
 
 /// [StatementPdf] on pdfrx: the text layer of each page, read on the phone.
@@ -28,15 +28,7 @@ final class PdfrxStatementPdf implements StatementPdf {
       throw StatementPdfError.unreadable;
     } finally {
       await document?.dispose();
-      _discardCopy(path);
+      discardPickedCopy(path, cacheDir: (await getTemporaryDirectory()).path);
     }
-  }
-
-  /// The picker hands over a copy in the app's cache; drop it once read. A
-  /// file anywhere else is the user's own and stays.
-  void _discardCopy(String path) {
-    final temp = Directory.systemTemp.path;
-    final file = File(path);
-    if (path.startsWith(temp) && file.existsSync()) file.deleteSync();
   }
 }

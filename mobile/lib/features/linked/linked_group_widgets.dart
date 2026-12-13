@@ -64,13 +64,16 @@ String linkedDateRange(List<LedgerEntry> members, String locale) {
 /// Where a payment came from: added by hand, a UPI payment, else the channel
 /// that carried it (email, notification, or a bank text message).
 String linkedSourceLabel(AppLocalizations l10n, LedgerEntry e) {
-  if (e.bank == manualBank) return l10n.linkedSourceManual;
+  if (e.isManual) return l10n.linkedSourceManual;
   if (e.method == PaymentMethod.upi) return l10n.linkedSourceUpi;
   if (e.channels.contains(Channel.email)) return l10n.linkedSourceEmail;
   if (e.channels.contains(Channel.notification)) {
     return l10n.linkedSourceNotification;
   }
-  if (e.channels.contains(Channel.statement)) {
+  // The same order as `sourceLabel`: a text message beside a statement row
+  // is a bank text message.
+  if (e.channels.contains(Channel.statement) &&
+      !e.channels.contains(Channel.sms)) {
     return l10n.linkedSourceStatement;
   }
   return l10n.linkedSourceSms;

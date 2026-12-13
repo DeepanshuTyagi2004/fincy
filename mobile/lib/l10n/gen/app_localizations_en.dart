@@ -2712,10 +2712,6 @@ class AppLocalizationsEn extends AppLocalizations {
       'Fincy reads payment notifications only when you allow it in your phone settings.';
 
   @override
-  String get importSectionBody =>
-      'Statement import is coming in a later update.';
-
-  @override
   String get exportSectionBody => 'Data export is coming in a later update.';
 
   @override
@@ -6008,9 +6004,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get statementPasswordOpen => 'Unlock';
-
-  @override
-  String get statementBankLabel => 'Bank';
 
   @override
   String get statementBankChoose => 'Choose your bank';

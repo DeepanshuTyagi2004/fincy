@@ -34,6 +34,7 @@ LedgerEntry entry({
   int? paidPaise,
   int? settledPaise,
   String? settlementId,
+  Set<Channel> channels = const {Channel.sms},
 }) => LedgerEntry(
   id: id,
   amount: Paise(paise),
@@ -70,6 +71,7 @@ LedgerEntry entry({
   paidAmount: paidPaise == null ? null : Paise(paidPaise),
   settledPaise: settledPaise == null ? null : Paise(settledPaise),
   settlementId: settlementId,
+  channels: channels,
 );
 
 /// Makes the ledger stream emit exactly [entries].

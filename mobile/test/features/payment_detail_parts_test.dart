@@ -92,8 +92,24 @@ void main() {
     expect(find.text('Bank email (Gmail)'), findsOneWidget);
   });
 
+  testWidgets('an entry added from a balance gap shows as added by you', (
+    tester,
+  ) async {
+    // It names the bank and account it repairs, but no message stands behind
+    // it: it is not a bank SMS.
+    await _pump(
+      tester,
+      PaymentDetailRows(
+        entry: entry(bank: 'Canara', last4: '1234', channels: const {}),
+      ),
+    );
+    expect(find.text('Added by you'), findsOneWidget);
+    expect(find.text('Bank SMS, read on this phone'), findsNothing);
+    expect(find.text('Method'), findsNothing);
+  });
+
   testWidgets('a manual entry shows only When and Source', (tester) async {
-    await _pump(tester, PaymentDetailRows(entry: entry(bank: manualBank)));
+    await _pump(tester, PaymentDetailRows(entry: entry(bank: manualBank, channels: const {})));
     expect(find.text('Method'), findsNothing);
     expect(find.text('Added by you'), findsOneWidget);
   });
@@ -153,7 +169,7 @@ void main() {
     testWidgets('hidden for a manual entry', (tester) async {
       await _pump(
         tester,
-        ViewOriginalSms(entry: entry(bank: manualBank)),
+        ViewOriginalSms(entry: entry(bank: manualBank, channels: const {})),
         overrides: on(TargetPlatform.android, source: sms),
       );
       expect(button, findsNothing);

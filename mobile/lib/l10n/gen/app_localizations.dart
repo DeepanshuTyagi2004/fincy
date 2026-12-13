@@ -4666,12 +4666,6 @@ abstract class AppLocalizations {
   /// **'Fincy reads payment notifications only when you allow it in your phone settings.'**
   String get notificationsBody;
 
-  /// No description provided for @importSectionBody.
-  ///
-  /// In en, this message translates to:
-  /// **'Statement import is coming in a later update.'**
-  String get importSectionBody;
-
   /// No description provided for @exportSectionBody.
   ///
   /// In en, this message translates to:
@@ -9694,12 +9688,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Unlock'**
   String get statementPasswordOpen;
-
-  /// Statement preview: label of the bank row.
-  ///
-  /// In en, this message translates to:
-  /// **'Bank'**
-  String get statementBankLabel;
 
   /// Statement preview: bank row when the statement names no known bank.
   ///

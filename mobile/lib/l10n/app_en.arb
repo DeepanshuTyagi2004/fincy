@@ -3103,7 +3103,6 @@
   "languagePreview": "Preview",
   "inviteOneMonth": "1 month",
   "notificationsBody": "Fincy reads payment notifications only when you allow it in your phone settings.",
-  "importSectionBody": "Statement import is coming in a later update.",
   "exportSectionBody": "Data export is coming in a later update.",
   "insightsSliceCount": "{count, plural, =1{1 category} other{{count} categories}}",
   "@insightsSliceCount": {
@@ -7882,10 +7881,6 @@
   "statementPasswordOpen": "Unlock",
   "@statementPasswordOpen": {
     "description": "Dialog button: tries the password."
-  },
-  "statementBankLabel": "Bank",
-  "@statementBankLabel": {
-    "description": "Statement preview: label of the bank row."
   },
   "statementBankChoose": "Choose your bank",
   "@statementBankChoose": {

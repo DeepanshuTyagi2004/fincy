@@ -1,3 +1,6 @@
+import 'dart:io';
+
+import 'package:fincy/features/statement/statement_copy.dart';
 import 'package:fincy/features/statement/statement_pdf.dart';
 import 'package:fincy_engine/fincy_engine.dart';
 import 'package:flutter/material.dart';
@@ -323,6 +326,80 @@ void main() {
         findsOneWidget,
       );
       expect(find.textContaining('Add '), findsNothing);
+    });
+  });
+
+  group('the picker\'s copy of the PDF', () {
+    late Directory cache;
+    setUp(() => cache = Directory.systemTemp.createTempSync('fincy_cache'));
+    tearDown(() => cache.deleteSync(recursive: true));
+
+    File pdfIn(String folder) {
+      final dir = Directory('${cache.path}/$folder')
+        ..createSync(recursive: true);
+      return File('${dir.path}/statement.pdf')..writeAsStringSync('x');
+    }
+
+    test('a copy in the cache goes, with its emptied uuid folder', () {
+      final file = pdfIn('1234-uuid');
+      discardPickedCopy(file.path, cacheDir: cache.path);
+      expect(file.existsSync(), isFalse);
+      expect(file.parent.existsSync(), isFalse);
+      expect(cache.existsSync(), isTrue);
+    });
+
+    test('the folder stays while it holds something else', () {
+      final file = pdfIn('1234-uuid');
+      File('${file.parent.path}/other.txt').writeAsStringSync('y');
+      discardPickedCopy(file.path, cacheDir: cache.path);
+      expect(file.existsSync(), isFalse);
+      expect(file.parent.existsSync(), isTrue);
+    });
+
+    test('a deeper folder is emptied but never removed', () {
+      final file = pdfIn('a/b');
+      discardPickedCopy(file.path, cacheDir: cache.path);
+      expect(file.existsSync(), isFalse);
+      expect(file.parent.existsSync(), isTrue);
+    });
+
+    test('a file directly in the cache goes, the cache stays', () {
+      final file = File('${cache.path}/statement.pdf')..writeAsStringSync('x');
+      discardPickedCopy(file.path, cacheDir: cache.path);
+      expect(file.existsSync(), isFalse);
+      expect(cache.existsSync(), isTrue);
+    });
+
+    test('a file outside the cache is the user\'s own and stays', () {
+      final other = Directory.systemTemp.createTempSync('fincy_user');
+      addTearDown(() => other.deleteSync(recursive: true));
+      final file = File('${other.path}/statement.pdf')..writeAsStringSync('x');
+      discardPickedCopy(file.path, cacheDir: cache.path);
+      expect(file.existsSync(), isTrue);
+    });
+
+    test('a sibling folder sharing the cache\'s name prefix stays', () {
+      final sibling = Directory('${cache.path}-other')..createSync();
+      addTearDown(() => sibling.deleteSync(recursive: true));
+      final file = File('${sibling.path}/statement.pdf')
+        ..writeAsStringSync('x');
+      discardPickedCopy(file.path, cacheDir: cache.path);
+      expect(file.existsSync(), isTrue);
+    });
+
+    test('a path that climbs out of the cache stays', () {
+      final other = Directory.systemTemp.createTempSync('fincy_user');
+      addTearDown(() => other.deleteSync(recursive: true));
+      final file = File('${other.path}/statement.pdf')..writeAsStringSync('x');
+      final sneaky =
+          '${cache.path}/../${other.path.split('/').last}/'
+          'statement.pdf';
+      discardPickedCopy(sneaky, cacheDir: cache.path);
+      expect(file.existsSync(), isTrue);
+    });
+
+    test('a file already gone is no error', () {
+      discardPickedCopy('${cache.path}/x/gone.pdf', cacheDir: cache.path);
     });
   });
 }

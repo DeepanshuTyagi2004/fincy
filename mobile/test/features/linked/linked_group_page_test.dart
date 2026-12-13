@@ -55,6 +55,7 @@ LinkSuggestion _group({GroupStatus? status = GroupStatus.suggested}) =>
           200000,
           DateTime.utc(2026, 12, 4, 5, 30),
           bank: manualBank,
+          channels: const {},
           status: status,
         ),
         _m(
@@ -198,6 +199,60 @@ void main() {
         ),
       );
       expect(_text('STATEMENT'), findsOneWidget);
+      expect(_text('SMS'), findsOneWidget);
+    });
+
+    testWidgets('a statement row an SMS also saw is tagged SMS', (
+      tester,
+    ) async {
+      await _pump(
+        tester,
+        LinkSuggestion(
+          id: 7,
+          counterparty: 'Aditya Sharma',
+          members: [
+            _m(
+              1,
+              Direction.credit,
+              1000,
+              DateTime.utc(2026, 12, 3),
+              channels: const {Channel.statement, Channel.sms},
+            ),
+            _m(2, Direction.debit, 500, DateTime.utc(2026, 12, 3, 5)),
+          ],
+          net: const Paise(500),
+          netDirection: Direction.credit,
+        ),
+      );
+      expect(_text('STATEMENT'), findsNothing);
+      expect(_text('SMS'), findsNWidgets(2));
+    });
+
+    testWidgets('an entry added from a balance gap is tagged Manual', (
+      tester,
+    ) async {
+      await _pump(
+        tester,
+        LinkSuggestion(
+          id: 7,
+          counterparty: 'Aditya Sharma',
+          members: [
+            // Added from a gap: it names the bank, no message stands behind it.
+            _m(
+              1,
+              Direction.credit,
+              1000,
+              DateTime.utc(2026, 12, 3),
+              bank: 'Canara',
+              channels: const {},
+            ),
+            _m(2, Direction.debit, 500, DateTime.utc(2026, 12, 3, 5)),
+          ],
+          net: const Paise(500),
+          netDirection: Direction.credit,
+        ),
+      );
+      expect(_text('MANUAL'), findsOneWidget);
       expect(_text('SMS'), findsOneWidget);
     });
 
