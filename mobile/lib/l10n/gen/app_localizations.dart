@@ -9514,6 +9514,66 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Remove'**
   String get splitsRemovePersonConfirm;
+
+  /// Balance gap notice and row: the account holds more than Fincy saw arrive. amount is a rupee figure, bank the bank name, account the last digits.
+  ///
+  /// In en, this message translates to:
+  /// **'{amount} more in {bank} ••{account} than Fincy saw. Money received?'**
+  String balanceGapReceived(String amount, String bank, String account);
+
+  /// Balance gap notice and row: the account holds less than Fincy saw leave. amount is a rupee figure, bank the bank name, account the last digits.
+  ///
+  /// In en, this message translates to:
+  /// **'{amount} less in {bank} ••{account} than Fincy saw. Money spent?'**
+  String balanceGapSpent(String amount, String bank, String account);
+
+  /// Balance gap: the span between the two balance messages. from and to are an IST date and time such as 12 Dec, 3:10 pm.
+  ///
+  /// In en, this message translates to:
+  /// **'Between {from} and {to}'**
+  String balanceGapWindow(String from, String to);
+
+  /// Balance gap button: opens Add with the missing amount, date and account filled in.
+  ///
+  /// In en, this message translates to:
+  /// **'Add it'**
+  String get balanceGapAdd;
+
+  /// Balance gap button: hides that gap for good.
+  ///
+  /// In en, this message translates to:
+  /// **'Not now'**
+  String get balanceGapNotNow;
+
+  /// Home balance notice link to the Balance checks page, when more gaps are open. count is how many more.
+  ///
+  /// In en, this message translates to:
+  /// **'+{count} more'**
+  String balanceGapMore(int count);
+
+  /// Title of the page that lists every balance gap.
+  ///
+  /// In en, this message translates to:
+  /// **'Balance checks'**
+  String get balanceChecksTitle;
+
+  /// Button on the Balance checks page: opens the bank statement import.
+  ///
+  /// In en, this message translates to:
+  /// **'Import statement'**
+  String get balanceChecksImport;
+
+  /// Balance checks page: title when no gap is open.
+  ///
+  /// In en, this message translates to:
+  /// **'No gaps'**
+  String get balanceChecksEmptyTitle;
+
+  /// Balance checks page: message when no gap is open.
+  ///
+  /// In en, this message translates to:
+  /// **'Your balances add up with what Fincy has seen.'**
+  String get balanceChecksEmpty;
 }
 
 class _AppLocalizationsDelegate

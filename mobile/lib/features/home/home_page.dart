@@ -31,6 +31,8 @@ import '../../widgets/section_header.dart';
 import '../../widgets/states.dart';
 import '../auth/sign_in_controller.dart' show dataClearedNoticeProvider;
 import '../alerts/notification_nudge.dart';
+import '../balance/balance_checks_page.dart' show GapActions;
+import '../balance/balance_gaps.dart';
 import '../calendar/calendar_providers.dart';
 import '../calendar/month_calendar_card.dart';
 import '../insights/compare_periods.dart' show percentChange;
@@ -296,6 +298,7 @@ class _HomePageState extends ConsumerState<HomePage> {
     // Month so far against the same days of last month, from the provider the
     // Insights Compare tile reads, so both show one figure (#121).
     final compare = ref.watch(compareProvider(monthSoFarQuery)).value;
+    final gaps = ref.watch(balanceGapsProvider).value ?? const <BalanceGap>[];
     final lastMonth = monthShort(
       ist.month == DateTime.january ? DateTime.december : ist.month - 1,
       locale,
@@ -415,6 +418,33 @@ class _HomePageState extends ConsumerState<HomePage> {
                           ),
                         )
                       : null,
+                ),
+                // Money moved between two balance messages with no row to
+                // show for it: the newest open gap, with a link to the rest.
+                Reveal(
+                  child: gaps.isEmpty
+                      ? null
+                      : _Notice(
+                          child: _NoticeBanner(
+                            icon: Icons.account_balance_wallet_outlined,
+                            message: balanceGapMessage(l10n, gaps.first),
+                            detail: balanceGapWindow(context, gaps.first),
+                            actions: GapActions(
+                              onAdd: () => addBalanceGap(context, gaps.first),
+                              onNotNow: () =>
+                                  unawaited(dismissBalanceGap(ref, gaps.first)),
+                            ),
+                            footer: gaps.length > 1
+                                ? FincyButton(
+                                    key: const ValueKey('balance-gap-more'),
+                                    label: l10n.balanceGapMore(gaps.length - 1),
+                                    kind: FincyButtonKind.text,
+                                    onPressed: () =>
+                                        context.push(Routes.balanceChecks),
+                                  )
+                                : null,
+                          ),
+                        ),
                 ),
                 const SizedBox(height: Space.s24),
                 Entrance(
@@ -798,9 +828,12 @@ class _NoticeBanner extends StatelessWidget {
   const _NoticeBanner({
     required this.icon,
     required this.message,
-    required this.actionLabel,
-    required this.actionKey,
-    required this.onAction,
+    this.actionLabel,
+    this.actionKey,
+    this.onAction,
+    this.detail,
+    this.actions,
+    this.footer,
     this.dismissLabel,
     this.dismissKey,
     this.onDismiss,
@@ -808,9 +841,18 @@ class _NoticeBanner extends StatelessWidget {
 
   final IconData icon;
   final String message;
-  final String actionLabel;
-  final Key actionKey;
-  final VoidCallback onAction;
+  final String? actionLabel;
+  final Key? actionKey;
+  final VoidCallback? onAction;
+
+  /// A smaller line under the message.
+  final String? detail;
+
+  /// Buttons that replace the one [actionLabel] button.
+  final Widget? actions;
+
+  /// A link under the buttons.
+  final Widget? footer;
 
   /// A close button after the message, when the notice can be hidden.
   final String? dismissLabel;
@@ -850,13 +892,19 @@ class _NoticeBanner extends StatelessWidget {
                 ),
             ],
           ),
+          if (detail != null) ...[
+            const SizedBox(height: Space.s4),
+            Text(detail!, style: Theme.of(context).textTheme.bodySmall),
+          ],
           const SizedBox(height: Space.s12),
-          FincyButton(
-            key: actionKey,
-            label: actionLabel,
-            kind: FincyButtonKind.secondary,
-            onPressed: onAction,
-          ),
+          actions ??
+              FincyButton(
+                key: actionKey,
+                label: actionLabel!,
+                kind: FincyButtonKind.secondary,
+                onPressed: onAction,
+              ),
+          ?footer,
         ],
       ),
     );

@@ -7724,5 +7724,80 @@
   "splitsRemovePersonConfirm": "Remove",
   "@splitsRemovePersonConfirm": {
     "description": "Confirm button for removing someone kept only on this phone."
+  },
+  "balanceGapReceived": "{amount} more in {bank} ••{account} than Fincy saw. Money received?",
+  "@balanceGapReceived": {
+    "description": "Balance gap notice and row: the account holds more than Fincy saw arrive. amount is a rupee figure, bank the bank name, account the last digits.",
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      },
+      "bank": {
+        "type": "String"
+      },
+      "account": {
+        "type": "String"
+      }
+    }
+  },
+  "balanceGapSpent": "{amount} less in {bank} ••{account} than Fincy saw. Money spent?",
+  "@balanceGapSpent": {
+    "description": "Balance gap notice and row: the account holds less than Fincy saw leave. amount is a rupee figure, bank the bank name, account the last digits.",
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      },
+      "bank": {
+        "type": "String"
+      },
+      "account": {
+        "type": "String"
+      }
+    }
+  },
+  "balanceGapWindow": "Between {from} and {to}",
+  "@balanceGapWindow": {
+    "description": "Balance gap: the span between the two balance messages. from and to are an IST date and time such as 12 Dec, 3:10 pm.",
+    "placeholders": {
+      "from": {
+        "type": "String"
+      },
+      "to": {
+        "type": "String"
+      }
+    }
+  },
+  "balanceGapAdd": "Add it",
+  "@balanceGapAdd": {
+    "description": "Balance gap button: opens Add with the missing amount, date and account filled in."
+  },
+  "balanceGapNotNow": "Not now",
+  "@balanceGapNotNow": {
+    "description": "Balance gap button: hides that gap for good."
+  },
+  "balanceGapMore": "+{count} more",
+  "@balanceGapMore": {
+    "description": "Home balance notice link to the Balance checks page, when more gaps are open. count is how many more.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "balanceChecksTitle": "Balance checks",
+  "@balanceChecksTitle": {
+    "description": "Title of the page that lists every balance gap."
+  },
+  "balanceChecksImport": "Import statement",
+  "@balanceChecksImport": {
+    "description": "Button on the Balance checks page: opens the bank statement import."
+  },
+  "balanceChecksEmptyTitle": "No gaps",
+  "@balanceChecksEmptyTitle": {
+    "description": "Balance checks page: title when no gap is open."
+  },
+  "balanceChecksEmpty": "Your balances add up with what Fincy has seen.",
+  "@balanceChecksEmpty": {
+    "description": "Balance checks page: message when no gap is open."
   }
 }

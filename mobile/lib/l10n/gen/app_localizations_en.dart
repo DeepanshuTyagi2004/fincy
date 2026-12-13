@@ -5898,4 +5898,43 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get splitsRemovePersonConfirm => 'Remove';
+
+  @override
+  String balanceGapReceived(String amount, String bank, String account) {
+    return '$amount more in $bank ••$account than Fincy saw. Money received?';
+  }
+
+  @override
+  String balanceGapSpent(String amount, String bank, String account) {
+    return '$amount less in $bank ••$account than Fincy saw. Money spent?';
+  }
+
+  @override
+  String balanceGapWindow(String from, String to) {
+    return 'Between $from and $to';
+  }
+
+  @override
+  String get balanceGapAdd => 'Add it';
+
+  @override
+  String get balanceGapNotNow => 'Not now';
+
+  @override
+  String balanceGapMore(int count) {
+    return '+$count more';
+  }
+
+  @override
+  String get balanceChecksTitle => 'Balance checks';
+
+  @override
+  String get balanceChecksImport => 'Import statement';
+
+  @override
+  String get balanceChecksEmptyTitle => 'No gaps';
+
+  @override
+  String get balanceChecksEmpty =>
+      'Your balances add up with what Fincy has seen.';
 }
