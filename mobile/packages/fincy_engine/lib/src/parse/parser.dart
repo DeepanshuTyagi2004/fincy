@@ -427,6 +427,7 @@ final _spent = RegExp(r'\bspent\b', caseSensitive: false);
 
 final _noticeUnlessCompleted = RegExp(
   r'\bmandate\b'
+  r'|\binitiated\b|\b(?:is|being) process(?:ed|ing)\b'
   r'|\bstatement (?:is )?(?:generated|due|for)\b'
   r'|(?<!\bif\b[^.\n]*)'
   r'\b(?:to|shall|would|will) be (?:processed|delivered|presented|executed'

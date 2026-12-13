@@ -62,6 +62,7 @@ Future<bool> classifyNew(
 
   final decisions = await decisionsByTxn(db, rowIds);
   final templateIds = await templateIdsByTxn(db, rowIds);
+  final appOnly = await notificationOnlyTxns(db);
   final ambiguous = await ambiguousTxns(db, rowIds);
   final resolver = await loadResolver(db);
   final merchantOf = merchantsOf(rows, merchants);
@@ -69,6 +70,7 @@ Future<bool> classifyNew(
     rows,
     decisions: decisions,
     templateIds: templateIds,
+    notificationOnly: appOnly,
     templates: templates,
     merchantOf: merchantOf,
     userName: userName,
@@ -86,6 +88,7 @@ Future<bool> classifyNew(
         r,
         decisions: decisions[r.id],
         templateIds: templateIds[r.id],
+        fromPaymentApp: appOnly.contains(r.id),
         mark: marks[r.id],
         merchant: merchantOf[r.id],
         ruleCategory: resolver.ruleCategoryOf(

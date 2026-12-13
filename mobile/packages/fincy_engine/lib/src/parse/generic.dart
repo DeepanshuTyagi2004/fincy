@@ -24,6 +24,9 @@ bool isGenericTemplateId(String? templateId) =>
 /// or a reference. A credit whose wording names it ([creditHint]: interest,
 /// refund, salary, cashback, dividend) needs no payee: the bank itself is the
 /// payer. Anything less clear waits in review.
+///
+/// A payment-app notification ([fromPaymentApp]) carries no account ending:
+/// the listed app stands in for the account, so that requirement is dropped.
 bool genericCountsAlone({
   required Direction direction,
   required String? accountLast4,
@@ -31,16 +34,17 @@ bool genericCountsAlone({
   required String? upiId,
   required String? reference,
   String? creditHint,
+  bool fromPaymentApp = false,
 }) =>
     direction != Direction.unknown &&
-    accountLast4 != null &&
+    (fromPaymentApp || accountLast4 != null) &&
     (counterparty != null ||
         upiId != null ||
         reference != null ||
         creditHint != null);
 
 final _currency = RegExp(
-  r'\b(?:rs\.?|inr|₹)\s*:?\s*([\d,]+(?:\.\d+)?)',
+  r'(?:\b(?:rs\.?|inr)|₹)\s*:?\s*([\d,]+(?:\.\d+)?)',
   caseSensitive: false,
 );
 

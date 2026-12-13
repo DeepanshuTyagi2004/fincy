@@ -418,5 +418,75 @@
       "amount": 24000,
       "counterparty": "Asha Rao"
     }
+  },
+  {
+    "name": "slice_notif_received",
+    "package": "indwin.c3.shareapp",
+    "title": "Payment received",
+    "text": "You have received ₹480 from RAHUL KUMAR",
+    "postedAt": "2026-12-08T04:30:00Z",
+    "expect": {
+      "template": "slice_notif_received",
+      "direction": "credit",
+      "bank": "slice",
+      "amount": 48000,
+      "counterparty": "RAHUL KUMAR"
+    }
+  },
+  {
+    "name": "slice_notif_amount_received",
+    "package": "indwin.c3.shareapp",
+    "title": "Payment received",
+    "text": "₹480 received from Rahul Kumar",
+    "postedAt": "2026-12-08T04:30:00Z",
+    "expect": {
+      "template": "slice_notif_amount_received",
+      "direction": "credit",
+      "bank": "slice",
+      "amount": 48000,
+      "counterparty": "Rahul Kumar"
+    }
+  },
+  {
+    "name": "slice_notif_sent_you",
+    "package": "indwin.c3.shareapp",
+    "title": "Rahul Kumar sent you ₹480",
+    "text": "",
+    "postedAt": "2026-12-08T04:30:00Z",
+    "expect": {
+      "template": "slice_notif_sent_you",
+      "direction": "credit",
+      "bank": "slice",
+      "amount": 48000,
+      "counterparty": "Rahul Kumar"
+    }
+  },
+  {
+    "name": "slice_notif_paid",
+    "package": "indwin.c3.shareapp",
+    "title": "Payment sent",
+    "text": "Paid ₹250 to Blinkit",
+    "postedAt": "2026-12-08T04:30:00Z",
+    "expect": {
+      "template": "slice_notif_paid",
+      "direction": "debit",
+      "bank": "slice",
+      "amount": 25000,
+      "counterparty": "Blinkit"
+    }
+  },
+  {
+    "name": "slice_notif_paid",
+    "package": "indwin.c3.shareapp",
+    "title": "Payment sent",
+    "text": "Sent ₹99 to ravi@okaxis",
+    "postedAt": "2026-12-08T04:30:00Z",
+    "expect": {
+      "template": "slice_notif_paid",
+      "direction": "debit",
+      "bank": "slice",
+      "amount": 9900,
+      "counterparty": "ravi@okaxis"
+    }
   }
 ]

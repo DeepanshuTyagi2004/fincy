@@ -110,7 +110,7 @@ Known gaps from review (deferred, small): cancelling an import takes up to one p
 
 Candidates. The order is not agreed. Confirm with the owner before starting one.
 
-- Parked from the SMS reading review (cap reached): the generic payee filler-word list is fixed (a new footer word can slip through as a payee); the generic reader does not read a bare "₹" amount; "Rs 1.25 Cr" reads as a credit; IMPS/RTGS HDFC credit wording assumed to match NEFT (no real samples).
+- Parked from the SMS reading review (cap reached): the generic payee filler-word list is fixed (a new footer word can slip through as a payee); "Rs 1.25 Cr" reads as a credit; IMPS/RTGS HDFC credit wording assumed to match NEFT (no real samples).
 - Parked from income categories: a UPI remark such as "refund" or "salary advance" from a person can set a credit hint (the parser does not expose the remark segment); credits have no "always for this payer" rule (the rules table is keyed by pattern only); the CSV now exports old credits' category blank instead of `other`.
 - Parked from the alert Yes button: a catch-up whose ingest lease is denied leaves Yes taps queued until the next read.
 

@@ -33,6 +33,20 @@ void main() {
     }
   });
 
+  test('slice credit notification becomes a counted credit', () async {
+    final f = loadNotificationFixtures().firstWhere(
+      (f) => f['name'] == 'slice_notif_received',
+    );
+    final report = await engine.ingestNotifications([
+      notificationFromFixture(f),
+    ]);
+    expect(report.parsed, 1);
+    final entry = (await ledger()).single;
+    expect(entry.direction, Direction.credit);
+    expect(entry.amount.value, 48000);
+    expect(entry.ledgerClass, isNot(LedgerClass.needsReview));
+  });
+
   test('parses Google Pay paid notification', () async {
     await engine.ingestNotifications([
       notificationOf(
@@ -272,20 +286,25 @@ void main() {
   });
 
   test('notification templates never read an SMS or an email', () async {
-    final sms = await engine.ingest([
+    await engine.ingest([
       smsOf('Asha Rao sent ₹300 to you.', at, sender: 'VM-PHONEPE'),
       smsOf('Received ₹50 from Asha Rao on Paytm', at, sender: 'VM-PAYTM'),
       smsOf('Paid ₹10 to Asha Rao', at, sender: 'AD-HDFCBK'),
     ]);
-    final mail = await engine.ingestEmails([
+    await engine.ingestEmails([
       emailOf(body: 'Asha Rao sent you ₹240.00.', at: at),
       emailOf(id: 'm2', body: 'Payment of ₹962 to BILLER successful', at: at),
     ]);
-    expect(sms.parsed + mail.parsed, 0);
+    // The generic reader may read these (it reads `₹`), but never as a
+    // notification template, and never as a counted row: no account ending.
     final ids = await storedTemplateIds(engine);
     expect(
       ids.whereType<String>().where((id) => id.contains('_notif_')),
       isEmpty,
+    );
+    expect(
+      (await ledger()).map((e) => e.ledgerClass),
+      everyElement(LedgerClass.needsReview),
     );
   });
 }

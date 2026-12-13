@@ -529,6 +529,7 @@ Future<int> _recordTransaction(
                             upiId: facts.upiId?.value,
                             reference: facts.reference,
                             creditHint: facts.creditHint?.name,
+                            fromPaymentApp: channel == Channel.notification,
                           )
                   ? LedgerClass.needsReview.name
                   : ledgerClassOf(facts.direction).name,

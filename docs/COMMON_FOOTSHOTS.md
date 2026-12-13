@@ -64,6 +64,7 @@ Mistakes that are easy to make in this project and costly to fix later. Add new 
 - **Hardcoding sender IDs only.** Sender IDs change (`VM-HDFCBK`, `AD-HDFCBK`, `JD-HDFCBK`...). Match on the stable suffix and support config updates.
 - **Not bumping the parser version.** Without it you cannot tell which transactions to re-parse after a fix.
 - **Calling an LLM per SMS.** It is slow, costly and leaks data. Use deterministic parsing first, and ML only for unresolved cases.
+- `\b` never matches before `₹` (it is not a word character), so `\b(?:rs\.?|inr|₹)` silently misses every `₹480` amount and the text goes to `Unknown`. Write `(?:\b(?:rs\.?|inr)|₹)`. A reading that now succeeds can need a gate it never needed before (the not-completed words), and a generic reading from a payment-app notification has no account ending, so `genericCountsAlone` takes `fromPaymentApp` (2026-12-13).
 
 ## Node backend
 - **Committing `.env.keys` or a plaintext `.env`.** The encrypted `.env` files are safe in git; `.env.keys` (private keys) is not, and it is git-ignored. If a key ever leaks, the encrypted values in git history are readable: rotate every secret in that env file, then re-encrypt with new keys. `tool/check-env-encrypted.sh` fails CI on plaintext values.

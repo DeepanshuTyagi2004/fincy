@@ -637,8 +637,11 @@ void main() {
                   fixtures.firstWhere((f) => f['name'] == names[i])['sender']!
                       as String,
               body: RawText(
-                fixtures.firstWhere((f) => f['name'] == names[i])['body']!
-                    as String,
+                (fixtures.firstWhere((f) => f['name'] == names[i])['body']!
+                        as String) +
+                    // The generic reader refuses "upcoming"; a template does
+                    // not, so only the current bundle reads the rupee sign.
+                    (i == 1 ? '\nUpcoming offers on UPI' : ''),
               ),
               receivedAt: DateTime.utc(2026, 3, 1).add(Duration(hours: i)),
               inboxId: i + 1,
@@ -738,7 +741,7 @@ void main() {
         expect(upgraded.read<String>('outcome'), 'parsed');
         expect(upgraded.read<String?>('template_id'), isNotNull);
         expect(upgraded.read<int?>('amount_paise'), isNotNull);
-        expect(upgraded.read<int>('bundle_version'), 5);
+        expect(upgraded.read<int>('bundle_version'), 6);
         expect(upgraded.read<String?>('reason'), isNull);
         final linked = await column(
           e,

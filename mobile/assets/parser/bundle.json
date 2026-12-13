@@ -1,5 +1,5 @@
 {
-  "version": 5,
+  "version": 6,
   "gate": {
     "currency": "(?:rs\\.?|inr|₹)\\s?\\d"
   },
@@ -2177,6 +2177,70 @@
       "verified": false,
       "note": "guessed format, confirm on a device",
       "pattern": "(?:you )?paid (?:rs\\.?|inr|₹)\\s*(?<amount>[\\d,]+(?:\\.\\d+)?) to (?<counterparty>[^\\n]+?)(?= via |\\s*(?:\\n|$))"
+    },
+    {
+      "id": "slice_notif_received",
+      "rev": 1,
+      "bank": "slice",
+      "senders": [
+        "SLICE"
+      ],
+      "direction": "credit",
+      "method": "upi",
+      "channels": [
+        "notification"
+      ],
+      "verified": false,
+      "note": "guessed format, confirm on a device",
+      "pattern": "(?:you have )?received (?:rs\\.?|inr|₹)\\s*(?<amount>[\\d,]+(?:\\.\\d+)?) from (?<counterparty>[^\\n]+?)(?= on | via |\\s*(?:\\n|$))"
+    },
+    {
+      "id": "slice_notif_amount_received",
+      "rev": 1,
+      "bank": "slice",
+      "senders": [
+        "SLICE"
+      ],
+      "direction": "credit",
+      "method": "upi",
+      "channels": [
+        "notification"
+      ],
+      "verified": false,
+      "note": "guessed format, confirm on a device",
+      "pattern": "(?:rs\\.?|inr|₹)\\s*(?<amount>[\\d,]+(?:\\.\\d+)?) received from (?<counterparty>[^\\n]+?)(?= on | via |\\s*(?:\\n|$))"
+    },
+    {
+      "id": "slice_notif_sent_you",
+      "rev": 1,
+      "bank": "slice",
+      "senders": [
+        "SLICE"
+      ],
+      "direction": "credit",
+      "method": "upi",
+      "channels": [
+        "notification"
+      ],
+      "verified": false,
+      "note": "guessed format, confirm on a device",
+      "pattern": "(?:^|\\n)(?<counterparty>[^\\n]+?) sent you (?:rs\\.?|inr|₹)\\s*(?<amount>[\\d,]+(?:\\.\\d+)?)"
+    },
+    {
+      "id": "slice_notif_paid",
+      "rev": 1,
+      "bank": "slice",
+      "senders": [
+        "SLICE"
+      ],
+      "direction": "debit",
+      "method": "upi",
+      "channels": [
+        "notification"
+      ],
+      "verified": false,
+      "note": "guessed format, confirm on a device",
+      "pattern": "(?:paid|sent) (?:rs\\.?|inr|₹)\\s*(?<amount>[\\d,]+(?:\\.\\d+)?) to (?<counterparty>[^\\n]+?)(?= via | on |\\s*(?:\\n|$))"
     },
     {
       "id": "phonepe_notif_sent_to_you",

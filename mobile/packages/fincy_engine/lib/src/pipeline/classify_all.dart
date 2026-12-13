@@ -11,6 +11,7 @@ import '../classify/shop_words.dart';
 import '../classify/transfers.dart';
 import '../domain/money.dart';
 import '../domain/transaction.dart';
+import '../ingest/channel.dart';
 import '../parse/bundle.dart';
 import '../parse/generic.dart';
 import '../patterns/patterns.dart';
@@ -77,6 +78,7 @@ Future<void> classifyAll(
   final rows = await db.select(db.transactions).get();
   final decisions = await decisionsByTxn(db);
   final templateIds = await templateIdsByTxn(db);
+  final appOnly = await notificationOnlyTxns(db);
   final ambiguous = await ambiguousTxns(db);
   final resolver = await loadResolver(db);
   final merchantOf = merchantsOf(rows, merchants);
@@ -84,6 +86,7 @@ Future<void> classifyAll(
     rows,
     decisions: decisions,
     templateIds: templateIds,
+    notificationOnly: appOnly,
     templates: templates,
     merchantOf: merchantOf,
     userName: userName,
@@ -95,6 +98,7 @@ Future<void> classifyAll(
         r,
         decisions: decisions[r.id],
         templateIds: templateIds[r.id],
+        fromPaymentApp: appOnly.contains(r.id),
         mark: marks[r.id],
         merchant: merchantOf[r.id],
         ruleCategory: resolver.ruleCategoryOf(
@@ -249,12 +253,18 @@ Map<int, TransferMark> transferMarksOf(
   Iterable<TxnRow> rows, {
   required Map<int, Map<String, String>> decisions,
   required Map<int, List<String?>> templateIds,
+  required Set<int> notificationOnly,
   required Map<String, BankTemplate> templates,
   required Map<int, Merchant?> merchantOf,
   String? userName,
 }) => findTransfers([
   for (final r in rows)
-    if (pairsAsTransfer(r, decisions[r.id], templateIds[r.id]))
+    if (pairsAsTransfer(
+      r,
+      decisions[r.id],
+      templateIds[r.id],
+      fromPaymentApp: notificationOnly.contains(r.id),
+    ))
       TransferTxn(
         id: r.id,
         amount: Paise(r.amountPaise),
@@ -276,17 +286,20 @@ Map<int, TransferMark> transferMarksOf(
 bool pairsAsTransfer(
   TxnRow r,
   Map<String, String>? decided,
-  List<String?>? templateIds,
-) =>
+  List<String?>? templateIds, {
+  required bool fromPaymentApp,
+}) =>
     decided?[decisionTransfer] == null &&
     decided?[decisionExclude] == null &&
-    _ingestClassOf(r, decided, templateIds) != LedgerClass.needsReview;
+    _ingestClassOf(r, decided, templateIds, fromPaymentApp) !=
+        LedgerClass.needsReview;
 
 /// What the classifier reads of [r], before scan and group marks.
 ClassInput classInputOf(
   TxnRow r, {
   required Map<String, String>? decisions,
   required List<String?>? templateIds,
+  required bool fromPaymentApp,
   required TransferMark? mark,
   required Merchant? merchant,
   required String? ruleCategory,
@@ -294,7 +307,7 @@ ClassInput classInputOf(
   id: r.id,
   amount: Paise(r.amountPaise),
   direction: Direction.values.byName(r.direction),
-  ingestClass: _ingestClassOf(r, decisions, templateIds),
+  ingestClass: _ingestClassOf(r, decisions, templateIds, fromPaymentApp),
   occurredAt: r.occurredAt.toUtc(),
   counterparty: r.counterparty,
   upiId: r.upiId,
@@ -622,6 +635,7 @@ LedgerClass _ingestClassOf(
   TxnRow r,
   Map<String, String>? decided,
   List<String?>? templateIds,
+  bool fromPaymentApp,
 ) {
   final stored = LedgerClass.values.byName(r.ledgerClass);
   final direction = Direction.values.byName(r.direction);
@@ -642,6 +656,7 @@ LedgerClass _ingestClassOf(
         upiId: r.upiId,
         reference: r.reference,
         creditHint: r.creditHint,
+        fromPaymentApp: fromPaymentApp,
       )
       ? stored
       : LedgerClass.needsReview;
@@ -664,6 +679,13 @@ Future<Map<int, Map<String, String>>> decisionsByTxn(
   }
   return byTxn;
 }
+
+/// Transactions whose events all came from app notifications. Their generic
+/// readings count without an account ending (the app stands in for it).
+Future<Set<int>> notificationOnlyTxns(FincyDatabase db) async => {
+  for (final e in (await db.channelsByTxn()).entries)
+    if (e.value.every((c) => c == Channel.notification)) e.key,
+};
 
 /// The template ids of each transaction's events, of [only] when given.
 Future<Map<int, List<String?>>> templateIdsByTxn(

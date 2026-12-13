@@ -304,6 +304,43 @@ void main() {
       expect(clear(direction: Direction.unknown, name: 'RAVI'), isFalse);
     });
 
+    test('reads rupee-sign amounts', () {
+      int? paise(String body) => readGeneric(
+        body,
+        bundle: loadBundle(),
+        bank: 'k',
+        receivedAt: t,
+      )?.amount.value;
+      expect(paise('Received ₹480 from Rahul Kumar'), 48000);
+      expect(paise('Received ₹ 480 from Rahul'), 48000);
+      expect(paise('₹1,00,000.50 credited to a/c XX1234'), 10000050);
+    });
+
+    test('notification generic reading counts without an account', () {
+      bool counts({required bool fromPaymentApp}) => genericCountsAlone(
+        direction: Direction.credit,
+        accountLast4: null,
+        counterparty: 'Rahul',
+        upiId: null,
+        reference: null,
+        fromPaymentApp: fromPaymentApp,
+      );
+      expect(counts(fromPaymentApp: true), isTrue);
+    });
+
+    test('sms generic reading without an account stays in review', () {
+      expect(
+        genericCountsAlone(
+          direction: Direction.credit,
+          accountLast4: null,
+          counterparty: 'Rahul',
+          upiId: null,
+          reference: null,
+        ),
+        isFalse,
+      );
+    });
+
     test('a bare thank-you is stamped as a confirmation', () {
       final o = parser.parse(
         sms('AD-KOTAKB', 'Thank you! Rs 1,200.00 paid towards BESCOM bill'),

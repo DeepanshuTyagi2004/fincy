@@ -540,6 +540,15 @@ void main() {
       final card = loadEmailFixtures().firstWhere(
         (f) => f['name'] == 'slice_email_card_upi_spent',
       );
+      // The generic reader refuses "upcoming"; a template does not, so only
+      // the bundle with the template reads this mail.
+      final mail = emailOf(
+        id: 'c',
+        from: card['from'] as String,
+        subject: card['subject'] as String,
+        body: '${card['body']}\nUpcoming offers on UPI',
+        at: DateTime.parse(card['receivedAt'] as String),
+      );
       Future<FincyEngine> openAt(int delta, {bool withTemplate = true}) {
         final bundle = jsonDecode(bundleJson()) as Map<String, Object?>;
         bundle['version'] = (bundle['version']! as int) + delta;
@@ -558,7 +567,7 @@ void main() {
       }
 
       final older = await openAt(0, withTemplate: false);
-      final first = await older.ingestEmails([emailFromFixture(card, id: 'c')]);
+      final first = await older.ingestEmails([mail]);
       expect(first.unknown, 1);
       expect(await older.knownEmailIds(['c']), {'c'});
       await older.close();
@@ -566,7 +575,7 @@ void main() {
       final newer = await openAt(1);
       addTearDown(newer.close);
       expect(await newer.knownEmailIds(['c']), isEmpty);
-      final again = await newer.ingestEmails([emailFromFixture(card, id: 'c')]);
+      final again = await newer.ingestEmails([mail]);
       expect(again.parsed, 1);
       final entry = (await newer.watchLedger().first).single;
       expect(entry.amount.value, 14600);
