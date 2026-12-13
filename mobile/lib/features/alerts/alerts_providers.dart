@@ -55,7 +55,10 @@ class PaymentAlertsEnabled extends Notifier<bool> {
     state = on;
     final host = ref.read(hostApiProvider);
     await host.setPaymentAlerts(on);
-    if (!on) await host.cancelAllPaymentAlerts();
+    if (!on) {
+      await host.cancelAllPaymentAlerts();
+      await host.cancelBalanceGapAlert();
+    }
   }
 }
 

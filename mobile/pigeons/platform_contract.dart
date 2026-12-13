@@ -318,6 +318,10 @@ abstract class FincyHostApi {
   /// iOS: no-op.
   void postBalanceGapAlert(BalanceGapAlertMsg msg);
 
+  /// Android: cancels the balance-check notification. The payment clear
+  /// leaves it. iOS: no-op.
+  void cancelBalanceGapAlert();
+
   /// Android: the Yes taps made on notifications and not yet acknowledged,
   /// oldest first. Does not clear them: an answer stays queued until
   /// [ackAlertAccepts], so a crash or a failed write loses none. iOS: empty.

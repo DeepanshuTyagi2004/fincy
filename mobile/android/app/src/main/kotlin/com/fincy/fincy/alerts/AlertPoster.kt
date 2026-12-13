@@ -77,6 +77,8 @@ class AndroidAlertPort(
         manager.notify(BALANCE_TAG, BALANCE_ID, notification)
     }
 
+    override fun cancelBalanceGap() = manager.cancel(BALANCE_TAG, BALANCE_ID)
+
     override fun cancel(txnIds: List<Long>) {
         for (id in txnIds) manager.cancel(TAG, id.toInt())
         // Last child gone: the summary goes with it.

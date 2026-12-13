@@ -14,6 +14,9 @@ interface AlertPort {
     /** Posts the one balance-check notification, replacing the one before it. */
     fun postBalanceGap(msg: BalanceGapAlertMsg)
 
+    /** Cancels the balance-check notification (alerts switched off, data wiped). */
+    fun cancelBalanceGap()
+
     /** Cancels the notifications for these ledger ids; the summary goes with the last child. */
     fun cancel(txnIds: List<Long>)
 
@@ -42,6 +45,7 @@ interface AlertPort {
     object None : AlertPort {
         override fun post(batch: AlertBatchMsg) {}
         override fun postBalanceGap(msg: BalanceGapAlertMsg) {}
+        override fun cancelBalanceGap() {}
         override fun cancel(txnIds: List<Long>) {}
         override fun cancelAll() {}
         override fun pendingAccepts() = emptyList<Pair<Long, String>>()

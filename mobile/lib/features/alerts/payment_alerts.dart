@@ -79,6 +79,10 @@ class PaymentAlerts {
   /// Tells the user about the newest balance gap not yet told: one notice at
   /// a time, a newer one replaces it. The engine hands each gap out once.
   Future<void> _notifyBalanceGap() async {
+    // A backfill or rescan may have the ledger half-linked: a gap read now
+    // could be false, and the cursor would be used up. The next sync after
+    // it settles picks the gap up.
+    if (!await _ref.read(engineProvider).isSettled()) return;
     final now = _ref.read(clockSourceProvider)();
     final gaps = await _ref
         .read(engineProvider)

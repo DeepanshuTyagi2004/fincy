@@ -1099,6 +1099,11 @@ interface FincyHostApi {
    */
   fun postBalanceGapAlert(msg: BalanceGapAlertMsg)
   /**
+   * Android: cancels the balance-check notification. The payment clear
+   * leaves it. iOS: no-op.
+   */
+  fun cancelBalanceGapAlert()
+  /**
    * Android: the Yes taps made on notifications and not yet acknowledged,
    * oldest first. Does not clear them: an answer stays queued until
    * [ackAlertAccepts], so a crash or a failed write loses none. iOS: empty.
@@ -1511,6 +1516,22 @@ interface FincyHostApi {
             val msgArg = args[0] as BalanceGapAlertMsg
             val wrapped: List<Any?> = try {
               api.postBalanceGapAlert(msgArg)
+              listOf(null)
+            } catch (exception: Throwable) {
+              PlatformContractPigeonUtils.wrapError(exception)
+            }
+            reply.reply(wrapped)
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
+      run {
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.fincy.FincyHostApi.cancelBalanceGapAlert$separatedMessageChannelSuffix", codec)
+        if (api != null) {
+          channel.setMessageHandler { _, reply ->
+            val wrapped: List<Any?> = try {
+              api.cancelBalanceGapAlert()
               listOf(null)
             } catch (exception: Throwable) {
               PlatformContractPigeonUtils.wrapError(exception)

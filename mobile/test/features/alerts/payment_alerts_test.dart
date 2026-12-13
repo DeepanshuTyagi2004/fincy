@@ -1,5 +1,9 @@
 import 'dart:convert';
 
+import 'package:fincy/app/clock.dart';
+import 'package:fincy/app/import_controller.dart' show hostApiProvider;
+import 'package:fincy/app/providers.dart';
+import 'package:fincy/features/onboarding/notification_permission.dart';
 import 'package:fincy/app/categories.dart' show CustomCategories;
 import 'package:fincy/app/mask_amounts.dart';
 import 'package:fincy/features/alerts/alerts_providers.dart';
@@ -331,6 +335,44 @@ void main() {
       expect(rig.host.balanceGapAlerts, isEmpty);
       // The gap was not used up: it alerts once the switch is on.
       await _on(rig);
+      await rig.container.read(paymentAlertsProvider).sync();
+      expect(rig.host.balanceGapAlerts, hasLength(1));
+    });
+
+    test('switching alerts off cancels the balance-check alert', () async {
+      final rig = await openRig(_missedCredit);
+      await _on(rig);
+      await rig.container
+          .read(paymentAlertsEnabledProvider.notifier)
+          .set(false);
+      expect(rig.host.balanceGapCancels, 1);
+    });
+
+    test('the end-of-day clear leaves the balance-check alert', () async {
+      final rig = await openRig(todaySms([5]));
+      await _on(rig);
+      await rig.container.read(paymentAlertsProvider).sync();
+      final late = DateTime.utc(2026, 12, 11, 6);
+      rig.container.updateOverrides([
+        engineProvider.overrideWithValue(rig.engine),
+        keyStoreProvider.overrideWithValue(rig.keys),
+        hostApiProvider.overrideWithValue(rig.host),
+        notificationPermissionProvider.overrideWithValue(rig.notifications),
+        clockSourceProvider.overrideWithValue(() => late),
+      ]);
+      await rig.container.read(paymentAlertsProvider).sync();
+      expect(rig.host.alertCalls, contains('cancelAll'));
+      expect(rig.host.balanceGapCancels, 0);
+    });
+
+    test('an unsettled ledger holds the gap back, uncounted', () async {
+      final rig = await openRig(const []);
+      await _on(rig);
+      rig.engine.beginExternalRun();
+      await rig.engine.ingest(_missedCredit);
+      await rig.container.read(paymentAlertsProvider).sync();
+      expect(rig.host.balanceGapAlerts, isEmpty);
+      await rig.engine.endExternalRun();
       await rig.container.read(paymentAlertsProvider).sync();
       expect(rig.host.balanceGapAlerts, hasLength(1));
     });

@@ -77,6 +77,7 @@ class ContractHostTest {
         val alerts = object : AlertPort {
             override fun post(batch: AlertBatchMsg) { calls += "post:${batch.alerts.size}:${batch.groupKey}" }
             override fun postBalanceGap(msg: BalanceGapAlertMsg) { calls += "gap:${msg.route}:${msg.channelName}" }
+            override fun cancelBalanceGap() { calls += "cancelGap" }
             override fun cancel(txnIds: List<Long>) { calls += "cancel:$txnIds" }
             override fun cancelAll() { calls += "cancelAll" }
             override fun pendingAccepts(): List<Pair<Long, String>> { calls += "pending"; return listOf(7L to "food") }
@@ -102,6 +103,7 @@ class ContractHostTest {
         host.ackAlertAccepts(listOf(com.fincy.fincy.contract.AlertAcceptMsg(7L, "food")))
         host.cancelPaymentAlerts(listOf(7L))
         host.cancelAllPaymentAlerts()
+        host.cancelBalanceGapAlert()
         host.setPaymentAlerts(true)
         host.setGmailBackground(true)
         assertEquals(true, host.receiveSmsGranted())
@@ -116,7 +118,7 @@ class ContractHostTest {
         assertEquals(listOf(7L to "food"), accepts)
         assertEquals(
             listOf(
-                "post:1:g", "gap:/balance-checks:ch", "pending", "ack:[(7, food)]", "cancel:[7]", "cancelAll", "enabled:true", "gmail:true", "acquire:250",
+                "post:1:g", "gap:/balance-checks:ch", "pending", "ack:[(7, food)]", "cancel:[7]", "cancelAll", "cancelGap", "enabled:true", "gmail:true", "acquire:250",
                 "release", "bgDone", "ledgerChanged", "closePopup", "open:/paywall",
             ),
             calls,

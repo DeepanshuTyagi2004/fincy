@@ -90,6 +90,8 @@ class ContractHost(
 
     override fun postBalanceGapAlert(msg: BalanceGapAlertMsg) = alerts.postBalanceGap(msg)
 
+    override fun cancelBalanceGapAlert() = alerts.cancelBalanceGap()
+
     // Ids and category keys only: no text in the queue.
     override fun pendingAlertAccepts(): List<AlertAcceptMsg> =
         alerts.pendingAccepts().map { (id, category) -> AlertAcceptMsg(id, category) }

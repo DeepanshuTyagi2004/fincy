@@ -59,6 +59,7 @@ final class ContractHost: FincyHostApi {
   // channelName and clearAtMillis are Android concepts and are ignored.
   func postPaymentAlerts(batch: AlertBatchMsg) throws { PaymentAlerts.post(batch) }
   func postBalanceGapAlert(msg: BalanceGapAlertMsg) throws {}
+  func cancelBalanceGapAlert() throws {}
   func pendingAlertAccepts() throws -> [AlertAcceptMsg] { [] }
   func ackAlertAccepts(accepts: [AlertAcceptMsg]) throws {}
   func cancelPaymentAlerts(txnIds: [Int64]) throws { PaymentAlerts.cancel(txnIds: txnIds) }

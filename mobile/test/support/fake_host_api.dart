@@ -228,6 +228,10 @@ class FakeHostApi extends FincyHostApi {
   final alertCalls = <String>[];
   final postedBatches = <AlertBatchMsg>[];
   final balanceGapAlerts = <BalanceGapAlertMsg>[];
+  int balanceGapCancels = 0;
+
+  @override
+  Future<void> cancelBalanceGapAlert() async => balanceGapCancels++;
 
   @override
   Future<void> postBalanceGapAlert(BalanceGapAlertMsg msg) async =>
