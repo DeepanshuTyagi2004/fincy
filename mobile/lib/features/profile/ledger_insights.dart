@@ -138,6 +138,38 @@ List<BankAccount> bankAccounts(List<LedgerEntry> entries) {
   return groups..sort((a, b) => b.payments.compareTo(a.payments));
 }
 
+/// One month of the profile's spend line: [spend] in paise, or null for a
+/// month before the first payment Fincy has.
+typedef MonthSpend = ({int year, int month, int? spend});
+
+/// Spend in each of the last [yearMonths] IST months, oldest first, ending
+/// with the current one. The same sum as [monthSpend].
+List<MonthSpend> monthlySpend(List<LedgerEntry> entries, DateTime now) {
+  int keyOf(DateTime at) => at.year * DateTime.monthsPerYear + at.month;
+  final today = istNow(now);
+  final byMonth = <int, int>{};
+  int? firstKey;
+  for (final e in entries) {
+    final key = keyOf(istNow(e.occurredAt));
+    if (firstKey == null || key < firstKey) firstKey = key;
+    if (e.ledgerClass == LedgerClass.spend) {
+      byMonth[key] = (byMonth[key] ?? 0) + e.amount.value;
+    }
+  }
+  return [
+    for (var i = yearMonths - 1; i >= 0; i--)
+      () {
+        final first = DateTime.utc(today.year, today.month - i);
+        final key = keyOf(first);
+        return (
+          year: first.year,
+          month: first.month,
+          spend: firstKey == null || key < firstKey ? null : byMonth[key] ?? 0,
+        );
+      }(),
+  ];
+}
+
 enum DayState { future, untracked, under, over }
 
 /// One month column of the year grid.

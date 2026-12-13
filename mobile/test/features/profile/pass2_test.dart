@@ -5,7 +5,7 @@ import 'package:fincy/features/profile/list_pages.dart';
 import 'package:fincy/features/profile/profile_strips.dart';
 import 'package:fincy/features/splits/share_text.dart';
 import 'package:fincy/l10n/gen/app_localizations_en.dart';
-import 'package:fincy/widgets/dot_matrix.dart';
+import 'package:fincy/widgets/line_chart.dart';
 import 'package:fincy/widgets/locked_card.dart';
 import 'package:fincy_engine/fincy_engine.dart';
 import 'package:flutter/material.dart';
@@ -66,6 +66,32 @@ void main() {
       expect(monthSpend(credit, _december), 0);
     });
 
+    test('monthly spend: the last months, oldest first, null before the '
+        'first payment', () {
+      final months = monthlySpend([
+        entry(id: 1, paise: 100000, at: DateTime.utc(2026, 12, 2)),
+        entry(id: 2, paise: 25000, at: DateTime.utc(2026, 12, 5)),
+        entry(id: 3, paise: 40000, at: DateTime.utc(2026, 10, 9)),
+        entry(
+          id: 4,
+          paise: 900000,
+          direction: Direction.credit,
+          at: DateTime.utc(2026, 9, 1),
+        ),
+      ], _december);
+      expect(months, hasLength(yearMonths));
+      expect((months.first.year, months.first.month), (2026, 6));
+      expect((months.last.year, months.last.month), (2026, 12));
+      expect(
+        [for (final m in months) m.spend],
+        [null, null, null, 0, 40000, 0, 125000],
+      );
+      // The window crosses a year end; an empty ledger has no point at all.
+      final january = monthlySpend(const [], DateTime.utc(2027, 1, 20));
+      expect((january.first.year, january.first.month), (2026, 7));
+      expect(january.every((m) => m.spend == null), isTrue);
+    });
+
     test('no budget: one sentence per personality', () {
       final lines = {
         for (final p in MoneyPersonality.values) line(0, p, spent),
@@ -75,7 +101,7 @@ void main() {
   });
 
   group('profile strips', () {
-    shellTest('mood, year dots and milestones show on the profile', (
+    shellTest('mood, the spend line and milestones show on the profile', (
       tester,
     ) async {
       final rig = ProfileRig(FakeApi());
@@ -91,15 +117,24 @@ void main() {
       );
       expect(find.byKey(const ValueKey('profile-mood')), findsOneWidget);
       await see(tester, find.byType(MilestoneStrip));
-      expect(
-        find.text('Your year in dots', skipOffstage: false),
-        findsOneWidget,
-      );
+      expect(find.text('Month by month', skipOffstage: false), findsOneWidget);
       expect(find.text('Milestones'), findsWidgets);
       expect(find.byType(YearStrip), findsOneWidget);
       expect(find.byIcon(Icons.lock_outline), findsWidgets);
+      // One point per month, ending with this month's spend; the budget is
+      // the dashed line and both figures are printed above the chart.
+      final chart = tester.widget<FincyLineChart>(find.byType(FincyLineChart));
+      expect(chart.values, hasLength(yearMonths));
+      expect(chart.values.last, 10000);
+      expect(chart.values.first, isNull);
+      expect(chart.limit, 5000000);
+      expect(find.text('₹100 this month'), findsOneWidget);
+      expect(find.text('Budget ₹50,000'), findsOneWidget);
       expect(
-        find.byWidgetPredicate((w) => w is DotMatrix && w.step == 22),
+        find.bySemanticsLabel(
+          'Your spending month by month against your budget. '
+          '₹100 this month of ₹50,000.',
+        ),
         findsOneWidget,
       );
     });

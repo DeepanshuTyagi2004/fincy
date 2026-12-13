@@ -42,19 +42,33 @@ abstract final class ProfileTokens {
   static const int nameMaxLength = 60;
   static const int emailMaxLength = 120;
 
-  /// The year-in-dots strip and the milestone tiles on the Orbit profile.
-  static const int stripRows = 4;
-  static const double stripStep = 22;
-
-  /// Dot columns per month in the strip (two, so seven months fill the card).
-  static const int stripCols = 2;
-  static const double stripRadius = 3.6;
+  /// The milestone tiles on the Orbit profile.
   static const double milestoneBadge = 40;
   static const double milestoneMinWidth = 72;
 
   /// The Invite hero (bigger than other pages) and its reward satellite.
   static const double inviteRings = 240;
   static const double inviteAngle = 40;
+}
+
+/// The line chart (`FincyLineChart`): spend month by month on the profile.
+abstract final class LineChartTokens {
+  /// Painted height of the chart.
+  static const double height = 96;
+
+  /// The line, a month's point, the newest point and the soft halo around it.
+  static const double stroke = 2.5;
+  static const double point = 3;
+  static const double pointNow = 4.5;
+  static const double halo = 9;
+
+  /// The dashed limit line: stroke, dash and gap.
+  static const double limitStroke = 1;
+  static const double dash = 4;
+  static const double gap = 4;
+
+  /// The legend's line sample (width) before "Budget".
+  static const double legendDash = 14;
 }
 
 /// The Touch-to-unlock card on the lock screen (prototype `.bio`).

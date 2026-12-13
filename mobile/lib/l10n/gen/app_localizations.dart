@@ -4555,7 +4555,7 @@ abstract class AppLocalizations {
   /// No description provided for @profileYearHead.
   ///
   /// In en, this message translates to:
-  /// **'Your year in dots'**
+  /// **'Month by month'**
   String get profileYearHead;
 
   /// No description provided for @profileYearHint.
@@ -4567,8 +4567,20 @@ abstract class AppLocalizations {
   /// No description provided for @profileYearStripLabel.
   ///
   /// In en, this message translates to:
-  /// **'Your year in dots: days under budget in each month.'**
-  String get profileYearStripLabel;
+  /// **'Your spending month by month against your budget. {spent} this month of {budget}.'**
+  String profileYearStripLabel(String spent, String budget);
+
+  /// No description provided for @profileYearSpent.
+  ///
+  /// In en, this message translates to:
+  /// **'{amount} this month'**
+  String profileYearSpent(String amount);
+
+  /// No description provided for @profileYearBudget.
+  ///
+  /// In en, this message translates to:
+  /// **'Budget {amount}'**
+  String profileYearBudget(String amount);
 
   /// No description provided for @profileMilestonesHead.
   ///
@@ -8562,11 +8574,17 @@ abstract class AppLocalizations {
   /// **'Your share {share} of {paid}'**
   String txnYourShare(String share, String paid);
 
-  /// Line on a split payment's page, with the group's name.
+  /// Line on a payment's page when only part of the payment was split: the part that counts as the user's spend, the amount paid, and the user's share of the split.
   ///
   /// In en, this message translates to:
-  /// **'Your share {share} of {paid} · {group}'**
-  String txnYourShareGroup(String share, String paid, String group);
+  /// **'Counts as {counted} of {paid}, your share {share}'**
+  String txnPartShare(String counted, String paid, String share);
+
+  /// The share line on a split payment's page followed by the group's name.
+  ///
+  /// In en, this message translates to:
+  /// **'{line} · {group}'**
+  String txnShareWithGroup(String line, String group);
 
   /// Splits: group settings title and the icon label
   ///
