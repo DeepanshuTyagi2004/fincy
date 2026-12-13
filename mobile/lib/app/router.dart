@@ -229,7 +229,12 @@ GoRouter createRouter({
       redirect: _scanOffRedirect,
       builder: (_, _) => const GestureGuidePage(),
     ),
-    GoRoute(path: Routes.add, builder: (_, _) => const AddExpensePage()),
+    GoRoute(
+      path: Routes.add,
+      builder: (_, state) => AddExpensePage(
+        prefill: AddPrefill.fromQuery(state.uri.queryParameters),
+      ),
+    ),
     GoRoute(path: Routes.budgetNew, builder: (_, _) => const BudgetNewPage()),
     GoRoute(
       path: '/onboarding',

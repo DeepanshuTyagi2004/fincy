@@ -4696,6 +4696,42 @@ abstract class AppLocalizations {
   /// **'Add expense'**
   String get addTitle;
 
+  /// Title of the manual screen when it adds money received.
+  ///
+  /// In en, this message translates to:
+  /// **'Add money received'**
+  String get addTitleReceived;
+
+  /// Add screen switch: money that went out.
+  ///
+  /// In en, this message translates to:
+  /// **'Spent'**
+  String get addSpent;
+
+  /// Add screen switch: money that came in.
+  ///
+  /// In en, this message translates to:
+  /// **'Received'**
+  String get addReceived;
+
+  /// Spoken label of the date row on the Add screen.
+  ///
+  /// In en, this message translates to:
+  /// **'Date'**
+  String get addDate;
+
+  /// Add screen date row when the entry is dated today.
+  ///
+  /// In en, this message translates to:
+  /// **'Today'**
+  String get addToday;
+
+  /// Confirmation after saving money received.
+  ///
+  /// In en, this message translates to:
+  /// **'Added {amount} received'**
+  String addSavedReceived(String amount);
+
   /// Spoken label of the amount typed on the Add screen.
   ///
   /// In en, this message translates to:
@@ -4773,12 +4809,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Next time {payee} pays you, Fincy sorts it the same way.'**
   String txnCategorySheetNoteIncome(String payee);
-
-  /// Add screen: the date the expense is saved under.
-  ///
-  /// In en, this message translates to:
-  /// **'Dated today, {date}'**
-  String addWhen(String date);
 
   /// OTP screen: the line over the big resend countdown.
   ///

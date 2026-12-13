@@ -3133,6 +3133,35 @@
   "@addTitle": {
     "description": "Title of the manual expense screen."
   },
+  "addTitleReceived": "Add money received",
+  "@addTitleReceived": {
+    "description": "Title of the manual screen when it adds money received."
+  },
+  "addSpent": "Spent",
+  "@addSpent": {
+    "description": "Add screen switch: money that went out."
+  },
+  "addReceived": "Received",
+  "@addReceived": {
+    "description": "Add screen switch: money that came in."
+  },
+  "addDate": "Date",
+  "@addDate": {
+    "description": "Spoken label of the date row on the Add screen."
+  },
+  "addToday": "Today",
+  "@addToday": {
+    "description": "Add screen date row when the entry is dated today."
+  },
+  "addSavedReceived": "Added {amount} received",
+  "@addSavedReceived": {
+    "description": "Confirmation after saving money received.",
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
   "addAmountLabel": "Amount in rupees",
   "@addAmountLabel": {
     "description": "Spoken label of the amount typed on the Add screen."
@@ -3209,15 +3238,6 @@
     "description": "Note on the category sheet of a received payment: Fincy learns the payer from one choice.",
     "placeholders": {
       "payee": {
-        "type": "String"
-      }
-    }
-  },
-  "addWhen": "Dated today, {date}",
-  "@addWhen": {
-    "description": "Add screen: the date the expense is saved under.",
-    "placeholders": {
-      "date": {
         "type": "String"
       }
     }

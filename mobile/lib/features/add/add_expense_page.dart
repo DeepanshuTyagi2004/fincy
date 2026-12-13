@@ -1,4 +1,4 @@
-import 'package:fincy_engine/fincy_engine.dart' show Paise;
+import 'package:fincy_engine/fincy_engine.dart' show Direction, Paise;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -20,13 +20,59 @@ import '../../widgets/screen_header.dart';
 import '../categories/category_editor.dart';
 import '../shell/fincy_snack.dart';
 import '../../widgets/fincy_card.dart';
+import '../../widgets/fincy_segmented.dart';
+import '../splits/split_calendar_picker.dart';
 
 const _paisePerRupee = 100;
+
+/// Hours past an IST midnight: the time of day an entry dated by picking a day
+/// gets (12:00 IST), like a statement row with no time.
+const _noonHour = 12;
+
+/// What the balance-gap notice knows about the entry it asks for: which way
+/// the money went, how much, when, and which bank account. Read from the
+/// route's query (`dir`, `amount` in paise, `at` in UTC millis, `bank`,
+/// `acct`); a part that is missing or unreadable is left out.
+class AddPrefill {
+  const AddPrefill({
+    this.direction,
+    this.amount,
+    this.at,
+    this.bank,
+    this.acct,
+  });
+
+  factory AddPrefill.fromQuery(Map<String, String> q) {
+    final paise = int.tryParse(q['amount'] ?? '');
+    final millis = int.tryParse(q['at'] ?? '');
+    return AddPrefill(
+      direction: switch (q['dir']) {
+        'in' => Direction.credit,
+        'out' => Direction.debit,
+        _ => null,
+      },
+      amount: paise == null || paise <= 0 ? null : Paise(paise),
+      at: millis == null
+          ? null
+          : DateTime.fromMillisecondsSinceEpoch(millis, isUtc: true),
+      bank: q['bank'],
+      acct: q['acct'],
+    );
+  }
+
+  final Direction? direction;
+  final Paise? amount;
+  final DateTime? at;
+  final String? bank;
+  final String? acct;
+}
 
 /// Adds an expense by hand: amount on the keypad, a category, Save. The entry
 /// goes through the engine like any other and is dated now (IST).
 class AddExpensePage extends ConsumerStatefulWidget {
-  const AddExpensePage({super.key});
+  const AddExpensePage({super.key, this.prefill = const AddPrefill()});
+
+  final AddPrefill prefill;
 
   @override
   ConsumerState<AddExpensePage> createState() => _AddExpensePageState();
@@ -35,38 +81,105 @@ class AddExpensePage extends ConsumerStatefulWidget {
 class _AddExpensePageState extends ConsumerState<AddExpensePage> {
   /// Whole rupees typed so far, no leading zeros.
   String _digits = '';
-  String _category = kCategories.first;
+  late String _category = _received ? 'from_people' : kCategories.first;
+  late bool _received = widget.prefill.direction == Direction.credit;
   bool _saving = false;
+
+  /// The exact instant of the entry; null means now. Set by a prefill, or by
+  /// picking another day.
+  late DateTime? _at = widget.prefill.at;
+
+  /// Paise under the whole rupees of a prefilled amount. The keypad takes
+  /// whole rupees only, so these ride along until the amount is edited.
+  late int _extraPaise = (widget.prefill.amount?.value ?? 0) % _paisePerRupee;
+
+  @override
+  void initState() {
+    super.initState();
+    final rupees = (widget.prefill.amount?.value ?? 0) ~/ _paisePerRupee;
+    _digits = rupees == 0 ? '' : '$rupees';
+  }
+
+  Paise get _amount => Paise(
+    (_digits.isEmpty ? 0 : int.parse(_digits)) * _paisePerRupee + _extraPaise,
+  );
+
+  void _direction(int index) {
+    final received = index == 1;
+    if (received == _received) return;
+    setState(() {
+      _received = received;
+      _category = received ? 'from_people' : kCategories.first;
+    });
+  }
+
+  Future<void> _pickDay() async {
+    final now = ref.read(nowProvider);
+    final picked = await showSplitCalendar(
+      context,
+      day: istDay(_at ?? now),
+      today: istDay(now),
+    );
+    if (picked == null) return;
+    setState(() {
+      // The same day keeps its time; another day is noon IST.
+      if (picked == istDay(_at ?? now)) return;
+      _at = istDayStartUtc(
+        picked.year,
+        picked.month,
+        picked.day,
+      ).add(const Duration(hours: _noonHour));
+    });
+  }
 
   void _type(String keys) {
     final next = (_digits + keys).replaceFirst(RegExp(r'^0+'), '');
     if (next.length > AddTokens.maxRupeeDigits) return;
     HapticFeedback.selectionClick();
-    setState(() => _digits = next);
+    setState(() {
+      _digits = next;
+      _extraPaise = 0;
+    });
   }
 
   void _backspace() {
     if (_digits.isEmpty) return;
     HapticFeedback.selectionClick();
-    setState(() => _digits = _digits.substring(0, _digits.length - 1));
+    setState(() {
+      _digits = _digits.substring(0, _digits.length - 1);
+      _extraPaise = 0;
+    });
   }
 
   Future<void> _save() async {
     final l10n = AppLocalizations.of(context);
     final messenger = ScaffoldMessenger.of(context);
     final router = GoRouter.of(context);
-    final amount = Paise(int.parse(_digits) * _paisePerRupee);
+    final amount = _amount;
+    final DateTime occurredAt = _at ?? ref.read(nowProvider);
     final label = categoryLabel(l10n, _category);
     setState(() => _saving = true);
     try {
-      await ref
-          .read(engineProvider)
-          .addManualExpense(
-            amount: amount,
-            occurredAt: ref.read(nowProvider),
-            label: label,
-            category: _category,
-          );
+      final engine = ref.read(engineProvider);
+      if (_received) {
+        await engine.addManualIncome(
+          amount: amount,
+          occurredAt: occurredAt,
+          label: label,
+          category: _category,
+          bank: widget.prefill.bank,
+          accountLast4: widget.prefill.acct,
+        );
+      } else {
+        await engine.addManualExpense(
+          amount: amount,
+          occurredAt: occurredAt,
+          label: label,
+          category: _category,
+          bank: widget.prefill.bank,
+          accountLast4: widget.prefill.acct,
+        );
+      }
     } on Object {
       if (!mounted) return;
       setState(() => _saving = false);
@@ -79,22 +192,38 @@ class _AddExpensePageState extends ConsumerState<AddExpensePage> {
       router.go(Routes.home);
     }
     // After leaving: the snack lifts for the page it shows on (Home's nav).
-    showFincySnack(messenger, l10n.addSaved(formatRupees(amount)));
+    showFincySnack(
+      messenger,
+      (_received ? l10n.addSavedReceived : l10n.addSaved)(formatRupees(amount)),
+    );
   }
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final colors = context.fincyColors;
-    final empty = _digits.isEmpty;
-    final shown = formatRupees(
-      Paise((empty ? 0 : int.parse(_digits)) * _paisePerRupee),
-    ).replaceFirst('₹', '');
+    final empty = _amount.value == 0;
+    final shown = formatRupees(_amount).replaceFirst('₹', '');
 
     return FincyScaffold(
       body: Column(
         children: [
-          FincyScreenHeader(title: l10n.addTitle),
+          FincyScreenHeader(
+            title: _received ? l10n.addTitleReceived : l10n.addTitle,
+          ),
+          Padding(
+            padding: const EdgeInsets.only(
+              left: Space.screen,
+              right: Space.screen,
+              bottom: Space.s12,
+            ),
+            child: FincySegmented(
+              keyPrefix: 'add-dir',
+              labels: [l10n.addSpent, l10n.addReceived],
+              selected: _received ? 1 : 0,
+              onChanged: _direction,
+            ),
+          ),
           Expanded(
             child: LayoutBuilder(
               builder: (context, box) => SingleChildScrollView(
@@ -144,21 +273,16 @@ class _AddExpensePageState extends ConsumerState<AddExpensePage> {
                                 ),
                               ),
                               const SizedBox(height: Space.s12),
-                              // The entry is dated now, on the IST calendar.
-                              Text(
-                                l10n.addWhen(
-                                  formatIstDate(ref.watch(nowProvider)),
-                                ),
-                                textAlign: TextAlign.center,
-                                style: Theme.of(context).textTheme.bodySmall!
-                                    .copyWith(color: colors.text2),
-                              ),
+                              _DateRow(at: _at, onTap: _pickDay),
                             ],
                           ),
                         ),
                         const SizedBox(height: Space.s16),
                         _CategoryChips(
                           selected: _category,
+                          categories: _received
+                              ? incomeChoices('from_people')
+                              : null,
                           onChanged: (c) => setState(() => _category = c),
                         ),
                         const SizedBox(height: Space.s16),
@@ -186,7 +310,7 @@ class _AddExpensePageState extends ConsumerState<AddExpensePage> {
                 key: const ValueKey('add-save'),
                 label: _saving ? l10n.addSaving : l10n.addSave,
                 busy: _saving,
-                onPressed: empty || _digits == '0' ? null : _save,
+                onPressed: empty ? null : _save,
               ),
             ),
           ),
@@ -197,9 +321,17 @@ class _AddExpensePageState extends ConsumerState<AddExpensePage> {
 }
 
 class _CategoryChips extends ConsumerWidget {
-  const _CategoryChips({required this.selected, required this.onChanged});
+  const _CategoryChips({
+    required this.selected,
+    required this.onChanged,
+    this.categories,
+  });
 
   final String selected;
+
+  /// The chips to show, with no "New category" chip (custom categories are
+  /// spend-only); null shows the user's spend categories.
+  final List<String>? categories;
   final ValueChanged<String> onChanged;
 
   @override
@@ -207,7 +339,8 @@ class _CategoryChips extends ConsumerWidget {
     final l10n = AppLocalizations.of(context);
     final colors = context.fincyColors;
     final text = Theme.of(context).textTheme;
-    final categories = customFirst(ref.watch(categoryOrderProvider));
+    final fixed = this.categories;
+    final categories = fixed ?? customFirst(ref.watch(categoryOrderProvider));
     return Semantics(
       label: l10n.addCategoryLabel,
       container: true,
@@ -217,7 +350,7 @@ class _CategoryChips extends ConsumerWidget {
         child: ListView.separated(
           scrollDirection: Axis.horizontal,
           clipBehavior: Clip.none,
-          itemCount: categories.length + 1,
+          itemCount: categories.length + (fixed == null ? 1 : 0),
           separatorBuilder: (_, _) => const SizedBox(width: Space.s8),
           itemBuilder: (context, i) {
             if (i == categories.length) {
@@ -285,6 +418,60 @@ class _CategoryChips extends ConsumerWidget {
               ),
             );
           },
+        ),
+      ),
+    );
+  }
+}
+
+/// "Today" or the IST date the entry is saved under; a tap opens the calendar.
+class _DateRow extends ConsumerWidget {
+  const _DateRow({required this.at, required this.onTap});
+
+  final DateTime? at;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
+    final colors = context.fincyColors;
+    final now = ref.watch(nowProvider);
+    final day = at ?? now;
+    final value = istDay(day) == istDay(now)
+        ? l10n.addToday
+        : formatIstDate(day);
+    return Semantics(
+      button: true,
+      label: '${l10n.addDate}: $value',
+      excludeSemantics: true,
+      child: FincyCard(
+        key: const ValueKey('add-date'),
+        radius: Radii.pill,
+        onTap: onTap,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: Space.minTarget),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: Space.s16),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(
+                  Icons.calendar_today_outlined,
+                  size: Sizes.tileIcon,
+                  color: colors.text2,
+                ),
+                const SizedBox(width: Space.s8),
+                Flexible(
+                  child: Text(
+                    value,
+                    style: Theme.of(
+                      context,
+                    ).textTheme.titleSmall!.copyWith(color: colors.text),
+                  ),
+                ),
+              ],
+            ),
+          ),
         ),
       ),
     );

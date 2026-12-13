@@ -2738,6 +2738,26 @@ class AppLocalizationsEn extends AppLocalizations {
   String get addTitle => 'Add expense';
 
   @override
+  String get addTitleReceived => 'Add money received';
+
+  @override
+  String get addSpent => 'Spent';
+
+  @override
+  String get addReceived => 'Received';
+
+  @override
+  String get addDate => 'Date';
+
+  @override
+  String get addToday => 'Today';
+
+  @override
+  String addSavedReceived(String amount) {
+    return 'Added $amount received';
+  }
+
+  @override
   String get addAmountLabel => 'Amount in rupees';
 
   @override
@@ -2784,11 +2804,6 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String txnCategorySheetNoteIncome(String payee) {
     return 'Next time $payee pays you, Fincy sorts it the same way.';
-  }
-
-  @override
-  String addWhen(String date) {
-    return 'Dated today, $date';
   }
 
   @override

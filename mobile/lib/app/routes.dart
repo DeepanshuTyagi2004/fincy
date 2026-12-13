@@ -1,3 +1,5 @@
+import 'package:fincy_engine/fincy_engine.dart' show Direction, Paise;
+
 import 'format.dart';
 
 /// Every route path of the app, so screens and tests never spell one twice.
@@ -202,6 +204,27 @@ abstract final class Routes {
   static const recurring = '/recurring';
   static const terms = '/terms';
   static const add = '/add';
+
+  /// Add opened on a known gap: [direction] (`dir` in|out), [amount] (paise),
+  /// the UTC instant [at] (millis) and the bank account it belongs to. An
+  /// unknown direction leaves `dir` out.
+  static String addPrefilled({
+    required Direction direction,
+    required Paise amount,
+    required DateTime at,
+    String? bank,
+    String? accountLast4,
+  }) => Uri(
+    path: add,
+    queryParameters: {
+      if (direction == Direction.credit) 'dir': 'in',
+      if (direction == Direction.debit) 'dir': 'out',
+      'amount': '${amount.value}',
+      'at': '${at.millisecondsSinceEpoch}',
+      'bank': ?bank,
+      'acct': ?accountLast4,
+    },
+  ).toString();
   static const budgetNew = '/budget/new';
 
   /// The UPI QR scanner. Opens without the app lock (`authRedirect`).
