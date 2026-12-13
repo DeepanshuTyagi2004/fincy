@@ -1158,6 +1158,45 @@ void main() {
       expect(await ledgerSize(tester, engine), 1);
     });
 
+    shellTest('the split-first dialog scrolls at 320 x 568 and scale 2', (
+      tester,
+    ) async {
+      final engine = await openEngine(tester);
+      final id = (await tester.runAsync(() async {
+        final id = await engine.addManualExpense(
+          amount: const Paise(100000),
+          occurredAt: DateTime.utc(2026, 12, 8, 6),
+          label: 'Dinner',
+        );
+        await engine.setSplitShare(id, splitId: 's1', myShare: Paise(20000));
+        return id;
+      }))!;
+      await pumpApp(
+        tester,
+        engine,
+        textScale: 2,
+        size: smallPhone,
+        initialLocation: '/txn/$id',
+      );
+      await tapDelete(tester);
+      await tester.ensureVisible(find.text('Delete'));
+      await tester.pump();
+      await tester.tap(find.text('Delete'));
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 100)),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Delete its split first'), findsOneWidget);
+      expect(
+        find.descendant(
+          of: find.byType(Dialog),
+          matching: find.byType(SingleChildScrollView),
+        ),
+        findsOneWidget,
+      );
+      expect(tester.takeException(), isNull);
+    });
+
     shellTest('an entry settling up opens that settle-up instead', (
       tester,
     ) async {

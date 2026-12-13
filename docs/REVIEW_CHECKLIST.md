@@ -124,6 +124,10 @@ Check this in every final review, not only for the screens a change touches.
 - [ ] Home and Full view read the same list; Full view works on a snapshot.
 - [ ] No `SnackBar(` outside `fincy_snack.dart`.
 
+## Deleting a hand-added entry (#202)
+- [ ] Only a row with no source events can be deleted (`DeleteEntryResult.notManual` otherwise); a split or settlement link blocks it (`hasSplit`) and the app offers to open the split. The confirmation is a dialog, and the split-first dialog scrolls at large text.
+- [ ] The classification, decisions, payment prompt and group membership go with the row, and its payment alert is cancelled. A `suggested` group is deleted; a `clubbed` or `separate` one keeps its other members and never hits a member-key clash.
+
 ## Payment alerts and popups (#143-#147)
 - [ ] Alerts run only while the alerts switch is on: the SMS receiver is enabled and disabled by `AlertsSwitch`; off means no background work and a cancelled queued read (#144).
 - [ ] The SMS receiver gates in memory and stores, logs or passes on no text; no message text in WorkManager input or a `data class` outside `ContractHost.kt`.

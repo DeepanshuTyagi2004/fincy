@@ -197,6 +197,11 @@ These behaviours depend on real OS and OEM behaviour that unit and integration t
 
 - [ ] Logs (logcat / Console) and network traffic (proxy) show no SMS text, OTPs or full account numbers.
 
+## Deleting a hand-added entry (#202; unit and widget tests)
+- [ ] Delete removes the row and its classification, decisions, prompt and group membership; a message-made row and an unknown id return `notManual`; a split or settlement link returns `hasSplit`.
+- [ ] Groups: clubbed of three keeps two; of two goes; a suggested one is dropped and found again; shrinking onto an existing member key (a `separate` set) still deletes.
+- [ ] Widget: confirm, cancel, a failed save, the alert cancel (and its failure) and the split-first dialog at 320 x 568 and text scale 2.
+
 ## Payment notification swipe (#169, #170)
 - [ ] Android 14+: one swipe on a payment notification confirms the shown category; a group swipe or "clear all" confirms nothing; a swipe while locked or at the self-clear time confirms nothing. Android 13 and older keep the Yes button.
 

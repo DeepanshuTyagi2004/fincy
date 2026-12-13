@@ -267,7 +267,7 @@ Future<bool> _askOpenSplit(BuildContext context) async {
     builder: (context) {
       final text = Theme.of(context).textTheme;
       return Dialog(
-        child: Padding(
+        child: SingleChildScrollView(
           padding: const EdgeInsets.all(Space.s24),
           child: Column(
             mainAxisSize: MainAxisSize.min,
