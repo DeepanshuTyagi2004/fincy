@@ -57,3 +57,14 @@ Future<DeleteEntryResult> deleteManualEntry(int txnId);
 
 ## After the last task (controller)
 Full gate (`npm run analyze && npm test`), a whole-branch review, STATUS, merge to `main`, install on the phone, push.
+
+### Task 4: slice emails keep the payee (owner report 2026-12-13)
+
+Owner: slice payments that came from Gmail show "UPI payment · slice" though the email names the other person. The bundled slice email templates (`slice_email_upi_debit`, `slice_email_upi_credit`, `slice_email_card_upi_spent`) only match `To|From <name> RRN <ref>`; the real layout is not known (no sample), so the generic reader takes the mail and finds no payee.
+
+**Files:** `mobile/assets/parser/bundle.json` (the three slice email templates, version +1), `mobile/packages/fincy_engine/test/fixtures/email.json`, `test/email_ingest_test.dart` (or the email fixture test), maybe `lib/src/parse/generic.dart` payee patterns for labelled email fields.
+
+- [ ] Failing fixtures (synthetic) for each slice email kind (debit, credit, card UPI spend) in these layouts, each expecting the payee: (a) the current `To NAME RRN 123…`; (b) `To: NAME` then `UPI ID: x@y` then `RRN: …` on separate lines; (c) `Paid to` / `Sent to` / `Received from` label, colon optional, name on the same or the next line; (d) `Beneficiary` / `Payee` label; (e) the date or `Ref No` / `UTR` / `UPI Ref` line after the name instead of `RRN`. Plus a negative: a slice promo/statement mail with `To` stays non-financial or unread.
+- [ ] Widen the three templates (keep one template per kind; the name ends at a newline, `UPI ID`, `RRN`, `Ref`, `UTR`, `Transaction`, `on <date>` or a double space) and keep the #88 safety checks. Bump the bundle `version` so Gmail mail is re-read (`emailNeedsRescan`) and SMS rescan runs.
+- [ ] Also: the generic reader's payee for email reads `To:`/`Paid to:`/`Received from:` labelled fields (only if a template cannot cover a case; prefer templates).
+- [ ] Run `dart test test/email_ingest_test.dart test/parser_test.dart test/sms_corpus_test.dart test/robust_parse_test.dart` → PASS. Commit `fix(parse): slice emails keep the payee`.
