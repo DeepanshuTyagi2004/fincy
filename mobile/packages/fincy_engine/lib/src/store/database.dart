@@ -30,6 +30,9 @@ const bundleVersionScanned = 'bundleVersionScanned';
 /// The bundle version that last read the whole linked mailbox window.
 const emailBundleScanned = 'emailBundleScanned';
 
+/// The highest `toEventId` of a balance gap the user has been told about.
+const balanceGapNotified = 'balanceGapNotified';
+
 /// When the classifier last ran over the ledger.
 const classifiedAt = 'classifiedAt';
 

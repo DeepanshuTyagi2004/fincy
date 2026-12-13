@@ -35,6 +35,7 @@ export 'src/ingest/channel.dart' show Channel;
 export 'src/ingest/incoming_email.dart' show IncomingEmail;
 export 'src/ingest/incoming_notification.dart' show IncomingNotification;
 export 'src/ingest/incoming_sms.dart' show IncomingSms;
+export 'src/reconcile/balance_gaps.dart' show BalanceGap;
 export 'src/privacy/raw_text.dart' show RawText;
 export 'src/parse/banks.dart' show BankInfo, BankKind;
 export 'src/parse/generic.dart' show genericTemplateId;

@@ -1,6 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
-import 'dart:math' show min;
+import 'dart:math' show max, min;
 
 import 'package:drift/drift.dart';
 import 'package:meta/meta.dart';
@@ -37,6 +37,7 @@ import 'pipeline/history.dart';
 import 'pipeline/classify_new.dart';
 import 'pipeline/ingest.dart';
 import 'ports.dart';
+import 'reconcile/balance_gaps.dart';
 import 'reconcile/payee.dart';
 import 'recurring/recurring.dart';
 import 'rules/rules.dart' as rules_;
@@ -847,6 +848,96 @@ final class FincyEngine {
     for (final sender in await _db.distinctSenders())
       ?_parser.bankForSender(sender)?.id,
   };
+
+  /// Open balance gaps: money that moved in a bank account between two
+  /// messages that quoted its balance, with no row to show for it. Newest
+  /// first. Computed from the ledger on each call.
+  Future<List<BalanceGap>> balanceGaps({required DateTime now}) async {
+    final events =
+        await (_db.select(_db.sourceEvents)
+              ..where(
+                (e) =>
+                    e.outcome.equals('parsed') &
+                    e.balancePaise.isNotNull() &
+                    e.accountLast4.isNotNull() &
+                    e.bank.isNotNull(),
+              )
+              ..orderBy([
+                (e) => OrderingTerm.asc(e.receivedAt),
+                (e) => OrderingTerm.asc(e.id),
+              ]))
+            .get();
+    final links = <int, Set<int>>{};
+    for (final l in await _db.select(_db.txnEvents).get()) {
+      (links[l.txnId] ??= {}).add(l.eventId);
+    }
+    final moves = [
+      for (final t in await _db.select(_db.transactions).get())
+        LedgerMove(
+          signed: Paise(switch (t.direction) {
+            'credit' => t.amountPaise,
+            'debit' => -t.amountPaise,
+            _ => 0,
+          }),
+          bank: t.bank,
+          accountLast4: t.accountLast4,
+          at: t.occurredAt,
+          eventIds: links[t.id] ?? const {},
+        ),
+    ];
+    final dismissed = {
+      for (final d in await _db.select(_db.balanceGapDismissals).get())
+        (d.fromEventId, d.toEventId),
+    };
+    return findBalanceGaps(
+      [
+        for (final e in events)
+          BalanceSnapshot(
+            eventId: e.id,
+            bank: e.bank!,
+            accountLast4: e.accountLast4!,
+            at: e.receivedAt,
+            balance: Paise(e.balancePaise!),
+          ),
+      ],
+      moves,
+      dismissed,
+      now,
+      isUnknownBank: _parser.isUnknownBank,
+    );
+  }
+
+  /// Hides [gap] for good.
+  Future<void> dismissBalanceGap(BalanceGap gap) => _db
+      .into(_db.balanceGapDismissals)
+      .insert(
+        BalanceGapDismissalsCompanion.insert(
+          bank: gap.bank,
+          accountLast4: gap.accountLast4,
+          fromEventId: gap.fromEventId,
+          toEventId: gap.toEventId,
+        ),
+        mode: InsertMode.insertOrIgnore,
+      );
+
+  /// The open gaps the user has not been told about, each returned once: the
+  /// cursor moves to the newest returned.
+  Future<List<BalanceGap>> takeUnnotifiedBalanceGaps({
+    required DateTime now,
+  }) async {
+    final seen = await _db.cursor(balanceGapNotified) ?? 0;
+    final fresh = [
+      for (final g in await balanceGaps(now: now))
+        if (g.toEventId > seen) g,
+    ];
+    if (fresh.isNotEmpty) {
+      await _db.setCursor(
+        balanceGapNotified,
+        fresh.map((g) => g.toEventId).reduce(max),
+      );
+    }
+    return fresh;
+  }
 
   Future<ImportState> importState() => readImportState(_db);
 
