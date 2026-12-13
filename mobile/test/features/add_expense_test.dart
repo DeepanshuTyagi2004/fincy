@@ -294,6 +294,28 @@ void main() {
       );
     });
 
+    shellTest('picking an earlier day then today saves as now', (tester) async {
+      final engine = await openEngine(tester);
+      await pumpApp(tester, engine, initialLocation: '/add');
+      for (final chip in ['split-cal-yesterday', 'split-cal-today']) {
+        await tester.tap(find.byKey(const ValueKey('add-date')));
+        await tester.pumpAndSettle();
+        await tester.tap(find.byKey(ValueKey(chip)));
+        await tester.pump();
+        await tester.tap(find.byKey(const ValueKey('split-cal-done')));
+        await tester.pumpAndSettle();
+      }
+      expect(find.text('Today'), findsOneWidget);
+      await tester.tap(_key('7'));
+      await tester.pump();
+      await tester.tap(_save);
+      await _settle(tester);
+      expect(
+        (await _ledger(tester, engine)).single.occurredAt,
+        DateTime.utc(2026, 12, 9, 6),
+      );
+    });
+
     shellTest('a bad prefill is ignored', (tester) async {
       final engine = await openEngine(tester);
       await pumpApp(

@@ -122,8 +122,13 @@ class _AddExpensePageState extends ConsumerState<AddExpensePage> {
     );
     if (picked == null) return;
     setState(() {
-      // The same day keeps its time; another day is noon IST.
+      // The same day keeps its time; today is now (never a future noon);
+      // another day is noon IST.
       if (picked == istDay(_at ?? now)) return;
+      if (picked == istDay(now)) {
+        _at = null;
+        return;
+      }
       _at = istDayStartUtc(
         picked.year,
         picked.month,
