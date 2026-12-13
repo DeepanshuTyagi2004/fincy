@@ -862,7 +862,37 @@ final class FincyEngine {
   /// messages that quoted its balance, with no row to show for it. A statement
   /// row is a move, never a snapshot. Newest
   /// first. Computed from the ledger on each call.
+  ///
+  /// Going forward, newest only (#201): only gaps whose later message arrived
+  /// since the first call count, and at most one is returned, the newest,
+  /// and only when it is not older than the newest one shown before. Showing
+  /// it raises that floor, so once it is added or dismissed, older gaps stay
+  /// hidden.
   Future<List<BalanceGap>> balanceGaps({required DateTime now}) async {
+    var since = await _db.cursor(balanceGapsSince);
+    if (since == null) {
+      since = now.millisecondsSinceEpoch;
+      await _db.setCursor(balanceGapsSince, since);
+    }
+    final open = [
+      for (final g in await _openBalanceGaps(now))
+        if (g.to.millisecondsSinceEpoch >= since) g,
+    ];
+    if (open.isEmpty) return const [];
+    final newest = open.reduce(
+      (a, b) =>
+          a.to.isAfter(b.to) || (a.to == b.to && a.toEventId > b.toEventId)
+          ? a
+          : b,
+    );
+    if (newest.toEventId < (await _db.cursor(balanceGapFloor) ?? 0)) {
+      return const [];
+    }
+    await _db.setCursor(balanceGapFloor, newest.toEventId);
+    return [newest];
+  }
+
+  Future<List<BalanceGap>> _openBalanceGaps(DateTime now) async {
     // Only the columns the detector reads: this runs on every ledger change.
     final e = _db.sourceEvents;
     final events =
@@ -1001,8 +1031,8 @@ final class FincyEngine {
         mode: InsertMode.insertOrIgnore,
       );
 
-  /// The open gaps the user has not been told about, each returned once: the
-  /// cursor moves to the newest returned.
+  /// The open gap the user has not been told about, returned once (the same
+  /// single gap [balanceGaps] shows): the cursor moves to it.
   Future<List<BalanceGap>> takeUnnotifiedBalanceGaps({
     required DateTime now,
   }) async {

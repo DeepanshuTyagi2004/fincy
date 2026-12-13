@@ -7835,18 +7835,9 @@
   "@balanceGapNotNow": {
     "description": "Balance gap button: hides that gap for good."
   },
-  "balanceGapMore": "+{count} more",
-  "@balanceGapMore": {
-    "description": "Home balance notice link to the Balance checks page, when more gaps are open. count is how many more.",
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
   "balanceChecksTitle": "Balance checks",
   "@balanceChecksTitle": {
-    "description": "Title of the page that lists every balance gap."
+    "description": "Title of the page that shows the newest balance gap."
   },
   "balanceChecksImport": "Import statement",
   "@balanceChecksImport": {

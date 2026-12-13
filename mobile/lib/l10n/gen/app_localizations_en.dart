@@ -5954,11 +5954,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get balanceGapNotNow => 'Not now';
 
   @override
-  String balanceGapMore(int count) {
-    return '+$count more';
-  }
-
-  @override
   String get balanceChecksTitle => 'Balance checks';
 
   @override

@@ -42,7 +42,14 @@ void main() {
   perfTest();
   late FincyEngine engine;
 
-  setUp(() async => engine = await openTestEngine());
+  // The feature starts counting at the first read: start it before the test
+  // messages arrive (they are dated in the past).
+  final started = DateTime.utc(2026, 12, 1);
+
+  setUp(() async {
+    engine = await openTestEngine();
+    await engine.balanceGaps(now: started);
+  });
   tearDown(() => engine.close());
 
   Future<List<BalanceGap>> gaps() => engine.balanceGaps(now: _now);
@@ -175,6 +182,90 @@ void main() {
     expect(await engine.takeUnnotifiedBalanceGaps(now: _now), isEmpty);
     await engine.ingest([_debit(100, 9000, _at(8))]);
     expect(await engine.takeUnnotifiedBalanceGaps(now: _now), hasLength(1));
+  });
+
+  test('history before the feature started is never shown', () async {
+    final fresh = await openTestEngine();
+    addTearDown(fresh.close);
+    await fresh.ingest([
+      _credit(10000, 10000, _at(5)),
+      _debit(500, 9980, _at(6)),
+    ]);
+    // The first read sets the start to its own now.
+    expect(await fresh.balanceGaps(now: _at(10)), isEmpty);
+    expect(await fresh.balanceGaps(now: _now), isEmpty);
+    await fresh.ingest([
+      _debit(100, 9400, _at(11)),
+      _debit(100, 9000, _at(12)),
+    ]);
+    final g = (await fresh.balanceGaps(now: _now)).single;
+    expect(g.to, _at(12));
+  });
+
+  test('only the newest gap is shown', () async {
+    await engine.ingest([
+      _credit(10000, 10000, _at(5)),
+      _debit(500, 9980, _at(6)),
+      _debit(100, 9000, _at(8)),
+    ]);
+    final found = await gaps();
+    expect(found, hasLength(1));
+    expect(found.single.to, _at(8));
+    expect(found.single.direction, Direction.debit);
+  });
+
+  test(
+    'after the newest is dismissed, an older one does not come back',
+    () async {
+      await engine.ingest([
+        _credit(10000, 10000, _at(5)),
+        _debit(500, 9980, _at(6)),
+        _debit(100, 9000, _at(8)),
+      ]);
+      await engine.dismissBalanceGap((await gaps()).single);
+      expect(await gaps(), isEmpty);
+    },
+  );
+
+  test('after the newest is closed by an added entry, an older one does '
+      'not come back', () async {
+    await engine.ingest([
+      _credit(10000, 10000, _at(5)),
+      _debit(500, 9980, _at(6)),
+      _debit(100, 9000, _at(8)),
+    ]);
+    final newest = (await gaps()).single;
+    await engine.addManualExpense(
+      amount: newest.amount,
+      occurredAt: _at(8, 5),
+      label: 'Rent',
+      bank: 'Canara',
+      accountLast4: '111',
+    );
+    expect(await gaps(), isEmpty);
+  });
+
+  test('a newer gap shows after the floor', () async {
+    await engine.ingest([
+      _credit(10000, 10000, _at(5)),
+      _debit(500, 9980, _at(6)),
+    ]);
+    await engine.dismissBalanceGap((await gaps()).single);
+    expect(await gaps(), isEmpty);
+    await engine.ingest([_debit(100, 9000, _at(8))]);
+    expect((await gaps()).single.to, _at(8));
+  });
+
+  test('the alert names the same single gap', () async {
+    await engine.ingest([
+      _credit(10000, 10000, _at(5)),
+      _debit(500, 9980, _at(6)),
+      _debit(100, 9000, _at(8)),
+    ]);
+    final shown = (await gaps()).single;
+    final told = await engine.takeUnnotifiedBalanceGaps(now: _now);
+    expect(told, hasLength(1));
+    expect(told.single.toEventId, shown.toEventId);
   });
 
   test('other accounts do not mix', () async {

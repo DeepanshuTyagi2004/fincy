@@ -33,6 +33,14 @@ const emailBundleScanned = 'emailBundleScanned';
 /// The highest `toEventId` of a balance gap the user has been told about.
 const balanceGapNotified = 'balanceGapNotified';
 
+/// UTC millis of the first balance gap read on this phone: a gap counts only
+/// when its later message arrived at or after it (#201).
+const balanceGapsSince = 'balanceGapsSince';
+
+/// The `toEventId` of the newest balance gap shown so far: older gaps stay
+/// hidden once a newer one has been shown (#201).
+const balanceGapFloor = 'balanceGapFloor';
+
 /// When the classifier last ran over the ledger.
 const classifiedAt = 'classifiedAt';
 

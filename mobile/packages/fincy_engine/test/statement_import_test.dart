@@ -232,6 +232,8 @@ void main() {
   });
 
   test('added rows carry their balance and close a gap', () async {
+    // Gaps count from the first read: start it before the messages arrive.
+    await engine.balanceGaps(now: DateTime.utc(2026, 12, 1));
     await engine.ingest([
       _credit(10000, 10000, _at(5)),
       _debit(500, 9500, _at(6)),

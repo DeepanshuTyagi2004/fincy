@@ -9587,13 +9587,7 @@ abstract class AppLocalizations {
   /// **'Not now'**
   String get balanceGapNotNow;
 
-  /// Home balance notice link to the Balance checks page, when more gaps are open. count is how many more.
-  ///
-  /// In en, this message translates to:
-  /// **'+{count} more'**
-  String balanceGapMore(int count);
-
-  /// Title of the page that lists every balance gap.
+  /// Title of the page that shows the newest balance gap.
   ///
   /// In en, this message translates to:
   /// **'Balance checks'**

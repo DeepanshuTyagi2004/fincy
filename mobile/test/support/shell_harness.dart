@@ -116,6 +116,11 @@ Future<FincyEngine> openEngine(
 }) async {
   final engine = (await tester.runAsync(openMemoryEngine))!;
   if (messages.isNotEmpty) {
+    // Balance gaps count from the first read: start it before the (past) test
+    // messages arrive.
+    await tester.runAsync(
+      () => engine.balanceGaps(now: DateTime.utc(2026, 12)),
+    );
     await tester.runAsync(() => engine.ingest(messages));
   }
   addTearDown(() => tester.runAsync(engine.close));

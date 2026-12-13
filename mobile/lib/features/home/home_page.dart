@@ -421,7 +421,7 @@ class _HomePageState extends ConsumerState<HomePage> {
                       : null,
                 ),
                 // Money moved between two balance messages with no row to
-                // show for it: the newest open gap, with a link to the rest.
+                // show for it: the newest open gap (#201).
                 Reveal(
                   child: gaps.isEmpty
                       ? null
@@ -439,15 +439,6 @@ class _HomePageState extends ConsumerState<HomePage> {
                               onNotNow: () =>
                                   unawaited(dismissBalanceGap(ref, gaps.first)),
                             ),
-                            footer: gaps.length > 1
-                                ? FincyButton(
-                                    key: const ValueKey('balance-gap-more'),
-                                    label: l10n.balanceGapMore(gaps.length - 1),
-                                    kind: FincyButtonKind.text,
-                                    onPressed: () =>
-                                        context.push(Routes.balanceChecks),
-                                  )
-                                : null,
                           ),
                         ),
                 ),
@@ -838,7 +829,6 @@ class _NoticeBanner extends StatelessWidget {
     this.onAction,
     this.detail,
     this.actions,
-    this.footer,
     this.dismissLabel,
     this.dismissKey,
     this.onDismiss,
@@ -855,9 +845,6 @@ class _NoticeBanner extends StatelessWidget {
 
   /// Buttons that replace the one [actionLabel] button.
   final Widget? actions;
-
-  /// A link under the buttons.
-  final Widget? footer;
 
   /// A close button after the message, when the notice can be hidden.
   final String? dismissLabel;
@@ -909,7 +896,6 @@ class _NoticeBanner extends StatelessWidget {
                 kind: FincyButtonKind.secondary,
                 onPressed: onAction,
               ),
-          ?footer,
         ],
       ),
     );

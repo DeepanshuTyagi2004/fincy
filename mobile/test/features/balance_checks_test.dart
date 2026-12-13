@@ -1,5 +1,4 @@
 import 'package:fincy/features/add/add_expense_page.dart';
-import 'package:fincy/features/balance/balance_checks_page.dart';
 import 'package:fincy/features/balance/balance_gaps.dart';
 import 'package:fincy_engine/fincy_engine.dart';
 import 'package:flutter/material.dart';
@@ -56,7 +55,6 @@ const _window = 'Between 5 Dec, 3:10 pm and 6 Dec, 9:02 am';
 
 final _add = find.text('Add it');
 final _notNow = find.text('Not now');
-final _more = find.text('+1 more');
 
 Future<FincyEngine> _open(
   WidgetTester tester,
@@ -90,7 +88,6 @@ void main() {
       expect(find.text(_window), findsOneWidget);
       expect(_add, findsOneWidget);
       expect(_notNow, findsOneWidget);
-      expect(_more, findsNothing);
     });
 
     shellTest('no gap, no notice', (tester) async {
@@ -157,17 +154,17 @@ void main() {
       );
     });
 
-    shellTest('with 2 gaps the notice links to Balance checks', (tester) async {
+    shellTest('with 2 gaps Home shows only the newest, with no link', (
+      tester,
+    ) async {
       await _open(tester, [..._credited, ..._spent]);
-      // The newest gap leads.
       expect(
         find.text('₹500 less in Canara ••5678 than Fincy saw. Money spent?'),
         findsOneWidget,
       );
-      expect(_more, findsOneWidget);
-      await tester.tap(_more);
-      await settleReal(tester);
-      expect(find.byType(BalanceChecksPage), findsOneWidget);
+      expect(find.text(_receivedCopy), findsNothing);
+      expect(_add, findsOneWidget);
+      expect(find.textContaining('more'), findsNothing);
     });
 
     shellTest('text scale 2.0 on a small phone', (tester) async {
@@ -183,23 +180,24 @@ void main() {
   });
 
   group('Balance checks page', () {
-    shellTest('lists every gap with Add it, Not now and Import statement', (
-      tester,
-    ) async {
-      await _open(tester, [
-        ..._credited,
-        ..._spent,
-      ], location: '/balance-checks');
-      expect(find.text('Balance checks'), findsOneWidget);
-      expect(find.text(_receivedCopy), findsOneWidget);
-      expect(
-        find.text('₹500 less in Canara ••5678 than Fincy saw. Money spent?'),
-        findsOneWidget,
-      );
-      expect(_add, findsNWidgets(2));
-      expect(_notNow, findsNWidgets(2));
-      expect(find.text('Import statement'), findsOneWidget);
-    });
+    shellTest(
+      'lists the newest gap with Add it, Not now and Import statement',
+      (tester) async {
+        await _open(tester, [
+          ..._credited,
+          ..._spent,
+        ], location: '/balance-checks');
+        expect(find.text('Balance checks'), findsOneWidget);
+        expect(find.text(_receivedCopy), findsNothing);
+        expect(
+          find.text('₹500 less in Canara ••5678 than Fincy saw. Money spent?'),
+          findsOneWidget,
+        );
+        expect(_add, findsOneWidget);
+        expect(_notNow, findsOneWidget);
+        expect(find.text('Import statement'), findsOneWidget);
+      },
+    );
 
     shellTest('Not now removes one row; an empty page says so', (tester) async {
       await _open(tester, _credited, location: '/balance-checks');
