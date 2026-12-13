@@ -57,7 +57,6 @@ final class CategoryQuestion {
   final bool snoozed;
 }
 
-const _recentDays = 7;
 const _historyDays = 90;
 const _likelyCount = 4;
 const _fillers = ['food', 'groceries', 'shopping', 'other'];
@@ -131,28 +130,17 @@ List<CategoryQuestion> buildCategoryQuestions({
     for (final MapEntry(:key, value: rows) in groups.entries)
       _questionOf(key, rows, snoozes[key], profile, words),
   ];
-  final recent = <CategoryQuestion>[];
-  final rest = <CategoryQuestion>[];
+  final fresh = <CategoryQuestion>[];
   final later = <CategoryQuestion>[];
   for (final q in questions) {
-    if (q.snoozed) {
-      later.add(q);
-    } else if (istDaysFrom(q.shown.occurredAt, now) < _recentDays) {
-      recent.add(q);
-    } else {
-      rest.add(q);
-    }
+    (q.snoozed ? later : fresh).add(q);
   }
-  recent.sort((a, b) => newestFirst(a.shown, b.shown));
-  rest.sort((a, b) {
-    final byTotal = b.totalPaise.compareTo(a.totalPaise);
-    return byTotal != 0 ? byTotal : newestFirst(a.shown, b.shown);
-  });
+  fresh.sort((a, b) => newestFirst(a.shown, b.shown));
   later.sort((a, b) {
     final bySnooze = snoozes[a.key]!.compareTo(snoozes[b.key]!);
     return bySnooze != 0 ? bySnooze : a.key.compareTo(b.key);
   });
-  return [...recent, ...rest, ...later];
+  return [...fresh, ...later];
 }
 
 CategoryQuestion _questionOf(

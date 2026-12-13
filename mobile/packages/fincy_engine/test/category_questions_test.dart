@@ -586,34 +586,45 @@ void main() {
       });
     });
 
-    test('order: recent band, then biggest total, then snoozed', () {
+    test(
+      "cards are newest to oldest by the payee's latest unsorted payment",
+      () {
+        final qs = build([
+          e(1, payee: 'Payee A', paise: 5000, at: daysAgo(2)),
+          e(2, payee: 'Payee B', paise: 500000, at: daysAgo(20)),
+          e(3, payee: 'Payee C', paise: 1000, at: daysAgo(1, 5)),
+          e(4, payee: 'Payee B', paise: 100, at: daysAgo(21)),
+          e(5, payee: 'Tie Low', paise: 1, at: daysAgo(10)),
+          e(6, payee: 'Tie High', paise: 1, at: daysAgo(10)),
+        ]);
+        expect(qs.map((q) => q.key), [
+          'payee c',
+          'payee a',
+          'tie high',
+          'tie low',
+          'payee b',
+        ]);
+      },
+    );
+
+    test('put-off cards stay last', () {
       final qs = build(
         [
-          e(1, payee: 'Old Big', paise: 90000, at: daysAgo(30)),
-          e(2, payee: 'Old Small', paise: 100, at: daysAgo(20)),
-          e(3, payee: 'Old Tie A', paise: 500, at: daysAgo(25)),
-          e(4, payee: 'Old Tie B', paise: 500, at: daysAgo(15)),
-          e(5, payee: 'Recent Old', paise: 5, at: daysAgo(6)),
-          e(6, payee: 'Recent New', paise: 5, at: daysAgo(1, 5)),
-          e(7, payee: 'Eight Days', paise: 1, at: daysAgo(8)),
-          e(8, payee: 'Snooze Late', at: daysAgo(2)),
-          e(9, payee: 'Snooze Early', at: daysAgo(3)),
+          e(1, payee: 'Newest Put Off', at: daysAgo(1, 5)),
+          e(2, payee: 'Thirty Days', at: daysAgo(30)),
+          e(3, payee: 'Snooze Early', at: daysAgo(3)),
+          e(4, payee: 'Snooze Late', at: daysAgo(2)),
         ],
-        snoozes: {'snooze late': daysAgo(0, 1), 'snooze early': daysAgo(1, 1)},
+        snoozes: {
+          'newest put off': daysAgo(1, 6),
+          'snooze late': daysAgo(0, 1),
+          'snooze early': daysAgo(1, 1),
+        },
       );
       expect(qs.map((q) => q.key), [
-        'recent new',
-        'recent old',
-        'old big',
-        'old tie b',
-        'old tie a',
-        'old small',
-        'eight days',
+        'thirty days',
         'snooze early',
-        'snooze late',
-      ]);
-      expect(qs.where((q) => q.snoozed).map((q) => q.key), [
-        'snooze early',
+        'newest put off',
         'snooze late',
       ]);
     });
