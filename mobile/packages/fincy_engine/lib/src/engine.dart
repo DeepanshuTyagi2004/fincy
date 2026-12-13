@@ -196,7 +196,7 @@ final class LedgerEntry {
     if (transfer == TransferKind.cardBill) {
       return PayeeLabel(PayeeLabelKind.cardBill, name: bank);
     }
-    if (bank == manualBank) return const PayeeLabel(PayeeLabelKind.manual);
+    if (isManual) return const PayeeLabel(PayeeLabelKind.manual);
     return PayeeLabel(PayeeLabelKind.method, name: bank, method: method);
   }
 
@@ -230,8 +230,14 @@ final class LedgerEntry {
   /// total, and it is not unsure.
   final bool excluded;
 
-  /// Where the messages behind this payment came from.
+  /// Where the messages behind this payment came from. Empty for a payment
+  /// the user typed in.
   final Set<Channel> channels;
+
+  /// The user typed this payment in: no message stands behind it. Whatever
+  /// its bank: an entry added from a balance gap names the account it repairs
+  /// and is still the user's own.
+  bool get isManual => channels.isEmpty;
 
   /// The linked-payment group this payment is in while it is suggested or
   /// clubbed; null otherwise (also after Keep separate or Unclub).
@@ -856,37 +862,59 @@ final class FincyEngine {
   /// row is a move, never a snapshot. Newest
   /// first. Computed from the ledger on each call.
   Future<List<BalanceGap>> balanceGaps({required DateTime now}) async {
+    // Only the columns the detector reads: this runs on every ledger change.
+    final e = _db.sourceEvents;
     final events =
-        await (_db.select(_db.sourceEvents)
+        await (_db.selectOnly(e)
+              ..addColumns([
+                e.id,
+                e.bank,
+                e.accountLast4,
+                e.receivedAt,
+                e.balancePaise,
+              ])
               ..where(
-                (e) =>
-                    e.outcome.equals('parsed') &
+                e.outcome.equals('parsed') &
                     e.channel.equals(Channel.statement.name).not() &
                     e.balancePaise.isNotNull() &
                     e.accountLast4.isNotNull() &
                     e.bank.isNotNull(),
               )
               ..orderBy([
-                (e) => OrderingTerm.asc(e.receivedAt),
-                (e) => OrderingTerm.asc(e.id),
+                OrderingTerm.asc(e.receivedAt),
+                OrderingTerm.asc(e.id),
               ]))
             .get();
     final links = <int, Set<int>>{};
-    for (final l in await _db.select(_db.txnEvents).get()) {
-      (links[l.txnId] ??= {}).add(l.eventId);
+    final te = _db.txnEvents;
+    for (final l in await (_db.selectOnly(
+      te,
+    )..addColumns([te.txnId, te.eventId])).get()) {
+      final txnId = l.read(te.txnId)!, eventId = l.read(te.eventId)!;
+      (links[txnId] ??= {}).add(eventId);
     }
+    final t = _db.transactions;
     final moves = [
-      for (final t in await _db.select(_db.transactions).get())
+      for (final r
+          in await (_db.selectOnly(t)..addColumns([
+                t.id,
+                t.direction,
+                t.amountPaise,
+                t.bank,
+                t.accountLast4,
+                t.occurredAt,
+              ]))
+              .get())
         LedgerMove(
-          signed: Paise(switch (t.direction) {
-            'credit' => t.amountPaise,
-            'debit' => -t.amountPaise,
+          signed: Paise(switch (r.read(t.direction)) {
+            'credit' => r.read(t.amountPaise)!,
+            'debit' => -r.read(t.amountPaise)!,
             _ => 0,
           }),
-          bank: t.bank,
-          accountLast4: t.accountLast4,
-          at: t.occurredAt,
-          eventIds: links[t.id] ?? const {},
+          bank: r.read(t.bank)!,
+          accountLast4: r.read(t.accountLast4),
+          at: r.read(t.occurredAt)!,
+          eventIds: links[r.read(t.id)!] ?? const {},
         ),
     ];
     final dismissed = {
@@ -895,13 +923,13 @@ final class FincyEngine {
     };
     return findBalanceGaps(
       [
-        for (final e in events)
+        for (final r in events)
           BalanceSnapshot(
-            eventId: e.id,
-            bank: e.bank!,
-            accountLast4: e.accountLast4!,
-            at: e.receivedAt,
-            balance: Paise(e.balancePaise!),
+            eventId: r.read(e.id)!,
+            bank: r.read(e.bank)!,
+            accountLast4: r.read(e.accountLast4)!,
+            at: r.read(e.receivedAt)!,
+            balance: Paise(r.read(e.balancePaise)!),
           ),
       ],
       moves,
@@ -933,7 +961,11 @@ final class FincyEngine {
     reading,
     bank: bank,
     accountLast4: accountLast4,
+    banks: _bankMatch,
   );
+
+  BankMatch get _bankMatch =>
+      (sameBank: _parser.sameBank, isUnknownBank: _parser.isUnknownBank);
 
   /// Adds the rows of [reading] Fincy lacks, as payments from the `statement`
   /// channel, and returns how many. Rows already in the ledger are matched
@@ -949,6 +981,7 @@ final class FincyEngine {
       reading,
       bank: bank,
       accountLast4: accountLast4,
+      banks: _bankMatch,
     );
     if (added > 0) await reclassify();
     return added;
@@ -2414,7 +2447,7 @@ LedgerEntry _entryOf(
         : Paise(min(settle.settled, row.amountPaise)),
     settlementId: settle?.settlementId,
     paidAmount: Paise(row.amountPaise),
-    channels: channels ?? const {Channel.sms},
+    channels: channels ?? const {},
     groupId: cls?.groupId,
     groupStatus: cls?.groupId == null
         ? null

@@ -681,9 +681,13 @@ Future<Map<int, Map<String, String>>> decisionsByTxn(
 }
 
 /// Transactions whose events all came from app notifications. Their generic
-/// readings count without an account ending (the app stands in for it).
-Future<Set<int>> notificationOnlyTxns(FincyDatabase db) async => {
-  for (final e in (await db.channelsByTxn()).entries)
+/// readings count without an account ending (the app stands in for it). Of
+/// [only] when given.
+Future<Set<int>> notificationOnlyTxns(
+  FincyDatabase db, [
+  Iterable<int>? only,
+]) async => {
+  for (final e in (await db.channelsByTxn(only)).entries)
     if (e.value.every((c) => c == Channel.notification)) e.key,
 };
 

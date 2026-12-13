@@ -4,7 +4,7 @@ import 'package:drift/drift.dart' show Value;
 import 'package:fincy_engine/fincy_engine.dart';
 import 'package:fincy_engine/src/domain/counterparty.dart';
 import 'package:fincy_engine/src/store/database.dart'
-    show TransactionsCompanion;
+    show SourceEventsCompanion, TransactionsCompanion, TxnEventsCompanion;
 import 'package:test/test.dart';
 
 import 'support.dart';
@@ -61,6 +61,10 @@ StatementReading _reading(List<StatementRow> rows, {String? last4 = '111'}) =>
       unreadable: 0,
     );
 
+var _fingerprints = 0;
+
+/// A ledger row. With [fromMessage] an SMS event stands behind it; without,
+/// it is a typed-in row (no events).
 Future<int> _insertLedger(
   FincyEngine engine, {
   required int rupees,
@@ -69,20 +73,41 @@ Future<int> _insertLedger(
   String bank = 'Canara',
   String? last4,
   String? reference,
-}) => engine.database
-    .into(engine.database.transactions)
-    .insert(
-      TransactionsCompanion.insert(
-        amountPaise: rupees * 100,
-        direction: direction,
-        ledgerClass: direction == 'debit' ? 'spend' : 'income',
-        occurredAt: at,
-        bank: bank,
-        accountLast4: Value(last4),
-        reference: Value(reference),
-        method: 'upi',
-      ),
-    );
+  bool fromMessage = false,
+}) async {
+  final db = engine.database;
+  final id = await db
+      .into(db.transactions)
+      .insert(
+        TransactionsCompanion.insert(
+          amountPaise: rupees * 100,
+          direction: direction,
+          ledgerClass: direction == 'debit' ? 'spend' : 'income',
+          occurredAt: at,
+          bank: bank,
+          accountLast4: Value(last4),
+          reference: Value(reference),
+          method: 'upi',
+        ),
+      );
+  if (fromMessage) {
+    final event = await db
+        .into(db.sourceEvents)
+        .insert(
+          SourceEventsCompanion.insert(
+            sender: 'VM-TEST',
+            fingerprint: 'fp${++_fingerprints}',
+            receivedAt: at,
+            outcome: 'parsed',
+            channel: Value(Channel.sms.name),
+          ),
+        );
+    await db
+        .into(db.txnEvents)
+        .insert(TxnEventsCompanion.insert(txnId: id, eventId: event));
+  }
+  return id;
+}
 
 void main() {
   late FincyEngine engine;
@@ -284,8 +309,20 @@ void main() {
   });
 
   test('another bank or another account does not match', () async {
-    await _insertLedger(engine, rupees: 300, at: _at(6), bank: 'HDFC');
-    await _insertLedger(engine, rupees: 300, at: _at(6), last4: '999');
+    await _insertLedger(
+      engine,
+      rupees: 300,
+      at: _at(6),
+      bank: 'HDFC',
+      fromMessage: true,
+    );
+    await _insertLedger(
+      engine,
+      rupees: 300,
+      at: _at(6),
+      last4: '999',
+      fromMessage: true,
+    );
     final p = await preview(_reading([_row(6, 300, Direction.debit, 100)]));
     expect((p.alreadyInFincy, p.toAdd), (0, 1));
   });
@@ -300,5 +337,330 @@ void main() {
       unreadable: 2,
     );
     expect((await preview(reading)).unreadable, 2);
+  });
+
+  group('a payment the ledger holds under another name', () {
+    test('a hand-added row matches, whatever bank it was given', () async {
+      await engine.addManualIncome(
+        amount: const Paise(48000),
+        occurredAt: _at(6),
+        label: 'Ravi',
+      );
+      final p = await preview(
+        _reading([_row(6, 480, Direction.credit, 9980, payee: 'Ravi')]),
+      );
+      expect((p.alreadyInFincy, p.toAdd), (1, 0));
+      expect(
+        await import(
+          _reading([_row(6, 480, Direction.credit, 9980, payee: 'Ravi')]),
+        ),
+        0,
+      );
+      expect(await ledgerCount(), 1);
+    });
+
+    test('a typed-in row on a real bank and account matches', () async {
+      await engine.addManualIncome(
+        amount: const Paise(48000),
+        occurredAt: _at(6),
+        label: 'Ravi',
+        bank: 'slice',
+        accountLast4: '111',
+      );
+      final p = await preview(_reading([_row(6, 480, Direction.credit, 1)]));
+      expect((p.alreadyInFincy, p.toAdd), (1, 0));
+    });
+
+    test('a typed-in row of another account does not match', () async {
+      await engine.addManualIncome(
+        amount: const Paise(48000),
+        occurredAt: _at(6),
+        label: 'Ravi',
+        bank: 'Canara',
+        accountLast4: '999',
+      );
+      final p = await preview(_reading([_row(6, 480, Direction.credit, 1)]));
+      expect((p.alreadyInFincy, p.toAdd), (0, 1));
+    });
+
+    test('a payment-app notification row matches', () async {
+      await engine.ingestNotifications([
+        notificationOf(
+          title: 'Ravi Kumar paid you ₹250',
+          text: 'Tap to see details',
+          at: _at(6),
+        ),
+      ]);
+      final p = await preview(
+        _reading([_row(6, 250, Direction.credit, 9980, payee: 'Ravi Kumar')]),
+      );
+      expect((p.alreadyInFincy, p.toAdd), (1, 0));
+    });
+
+    test('an email row with no known bank matches', () async {
+      await _insertLedger(
+        engine,
+        rupees: 300,
+        at: _at(6),
+        bank: 'Email',
+        fromMessage: true,
+      );
+      final p = await preview(_reading([_row(6, 300, Direction.debit, 100)]));
+      expect((p.alreadyInFincy, p.toAdd), (1, 0));
+    });
+
+    test('a masked ending of 3 digits matches the 4-digit one', () async {
+      await engine.ingest([_debit(500, 9500, _at(6))]);
+      final reading = _reading([_row(6, 500, Direction.debit, 9500)]);
+      final p = await engine.previewStatement(
+        reading,
+        bank: 'Canara',
+        accountLast4: '2111',
+      );
+      expect((p.alreadyInFincy, p.toAdd), (1, 0));
+      final other = await engine.previewStatement(
+        reading,
+        bank: 'Canara',
+        accountLast4: '2999',
+      );
+      expect((other.alreadyInFincy, other.toAdd), (0, 1));
+    });
+
+    test('SBI rows named "State Bank of India" and "SBI" match', () async {
+      await _insertLedger(
+        engine,
+        rupees: 300,
+        at: _at(6),
+        bank: 'State Bank of India',
+        last4: '5678',
+        fromMessage: true,
+      );
+      final reading = _reading([
+        _row(6, 300, Direction.debit, 100),
+      ], last4: '5678');
+      final p = await engine.previewStatement(
+        reading,
+        bank: 'SBI',
+        accountLast4: '5678',
+      );
+      expect((p.alreadyInFincy, p.toAdd), (1, 0));
+    });
+
+    test('a real bank row never matches a statement of another bank', () async {
+      await _insertLedger(
+        engine,
+        rupees: 300,
+        at: _at(6),
+        bank: 'HDFC',
+        fromMessage: true,
+      );
+      final p = await preview(_reading([_row(6, 300, Direction.debit, 100)]));
+      expect((p.alreadyInFincy, p.toAdd), (0, 1));
+    });
+
+    test('a real row is taken before a typed-in one', () async {
+      await _insertLedger(engine, rupees: 300, at: _at(6));
+      await _insertLedger(
+        engine,
+        rupees: 300,
+        at: _at(5),
+        last4: '111',
+        fromMessage: true,
+      );
+      // Row 1 (day 6) fits both: the real day-5 row goes first, although the
+      // typed-in one is nearer. Row 2 (day 7) can then take the typed-in one.
+      final p = await preview(
+        _reading([
+          _row(6, 300, Direction.debit, 100),
+          _row(7, 300, Direction.debit, 100),
+        ]),
+      );
+      expect((p.alreadyInFincy, p.toAdd), (2, 0));
+    });
+  });
+
+  group('the nearest ledger row is taken', () {
+    test('the closest day wins, then the lower id', () async {
+      await _insertLedger(engine, rupees: 700, at: _at(5), last4: '111');
+      await _insertLedger(engine, rupees: 700, at: _at(6), last4: '111');
+      // Day 6 takes the day-6 row (closest), leaving the day-5 row for the
+      // day-4 row. Had it taken the lower id, day 4 would have none left.
+      final closest = await preview(
+        _reading([
+          _row(6, 700, Direction.debit, 100),
+          _row(4, 700, Direction.debit, 100),
+        ]),
+      );
+      expect((closest.alreadyInFincy, closest.toAdd), (2, 0));
+    });
+
+    test('a tie on the day goes to the lower id', () async {
+      await _insertLedger(engine, rupees: 700, at: _at(5), last4: '111');
+      await _insertLedger(engine, rupees: 700, at: _at(7), last4: '111');
+      // Day 6 is one day from both: it takes day 5 (lower id), so day 7 can
+      // still take the day-7 row.
+      final tie = await preview(
+        _reading([
+          _row(6, 700, Direction.debit, 100),
+          _row(7, 700, Direction.debit, 100),
+        ]),
+      );
+      expect((tie.alreadyInFincy, tie.toAdd), (2, 0));
+    });
+  });
+
+  group('a message that comes after the import', () {
+    Future<List<LedgerEntry>> ledger() => engine.watchLedger().first;
+
+    // A statement credit of 480 on day 13, at the noon the import gave it.
+    Future<void> importCredit({
+      String bank = 'Canara',
+      String? last4 = '111',
+      int amount = 480,
+      int day = 13,
+    }) async {
+      final reading = _reading([
+        _row(day, amount, Direction.credit, 9980, payee: 'Ravi'),
+      ], last4: last4);
+      expect(
+        await engine.importStatement(reading, bank: bank, accountLast4: last4),
+        1,
+      );
+    }
+
+    final noon = DateTime.utc(2026, 12, 13, 6, 30);
+
+    test('the bank SMS for it joins the row and sets the real time', () async {
+      await importCredit();
+      final sms = _credit(480, 9980, DateTime.utc(2026, 12, 13, 9, 15));
+      await engine.ingest([sms]);
+      final entry = (await ledger()).single;
+      expect(entry.channels, {Channel.statement, Channel.sms});
+      expect(entry.occurredAt, DateTime.utc(2026, 12, 13, 9, 15));
+      expect(entry.amount, const Paise(48000));
+      expect(await ledgerCount(), 1);
+    });
+
+    test('an SMS rescan after the import adds nothing', () async {
+      await importCredit();
+      final sms = _credit(480, 9980, DateTime.utc(2026, 12, 13, 9, 15));
+      await engine.ingest([sms]);
+      await engine.ingest([sms]);
+      expect(await ledgerCount(), 1);
+    });
+
+    test('an SMS of the next IST day joins, two days later does not', () async {
+      await importCredit();
+      await engine.ingest([_credit(480, 9980, DateTime.utc(2026, 12, 14, 9))]);
+      expect(await ledgerCount(), 1);
+      await engine.ingest([_credit(480, 9980, DateTime.utc(2026, 12, 15, 9))]);
+      // The second SMS has an SMS on the row already: its own payment.
+      expect(await ledgerCount(), 2);
+    });
+
+    test('an SMS two days away is another payment', () async {
+      await importCredit();
+      await engine.ingest([_credit(480, 9980, DateTime.utc(2026, 12, 15, 9))]);
+      expect(await ledgerCount(), 2);
+    });
+
+    test('another amount or direction is another payment', () async {
+      await importCredit();
+      await engine.ingest([
+        _credit(481, 9980, DateTime.utc(2026, 12, 13, 9)),
+        _debit(480, 9500, DateTime.utc(2026, 12, 13, 9, 5)),
+      ]);
+      expect(await ledgerCount(), 3);
+    });
+
+    test('another account is another payment', () async {
+      await importCredit();
+      await engine.ingest([
+        smsOf(
+          'An amount of INR 480.00 has been CREDITED to your account XXX999 '
+          'on 13/12/2026.Total Avail.bal INR 9980.00.- Canara Bank',
+          DateTime.utc(2026, 12, 13, 9),
+          sender: 'VM-CANBNK',
+        ),
+      ]);
+      expect(await ledgerCount(), 2);
+    });
+
+    test('a different person on the message is another payment', () async {
+      await engine.importStatement(
+        _reading([_row(13, 480, Direction.credit, 9980, payee: 'Ravi Kumar')]),
+        bank: 'Canara',
+        accountLast4: '111',
+      );
+      await engine.ingest([
+        smsOf(
+          'An amount of INR 480.00 has been credited to XXXXXXX111 on '
+          '13/12/2026 towards NEFT by Sender SURESH GUPTA, IFSC '
+          'TEST0100000, Sender A/c XXXX8144, TEST BANK, Mumbai, UTR '
+          'TESTN00000000001, Total Avail. Bal INR 9,980.00- Canara Bank',
+          DateTime.utc(2026, 12, 13, 9),
+          sender: 'VM-CANBNK',
+        ),
+      ]);
+      expect(await ledgerCount(), 2);
+    });
+
+    test('a Gmail backfill after the import joins the row', () async {
+      await importCredit(bank: 'HDFC', last4: '1234');
+      final report = await engine.ingestEmails([
+        emailOf(
+          body:
+              'Dear Customer, Amount of INR 480.00 has been credited to A/c '
+              'XX1234 at MUMBAI on account of NEFT on 13-DEC-2026.',
+          at: DateTime.utc(2026, 12, 13, 9, 15),
+        ),
+      ]);
+      expect(report.parsed, 1);
+      final entry = (await ledger()).single;
+      expect(entry.channels, {Channel.statement, Channel.email});
+      expect(entry.occurredAt, isNot(noon));
+      expect(entry.occurredAt, DateTime.utc(2026, 12, 13, 9, 15));
+    });
+
+    test('a card payment with no UTR joins the statement row', () async {
+      final reading = _reading([
+        _row(8, 499, Direction.debit, 9000, payee: 'Swiggy'),
+      ], last4: '1234');
+      await engine.importStatement(reading, bank: 'HDFC', accountLast4: '1234');
+      await engine.ingest([
+        smsOf(
+          'Rs.499 spent on HDFC Bank Card x1234 at SWIGGY on '
+          '2026-12-08:15:30:00.',
+          DateTime.utc(2026, 12, 8, 10),
+        ),
+      ]);
+      final entry = (await ledger()).single;
+      expect(entry.channels, {Channel.statement, Channel.sms});
+      expect(entry.occurredAt, DateTime.utc(2026, 12, 8, 10));
+    });
+
+    test('a payment-app notification joins a statement row', () async {
+      await importCredit();
+      await engine.ingestNotifications([
+        notificationOf(
+          title: 'Ravi paid you ₹480',
+          text: 'Tap to see details',
+          at: DateTime.utc(2026, 12, 13, 9),
+        ),
+      ]);
+      final entry = (await ledger()).single;
+      expect(entry.channels, {Channel.statement, Channel.notification});
+      expect(entry.occurredAt, DateTime.utc(2026, 12, 13, 9));
+    });
+
+    test('two statement rows that fit leave the message unsure', () async {
+      final reading = _reading([
+        _row(13, 480, Direction.credit, 9980, payee: 'Ravi'),
+        _row(13, 480, Direction.credit, 10460, payee: 'Ravi', position: 1),
+      ]);
+      await import(reading);
+      await engine.ingest([_credit(480, 9980, DateTime.utc(2026, 12, 13, 9))]);
+      expect(await ledgerCount(), 3);
+    });
   });
 }

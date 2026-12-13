@@ -190,6 +190,60 @@ void main() {
 }
 
 void perfTest() {
+  group('a run of gaps that cancels out is ordering noise', () {
+    final t = DateTime.utc(2026, 12, 12);
+    List<BalanceGap> run(List<(int minutes, int balance)> points) =>
+        findBalanceGaps(
+          [
+            for (var i = 0; i < points.length; i++)
+              BalanceSnapshot(
+                eventId: i + 1,
+                bank: 'Canara',
+                accountLast4: '111',
+                at: t.add(Duration(minutes: points[i].$1)),
+                balance: Paise(points[i].$2),
+              ),
+          ],
+          const [],
+          {},
+          t.add(const Duration(days: 1)),
+          isUnknownBank: (_) => false,
+        );
+
+    test('three gaps summing to zero within an hour are all hidden', () {
+      // +500, -700, +200 (rupees x 100): sums to zero in 30 minutes.
+      expect(
+        run([(0, 100000), (10, 150000), (20, 80000), (30, 100000)]),
+        isEmpty,
+      );
+    });
+
+    test('the same run spread over more than an hour is shown', () {
+      expect(
+        run([(0, 100000), (30, 150000), (60, 80000), (90, 100000)]),
+        hasLength(3),
+      );
+    });
+
+    test('a run that does not sum to zero is shown', () {
+      expect(
+        run([(0, 100000), (10, 150000), (20, 80000), (30, 110000)]),
+        hasLength(3),
+      );
+    });
+
+    test('a clean pair in the middle breaks the run', () {
+      // +500, 0, -500 are separate: the zero gap sits between them.
+      final found = run([
+        (0, 100000),
+        (10, 150000),
+        (20, 150000),
+        (30, 100000),
+      ]);
+      expect(found, hasLength(2));
+    });
+  });
+
   test('a row linked to the first message is not counted in the window', () {
     final t = DateTime.utc(2026, 12, 1);
     BalanceSnapshot snap(int id, int hours, int bal) => BalanceSnapshot(

@@ -638,4 +638,155 @@ void main() {
       expect(verbDirection('hello', loadBundle()), isNull);
     });
   });
+
+  group('balances stored with a payment', () {
+    Parsed parsed(String sender, String body, {Channel? via}) =>
+        parser.parse(sms(sender, body)) as Parsed;
+
+    test('an outstanding or minimum balance is not an account balance', () {
+      final outstanding = parsed(
+        'AD-HDFCBK',
+        'Rs 300.00 debited from A/c XX1234 on 05-12-26. Outstanding balance '
+            'Rs 2,000.00',
+      );
+      expect(outstanding.facts.accountLast4, '1234');
+      expect(outstanding.facts.balance, isNull);
+      final minimum = parsed(
+        'AD-HDFCBK',
+        'Rs 300.00 debited from A/c XX1234 on 05-12-26 for non-maintenance '
+            'of minimum balance Rs 3,000.00',
+      );
+      expect(minimum.facts.balance, isNull);
+      final minAvl = parsed(
+        'AD-HDFCBK',
+        'Rs 300.00 debited from A/c XX1234 on 05-12-26. Min Avl Bal '
+            'Rs 3,000.00',
+      );
+      expect(minAvl.facts.balance, isNull);
+      final due = parsed(
+        'AD-HDFCBK',
+        'Rs 300.00 debited from A/c XX1234 on 05-12-26. Amount due, avl bal '
+            'Rs 4,000.00',
+      );
+      expect(due.facts.balance, isNull);
+    });
+
+    test('a plain "Bal" with no available word is not stored', () {
+      final p = parsed(
+        'AD-HDFCBK',
+        'Rs 300.00 debited from A/c XX1234 on 05-12-26. Bal Rs 9,520.00',
+      );
+      expect(p.facts.balance, isNull);
+    });
+
+    test('clear balance and available balance are stored', () {
+      final a = parsed(
+        'AD-HDFCBK',
+        'Rs 300.00 debited from A/c XX1234 on 05-12-26. Clear Bal Rs 9,520.00',
+      );
+      expect(a.facts.balance, Paise(952000));
+      final b = parsed(
+        'AD-HDFCBK',
+        'Rs 300.00 debited from A/c XX1234 on 05-12-26. Available balance '
+            'is Rs 9,520.00',
+      );
+      expect(b.facts.balance, Paise(952000));
+    });
+
+    test('a card payment never stores a balance', () {
+      final p = parsed(
+        'AD-HDFCBK',
+        'Rs.499 spent on HDFC Bank Card x1234 at SWIGGY on '
+            '2026-12-08:15:30:00. Avl Bal Rs 5,000.00',
+      );
+      expect(p.facts.method, PaymentMethod.card);
+      expect(p.facts.accountLast4, '1234');
+      expect(p.facts.balance, isNull);
+    });
+
+    test('a card-bill template never stores a balance', () {
+      final p = parsed(
+        'AD-HDFCBK',
+        'DEAR HDFCBANK CARDMEMBER, PAYMENT OF Rs. 1853.00 RECEIVED TOWARDS '
+            'YOUR CREDIT CARD ENDING WITH 6908 ON 2-12-2026. Avl Bal '
+            'Rs 5,000.00',
+      );
+      expect(p.kind, TemplateKind.cardPayment);
+      expect(p.facts.balance, isNull);
+    });
+  });
+
+  group('notice words by channel', () {
+    const neft =
+        'Your NEFT transaction of Rs 5,000.00 from A/c XX1234 to RAVI KUMAR '
+        'has been initiated. Ref 123456789012';
+
+    test('an SMS "initiated" or "being processed" still parses', () {
+      expect(parser.parse(sms('AD-HDFCBK', neft)), isA<Parsed>());
+      expect(
+        parser.parse(
+          sms(
+            'AD-HDFCBK',
+            'Your payment of Rs 5,000.00 to RAVI KUMAR from A/c XX1234 is '
+                'being processed. Ref 123456789012',
+          ),
+        ),
+        isA<Parsed>(),
+      );
+    });
+
+    test('a notification "initiated" is still a notice', () {
+      final app = parser.notificationApp('com.phonepe.app')!;
+      final outcome = parser.parseNotification(
+        IncomingNotification(
+          key: 'k',
+          packageName: 'com.phonepe.app',
+          title: RawText('Payment initiated'),
+          text: RawText('Payment of ₹500 to Cafe Mocha initiated'),
+          postedAt: DateTime.utc(2026, 12, 5, 10),
+        ),
+        app,
+      );
+      expect(outcome, isNot(isA<Parsed>()));
+    });
+  });
+
+  group('bank names on rows', () {
+    final bundle = loadBundle();
+
+    // Every name a payment of the bank can carry on its row.
+    Set<String> namesOf(BankInfo bank) => {
+      bank.name,
+      for (final sender in bank.senders)
+        for (final t in bundle.templates)
+          if (t.senders.contains(sender)) t.bank,
+      parser.rowNameOf(bank),
+    };
+
+    test('every name of one bank is the same bank, never another', () {
+      for (final bank in bundle.banks) {
+        final names = namesOf(bank);
+        for (final a in names) {
+          for (final b in names) {
+            expect(parser.sameBank(a, b), isTrue, reason: '$a vs $b');
+          }
+          for (final other in bundle.banks.where((o) => o.id != bank.id)) {
+            for (final b in namesOf(other)) {
+              expect(parser.sameBank(a, b), isFalse, reason: '$a vs $b');
+            }
+          }
+        }
+      }
+    });
+
+    test('SBI is one bank under both of its row names', () {
+      expect(parser.sameBank('SBI', 'State Bank of India'), isTrue);
+    });
+
+    test('equal names are one bank, a name no bank has is only itself', () {
+      expect(parser.sameBank('Google Pay', 'google pay'), isTrue);
+      expect(parser.sameBank('Google Pay', 'PhonePe'), isFalse);
+      expect(parser.sameBank('Google Pay', 'HDFC'), isFalse);
+    });
+  });
 }

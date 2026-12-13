@@ -62,7 +62,7 @@ Future<bool> classifyNew(
 
   final decisions = await decisionsByTxn(db, rowIds);
   final templateIds = await templateIdsByTxn(db, rowIds);
-  final appOnly = await notificationOnlyTxns(db);
+  final appOnly = await notificationOnlyTxns(db, rowIds);
   final ambiguous = await ambiguousTxns(db, rowIds);
   final resolver = await loadResolver(db);
   final merchantOf = merchantsOf(rows, merchants);

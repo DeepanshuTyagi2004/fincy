@@ -68,6 +68,10 @@ final class LedgerMove {
 const _minGap = 100;
 const _maxAge = Duration(days: 90);
 
+/// Gaps in a run that cancel out are ordering noise only when the run is this
+/// short: messages that arrive out of order are all about one moment.
+const _noiseSpan = Duration(hours: 1);
+
 /// Moves of one bucket sorted by time, with prefix sums of the signed amounts.
 final class _Bucket {
   _Bucket(List<LedgerMove> moves)
@@ -164,12 +168,14 @@ List<BalanceGap> findBalanceGaps(
       for (var i = from; i + 1 < group.length; i++)
         _gapBetween(group[i], group[i + 1], bucket, loose),
     ];
+    final noise = _noiseGaps(gaps, [for (final s in group) s.at], from);
     for (var k = 0; k < gaps.length; k++) {
       final g = gaps[k];
       if (g == 0) continue;
       final undone =
           (k + 1 < gaps.length && gaps[k + 1] == -g) ||
-          (k > 0 && gaps[k - 1] == -g);
+          (k > 0 && gaps[k - 1] == -g) ||
+          noise.contains(k);
       if (undone || g.abs() < _minGap) continue;
       final s1 = group[from + k], s2 = group[from + k + 1];
       if (s2.at.isBefore(cutoff)) continue;
@@ -190,6 +196,23 @@ List<BalanceGap> findBalanceGaps(
   }
   found.sort((a, b) => b.to.compareTo(a.to));
   return found;
+}
+
+/// The indexes of [gaps] inside a run of consecutive non-zero gaps that sums
+/// to zero, whose first message and last message are within [_noiseSpan].
+/// Gap k lies between the messages at `times[from + k]` and `times[from + k +
+/// 1]`.
+Set<int> _noiseGaps(List<int> gaps, List<DateTime> times, int from) {
+  final noise = <int>{};
+  for (var s = 0; s < gaps.length; s++) {
+    var sum = 0;
+    for (var e = s; e < gaps.length && gaps[e] != 0; e++) {
+      if (times[from + e + 1].difference(times[from + s]) > _noiseSpan) break;
+      sum += gaps[e];
+      if (sum == 0) noise.addAll([for (var k = s; k <= e; k++) k]);
+    }
+  }
+  return noise;
 }
 
 int _gapBetween(

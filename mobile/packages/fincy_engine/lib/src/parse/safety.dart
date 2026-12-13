@@ -10,7 +10,7 @@ bool amountInRange(Paise amount) =>
     amount.value > 0 && amount.value < _ceiling.value;
 
 final _balance = RegExp(
-  r'(?:(?:avl|avail|available|total avail)\.?\s*)?\bbal(?:ance)?\.?\s*'
+  r'(?:(?:avl|avail|available|total avail|clear)\.?\s*)?\bbal(?:ance)?\.?\s*'
   r'(?:(?:in|of)\s+(?:your\s+)?(?:a/c|acct|account)\s*[x*\d]*\s+is\s*)?'
   r'[:\-]?\s*(?:is\s*)?'
   r'(?:rs\.?|inr|₹)\s*:?\s*([\d,]+(?:\.\d+)?)',
@@ -24,6 +24,30 @@ RegExpMatch? balanceMatchIn(String text) => _balance.firstMatch(text);
 Paise? balanceIn(String text) {
   final match = balanceMatchIn(text);
   return match == null ? null : Paise.tryParseRupees(match.group(1)!);
+}
+
+final _availablePrefix = RegExp(
+  r'^(?:avl|avail|available|total avail|clear)\b',
+  caseSensitive: false,
+);
+
+/// A word that makes the balance after it a figure other than the account's
+/// money ("minimum balance", "outstanding balance", "due", a limit).
+final _notAccountBalance = RegExp(
+  r'\b(?:outstanding|due|min|minimum|limit|lmt)\b[^.\n]*$',
+  caseSensitive: false,
+);
+
+/// The account balance [text] quotes, to keep with the payment: only an
+/// "available" / "clear" balance counts, never an outstanding, due, minimum
+/// or limit figure, and never a bare "Bal". Null when there is none.
+Paise? storedBalanceIn(String text) {
+  for (final match in _balance.allMatches(text)) {
+    if (!_availablePrefix.hasMatch(match.group(0)!)) continue;
+    if (_notAccountBalance.hasMatch(text.substring(0, match.start))) continue;
+    return Paise.tryParseRupees(match.group(1)!);
+  }
+  return null;
 }
 
 /// The direction the wording of [text] implies, by the bundle's money

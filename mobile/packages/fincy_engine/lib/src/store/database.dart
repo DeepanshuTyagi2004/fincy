@@ -305,6 +305,33 @@ class FincyDatabase extends _$FincyDatabase {
           ))
           .get();
 
+  /// Transactions with a statement event, the same amount and direction
+  /// within [window] of [at], whatever their bank.
+  Future<List<TxnRow>> statementTransactionsNear({
+    required int amountPaise,
+    required String direction,
+    required DateTime at,
+    required Duration window,
+  }) async {
+    final query =
+        select(transactions).join([
+          innerJoin(txnEvents, txnEvents.txnId.equalsExp(transactions.id)),
+          innerJoin(sourceEvents, sourceEvents.id.equalsExp(txnEvents.eventId)),
+        ])..where(
+          sourceEvents.channel.equals(Channel.statement.name) &
+              transactions.amountPaise.equals(amountPaise) &
+              transactions.direction.equals(direction) &
+              transactions.occurredAt.isBetweenValues(
+                at.subtract(window),
+                at.add(window),
+              ),
+        );
+    return {
+      for (final r in await query.get())
+        r.readTable(transactions).id: r.readTable(transactions),
+    }.values.toList();
+  }
+
   Future<TxnRow> transactionById(int id) =>
       (select(transactions)..where((t) => t.id.equals(id))).getSingle();
 
@@ -319,11 +346,13 @@ class FincyDatabase extends _$FincyDatabase {
     };
   }
 
-  /// The channels of the events of every transaction that has any.
-  Future<Map<int, Set<Channel>>> channelsByTxn() async {
-    final query = select(txnEvents).join([
+  /// The channels of the events of every transaction that has any, of [only]
+  /// when given. Reads just the two columns it needs.
+  Future<Map<int, Set<Channel>>> channelsByTxn([Iterable<int>? only]) async {
+    final query = selectOnly(txnEvents).join([
       innerJoin(sourceEvents, sourceEvents.id.equalsExp(txnEvents.eventId)),
-    ]);
+    ])..addColumns([txnEvents.txnId, sourceEvents.channel]);
+    if (only != null) query.where(txnEvents.txnId.isIn(only));
     final byTxn = <int, Set<Channel>>{};
     for (final row in await query.get()) {
       byTxn

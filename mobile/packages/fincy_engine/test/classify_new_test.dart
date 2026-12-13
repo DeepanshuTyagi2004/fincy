@@ -51,6 +51,15 @@ void main() {
   setUp(open);
   tearDown(() => engine.close());
 
+  test('channels are read for the given rows only', () async {
+    final all = await engine.database.channelsByTxn();
+    expect(all.keys, hasLength(3));
+    final first = all.keys.first;
+    final one = await engine.database.channelsByTxn([first]);
+    expect(one, {first: all[first]});
+    expect(await engine.database.channelsByTxn(const []), isEmpty);
+  });
+
   Future<Map<int, ClassRow>> classes() async => {
     for (final c
         in await engine.database

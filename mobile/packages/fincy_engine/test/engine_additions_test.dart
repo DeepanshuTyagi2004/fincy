@@ -504,6 +504,31 @@ void main() {
       expect(entry.bank, 'Canara');
       expect(entry.accountLast4, '1234');
     });
+
+    test('an entry with a bank and account is still a typed-in one', () async {
+      await engine.addManualIncome(
+        amount: const Paise(100),
+        occurredAt: DateTime.utc(2026, 1, 5),
+        label: 'x',
+        bank: 'Canara',
+        accountLast4: '1234',
+      );
+      final entry = (await engine.watchLedger().first).single;
+      expect(entry.isManual, isTrue);
+      expect(entry.channels, isEmpty);
+      expect(entry.payeeLabel.kind, PayeeLabelKind.payee);
+    });
+
+    test('a row an SMS made is not typed-in', () async {
+      await engine.ingest([
+        smsFromFixture(
+          loadFixtures().firstWhere((f) => f['name'] == 'hdfc_upi_sent'),
+        ),
+      ]);
+      final entry = (await engine.watchLedger().first).single;
+      expect(entry.isManual, isFalse);
+      expect(entry.channels, {Channel.sms});
+    });
   });
 
   test('wipe deletes the ledger, budgets and rules', () async {

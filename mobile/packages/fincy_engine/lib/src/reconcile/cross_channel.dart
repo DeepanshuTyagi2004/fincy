@@ -12,6 +12,25 @@ const notificationWindow = Duration(minutes: 15);
 /// The widest window of any channel: the candidate query uses it.
 const widestWindow = emailWindow;
 
+/// How many IST days apart a message and a payment only a statement has seen
+/// can be: the statement knows the day, not the time.
+const statementDayTolerance = 1;
+
+/// The widest gap that can still be [statementDayTolerance] IST days: the
+/// statement query uses it.
+const statementWindow = Duration(hours: 48);
+
+const _istOffset = Duration(hours: 5, minutes: 30);
+
+DateTime _istDay(DateTime utc) {
+  final ist = utc.toUtc().add(_istOffset);
+  return DateTime.utc(ist.year, ist.month, ist.day);
+}
+
+/// Whether a payment's [channels] are a statement alone.
+bool isStatementOnly(Set<Channel> channels) =>
+    channels.length == 1 && channels.contains(Channel.statement);
+
 /// Whether a message of [incoming] and a payment already seen on [existing]
 /// are close enough: any one pairing must fit. An email pairs with anything
 /// within 6 h, a notification with an SMS within 15 min.
@@ -76,11 +95,18 @@ final class NoMatch extends CrossDecision {
 /// inside a window of one of its channel pairings, and its payee does not
 /// confidently conflict with the message's ([PayeeBook.conflict]: a different
 /// payment of the same amount is no fit). Exactly one fits: merge.
+///
+/// A payment only a statement has seen has a day, not a time: any message of
+/// the same IST day or the day either side is inside its window, and its bank
+/// is compared by [sameBank] (two names of one bank), so that a later SMS,
+/// email or notification joins the row the import added instead of making a
+/// second one.
 CrossDecision matchAcrossChannels({
   required TransactionFacts facts,
   required Channel channel,
   required List<CrossCandidate> candidates,
   required bool Function(String bank) isUnknownBank,
+  required bool Function(String a, String b) sameBank,
   required PayeeBook payees,
 }) {
   if (facts.direction == Direction.unknown) return const NoMatch();
@@ -93,13 +119,9 @@ CrossDecision matchAcrossChannels({
       // No events: a typed-in entry, which no message describes.
       if (c.channels.isNotEmpty &&
           !c.channels.contains(channel) &&
-          _bankFits(facts.bank, c.bank, isUnknownBank) &&
+          _bankFits(facts.bank, c, isUnknownBank, sameBank) &&
           _accountFits(facts.accountLast4, c.accountLast4) &&
-          withinWindow(
-            channel,
-            c.channels,
-            c.occurredAt.difference(facts.occurredAt).abs(),
-          ) &&
+          _timeFits(channel, facts.occurredAt, c) &&
           !payees.conflict(
             incoming,
             payees.resolve((name: c.counterparty, upi: c.upiId)),
@@ -107,7 +129,8 @@ CrossDecision matchAcrossChannels({
             people:
                 channel != Channel.notification &&
                 (c.channels.contains(Channel.sms) ||
-                    c.channels.contains(Channel.email)),
+                    c.channels.contains(Channel.email) ||
+                    isStatementOnly(c.channels)),
           ))
         c,
   ];
@@ -118,8 +141,23 @@ CrossDecision matchAcrossChannels({
   };
 }
 
-bool _bankFits(String a, String b, bool Function(String) isUnknownBank) =>
-    a == b || isUnknownBank(a) || isUnknownBank(b);
+bool _bankFits(
+  String incoming,
+  CrossCandidate c,
+  bool Function(String) isUnknownBank,
+  bool Function(String, String) sameBank,
+) =>
+    incoming == c.bank ||
+    isUnknownBank(incoming) ||
+    isUnknownBank(c.bank) ||
+    isStatementOnly(c.channels) && sameBank(incoming, c.bank);
+
+/// A statement row is on a day; every other row is inside a channel window.
+bool _timeFits(Channel incoming, DateTime at, CrossCandidate c) =>
+    isStatementOnly(c.channels)
+    ? _istDay(c.occurredAt).difference(_istDay(at)).inDays.abs() <=
+          statementDayTolerance
+    : withinWindow(incoming, c.channels, c.occurredAt.difference(at).abs());
 
 bool _accountFits(String? a, String? b) =>
     a == null || b == null || sameAccount(a, b);

@@ -145,6 +145,27 @@ final class Parser {
     );
   }
 
+  /// Every name a payment of a bank carries on its row, to the bank's id:
+  /// the institution's name, the name of each of its senders' templates
+  /// (SBI's UPI alerts say "SBI", its ATM alerts "State Bank of India"), and
+  /// the name [rowNameOf] gives.
+  late final Map<String, String> _bankIdByName = {
+    for (final b in _bundle.banks) b.name: b.id,
+    for (final t in _bundle.templates)
+      for (final s in t.senders)
+        if (_bySender[s] case final b?) t.bank: b.id,
+    for (final b in _bundle.banks) rowNameOf(b): b.id,
+  };
+
+  /// Whether the row names [a] and [b] are one bank: equal ignoring case, or
+  /// two names of one listed bank.
+  @internal
+  bool sameBank(String a, String b) {
+    if (a.toLowerCase() == b.toLowerCase()) return true;
+    final id = _bankIdByName[a];
+    return id != null && id == _bankIdByName[b];
+  }
+
   /// True for a `bank` value that names no bank (an app or an email with no
   /// bank behind it): any bank fits it when messages are merged.
   @internal
@@ -170,7 +191,13 @@ final class Parser {
     if (outcome is! Parsed || outcome.facts.accountLast4 == null) {
       return outcome;
     }
-    final balance = balanceIn(text);
+    // A card's own number is not the account's: a debit card and its account
+    // would count as two accounts, and a card bill is no account balance.
+    if (outcome.kind == TemplateKind.cardPayment ||
+        outcome.facts.method == PaymentMethod.card) {
+      return outcome;
+    }
+    final balance = storedBalanceIn(text);
     if (balance == null) return outcome;
     return Parsed(
       outcome.facts.withBalance(balance),
@@ -218,6 +245,7 @@ final class Parser {
       final match = template.pattern.firstMatch(normalised);
       if (match != null) {
         return _extract(
+          channel,
           template,
           match,
           receivedAt,
@@ -228,7 +256,7 @@ final class Parser {
       }
     }
     return hasVerb
-        ? _readFallback(bank, receivedAt, text, bareAmount: bareAmount)
+        ? _readFallback(channel, bank, receivedAt, text, bareAmount: bareAmount)
         : NonFinancial(_nonTransactionKind(text));
   }
 
@@ -240,10 +268,15 @@ final class Parser {
   /// payment and the failure word does not describe it ("debited ... Order
   /// cancelled, refund will be processed"). A failure stated of the payment
   /// itself ("has been returned", "was rejected") always stops it.
-  bool _notAPayment(String text) {
+  bool _notAPayment(String text, Channel channel) {
     if (_unsure.hasMatch(text)) return true;
     final ledgerVerb = _bundle.completedWords.hasMatch(text);
-    if (!ledgerVerb && _noticeUnlessCompleted.hasMatch(text)) return true;
+    if (!ledgerVerb &&
+        (_noticeUnlessCompleted.hasMatch(text) ||
+            channel == Channel.notification &&
+                _notificationNotice.hasMatch(text))) {
+      return true;
+    }
     if (_rewardPoints.hasMatch(text) &&
         !_spent.hasMatch(text) &&
         !_bundle.completedWords.hasMatch(
@@ -262,12 +295,12 @@ final class Parser {
   bool _hasMoneyWord(String text) =>
       _bundle.creditWords.hasMatch(text) || _bundle.debitWords.hasMatch(text);
 
-  /// The bank string [code]'s templates use, so generic and template rows
-  /// match on (bank, account); the institution's name if it has no template.
   /// The name payments from [bank] carry on their rows: a template may use a
   /// shorter name than [BankInfo.name] ("Canara" for "Canara Bank").
   String rowNameOf(BankInfo bank) => _bankNameOf(bank.senders.first);
 
+  /// The bank string [code]'s templates use, so generic and template rows
+  /// match on (bank, account); the institution's name if it has no template.
   String _bankNameOf(String code) {
     for (final t in _bundle.templates) {
       if (t.senders.contains(code)) return t.bank;
@@ -278,6 +311,7 @@ final class Parser {
   /// The generic reading (#85), for text no template read safely. Promotional,
   /// reminder and not-completed text is never read as a payment.
   ParseOutcome _readFallback(
+    Channel channel,
     String bank,
     DateTime receivedAt,
     String text, {
@@ -285,7 +319,8 @@ final class Parser {
   }) {
     final promo = _promoKind(text);
     if (promo != null) return NonFinancial(promo);
-    final facts = _matchesAny(_bundle.notCompleted, text) || _notAPayment(text)
+    final facts =
+        _matchesAny(_bundle.notCompleted, text) || _notAPayment(text, channel)
         ? null
         : readGeneric(
             text,
@@ -312,6 +347,7 @@ final class Parser {
   }
 
   ParseOutcome _extract(
+    Channel channel,
     BankTemplate template,
     RegExpMatch match,
     DateTime receivedAt,
@@ -329,6 +365,7 @@ final class Parser {
     }
     if (!passesSafety(template, amount, text, _bundle)) {
       return _readFallback(
+        channel,
         fallbackBank,
         receivedAt,
         text,
@@ -462,9 +499,17 @@ final _creditedWithPoints = RegExp(
 /// A completed spend that [ParserBundle.completedWords] does not name.
 final _spent = RegExp(r'\bspent\b', caseSensitive: false);
 
+/// Notices only an app notification can be: its wording is the app's own, and
+/// "initiated" or "being processed" there means the payment is not done. In a
+/// bank SMS the same words describe a payment that was made ("NEFT ... has
+/// been initiated"), so SMS and email do not use it.
+final _notificationNotice = RegExp(
+  r'\binitiated\b|\b(?:is|being) process(?:ed|ing)\b',
+  caseSensitive: false,
+);
+
 final _noticeUnlessCompleted = RegExp(
   r'\bmandate\b'
-  r'|\binitiated\b|\b(?:is|being) process(?:ed|ing)\b'
   r'|\bstatement (?:is )?(?:generated|due|for)\b'
   r'|(?<!\bif\b[^.\n]*)'
   r'\b(?:to|shall|would|will) be (?:processed|delivered|presented|executed'

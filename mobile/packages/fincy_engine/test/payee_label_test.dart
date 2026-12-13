@@ -111,6 +111,22 @@ void main() {
       occurredAt: DateTime.utc(2026, 12, 7),
       bank: manualBank,
       method: PaymentMethod.other,
+      channels: const {},
+    );
+    expect(entry.payeeLabel.kind, PayeeLabelKind.manual);
+  });
+
+  test('a typed-in entry on a real bank is manual too', () {
+    final entry = LedgerEntry(
+      id: 1,
+      amount: const Paise(100),
+      direction: Direction.credit,
+      ledgerClass: LedgerClass.income,
+      occurredAt: DateTime.utc(2026, 12, 7),
+      bank: 'Canara',
+      accountLast4: '111',
+      method: PaymentMethod.other,
+      channels: const {},
     );
     expect(entry.payeeLabel.kind, PayeeLabelKind.manual);
   });

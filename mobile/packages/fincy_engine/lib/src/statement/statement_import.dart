@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:crypto/crypto.dart';
 import 'package:drift/drift.dart';
 
+import '../domain/accounts.dart';
 import '../domain/time.dart';
 import '../domain/transaction.dart';
 import '../ingest/channel.dart';
@@ -55,11 +56,20 @@ final class _Planned {
 }
 
 final class _Ledger {
-  _Ledger(this.row) : day = _istDay(row.occurredAt);
+  _Ledger(this.row, {required this.typedIn}) : day = _istDay(row.occurredAt);
 
   final TxnRow row;
   final DateTime day;
+
+  /// The user typed this row in: no message stands behind it.
+  final bool typedIn;
 }
+
+/// How the engine tells whether a ledger row's bank is the statement's bank.
+typedef BankMatch = ({
+  bool Function(String a, String b) sameBank,
+  bool Function(String bank) isUnknownBank,
+});
 
 DateTime _istDay(DateTime utc) {
   final ist = utc.toUtc().add(_istOffset);
@@ -79,8 +89,6 @@ String _externalIdOf(List<int> key, String account, StatementRow row) {
   return Hmac(sha256, key).convert(utf8.encode(text)).toString();
 }
 
-bool _sameBank(String a, String b) => a.toLowerCase() == b.toLowerCase();
-
 /// Matches every row of [reading] to the ledger, one to one, and works out
 /// the time of each row to add. Deterministic: UTR matches first, then by
 /// closest day, then oldest ledger id; rows in statement order.
@@ -90,6 +98,7 @@ Future<List<_Planned>> _plan(
   StatementReading reading, {
   required String bank,
   required String? accountLast4,
+  required BankMatch banks,
 }) async {
   final rows = reading.rows;
   if (rows.isEmpty) return const [];
@@ -100,23 +109,30 @@ Future<List<_Planned>> _plan(
   final from = rows.map((r) => r.day).reduce((a, b) => a.isBefore(b) ? a : b);
   final to = rows.map((r) => r.day).reduce((a, b) => a.isAfter(b) ? a : b);
   const margin = Duration(days: _dayTolerance + 1);
+  final inRange =
+      await (db.select(db.transactions)..where(
+            (t) =>
+                t.occurredAt.isBiggerOrEqualValue(
+                  from.subtract(margin + _istOffset),
+                ) &
+                t.occurredAt.isSmallerThanValue(
+                  to.add(margin + const Duration(days: 1)),
+                ),
+          ))
+          .get();
+  final withEvents = await _txnsWithEvents(db, [for (final t in inRange) t.id]);
+  // A row counts when it is on the statement's account: the same bank (by
+  // bank, not spelling), a payment-app or unknown-bank row, or a row the user
+  // typed in, and an account that is the same ending or not named.
   final ledger = [
-    for (final t
-        in await (db.select(db.transactions)..where(
-              (t) =>
-                  t.occurredAt.isBiggerOrEqualValue(
-                    from.subtract(margin + _istOffset),
-                  ) &
-                  t.occurredAt.isSmallerThanValue(
-                    to.add(margin + const Duration(days: 1)),
-                  ),
-            ))
-            .get())
-      if (_sameBank(t.bank, bank) &&
+    for (final t in inRange)
+      if ((banks.sameBank(t.bank, bank) ||
+              banks.isUnknownBank(t.bank) ||
+              !withEvents.contains(t.id)) &&
           (accountLast4 == null ||
               t.accountLast4 == null ||
-              t.accountLast4 == accountLast4))
-        _Ledger(t),
+              sameAccount(t.accountLast4, accountLast4)))
+        _Ledger(t, typedIn: !withEvents.contains(t.id)),
   ]..sort((a, b) => a.row.id.compareTo(b.row.id));
   final used = <int>{};
 
@@ -150,6 +166,8 @@ Future<List<_Planned>> _plan(
       ];
       if (options.isEmpty) continue;
       options.sort((a, b) {
+        // A row a message made is the likelier payment than one typed in.
+        if (a.typedIn != b.typedIn) return a.typedIn ? 1 : -1;
         final byDay = a.day
             .difference(p.row.day)
             .inDays
@@ -207,6 +225,15 @@ Future<List<_Planned>> _plan(
   return planned;
 }
 
+/// Which of [txnIds] have at least one source event.
+Future<Set<int>> _txnsWithEvents(FincyDatabase db, List<int> txnIds) async {
+  final te = db.txnEvents;
+  final query = db.selectOnly(te, distinct: true)
+    ..addColumns([te.txnId])
+    ..where(te.txnId.isIn(txnIds));
+  return {for (final r in await query.get()) r.read(te.txnId)!};
+}
+
 /// The ledger row of each already-imported statement row, by external id.
 Future<Map<String, TxnRow>> _knownTxns(
   FincyDatabase db,
@@ -239,6 +266,7 @@ Future<StatementPreview> previewStatementRows(
   StatementReading reading, {
   required String bank,
   required String? accountLast4,
+  required BankMatch banks,
 }) async {
   final planned = await _plan(
     db,
@@ -246,6 +274,7 @@ Future<StatementPreview> previewStatementRows(
     reading,
     bank: bank,
     accountLast4: accountLast4,
+    banks: banks,
   );
   final present = planned.where((p) => p.present).length;
   return StatementPreview(
@@ -256,14 +285,17 @@ Future<StatementPreview> previewStatementRows(
 }
 
 /// Adds the statement rows the ledger lacks and returns how many. The caller
-/// classifies afterwards. Rows go straight in: they never meet the cross
-/// channel match, which has no business with a statement.
+/// classifies afterwards. Rows go straight in: the import does its own
+/// matching against the ledger. A later message for the same payment finds
+/// the row through the cross channel match, which takes a statement row for a
+/// payment whose time is only a day (see `matchAcrossChannels`).
 Future<int> addStatementRows(
   FincyDatabase db,
   List<int> key,
   StatementReading reading, {
   required String bank,
   required String? accountLast4,
+  required BankMatch banks,
 }) => db.transaction(() async {
   final planned = await _plan(
     db,
@@ -271,6 +303,7 @@ Future<int> addStatementRows(
     reading,
     bank: bank,
     accountLast4: accountLast4,
+    banks: banks,
   );
   var added = 0;
   for (final p in planned) {

@@ -516,6 +516,12 @@ Future<int> _recordTransaction(
   final existing = linked ?? crossed;
   if (existing != null) {
     final row = await db.transactionById(existing);
+    // A row only a statement has seen is on a day, at noon: the message knows
+    // when the payment happened.
+    if (isStatementOnly(await db.channelsOf(existing))) {
+      await (db.update(db.transactions)..where((t) => t.id.equals(existing)))
+          .write(TransactionsCompanion(occurredAt: Value(facts.occurredAt)));
+    }
     if (channel != Channel.sms) {
       // Another channel only fills what the row lacks.
       await _fillMissing(db, parser, row, facts);
@@ -587,12 +593,29 @@ Future<CrossDecision> _crossChannelMatch(
   TransactionFacts facts,
   Channel channel,
 ) async {
-  final near = await db.transactionsNearAnyBank(
+  var near = await db.transactionsNearAnyBank(
     amountPaise: facts.amount.value,
     direction: facts.direction.name,
     at: facts.occurredAt,
     window: widestWindow,
   );
+  // A payment only a statement has seen has a day, not a time: those are
+  // looked for two days around.
+  final seen = {for (final r in near) r.id};
+  final channelsOfRow = <int, Set<Channel>>{};
+  for (final row in await db.statementTransactionsNear(
+    amountPaise: facts.amount.value,
+    direction: facts.direction.name,
+    at: facts.occurredAt,
+    window: statementWindow,
+  )) {
+    if (seen.contains(row.id)) continue;
+    final channels = await db.channelsOf(row.id);
+    if (isStatementOnly(channels)) {
+      near = [...near, row];
+      channelsOfRow[row.id] = channels;
+    }
+  }
   final held = {
     for (final row in near)
       if (await _isHeldGuess(db, row)) row.id,
@@ -604,6 +627,7 @@ Future<CrossDecision> _crossChannelMatch(
     facts: facts,
     channel: channel,
     isUnknownBank: parser.isUnknownBank,
+    sameBank: parser.sameBank,
     payees: payees,
     candidates: [
       for (final row in rows)
@@ -613,7 +637,7 @@ Future<CrossDecision> _crossChannelMatch(
           accountLast4: row.accountLast4,
           // Drift reads DateTime columns back in local time.
           occurredAt: row.occurredAt.toUtc(),
-          channels: await db.channelsOf(row.id),
+          channels: channelsOfRow[row.id] ?? await db.channelsOf(row.id),
           counterparty: row.counterparty,
           upiId: row.upiId,
         ),
