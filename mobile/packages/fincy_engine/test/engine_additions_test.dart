@@ -2,9 +2,7 @@ import 'package:drift/drift.dart' show Value;
 import 'package:drift/native.dart';
 import 'package:fincy_engine/fincy_engine.dart';
 import 'package:fincy_engine/src/store/database.dart'
-    show
-        ScanIntentsCompanion,
-        TransactionsCompanion;
+    show ScanIntentsCompanion, TransactionsCompanion;
 import 'package:test/test.dart';
 
 import 'support.dart';
@@ -591,6 +589,60 @@ void main() {
             .get(),
         isEmpty,
       );
+    });
+
+    Future<List<int>> manualChain() async {
+      final t = DateTime.utc(2026, 12, 5, 6);
+      return [
+        await engine.addManualIncome(
+          amount: const Paise(200000),
+          occurredAt: t,
+          label: 'Asha',
+        ),
+        await engine.addManualExpense(
+          amount: const Paise(60000),
+          occurredAt: t.add(const Duration(hours: 1)),
+          label: 'Asha',
+        ),
+        await engine.addManualIncome(
+          amount: const Paise(60000),
+          occurredAt: t.add(const Duration(hours: 2)),
+          label: 'Asha',
+        ),
+      ];
+    }
+
+    test('a clubbed group of three keeps the other two', () async {
+      final ids = await manualChain();
+      final group = (await engine.watchLinkSuggestions().first).single;
+      expect(group.members, hasLength(3));
+      await engine.clubGroup(group.id);
+      expect(
+        await engine.deleteManualEntry(ids[2]),
+        DeleteEntryResult.deleted,
+      );
+      final db = engine.database;
+      final groups = await db.select(db.txnGroups).get();
+      expect(groups.single.status, 'clubbed');
+      expect(groups.single.memberKey, '${ids[0]},${ids[1]}');
+      final members = await db.select(db.txnGroupMembers).get();
+      expect(members.map((m) => m.txnId).toSet(), {ids[0], ids[1]});
+      final left = await engine.watchLedger().first;
+      expect(
+        left.where((e) => e.groupStatus == GroupStatus.clubbed),
+        isNotEmpty,
+      );
+    });
+
+    test('a group of two goes when one member is deleted', () async {
+      final ids = await manualChain();
+      final group = (await engine.watchLinkSuggestions().first).single;
+      await engine.clubGroup(group.id, memberTxnIds: {ids[0], ids[1]});
+      await engine.deleteManualEntry(ids[1]);
+      final db = engine.database;
+      expect(await db.select(db.txnGroups).get(), isEmpty);
+      expect(await db.select(db.txnGroupMembers).get(), isEmpty);
+      expect(await engine.watchLedger().first, hasLength(2));
     });
 
     test('never deletes a message-made row', () async {

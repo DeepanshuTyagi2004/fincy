@@ -8,6 +8,7 @@ import 'package:go_router/go_router.dart';
 import '../../app/async_keep.dart';
 import '../../app/categories.dart';
 import '../../app/format.dart';
+import '../../app/import_controller.dart' show hostApiProvider;
 import '../../app/providers.dart';
 import '../../app/theme/fincy_colors.dart';
 import '../../app/theme/tokens.dart';
@@ -18,6 +19,7 @@ import '../../widgets/fincy_button.dart';
 import '../../widgets/fincy_scaffold.dart';
 import '../../widgets/fincy_card.dart';
 import '../../widgets/states.dart';
+import '../alerts/payment_alerts.dart';
 import '../linked/linked_providers.dart';
 import '../splits/more_sheet.dart';
 import '../splits/settlement_detail_sheet.dart' show openLinkedSettlement;
@@ -228,6 +230,8 @@ Future<void> _deleteEntry(
   if (!context.mounted) return;
   switch (result) {
     case DeleteEntryResult.deleted:
+      await _dropAlert(ref, entry.id);
+      if (!context.mounted) return;
       context.canPop() ? context.pop() : context.go('/home');
       showFincySnack(messenger, l10n.txnEntryDeleted);
     case DeleteEntryResult.notManual:
@@ -241,6 +245,18 @@ Future<void> _deleteEntry(
           await openLinkedSettlement(context, ref, entry);
         }
       }
+  }
+}
+
+/// The deleted row's alert would stay on the lock screen pointing at nothing:
+/// cancel it (the host drops the summary with its last child), then sync.
+/// A failure here never undoes the delete.
+Future<void> _dropAlert(WidgetRef ref, int id) async {
+  try {
+    await ref.read(hostApiProvider).cancelPaymentAlerts([id]);
+    await ref.read(paymentAlertsProvider).sync();
+  } on Object {
+    // The next sync clears what it can.
   }
 }
 

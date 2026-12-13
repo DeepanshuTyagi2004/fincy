@@ -13,7 +13,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 
+import 'package:fincy/platform/contract.g.dart' show FincyHostApi;
+
 import '../support/entries.dart';
+import '../support/fake_host_api.dart';
 import '../support/pump_fincy.dart' show smallPhone;
 import '../support/shell_harness.dart';
 
@@ -55,6 +58,12 @@ Future<FincyEngine> _open(
 Future<void> _openMore(WidgetTester tester) async {
   await tester.tap(find.byKey(const ValueKey('txn-more')));
   await tester.pumpAndSettle();
+}
+
+class _CancelFails extends FakeHostApi {
+  @override
+  Future<void> cancelPaymentAlerts(List<int> txnIds) async =>
+      throw StateError('cancel');
 }
 
 void main() {
@@ -1024,6 +1033,7 @@ void main() {
     Future<(FincyEngine, int)> openManual(
       WidgetTester tester, {
       List<Override> overrides = const [],
+      FincyHostApi? host,
     }) async {
       final engine = await openEngine(tester);
       final id = (await tester.runAsync(
@@ -1039,6 +1049,7 @@ void main() {
         engine,
         initialLocation: '/txn/$id',
         overrides: overrides,
+        host: host,
       );
       return (engine, id);
     }
@@ -1198,6 +1209,33 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Could not save that. Try again.'), findsOneWidget);
       expect(find.text('Entry deleted'), findsNothing);
+    });
+
+    shellTest('deleting cancels the entry\'s payment alert', (tester) async {
+      final host = FakeHostApi();
+      final (_, id) = await openManual(tester, host: host);
+      await tapDelete(tester);
+      await tester.tap(find.text('Delete'));
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 100)),
+      );
+      await tester.pumpAndSettle();
+      expect(host.alertCalls, contains('cancel:$id'));
+    });
+
+    shellTest('a failing alert cancel does not undo the delete', (
+      tester,
+    ) async {
+      final host = _CancelFails();
+      final (engine, _) = await openManual(tester, host: host);
+      await tapDelete(tester);
+      await tester.tap(find.text('Delete'));
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 100)),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Entry deleted'), findsOneWidget);
+      expect(await ledgerSize(tester, engine), 0);
     });
 
     shellTest('a delete that cannot be saved says so', (tester) async {

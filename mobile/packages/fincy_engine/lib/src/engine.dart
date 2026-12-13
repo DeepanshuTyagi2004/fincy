@@ -1864,7 +1864,8 @@ final class FincyEngine {
 
   /// Deletes a hand-added entry with everything keyed to it (#202): its
   /// classification, decisions, payment prompt and linked-group membership
-  /// (a group it was in goes, and is suggested again if it still qualifies).
+  /// (a group it was in keeps its other members, and goes when fewer than two
+  /// are left).
   /// Returns [DeleteEntryResult.notManual] for a row any message made (or an
   /// unknown id) and [DeleteEntryResult.hasSplit] for a row that carries a
   /// split or a settlement link; nothing is deleted in either case.
@@ -1881,11 +1882,43 @@ final class FincyEngine {
           await _hasDecision(txnId, decisionSettlementLink)) {
         return DeleteEntryResult.hasSplit;
       }
+      await _leaveGroups(txnId);
       await _db.deleteTransactions([txnId]);
       return DeleteEntryResult.deleted;
     });
     if (result == DeleteEntryResult.deleted) await reclassify();
     return result;
+  }
+
+  /// Takes [txnId] out of its linked groups: a group left with fewer than two
+  /// members is deleted, any other keeps its status and gets its member key
+  /// (the sorted ids) updated.
+  Future<void> _leaveGroups(int txnId) async {
+    final groupIds = await (_db.select(
+      _db.txnGroupMembers,
+    )..where((m) => m.txnId.equals(txnId))).map((m) => m.groupId).get();
+    await (_db.delete(
+      _db.txnGroupMembers,
+    )..where((m) => m.txnId.equals(txnId))).go();
+    for (final groupId in groupIds) {
+      final rest =
+          await (_db.select(_db.txnGroupMembers)
+                  ..where((m) => m.groupId.equals(groupId)))
+                .map((m) => m.txnId)
+                .get()
+            ..sort();
+      if (rest.length < linkMinMembers) {
+        await (_db.delete(
+          _db.txnGroupMembers,
+        )..where((m) => m.groupId.equals(groupId))).go();
+        await (_db.delete(
+          _db.txnGroups,
+        )..where((g) => g.id.equals(groupId))).go();
+      } else {
+        await (_db.update(_db.txnGroups)..where((g) => g.id.equals(groupId)))
+            .write(TxnGroupsCompanion(memberKey: Value(rest.join(','))));
+      }
+    }
   }
 
   void _checkManualAmount(Paise amount) {
