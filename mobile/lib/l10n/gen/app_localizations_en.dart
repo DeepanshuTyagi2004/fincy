@@ -4919,6 +4919,27 @@ class AppLocalizationsEn extends AppLocalizations {
   String get alertPublicText => 'New payment';
 
   @override
+  String alertBalanceMore(String amount, String bank, String account) {
+    return 'Fincy noticed $amount more in $bank ••$account';
+  }
+
+  @override
+  String alertBalanceLess(String amount, String bank, String account) {
+    return 'Fincy noticed $amount less in $bank ••$account';
+  }
+
+  @override
+  String alertBalanceHidden(String bank, String account) {
+    return 'Fincy noticed money in $bank ••$account it didn\'t see';
+  }
+
+  @override
+  String get alertBalanceBody => 'Tap to check';
+
+  @override
+  String get alertBalancePublic => 'Fincy · Balance check';
+
+  @override
   String get alertNotSorted => 'Not sorted yet';
 
   @override

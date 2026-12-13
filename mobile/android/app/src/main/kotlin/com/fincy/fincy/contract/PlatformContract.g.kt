@@ -741,6 +741,65 @@ data class AlertAcceptMsg (
 }
 
 /**
+ * One balance-check notification: the bank's balance did not add up with the
+ * payments Fincy saw. Carries text. [route] is the page a tap opens;
+ * [publicTitle] is all the lock screen shows (no amount).
+ *
+ * Generated class from Pigeon that represents data sent in messages.
+ */
+data class BalanceGapAlertMsg (
+  val title: String,
+  val body: String,
+  val publicTitle: String,
+  val route: String,
+  val channelName: String
+)
+ {
+  companion object {
+    fun fromList(pigeonVar_list: List<Any?>): BalanceGapAlertMsg {
+      val title = pigeonVar_list[0] as String
+      val body = pigeonVar_list[1] as String
+      val publicTitle = pigeonVar_list[2] as String
+      val route = pigeonVar_list[3] as String
+      val channelName = pigeonVar_list[4] as String
+      return BalanceGapAlertMsg(title, body, publicTitle, route, channelName)
+    }
+  }
+  fun toList(): List<Any?> {
+    return listOf(
+      title,
+      body,
+      publicTitle,
+      route,
+      channelName,
+    )
+  }
+  override fun equals(other: Any?): Boolean {
+    if (other == null || other.javaClass != javaClass) {
+      return false
+    }
+    if (this === other) {
+      return true
+    }
+    val other = other as BalanceGapAlertMsg
+    return PlatformContractPigeonUtils.deepEquals(this.title, other.title) && PlatformContractPigeonUtils.deepEquals(this.body, other.body) && PlatformContractPigeonUtils.deepEquals(this.publicTitle, other.publicTitle) && PlatformContractPigeonUtils.deepEquals(this.route, other.route) && PlatformContractPigeonUtils.deepEquals(this.channelName, other.channelName)
+  }
+
+  override fun hashCode(): Int {
+    var result = javaClass.hashCode()
+    result = 31 * result + PlatformContractPigeonUtils.deepHash(this.title)
+    result = 31 * result + PlatformContractPigeonUtils.deepHash(this.body)
+    result = 31 * result + PlatformContractPigeonUtils.deepHash(this.publicTitle)
+    result = 31 * result + PlatformContractPigeonUtils.deepHash(this.route)
+    result = 31 * result + PlatformContractPigeonUtils.deepHash(this.channelName)
+    return result
+  }
+  override fun toString(): String {
+    return "BalanceGapAlertMsg(title=$title, body=$body, publicTitle=$publicTitle, route=$route, channelName=$channelName)"
+  }
+}
+
+/**
  * A batch of payment notifications under one group. Carries text.
  * [clearAtMillis] is UTC epoch milliseconds, when the group clears itself.
  *
@@ -877,6 +936,11 @@ private open class PlatformContractPigeonCodec : StandardMessageCodec() {
       }
       140.toByte() -> {
         return (readValue(buffer) as? List<Any?>)?.let {
+          BalanceGapAlertMsg.fromList(it)
+        }
+      }
+      141.toByte() -> {
+        return (readValue(buffer) as? List<Any?>)?.let {
           AlertBatchMsg.fromList(it)
         }
       }
@@ -929,8 +993,12 @@ private open class PlatformContractPigeonCodec : StandardMessageCodec() {
         stream.write(139)
         writeValue(stream, value.toList())
       }
-      is AlertBatchMsg -> {
+      is BalanceGapAlertMsg -> {
         stream.write(140)
+        writeValue(stream, value.toList())
+      }
+      is AlertBatchMsg -> {
+        stream.write(141)
         writeValue(stream, value.toList())
       }
       else -> super.writeValue(stream, value)
@@ -1024,6 +1092,12 @@ interface FincyHostApi {
    * (re)posts the group summary. iOS: no-op.
    */
   fun postPaymentAlerts(batch: AlertBatchMsg)
+  /**
+   * Android: posts one balance-check notification on the payment alerts
+   * channel, replacing the one before it; tapping it opens [BalanceGapAlertMsg.route].
+   * iOS: no-op.
+   */
+  fun postBalanceGapAlert(msg: BalanceGapAlertMsg)
   /**
    * Android: the Yes taps made on notifications and not yet acknowledged,
    * oldest first. Does not clear them: an answer stays queued until
@@ -1419,6 +1493,24 @@ interface FincyHostApi {
             val batchArg = args[0] as AlertBatchMsg
             val wrapped: List<Any?> = try {
               api.postPaymentAlerts(batchArg)
+              listOf(null)
+            } catch (exception: Throwable) {
+              PlatformContractPigeonUtils.wrapError(exception)
+            }
+            reply.reply(wrapped)
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
+      run {
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.fincy.FincyHostApi.postBalanceGapAlert$separatedMessageChannelSuffix", codec)
+        if (api != null) {
+          channel.setMessageHandler { message, reply ->
+            val args = message as List<Any?>
+            val msgArg = args[0] as BalanceGapAlertMsg
+            val wrapped: List<Any?> = try {
+              api.postBalanceGapAlert(msgArg)
               listOf(null)
             } catch (exception: Throwable) {
               PlatformContractPigeonUtils.wrapError(exception)

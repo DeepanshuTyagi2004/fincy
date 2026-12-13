@@ -707,6 +707,74 @@ class AlertAcceptMsg {
   }
 }
 
+/// One balance-check notification: the bank's balance did not add up with the
+/// payments Fincy saw. Carries text. [route] is the page a tap opens;
+/// [publicTitle] is all the lock screen shows (no amount).
+class BalanceGapAlertMsg {
+  BalanceGapAlertMsg({
+    required this.title,
+    required this.body,
+    required this.publicTitle,
+    required this.route,
+    required this.channelName,
+  });
+
+  String title;
+
+  String body;
+
+  String publicTitle;
+
+  String route;
+
+  String channelName;
+
+  List<Object?> _toList() {
+    return <Object?>[
+      title,
+      body,
+      publicTitle,
+      route,
+      channelName,
+    ];
+  }
+
+  Object encode() {
+    return _toList();  }
+
+  static BalanceGapAlertMsg decode(Object result) {
+    result as List<Object?>;
+    return BalanceGapAlertMsg(
+      title: result[0]! as String,
+      body: result[1]! as String,
+      publicTitle: result[2]! as String,
+      route: result[3]! as String,
+      channelName: result[4]! as String,
+    );
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  bool operator ==(Object other) {
+    if (other is! BalanceGapAlertMsg || other.runtimeType != runtimeType) {
+      return false;
+    }
+    if (identical(this, other)) {
+      return true;
+    }
+    return _deepEquals(title, other.title) && _deepEquals(body, other.body) && _deepEquals(publicTitle, other.publicTitle) && _deepEquals(route, other.route) && _deepEquals(channelName, other.channelName);
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  int get hashCode => _deepHash(<Object?>[runtimeType, ..._toList()]);
+
+  @override
+  String toString() {
+    return 'BalanceGapAlertMsg(title: $title, body: $body, publicTitle: $publicTitle, route: $route, channelName: $channelName)';
+  }
+}
+
 /// A batch of payment notifications under one group. Carries text.
 /// [clearAtMillis] is UTC epoch milliseconds, when the group clears itself.
 class AlertBatchMsg {
@@ -837,8 +905,11 @@ class _PigeonCodec extends StandardMessageCodec {
     }    else if (value is AlertAcceptMsg) {
       buffer.putUint8(139);
       writeValue(buffer, value.encode());
-    }    else if (value is AlertBatchMsg) {
+    }    else if (value is BalanceGapAlertMsg) {
       buffer.putUint8(140);
+      writeValue(buffer, value.encode());
+    }    else if (value is AlertBatchMsg) {
+      buffer.putUint8(141);
       writeValue(buffer, value.encode());
     } else {
       super.writeValue(buffer, value);
@@ -873,6 +944,8 @@ class _PigeonCodec extends StandardMessageCodec {
       case 139:
         return AlertAcceptMsg.decode(readValue(buffer)!);
       case 140:
+        return BalanceGapAlertMsg.decode(readValue(buffer)!);
+      case 141:
         return AlertBatchMsg.decode(readValue(buffer)!);
       default:
         return super.readValueOfType(type, buffer);
@@ -1293,6 +1366,27 @@ class FincyHostApi {
       binaryMessenger: pigeonVar_binaryMessenger,
     );
     final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(<Object?>[batch]);
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+
+    _extractReplyValueOrThrow(
+        pigeonVar_replyList,
+        pigeonVar_channelName,
+        isNullValid: true,
+    )
+    ;
+  }
+
+  /// Android: posts one balance-check notification on the payment alerts
+  /// channel, replacing the one before it; tapping it opens [BalanceGapAlertMsg.route].
+  /// iOS: no-op.
+  Future<void> postBalanceGapAlert(BalanceGapAlertMsg msg) async {
+    final pigeonVar_channelName = 'dev.flutter.pigeon.fincy.FincyHostApi.postBalanceGapAlert$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(<Object?>[msg]);
     final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
 
     _extractReplyValueOrThrow(

@@ -1,14 +1,18 @@
 import 'dart:ui' show Locale, PlatformDispatcher;
 
+import 'package:fincy_engine/fincy_engine.dart' show BalanceGap, Direction;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../app/categories.dart' show CustomCategories;
 import '../../app/clock.dart';
+import '../../app/format.dart';
 import '../../app/gmail/gmail_state.dart';
 import '../../app/mask_amounts.dart';
 import '../../app/import_controller.dart' show hostApiProvider;
 import '../../app/providers.dart';
+import '../../app/routes.dart';
 import '../../l10n/gen/app_localizations.dart';
+import '../../platform/contract.g.dart' show BalanceGapAlertMsg;
 import '../onboarding/notification_permission.dart';
 import 'alert_text.dart';
 import 'alerts_providers.dart';
@@ -68,6 +72,46 @@ class PaymentAlerts {
       return;
     }
     if (!await _ref.read(notificationPermissionProvider).isGranted()) return;
+    await _syncPayments();
+    await _notifyBalanceGap();
+  }
+
+  /// Tells the user about the newest balance gap not yet told: one notice at
+  /// a time, a newer one replaces it. The engine hands each gap out once.
+  Future<void> _notifyBalanceGap() async {
+    final now = _ref.read(clockSourceProvider)();
+    final gaps = await _ref
+        .read(engineProvider)
+        .takeUnnotifiedBalanceGaps(now: now);
+    if (gaps.isEmpty) return;
+    final masked = await _ref.read(maskAmountsProvider.notifier).loaded();
+    final l10n = _ref.read(alertLocalizationsProvider);
+    await _ref
+        .read(hostApiProvider)
+        .postBalanceGapAlert(
+          BalanceGapAlertMsg(
+            title: _gapTitle(l10n, gaps.first, masked: masked),
+            body: l10n.alertBalanceBody,
+            publicTitle: l10n.alertBalancePublic,
+            route: Routes.balanceChecks,
+            channelName: l10n.alertChannelName,
+          ),
+        );
+  }
+
+  String _gapTitle(
+    AppLocalizations l10n,
+    BalanceGap gap, {
+    required bool masked,
+  }) {
+    if (masked) return l10n.alertBalanceHidden(gap.bank, gap.accountLast4);
+    final amount = formatRupees(gap.amount);
+    return gap.direction == Direction.credit
+        ? l10n.alertBalanceMore(amount, gap.bank, gap.accountLast4)
+        : l10n.alertBalanceLess(amount, gap.bank, gap.accountLast4);
+  }
+
+  Future<void> _syncPayments() async {
     final engine = _ref.read(engineProvider);
     final host = _ref.read(hostApiProvider);
     final now = _ref.read(clockSourceProvider)();

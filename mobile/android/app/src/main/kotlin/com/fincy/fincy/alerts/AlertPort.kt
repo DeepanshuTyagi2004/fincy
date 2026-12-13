@@ -1,6 +1,7 @@
 package com.fincy.fincy.alerts
 
 import com.fincy.fincy.contract.AlertBatchMsg
+import com.fincy.fincy.contract.BalanceGapAlertMsg
 
 /**
  * What the contract host needs to show payment notifications and the popup.
@@ -9,6 +10,9 @@ import com.fincy.fincy.contract.AlertBatchMsg
 interface AlertPort {
     /** Posts the batch's alerts as new children and (re)posts the group summary. */
     fun post(batch: AlertBatchMsg)
+
+    /** Posts the one balance-check notification, replacing the one before it. */
+    fun postBalanceGap(msg: BalanceGapAlertMsg)
 
     /** Cancels the notifications for these ledger ids; the summary goes with the last child. */
     fun cancel(txnIds: List<Long>)
@@ -37,6 +41,7 @@ interface AlertPort {
     /** No alerts wired: nothing posted, no receive permission. */
     object None : AlertPort {
         override fun post(batch: AlertBatchMsg) {}
+        override fun postBalanceGap(msg: BalanceGapAlertMsg) {}
         override fun cancel(txnIds: List<Long>) {}
         override fun cancelAll() {}
         override fun pendingAccepts() = emptyList<Pair<Long, String>>()

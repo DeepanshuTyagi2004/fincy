@@ -7980,6 +7980,36 @@ abstract class AppLocalizations {
   /// **'New payment'**
   String get alertPublicText;
 
+  /// Balance-check alert title: the account holds more than Fincy saw arrive. amount is a rupee figure.
+  ///
+  /// In en, this message translates to:
+  /// **'Fincy noticed {amount} more in {bank} ••{account}'**
+  String alertBalanceMore(String amount, String bank, String account);
+
+  /// Balance-check alert title: the account holds less than Fincy saw leave. amount is a rupee figure.
+  ///
+  /// In en, this message translates to:
+  /// **'Fincy noticed {amount} less in {bank} ••{account}'**
+  String alertBalanceLess(String amount, String bank, String account);
+
+  /// Balance-check alert title when amounts are hidden: no amount, no direction.
+  ///
+  /// In en, this message translates to:
+  /// **'Fincy noticed money in {bank} ••{account} it didn\'t see'**
+  String alertBalanceHidden(String bank, String account);
+
+  /// Balance-check alert body: tapping opens the Balance checks page.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap to check'**
+  String get alertBalanceBody;
+
+  /// Balance-check alert on the lock screen, with no amount or account.
+  ///
+  /// In en, this message translates to:
+  /// **'Fincy · Balance check'**
+  String get alertBalancePublic;
+
   /// Payment alerts: the notification body start when the payment has no category and no guess.
   ///
   /// In en, this message translates to:

@@ -3,6 +3,7 @@ package com.fincy.fincy
 import com.fincy.fincy.alerts.AlertPort
 import com.fincy.fincy.alerts.LeasePort
 import com.fincy.fincy.contract.AlertBatchMsg
+import com.fincy.fincy.contract.BalanceGapAlertMsg
 import com.fincy.fincy.contract.ContractHost
 import com.fincy.fincy.contract.FlutterError
 import com.fincy.fincy.contract.OpenUpiResultMsg
@@ -75,6 +76,7 @@ class ContractHostTest {
         val calls = mutableListOf<String>()
         val alerts = object : AlertPort {
             override fun post(batch: AlertBatchMsg) { calls += "post:${batch.alerts.size}:${batch.groupKey}" }
+            override fun postBalanceGap(msg: BalanceGapAlertMsg) { calls += "gap:${msg.route}:${msg.channelName}" }
             override fun cancel(txnIds: List<Long>) { calls += "cancel:$txnIds" }
             override fun cancelAll() { calls += "cancelAll" }
             override fun pendingAccepts(): List<Pair<Long, String>> { calls += "pending"; return listOf(7L to "food") }
@@ -94,6 +96,7 @@ class ContractHostTest {
         val host = ContractHost(IngestGate(), InboxReader(source, IngestGate()), permissions, upi, route, alerts = alerts, lease = lease)
         val alert = PaymentAlertMsg(txnId = 7, title = "t", body = "b", splitLabel = "s", changeLabel = "c", occurredAtMillis = 1L, subText = "", badgeLetter = "A", badgeArgb = 0L, amountPaise = 100L, payee = "P")
         host.postPaymentAlerts(AlertBatchMsg(listOf(alert), "g", "st", listOf("l"), "pub", "ch", 5L, "Swipe to accept", "Swipe to dismiss"))
+        host.postBalanceGapAlert(BalanceGapAlertMsg("t", "b", "pub", "/balance-checks", "ch"))
         var accepts: List<Pair<Long, String>>? = null
         accepts = host.pendingAlertAccepts().map { a -> a.txnId to a.category }
         host.ackAlertAccepts(listOf(com.fincy.fincy.contract.AlertAcceptMsg(7L, "food")))
@@ -113,7 +116,7 @@ class ContractHostTest {
         assertEquals(listOf(7L to "food"), accepts)
         assertEquals(
             listOf(
-                "post:1:g", "pending", "ack:[(7, food)]", "cancel:[7]", "cancelAll", "enabled:true", "gmail:true", "acquire:250",
+                "post:1:g", "gap:/balance-checks:ch", "pending", "ack:[(7, food)]", "cancel:[7]", "cancelAll", "enabled:true", "gmail:true", "acquire:250",
                 "release", "bgDone", "ledgerChanged", "closePopup", "open:/paywall",
             ),
             calls,

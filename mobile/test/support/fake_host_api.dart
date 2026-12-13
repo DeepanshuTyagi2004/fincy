@@ -227,6 +227,11 @@ class FakeHostApi extends FincyHostApi {
   /// Payment-alert calls, in call order, as short strings.
   final alertCalls = <String>[];
   final postedBatches = <AlertBatchMsg>[];
+  final balanceGapAlerts = <BalanceGapAlertMsg>[];
+
+  @override
+  Future<void> postBalanceGapAlert(BalanceGapAlertMsg msg) async =>
+      balanceGapAlerts.add(msg);
   bool receiveSms = false;
 
   /// What [acquireIngestLease] answers.

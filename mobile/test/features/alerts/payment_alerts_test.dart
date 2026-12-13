@@ -4,6 +4,7 @@ import 'package:fincy/app/categories.dart' show CustomCategories;
 import 'package:fincy/app/mask_amounts.dart';
 import 'package:fincy/features/alerts/alerts_providers.dart';
 import 'package:fincy/features/alerts/payment_alerts.dart';
+import 'package:fincy/app/routes.dart';
 import 'package:fincy/platform/contract.g.dart';
 import 'package:fincy_engine/fincy_engine.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -34,6 +35,30 @@ Future<void> _on(AlertsRig rig) async {
   await rig.container.read(paymentAlertsEnabledProvider.notifier).set(true);
   rig.host.alertCalls.clear();
 }
+
+IncomingSms _canara(String verb, int rupees, int balance, DateTime at) =>
+    IncomingSms(
+      sender: 'VM-CANBNK',
+      body: RawText(
+        'An amount of INR $rupees.00 has been $verb to your account '
+        'XXX1234 on ${at.day}/12/2026. Total Avail.bal INR $balance.00. '
+        'Dial 1930 to report cyber fraud- Canara Bank',
+      ),
+      receivedAt: at,
+    );
+
+/// A missed credit of 480 rupees on account 1234 (a later debit of 500 leaves
+/// 9,980 where 9,500 was expected).
+List<IncomingSms> get _missedCredit => [
+  _canara('CREDITED', 10000, 10000, DateTime.utc(2026, 12, 5, 9)),
+  _canara('DEBITED', 500, 9980, DateTime.utc(2026, 12, 6, 3)),
+];
+
+/// A missed debit of 480 rupees (the balance is 480 lower than expected).
+List<IncomingSms> get _missedDebit => [
+  _canara('CREDITED', 10000, 10000, DateTime.utc(2026, 12, 5, 9)),
+  _canara('DEBITED', 500, 9020, DateTime.utc(2026, 12, 6, 3)),
+];
 
 void main() {
   group('sync', () {
@@ -263,6 +288,62 @@ void main() {
       rig.container.listen(paymentAlertsEnabledProvider, (_, _) {});
       await pumpEventQueue();
       expect(rig.container.read(paymentAlertsEnabledProvider), false);
+    });
+  });
+
+  group('balance gap alert', () {
+    test('a new gap posts one balance-check alert', () async {
+      final rig = await openRig(_missedCredit);
+      await _on(rig);
+      await rig.container.read(paymentAlertsProvider).sync();
+      final msg = rig.host.balanceGapAlerts.single;
+      expect(msg.title, 'Fincy noticed ₹480 more in Canara ••1234');
+      expect(msg.body, 'Tap to check');
+      expect(msg.publicTitle, 'Fincy · Balance check');
+      expect(msg.route, Routes.balanceChecks);
+      expect(msg.channelName, 'Payment alerts');
+    });
+
+    test('a gap of money that left says less', () async {
+      final rig = await openRig(_missedDebit);
+      await _on(rig);
+      await rig.container.read(paymentAlertsProvider).sync();
+      expect(
+        rig.host.balanceGapAlerts.single.title,
+        'Fincy noticed ₹480 less in Canara ••1234',
+      );
+    });
+
+    test('each gap alerts once', () async {
+      final rig = await openRig(_missedCredit);
+      await _on(rig);
+      await rig.container.read(paymentAlertsProvider).sync();
+      await rig.container.read(paymentAlertsProvider).sync();
+      expect(rig.host.balanceGapAlerts, hasLength(1));
+    });
+
+    test('no alert while payment alerts are off', () async {
+      final rig = await openRig(_missedCredit);
+      await rig.container
+          .read(paymentAlertsEnabledProvider.notifier)
+          .set(false);
+      await rig.container.read(paymentAlertsProvider).sync();
+      expect(rig.host.balanceGapAlerts, isEmpty);
+      // The gap was not used up: it alerts once the switch is on.
+      await _on(rig);
+      await rig.container.read(paymentAlertsProvider).sync();
+      expect(rig.host.balanceGapAlerts, hasLength(1));
+    });
+
+    test('hide amounts drops the amount', () async {
+      final rig = await openRig(_missedCredit);
+      await _on(rig);
+      await rig.container.read(maskAmountsProvider.notifier).set(true);
+      await rig.container.read(paymentAlertsProvider).sync();
+      final msg = rig.host.balanceGapAlerts.single;
+      expect(msg.title, "Fincy noticed money in Canara ••1234 it didn't see");
+      expect(msg.title, isNot(matches(RegExp(r'₹|480'))));
+      expect(msg.publicTitle, isNot(matches(RegExp(r'₹|\d'))));
     });
   });
 

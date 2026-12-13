@@ -19,6 +19,9 @@ object AlertActions {
     const val VIA_SWIPE = "swipe"
     const val EXTRA_CLEAR_AT = "clearAt"
 
+    /** Negative: a payment's codes (its ledger id times five, plus a slot) never are. */
+    private const val BALANCE_REQUEST_CODE = -1
+
     private const val FLAGS = PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
 
     /** Opens the app on the payment's detail page, through the launch-route store. */
@@ -27,6 +30,14 @@ object AlertActions {
             .putExtra(LaunchRouteStore.ROUTE_EXTRA, "/txn/$txnId")
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
         return PendingIntent.getActivity(context, requestCode(txnId, 0), intent, FLAGS)
+    }
+
+    /** Opens the app at [route] (the balance-check notice), through the launch-route store. */
+    fun route(context: Context, route: String): PendingIntent {
+        val intent = Intent(context, MainActivity::class.java)
+            .putExtra(LaunchRouteStore.ROUTE_EXTRA, route)
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
+        return PendingIntent.getActivity(context, BALANCE_REQUEST_CODE, intent, FLAGS)
     }
 
     /**

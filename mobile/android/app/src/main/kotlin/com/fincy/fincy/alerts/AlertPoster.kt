@@ -21,6 +21,7 @@ import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import com.fincy.fincy.R
 import com.fincy.fincy.contract.AlertBatchMsg
+import com.fincy.fincy.contract.BalanceGapAlertMsg
 
 /** Draws [AlertLayout]s as stacked notifications. Never logs or keeps the text. */
 class AndroidAlertPort(
@@ -48,6 +49,32 @@ class AndroidAlertPort(
         } else {
             manager.cancel(TAG, AlertLayout.SUMMARY_ID)
         }
+    }
+
+    @SuppressLint("MissingPermission") // areNotificationsEnabled() covers POST_NOTIFICATIONS
+    override fun postBalanceGap(msg: BalanceGapAlertMsg) {
+        if (!manager.areNotificationsEnabled()) return
+        ensureChannel(msg.channelName)
+        val accent = context.getColor(R.color.fincy_alert_accent)
+        val public = NotificationCompat.Builder(context, CHANNEL_ID)
+            .setSmallIcon(R.drawable.ic_stat_fincy)
+            .setColor(accent)
+            .setContentTitle(msg.publicTitle)
+            .build()
+        val notification = NotificationCompat.Builder(context, CHANNEL_ID)
+            .setSmallIcon(R.drawable.ic_stat_fincy)
+            .setColor(accent)
+            .setContentTitle(msg.title)
+            .setContentText(msg.body)
+            .setAutoCancel(true)
+            .setOnlyAlertOnce(true)
+            .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
+            .setPublicVersion(public)
+            .setCategory(NotificationCompat.CATEGORY_STATUS)
+            .setContentIntent(AlertActions.route(context, msg.route))
+            .build()
+        // Its own tag: cancelling the payment alerts leaves it, and a newer gap replaces it.
+        manager.notify(BALANCE_TAG, BALANCE_ID, notification)
     }
 
     override fun cancel(txnIds: List<Long>) {
@@ -171,6 +198,9 @@ class AndroidAlertPort(
 
         /** Keeps a payment's id (its ledger id) apart from other notifications' ids, such as the worker's. */
         const val TAG = "pay"
+
+        private const val BALANCE_TAG = "balance"
+        private const val BALANCE_ID = 1
 
         private const val BADGE_PX = 96
         private const val BADGE_TEXT_RATIO = 0.5f

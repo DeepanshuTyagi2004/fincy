@@ -88,6 +88,8 @@ class ContractHost(
     // The batch carries text: handed to the port as is, never logged here.
     override fun postPaymentAlerts(batch: AlertBatchMsg) = alerts.post(batch)
 
+    override fun postBalanceGapAlert(msg: BalanceGapAlertMsg) = alerts.postBalanceGap(msg)
+
     // Ids and category keys only: no text in the queue.
     override fun pendingAlertAccepts(): List<AlertAcceptMsg> =
         alerts.pendingAccepts().map { (id, category) -> AlertAcceptMsg(id, category) }

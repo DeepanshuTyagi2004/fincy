@@ -6417,6 +6417,29 @@
   "@alertPublicText": {
     "description": "Payment alerts: what a notification shows on the lock screen, with no amount or payee."
   },
+  "alertBalanceMore": "Fincy noticed {amount} more in {bank} ••{account}",
+  "@alertBalanceMore": {
+    "description": "Balance-check alert title: the account holds more than Fincy saw arrive. amount is a rupee figure.",
+    "placeholders": {"amount": {"type": "String"}, "bank": {"type": "String"}, "account": {"type": "String"}}
+  },
+  "alertBalanceLess": "Fincy noticed {amount} less in {bank} ••{account}",
+  "@alertBalanceLess": {
+    "description": "Balance-check alert title: the account holds less than Fincy saw leave. amount is a rupee figure.",
+    "placeholders": {"amount": {"type": "String"}, "bank": {"type": "String"}, "account": {"type": "String"}}
+  },
+  "alertBalanceHidden": "Fincy noticed money in {bank} ••{account} it didn't see",
+  "@alertBalanceHidden": {
+    "description": "Balance-check alert title when amounts are hidden: no amount, no direction.",
+    "placeholders": {"bank": {"type": "String"}, "account": {"type": "String"}}
+  },
+  "alertBalanceBody": "Tap to check",
+  "@alertBalanceBody": {
+    "description": "Balance-check alert body: tapping opens the Balance checks page."
+  },
+  "alertBalancePublic": "Fincy · Balance check",
+  "@alertBalancePublic": {
+    "description": "Balance-check alert on the lock screen, with no amount or account."
+  },
   "alertNotSorted": "Not sorted yet",
   "@alertNotSorted": {
     "description": "Payment alerts: the notification body start when the payment has no category and no guess."

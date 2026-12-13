@@ -171,6 +171,25 @@ class AlertAcceptMsg {
   String category;
 }
 
+/// One balance-check notification: the bank's balance did not add up with the
+/// payments Fincy saw. Carries text. [route] is the page a tap opens;
+/// [publicTitle] is all the lock screen shows (no amount).
+class BalanceGapAlertMsg {
+  BalanceGapAlertMsg({
+    required this.title,
+    required this.body,
+    required this.publicTitle,
+    required this.route,
+    required this.channelName,
+  });
+
+  String title;
+  String body;
+  String publicTitle;
+  String route;
+  String channelName;
+}
+
 /// A batch of payment notifications under one group. Carries text.
 /// [clearAtMillis] is UTC epoch milliseconds, when the group clears itself.
 class AlertBatchMsg {
@@ -293,6 +312,11 @@ abstract class FincyHostApi {
   /// Android: posts [AlertBatchMsg.alerts] as new child notifications and
   /// (re)posts the group summary. iOS: no-op.
   void postPaymentAlerts(AlertBatchMsg batch);
+
+  /// Android: posts one balance-check notification on the payment alerts
+  /// channel, replacing the one before it; tapping it opens [BalanceGapAlertMsg.route].
+  /// iOS: no-op.
+  void postBalanceGapAlert(BalanceGapAlertMsg msg);
 
   /// Android: the Yes taps made on notifications and not yet acknowledged,
   /// oldest first. Does not clear them: an answer stays queued until

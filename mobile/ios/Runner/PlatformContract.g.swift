@@ -707,6 +707,65 @@ struct AlertAcceptMsg: Hashable, CustomStringConvertible {
   }
 }
 
+/// One balance-check notification: the bank's balance did not add up with the
+/// payments Fincy saw. Carries text. [route] is the page a tap opens;
+/// [publicTitle] is all the lock screen shows (no amount).
+///
+/// Generated class from Pigeon that represents data sent in messages.
+struct BalanceGapAlertMsg: Hashable, CustomStringConvertible {
+  var title: String
+  var body: String
+  var publicTitle: String
+  var route: String
+  var channelName: String
+
+
+  // swift-format-ignore: AlwaysUseLowerCamelCase
+  static func fromList(_ pigeonVar_list: [Any?]) -> BalanceGapAlertMsg? {
+    let title = pigeonVar_list[0] as! String
+    let body = pigeonVar_list[1] as! String
+    let publicTitle = pigeonVar_list[2] as! String
+    let route = pigeonVar_list[3] as! String
+    let channelName = pigeonVar_list[4] as! String
+
+    return BalanceGapAlertMsg(
+      title: title,
+      body: body,
+      publicTitle: publicTitle,
+      route: route,
+      channelName: channelName
+    )
+  }
+  func toList() -> [Any?] {
+    return [
+      title,
+      body,
+      publicTitle,
+      route,
+      channelName,
+    ]
+  }
+  static func == (lhs: BalanceGapAlertMsg, rhs: BalanceGapAlertMsg) -> Bool {
+    if Swift.type(of: lhs) != Swift.type(of: rhs) {
+      return false
+    }
+    return PlatformContractPigeonInternal.deepEquals(lhs.title, rhs.title) && PlatformContractPigeonInternal.deepEquals(lhs.body, rhs.body) && PlatformContractPigeonInternal.deepEquals(lhs.publicTitle, rhs.publicTitle) && PlatformContractPigeonInternal.deepEquals(lhs.route, rhs.route) && PlatformContractPigeonInternal.deepEquals(lhs.channelName, rhs.channelName)
+  }
+
+  func hash(into hasher: inout Hasher) {
+    hasher.combine("BalanceGapAlertMsg")
+    PlatformContractPigeonInternal.deepHash(value: title, hasher: &hasher)
+    PlatformContractPigeonInternal.deepHash(value: body, hasher: &hasher)
+    PlatformContractPigeonInternal.deepHash(value: publicTitle, hasher: &hasher)
+    PlatformContractPigeonInternal.deepHash(value: route, hasher: &hasher)
+    PlatformContractPigeonInternal.deepHash(value: channelName, hasher: &hasher)
+  }
+
+  public var description: String {
+    return "BalanceGapAlertMsg(title: \(String(describing: title)), body: \(String(describing: body)), publicTitle: \(String(describing: publicTitle)), route: \(String(describing: route)), channelName: \(String(describing: channelName)))"
+  }
+}
+
 /// A batch of payment notifications under one group. Carries text.
 /// [clearAtMillis] is UTC epoch milliseconds, when the group clears itself.
 ///
@@ -821,6 +880,8 @@ private class PlatformContractPigeonCodecReader: FlutterStandardReader {
     case 139:
       return AlertAcceptMsg.fromList(self.readValue() as! [Any?])
     case 140:
+      return BalanceGapAlertMsg.fromList(self.readValue() as! [Any?])
+    case 141:
       return AlertBatchMsg.fromList(self.readValue() as! [Any?])
     default:
       return super.readValue(ofType: type)
@@ -863,8 +924,11 @@ private class PlatformContractPigeonCodecWriter: FlutterStandardWriter {
     } else if let value = value as? AlertAcceptMsg {
       super.writeByte(139)
       super.writeValue(value.toList())
-    } else if let value = value as? AlertBatchMsg {
+    } else if let value = value as? BalanceGapAlertMsg {
       super.writeByte(140)
+      super.writeValue(value.toList())
+    } else if let value = value as? AlertBatchMsg {
+      super.writeByte(141)
       super.writeValue(value.toList())
     } else {
       super.writeValue(value)
@@ -946,6 +1010,10 @@ protocol FincyHostApi {
   /// Android: posts [AlertBatchMsg.alerts] as new child notifications and
   /// (re)posts the group summary. iOS: no-op.
   func postPaymentAlerts(batch: AlertBatchMsg) throws
+  /// Android: posts one balance-check notification on the payment alerts
+  /// channel, replacing the one before it; tapping it opens [BalanceGapAlertMsg.route].
+  /// iOS: no-op.
+  func postBalanceGapAlert(msg: BalanceGapAlertMsg) throws
   /// Android: the Yes taps made on notifications and not yet acknowledged,
   /// oldest first. Does not clear them: an answer stays queued until
   /// [ackAlertAccepts], so a crash or a failed write loses none. iOS: empty.
@@ -1340,6 +1408,24 @@ class FincyHostApiSetup {
       }
     } else {
       postPaymentAlertsChannel.setMessageHandler(nil)
+    }
+    /// Android: posts one balance-check notification on the payment alerts
+    /// channel, replacing the one before it; tapping it opens [BalanceGapAlertMsg.route].
+    /// iOS: no-op.
+    let postBalanceGapAlertChannel = FlutterBasicMessageChannel(name: "dev.flutter.pigeon.fincy.FincyHostApi.postBalanceGapAlert\(channelSuffix)", binaryMessenger: binaryMessenger, codec: codec)
+    if let api = api {
+      postBalanceGapAlertChannel.setMessageHandler { message, reply in
+        let args = message as! [Any?]
+        let msgArg = args[0] as! BalanceGapAlertMsg
+        do {
+          try api.postBalanceGapAlert(msg: msgArg)
+          reply(wrapResult(nil))
+        } catch {
+          reply(wrapError(error))
+        }
+      }
+    } else {
+      postBalanceGapAlertChannel.setMessageHandler(nil)
     }
     /// Android: the Yes taps made on notifications and not yet acknowledged,
     /// oldest first. Does not clear them: an answer stays queued until
