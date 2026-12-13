@@ -269,7 +269,8 @@ Future<void> _changeCategory(
   showFincySnack(messenger, message);
 }
 
-/// "Your share ₹X of ₹Y · group" on a split payment; a tap opens the split.
+/// "Your share ₹X of ₹Y · group" on a split payment, or "Counts as ₹X of ₹Y,
+/// your share ₹Z" when only part of it was split; a tap opens the split.
 class _YourShare extends ConsumerWidget {
   const _YourShare({required this.entry});
 
@@ -291,8 +292,17 @@ class _YourShare extends ConsumerWidget {
               ?.where((g) => g.id == groupId)
               .firstOrNull
               ?.name;
-    final share = formatRupees(entry.amount, paise: true);
+    final counted = formatRupees(entry.amount, paise: true);
     final paid = formatRupees(entry.paidAmount, paise: true);
+    // A split of only part of the payment: what counts is the share plus the
+    // part that was never split, so the share is named separately.
+    final myShare = entry.myShare;
+    final partShare = myShare == null || myShare == entry.amount
+        ? null
+        : formatRupees(myShare, paise: true);
+    final line = partShare == null
+        ? l10n.txnYourShare(counted, paid)
+        : l10n.txnPartShare(counted, paid, partShare);
     return FincyCard(
       key: const ValueKey('txn-your-share'),
       padding: FincyCard.inset,
@@ -305,9 +315,7 @@ class _YourShare extends ConsumerWidget {
           const SizedBox(width: Space.s12),
           Expanded(
             child: Text(
-              group == null
-                  ? l10n.txnYourShare(share, paid)
-                  : l10n.txnYourShareGroup(share, paid, group),
+              group == null ? line : l10n.txnShareWithGroup(line, group),
               style: Theme.of(context).textTheme.titleSmall,
             ),
           ),

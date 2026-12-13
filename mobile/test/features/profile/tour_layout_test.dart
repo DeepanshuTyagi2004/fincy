@@ -6,9 +6,9 @@ import 'package:fincy/app/theme/fincy_colors.dart';
 import 'package:fincy/app/theme/tokens.dart';
 import 'package:fincy/features/profile/profile_frame.dart';
 import 'package:fincy/features/profile/profile_strips.dart';
-import 'package:fincy/widgets/dot_matrix.dart';
 import 'package:fincy/widgets/fincy_scaffold.dart';
 import 'package:fincy/widgets/fincy_card.dart';
+import 'package:fincy/widgets/line_chart.dart';
 import 'package:fincy/widgets/rings.dart';
 import 'package:fincy_engine/fincy_engine.dart';
 import 'package:flutter/material.dart';
@@ -63,54 +63,57 @@ void main() {
   });
 
   group('profile', () {
-    shellTest('strip hints sit at the right edge; year dots fill the card; '
-        'milestone tiles share one height', (tester) async {
-      await _open(
-        tester,
-        '/profile',
-        budget: true,
-        overrides: [
-          ledgerOf([
-            for (var i = 0; i < 120; i++)
-              entry(
-                id: i + 1,
-                at: DateTime.utc(2026, 12, 8).subtract(Duration(days: i)),
-              ),
-          ]),
-        ],
-      );
-      expect(find.text('+91 98765 43210'), findsOneWidget);
+    shellTest(
+      'strip hints sit at the right edge; the spend line fills the card; '
+      'milestone tiles share one height',
+      (tester) async {
+        await _open(
+          tester,
+          '/profile',
+          budget: true,
+          overrides: [
+            ledgerOf([
+              for (var i = 0; i < 120; i++)
+                entry(
+                  id: i + 1,
+                  at: DateTime.utc(2026, 12, 8).subtract(Duration(days: i)),
+                ),
+            ]),
+          ],
+        );
+        expect(find.text('+91 98765 43210'), findsOneWidget);
 
-      final right = _size.width - Space.screen - Space.s8;
-      await see(tester, find.text('Spend vs budget'));
-      expect(
-        tester.getRect(find.text('Spend vs budget')).right,
-        moreOrLessEquals(right, epsilon: 1),
-      );
-      await see(tester, find.byType(YearStrip));
-      final strip = tester.getRect(find.byType(YearStrip));
-      final dots = tester.getRect(find.byType(DotMatrix));
-      expect(dots.width, greaterThan(strip.width * 0.8));
+        final right = _size.width - Space.screen - Space.s8;
+        await see(tester, find.text('Spend vs budget'));
+        expect(
+          tester.getRect(find.text('Spend vs budget')).right,
+          moreOrLessEquals(right, epsilon: 1),
+        );
+        await see(tester, find.byType(YearStrip));
+        final strip = tester.getRect(find.byType(YearStrip));
+        final line = tester.getRect(find.byType(FincyLineChart));
+        expect(line.width, greaterThan(strip.width * 0.8));
 
-      await see(tester, find.textContaining(' of 5'));
-      expect(
-        tester.getRect(find.textContaining(' of 5')).right,
-        moreOrLessEquals(right, epsilon: 1),
-      );
-      await see(tester, find.byType(MilestoneStrip));
-      final tiles = find.descendant(
-        of: find.byType(MilestoneStrip),
-        // The tiles, not the round badges inside them.
-        matching: find.byWidgetPredicate(
-          (w) => w is FincyCard && w.radius == Radii.card,
-        ),
-      );
-      final heights = {
-        for (final e in tiles.evaluate())
-          tester.getSize(find.byWidget(e.widget)).height,
-      };
-      expect(heights, hasLength(1));
-    });
+        await see(tester, find.textContaining(' of 5'));
+        expect(
+          tester.getRect(find.textContaining(' of 5')).right,
+          moreOrLessEquals(right, epsilon: 1),
+        );
+        await see(tester, find.byType(MilestoneStrip));
+        final tiles = find.descendant(
+          of: find.byType(MilestoneStrip),
+          // The tiles, not the round badges inside them.
+          matching: find.byWidgetPredicate(
+            (w) => w is FincyCard && w.radius == Radii.card,
+          ),
+        );
+        final heights = {
+          for (final e in tiles.evaluate())
+            tester.getSize(find.byWidget(e.widget)).height,
+        };
+        expect(heights, hasLength(1));
+      },
+    );
 
     shellTest('edit: with the keyboard up the hero gives way to the fields', (
       tester,

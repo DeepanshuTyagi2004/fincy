@@ -3039,9 +3039,35 @@
   "profileMoodBalanced": "Money in and money out are close this month.",
   "profileMoodTight": "A tight month: most of what came in went out.",
   "profileMoodOver2": "You spent more than came in this month.",
-  "profileYearHead": "Your year in dots",
+  "profileYearHead": "Month by month",
   "profileYearHint": "Spend vs budget",
-  "profileYearStripLabel": "Your year in dots: days under budget in each month.",
+  "profileYearStripLabel": "Your spending month by month against your budget. {spent} this month of {budget}.",
+  "@profileYearStripLabel": {
+    "placeholders": {
+      "spent": {
+        "type": "String"
+      },
+      "budget": {
+        "type": "String"
+      }
+    }
+  },
+  "profileYearSpent": "{amount} this month",
+  "@profileYearSpent": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "profileYearBudget": "Budget {amount}",
+  "@profileYearBudget": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
   "profileMilestonesHead": "Milestones",
   "profileMilestonesCount": "{done} of {total}",
   "@profileMilestonesCount": {
@@ -6948,14 +6974,26 @@
       }
     }
   },
-  "txnYourShareGroup": "Your share {share} of {paid} · {group}",
-  "@txnYourShareGroup": {
-    "description": "Line on a split payment's page, with the group's name.",
+  "txnPartShare": "Counts as {counted} of {paid}, your share {share}",
+  "@txnPartShare": {
+    "description": "Line on a payment's page when only part of the payment was split: the part that counts as the user's spend, the amount paid, and the user's share of the split.",
     "placeholders": {
-      "share": {
+      "counted": {
         "type": "String"
       },
       "paid": {
+        "type": "String"
+      },
+      "share": {
+        "type": "String"
+      }
+    }
+  },
+  "txnShareWithGroup": "{line} · {group}",
+  "@txnShareWithGroup": {
+    "description": "The share line on a split payment's page followed by the group's name.",
+    "placeholders": {
+      "line": {
         "type": "String"
       },
       "group": {

@@ -426,6 +426,33 @@ void main() {
     );
   });
 
+  testWidgets('a part split says what counts and names the share', (
+    tester,
+  ) async {
+    // ₹5,000 paid, ₹3,000 of it split, share ₹1,500: ₹3,500 counts.
+    final split = entry(
+      id: 7,
+      paise: 350000,
+      myShare: 150000,
+      paidPaise: 500000,
+      splitId: 's1',
+    );
+    await pumpFincy(
+      tester,
+      ProviderScope(
+        overrides: [
+          ledgerOf([split]),
+          groupsProvider.overrideWith((ref) async => const <Group>[]),
+        ],
+        child: const TransactionPage(id: 7),
+      ),
+    );
+    expect(
+      find.text('Counts as ₹3,500.00 of ₹5,000.00, your share ₹1,500.00'),
+      findsOneWidget,
+    );
+  });
+
   testWidgets('tapping the Your share card opens the split detail', (
     tester,
   ) async {
