@@ -306,6 +306,41 @@ void main() {
     expect(told.single.toEventId, shown.toEventId);
   });
 
+  test(
+    'an older gap with a later id stays hidden (order is by time)',
+    () async {
+      // Account 222's gap is newer by time but has the lower event id.
+      await engine.ingest([
+        _credit(5000, 5000, _at(5), acct: '222'),
+        _debit(100, 4000, _at(8), acct: '222'),
+      ]);
+      final shown = (await gaps()).single;
+      expect(shown.to, _at(8));
+      await engine.dismissBalanceGap(shown);
+      await engine.ingest([
+        _credit(10000, 10000, _at(5)),
+        _debit(500, 9980, _at(6)),
+      ]);
+      expect(await gaps(), isEmpty);
+      expect(await engine.takeUnnotifiedBalanceGaps(now: _now), isEmpty);
+    },
+  );
+
+  test('a gap with the same time and a later id still shows', () async {
+    await engine.ingest([
+      _credit(5000, 5000, _at(5), acct: '222'),
+      _debit(100, 4000, _at(8), acct: '222'),
+    ]);
+    expect(await engine.takeUnnotifiedBalanceGaps(now: _now), hasLength(1));
+    await engine.ingest([
+      _credit(10000, 10000, _at(5)),
+      _debit(500, 9980, _at(8)),
+    ]);
+    final told = await engine.takeUnnotifiedBalanceGaps(now: _now);
+    expect(told.single.accountLast4, '111');
+    expect(await engine.takeUnnotifiedBalanceGaps(now: _now), isEmpty);
+  });
+
   test('other accounts do not mix', () async {
     await engine.ingest([
       _credit(10000, 10000, _at(5)),

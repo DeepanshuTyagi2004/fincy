@@ -1,6 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
-import 'dart:math' show max, min;
+import 'dart:math' show min;
 
 import 'package:drift/drift.dart';
 import 'package:meta/meta.dart';
@@ -863,20 +863,16 @@ final class FincyEngine {
 
   /// Open balance gaps: money that moved in a bank account between two
   /// messages that quoted its balance, with no row to show for it. A statement
-  /// row is a move, never a snapshot. Newest
-  /// first. Computed from the ledger on each call.
+  /// row is a move, never a snapshot. Computed from the ledger on each call.
   ///
   /// Going forward, newest only (#201): only gaps whose later message arrived
-  /// since the first call count, and at most one is returned, the newest,
-  /// and only when it is not older than the newest one shown before. Showing
-  /// it raises that floor, so once it is added or dismissed, older gaps stay
-  /// hidden.
+  /// since the first call count, and at most one is returned, the newest (by
+  /// time, then event id), and only when it is not older than the newest one
+  /// shown before. Showing it raises that floor, so once it is added or
+  /// dismissed, older gaps stay hidden.
   Future<List<BalanceGap>> balanceGaps({required DateTime now}) async {
-    var since = await _db.cursor(balanceGapsSince);
-    if (since == null) {
-      since = now.millisecondsSinceEpoch;
-      await _db.setCursor(balanceGapsSince, since);
-    }
+    await _db.setCursorIfAbsent(balanceGapsSince, now.millisecondsSinceEpoch);
+    final since = (await _db.cursor(balanceGapsSince))!;
     final open = [
       for (final g in await _openBalanceGaps(now))
         if (g.to.millisecondsSinceEpoch >= since) g,
@@ -888,11 +884,31 @@ final class FincyEngine {
           ? a
           : b,
     );
-    if (newest.toEventId < (await _db.cursor(balanceGapFloor) ?? 0)) {
+    if (await _compareToMark(balanceGapFloor, balanceGapFloorAt, newest) < 0) {
       return const [];
     }
-    await _db.setCursor(balanceGapFloor, newest.toEventId);
+    await _raiseMark(balanceGapFloor, balanceGapFloorAt, newest);
     return [newest];
+  }
+
+  /// Negative, zero or positive: [gap] against the (time, event id) pair kept
+  /// in the two cursors, the order `balanceGaps` picks the newest by.
+  Future<int> _compareToMark(
+    String idName,
+    String atName,
+    BalanceGap gap,
+  ) async {
+    final at = await _db.cursor(atName) ?? 0;
+    final byTime = gap.to.millisecondsSinceEpoch.compareTo(at);
+    if (byTime != 0) return byTime;
+    return gap.toEventId.compareTo(await _db.cursor(idName) ?? 0);
+  }
+
+  /// Moves the pair to [gap] only when [gap] is newer: it can only rise.
+  Future<void> _raiseMark(String idName, String atName, BalanceGap gap) async {
+    if (await _compareToMark(idName, atName, gap) <= 0) return;
+    await _db.setCursor(atName, gap.to.millisecondsSinceEpoch);
+    await _db.setCursor(idName, gap.toEventId);
   }
 
   Future<List<BalanceGap>> _openBalanceGaps(DateTime now) async {
@@ -1039,16 +1055,14 @@ final class FincyEngine {
   Future<List<BalanceGap>> takeUnnotifiedBalanceGaps({
     required DateTime now,
   }) async {
-    final seen = await _db.cursor(balanceGapNotified) ?? 0;
     final fresh = [
       for (final g in await balanceGaps(now: now))
-        if (g.toEventId > seen) g,
+        if (await _compareToMark(balanceGapNotified, balanceGapNotifiedAt, g) >
+            0)
+          g,
     ];
-    if (fresh.isNotEmpty) {
-      await _db.setCursor(
-        balanceGapNotified,
-        fresh.map((g) => g.toEventId).reduce(max),
-      );
+    for (final g in fresh) {
+      await _raiseMark(balanceGapNotified, balanceGapNotifiedAt, g);
     }
     return fresh;
   }
@@ -1890,9 +1904,11 @@ final class FincyEngine {
     return result;
   }
 
-  /// Takes [txnId] out of its linked groups: a group left with fewer than two
-  /// members is deleted, any other keeps its status and gets its member key
-  /// (the sorted ids) updated.
+  /// Takes [txnId] out of its linked groups. A group left with fewer than two
+  /// members is deleted, and so is a `suggested` one (classifyAll finds it
+  /// again). A `clubbed` or `separate` group keeps its status and gets its
+  /// member key (the sorted ids) updated, after any other group already
+  /// holding that key is deleted (the key is unique, as in [_setMembers]).
   Future<void> _leaveGroups(int txnId) async {
     final groupIds = await (_db.select(
       _db.txnGroupMembers,
@@ -1901,24 +1917,36 @@ final class FincyEngine {
       _db.txnGroupMembers,
     )..where((m) => m.txnId.equals(txnId))).go();
     for (final groupId in groupIds) {
+      final group = await (_db.select(
+        _db.txnGroups,
+      )..where((g) => g.id.equals(groupId))).getSingle();
       final rest =
           await (_db.select(_db.txnGroupMembers)
                   ..where((m) => m.groupId.equals(groupId)))
                 .map((m) => m.txnId)
                 .get()
             ..sort();
-      if (rest.length < linkMinMembers) {
-        await (_db.delete(
-          _db.txnGroupMembers,
-        )..where((m) => m.groupId.equals(groupId))).go();
-        await (_db.delete(
-          _db.txnGroups,
-        )..where((g) => g.id.equals(groupId))).go();
-      } else {
-        await (_db.update(_db.txnGroups)..where((g) => g.id.equals(groupId)))
-            .write(TxnGroupsCompanion(memberKey: Value(rest.join(','))));
+      if (rest.length < linkMinMembers || group.status == groupSuggested) {
+        await _deleteGroups([groupId]);
+        continue;
       }
+      final key = rest.join(',');
+      final clash =
+          await (_db.select(_db.txnGroups)..where(
+                (g) => g.memberKey.equals(key) & g.id.equals(groupId).not(),
+              ))
+              .get();
+      await _deleteGroups([for (final g in clash) g.id]);
+      await (_db.update(_db.txnGroups)..where((g) => g.id.equals(groupId)))
+          .write(TxnGroupsCompanion(memberKey: Value(key)));
     }
+  }
+
+  Future<void> _deleteGroups(List<int> ids) async {
+    await (_db.delete(
+      _db.txnGroupMembers,
+    )..where((m) => m.groupId.isIn(ids))).go();
+    await (_db.delete(_db.txnGroups)..where((g) => g.id.isIn(ids))).go();
   }
 
   void _checkManualAmount(Paise amount) {

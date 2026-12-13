@@ -559,10 +559,7 @@ void main() {
       await engine.setCategory(spend, 'groceries');
       expect((await engine.watchLinkSuggestions().first), hasLength(1));
 
-      expect(
-        await engine.deleteManualEntry(spend),
-        DeleteEntryResult.deleted,
-      );
+      expect(await engine.deleteManualEntry(spend), DeleteEntryResult.deleted);
 
       final left = await engine.watchLedger().first;
       expect(left.map((e) => e.id), [income]);
@@ -572,21 +569,21 @@ void main() {
       expect(await db.select(db.txnGroups).get(), isEmpty);
       expect(await db.select(db.txnGroupMembers).get(), isEmpty);
       expect(
-        await (db.select(db.paymentPrompts)
-              ..where((p) => p.txnId.equals(spend)))
-            .get(),
+        await (db.select(
+          db.paymentPrompts,
+        )..where((p) => p.txnId.equals(spend))).get(),
         isEmpty,
       );
       expect(
-        await (db.select(db.userDecisions)
-              ..where((d) => d.txnId.equals(spend)))
-            .get(),
+        await (db.select(
+          db.userDecisions,
+        )..where((d) => d.txnId.equals(spend))).get(),
         isEmpty,
       );
       expect(
-        await (db.select(db.txnClassification)
-              ..where((c) => c.txnId.equals(spend)))
-            .get(),
+        await (db.select(
+          db.txnClassification,
+        )..where((c) => c.txnId.equals(spend))).get(),
         isEmpty,
       );
     });
@@ -617,10 +614,7 @@ void main() {
       final group = (await engine.watchLinkSuggestions().first).single;
       expect(group.members, hasLength(3));
       await engine.clubGroup(group.id);
-      expect(
-        await engine.deleteManualEntry(ids[2]),
-        DeleteEntryResult.deleted,
-      );
+      expect(await engine.deleteManualEntry(ids[2]), DeleteEntryResult.deleted);
       final db = engine.database;
       final groups = await db.select(db.txnGroups).get();
       expect(groups.single.status, 'clubbed');
@@ -632,6 +626,51 @@ void main() {
         left.where((e) => e.groupStatus == GroupStatus.clubbed),
         isNotEmpty,
       );
+    });
+
+    test(
+      'a clubbed group shrinking onto a separate set still deletes',
+      () async {
+        final t = DateTime.utc(2026, 12, 5, 6);
+        final a = await engine.addManualIncome(
+          amount: const Paise(200000),
+          occurredAt: t,
+          label: 'Asha',
+        );
+        final b = await engine.addManualExpense(
+          amount: const Paise(60000),
+          occurredAt: t.add(const Duration(hours: 1)),
+          label: 'Asha',
+        );
+        await engine.keepSeparate(
+          (await engine.watchLinkSuggestions().first).single.id,
+        );
+        final c = await engine.addManualIncome(
+          amount: const Paise(60000),
+          occurredAt: t.add(const Duration(hours: 2)),
+          label: 'Asha',
+        );
+        await engine.clubGroup(
+          (await engine.watchLinkSuggestions().first).single.id,
+        );
+
+        expect(await engine.deleteManualEntry(c), DeleteEntryResult.deleted);
+
+        final db = engine.database;
+        final groups = await db.select(db.txnGroups).get();
+        expect(groups.map((g) => g.memberKey), ['$a,$b']);
+        expect(groups.single.status, 'clubbed');
+        expect(await engine.watchLedger().first, hasLength(2));
+      },
+    );
+
+    test('a suggested group is dropped and found again without it', () async {
+      final ids = await manualChain();
+      await engine.deleteManualEntry(ids[2]);
+      final db = engine.database;
+      final groups = await db.select(db.txnGroups).get();
+      expect(groups.single.status, 'suggested');
+      expect(groups.single.memberKey, '${ids[0]},${ids[1]}');
     });
 
     test('a group of two goes when one member is deleted', () async {

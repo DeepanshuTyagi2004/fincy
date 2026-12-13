@@ -14,8 +14,8 @@ import '../../widgets/screen_header.dart';
 import '../../widgets/states.dart';
 import 'balance_gaps.dart';
 
-/// Every open balance gap, newest first, each with Add it and Not now, and
-/// Import statement to fill them from a bank statement instead.
+/// The newest open balance gap (#201), with Add it and Not now, and Import
+/// statement to fill it from a bank statement instead.
 class BalanceChecksPage extends ConsumerWidget {
   const BalanceChecksPage({super.key});
 

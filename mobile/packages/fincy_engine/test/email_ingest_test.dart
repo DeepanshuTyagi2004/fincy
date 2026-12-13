@@ -95,8 +95,7 @@ void main() {
           '$lead Reach out to us at 080 4832 9999 or help@sliceit.com',
       'reach out to our support team':
           '$lead Reach out to our support team  now',
-      'add money to your account':
-          '$lead Add money to your account  today',
+      'add money to your account': '$lead Add money to your account  today',
     };
     final credits = {
       'credit hear from us at':

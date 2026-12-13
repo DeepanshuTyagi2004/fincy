@@ -9,8 +9,8 @@ import '../../app/providers.dart';
 import '../../app/routes.dart';
 import '../../l10n/gen/app_localizations.dart';
 
-/// The balance gaps still open (money that moved between two balance
-/// messages with no row to show for it), newest first, as of the last settled
+/// The newest balance gap still open (#201; money that moved between two
+/// balance messages with no row to show for it), as of the last settled
 /// moment (#115): it waits for the read to settle and is read again when the
 /// settled ledger changes, so a payment added by hand closes its gap at once.
 /// No automatic retry, like [ledgerProvider].

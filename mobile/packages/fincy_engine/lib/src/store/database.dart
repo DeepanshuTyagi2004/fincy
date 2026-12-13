@@ -30,16 +30,21 @@ const bundleVersionScanned = 'bundleVersionScanned';
 /// The bundle version that last read the whole linked mailbox window.
 const emailBundleScanned = 'emailBundleScanned';
 
-/// The highest `toEventId` of a balance gap the user has been told about.
+/// The `toEventId` of the newest balance gap the user has been told about;
+/// [balanceGapNotifiedAt] is its time. A gap is newer by (time, id), the order
+/// `reduce` uses, never by id alone.
 const balanceGapNotified = 'balanceGapNotified';
+const balanceGapNotifiedAt = 'balanceGapNotifiedAt';
 
 /// UTC millis of the first balance gap read on this phone: a gap counts only
 /// when its later message arrived at or after it (#201).
 const balanceGapsSince = 'balanceGapsSince';
 
-/// The `toEventId` of the newest balance gap shown so far: older gaps stay
-/// hidden once a newer one has been shown (#201).
+/// The `toEventId` of the newest balance gap shown so far, with its time in
+/// [balanceGapFloorAt]: older gaps stay hidden once a newer one has been shown
+/// (#201).
 const balanceGapFloor = 'balanceGapFloor';
+const balanceGapFloorAt = 'balanceGapFloorAt';
 
 /// When the classifier last ran over the ledger.
 const classifiedAt = 'classifiedAt';
@@ -154,6 +159,13 @@ class FincyDatabase extends _$FincyDatabase {
     )..where((c) => c.name.equals(name))).getSingleOrNull();
     return row?.value;
   }
+
+  /// Sets [name] only when it has no value yet.
+  Future<void> setCursorIfAbsent(String name, int value) => customInsert(
+    'INSERT OR IGNORE INTO cursors (name, value) VALUES (?, ?)',
+    variables: [Variable<String>(name), Variable<int>(value)],
+    updates: {cursors},
+  );
 
   Future<void> setCursor(String name, int value) => into(cursors).insert(
     CursorsCompanion.insert(name: name, value: value),
