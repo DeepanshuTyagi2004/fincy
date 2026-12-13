@@ -38,6 +38,9 @@ class SourceEvents extends Table {
 
   /// The Gmail message id or notification key; null for SMS.
   TextColumn get externalId => text().nullable()();
+
+  /// The available balance the message quoted for its account, in paise.
+  IntColumn get balancePaise => integer().nullable()();
 }
 
 @DataClassName('TxnRow')
@@ -225,6 +228,20 @@ class PaymentPrompts extends Table {
 
   @override
   Set<Column<Object>> get primaryKey => {txnId};
+}
+
+/// A gap between two consecutive balances of one account that the user said
+/// is not missing money. Keyed by the two events that bound it; it holds no
+/// message text.
+@DataClassName('BalanceGapDismissalRow')
+class BalanceGapDismissals extends Table {
+  TextColumn get bank => text()();
+  TextColumn get accountLast4 => text()();
+  IntColumn get fromEventId => integer()();
+  IntColumn get toEventId => integer()();
+
+  @override
+  Set<Column<Object>> get primaryKey => {fromEventId, toEventId};
 }
 
 /// A bank sender address the user added for email. [bankId] is the bundled

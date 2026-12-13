@@ -147,7 +147,37 @@ final class Parser {
   @internal
   bool isUnknownBank(String bank) => _unknownBanks.contains(bank);
 
+  /// What [_readFacts] makes of the message, with the balance it quotes for
+  /// the account it names. The one place a balance is set, for every channel
+  /// and for templates and the generic reader alike.
   ParseOutcome _read(
+    Channel channel,
+    String text,
+    DateTime receivedAt, {
+    required Set<String> codes,
+    required String bank,
+  }) {
+    final outcome = _readFacts(
+      channel,
+      text,
+      receivedAt,
+      codes: codes,
+      bank: bank,
+    );
+    if (outcome is! Parsed || outcome.facts.accountLast4 == null) {
+      return outcome;
+    }
+    final balance = balanceIn(text);
+    if (balance == null) return outcome;
+    return Parsed(
+      outcome.facts.withBalance(balance),
+      outcome.stamp,
+      kind: outcome.kind,
+      companion: outcome.companion,
+    );
+  }
+
+  ParseOutcome _readFacts(
     Channel channel,
     String text,
     DateTime receivedAt, {

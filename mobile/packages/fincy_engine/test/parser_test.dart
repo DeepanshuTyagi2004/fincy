@@ -87,6 +87,37 @@ void main() {
       expect((outcome as NonFinancial).kind, NonFinancialKind.otp);
     });
 
+    test('keeps the quoted balance of an account', () {
+      final outcome = parser.parse(
+        sms(
+          'AD-HDFCBK',
+          'Rs 300.00 debited from A/c XX1234 on 05-12-26. Avl Bal Rs 9,520.00',
+        ),
+      );
+      expect((outcome as Parsed).facts.balance, Paise(952000));
+    });
+
+    test('no account, no balance', () {
+      final outcome = parser.parse(
+        sms('AD-HDFCBK', 'Rs 300.00 debited on 05-12-26. Avl Bal Rs 9,520.00'),
+      );
+      expect((outcome as Parsed).facts.accountLast4, isNull);
+      expect(outcome.facts.balance, isNull);
+    });
+
+    test('card limit is not a balance', () {
+      final outcome = parser.parse(
+        sms(
+          'AD-HDFCBK',
+          'DEAR HDFCBANK CARDMEMBER, PAYMENT OF Rs. 1853.00 RECEIVED TOWARDS '
+              'YOUR CREDIT CARD ENDING WITH 6908 ON 2-12-2026.YOUR AVAILABLE '
+              'LIMIT IS RS. 48000.00 Avl Lmt Rs 50,000',
+        ),
+      );
+      expect((outcome as Parsed).facts.accountLast4, '6908');
+      expect(outcome.facts.balance, isNull);
+    });
+
     test('a template match wins over "Avl Bal"', () {
       final body = fixtures.cast<Map<String, Object?>>().firstWhere(
         (f) => f['name'] == 'hdfc_upi_sent',

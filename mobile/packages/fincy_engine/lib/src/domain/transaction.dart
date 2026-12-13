@@ -49,6 +49,7 @@ final class TransactionFacts {
     this.upiId,
     this.reference,
     this.creditHint,
+    this.balance,
   });
 
   final Paise amount;
@@ -63,4 +64,23 @@ final class TransactionFacts {
 
   /// Set for a credit whose wording names what it is.
   final CreditHint? creditHint;
+
+  /// The available balance the message quotes for [accountLast4]; null when it
+  /// quotes none or names no account.
+  final Paise? balance;
+
+  /// These facts with [balance] set.
+  TransactionFacts withBalance(Paise? balance) => TransactionFacts(
+    amount: amount,
+    direction: direction,
+    occurredAt: occurredAt,
+    bank: bank,
+    method: method,
+    accountLast4: accountLast4,
+    counterparty: counterparty,
+    upiId: upiId,
+    reference: reference,
+    creditHint: creditHint,
+    balance: balance,
+  );
 }

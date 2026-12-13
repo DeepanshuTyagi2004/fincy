@@ -233,6 +233,17 @@ class $SourceEventsTable extends SourceEvents
     type: DriftSqlType.string,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _balancePaiseMeta = const VerificationMeta(
+    'balancePaise',
+  );
+  @override
+  late final GeneratedColumn<int> balancePaise = GeneratedColumn<int>(
+    'balance_paise',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -256,6 +267,7 @@ class $SourceEventsTable extends SourceEvents
     method,
     channel,
     externalId,
+    balancePaise,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -418,6 +430,15 @@ class $SourceEventsTable extends SourceEvents
         externalId.isAcceptableOrUnknown(data['external_id']!, _externalIdMeta),
       );
     }
+    if (data.containsKey('balance_paise')) {
+      context.handle(
+        _balancePaiseMeta,
+        balancePaise.isAcceptableOrUnknown(
+          data['balance_paise']!,
+          _balancePaiseMeta,
+        ),
+      );
+    }
     return context;
   }
 
@@ -511,6 +532,10 @@ class $SourceEventsTable extends SourceEvents
         DriftSqlType.string,
         data['${effectivePrefix}external_id'],
       ),
+      balancePaise: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}balance_paise'],
+      ),
     );
   }
 
@@ -548,6 +573,9 @@ class SourceEvent extends DataClass implements Insertable<SourceEvent> {
 
   /// The Gmail message id or notification key; null for SMS.
   final String? externalId;
+
+  /// The available balance the message quoted for its account, in paise.
+  final int? balancePaise;
   const SourceEvent({
     required this.id,
     required this.sender,
@@ -570,6 +598,7 @@ class SourceEvent extends DataClass implements Insertable<SourceEvent> {
     this.method,
     required this.channel,
     this.externalId,
+    this.balancePaise,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -625,6 +654,9 @@ class SourceEvent extends DataClass implements Insertable<SourceEvent> {
     if (!nullToAbsent || externalId != null) {
       map['external_id'] = Variable<String>(externalId);
     }
+    if (!nullToAbsent || balancePaise != null) {
+      map['balance_paise'] = Variable<int>(balancePaise);
+    }
     return map;
   }
 
@@ -679,6 +711,9 @@ class SourceEvent extends DataClass implements Insertable<SourceEvent> {
       externalId: externalId == null && nullToAbsent
           ? const Value.absent()
           : Value(externalId),
+      balancePaise: balancePaise == null && nullToAbsent
+          ? const Value.absent()
+          : Value(balancePaise),
     );
   }
 
@@ -709,6 +744,7 @@ class SourceEvent extends DataClass implements Insertable<SourceEvent> {
       method: serializer.fromJson<String?>(json['method']),
       channel: serializer.fromJson<String>(json['channel']),
       externalId: serializer.fromJson<String?>(json['externalId']),
+      balancePaise: serializer.fromJson<int?>(json['balancePaise']),
     );
   }
   @override
@@ -736,6 +772,7 @@ class SourceEvent extends DataClass implements Insertable<SourceEvent> {
       'method': serializer.toJson<String?>(method),
       'channel': serializer.toJson<String>(channel),
       'externalId': serializer.toJson<String?>(externalId),
+      'balancePaise': serializer.toJson<int?>(balancePaise),
     };
   }
 
@@ -761,6 +798,7 @@ class SourceEvent extends DataClass implements Insertable<SourceEvent> {
     Value<String?> method = const Value.absent(),
     String? channel,
     Value<String?> externalId = const Value.absent(),
+    Value<int?> balancePaise = const Value.absent(),
   }) => SourceEvent(
     id: id ?? this.id,
     sender: sender ?? this.sender,
@@ -785,6 +823,7 @@ class SourceEvent extends DataClass implements Insertable<SourceEvent> {
     method: method.present ? method.value : this.method,
     channel: channel ?? this.channel,
     externalId: externalId.present ? externalId.value : this.externalId,
+    balancePaise: balancePaise.present ? balancePaise.value : this.balancePaise,
   );
   SourceEvent copyWithCompanion(SourceEventsCompanion data) {
     return SourceEvent(
@@ -829,6 +868,9 @@ class SourceEvent extends DataClass implements Insertable<SourceEvent> {
       externalId: data.externalId.present
           ? data.externalId.value
           : this.externalId,
+      balancePaise: data.balancePaise.present
+          ? data.balancePaise.value
+          : this.balancePaise,
     );
   }
 
@@ -855,7 +897,8 @@ class SourceEvent extends DataClass implements Insertable<SourceEvent> {
           ..write('reference: $reference, ')
           ..write('method: $method, ')
           ..write('channel: $channel, ')
-          ..write('externalId: $externalId')
+          ..write('externalId: $externalId, ')
+          ..write('balancePaise: $balancePaise')
           ..write(')'))
         .toString();
   }
@@ -883,6 +926,7 @@ class SourceEvent extends DataClass implements Insertable<SourceEvent> {
     method,
     channel,
     externalId,
+    balancePaise,
   ]);
   @override
   bool operator ==(Object other) =>
@@ -908,7 +952,8 @@ class SourceEvent extends DataClass implements Insertable<SourceEvent> {
           other.reference == this.reference &&
           other.method == this.method &&
           other.channel == this.channel &&
-          other.externalId == this.externalId);
+          other.externalId == this.externalId &&
+          other.balancePaise == this.balancePaise);
 }
 
 class SourceEventsCompanion extends UpdateCompanion<SourceEvent> {
@@ -933,6 +978,7 @@ class SourceEventsCompanion extends UpdateCompanion<SourceEvent> {
   final Value<String?> method;
   final Value<String> channel;
   final Value<String?> externalId;
+  final Value<int?> balancePaise;
   const SourceEventsCompanion({
     this.id = const Value.absent(),
     this.sender = const Value.absent(),
@@ -955,6 +1001,7 @@ class SourceEventsCompanion extends UpdateCompanion<SourceEvent> {
     this.method = const Value.absent(),
     this.channel = const Value.absent(),
     this.externalId = const Value.absent(),
+    this.balancePaise = const Value.absent(),
   });
   SourceEventsCompanion.insert({
     this.id = const Value.absent(),
@@ -978,6 +1025,7 @@ class SourceEventsCompanion extends UpdateCompanion<SourceEvent> {
     this.method = const Value.absent(),
     this.channel = const Value.absent(),
     this.externalId = const Value.absent(),
+    this.balancePaise = const Value.absent(),
   }) : sender = Value(sender),
        fingerprint = Value(fingerprint),
        receivedAt = Value(receivedAt),
@@ -1004,6 +1052,7 @@ class SourceEventsCompanion extends UpdateCompanion<SourceEvent> {
     Expression<String>? method,
     Expression<String>? channel,
     Expression<String>? externalId,
+    Expression<int>? balancePaise,
   }) {
     return RawValuesInsertable({
       if (id != null) 'id': id,
@@ -1027,6 +1076,7 @@ class SourceEventsCompanion extends UpdateCompanion<SourceEvent> {
       if (method != null) 'method': method,
       if (channel != null) 'channel': channel,
       if (externalId != null) 'external_id': externalId,
+      if (balancePaise != null) 'balance_paise': balancePaise,
     });
   }
 
@@ -1052,6 +1102,7 @@ class SourceEventsCompanion extends UpdateCompanion<SourceEvent> {
     Value<String?>? method,
     Value<String>? channel,
     Value<String?>? externalId,
+    Value<int?>? balancePaise,
   }) {
     return SourceEventsCompanion(
       id: id ?? this.id,
@@ -1075,6 +1126,7 @@ class SourceEventsCompanion extends UpdateCompanion<SourceEvent> {
       method: method ?? this.method,
       channel: channel ?? this.channel,
       externalId: externalId ?? this.externalId,
+      balancePaise: balancePaise ?? this.balancePaise,
     );
   }
 
@@ -1144,6 +1196,9 @@ class SourceEventsCompanion extends UpdateCompanion<SourceEvent> {
     if (externalId.present) {
       map['external_id'] = Variable<String>(externalId.value);
     }
+    if (balancePaise.present) {
+      map['balance_paise'] = Variable<int>(balancePaise.value);
+    }
     return map;
   }
 
@@ -1170,7 +1225,8 @@ class SourceEventsCompanion extends UpdateCompanion<SourceEvent> {
           ..write('reference: $reference, ')
           ..write('method: $method, ')
           ..write('channel: $channel, ')
-          ..write('externalId: $externalId')
+          ..write('externalId: $externalId, ')
+          ..write('balancePaise: $balancePaise')
           ..write(')'))
         .toString();
   }
@@ -7442,6 +7498,336 @@ class PaymentPromptsCompanion extends UpdateCompanion<PaymentPromptRow> {
   }
 }
 
+class $BalanceGapDismissalsTable extends BalanceGapDismissals
+    with TableInfo<$BalanceGapDismissalsTable, BalanceGapDismissalRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $BalanceGapDismissalsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _bankMeta = const VerificationMeta('bank');
+  @override
+  late final GeneratedColumn<String> bank = GeneratedColumn<String>(
+    'bank',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _accountLast4Meta = const VerificationMeta(
+    'accountLast4',
+  );
+  @override
+  late final GeneratedColumn<String> accountLast4 = GeneratedColumn<String>(
+    'account_last4',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _fromEventIdMeta = const VerificationMeta(
+    'fromEventId',
+  );
+  @override
+  late final GeneratedColumn<int> fromEventId = GeneratedColumn<int>(
+    'from_event_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _toEventIdMeta = const VerificationMeta(
+    'toEventId',
+  );
+  @override
+  late final GeneratedColumn<int> toEventId = GeneratedColumn<int>(
+    'to_event_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    bank,
+    accountLast4,
+    fromEventId,
+    toEventId,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'balance_gap_dismissals';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<BalanceGapDismissalRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('bank')) {
+      context.handle(
+        _bankMeta,
+        bank.isAcceptableOrUnknown(data['bank']!, _bankMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_bankMeta);
+    }
+    if (data.containsKey('account_last4')) {
+      context.handle(
+        _accountLast4Meta,
+        accountLast4.isAcceptableOrUnknown(
+          data['account_last4']!,
+          _accountLast4Meta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_accountLast4Meta);
+    }
+    if (data.containsKey('from_event_id')) {
+      context.handle(
+        _fromEventIdMeta,
+        fromEventId.isAcceptableOrUnknown(
+          data['from_event_id']!,
+          _fromEventIdMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_fromEventIdMeta);
+    }
+    if (data.containsKey('to_event_id')) {
+      context.handle(
+        _toEventIdMeta,
+        toEventId.isAcceptableOrUnknown(data['to_event_id']!, _toEventIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_toEventIdMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {fromEventId, toEventId};
+  @override
+  BalanceGapDismissalRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return BalanceGapDismissalRow(
+      bank: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}bank'],
+      )!,
+      accountLast4: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}account_last4'],
+      )!,
+      fromEventId: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}from_event_id'],
+      )!,
+      toEventId: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}to_event_id'],
+      )!,
+    );
+  }
+
+  @override
+  $BalanceGapDismissalsTable createAlias(String alias) {
+    return $BalanceGapDismissalsTable(attachedDatabase, alias);
+  }
+}
+
+class BalanceGapDismissalRow extends DataClass
+    implements Insertable<BalanceGapDismissalRow> {
+  final String bank;
+  final String accountLast4;
+  final int fromEventId;
+  final int toEventId;
+  const BalanceGapDismissalRow({
+    required this.bank,
+    required this.accountLast4,
+    required this.fromEventId,
+    required this.toEventId,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['bank'] = Variable<String>(bank);
+    map['account_last4'] = Variable<String>(accountLast4);
+    map['from_event_id'] = Variable<int>(fromEventId);
+    map['to_event_id'] = Variable<int>(toEventId);
+    return map;
+  }
+
+  BalanceGapDismissalsCompanion toCompanion(bool nullToAbsent) {
+    return BalanceGapDismissalsCompanion(
+      bank: Value(bank),
+      accountLast4: Value(accountLast4),
+      fromEventId: Value(fromEventId),
+      toEventId: Value(toEventId),
+    );
+  }
+
+  factory BalanceGapDismissalRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return BalanceGapDismissalRow(
+      bank: serializer.fromJson<String>(json['bank']),
+      accountLast4: serializer.fromJson<String>(json['accountLast4']),
+      fromEventId: serializer.fromJson<int>(json['fromEventId']),
+      toEventId: serializer.fromJson<int>(json['toEventId']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'bank': serializer.toJson<String>(bank),
+      'accountLast4': serializer.toJson<String>(accountLast4),
+      'fromEventId': serializer.toJson<int>(fromEventId),
+      'toEventId': serializer.toJson<int>(toEventId),
+    };
+  }
+
+  BalanceGapDismissalRow copyWith({
+    String? bank,
+    String? accountLast4,
+    int? fromEventId,
+    int? toEventId,
+  }) => BalanceGapDismissalRow(
+    bank: bank ?? this.bank,
+    accountLast4: accountLast4 ?? this.accountLast4,
+    fromEventId: fromEventId ?? this.fromEventId,
+    toEventId: toEventId ?? this.toEventId,
+  );
+  BalanceGapDismissalRow copyWithCompanion(BalanceGapDismissalsCompanion data) {
+    return BalanceGapDismissalRow(
+      bank: data.bank.present ? data.bank.value : this.bank,
+      accountLast4: data.accountLast4.present
+          ? data.accountLast4.value
+          : this.accountLast4,
+      fromEventId: data.fromEventId.present
+          ? data.fromEventId.value
+          : this.fromEventId,
+      toEventId: data.toEventId.present ? data.toEventId.value : this.toEventId,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('BalanceGapDismissalRow(')
+          ..write('bank: $bank, ')
+          ..write('accountLast4: $accountLast4, ')
+          ..write('fromEventId: $fromEventId, ')
+          ..write('toEventId: $toEventId')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(bank, accountLast4, fromEventId, toEventId);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is BalanceGapDismissalRow &&
+          other.bank == this.bank &&
+          other.accountLast4 == this.accountLast4 &&
+          other.fromEventId == this.fromEventId &&
+          other.toEventId == this.toEventId);
+}
+
+class BalanceGapDismissalsCompanion
+    extends UpdateCompanion<BalanceGapDismissalRow> {
+  final Value<String> bank;
+  final Value<String> accountLast4;
+  final Value<int> fromEventId;
+  final Value<int> toEventId;
+  final Value<int> rowid;
+  const BalanceGapDismissalsCompanion({
+    this.bank = const Value.absent(),
+    this.accountLast4 = const Value.absent(),
+    this.fromEventId = const Value.absent(),
+    this.toEventId = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  BalanceGapDismissalsCompanion.insert({
+    required String bank,
+    required String accountLast4,
+    required int fromEventId,
+    required int toEventId,
+    this.rowid = const Value.absent(),
+  }) : bank = Value(bank),
+       accountLast4 = Value(accountLast4),
+       fromEventId = Value(fromEventId),
+       toEventId = Value(toEventId);
+  static Insertable<BalanceGapDismissalRow> custom({
+    Expression<String>? bank,
+    Expression<String>? accountLast4,
+    Expression<int>? fromEventId,
+    Expression<int>? toEventId,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (bank != null) 'bank': bank,
+      if (accountLast4 != null) 'account_last4': accountLast4,
+      if (fromEventId != null) 'from_event_id': fromEventId,
+      if (toEventId != null) 'to_event_id': toEventId,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  BalanceGapDismissalsCompanion copyWith({
+    Value<String>? bank,
+    Value<String>? accountLast4,
+    Value<int>? fromEventId,
+    Value<int>? toEventId,
+    Value<int>? rowid,
+  }) {
+    return BalanceGapDismissalsCompanion(
+      bank: bank ?? this.bank,
+      accountLast4: accountLast4 ?? this.accountLast4,
+      fromEventId: fromEventId ?? this.fromEventId,
+      toEventId: toEventId ?? this.toEventId,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (bank.present) {
+      map['bank'] = Variable<String>(bank.value);
+    }
+    if (accountLast4.present) {
+      map['account_last4'] = Variable<String>(accountLast4.value);
+    }
+    if (fromEventId.present) {
+      map['from_event_id'] = Variable<int>(fromEventId.value);
+    }
+    if (toEventId.present) {
+      map['to_event_id'] = Variable<int>(toEventId.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('BalanceGapDismissalsCompanion(')
+          ..write('bank: $bank, ')
+          ..write('accountLast4: $accountLast4, ')
+          ..write('fromEventId: $fromEventId, ')
+          ..write('toEventId: $toEventId, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$FincyDatabase extends GeneratedDatabase {
   _$FincyDatabase(QueryExecutor e) : super(e);
   $FincyDatabaseManager get managers => $FincyDatabaseManager(this);
@@ -7472,6 +7858,8 @@ abstract class _$FincyDatabase extends GeneratedDatabase {
     this,
   );
   late final $PaymentPromptsTable paymentPrompts = $PaymentPromptsTable(this);
+  late final $BalanceGapDismissalsTable balanceGapDismissals =
+      $BalanceGapDismissalsTable(this);
   late final Index sourceEventsInboxId = Index(
     'source_events_inbox_id',
     'CREATE INDEX source_events_inbox_id ON source_events (inbox_id)',
@@ -7520,6 +7908,7 @@ abstract class _$FincyDatabase extends GeneratedDatabase {
     seenEmails,
     questionSnoozes,
     paymentPrompts,
+    balanceGapDismissals,
     sourceEventsInboxId,
     sourceEventsFingerprint,
     sourceEventsReference,
@@ -7552,6 +7941,7 @@ typedef $$SourceEventsTableCreateCompanionBuilder =
       Value<String?> method,
       Value<String> channel,
       Value<String?> externalId,
+      Value<int?> balancePaise,
     });
 typedef $$SourceEventsTableUpdateCompanionBuilder =
     SourceEventsCompanion Function({
@@ -7576,6 +7966,7 @@ typedef $$SourceEventsTableUpdateCompanionBuilder =
       Value<String?> method,
       Value<String> channel,
       Value<String?> externalId,
+      Value<int?> balancePaise,
     });
 
 class $$SourceEventsTableFilterComposer
@@ -7689,6 +8080,11 @@ class $$SourceEventsTableFilterComposer
 
   ColumnFilters<String> get externalId => $composableBuilder(
     column: $table.externalId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get balancePaise => $composableBuilder(
+    column: $table.balancePaise,
     builder: (column) => ColumnFilters(column),
   );
 }
@@ -7806,6 +8202,11 @@ class $$SourceEventsTableOrderingComposer
     column: $table.externalId,
     builder: (column) => ColumnOrderings(column),
   );
+
+  ColumnOrderings<int> get balancePaise => $composableBuilder(
+    column: $table.balancePaise,
+    builder: (column) => ColumnOrderings(column),
+  );
 }
 
 class $$SourceEventsTableAnnotationComposer
@@ -7899,6 +8300,11 @@ class $$SourceEventsTableAnnotationComposer
     column: $table.externalId,
     builder: (column) => column,
   );
+
+  GeneratedColumn<int> get balancePaise => $composableBuilder(
+    column: $table.balancePaise,
+    builder: (column) => column,
+  );
 }
 
 class $$SourceEventsTableTableManager
@@ -7953,6 +8359,7 @@ class $$SourceEventsTableTableManager
                 Value<String?> method = const Value.absent(),
                 Value<String> channel = const Value.absent(),
                 Value<String?> externalId = const Value.absent(),
+                Value<int?> balancePaise = const Value.absent(),
               }) => SourceEventsCompanion(
                 id: id,
                 sender: sender,
@@ -7975,6 +8382,7 @@ class $$SourceEventsTableTableManager
                 method: method,
                 channel: channel,
                 externalId: externalId,
+                balancePaise: balancePaise,
               ),
           createCompanionCallback:
               ({
@@ -7999,6 +8407,7 @@ class $$SourceEventsTableTableManager
                 Value<String?> method = const Value.absent(),
                 Value<String> channel = const Value.absent(),
                 Value<String?> externalId = const Value.absent(),
+                Value<int?> balancePaise = const Value.absent(),
               }) => SourceEventsCompanion.insert(
                 id: id,
                 sender: sender,
@@ -8021,6 +8430,7 @@ class $$SourceEventsTableTableManager
                 method: method,
                 channel: channel,
                 externalId: externalId,
+                balancePaise: balancePaise,
               ),
           withReferenceMapper: (p0) => p0
               .map(
@@ -11742,6 +12152,219 @@ typedef $$PaymentPromptsTableProcessedTableManager =
       PaymentPromptRow,
       PrefetchHooks Function()
     >;
+typedef $$BalanceGapDismissalsTableCreateCompanionBuilder =
+    BalanceGapDismissalsCompanion Function({
+      required String bank,
+      required String accountLast4,
+      required int fromEventId,
+      required int toEventId,
+      Value<int> rowid,
+    });
+typedef $$BalanceGapDismissalsTableUpdateCompanionBuilder =
+    BalanceGapDismissalsCompanion Function({
+      Value<String> bank,
+      Value<String> accountLast4,
+      Value<int> fromEventId,
+      Value<int> toEventId,
+      Value<int> rowid,
+    });
+
+class $$BalanceGapDismissalsTableFilterComposer
+    extends Composer<_$FincyDatabase, $BalanceGapDismissalsTable> {
+  $$BalanceGapDismissalsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get bank => $composableBuilder(
+    column: $table.bank,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get accountLast4 => $composableBuilder(
+    column: $table.accountLast4,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get fromEventId => $composableBuilder(
+    column: $table.fromEventId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get toEventId => $composableBuilder(
+    column: $table.toEventId,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$BalanceGapDismissalsTableOrderingComposer
+    extends Composer<_$FincyDatabase, $BalanceGapDismissalsTable> {
+  $$BalanceGapDismissalsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get bank => $composableBuilder(
+    column: $table.bank,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get accountLast4 => $composableBuilder(
+    column: $table.accountLast4,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get fromEventId => $composableBuilder(
+    column: $table.fromEventId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get toEventId => $composableBuilder(
+    column: $table.toEventId,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$BalanceGapDismissalsTableAnnotationComposer
+    extends Composer<_$FincyDatabase, $BalanceGapDismissalsTable> {
+  $$BalanceGapDismissalsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get bank =>
+      $composableBuilder(column: $table.bank, builder: (column) => column);
+
+  GeneratedColumn<String> get accountLast4 => $composableBuilder(
+    column: $table.accountLast4,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get fromEventId => $composableBuilder(
+    column: $table.fromEventId,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get toEventId =>
+      $composableBuilder(column: $table.toEventId, builder: (column) => column);
+}
+
+class $$BalanceGapDismissalsTableTableManager
+    extends
+        RootTableManager<
+          _$FincyDatabase,
+          $BalanceGapDismissalsTable,
+          BalanceGapDismissalRow,
+          $$BalanceGapDismissalsTableFilterComposer,
+          $$BalanceGapDismissalsTableOrderingComposer,
+          $$BalanceGapDismissalsTableAnnotationComposer,
+          $$BalanceGapDismissalsTableCreateCompanionBuilder,
+          $$BalanceGapDismissalsTableUpdateCompanionBuilder,
+          (
+            BalanceGapDismissalRow,
+            BaseReferences<
+              _$FincyDatabase,
+              $BalanceGapDismissalsTable,
+              BalanceGapDismissalRow
+            >,
+          ),
+          BalanceGapDismissalRow,
+          PrefetchHooks Function()
+        > {
+  $$BalanceGapDismissalsTableTableManager(
+    _$FincyDatabase db,
+    $BalanceGapDismissalsTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$BalanceGapDismissalsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$BalanceGapDismissalsTableOrderingComposer(
+                $db: db,
+                $table: table,
+              ),
+          createComputedFieldComposer: () =>
+              $$BalanceGapDismissalsTableAnnotationComposer(
+                $db: db,
+                $table: table,
+              ),
+          updateCompanionCallback:
+              ({
+                Value<String> bank = const Value.absent(),
+                Value<String> accountLast4 = const Value.absent(),
+                Value<int> fromEventId = const Value.absent(),
+                Value<int> toEventId = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => BalanceGapDismissalsCompanion(
+                bank: bank,
+                accountLast4: accountLast4,
+                fromEventId: fromEventId,
+                toEventId: toEventId,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String bank,
+                required String accountLast4,
+                required int fromEventId,
+                required int toEventId,
+                Value<int> rowid = const Value.absent(),
+              }) => BalanceGapDismissalsCompanion.insert(
+                bank: bank,
+                accountLast4: accountLast4,
+                fromEventId: fromEventId,
+                toEventId: toEventId,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<
+                    $BalanceGapDismissalsTable,
+                    BalanceGapDismissalRow
+                  >(table),
+                  BaseReferences<
+                    _$FincyDatabase,
+                    $BalanceGapDismissalsTable,
+                    BalanceGapDismissalRow
+                  >(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$BalanceGapDismissalsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$FincyDatabase,
+      $BalanceGapDismissalsTable,
+      BalanceGapDismissalRow,
+      $$BalanceGapDismissalsTableFilterComposer,
+      $$BalanceGapDismissalsTableOrderingComposer,
+      $$BalanceGapDismissalsTableAnnotationComposer,
+      $$BalanceGapDismissalsTableCreateCompanionBuilder,
+      $$BalanceGapDismissalsTableUpdateCompanionBuilder,
+      (
+        BalanceGapDismissalRow,
+        BaseReferences<
+          _$FincyDatabase,
+          $BalanceGapDismissalsTable,
+          BalanceGapDismissalRow
+        >,
+      ),
+      BalanceGapDismissalRow,
+      PrefetchHooks Function()
+    >;
 
 class $FincyDatabaseManager {
   final _$FincyDatabase _db;
@@ -11784,4 +12407,6 @@ class $FincyDatabaseManager {
       $$QuestionSnoozesTableTableManager(_db, _db.questionSnoozes);
   $$PaymentPromptsTableTableManager get paymentPrompts =>
       $$PaymentPromptsTableTableManager(_db, _db.paymentPrompts);
+  $$BalanceGapDismissalsTableTableManager get balanceGapDismissals =>
+      $$BalanceGapDismissalsTableTableManager(_db, _db.balanceGapDismissals);
 }

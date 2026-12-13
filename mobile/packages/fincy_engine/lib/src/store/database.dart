@@ -66,13 +66,14 @@ int effectiveAmountOf(TxnRow row, ClassRow? cls) =>
     SeenEmails,
     QuestionSnoozes,
     PaymentPrompts,
+    BalanceGapDismissals,
   ],
 )
 class FincyDatabase extends _$FincyDatabase {
   FincyDatabase(super.e);
 
   @override
-  int get schemaVersion => 13;
+  int get schemaVersion => 14;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -128,6 +129,10 @@ class FincyDatabase extends _$FincyDatabase {
       if (from < 12 && to >= 12) await m.createTable(paymentPrompts);
       if (from < 13 && to >= 13) {
         await m.addColumn(transactions, transactions.creditHint);
+      }
+      if (from < 14 && to >= 14) {
+        await m.addColumn(sourceEvents, sourceEvents.balancePaise);
+        await m.createTable(balanceGapDismissals);
       }
     },
   );

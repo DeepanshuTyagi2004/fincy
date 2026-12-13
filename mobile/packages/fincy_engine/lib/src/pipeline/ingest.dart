@@ -246,6 +246,7 @@ Future<Ingested> _ingest(
           // what its wording says (the credit hint of a row read before it).
           if (rescan) {
             await _fillHintOfDuplicate(db, fingerprintKey, source, facts);
+            await _fillBalanceOfDuplicate(db, fingerprintKey, source, facts);
           }
           return _noRow(IngestResult.duplicate);
         }
@@ -302,6 +303,7 @@ SourceEventsCompanion _outcomeColumns(
   upiId: Value(facts?.upiId?.value),
   reference: Value(facts?.reference),
   method: Value(facts?.method.name),
+  balancePaise: Value(facts?.balance?.value),
 );
 
 Future<SourceEvent?> _duplicateOf(
@@ -390,6 +392,24 @@ Future<void> _fillHintOfDuplicate(
   for (final l in links) {
     await fillCreditHint(db, l.txnId, facts);
   }
+}
+
+/// A rescan reads a message again; if its event stored no balance, it gets the
+/// one the message quotes.
+Future<void> _fillBalanceOfDuplicate(
+  FincyDatabase db,
+  List<int> fingerprintKey,
+  _Source source,
+  TransactionFacts facts,
+) async {
+  final balance = facts.balance;
+  if (balance == null) return;
+  final fingerprint = fingerprintOf(fingerprintKey, source.code!, source.text);
+  final event = await _duplicateOf(db, fingerprint, source);
+  if (event == null) return;
+  await (db.update(db.sourceEvents)
+        ..where((e) => e.id.equals(event.id) & e.balancePaise.isNull()))
+      .write(SourceEventsCompanion(balancePaise: Value(balance.value)));
 }
 
 /// Turns the stored `unknown` or `rejected` event of [source] into a parsed

@@ -18,6 +18,7 @@ import 'drift/fincy/generated/schema_v10.dart' as v10;
 import 'drift/fincy/generated/schema_v11.dart' as v11;
 import 'drift/fincy/generated/schema_v12.dart' as v12;
 import 'drift/fincy/generated/schema_v13.dart' as v13;
+import 'drift/fincy/generated/schema_v14.dart' as v14;
 import 'drift/fincy/generated/schema_v9.dart' as v9;
 
 void main() {
@@ -373,10 +374,50 @@ void main() {
     );
   });
 
-  test('upgrades v1 to v13 with a matching schema', () async {
+  test('v13 to v14 adds balance_paise and balance_gap_dismissals', () async {
+    await verifier.testWithDataIntegrity(
+      oldVersion: 13,
+      newVersion: 14,
+      createOld: v13.DatabaseAtV13.new,
+      createNew: v14.DatabaseAtV14.new,
+      openTestedDatabase: FincyDatabase.new,
+      createItems: (batch, oldDb) {
+        batch.insert(
+          oldDb.sourceEvents,
+          v13.SourceEventsCompanion.insert(
+            sender: 'AD-HDFCBK',
+            fingerprint: 'f1',
+            receivedAt: 1700000000,
+            outcome: 'parsed',
+          ),
+        );
+      },
+      validateItems: (newDb) async {
+        final kept = (await newDb.select(newDb.sourceEvents).get()).single;
+        expect(kept.balancePaise, isNull);
+        await newDb.customStatement(
+          "INSERT INTO source_events (sender, fingerprint, received_at, "
+          "outcome, balance_paise) VALUES ('AD-HDFCBK', 'f2', 1700000100, "
+          "'parsed', 952000)",
+        );
+        await newDb.customStatement(
+          "INSERT INTO balance_gap_dismissals (bank, account_last4, "
+          "from_event_id, to_event_id) VALUES ('HDFC', '1234', 1, 2)",
+        );
+        expect(
+          await newDb.select(newDb.balanceGapDismissals).get(),
+          hasLength(1),
+        );
+        final rows = await newDb.select(newDb.sourceEvents).get();
+        expect(rows.last.balancePaise, 952000);
+      },
+    );
+  });
+
+  test('upgrades v1 to v14 with a matching schema', () async {
     final schema = await verifier.schemaAt(1);
     final db = FincyDatabase(schema.newConnection());
-    await verifier.migrateAndValidate(db, 13);
+    await verifier.migrateAndValidate(db, 14);
     await db.close();
   });
 

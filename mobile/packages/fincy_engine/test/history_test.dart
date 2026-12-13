@@ -754,6 +754,40 @@ void main() {
       }
     });
 
+    test('a rescan fills the balance of messages already stored', () async {
+      final fixture = loadFixtures().firstWhere(
+        (f) => f['name'] == 'hdfc_upi_sent',
+      );
+      final archive = FakeArchive([
+        (
+          id: 1,
+          sms: IncomingSms(
+            sender: fixture['sender']! as String,
+            body: RawText('${fixture['body']}\nAvl Bal Rs 9,520.00'),
+            receivedAt: DateTime.utc(2026, 12, 5, 11),
+            inboxId: 1,
+          ),
+        ),
+      ]);
+      final old = await openOn(v1Json);
+      await old.backfill(archive).drain<void>();
+      await old.database.customStatement(
+        'UPDATE source_events SET balance_paise = NULL',
+      );
+      await old.close();
+
+      engine = await openOn(bundleJson());
+      await engine.rescan(archive).drain<void>();
+      expect(
+        await column(
+          engine,
+          'SELECT balance_paise FROM source_events',
+          'balance_paise',
+        ),
+        [952000],
+      );
+    });
+
     test('rescan does not count non-financial messages again', () async {
       final before = await backfillWithV1();
       engine = await openOn(bundleJson());
