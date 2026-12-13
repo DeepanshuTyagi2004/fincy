@@ -219,6 +219,7 @@ Do not record routine implementation choices that the code already makes obvious
 | 192 | 2026-12-13 | When two available balances quoted for one account do not add up with the payments Fincy saw between them, Fincy tells the user that money may have come in or gone out unseen (a Home notice, and a notification while payment alerts are on) and offers to add it | Owner: a ₹480 credit to slice reached the account with no SMS or email and Fincy missed it; balances in later SMS reveal such misses | Active |
 | 193 | 2026-12-13 | Money received can be added by hand on the Add page, as well as money spent | Owner request: a missed credit must be repairable | Active |
 | 194 | 2026-12-13 | Users can import a bank statement PDF; Fincy reads it on the phone, matches its rows with the ledger and adds the missing ones | Owner request: fills payments no SMS, email or notification reported, and gives iPhone users history (#31) | Active |
+| 195 | 2026-12-13 | Refines #194. When a statement PDF is locked, Fincy asks the user for its password and asks again when it is wrong; the password is never stored or logged | Owner request: Indian bank statements are usually password-protected | Active |
 
 ## Details
 
