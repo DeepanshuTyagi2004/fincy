@@ -62,7 +62,7 @@ Phase 0 (architecture) was approved on 2026-11-09. The engine foundation, the ap
 
 ## In progress
 
-Branch `feat/missed-money` (#192-#195, from `main` 67534ab4): 10 tasks built and reviewed per task, final whole-branch review (Opus), one fix wave and its re-review, then the residual fix (a later message with a different UTR never merges into a statement-only row) and its re-review. Merged into `main` (with PRs #41-#42 merged in first) and pushed on 2026-12-13 at the owner's request, after a green full gate on the merged tree (app 3,773 tests 25,680/25,680 lines, engine 1,637 5,136/5,136, Gradle, backend 560). Next: owner device check (Waiting on owner). In progress after it: the format-learning brainstorm (design being agreed).
+Branch `feat/missed-money` (#192-#195, from `main` 67534ab4): 10 tasks built and reviewed per task, final whole-branch review (Opus), one fix wave and its re-review, then the residual fix (a later message with a different UTR never merges into a statement-only row) and its re-review. Merged into `main` (with PRs #41-#42 merged in first) and pushed on 2026-12-13 at the owner's request, after a green full gate on the merged tree (app 3,773 tests 25,680/25,680 lines, engine 1,637 5,136/5,136, Gradle, backend 560). Next: owner device check (Waiting on owner).
 
 `feat/splits-full` (#175-#191) merged into `main` as PR #39 on 2026-12-13, without waiting for CI at the owner's request; full local suite was green with 100% coverage (app, engine, backend) before the merge. Next: owner device check of the merged build; then the before-production items under Waiting on owner.
 
@@ -113,7 +113,7 @@ Known gaps from review (deferred, small): cancelling an import takes up to one p
 
 Candidates. The order is not agreed. Confirm with the owner before starting one.
 
-- Brainstorm (owner agreed 2026-12-13, after `feat/missed-money` merges): learn unknown bank SMS, email, notification and statement formats automatically: on-device skeletons (no amounts, names, accounts), a cheap LLM turns a new skeleton into a template server-side, accepted after 5+ users, shipped in the parser bundle. Needs a decision refining #6/#110/#163 and a Play policy check.
+- Deferred (#199): learned bank formats. Design in `docs/superpowers/specs/2026-12-13-format-learning-design.md` (not approved). If resumed: SMS and app notifications only (no Gmail), LLM through OpenRouter, Play Permissions Declaration and Data safety update.
 - Deferred from `feat/missed-money` reviews (ledger triage "can wait"): bare "Bal …" senders (PNB) get no balance checks; first alert enable may announce a months-old gap; a typed-in row of another bank can absorb a statement row; statement reader: all-equal-amount reversed tie, hyphenated UPI names cut, trailing Opening/Closing lines join narration; `SettingsSections.statementImport` names the SMS re-read section; `dismissBalanceGap` uses ref after await.
 - Split link race (found in the review of PR #41, older than it): the split detail sheet re-links the share from whatever read finishes last (`_relink` in `split_detail_sheet.dart`), so a slow read can write an older split amount over a newer edit. Needs a version or timestamp check on `linkShare`.
 - Parked from the SMS reading review (cap reached): the generic payee filler-word list is fixed (a new footer word can slip through as a payee); "Rs 1.25 Cr" reads as a credit; IMPS/RTGS HDFC credit wording assumed to match NEFT (no real samples).

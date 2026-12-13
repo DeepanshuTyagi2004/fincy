@@ -1,6 +1,8 @@
 # Learned bank formats
 
-Date: 2026-12-13. Branch: `feat/format-learning`. Decisions: #196, #197, #198.
+Date: 2026-12-13. Decisions: #196, #197, #198, #199.
+
+**Status: deferred (#199), not approved, nothing built.** If resumed: leave Gmail out (SMS and app notifications only; Limited Use covers Gmail-derived data and the repo is public), call the LLM through OpenRouter (`OPENROUTER_API_KEY` in dotenvx, providers with no training and no retention) instead of the Anthropic SDK, then get the owner's approval of this doc before planning.
 
 ## Intent
 
