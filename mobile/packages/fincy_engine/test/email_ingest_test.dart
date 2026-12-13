@@ -59,6 +59,7 @@ void main() {
       'report',
       'terms',
       'this email',
+      'unsubscribe',
     ];
     final bodies = {
       'no name at all':
@@ -72,6 +73,16 @@ void main() {
       'subject to': '$lead Subject to terms $tail',
       'ref past the footer':
           '$lead Call to report fraud $tail\n\nOffer ref 998877665544',
+      'call to then RRN line':
+          '$lead Call to report fraud\nRRN: 123456789012\n$tail',
+      'subject to then Transaction line':
+          '$lead Subject to terms\nTransaction ID 123456789012\n$tail',
+      'reply to then UPI Ref line':
+          '$lead\nreply to this email if not you\nUPI Ref 123456789012\n$tail',
+      'footer line starting To':
+          '$lead\nTo report fraud call us\nRRN 123456789012\n$tail',
+      'footer line starting To with colon-less ref':
+          '$lead\nTo unsubscribe click here\nUTR 123456789012',
       'boilerplate only': '$lead $tail',
     };
     bodies.forEach((name, body) {
