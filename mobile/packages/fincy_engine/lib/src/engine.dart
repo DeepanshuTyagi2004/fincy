@@ -42,6 +42,8 @@ import 'reconcile/payee.dart';
 import 'recurring/recurring.dart';
 import 'rules/rules.dart' as rules_;
 import 'scan/upi_qr.dart';
+import 'statement/statement_import.dart';
+import 'statement/statement_reader.dart' show StatementReading;
 import 'store/database.dart';
 
 final _emailShape = RegExp(r'^[^\s@]+@[^\s@.]+(?:\.[^\s@.]+)+$');
@@ -850,7 +852,8 @@ final class FincyEngine {
   };
 
   /// Open balance gaps: money that moved in a bank account between two
-  /// messages that quoted its balance, with no row to show for it. Newest
+  /// messages that quoted its balance, with no row to show for it. A statement
+  /// row is a move, never a snapshot. Newest
   /// first. Computed from the ledger on each call.
   Future<List<BalanceGap>> balanceGaps({required DateTime now}) async {
     final events =
@@ -858,6 +861,7 @@ final class FincyEngine {
               ..where(
                 (e) =>
                     e.outcome.equals('parsed') &
+                    e.channel.equals(Channel.statement.name).not() &
                     e.balancePaise.isNotNull() &
                     e.accountLast4.isNotNull() &
                     e.bank.isNotNull(),
@@ -905,6 +909,40 @@ final class FincyEngine {
       now,
       isUnknownBank: _parser.isUnknownBank,
     );
+  }
+
+  /// What importing [reading] into [bank] (display name, as on its rows)
+  /// would do: how many rows Fincy already has and how many it would add.
+  /// Nothing is written.
+  Future<StatementPreview> previewStatement(
+    StatementReading reading, {
+    required String bank,
+    required String? accountLast4,
+  }) => previewStatementRows(
+    _db,
+    _key,
+    reading,
+    bank: bank,
+    accountLast4: accountLast4,
+  );
+
+  /// Adds the rows of [reading] Fincy lacks, as payments from the `statement`
+  /// channel, and returns how many. Rows already in the ledger are matched
+  /// one to one and left alone; a second import adds nothing.
+  Future<int> importStatement(
+    StatementReading reading, {
+    required String bank,
+    required String? accountLast4,
+  }) async {
+    final added = await addStatementRows(
+      _db,
+      _key,
+      reading,
+      bank: bank,
+      accountLast4: accountLast4,
+    );
+    if (added > 0) await reclassify();
+    return added;
   }
 
   /// Hides [gap] for good.

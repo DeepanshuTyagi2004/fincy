@@ -46,6 +46,12 @@ For each supported bank or provider template:
 - [ ] An unknown-direction event sharing a UTR with a debit and a credit stays alone (`ambiguousStrongMatch`).
 - [ ] A poison event is dead-lettered after 3 faults while the others are processed. Five faults with no success stop the run.
 
+## Statement import (engine tests)
+- [ ] A statement row matches a ledger row of the same amount and direction on the same or an adjacent IST day; matching is one to one.
+- [ ] A UTR match wins over a closer date; a ledger row without an account on the same bank matches.
+- [ ] Added rows are `statement` payments with their balance, counted in the month; a re-import adds nothing.
+- [ ] An added missed credit closes the balance gap and sits after the same-day row it follows.
+
 ## Classification
 - [ ] Each priority level (rules, merchant, UPI mapping, user history, ...) is tested in isolation.
 - [ ] A user correction overrides everything and persists.

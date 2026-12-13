@@ -1,0 +1,321 @@
+import 'dart:convert';
+
+import 'package:crypto/crypto.dart';
+import 'package:drift/drift.dart';
+
+import '../domain/time.dart';
+import '../domain/transaction.dart';
+import '../ingest/channel.dart';
+import '../store/database.dart';
+import 'statement_reader.dart';
+
+/// What importing a statement would do.
+final class StatementPreview {
+  const StatementPreview({
+    required this.alreadyInFincy,
+    required this.toAdd,
+    required this.unreadable,
+  });
+
+  /// Rows that match a payment Fincy already has.
+  final int alreadyInFincy;
+
+  /// Rows Fincy would add.
+  final int toAdd;
+
+  /// Rows the reader could not check, never added.
+  final int unreadable;
+}
+
+const _istOffset = Duration(hours: 5, minutes: 30);
+
+/// How far a statement day may be from the ledger row's day and still match.
+const _dayTolerance = 1;
+
+/// How one statement row relates to the ledger.
+final class _Planned {
+  _Planned(this.row, this.externalId);
+
+  final StatementRow row;
+  final String externalId;
+
+  /// True when the row was imported before.
+  bool known = false;
+
+  /// The ledger row the statement row stands for, once matched.
+  _Ledger? match;
+
+  /// Set for rows to add.
+  DateTime? addAt;
+
+  bool get present => known || match != null;
+
+  /// The ledger time of a present row.
+  DateTime? at;
+}
+
+final class _Ledger {
+  _Ledger(this.row) : day = _istDay(row.occurredAt);
+
+  final TxnRow row;
+  final DateTime day;
+}
+
+DateTime _istDay(DateTime utc) {
+  final ist = utc.toUtc().add(_istOffset);
+  return DateTime.utc(ist.year, ist.month, ist.day);
+}
+
+String _dateKey(DateTime day) =>
+    '${day.year.toString().padLeft(4, '0')}-'
+    '${day.month.toString().padLeft(2, '0')}-'
+    '${day.day.toString().padLeft(2, '0')}';
+
+/// Keyed hash of what makes a statement row this row, so a re-import finds it.
+String _externalIdOf(List<int> key, String account, StatementRow row) {
+  final text =
+      '$account|${_dateKey(row.day)}|${row.amount.value}|'
+      '${row.direction.name}|${row.balance.value}|${row.positionInDay}';
+  return Hmac(sha256, key).convert(utf8.encode(text)).toString();
+}
+
+bool _sameBank(String a, String b) => a.toLowerCase() == b.toLowerCase();
+
+/// Matches every row of [reading] to the ledger, one to one, and works out
+/// the time of each row to add. Deterministic: UTR matches first, then by
+/// closest day, then oldest ledger id; rows in statement order.
+Future<List<_Planned>> _plan(
+  FincyDatabase db,
+  List<int> key,
+  StatementReading reading, {
+  required String bank,
+  required String? accountLast4,
+}) async {
+  final rows = reading.rows;
+  if (rows.isEmpty) return const [];
+  final account = accountLast4 ?? '';
+  final planned = [
+    for (final r in rows) _Planned(r, _externalIdOf(key, account, r)),
+  ];
+  final from = rows.map((r) => r.day).reduce((a, b) => a.isBefore(b) ? a : b);
+  final to = rows.map((r) => r.day).reduce((a, b) => a.isAfter(b) ? a : b);
+  const margin = Duration(days: _dayTolerance + 1);
+  final ledger = [
+    for (final t
+        in await (db.select(db.transactions)..where(
+              (t) =>
+                  t.occurredAt.isBiggerOrEqualValue(
+                    from.subtract(margin + _istOffset),
+                  ) &
+                  t.occurredAt.isSmallerThanValue(
+                    to.add(margin + const Duration(days: 1)),
+                  ),
+            ))
+            .get())
+      if (_sameBank(t.bank, bank) &&
+          (accountLast4 == null ||
+              t.accountLast4 == null ||
+              t.accountLast4 == accountLast4))
+        _Ledger(t),
+  ]..sort((a, b) => a.row.id.compareTo(b.row.id));
+  final used = <int>{};
+
+  // Rows imported before keep their ledger row out of the pool.
+  final known = await _knownTxns(db, [for (final p in planned) p.externalId]);
+  for (final p in planned) {
+    final txn = known[p.externalId];
+    if (txn == null) continue;
+    p.known = true;
+    p.at = txn.occurredAt.toUtc();
+    used.add(txn.id);
+  }
+
+  bool fits(_Planned p, _Ledger l) =>
+      !used.contains(l.row.id) &&
+      l.row.direction == p.row.direction.name &&
+      l.row.amountPaise == p.row.amount.value &&
+      l.day.difference(p.row.day).inDays.abs() <= _dayTolerance;
+
+  bool sameUtr(_Planned p, _Ledger l) {
+    final ref = p.row.reference;
+    return ref != null && ref.isNotEmpty && l.row.reference == ref;
+  }
+
+  void assign(bool utrOnly) {
+    for (final p in planned) {
+      if (p.present) continue;
+      final options = [
+        for (final l in ledger)
+          if (fits(p, l) && (!utrOnly || sameUtr(p, l))) l,
+      ];
+      if (options.isEmpty) continue;
+      options.sort((a, b) {
+        final byDay = a.day
+            .difference(p.row.day)
+            .inDays
+            .abs()
+            .compareTo(b.day.difference(p.row.day).inDays.abs());
+        return byDay != 0 ? byDay : a.row.id.compareTo(b.row.id);
+      });
+      final pick = options.first;
+      used.add(pick.row.id);
+      p.match = pick;
+      p.at = pick.row.occurredAt.toUtc();
+    }
+  }
+
+  assign(true);
+  assign(false);
+
+  // An added row sits just after the nearest earlier row of its day, else
+  // just before the nearest later matched one, else at noon IST, so it falls
+  // inside the same balance window the statement puts it in.
+  for (var i = 0; i < planned.length; i++) {
+    final p = planned[i];
+    if (p.present) continue;
+    DateTime? at;
+    for (var j = i - 1; j >= 0; j--) {
+      if (planned[j].row.day != p.row.day) break;
+      final prior = planned[j].at ?? planned[j].addAt;
+      if (prior != null) {
+        at = prior.add(const Duration(seconds: 1));
+        break;
+      }
+    }
+    if (at == null) {
+      for (var j = i + 1; j < planned.length; j++) {
+        if (planned[j].row.day != p.row.day) break;
+        final next = planned[j].at;
+        if (next != null) {
+          at = next.subtract(const Duration(seconds: 1));
+          break;
+        }
+      }
+    }
+    p.addAt =
+        at ??
+        istToUtc(
+          year: p.row.day.year,
+          month: p.row.day.month,
+          day: p.row.day.day,
+          hour: 12,
+          minute: 0,
+          second: 0,
+        );
+  }
+  return planned;
+}
+
+/// The ledger row of each already-imported statement row, by external id.
+Future<Map<String, TxnRow>> _knownTxns(
+  FincyDatabase db,
+  List<String> externalIds,
+) async {
+  final query =
+      db.select(db.sourceEvents).join([
+        innerJoin(
+          db.txnEvents,
+          db.txnEvents.eventId.equalsExp(db.sourceEvents.id),
+        ),
+        innerJoin(
+          db.transactions,
+          db.transactions.id.equalsExp(db.txnEvents.txnId),
+        ),
+      ])..where(
+        db.sourceEvents.channel.equals(Channel.statement.name) &
+            db.sourceEvents.externalId.isIn(externalIds),
+      );
+  return {
+    for (final r in await query.get())
+      r.read(db.sourceEvents.externalId)!: r.readTable(db.transactions),
+  };
+}
+
+/// Counts what [importStatement] would do, without writing.
+Future<StatementPreview> previewStatementRows(
+  FincyDatabase db,
+  List<int> key,
+  StatementReading reading, {
+  required String bank,
+  required String? accountLast4,
+}) async {
+  final planned = await _plan(
+    db,
+    key,
+    reading,
+    bank: bank,
+    accountLast4: accountLast4,
+  );
+  final present = planned.where((p) => p.present).length;
+  return StatementPreview(
+    alreadyInFincy: present,
+    toAdd: planned.length - present,
+    unreadable: reading.unreadable,
+  );
+}
+
+/// Adds the statement rows the ledger lacks and returns how many. The caller
+/// classifies afterwards. Rows go straight in: they never meet the cross
+/// channel match, which has no business with a statement.
+Future<int> addStatementRows(
+  FincyDatabase db,
+  List<int> key,
+  StatementReading reading, {
+  required String bank,
+  required String? accountLast4,
+}) => db.transaction(() async {
+  final planned = await _plan(
+    db,
+    key,
+    reading,
+    bank: bank,
+    accountLast4: accountLast4,
+  );
+  var added = 0;
+  for (final p in planned) {
+    final at = p.addAt;
+    if (at == null) continue;
+    final row = p.row;
+    final eventId = await db
+        .into(db.sourceEvents)
+        .insert(
+          SourceEventsCompanion.insert(
+            sender: 'statement',
+            fingerprint: p.externalId,
+            receivedAt: at,
+            outcome: 'parsed',
+            amountPaise: Value(row.amount.value),
+            direction: Value(row.direction.name),
+            occurredAt: Value(at),
+            bank: Value(bank),
+            accountLast4: Value(accountLast4),
+            counterparty: Value(row.payee?.value),
+            reference: Value(row.reference),
+            method: Value(PaymentMethod.other.name),
+            channel: Value(Channel.statement.name),
+            externalId: Value(p.externalId),
+            balancePaise: Value(row.balance.value),
+          ),
+        );
+    final txnId = await db
+        .into(db.transactions)
+        .insert(
+          TransactionsCompanion.insert(
+            amountPaise: row.amount.value,
+            direction: row.direction.name,
+            ledgerClass: ledgerClassOf(row.direction).name,
+            occurredAt: at,
+            bank: bank,
+            accountLast4: Value(accountLast4),
+            counterparty: Value(row.payee?.value),
+            reference: Value(row.reference),
+            method: PaymentMethod.other.name,
+          ),
+        );
+    await db
+        .into(db.txnEvents)
+        .insert(TxnEventsCompanion.insert(txnId: txnId, eventId: eventId));
+    added++;
+  }
+  return added;
+});

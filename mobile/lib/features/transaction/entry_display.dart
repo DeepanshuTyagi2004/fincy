@@ -209,6 +209,9 @@ extension EntryDisplay on LedgerEntry {
   /// notification, in that order.
   String sourceLabel(AppLocalizations l10n) {
     if (isManual) return l10n.txnSourceManual;
+    if (channels.length == 1 && channels.contains(Channel.statement)) {
+      return l10n.sourceStatement;
+    }
     final sms = channels.contains(Channel.sms);
     final email = channels.contains(Channel.email);
     final note = channels.contains(Channel.notification);

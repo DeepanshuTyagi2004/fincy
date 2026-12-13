@@ -270,6 +270,40 @@ void main() {
       );
     });
 
+    shellTest('a payment a bank statement added reads as the statement', (
+      tester,
+    ) async {
+      final engine = await openEngine(tester);
+      final reading = StatementReading(
+        bankId: 'canara',
+        accountLast4: '1234',
+        from: DateTime.utc(2026, 12, 8),
+        to: DateTime.utc(2026, 12, 8),
+        rows: [
+          StatementRow(
+            day: DateTime.utc(2026, 12, 8),
+            amount: const Paise(48600),
+            direction: Direction.debit,
+            balance: const Paise(900000),
+            payee: null,
+            reference: null,
+            positionInDay: 0,
+          ),
+        ],
+        unreadable: 0,
+      );
+      final added = await tester.runAsync(
+        () => engine.importStatement(
+          reading,
+          bank: 'Canara',
+          accountLast4: '1234',
+        ),
+      );
+      expect(added, 1);
+      await pumpApp(tester, engine, initialLocation: '/txn/1');
+      expect(find.text('Bank statement'), findsOneWidget);
+    });
+
     shellTest('an expense added by hand reads as yours', (tester) async {
       final engine = await openEngine(tester);
       final id = (await tester.runAsync(

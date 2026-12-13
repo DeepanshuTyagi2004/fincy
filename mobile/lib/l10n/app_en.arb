@@ -3204,6 +3204,10 @@
   "@addSaveFailed": {
     "description": "Shown when writing the expense failed."
   },
+  "sourceStatement": "Bank statement",
+  "@sourceStatement": {
+    "description": "Detail row value for a payment added from a bank statement."
+  },
   "txnSourceManual": "Added by you",
   "@txnSourceManual": {
     "description": "Detail row value for an expense typed in by hand."

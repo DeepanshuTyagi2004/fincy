@@ -63,6 +63,11 @@ Use this list for every change. Not every item applies to every change. Skip the
 - [ ] **Notification allowlist:** `NotificationAllowlist.kt` equals `notificationApps` in `bundle.json` (test-checked); no SMS or messaging app is on it; a new package is a payment or bank app and its name was verified; the queue still holds only package, title, text, time and key, is capped, and is deleted only on ack (peek never deletes); nothing logs notification text.
 - [ ] Engine behaviour changes were checked against the full app suite as well as the engine suite.
 
+## Statement import (`SECURITY.md`)
+- [ ] Statement text, PDF and password are never stored, logged or sent; rows stay on the phone.
+- [ ] Statement rows are inserted directly and never go through the cross-channel match; statement events are not balance snapshots.
+- [ ] Any new exhaustive `switch` on `Channel` handles `statement`.
+
 ## Scan to pay (`GOOGLE_PLAY_COMPLIANCE.md` §3.2, `SECURITY.md` §8): only when re-enabled
 Scan to pay is switched off (#92, #94). Check the items below only if you turn it on again. While it is off, check that no scan entry point is reachable and that the merged release manifest has no `CAMERA`, camera `uses-feature`, `ScanWidgetProvider`, `ScanTileService` or `android.app.shortcuts`.
 - [ ] **Lock path:** the scan route is the only route open while locked, shows no financial data, and every way out while locked lands on `/lock` (never Home).

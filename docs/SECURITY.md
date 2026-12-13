@@ -255,6 +255,11 @@ Why: split history belongs to the other members too, and the financial and audit
 - **Disclosure.** The in-app disclosure (onboarding step `email`, and the Settings page) comes before Google's consent screen. The privacy policy carries Google's Limited Use statement.
 - **Testing mode.** Until Google verifies the restricted scope only listed test users can link, and grants expire after 7 days (`GMAIL_SETUP.md`).
 
+### Statement import
+
+- **What is stored.** Only the rows added to the ledger (amount, direction, day, payee, reference, balance) on the `statement` channel. The statement text, the PDF and its password are never stored, logged or sent; logs carry counts only.
+- **Stays on the phone.** Statement rows are not synced to the backend or sent to analytics, like Gmail rows (`DECISIONS.md` #110).
+
 ## 7. Backend and API rules
 
 Based on OWASP API Security Top 10 (2023) and ASVS 5.0.

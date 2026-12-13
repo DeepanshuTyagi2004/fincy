@@ -2786,6 +2786,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get addSaveFailed => 'Could not save this expense. Try again.';
 
   @override
+  String get sourceStatement => 'Bank statement';
+
+  @override
   String get txnSourceManual => 'Added by you';
 
   @override

@@ -4780,6 +4780,12 @@ abstract class AppLocalizations {
   /// **'Could not save this expense. Try again.'**
   String get addSaveFailed;
 
+  /// Detail row value for a payment added from a bank statement.
+  ///
+  /// In en, this message translates to:
+  /// **'Bank statement'**
+  String get sourceStatement;
+
   /// Detail row value for an expense typed in by hand.
   ///
   /// In en, this message translates to:
