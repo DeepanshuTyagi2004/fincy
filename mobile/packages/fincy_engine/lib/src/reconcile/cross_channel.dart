@@ -53,6 +53,7 @@ final class CrossCandidate {
     required this.channels,
     this.counterparty,
     this.upiId,
+    this.reference,
   });
 
   final int id;
@@ -66,6 +67,9 @@ final class CrossCandidate {
   /// The payee the transaction already holds, if any.
   final String? counterparty;
   final String? upiId;
+
+  /// The reference the transaction already holds, if any.
+  final String? reference;
 }
 
 /// What to do with a message that has no reference match.
@@ -122,6 +126,7 @@ CrossDecision matchAcrossChannels({
           _bankFits(facts.bank, c, isUnknownBank, sameBank) &&
           _accountFits(facts.accountLast4, c.accountLast4) &&
           _timeFits(channel, facts.occurredAt, c) &&
+          _referenceFits(facts.reference, c) &&
           !payees.conflict(
             incoming,
             payees.resolve((name: c.counterparty, upi: c.upiId)),
@@ -161,3 +166,13 @@ bool _timeFits(Channel incoming, DateTime at, CrossCandidate c) =>
 
 bool _accountFits(String? a, String? b) =>
     a == null || b == null || sameAccount(a, b);
+
+/// Two different references are two payments. A statement row is on a day
+/// only, so a daily same-amount payment could otherwise join the wrong day.
+bool _referenceFits(String? incoming, CrossCandidate c) =>
+    !isStatementOnly(c.channels) ||
+    incoming == null ||
+    incoming.isEmpty ||
+    c.reference == null ||
+    c.reference!.isEmpty ||
+    incoming == c.reference;

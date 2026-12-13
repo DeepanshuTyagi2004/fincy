@@ -28,7 +28,12 @@ final class PdfrxStatementPdf implements StatementPdf {
       throw StatementPdfError.unreadable;
     } finally {
       await document?.dispose();
-      discardPickedCopy(path, cacheDir: (await getTemporaryDirectory()).path);
+      // Never let the clean-up hide why the read failed.
+      try {
+        discardPickedCopy(path, cacheDir: (await getTemporaryDirectory()).path);
+      } on Object {
+        // The copy stays in the cache; the system clears it.
+      }
     }
   }
 }

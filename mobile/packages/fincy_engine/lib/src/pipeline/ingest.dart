@@ -640,6 +640,7 @@ Future<CrossDecision> _crossChannelMatch(
           channels: channelsOfRow[row.id] ?? await db.channelsOf(row.id),
           counterparty: row.counterparty,
           upiId: row.upiId,
+          reference: row.reference,
         ),
     ],
   );

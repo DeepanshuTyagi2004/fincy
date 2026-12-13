@@ -653,6 +653,44 @@ void main() {
       expect(entry.occurredAt, DateTime.utc(2026, 12, 13, 9));
     });
 
+    test(
+      'a different UTR is another payment, the same or none joins',
+      () async {
+        String neft(String utr) =>
+            'An amount of INR 480.00 has been credited to XXXXXXX111 on '
+            '11/12/2026 towards NEFT by Sender ACME CORP, IFSC TEST0100000, '
+            'Sender A/c XXXX8144, TEST BANK, Mumbai, UTR $utr, Total Avail. '
+            'Bal INR 9,980.00- Canara Bank';
+        await engine.importStatement(
+          _reading([
+            _row(
+              10,
+              480,
+              Direction.credit,
+              9980,
+              payee: 'ACME CORP',
+              reference: 'TESTN00000000002',
+            ),
+          ]),
+          bank: 'Canara',
+          accountLast4: '111',
+        );
+        await engine.ingest([
+          smsOf(
+            neft('TESTN00000000001'),
+            DateTime.utc(2026, 12, 11, 9),
+            sender: 'VM-CANBNK',
+          ),
+        ]);
+        final rows = await ledger();
+        expect(rows, hasLength(2));
+        final statement = rows.singleWhere(
+          (e) => e.channels.contains(Channel.statement),
+        );
+        expect(statement.occurredAt, DateTime.utc(2026, 12, 10, 6, 30));
+      },
+    );
+
     test('two statement rows that fit leave the message unsure', () async {
       final reading = _reading([
         _row(13, 480, Direction.credit, 9980, payee: 'Ravi'),
