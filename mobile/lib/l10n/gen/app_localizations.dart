@@ -9772,6 +9772,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Add the payments Fincy missed from a bank statement PDF. Fincy reads it on this phone and keeps nothing of the file.'**
   String get statementSettingsBody;
+
+  /// Snack when adding the statement's payments failed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t add the payments. Try again.'**
+  String get statementImportFailed;
+
+  /// Statement preview: error line when the counts could not be worked out.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t check this statement. Try again.'**
+  String get statementPreviewFailed;
 }
 
 class _AppLocalizationsDelegate

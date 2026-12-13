@@ -38,13 +38,16 @@ final _already = IncomingSms(
 );
 
 class _FakePdf implements StatementPdf {
-  _FakePdf(this.pages, {this.password, this.error});
+  _FakePdf(this.pages, {this.password, this.error, this.crash});
 
   final List<String> pages;
 
   /// The password that opens the file; null when it is not locked.
   final String? password;
   final StatementPdfError? error;
+
+  /// Any other failure while reading.
+  final Object? crash;
   final asked = <bool>[];
   String? openedPath;
 
@@ -55,6 +58,7 @@ class _FakePdf implements StatementPdf {
   }) async {
     openedPath = path;
     if (error case final e?) throw e;
+    if (crash case final c?) throw c;
     final locked = this.password;
     if (locked != null) {
       var wrong = false;
@@ -110,6 +114,7 @@ Future<List<_Row>> _ledger(WidgetTester tester, FincyEngine engine) async =>
     }))!;
 
 final _add4 = find.text('Add 4 payments');
+final _add5 = find.text('Add 5 payments');
 
 void main() {
   group('Statement import', () {
@@ -268,6 +273,39 @@ void main() {
       final rows = await _ledger(tester, engine);
       expect(rows.every((r) => r.bank == 'HDFC'), isTrue);
       expect(rows.every((r) => r.account == null), isTrue);
+    });
+
+    shellTest('any other failure while reading shows the same message', (
+      tester,
+    ) async {
+      await _open(tester, _FakePdf(const [], crash: StateError('boom')));
+      await _choose(tester);
+      expect(find.text('Fincy couldn\'t read this statement'), findsOneWidget);
+    });
+
+    shellTest('a failed import goes back to the preview with a message', (
+      tester,
+    ) async {
+      final (engine, _) = await _open(tester, _FakePdf([_statement]));
+      await _choose(tester);
+      await tester.runAsync(engine.close);
+      await tester.tap(_add5);
+      await settleReal(tester);
+      expect(find.text('Couldn\'t add the payments. Try again.'), findsOne);
+      expect(find.text('Adding payments...'), findsNothing);
+      expect(_add5, findsOneWidget);
+    });
+
+    shellTest('a failed preview says so and offers no Add button', (
+      tester,
+    ) async {
+      final (engine, _) = await _open(tester, _FakePdf([_statement]));
+      await _choose(tester);
+      await tester.runAsync(engine.close);
+      await tester.enterText(find.byType(TextField), '5678');
+      await settleReal(tester);
+      expect(find.text('Couldn\'t check this statement. Try again.'), findsOne);
+      expect(find.textContaining('Add '), findsNothing);
     });
 
     shellTest('nothing new says so and offers no Add button', (tester) async {

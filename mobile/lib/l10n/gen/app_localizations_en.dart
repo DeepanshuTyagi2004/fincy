@@ -6071,4 +6071,11 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get statementSettingsBody =>
       'Add the payments Fincy missed from a bank statement PDF. Fincy reads it on this phone and keeps nothing of the file.';
+
+  @override
+  String get statementImportFailed => 'Couldn\'t add the payments. Try again.';
+
+  @override
+  String get statementPreviewFailed =>
+      'Couldn\'t check this statement. Try again.';
 }

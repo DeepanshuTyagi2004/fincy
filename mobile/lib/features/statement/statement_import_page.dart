@@ -43,6 +43,9 @@ class _StatementImportPageState extends ConsumerState<StatementImportPage> {
   BankInfo? _bank;
   StatementPreview? _preview;
 
+  /// The last preview could not be worked out.
+  bool _previewFailed = false;
+
   /// Counts the previews asked for, so a slow one never shows over a newer.
   int _asked = 0;
 
@@ -56,12 +59,15 @@ class _StatementImportPageState extends ConsumerState<StatementImportPage> {
     final path = await ref.read(statementFilePickerProvider)();
     if (path == null || !mounted) return;
     setState(() => _phase = _Phase.reading);
-    final List<String> pages;
+    final StatementReading? reading;
     try {
-      pages = await ref
+      final pages = await ref
           .read(statementPdfProvider)
           .pagesOf(path, password: _askPassword);
-    } on StatementPdfError catch (error) {
+      reading = pages.every((p) => p.trim().isEmpty)
+          ? null
+          : ref.read(engineProvider).readStatementPages(pages);
+    } on Object catch (error) {
       if (!mounted) return;
       return setState(
         () => _phase = error == StatementPdfError.cancelled
@@ -71,9 +77,6 @@ class _StatementImportPageState extends ConsumerState<StatementImportPage> {
     }
     if (!mounted) return;
     final engine = ref.read(engineProvider);
-    final reading = pages.every((p) => p.trim().isEmpty)
-        ? null
-        : engine.readStatementPages(pages);
     if (reading == null) return setState(() => _phase = _Phase.scan);
     if (!reading.readable) return setState(() => _phase = _Phase.unreadable);
     _reading = reading;
@@ -83,6 +86,7 @@ class _StatementImportPageState extends ConsumerState<StatementImportPage> {
     ].firstOrNull;
     _account.text = reading.accountLast4 ?? '';
     _preview = null;
+    _previewFailed = false;
     setState(() => _phase = _Phase.preview);
     unawaited(_refresh());
   }
@@ -104,15 +108,28 @@ class _StatementImportPageState extends ConsumerState<StatementImportPage> {
   Future<void> _refresh() async {
     final bank = _bank;
     final id = ++_asked;
-    if (bank == null || !_accountReady) return setState(() => _preview = null);
+    if (bank == null || !_accountReady) {
+      return setState(() {
+        _preview = null;
+        _previewFailed = false;
+      });
+    }
     final engine = ref.read(engineProvider);
-    final preview = await engine.previewStatement(
-      _reading!,
-      bank: engine.bankRowName(bank),
-      accountLast4: _accountOrNull,
-    );
+    StatementPreview? preview;
+    try {
+      preview = await engine.previewStatement(
+        _reading!,
+        bank: engine.bankRowName(bank),
+        accountLast4: _accountOrNull,
+      );
+    } on Object {
+      preview = null;
+    }
     if (!mounted || id != _asked) return;
-    setState(() => _preview = preview);
+    setState(() {
+      _preview = preview;
+      _previewFailed = preview == null;
+    });
   }
 
   Future<void> _pickBank() async {
@@ -142,11 +159,18 @@ class _StatementImportPageState extends ConsumerState<StatementImportPage> {
     final router = GoRouter.of(context);
     setState(() => _phase = _Phase.importing);
     final engine = ref.read(engineProvider);
-    final added = await engine.importStatement(
-      _reading!,
-      bank: engine.bankRowName(_bank!),
-      accountLast4: _accountOrNull,
-    );
+    final int added;
+    try {
+      added = await engine.importStatement(
+        _reading!,
+        bank: engine.bankRowName(_bank!),
+        accountLast4: _accountOrNull,
+      );
+    } on Object {
+      showFincySnack(messenger, l10n.statementImportFailed);
+      if (!mounted) return;
+      return setState(() => _phase = _Phase.preview);
+    }
     showFincySnack(messenger, l10n.statementAdded(added));
     if (!mounted) return;
     router.canPop() ? router.pop() : router.go(Routes.home);
@@ -230,7 +254,10 @@ class _StatementImportPageState extends ConsumerState<StatementImportPage> {
               onChanged: (_) => unawaited(_refresh()),
             ),
             const SizedBox(height: Space.s16),
-            Reveal(child: preview == null ? null : _counts(l10n, preview)),
+            if (_previewFailed)
+              AuthError(l10n.statementPreviewFailed)
+            else
+              Reveal(child: preview == null ? null : _counts(l10n, preview)),
           ],
         );
     }

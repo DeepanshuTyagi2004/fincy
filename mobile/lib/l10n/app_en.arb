@@ -7965,5 +7965,13 @@
   "statementSettingsBody": "Add the payments Fincy missed from a bank statement PDF. Fincy reads it on this phone and keeps nothing of the file.",
   "@statementSettingsBody": {
     "description": "Settings: statement import row, subtitle."
+  },
+  "statementImportFailed": "Couldn't add the payments. Try again.",
+  "@statementImportFailed": {
+    "description": "Snack when adding the statement's payments failed."
+  },
+  "statementPreviewFailed": "Couldn't check this statement. Try again.",
+  "@statementPreviewFailed": {
+    "description": "Statement preview: error line when the counts could not be worked out."
   }
 }
