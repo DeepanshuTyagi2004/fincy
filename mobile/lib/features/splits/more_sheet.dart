@@ -5,18 +5,27 @@ import '../../widgets/fincy_bottom_sheet.dart';
 import '../../widgets/list_row.dart';
 
 /// What the transaction "More" sheet can start.
-enum MoreAction { changeCategory, split, markTransfer, notTransfer, looksRight }
+enum MoreAction {
+  changeCategory,
+  split,
+  markTransfer,
+  notTransfer,
+  looksRight,
+  deleteEntry,
+}
 
 /// The transaction "More" action list (a sheet: decision #75 keeps it one).
 /// Resolves with the chosen action, or null when dismissed.
 /// A [transfer] offers "Not a self-transfer", any other payment offers "Mark
 /// as self-transfer"; [unsure] adds "Looks right", or [looksRightLabel]
-/// when given (a held guess confirms in words about its direction).
+/// when given (a held guess confirms in words about its direction). A
+/// [manual] entry (added by hand) adds "Delete entry" (#202).
 Future<MoreAction?> showMoreSheet(
   BuildContext context, {
   required bool transfer,
   required bool unsure,
   String? looksRightLabel,
+  bool manual = false,
 }) {
   final l10n = AppLocalizations.of(context);
   return showFincyBottomSheet<MoreAction>(
@@ -46,6 +55,12 @@ Future<MoreAction?> showMoreSheet(
             icon: Icons.check_circle_outline_rounded,
             title: looksRightLabel ?? l10n.txnLooksRight,
             onTap: () => Navigator.of(sheet).pop(MoreAction.looksRight),
+          ),
+        if (manual)
+          ListRow(
+            icon: Icons.delete_outline_rounded,
+            title: l10n.txnDeleteEntry,
+            onTap: () => Navigator.of(sheet).pop(MoreAction.deleteEntry),
           ),
       ],
     ),

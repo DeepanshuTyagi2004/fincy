@@ -245,6 +245,44 @@ void main() {
     expect(await gaps(), isEmpty);
   });
 
+  test('deleting an "Add it" entry brings its gap back while newest', () async {
+    await engine.ingest([
+      _credit(10000, 10000, _at(5)),
+      _debit(500, 9980, _at(6)),
+    ]);
+    final gap = (await gaps()).single;
+    final id = await engine.addManualIncome(
+      amount: gap.amount,
+      occurredAt: _at(5, 15),
+      label: 'Ravi',
+      bank: 'Canara',
+      accountLast4: '111',
+    );
+    expect(await gaps(), isEmpty);
+    expect(await engine.deleteManualEntry(id), DeleteEntryResult.deleted);
+    expect((await gaps()).single.toEventId, gap.toEventId);
+  });
+
+  test('deleting an entry does not bring back a gap below the floor', () async {
+    await engine.ingest([
+      _credit(10000, 10000, _at(5)),
+      _debit(500, 9980, _at(6)),
+    ]);
+    final old = (await gaps()).single;
+    final id = await engine.addManualIncome(
+      amount: old.amount,
+      occurredAt: _at(5, 15),
+      label: 'Ravi',
+      bank: 'Canara',
+      accountLast4: '111',
+    );
+    await engine.ingest([_debit(100, 9000, _at(8))]);
+    final newest = (await gaps()).single;
+    await engine.dismissBalanceGap(newest);
+    expect(await engine.deleteManualEntry(id), DeleteEntryResult.deleted);
+    expect(await gaps(), isEmpty);
+  });
+
   test('a newer gap shows after the floor', () async {
     await engine.ingest([
       _credit(10000, 10000, _at(5)),

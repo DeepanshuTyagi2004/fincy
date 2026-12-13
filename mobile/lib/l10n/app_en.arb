@@ -7997,5 +7997,37 @@
   "statementPreviewFailed": "Couldn't check this statement. Try again.",
   "@statementPreviewFailed": {
     "description": "Statement preview: error line when the counts could not be worked out."
+  },
+  "txnDeleteEntry": "Delete entry",
+  "@txnDeleteEntry": {
+    "description": "More sheet: delete an entry the user added by hand."
+  },
+  "txnDeleteEntryTitle": "Delete this entry?",
+  "@txnDeleteEntryTitle": {
+    "description": "Confirm dialog title for deleting a hand-added entry."
+  },
+  "txnDeleteEntryMessage": "It is removed from every screen and total.",
+  "@txnDeleteEntryMessage": {
+    "description": "Confirm dialog body for deleting a hand-added entry."
+  },
+  "txnDeleteEntryConfirm": "Delete",
+  "@txnDeleteEntryConfirm": {
+    "description": "Confirm dialog button that deletes the entry."
+  },
+  "txnEntryDeleted": "Entry deleted",
+  "@txnEntryDeleted": {
+    "description": "Snack after a hand-added entry was deleted."
+  },
+  "txnDeleteSplitFirstTitle": "Delete its split first",
+  "@txnDeleteSplitFirstTitle": {
+    "description": "Dialog title when an entry with a split cannot be deleted yet."
+  },
+  "txnDeleteSplitFirstMessage": "This entry has a split. Delete the split, then delete the entry.",
+  "@txnDeleteSplitFirstMessage": {
+    "description": "Dialog body when an entry with a split cannot be deleted yet."
+  },
+  "txnOpenSplit": "Open split",
+  "@txnOpenSplit": {
+    "description": "Dialog button that opens the entry's split."
   }
 }

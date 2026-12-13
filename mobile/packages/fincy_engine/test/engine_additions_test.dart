@@ -2,7 +2,9 @@ import 'package:drift/drift.dart' show Value;
 import 'package:drift/native.dart';
 import 'package:fincy_engine/fincy_engine.dart';
 import 'package:fincy_engine/src/store/database.dart'
-    show ScanIntentsCompanion, TransactionsCompanion;
+    show
+        ScanIntentsCompanion,
+        TransactionsCompanion;
 import 'package:test/test.dart';
 
 import 'support.dart';
@@ -539,5 +541,92 @@ void main() {
     expect(await engine.watchLedger().first, isEmpty);
     expect(await engine.budgets(), isEmpty);
     expect(await engine.rules(), isEmpty);
+  });
+
+  group('deleteManualEntry (#202)', () {
+    final at = DateTime.utc(2026, 12, 5, 6);
+
+    test('deletes a hand-added entry and everything about it', () async {
+      final spend = await engine.addManualExpense(
+        amount: const Paise(100000),
+        occurredAt: at,
+        label: 'Ravi',
+        category: 'food',
+      );
+      final income = await engine.addManualIncome(
+        amount: const Paise(100000),
+        occurredAt: at.add(const Duration(hours: 1)),
+        label: 'Ravi',
+      );
+      await engine.setCategory(spend, 'groceries');
+      expect((await engine.watchLinkSuggestions().first), hasLength(1));
+
+      expect(
+        await engine.deleteManualEntry(spend),
+        DeleteEntryResult.deleted,
+      );
+
+      final left = await engine.watchLedger().first;
+      expect(left.map((e) => e.id), [income]);
+      expect((await engine.monthSummary(2026, 12)).spend, const Paise(0));
+      expect(await engine.watchLinkSuggestions().first, isEmpty);
+      final db = engine.database;
+      expect(await db.select(db.txnGroups).get(), isEmpty);
+      expect(await db.select(db.txnGroupMembers).get(), isEmpty);
+      expect(
+        await (db.select(db.paymentPrompts)
+              ..where((p) => p.txnId.equals(spend)))
+            .get(),
+        isEmpty,
+      );
+      expect(
+        await (db.select(db.userDecisions)
+              ..where((d) => d.txnId.equals(spend)))
+            .get(),
+        isEmpty,
+      );
+      expect(
+        await (db.select(db.txnClassification)
+              ..where((c) => c.txnId.equals(spend)))
+            .get(),
+        isEmpty,
+      );
+    });
+
+    test('never deletes a message-made row', () async {
+      await engine.ingest([
+        smsOf(
+          'An amount of INR 100.00 has been DEBITED to your account XXX111 '
+          'on 05/12/2026. Total Avail.bal INR 900.00. Dial 1930 to report '
+          'cyber fraud- Canara Bank',
+          at,
+          sender: 'VM-CANBNK',
+        ),
+      ]);
+      final db = engine.database;
+      final id = (await engine.watchLedger().first).single.id;
+      expect(await engine.deleteManualEntry(id), DeleteEntryResult.notManual);
+      expect(await engine.deleteManualEntry(9999), DeleteEntryResult.notManual);
+      expect(await db.select(db.transactions).get(), hasLength(1));
+    });
+
+    test('an entry with a split is kept', () async {
+      final id = await engine.addManualExpense(
+        amount: const Paise(100000),
+        occurredAt: at,
+        label: 'Dinner',
+      );
+      await engine.setSplitShare(id, splitId: 's1', myShare: Paise(20000));
+      expect(await engine.deleteManualEntry(id), DeleteEntryResult.hasSplit);
+      expect(await engine.watchLedger().first, hasLength(1));
+      await engine.clearSplitShare(id);
+      await engine.setSettlementLink(
+        id,
+        settlementId: 'st1',
+        settled: const Paise(100),
+      );
+      expect(await engine.deleteManualEntry(id), DeleteEntryResult.hasSplit);
+      expect(await engine.watchLedger().first, hasLength(1));
+    });
   });
 }

@@ -9784,6 +9784,54 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Couldn\'t check this statement. Try again.'**
   String get statementPreviewFailed;
+
+  /// More sheet: delete an entry the user added by hand.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete entry'**
+  String get txnDeleteEntry;
+
+  /// Confirm dialog title for deleting a hand-added entry.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete this entry?'**
+  String get txnDeleteEntryTitle;
+
+  /// Confirm dialog body for deleting a hand-added entry.
+  ///
+  /// In en, this message translates to:
+  /// **'It is removed from every screen and total.'**
+  String get txnDeleteEntryMessage;
+
+  /// Confirm dialog button that deletes the entry.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete'**
+  String get txnDeleteEntryConfirm;
+
+  /// Snack after a hand-added entry was deleted.
+  ///
+  /// In en, this message translates to:
+  /// **'Entry deleted'**
+  String get txnEntryDeleted;
+
+  /// Dialog title when an entry with a split cannot be deleted yet.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete its split first'**
+  String get txnDeleteSplitFirstTitle;
+
+  /// Dialog body when an entry with a split cannot be deleted yet.
+  ///
+  /// In en, this message translates to:
+  /// **'This entry has a split. Delete the split, then delete the entry.'**
+  String get txnDeleteSplitFirstMessage;
+
+  /// Dialog button that opens the entry's split.
+  ///
+  /// In en, this message translates to:
+  /// **'Open split'**
+  String get txnOpenSplit;
 }
 
 class _AppLocalizationsDelegate

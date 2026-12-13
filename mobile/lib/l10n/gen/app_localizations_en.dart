@@ -6082,4 +6082,30 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get statementPreviewFailed =>
       'Couldn\'t check this statement. Try again.';
+
+  @override
+  String get txnDeleteEntry => 'Delete entry';
+
+  @override
+  String get txnDeleteEntryTitle => 'Delete this entry?';
+
+  @override
+  String get txnDeleteEntryMessage =>
+      'It is removed from every screen and total.';
+
+  @override
+  String get txnDeleteEntryConfirm => 'Delete';
+
+  @override
+  String get txnEntryDeleted => 'Entry deleted';
+
+  @override
+  String get txnDeleteSplitFirstTitle => 'Delete its split first';
+
+  @override
+  String get txnDeleteSplitFirstMessage =>
+      'This entry has a split. Delete the split, then delete the entry.';
+
+  @override
+  String get txnOpenSplit => 'Open split';
 }

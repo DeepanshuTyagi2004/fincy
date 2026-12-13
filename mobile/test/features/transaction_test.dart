@@ -1,7 +1,11 @@
+import 'dart:async';
+
 import 'package:fincy/app/providers.dart';
 import 'package:fincy/app/theme/tokens.dart';
 import 'package:fincy/features/home/home_page.dart';
+import 'package:fincy/features/splits/split_detail_sheet.dart';
 import 'package:fincy/features/splits/split_form.dart';
+import 'package:fincy/features/splits/splits_models.dart';
 import 'package:fincy/features/transaction/transaction_page.dart';
 import 'package:fincy/widgets/dot_matrix.dart';
 import 'package:fincy_engine/fincy_engine.dart';
@@ -1013,6 +1017,202 @@ void main() {
           findsOneWidget,
         );
       });
+    });
+  });
+
+  group('delete a hand-added entry (#202)', () {
+    Future<(FincyEngine, int)> openManual(
+      WidgetTester tester, {
+      List<Override> overrides = const [],
+    }) async {
+      final engine = await openEngine(tester);
+      final id = (await tester.runAsync(
+        () => engine.addManualExpense(
+          amount: const Paise(48600),
+          occurredAt: DateTime.utc(2026, 12, 8, 6),
+          label: 'Food',
+          category: 'food',
+        ),
+      ))!;
+      await pumpApp(
+        tester,
+        engine,
+        initialLocation: '/txn/$id',
+        overrides: overrides,
+      );
+      return (engine, id);
+    }
+
+    Future<int> ledgerSize(WidgetTester tester, FincyEngine engine) async =>
+        (await tester.runAsync(() => engine.watchLedger().first))!.length;
+
+    Future<void> tapDelete(WidgetTester tester) async {
+      await _openMore(tester);
+      await tester.tap(find.text('Delete entry'));
+      await tester.pumpAndSettle();
+    }
+
+    shellTest('More offers Delete entry for a hand-added entry only', (
+      tester,
+    ) async {
+      await openManual(tester);
+      await _openMore(tester);
+      expect(find.text('Delete entry'), findsOneWidget);
+    });
+
+    shellTest('a message-made payment has no Delete entry', (tester) async {
+      final engine = await openEngine(tester, messages: sampleMessages);
+      await pumpApp(tester, engine, initialLocation: '/txn/3');
+      await _openMore(tester);
+      expect(find.text('Mark as self-transfer'), findsOneWidget);
+      expect(find.text('Delete entry'), findsNothing);
+    });
+
+    shellTest('confirming deletes it, leaves the page and says so', (
+      tester,
+    ) async {
+      final (engine, _) = await openManual(tester);
+      await tapDelete(tester);
+      expect(find.text('Delete this entry?'), findsOneWidget);
+      expect(
+        find.text('It is removed from every screen and total.'),
+        findsOneWidget,
+      );
+      await tester.tap(find.text('Delete'));
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 100)),
+      );
+      await tester.pumpAndSettle();
+      expect(find.byType(TransactionPage), findsNothing);
+      expect(find.text('Entry deleted'), findsOneWidget);
+      expect(await ledgerSize(tester, engine), 0);
+    });
+
+    shellTest('cancel keeps the entry', (tester) async {
+      final (engine, _) = await openManual(tester);
+      await tapDelete(tester);
+      await tester.tap(find.text('Cancel'));
+      await tester.pumpAndSettle();
+      expect(find.byType(TransactionPage), findsOneWidget);
+      expect(find.text('Entry deleted'), findsNothing);
+      expect(await ledgerSize(tester, engine), 1);
+    });
+
+    shellTest('an entry with a split asks to delete the split first', (
+      tester,
+    ) async {
+      final engine = await openEngine(tester);
+      final id = (await tester.runAsync(() async {
+        final id = await engine.addManualExpense(
+          amount: const Paise(100000),
+          occurredAt: DateTime.utc(2026, 12, 8, 6),
+          label: 'Dinner',
+        );
+        await engine.setSplitShare(id, splitId: 's1', myShare: Paise(20000));
+        return id;
+      }))!;
+      await pumpApp(
+        tester,
+        engine,
+        initialLocation: '/txn/$id',
+        overrides: [
+          splitDetailProvider.overrideWith(
+            (ref, id) => Completer<Expense>().future,
+          ),
+        ],
+      );
+      await tapDelete(tester);
+      await tester.tap(find.text('Delete'));
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 100)),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Delete its split first'), findsOneWidget);
+      expect(await ledgerSize(tester, engine), 1);
+      await tester.tap(find.text('Cancel'));
+      await tester.pumpAndSettle();
+      expect(find.byType(SplitDetailSheet), findsNothing);
+      await tapDelete(tester);
+      await tester.tap(find.text('Delete'));
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 100)),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Open split'));
+      await tester.pump(const Duration(seconds: 1));
+      expect(
+        tester.widget<SplitDetailSheet>(find.byType(SplitDetailSheet)).splitId,
+        's1',
+      );
+      expect(await ledgerSize(tester, engine), 1);
+    });
+
+    shellTest('an entry settling up opens that settle-up instead', (
+      tester,
+    ) async {
+      final engine = await openEngine(tester);
+      final id = (await tester.runAsync(() async {
+        final id = await engine.addManualIncome(
+          amount: const Paise(82000),
+          occurredAt: DateTime.utc(2026, 12, 8, 6),
+          label: 'Rohan',
+        );
+        await engine.setSettlementLink(
+          id,
+          settlementId: 'st1',
+          settled: const Paise(82000),
+        );
+        return id;
+      }))!;
+      await pumpApp(tester, engine, initialLocation: '/txn/$id');
+      await tapDelete(tester);
+      await tester.tap(find.text('Delete'));
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 100)),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Open split'));
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 100)),
+      );
+      await tester.pumpAndSettle();
+      expect(find.byType(SplitDetailSheet), findsNothing);
+      expect(await ledgerSize(tester, engine), 1);
+    });
+
+    shellTest('a row the engine no longer has is not deleted', (tester) async {
+      final engine = await openEngine(tester);
+      await pumpApp(
+        tester,
+        engine,
+        initialLocation: '/txn/1',
+        overrides: [
+          ledgerOf([entry(channels: const {})]),
+        ],
+      );
+      await tapDelete(tester);
+      await tester.tap(find.text('Delete'));
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 100)),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Could not save that. Try again.'), findsOneWidget);
+      expect(find.text('Entry deleted'), findsNothing);
+    });
+
+    shellTest('a delete that cannot be saved says so', (tester) async {
+      final (engine, _) = await openManual(tester);
+      await tester.runAsync(
+        () => engine.database.customStatement('DROP TABLE txn_events'),
+      );
+      await tapDelete(tester);
+      await tester.tap(find.text('Delete'));
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 100)),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Could not save that. Try again.'), findsOneWidget);
+      expect(find.text('Entry deleted'), findsNothing);
     });
   });
 }

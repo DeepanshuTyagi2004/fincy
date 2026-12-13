@@ -12,6 +12,7 @@ import '../../app/providers.dart';
 import '../../app/theme/fincy_colors.dart';
 import '../../app/theme/tokens.dart';
 import '../../l10n/gen/app_localizations.dart';
+import '../../widgets/confirm_dialog.dart';
 import '../../widgets/entrance.dart';
 import '../../widgets/fincy_button.dart';
 import '../../widgets/fincy_scaffold.dart';
@@ -172,6 +173,7 @@ extension on TransactionPage {
       looksRightLabel: found.isHeldGuess
           ? _heldConfirmLabel(AppLocalizations.of(context), found)
           : null,
+      manual: found.isManual,
     );
     if (!context.mounted || action == null) return;
     switch (action) {
@@ -193,8 +195,95 @@ extension on TransactionPage {
         );
       case MoreAction.looksRight:
         await _looksRight(context, ref, found);
+      case MoreAction.deleteEntry:
+        await _deleteEntry(context, ref, found);
     }
   }
+}
+
+/// Deletes a hand-added entry after a confirmation (#202). An entry with a
+/// split is not deleted: a dialog sends the user to the split first.
+Future<void> _deleteEntry(
+  BuildContext context,
+  WidgetRef ref,
+  LedgerEntry entry,
+) async {
+  final l10n = AppLocalizations.of(context);
+  final messenger = ScaffoldMessenger.of(context);
+  final ok = await confirmDestructive(
+    context,
+    title: l10n.txnDeleteEntryTitle,
+    message: l10n.txnDeleteEntryMessage,
+    confirmLabel: l10n.txnDeleteEntryConfirm,
+    cancelLabel: l10n.cancel,
+  );
+  if (!ok || !context.mounted) return;
+  final DeleteEntryResult result;
+  try {
+    result = await ref.read(engineProvider).deleteManualEntry(entry.id);
+  } on Object {
+    showFincySnack(messenger, l10n.txnSaveFailed);
+    return;
+  }
+  if (!context.mounted) return;
+  switch (result) {
+    case DeleteEntryResult.deleted:
+      context.canPop() ? context.pop() : context.go('/home');
+      showFincySnack(messenger, l10n.txnEntryDeleted);
+    case DeleteEntryResult.notManual:
+      showFincySnack(messenger, l10n.txnSaveFailed);
+    case DeleteEntryResult.hasSplit:
+      final open = await _askOpenSplit(context);
+      if (open && context.mounted) {
+        if (entry.splitId != null) {
+          showSplitDetail(context, entry.splitId!);
+        } else {
+          await openLinkedSettlement(context, ref, entry);
+        }
+      }
+  }
+}
+
+Future<bool> _askOpenSplit(BuildContext context) async {
+  final l10n = AppLocalizations.of(context);
+  final open = await showDialog<bool>(
+    context: context,
+    builder: (context) {
+      final text = Theme.of(context).textTheme;
+      return Dialog(
+        child: Padding(
+          padding: const EdgeInsets.all(Space.s24),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text(l10n.txnDeleteSplitFirstTitle, style: text.titleLarge),
+              const SizedBox(height: Space.s8),
+              Text(
+                l10n.txnDeleteSplitFirstMessage,
+                style: text.bodyMedium!.copyWith(
+                  color: context.fincyColors.text2,
+                ),
+              ),
+              const SizedBox(height: Space.s24),
+              ButtonPair(
+                secondary: FincyButton(
+                  label: l10n.cancel,
+                  kind: FincyButtonKind.secondary,
+                  onPressed: () => Navigator.pop(context, false),
+                ),
+                primary: FincyButton(
+                  label: l10n.txnOpenSplit,
+                  onPressed: () => Navigator.pop(context, true),
+                ),
+              ),
+            ],
+          ),
+        ),
+      );
+    },
+  );
+  return open ?? false;
 }
 
 String? _rulePattern(LedgerEntry entry) => entry.upiId ?? entry.payee;

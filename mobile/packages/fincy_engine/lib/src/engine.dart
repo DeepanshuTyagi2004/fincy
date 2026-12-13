@@ -294,6 +294,9 @@ bool isShownNeedsReview({
 /// no value here.
 enum GroupStatus { suggested, clubbed }
 
+/// What [FincyEngine.deleteManualEntry] did (#202).
+enum DeleteEntryResult { deleted, notManual, hasSplit }
+
 /// A set of payments that look like one exchange with one person. [members]
 /// carry their own amounts, oldest first. [net] is credits minus debits as a
 /// positive amount, [netDirection] its side (`unknown` when it nets to zero).
@@ -1857,6 +1860,32 @@ final class FincyEngine {
       await reclassify();
       return id;
     });
+  }
+
+  /// Deletes a hand-added entry with everything keyed to it (#202): its
+  /// classification, decisions, payment prompt and linked-group membership
+  /// (a group it was in goes, and is suggested again if it still qualifies).
+  /// Returns [DeleteEntryResult.notManual] for a row any message made (or an
+  /// unknown id) and [DeleteEntryResult.hasSplit] for a row that carries a
+  /// split or a settlement link; nothing is deleted in either case.
+  Future<DeleteEntryResult> deleteManualEntry(int txnId) async {
+    final result = await _db.transaction(() async {
+      final events = await (_db.select(
+        _db.txnEvents,
+      )..where((e) => e.txnId.equals(txnId))).get();
+      final row = await (_db.select(
+        _db.transactions,
+      )..where((t) => t.id.equals(txnId))).getSingleOrNull();
+      if (row == null || events.isNotEmpty) return DeleteEntryResult.notManual;
+      if (await _hasDecision(txnId, decisionSplitShare) ||
+          await _hasDecision(txnId, decisionSettlementLink)) {
+        return DeleteEntryResult.hasSplit;
+      }
+      await _db.deleteTransactions([txnId]);
+      return DeleteEntryResult.deleted;
+    });
+    if (result == DeleteEntryResult.deleted) await reclassify();
+    return result;
   }
 
   void _checkManualAmount(Paise amount) {

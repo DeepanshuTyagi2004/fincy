@@ -15,6 +15,7 @@ export 'src/domain/payee_label.dart'
 export 'src/engine.dart'
     show
         AlertPlan,
+        DeleteEntryResult,
         FincyEngine,
         GroupStatus,
         IngestReport,
