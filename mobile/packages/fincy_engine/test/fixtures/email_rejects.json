@@ -86,5 +86,21 @@
     "body": "INR 640.00 debit on your A/c no. XX1111 failed. Any amount debited will be refunded.",
     "note": "failed debit",
     "receivedAt": "2026-12-08T04:30:00Z"
+  },
+  {
+    "name": "slice_statement_promo_to",
+    "from": "noreply@slice.bank.in",
+    "subject": "Your slice statement is ready",
+    "body": "Hi NAME,\nYour statement for Nov-26 is ready to view.\nTo talk to us, drop an email to help@slice.bank.in\nBest,\nTeam slice\nDigital safety tips",
+    "note": "synthetic: slice mail with a To and no amount; stays non-financial",
+    "receivedAt": "2026-12-08T04:30:00Z"
+  },
+  {
+    "name": "slice_promo_offer_to",
+    "from": "noreply@slice.bank.in",
+    "subject": "Get 5% cashback on your next payment",
+    "body": "Hi NAME, pay to any UPI id with your slice card and earn rewards. To: all slice customers. RRN not needed. Terms apply.",
+    "note": "synthetic: offer mail, no debit or credit wording",
+    "receivedAt": "2026-12-08T04:30:00Z"
   }
 ]

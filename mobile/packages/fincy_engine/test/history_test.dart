@@ -741,7 +741,7 @@ void main() {
         expect(upgraded.read<String>('outcome'), 'parsed');
         expect(upgraded.read<String?>('template_id'), isNotNull);
         expect(upgraded.read<int?>('amount_paise'), isNotNull);
-        expect(upgraded.read<int>('bundle_version'), 6);
+        expect(upgraded.read<int>('bundle_version'), 7);
         expect(upgraded.read<String?>('reason'), isNull);
         final linked = await column(
           e,

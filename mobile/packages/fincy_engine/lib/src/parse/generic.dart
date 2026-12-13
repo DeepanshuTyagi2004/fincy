@@ -214,9 +214,11 @@ UpiId? _upiId(String text) {
 }
 
 /// Text that is not a name: a time ("10:10:10 IST"), a web address, an
-/// account mask glued to "A/c" ("A/cX1234").
+/// account mask glued to "A/c" ("A/cX1234"), a footer ("To talk to us, drop
+/// an email"), a date ("08-Dec-26").
 final _notAName = RegExp(
-  r'^\d{1,2}:\d{2}|\.(?:com|in|net|org)\b|^www\.|^a/?c(?=\s*[x*\d])',
+  r'^\d{1,2}:\d{2}|\.(?:com|in|net|org)\b|^www\.|^a/?c(?=\s*[x*\d])'
+  r'|^talk\s+to\b|^\d{1,2}[-/ ](?:[a-z]{3,9}|\d{1,2})[-/ ,]+\d{2,4}\b',
   caseSensitive: false,
 );
 final _letterWord = RegExp('[a-z]{2,}');

@@ -1,5 +1,5 @@
 {
-  "version": 6,
+  "version": 7,
   "gate": {
     "currency": "(?:rs\\.?|inr|₹)\\s?\\d"
   },
@@ -2084,7 +2084,7 @@
     },
     {
       "id": "slice_email_upi_debit",
-      "rev": 1,
+      "rev": 2,
       "bank": "slice",
       "senders": [
         "SLCBNK",
@@ -2096,11 +2096,11 @@
         "email"
       ],
       "verified": true,
-      "pattern": "(?:rs\\.?|inr|₹)\\s*(?<amount>[\\d,]+(?:\\.\\d+)?) debited from your slice account [x*]*(?<account>\\d+) via UPI\\b.*?\\bTo\\s+(?<counterparty>.+?)\\s+RRN\\s*:?\\s*(?<ref>\\d+)"
+      "pattern": "(?:(?=.*?\\b(?:RRN|UTR|(?:UPI\\s+)?Ref(?:erence)?(?:\\s*(?:No|Number|ID)\\b\\.?)?)\\s*[:#\\-]?\\s*(?<ref>\\d{6,}))|)(?:rs\\.?|inr|₹)\\s*(?<amount>[\\d,]+(?:\\.\\d+)?) debited from your slice account [x*]*(?<account>\\d+) via UPI\\b.*?\\b(?:to|beneficiary(?:\\s+name)?|payee(?:\\s+name)?)\\b\\s*:?\\s*(?<counterparty>(?!talk\\s+to\\b)(?![^\\s]*@)[^\\W\\d_][^\\n,]{0,59}?)(?=\\s*(?:\\n|$)|\\s{2}|\\s+(?:UPI\\s*(?:ID|Ref)|VPA|RRN|UTR|Ref(?:erence)?\\b|Transaction|Txn|Date\\b|on\\s+\\d|\\d{1,2}[-/ ](?:[a-z]{3,9}|\\d{1,2})[-/ ,]+\\d{2,4}|[\\w.\\-]+@[\\w.\\-]+|Best\\b|Regards|Thank|Digital))"
     },
     {
       "id": "slice_email_upi_credit",
-      "rev": 1,
+      "rev": 2,
       "bank": "slice",
       "senders": [
         "SLCBNK",
@@ -2112,11 +2112,11 @@
         "email"
       ],
       "verified": false,
-      "pattern": "(?:rs\\.?|inr|₹)\\s*(?<amount>[\\d,]+(?:\\.\\d+)?) credited to your slice account [x*]*(?<account>\\d+) via UPI\\b.*?\\bFrom\\s+(?<counterparty>.+?)\\s+RRN\\s*:?\\s*(?<ref>\\d+)"
+      "pattern": "(?:(?=.*?\\b(?:RRN|UTR|(?:UPI\\s+)?Ref(?:erence)?(?:\\s*(?:No|Number|ID)\\b\\.?)?)\\s*[:#\\-]?\\s*(?<ref>\\d{6,}))|)(?:rs\\.?|inr|₹)\\s*(?<amount>[\\d,]+(?:\\.\\d+)?) credited to your slice account [x*]*(?<account>\\d+) via UPI\\b.*?\\b(?:from|sender(?:\\s+name)?|payer(?:\\s+name)?|remitter)\\b\\s*:?\\s*(?<counterparty>(?!talk\\s+to\\b)(?![^\\s]*@)[^\\W\\d_][^\\n,]{0,59}?)(?=\\s*(?:\\n|$)|\\s{2}|\\s+(?:UPI\\s*(?:ID|Ref)|VPA|RRN|UTR|Ref(?:erence)?\\b|Transaction|Txn|Date\\b|on\\s+\\d|\\d{1,2}[-/ ](?:[a-z]{3,9}|\\d{1,2})[-/ ,]+\\d{2,4}|[\\w.\\-]+@[\\w.\\-]+|Best\\b|Regards|Thank|Digital))"
     },
     {
       "id": "slice_email_card_upi_spent",
-      "rev": 1,
+      "rev": 2,
       "bank": "slice",
       "senders": [
         "SLCBNK",
@@ -2128,7 +2128,7 @@
         "email"
       ],
       "verified": true,
-      "pattern": "(?:rs\\.?|inr|₹)\\s*(?<amount>[\\d,]+(?:\\.\\d+)?) spent on your slice credit card [x*]*(?<account>\\d+) via UPI\\b.*?\\bTo\\s+(?<counterparty>.+?)\\s+RRN\\s*:?\\s*(?<ref>\\d+)"
+      "pattern": "(?:(?=.*?\\b(?:RRN|UTR|(?:UPI\\s+)?Ref(?:erence)?(?:\\s*(?:No|Number|ID)\\b\\.?)?)\\s*[:#\\-]?\\s*(?<ref>\\d{6,}))|)(?:rs\\.?|inr|₹)\\s*(?<amount>[\\d,]+(?:\\.\\d+)?) spent on your slice credit card [x*]*(?<account>\\d+) via UPI\\b.*?\\b(?:to|beneficiary(?:\\s+name)?|payee(?:\\s+name)?)\\b\\s*:?\\s*(?<counterparty>(?!talk\\s+to\\b)(?![^\\s]*@)[^\\W\\d_][^\\n,]{0,59}?)(?=\\s*(?:\\n|$)|\\s{2}|\\s+(?:UPI\\s*(?:ID|Ref)|VPA|RRN|UTR|Ref(?:erence)?\\b|Transaction|Txn|Date\\b|on\\s+\\d|\\d{1,2}[-/ ](?:[a-z]{3,9}|\\d{1,2})[-/ ,]+\\d{2,4}|[\\w.\\-]+@[\\w.\\-]+|Best\\b|Regards|Thank|Digital))"
     },
     {
       "id": "gpay_notif_received",

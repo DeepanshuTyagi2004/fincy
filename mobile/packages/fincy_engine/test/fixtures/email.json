@@ -1098,5 +1098,569 @@
       "counterparty": "Rajesh Kumar",
       "ref": "123456789014"
     }
+  },
+  {
+    "name": "slice_email_upi_debit_b_lines",
+    "confidence": "guess",
+    "note": "synthetic layout guess (To: on its own line, UPI ID and RRN lines); the real mail layout is unknown. Real mail flattens HTML to one line, plain text keeps newlines",
+    "from": "noreply@slice.bank.in",
+    "subject": "₹40 debited from your slice account",
+    "body": "Hi NAME,\n₹40 debited from your slice account xx1234 via UPI.\nTo: Ramesh Kumar\nUPI ID: pay.ee@okaxis\nRRN: 123456789012\nBest,\nTeam slice\nDigital safety tips\nTo talk to us, drop an email to help@slice.bank.in\n© slice small finance bank. All rights reserved.",
+    "receivedAt": "2026-12-08T04:30:00Z",
+    "expect": {
+      "template": "slice_email_upi_debit",
+      "direction": "debit",
+      "method": "upi",
+      "bank": "slice",
+      "amount": 4000,
+      "account": "1234",
+      "counterparty": "Ramesh Kumar",
+      "ref": "123456789012"
+    }
+  },
+  {
+    "name": "slice_email_upi_debit_b_flat",
+    "confidence": "guess",
+    "note": "synthetic layout guess (b flattened to one line); the real mail layout is unknown. Real mail flattens HTML to one line, plain text keeps newlines",
+    "from": "noreply@slice.bank.in",
+    "subject": "₹40 debited from your slice account",
+    "body": "Hi NAME, ₹40 debited from your slice account xx1234 via UPI. To: Ramesh Kumar UPI ID: pay.ee@okaxis RRN: 123456789012 Best, Team slice Digital safety tips",
+    "receivedAt": "2026-12-08T04:30:00Z",
+    "expect": {
+      "template": "slice_email_upi_debit",
+      "direction": "debit",
+      "method": "upi",
+      "bank": "slice",
+      "amount": 4000,
+      "account": "1234",
+      "counterparty": "Ramesh Kumar",
+      "ref": "123456789012"
+    }
+  },
+  {
+    "name": "slice_email_upi_debit_c_label_same_line",
+    "confidence": "guess",
+    "note": "synthetic layout guess (Paid to / Sent to / Received from, same line); the real mail layout is unknown. Real mail flattens HTML to one line, plain text keeps newlines",
+    "from": "noreply@slice.bank.in",
+    "subject": "₹40 debited from your slice account",
+    "body": "Hi NAME, ₹40 debited from your slice account xx1234 via UPI.\nPaid to: Ramesh Kumar\nTransaction date 08-Dec-26\nRRN 123456789012\nBest,\nTeam slice\nDigital safety tips\nTo talk to us, drop an email to help@slice.bank.in\n© slice small finance bank. All rights reserved.",
+    "receivedAt": "2026-12-08T04:30:00Z",
+    "expect": {
+      "template": "slice_email_upi_debit",
+      "direction": "debit",
+      "method": "upi",
+      "bank": "slice",
+      "amount": 4000,
+      "account": "1234",
+      "counterparty": "Ramesh Kumar",
+      "ref": "123456789012"
+    }
+  },
+  {
+    "name": "slice_email_upi_debit_c_label_next_line",
+    "confidence": "guess",
+    "note": "synthetic layout guess (label, name on the next line, no colon); the real mail layout is unknown. Real mail flattens HTML to one line, plain text keeps newlines",
+    "from": "noreply@slice.bank.in",
+    "subject": "₹40 debited from your slice account",
+    "body": "Hi NAME, ₹40 debited from your slice account xx1234 via UPI.\nPaid to\nRamesh Kumar\nUPI Ref No 123456789012\nBest,\nTeam slice\nDigital safety tips\nTo talk to us, drop an email to help@slice.bank.in\n© slice small finance bank. All rights reserved.",
+    "receivedAt": "2026-12-08T04:30:00Z",
+    "expect": {
+      "template": "slice_email_upi_debit",
+      "direction": "debit",
+      "method": "upi",
+      "bank": "slice",
+      "amount": 4000,
+      "account": "1234",
+      "counterparty": "Ramesh Kumar",
+      "ref": "123456789012"
+    }
+  },
+  {
+    "name": "slice_email_upi_debit_c_label_flat_no_colon",
+    "confidence": "guess",
+    "note": "synthetic layout guess (no colon, name ends at on <date>); the real mail layout is unknown. Real mail flattens HTML to one line, plain text keeps newlines",
+    "from": "noreply@slice.bank.in",
+    "subject": "₹40 debited from your slice account",
+    "body": "Hi NAME, ₹40 debited from your slice account xx1234 via UPI. Paid to Ramesh Kumar on 08-Dec-26 UTR 123456789012 Best, Team slice",
+    "receivedAt": "2026-12-08T04:30:00Z",
+    "expect": {
+      "template": "slice_email_upi_debit",
+      "direction": "debit",
+      "method": "upi",
+      "bank": "slice",
+      "amount": 4000,
+      "account": "1234",
+      "counterparty": "Ramesh Kumar",
+      "ref": "123456789012"
+    }
+  },
+  {
+    "name": "slice_email_upi_debit_d_beneficiary",
+    "confidence": "guess",
+    "note": "synthetic layout guess (Beneficiary / Payee / Sender label); the real mail layout is unknown. Real mail flattens HTML to one line, plain text keeps newlines",
+    "from": "noreply@slice.bank.in",
+    "subject": "₹40 debited from your slice account",
+    "body": "Hi NAME, ₹40 debited from your slice account xx1234 via UPI.\nBeneficiary: Ramesh Kumar\nRRN: 123456789012\nBest,\nTeam slice\nDigital safety tips\nTo talk to us, drop an email to help@slice.bank.in\n© slice small finance bank. All rights reserved.",
+    "receivedAt": "2026-12-08T04:30:00Z",
+    "expect": {
+      "template": "slice_email_upi_debit",
+      "direction": "debit",
+      "method": "upi",
+      "bank": "slice",
+      "amount": 4000,
+      "account": "1234",
+      "counterparty": "Ramesh Kumar",
+      "ref": "123456789012"
+    }
+  },
+  {
+    "name": "slice_email_upi_debit_e_date_after_name",
+    "confidence": "guess",
+    "note": "synthetic layout guess (date and Ref No after the name, no RRN); the real mail layout is unknown. Real mail flattens HTML to one line, plain text keeps newlines",
+    "from": "noreply@slice.bank.in",
+    "subject": "₹40 debited from your slice account",
+    "body": "Hi NAME, ₹40 debited from your slice account xx1234 via UPI. To Ramesh Kumar 08-Dec-26 Ref No 123456789012 Best, Team slice",
+    "receivedAt": "2026-12-08T04:30:00Z",
+    "expect": {
+      "template": "slice_email_upi_debit",
+      "direction": "debit",
+      "method": "upi",
+      "bank": "slice",
+      "amount": 4000,
+      "account": "1234",
+      "counterparty": "Ramesh Kumar",
+      "ref": "123456789012"
+    }
+  },
+  {
+    "name": "slice_email_upi_debit_e_utr_after_name_lines",
+    "confidence": "guess",
+    "note": "synthetic layout guess (UTR line after the name); the real mail layout is unknown. Real mail flattens HTML to one line, plain text keeps newlines",
+    "from": "noreply@slice.bank.in",
+    "subject": "₹40 debited from your slice account",
+    "body": "Hi NAME, ₹40 debited from your slice account xx1234 via UPI.\nTo Ramesh Kumar\nUTR: 123456789012\nBest,\nTeam slice\nDigital safety tips\nTo talk to us, drop an email to help@slice.bank.in\n© slice small finance bank. All rights reserved.",
+    "receivedAt": "2026-12-08T04:30:00Z",
+    "expect": {
+      "template": "slice_email_upi_debit",
+      "direction": "debit",
+      "method": "upi",
+      "bank": "slice",
+      "amount": 4000,
+      "account": "1234",
+      "counterparty": "Ramesh Kumar",
+      "ref": "123456789012"
+    }
+  },
+  {
+    "name": "slice_email_upi_debit_e_no_ref",
+    "confidence": "guess",
+    "note": "synthetic layout guess (no reference at all); the real mail layout is unknown. Real mail flattens HTML to one line, plain text keeps newlines",
+    "from": "noreply@slice.bank.in",
+    "subject": "₹40 debited from your slice account",
+    "body": "Hi NAME, ₹40 debited from your slice account xx1234 via UPI. To Ramesh Kumar on 08-Dec-26 Best, Team slice",
+    "receivedAt": "2026-12-08T04:30:00Z",
+    "expect": {
+      "template": "slice_email_upi_debit",
+      "direction": "debit",
+      "method": "upi",
+      "bank": "slice",
+      "amount": 4000,
+      "account": "1234",
+      "counterparty": "Ramesh Kumar"
+    }
+  },
+  {
+    "name": "slice_email_upi_debit_double_space_end",
+    "confidence": "guess",
+    "note": "synthetic layout guess (name ends at a double space); the real mail layout is unknown. Real mail flattens HTML to one line, plain text keeps newlines",
+    "from": "noreply@slice.bank.in",
+    "subject": "₹40 debited from your slice account",
+    "body": "Hi NAME, ₹40 debited from your slice account xx1234 via UPI. To Ramesh Kumar  Transaction date 08-Dec-26 Best,\nTeam slice\nDigital safety tips\nTo talk to us, drop an email to help@slice.bank.in\n© slice small finance bank. All rights reserved.",
+    "receivedAt": "2026-12-08T04:30:00Z",
+    "expect": {
+      "template": "slice_email_upi_debit",
+      "direction": "debit",
+      "method": "upi",
+      "bank": "slice",
+      "amount": 4000,
+      "account": "1234",
+      "counterparty": "Ramesh Kumar"
+    }
+  },
+  {
+    "name": "slice_email_upi_credit_b_lines",
+    "confidence": "guess",
+    "note": "synthetic layout guess (To: on its own line, UPI ID and RRN lines); the real mail layout is unknown. Real mail flattens HTML to one line, plain text keeps newlines",
+    "from": "noreply@slice.bank.in",
+    "subject": "₹250 credited to your slice account",
+    "body": "Hi NAME,\n₹250 credited to your slice account xx1234 via UPI.\nFrom: Asha Devi\nUPI ID: pay.ee@okaxis\nRRN: 123456789012\nBest,\nTeam slice\nDigital safety tips\nTo talk to us, drop an email to help@slice.bank.in\n© slice small finance bank. All rights reserved.",
+    "receivedAt": "2026-12-08T04:30:00Z",
+    "expect": {
+      "template": "slice_email_upi_credit",
+      "direction": "credit",
+      "method": "upi",
+      "bank": "slice",
+      "amount": 25000,
+      "account": "1234",
+      "counterparty": "Asha Devi",
+      "ref": "123456789012"
+    }
+  },
+  {
+    "name": "slice_email_upi_credit_b_flat",
+    "confidence": "guess",
+    "note": "synthetic layout guess (b flattened to one line); the real mail layout is unknown. Real mail flattens HTML to one line, plain text keeps newlines",
+    "from": "noreply@slice.bank.in",
+    "subject": "₹250 credited to your slice account",
+    "body": "Hi NAME, ₹250 credited to your slice account xx1234 via UPI. From: Asha Devi UPI ID: pay.ee@okaxis RRN: 123456789012 Best, Team slice Digital safety tips",
+    "receivedAt": "2026-12-08T04:30:00Z",
+    "expect": {
+      "template": "slice_email_upi_credit",
+      "direction": "credit",
+      "method": "upi",
+      "bank": "slice",
+      "amount": 25000,
+      "account": "1234",
+      "counterparty": "Asha Devi",
+      "ref": "123456789012"
+    }
+  },
+  {
+    "name": "slice_email_upi_credit_c_label_same_line",
+    "confidence": "guess",
+    "note": "synthetic layout guess (Paid to / Sent to / Received from, same line); the real mail layout is unknown. Real mail flattens HTML to one line, plain text keeps newlines",
+    "from": "noreply@slice.bank.in",
+    "subject": "₹250 credited to your slice account",
+    "body": "Hi NAME, ₹250 credited to your slice account xx1234 via UPI.\nReceived from: Asha Devi\nTransaction date 08-Dec-26\nRRN 123456789012\nBest,\nTeam slice\nDigital safety tips\nTo talk to us, drop an email to help@slice.bank.in\n© slice small finance bank. All rights reserved.",
+    "receivedAt": "2026-12-08T04:30:00Z",
+    "expect": {
+      "template": "slice_email_upi_credit",
+      "direction": "credit",
+      "method": "upi",
+      "bank": "slice",
+      "amount": 25000,
+      "account": "1234",
+      "counterparty": "Asha Devi",
+      "ref": "123456789012"
+    }
+  },
+  {
+    "name": "slice_email_upi_credit_c_label_next_line",
+    "confidence": "guess",
+    "note": "synthetic layout guess (label, name on the next line, no colon); the real mail layout is unknown. Real mail flattens HTML to one line, plain text keeps newlines",
+    "from": "noreply@slice.bank.in",
+    "subject": "₹250 credited to your slice account",
+    "body": "Hi NAME, ₹250 credited to your slice account xx1234 via UPI.\nReceived from\nAsha Devi\nUPI Ref No 123456789012\nBest,\nTeam slice\nDigital safety tips\nTo talk to us, drop an email to help@slice.bank.in\n© slice small finance bank. All rights reserved.",
+    "receivedAt": "2026-12-08T04:30:00Z",
+    "expect": {
+      "template": "slice_email_upi_credit",
+      "direction": "credit",
+      "method": "upi",
+      "bank": "slice",
+      "amount": 25000,
+      "account": "1234",
+      "counterparty": "Asha Devi",
+      "ref": "123456789012"
+    }
+  },
+  {
+    "name": "slice_email_upi_credit_c_label_flat_no_colon",
+    "confidence": "guess",
+    "note": "synthetic layout guess (no colon, name ends at on <date>); the real mail layout is unknown. Real mail flattens HTML to one line, plain text keeps newlines",
+    "from": "noreply@slice.bank.in",
+    "subject": "₹250 credited to your slice account",
+    "body": "Hi NAME, ₹250 credited to your slice account xx1234 via UPI. Received from Asha Devi on 08-Dec-26 UTR 123456789012 Best, Team slice",
+    "receivedAt": "2026-12-08T04:30:00Z",
+    "expect": {
+      "template": "slice_email_upi_credit",
+      "direction": "credit",
+      "method": "upi",
+      "bank": "slice",
+      "amount": 25000,
+      "account": "1234",
+      "counterparty": "Asha Devi",
+      "ref": "123456789012"
+    }
+  },
+  {
+    "name": "slice_email_upi_credit_d_beneficiary",
+    "confidence": "guess",
+    "note": "synthetic layout guess (Beneficiary / Payee / Sender label); the real mail layout is unknown. Real mail flattens HTML to one line, plain text keeps newlines",
+    "from": "noreply@slice.bank.in",
+    "subject": "₹250 credited to your slice account",
+    "body": "Hi NAME, ₹250 credited to your slice account xx1234 via UPI.\nSender: Asha Devi\nRRN: 123456789012\nBest,\nTeam slice\nDigital safety tips\nTo talk to us, drop an email to help@slice.bank.in\n© slice small finance bank. All rights reserved.",
+    "receivedAt": "2026-12-08T04:30:00Z",
+    "expect": {
+      "template": "slice_email_upi_credit",
+      "direction": "credit",
+      "method": "upi",
+      "bank": "slice",
+      "amount": 25000,
+      "account": "1234",
+      "counterparty": "Asha Devi",
+      "ref": "123456789012"
+    }
+  },
+  {
+    "name": "slice_email_upi_credit_e_date_after_name",
+    "confidence": "guess",
+    "note": "synthetic layout guess (date and Ref No after the name, no RRN); the real mail layout is unknown. Real mail flattens HTML to one line, plain text keeps newlines",
+    "from": "noreply@slice.bank.in",
+    "subject": "₹250 credited to your slice account",
+    "body": "Hi NAME, ₹250 credited to your slice account xx1234 via UPI. From Asha Devi 08-Dec-26 Ref No 123456789012 Best, Team slice",
+    "receivedAt": "2026-12-08T04:30:00Z",
+    "expect": {
+      "template": "slice_email_upi_credit",
+      "direction": "credit",
+      "method": "upi",
+      "bank": "slice",
+      "amount": 25000,
+      "account": "1234",
+      "counterparty": "Asha Devi",
+      "ref": "123456789012"
+    }
+  },
+  {
+    "name": "slice_email_upi_credit_e_utr_after_name_lines",
+    "confidence": "guess",
+    "note": "synthetic layout guess (UTR line after the name); the real mail layout is unknown. Real mail flattens HTML to one line, plain text keeps newlines",
+    "from": "noreply@slice.bank.in",
+    "subject": "₹250 credited to your slice account",
+    "body": "Hi NAME, ₹250 credited to your slice account xx1234 via UPI.\nFrom Asha Devi\nUTR: 123456789012\nBest,\nTeam slice\nDigital safety tips\nTo talk to us, drop an email to help@slice.bank.in\n© slice small finance bank. All rights reserved.",
+    "receivedAt": "2026-12-08T04:30:00Z",
+    "expect": {
+      "template": "slice_email_upi_credit",
+      "direction": "credit",
+      "method": "upi",
+      "bank": "slice",
+      "amount": 25000,
+      "account": "1234",
+      "counterparty": "Asha Devi",
+      "ref": "123456789012"
+    }
+  },
+  {
+    "name": "slice_email_upi_credit_e_no_ref",
+    "confidence": "guess",
+    "note": "synthetic layout guess (no reference at all); the real mail layout is unknown. Real mail flattens HTML to one line, plain text keeps newlines",
+    "from": "noreply@slice.bank.in",
+    "subject": "₹250 credited to your slice account",
+    "body": "Hi NAME, ₹250 credited to your slice account xx1234 via UPI. From Asha Devi on 08-Dec-26 Best, Team slice",
+    "receivedAt": "2026-12-08T04:30:00Z",
+    "expect": {
+      "template": "slice_email_upi_credit",
+      "direction": "credit",
+      "method": "upi",
+      "bank": "slice",
+      "amount": 25000,
+      "account": "1234",
+      "counterparty": "Asha Devi"
+    }
+  },
+  {
+    "name": "slice_email_upi_credit_double_space_end",
+    "confidence": "guess",
+    "note": "synthetic layout guess (name ends at a double space); the real mail layout is unknown. Real mail flattens HTML to one line, plain text keeps newlines",
+    "from": "noreply@slice.bank.in",
+    "subject": "₹250 credited to your slice account",
+    "body": "Hi NAME, ₹250 credited to your slice account xx1234 via UPI. From Asha Devi  Transaction date 08-Dec-26 Best,\nTeam slice\nDigital safety tips\nTo talk to us, drop an email to help@slice.bank.in\n© slice small finance bank. All rights reserved.",
+    "receivedAt": "2026-12-08T04:30:00Z",
+    "expect": {
+      "template": "slice_email_upi_credit",
+      "direction": "credit",
+      "method": "upi",
+      "bank": "slice",
+      "amount": 25000,
+      "account": "1234",
+      "counterparty": "Asha Devi"
+    }
+  },
+  {
+    "name": "slice_email_card_upi_spent_b_lines",
+    "confidence": "guess",
+    "note": "synthetic layout guess (To: on its own line, UPI ID and RRN lines); the real mail layout is unknown. Real mail flattens HTML to one line, plain text keeps newlines",
+    "from": "noreply@slice.bank.in",
+    "subject": "₹146 spent on your credit card",
+    "body": "Hi NAME,\n₹146 spent on your slice credit card xx5678 via UPI.\nTo: Rajesh Kumar\nUPI ID: pay.ee@okaxis\nRRN: 123456789012\nBest,\nTeam slice\nDigital safety tips\nTo talk to us, drop an email to help@slice.bank.in\n© slice small finance bank. All rights reserved.",
+    "receivedAt": "2026-12-09T08:46:00Z",
+    "expect": {
+      "template": "slice_email_card_upi_spent",
+      "direction": "debit",
+      "method": "card",
+      "bank": "slice",
+      "amount": 14600,
+      "account": "5678",
+      "counterparty": "Rajesh Kumar",
+      "ref": "123456789012"
+    }
+  },
+  {
+    "name": "slice_email_card_upi_spent_b_flat",
+    "confidence": "guess",
+    "note": "synthetic layout guess (b flattened to one line); the real mail layout is unknown. Real mail flattens HTML to one line, plain text keeps newlines",
+    "from": "noreply@slice.bank.in",
+    "subject": "₹146 spent on your credit card",
+    "body": "Hi NAME, ₹146 spent on your slice credit card xx5678 via UPI. To: Rajesh Kumar UPI ID: pay.ee@okaxis RRN: 123456789012 Best, Team slice Digital safety tips",
+    "receivedAt": "2026-12-09T08:46:00Z",
+    "expect": {
+      "template": "slice_email_card_upi_spent",
+      "direction": "debit",
+      "method": "card",
+      "bank": "slice",
+      "amount": 14600,
+      "account": "5678",
+      "counterparty": "Rajesh Kumar",
+      "ref": "123456789012"
+    }
+  },
+  {
+    "name": "slice_email_card_upi_spent_c_label_same_line",
+    "confidence": "guess",
+    "note": "synthetic layout guess (Paid to / Sent to / Received from, same line); the real mail layout is unknown. Real mail flattens HTML to one line, plain text keeps newlines",
+    "from": "noreply@slice.bank.in",
+    "subject": "₹146 spent on your credit card",
+    "body": "Hi NAME, ₹146 spent on your slice credit card xx5678 via UPI.\nSent to: Rajesh Kumar\nTransaction date 08-Dec-26\nRRN 123456789012\nBest,\nTeam slice\nDigital safety tips\nTo talk to us, drop an email to help@slice.bank.in\n© slice small finance bank. All rights reserved.",
+    "receivedAt": "2026-12-09T08:46:00Z",
+    "expect": {
+      "template": "slice_email_card_upi_spent",
+      "direction": "debit",
+      "method": "card",
+      "bank": "slice",
+      "amount": 14600,
+      "account": "5678",
+      "counterparty": "Rajesh Kumar",
+      "ref": "123456789012"
+    }
+  },
+  {
+    "name": "slice_email_card_upi_spent_c_label_next_line",
+    "confidence": "guess",
+    "note": "synthetic layout guess (label, name on the next line, no colon); the real mail layout is unknown. Real mail flattens HTML to one line, plain text keeps newlines",
+    "from": "noreply@slice.bank.in",
+    "subject": "₹146 spent on your credit card",
+    "body": "Hi NAME, ₹146 spent on your slice credit card xx5678 via UPI.\nSent to\nRajesh Kumar\nUPI Ref No 123456789012\nBest,\nTeam slice\nDigital safety tips\nTo talk to us, drop an email to help@slice.bank.in\n© slice small finance bank. All rights reserved.",
+    "receivedAt": "2026-12-09T08:46:00Z",
+    "expect": {
+      "template": "slice_email_card_upi_spent",
+      "direction": "debit",
+      "method": "card",
+      "bank": "slice",
+      "amount": 14600,
+      "account": "5678",
+      "counterparty": "Rajesh Kumar",
+      "ref": "123456789012"
+    }
+  },
+  {
+    "name": "slice_email_card_upi_spent_c_label_flat_no_colon",
+    "confidence": "guess",
+    "note": "synthetic layout guess (no colon, name ends at on <date>); the real mail layout is unknown. Real mail flattens HTML to one line, plain text keeps newlines",
+    "from": "noreply@slice.bank.in",
+    "subject": "₹146 spent on your credit card",
+    "body": "Hi NAME, ₹146 spent on your slice credit card xx5678 via UPI. Sent to Rajesh Kumar on 08-Dec-26 UTR 123456789012 Best, Team slice",
+    "receivedAt": "2026-12-09T08:46:00Z",
+    "expect": {
+      "template": "slice_email_card_upi_spent",
+      "direction": "debit",
+      "method": "card",
+      "bank": "slice",
+      "amount": 14600,
+      "account": "5678",
+      "counterparty": "Rajesh Kumar",
+      "ref": "123456789012"
+    }
+  },
+  {
+    "name": "slice_email_card_upi_spent_d_beneficiary",
+    "confidence": "guess",
+    "note": "synthetic layout guess (Beneficiary / Payee / Sender label); the real mail layout is unknown. Real mail flattens HTML to one line, plain text keeps newlines",
+    "from": "noreply@slice.bank.in",
+    "subject": "₹146 spent on your credit card",
+    "body": "Hi NAME, ₹146 spent on your slice credit card xx5678 via UPI.\nPayee: Rajesh Kumar\nRRN: 123456789012\nBest,\nTeam slice\nDigital safety tips\nTo talk to us, drop an email to help@slice.bank.in\n© slice small finance bank. All rights reserved.",
+    "receivedAt": "2026-12-09T08:46:00Z",
+    "expect": {
+      "template": "slice_email_card_upi_spent",
+      "direction": "debit",
+      "method": "card",
+      "bank": "slice",
+      "amount": 14600,
+      "account": "5678",
+      "counterparty": "Rajesh Kumar",
+      "ref": "123456789012"
+    }
+  },
+  {
+    "name": "slice_email_card_upi_spent_e_date_after_name",
+    "confidence": "guess",
+    "note": "synthetic layout guess (date and Ref No after the name, no RRN); the real mail layout is unknown. Real mail flattens HTML to one line, plain text keeps newlines",
+    "from": "noreply@slice.bank.in",
+    "subject": "₹146 spent on your credit card",
+    "body": "Hi NAME, ₹146 spent on your slice credit card xx5678 via UPI. To Rajesh Kumar 08-Dec-26 Ref No 123456789012 Best, Team slice",
+    "receivedAt": "2026-12-09T08:46:00Z",
+    "expect": {
+      "template": "slice_email_card_upi_spent",
+      "direction": "debit",
+      "method": "card",
+      "bank": "slice",
+      "amount": 14600,
+      "account": "5678",
+      "counterparty": "Rajesh Kumar",
+      "ref": "123456789012"
+    }
+  },
+  {
+    "name": "slice_email_card_upi_spent_e_utr_after_name_lines",
+    "confidence": "guess",
+    "note": "synthetic layout guess (UTR line after the name); the real mail layout is unknown. Real mail flattens HTML to one line, plain text keeps newlines",
+    "from": "noreply@slice.bank.in",
+    "subject": "₹146 spent on your credit card",
+    "body": "Hi NAME, ₹146 spent on your slice credit card xx5678 via UPI.\nTo Rajesh Kumar\nUTR: 123456789012\nBest,\nTeam slice\nDigital safety tips\nTo talk to us, drop an email to help@slice.bank.in\n© slice small finance bank. All rights reserved.",
+    "receivedAt": "2026-12-09T08:46:00Z",
+    "expect": {
+      "template": "slice_email_card_upi_spent",
+      "direction": "debit",
+      "method": "card",
+      "bank": "slice",
+      "amount": 14600,
+      "account": "5678",
+      "counterparty": "Rajesh Kumar",
+      "ref": "123456789012"
+    }
+  },
+  {
+    "name": "slice_email_card_upi_spent_e_no_ref",
+    "confidence": "guess",
+    "note": "synthetic layout guess (no reference at all); the real mail layout is unknown. Real mail flattens HTML to one line, plain text keeps newlines",
+    "from": "noreply@slice.bank.in",
+    "subject": "₹146 spent on your credit card",
+    "body": "Hi NAME, ₹146 spent on your slice credit card xx5678 via UPI. To Rajesh Kumar on 08-Dec-26 Best, Team slice",
+    "receivedAt": "2026-12-09T08:46:00Z",
+    "expect": {
+      "template": "slice_email_card_upi_spent",
+      "direction": "debit",
+      "method": "card",
+      "bank": "slice",
+      "amount": 14600,
+      "account": "5678",
+      "counterparty": "Rajesh Kumar"
+    }
+  },
+  {
+    "name": "slice_email_card_upi_spent_double_space_end",
+    "confidence": "guess",
+    "note": "synthetic layout guess (name ends at a double space); the real mail layout is unknown. Real mail flattens HTML to one line, plain text keeps newlines",
+    "from": "noreply@slice.bank.in",
+    "subject": "₹146 spent on your credit card",
+    "body": "Hi NAME, ₹146 spent on your slice credit card xx5678 via UPI. To Rajesh Kumar  Transaction date 08-Dec-26 Best,\nTeam slice\nDigital safety tips\nTo talk to us, drop an email to help@slice.bank.in\n© slice small finance bank. All rights reserved.",
+    "receivedAt": "2026-12-09T08:46:00Z",
+    "expect": {
+      "template": "slice_email_card_upi_spent",
+      "direction": "debit",
+      "method": "card",
+      "bank": "slice",
+      "amount": 14600,
+      "account": "5678",
+      "counterparty": "Rajesh Kumar"
+    }
   }
 ]

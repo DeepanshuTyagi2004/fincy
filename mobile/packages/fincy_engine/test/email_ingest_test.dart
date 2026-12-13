@@ -41,6 +41,44 @@ void main() {
     }
   });
 
+  group('slice mail never takes the wrong text as the payee', () {
+    const lead =
+        'Hi NAME, \u20b940 debited from your slice account xx1234 via UPI.';
+    const tail =
+        'Best, Team slice Digital safety tips '
+        'To talk to us, drop an email to help@slice.bank.in';
+    final bad = [
+      'NAME',
+      'pay.ee@okaxis',
+      '123456789012',
+      '08-Dec-26',
+      'Best',
+      'Team slice',
+      'Digital safety tips',
+    ];
+    final bodies = {
+      'no name at all':
+          '$lead Transaction date 08-Dec-26 RRN 123456789012 $tail',
+      'upi id after To': '$lead\nTo: pay.ee@okaxis\nRRN: 123456789012\n$tail',
+      'date after To': '$lead\nTo 08-Dec-26\nRRN 123456789012\n$tail',
+      'ref after To': '$lead\nTo: 123456789012\n$tail',
+      'boilerplate only': '$lead $tail',
+    };
+    bodies.forEach((name, body) {
+      test(name, () async {
+        await engine.ingestEmails([
+          emailOf(from: 'noreply@slice.bank.in', body: body, at: at),
+        ]);
+        for (final e in await ledger()) {
+          for (final b in bad) {
+            expect(e.counterparty ?? '', isNot(contains(b)));
+          }
+          expect(e.counterparty ?? '', isNot(contains('talk')));
+        }
+      });
+    });
+  });
+
   test('parses HDFC UPI debit email', () async {
     final fixture = loadEmailFixtures().firstWhere(
       (f) => f['name'] == 'hdfc_email_upi_debit_old_2',

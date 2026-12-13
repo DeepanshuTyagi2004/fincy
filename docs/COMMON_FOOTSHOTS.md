@@ -272,6 +272,12 @@ The transaction Source row showed "Bank SMS, read on this phone" for every non-m
 - **Cause:** no email template matched the card wording, so each mail was stored as an `unknown` source event. `knownEmailIds` counted every email source event as read for good, and a catch-up only lists mail since the last sync, so a later template could not reach those mails.
 - **Fix:** `slice_email_card_upi_spent`, bundle v4. Only a `parsed` email event is known for good; `unknown`, `rejected` and no-payment mail are kept in `seen_emails` with the bundle version, so a newer bundle fetches them again and upgrades the stored event in place. `GmailSync` lists the whole 12-month window once per new bundle (`emailNeedsRescan`, cursor `emailBundleScanned`).
 
+## slice emails lost the payee when the layout moved (2026-12-13)
+
+- **Symptom:** slice payments from Gmail showed "UPI payment · slice" with no payee.
+- **Cause:** the three slice email templates only matched `To NAME RRN ref`; any other layout (`To:` and `UPI ID:` on separate lines, `Paid to`, `Beneficiary`, a date or `Ref No` after the name) fell to the generic reader, which has no payee for it. The real layout was never seen, so the fix is tolerant, not exact.
+- **Fix:** bundle v7. The name ends at a newline, a double space, `UPI ID`, `RRN`, `Ref`, `UTR`, `Transaction`, `on <date>` or a date; the reference is optional. Gmail HTML is flattened to one line (`htmlToText`), text/plain keeps newlines: write fixtures for both. A lazy `.+?` payee also reads footers ("To talk to us"), so keep the name starting with a letter and not a UPI id. A zero-width optional group `(?:(?=...(?<ref>..)))?` drops its capture in Dart; use `(?:(?=...)|)`.
+
 ## An HDFC NEFT credit SMS read as balance-only (2026-12-11)
 
 - **Symptom:** "INR 93,089.00 deposited in HDFC Bank A/c XX1234 on 02-DEC-26 for NEFT Cr-IFSC-PAYER-BENEFICIARY-ACCT.Avl bal INR ..." became `NonFinancial(balanceOnly)` (`other` without the balance tail), so the credit existed only from the Gmail alert, with no payer name.
