@@ -1,4 +1,5 @@
 import 'package:fincy_engine/fincy_engine.dart';
+import 'package:fincy_engine/src/reconcile/balance_gaps.dart';
 import 'package:test/test.dart';
 
 import 'support.dart';
@@ -38,6 +39,7 @@ IncomingSms _credit(
 );
 
 void main() {
+  perfTest();
   late FincyEngine engine;
 
   setUp(() async => engine = await openTestEngine());
@@ -168,5 +170,87 @@ void main() {
       _credit(200, 9700, _at(7)),
     ]);
     expect(await gaps(), isEmpty);
+  });
+}
+
+void perfTest() {
+  test('a row linked to the first message is not counted in the window', () {
+    final t = DateTime.utc(2026, 12, 1);
+    BalanceSnapshot snap(int id, int hours, int bal) => BalanceSnapshot(
+      eventId: id,
+      bank: 'Canara',
+      accountLast4: '111',
+      at: t.add(Duration(hours: hours)),
+      balance: Paise(bal),
+    );
+    final found = findBalanceGaps(
+      [snap(1, 0, 100000), snap(2, 2, 100000)],
+      [
+        LedgerMove(
+          signed: const Paise(20000),
+          bank: 'Canara',
+          accountLast4: '111',
+          at: t.add(const Duration(hours: 1)),
+          eventIds: const {1},
+        ),
+      ],
+      {},
+      t.add(const Duration(days: 1)),
+      isUnknownBank: (_) => false,
+    );
+    expect(found, isEmpty);
+  });
+
+  test('thousands of snapshots and moves are read in bounded time', () {
+    final t0 = DateTime.utc(2026, 1, 1);
+    final snaps = <BalanceSnapshot>[];
+    final moves = <LedgerMove>[];
+    var bal = 1000000;
+    for (var i = 0; i < 4000; i++) {
+      final at = t0.add(Duration(hours: i));
+      final amt = (i.isEven ? 1 : -1) * 500;
+      bal += amt;
+      moves.add(
+        LedgerMove(
+          signed: Paise(amt),
+          bank: 'Canara',
+          accountLast4: '111',
+          at: at,
+          eventIds: {i},
+        ),
+      );
+      moves.add(
+        LedgerMove(
+          signed: const Paise(7),
+          bank: 'Canara',
+          accountLast4: '999',
+          at: at,
+          eventIds: const {},
+        ),
+      );
+      // Every 1000th message hides 480 of money.
+      if (i % 1000 == 999) bal += 48000;
+      snaps.add(
+        BalanceSnapshot(
+          eventId: i,
+          bank: 'Canara',
+          accountLast4: '111',
+          at: at,
+          balance: Paise(bal),
+        ),
+      );
+    }
+    final sw = Stopwatch()..start();
+    final found = findBalanceGaps(
+      snaps,
+      moves,
+      {},
+      t0.add(const Duration(hours: 4000)),
+      isUnknownBank: (_) => false,
+    );
+    expect(sw.elapsed, lessThan(const Duration(seconds: 5)));
+    // Only the three inside the 90 day window are shown.
+    expect(found, hasLength(3));
+    expect(found.every((g) => g.amount == const Paise(48000)), isTrue);
   });
 }
