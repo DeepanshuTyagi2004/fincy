@@ -42,6 +42,7 @@ class AuthField extends StatelessWidget {
     this.textAlign = TextAlign.start,
     this.onChanged,
     this.textStyle,
+    this.obscureText = false,
   });
 
   final TextEditingController controller;
@@ -55,6 +56,9 @@ class AuthField extends StatelessWidget {
   final TextAlign textAlign;
   final ValueChanged<String>? onChanged;
   final TextStyle? textStyle;
+
+  /// Hides what is typed (a password).
+  final bool obscureText;
 
   @override
   Widget build(BuildContext context) {
@@ -78,6 +82,7 @@ class AuthField extends StatelessWidget {
         radius: Radii.pill,
         child: TextField(
           controller: controller,
+          obscureText: obscureText,
           keyboardType: keyboardType,
           inputFormatters: formatters,
           autofillHints: autofillHints,

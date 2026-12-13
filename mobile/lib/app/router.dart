@@ -24,6 +24,7 @@ import '../features/insights/insights_page.dart';
 import '../features/insights/patterns_page.dart';
 import '../features/insights/save_more_page.dart';
 import '../features/balance/balance_checks_page.dart';
+import '../features/statement/statement_import_page.dart';
 import '../features/linked/linked_group_page.dart';
 import '../features/linked/linked_review_page.dart';
 import '../features/sorting/just_paid_page.dart';
@@ -240,6 +241,10 @@ GoRouter createRouter({
     GoRoute(
       path: Routes.balanceChecks,
       builder: (_, _) => const BalanceChecksPage(),
+    ),
+    GoRoute(
+      path: Routes.statementImport,
+      builder: (_, _) => const StatementImportPage(),
     ),
     GoRoute(
       path: '/onboarding',

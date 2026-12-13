@@ -34,6 +34,9 @@ final class Parser {
       };
 
   final ParserBundle _bundle;
+
+  /// The bundle this parser reads with.
+  ParserBundle get bundle => _bundle;
   final Map<String, BankInfo> _bySender;
   final Map<String, BankInfo> _byId;
   final Map<String, NotificationApp> _byPackage;
@@ -261,6 +264,10 @@ final class Parser {
 
   /// The bank string [code]'s templates use, so generic and template rows
   /// match on (bank, account); the institution's name if it has no template.
+  /// The name payments from [bank] carry on their rows: a template may use a
+  /// shorter name than [BankInfo.name] ("Canara" for "Canara Bank").
+  String rowNameOf(BankInfo bank) => _bankNameOf(bank.senders.first);
+
   String _bankNameOf(String code) {
     for (final t in _bundle.templates) {
       if (t.senders.contains(code)) return t.bank;

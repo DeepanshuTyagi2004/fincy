@@ -114,6 +114,7 @@ void main() {
         ('Data and privacy', 'Share category votes'),
         ('Categories', 'Groceries'),
         ('Re-read messages', 'Fincy re-reads all your messages'),
+        ('Import statement', 'not kept or sent'),
         ('Export data', 'Export is on Premium'),
         ('Plan', 'You are on the Free plan.'),
         ('Sign out', 'Sign out?'),
@@ -129,7 +130,9 @@ void main() {
       }
     });
 
-    shellTest('iPhone has no Re-read messages row', (tester) async {
+    shellTest('iPhone has Import statement but no Re-read messages', (
+      tester,
+    ) async {
       final rig = ProfileRig(FakeApi());
       final engine = await openEngine(tester);
       await rig.pump(
@@ -139,6 +142,11 @@ void main() {
         overrides: [platformProvider.overrideWithValue(TargetPlatform.iOS)],
       );
       expect(find.widgetWithText(ListRow, 'Re-read messages'), findsNothing);
+      final row = find.widgetWithText(ListRow, 'Import statement');
+      await see(tester, row);
+      await tester.tap(row);
+      await settleReal(tester);
+      expect(find.text('Choose PDF'), findsOneWidget);
     });
 
     shellTest('fits 320 dp at 200% text in both themes', (tester) async {

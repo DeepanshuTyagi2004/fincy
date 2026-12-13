@@ -224,6 +224,13 @@ class SettingsPage extends ConsumerWidget {
                 l10n.settingsImport,
                 SettingsSections.statementImport,
               ),
+            navRow(
+              context,
+              icon: Icons.picture_as_pdf_outlined,
+              title: l10n.settingsStatement,
+              subtitle: l10n.statementSettingsBody,
+              route: Routes.statementImport,
+            ),
             nav(Icons.ios_share, l10n.settingsExport, SettingsSections.export),
             navRow(
               context,

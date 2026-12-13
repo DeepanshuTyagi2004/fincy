@@ -9604,6 +9604,174 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Your balances add up with what Fincy has seen.'**
   String get balanceChecksEmpty;
+
+  /// Settings row: opens the bank statement import.
+  ///
+  /// In en, this message translates to:
+  /// **'Import statement'**
+  String get settingsStatement;
+
+  /// Title of the bank statement import page.
+  ///
+  /// In en, this message translates to:
+  /// **'Import statement'**
+  String get statementImportTitle;
+
+  /// Statement import: what the page does and where the file stays.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick a bank statement PDF. Fincy reads it on this phone and adds the payments it is missing. The file and its text are not kept or sent anywhere.'**
+  String get statementImportIntro;
+
+  /// Statement import: button that opens the file picker.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose PDF'**
+  String get statementImportPick;
+
+  /// Statement import: shown while the PDF is read.
+  ///
+  /// In en, this message translates to:
+  /// **'Reading your statement...'**
+  String get statementImportReading;
+
+  /// Statement import: title when the PDF has no text.
+  ///
+  /// In en, this message translates to:
+  /// **'This PDF is a scan'**
+  String get statementImportScanTitle;
+
+  /// Statement import: message when the PDF has no text layer.
+  ///
+  /// In en, this message translates to:
+  /// **'This PDF is a scan. Fincy can read only statements downloaded from your bank.'**
+  String get statementImportScan;
+
+  /// Statement import: title when the PDF cannot be read as a statement.
+  ///
+  /// In en, this message translates to:
+  /// **'Fincy couldn\'t read this statement'**
+  String get statementImportUnreadableTitle;
+
+  /// Statement import: message under the unreadable title.
+  ///
+  /// In en, this message translates to:
+  /// **'Try a statement PDF downloaded from your bank\'s app or website.'**
+  String get statementImportUnreadable;
+
+  /// Statement import: button on an error, picks a different file.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose another PDF'**
+  String get statementImportTryAgain;
+
+  /// Dialog title: the PDF is locked.
+  ///
+  /// In en, this message translates to:
+  /// **'Statement password'**
+  String get statementPasswordTitle;
+
+  /// Dialog message: asks for the PDF password.
+  ///
+  /// In en, this message translates to:
+  /// **'This PDF is locked. Fincy uses the password once to open it and does not keep it.'**
+  String get statementPasswordBody;
+
+  /// Dialog error: the PDF password was wrong.
+  ///
+  /// In en, this message translates to:
+  /// **'That password did not work. Try again.'**
+  String get statementPasswordWrong;
+
+  /// Dialog field hint: the PDF password.
+  ///
+  /// In en, this message translates to:
+  /// **'Password'**
+  String get statementPasswordHint;
+
+  /// Dialog button: tries the password.
+  ///
+  /// In en, this message translates to:
+  /// **'Unlock'**
+  String get statementPasswordOpen;
+
+  /// Statement preview: label of the bank row.
+  ///
+  /// In en, this message translates to:
+  /// **'Bank'**
+  String get statementBankLabel;
+
+  /// Statement preview: bank row when the statement names no known bank.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose your bank'**
+  String get statementBankChoose;
+
+  /// Title of the bank list sheet in the statement preview.
+  ///
+  /// In en, this message translates to:
+  /// **'Which bank?'**
+  String get statementBankSheetTitle;
+
+  /// Statement preview: account field hint.
+  ///
+  /// In en, this message translates to:
+  /// **'Last 4 digits of the account'**
+  String get statementAccountHint;
+
+  /// Statement preview: account field label for screen readers.
+  ///
+  /// In en, this message translates to:
+  /// **'Account ending'**
+  String get statementAccountLabel;
+
+  /// Statement preview: the first and last day of the statement.
+  ///
+  /// In en, this message translates to:
+  /// **'{from} to {to}'**
+  String statementPeriod(String from, String to);
+
+  /// Statement preview: how many rows Fincy has and will add.
+  ///
+  /// In en, this message translates to:
+  /// **'{already} already in Fincy · {added} new'**
+  String statementCounts(int already, int added);
+
+  /// Statement preview: rows that failed the balance check, appended to the counts line.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} couldn\'t be read'**
+  String statementUnreadableRows(int count);
+
+  /// Statement preview: message when no row is new.
+  ///
+  /// In en, this message translates to:
+  /// **'Everything in this statement is already in Fincy.'**
+  String get statementNothingNew;
+
+  /// Statement preview: button that adds the new rows.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Add 1 payment} other{Add {count} payments}}'**
+  String statementAdd(int count);
+
+  /// Snack after a statement import.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Added 1 payment from your statement} other{Added {count} payments from your statement}}'**
+  String statementAdded(int count);
+
+  /// Statement import: shown while rows are added.
+  ///
+  /// In en, this message translates to:
+  /// **'Adding payments...'**
+  String get statementImporting;
+
+  /// Settings: statement import row, subtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Add the payments Fincy missed from a bank statement PDF. Fincy reads it on this phone and keeps nothing of the file.'**
+  String get statementSettingsBody;
 }
 
 class _AppLocalizationsDelegate

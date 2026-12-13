@@ -102,6 +102,7 @@ Play Console > App content > Data safety. Declare, consistently with the privacy
 - **Scan to pay (section 3.2):** no photos or video are collected or transmitted. The camera frame is read on the device and discarded. The scanned payee, UPI ID and category are stored on the phone only (the encrypted ledger). The ML Kit SDK inside `mobile_scanner` does collect diagnostics, so declare, as collected by the SDK, used for analytics and app functionality only, not shared for advertising: **Device or other IDs** (per-installation identifiers), **App info and performance > Diagnostics**, and device information as Google's ML Kit disclosure lists it. Re-read `https://developers.google.com/ml-kit/android-data-disclosure` when filling the form.
 - Phone numbers: a number the user picks is sent once for the Fincy lookup and not stored; numbers of non-users are never stored on the server (section 3.3, `DECISIONS.md` #177).
 - Photos and the FCM token (section 3.3).
+- **Statement PDFs (section 3.4):** a statement the user picks is read on the device and not collected. The file, its text and its password are not stored or sent. The payments added from it are Financial info, stored on the phone only.
 
 ### 2.7 Financial features declaration
 
@@ -182,6 +183,14 @@ None of these SDKs receives SMS-derived data. Before the first release: add the 
   - **Device or other IDs:** the FCM token, app functionality.
 - **iOS App Store:** `CNContactPickerViewController` needs no contacts permission and no `NSContactsUsageDescription`. Guideline 5.1.2(iv) (no contact database, no select-all) is met. 5.1.2(v) is met by a user-started invite with the message shown before it is sent (share sheet or prefilled SMS). Keys: `NSPhotoLibraryUsageDescription` (new), `NSCameraUsageDescription` (text updated for receipts and group photos), the Push Notifications capability and the `remote-notification` background mode. Privacy labels: Photos, Device ID, Phone Number (not stored). Check that the Firebase Messaging version ships its privacy manifest.
 - **DPDP:** the Rules were notified on 2025-11-13; notice, consent and safeguard duties apply from 2027-05-13. A non-user's number is personal data. Fincy sends it nowhere except the transient lookup and stores nothing about that person. Counsel to confirm the lookup and the invite message (`STATUS.md`, Waiting on owner).
+
+### 3.4 Bank statement import (added 2026-12-13, `DECISIONS.md` #194, #195)
+
+- **File picking without storage permission:** `file_selector` opens the system file picker (Android Storage Access Framework, iOS document picker) on PDFs. Fincy gets only the file the user chooses. No `READ_EXTERNAL_STORAGE`, `READ_MEDIA_*` or `MANAGE_EXTERNAL_STORAGE`, and none may be added. Check the merged manifest.
+- **On-device reading:** `pdfrx` (PDFium, bundled; no network) takes the text of each page on the phone. The picker's cache copy is deleted once read, and the PDF is never copied into app storage.
+- **Password:** a locked PDF asks for its password in a dialog. It goes to PDFium and nowhere else: not stored, not logged, not sent.
+- **No text kept:** the extracted text lives in memory while the page is open. Logs carry counts only.
+- **Data safety:** files the user chooses are read on the device and not collected or shared. The payments added from a statement stay on the phone and are never synced (same as Gmail, `DECISIONS.md` #110).
 
 ## 4. Submission checklist
 

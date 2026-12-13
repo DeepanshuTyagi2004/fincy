@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:path_provider/path_provider.dart';
+import 'package:pdfrx/pdfrx.dart' show pdfrxFlutterInitialize;
 
 import 'app/app.dart';
 import 'app/background_main.dart';
@@ -15,6 +16,8 @@ import 'platform/contract.g.dart' show FincyHostApi;
 /// Platform glue only: the plugin lookups, then [startApp] (tested).
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  // The statement import reads PDFs with pdfrx before any of its widgets.
+  await pdfrxFlutterInitialize();
   runApp(
     await startApp(
       keys: const SecureKeyStore(),

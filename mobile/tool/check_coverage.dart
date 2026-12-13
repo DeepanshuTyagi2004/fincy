@@ -36,6 +36,12 @@ const _excluded = {
   'lib/features/profile/share_csv.dart':
       'one call into the share_plus plugin, which needs a device; the CSV '
       'sharer is faked at the platform boundary in tests',
+  'lib/features/statement/pdfrx_statement_pdf.dart':
+      'the pdfrx PDF engine, which needs a device; StatementPdf is faked at '
+      'the platform boundary in tests',
+  'lib/features/statement/statement_file_picker.dart':
+      'one call into the file_selector plugin, which needs a device; the '
+      'picker is faked at the platform boundary in tests',
   // Only `static const` fields (abstract final classes): nothing to execute.
   'lib/app/theme/splits_tokens.dart':
       'compile-time constants only, no executable lines (absent from lcov)',

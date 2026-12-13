@@ -43,7 +43,7 @@ import 'recurring/recurring.dart';
 import 'rules/rules.dart' as rules_;
 import 'scan/upi_qr.dart';
 import 'statement/statement_import.dart';
-import 'statement/statement_reader.dart' show StatementReading;
+import 'statement/statement_reader.dart' show StatementReading, readStatement;
 import 'store/database.dart';
 
 final _emailShape = RegExp(r'^[^\s@]+@[^\s@.]+(?:\.[^\s@.]+)+$');
@@ -910,6 +910,15 @@ final class FincyEngine {
       isUnknownBank: _parser.isUnknownBank,
     );
   }
+
+  /// Reads bank statement text, one string per PDF page, with the bundle this
+  /// engine runs on. Pure: nothing is stored; see [readStatement].
+  StatementReading readStatementPages(List<String> pages) =>
+      readStatement(pages, _parser.bundle);
+
+  /// The name [bank]'s payments carry on their rows, which is what
+  /// [previewStatement] and [importStatement] take as `bank`.
+  String bankRowName(BankInfo bank) => _parser.rowNameOf(bank);
 
   /// What importing [reading] into [bank] (display name, as on its rows)
   /// would do: how many rows Fincy already has and how many it would add.

@@ -12,7 +12,6 @@ import '../../widgets/fincy_card.dart';
 import '../../widgets/fincy_scaffold.dart';
 import '../../widgets/screen_header.dart';
 import '../../widgets/states.dart';
-import '../profile/settings_pages.dart' show SettingsSections;
 import 'balance_gaps.dart';
 
 /// Every open balance gap, newest first, each with Add it and Not now, and
@@ -59,9 +58,7 @@ class BalanceChecksPage extends ConsumerWidget {
                     key: const ValueKey('balance-import'),
                     label: l10n.balanceChecksImport,
                     kind: FincyButtonKind.outline,
-                    onPressed: () => context.push(
-                      Routes.settingsOf(SettingsSections.statementImport),
-                    ),
+                    onPressed: () => context.push(Routes.statementImport),
                   ),
                 ],
               ),

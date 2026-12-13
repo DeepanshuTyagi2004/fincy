@@ -230,6 +230,9 @@ abstract final class Routes {
   /// Every open balance gap, with Add it, Not now and Import statement.
   static const balanceChecks = '/balance-checks';
 
+  /// Pick a bank statement PDF and add the payments Fincy is missing.
+  static const statementImport = '/import-statement';
+
   /// The UPI QR scanner. Opens without the app lock (`authRedirect`).
   static const scan = '/scan';
   static const scanGuide = '/scan-guide';

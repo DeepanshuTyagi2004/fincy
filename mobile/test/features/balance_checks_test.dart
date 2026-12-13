@@ -1,7 +1,6 @@
 import 'package:fincy/features/add/add_expense_page.dart';
 import 'package:fincy/features/balance/balance_checks_page.dart';
 import 'package:fincy/features/balance/balance_gaps.dart';
-import 'package:fincy/features/profile/settings_extra_pages.dart';
 import 'package:fincy_engine/fincy_engine.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -174,13 +173,13 @@ void main() {
       expect(page.prefill.amount, const Paise(50000));
     });
 
-    shellTest('Import statement opens the Settings import section', (
+    shellTest('Import statement opens the statement import page', (
       tester,
     ) async {
       await _open(tester, _credited, location: '/balance-checks');
       await tester.tap(find.text('Import statement'));
       await settleReal(tester);
-      expect(find.byType(ImportSection), findsOneWidget);
+      expect(find.text('Choose PDF'), findsOneWidget);
     });
 
     shellTest('a failed read shows an error with Try again', (tester) async {

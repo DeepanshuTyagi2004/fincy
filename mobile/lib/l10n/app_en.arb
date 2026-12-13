@@ -7822,5 +7822,148 @@
   "balanceChecksEmpty": "Your balances add up with what Fincy has seen.",
   "@balanceChecksEmpty": {
     "description": "Balance checks page: message when no gap is open."
+  },
+  "settingsStatement": "Import statement",
+  "@settingsStatement": {
+    "description": "Settings row: opens the bank statement import."
+  },
+  "statementImportTitle": "Import statement",
+  "@statementImportTitle": {
+    "description": "Title of the bank statement import page."
+  },
+  "statementImportIntro": "Pick a bank statement PDF. Fincy reads it on this phone and adds the payments it is missing. The file and its text are not kept or sent anywhere.",
+  "@statementImportIntro": {
+    "description": "Statement import: what the page does and where the file stays."
+  },
+  "statementImportPick": "Choose PDF",
+  "@statementImportPick": {
+    "description": "Statement import: button that opens the file picker."
+  },
+  "statementImportReading": "Reading your statement...",
+  "@statementImportReading": {
+    "description": "Statement import: shown while the PDF is read."
+  },
+  "statementImportScanTitle": "This PDF is a scan",
+  "@statementImportScanTitle": {
+    "description": "Statement import: title when the PDF has no text."
+  },
+  "statementImportScan": "This PDF is a scan. Fincy can read only statements downloaded from your bank.",
+  "@statementImportScan": {
+    "description": "Statement import: message when the PDF has no text layer."
+  },
+  "statementImportUnreadableTitle": "Fincy couldn't read this statement",
+  "@statementImportUnreadableTitle": {
+    "description": "Statement import: title when the PDF cannot be read as a statement."
+  },
+  "statementImportUnreadable": "Try a statement PDF downloaded from your bank's app or website.",
+  "@statementImportUnreadable": {
+    "description": "Statement import: message under the unreadable title."
+  },
+  "statementImportTryAgain": "Choose another PDF",
+  "@statementImportTryAgain": {
+    "description": "Statement import: button on an error, picks a different file."
+  },
+  "statementPasswordTitle": "Statement password",
+  "@statementPasswordTitle": {
+    "description": "Dialog title: the PDF is locked."
+  },
+  "statementPasswordBody": "This PDF is locked. Fincy uses the password once to open it and does not keep it.",
+  "@statementPasswordBody": {
+    "description": "Dialog message: asks for the PDF password."
+  },
+  "statementPasswordWrong": "That password did not work. Try again.",
+  "@statementPasswordWrong": {
+    "description": "Dialog error: the PDF password was wrong."
+  },
+  "statementPasswordHint": "Password",
+  "@statementPasswordHint": {
+    "description": "Dialog field hint: the PDF password."
+  },
+  "statementPasswordOpen": "Unlock",
+  "@statementPasswordOpen": {
+    "description": "Dialog button: tries the password."
+  },
+  "statementBankLabel": "Bank",
+  "@statementBankLabel": {
+    "description": "Statement preview: label of the bank row."
+  },
+  "statementBankChoose": "Choose your bank",
+  "@statementBankChoose": {
+    "description": "Statement preview: bank row when the statement names no known bank."
+  },
+  "statementBankSheetTitle": "Which bank?",
+  "@statementBankSheetTitle": {
+    "description": "Title of the bank list sheet in the statement preview."
+  },
+  "statementAccountHint": "Last 4 digits of the account",
+  "@statementAccountHint": {
+    "description": "Statement preview: account field hint."
+  },
+  "statementAccountLabel": "Account ending",
+  "@statementAccountLabel": {
+    "description": "Statement preview: account field label for screen readers."
+  },
+  "statementPeriod": "{from} to {to}",
+  "@statementPeriod": {
+    "description": "Statement preview: the first and last day of the statement.",
+    "placeholders": {
+      "from": {
+        "type": "String"
+      },
+      "to": {
+        "type": "String"
+      }
+    }
+  },
+  "statementCounts": "{already} already in Fincy · {added} new",
+  "@statementCounts": {
+    "description": "Statement preview: how many rows Fincy has and will add.",
+    "placeholders": {
+      "already": {
+        "type": "int"
+      },
+      "added": {
+        "type": "int"
+      }
+    }
+  },
+  "statementUnreadableRows": "{count} couldn't be read",
+  "@statementUnreadableRows": {
+    "description": "Statement preview: rows that failed the balance check, appended to the counts line.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "statementNothingNew": "Everything in this statement is already in Fincy.",
+  "@statementNothingNew": {
+    "description": "Statement preview: message when no row is new."
+  },
+  "statementAdd": "{count, plural, =1{Add 1 payment} other{Add {count} payments}}",
+  "@statementAdd": {
+    "description": "Statement preview: button that adds the new rows.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "statementAdded": "{count, plural, =1{Added 1 payment from your statement} other{Added {count} payments from your statement}}",
+  "@statementAdded": {
+    "description": "Snack after a statement import.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "statementImporting": "Adding payments...",
+  "@statementImporting": {
+    "description": "Statement import: shown while rows are added."
+  },
+  "statementSettingsBody": "Add the payments Fincy missed from a bank statement PDF. Fincy reads it on this phone and keeps nothing of the file.",
+  "@statementSettingsBody": {
+    "description": "Settings: statement import row, subtitle."
   }
 }

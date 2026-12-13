@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:drift/drift.dart' show Value;
 import 'package:fincy_engine/fincy_engine.dart';
 import 'package:fincy_engine/src/domain/counterparty.dart';
@@ -96,6 +98,16 @@ void main() {
 
   Future<int> ledgerCount() async =>
       (await engine.database.select(engine.database.transactions).get()).length;
+
+  test('readStatementPages reads with the engine bundle', () {
+    final r = engine.readStatementPages([
+      File('test/fixtures/statements/canara.txt').readAsStringSync(),
+    ]);
+    expect(r.bankId, 'canara');
+    expect(r.rows, isNotEmpty);
+    final bank = engine.supportedBanks.firstWhere((b) => b.id == r.bankId);
+    expect((bank.name, engine.bankRowName(bank)), ('Canara Bank', 'Canara'));
+  });
 
   test('matches rows already in Fincy', () async {
     await engine.ingest([_debit(500, 9500, _at(6))]);

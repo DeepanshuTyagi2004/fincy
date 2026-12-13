@@ -5958,4 +5958,117 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get balanceChecksEmpty =>
       'Your balances add up with what Fincy has seen.';
+
+  @override
+  String get settingsStatement => 'Import statement';
+
+  @override
+  String get statementImportTitle => 'Import statement';
+
+  @override
+  String get statementImportIntro =>
+      'Pick a bank statement PDF. Fincy reads it on this phone and adds the payments it is missing. The file and its text are not kept or sent anywhere.';
+
+  @override
+  String get statementImportPick => 'Choose PDF';
+
+  @override
+  String get statementImportReading => 'Reading your statement...';
+
+  @override
+  String get statementImportScanTitle => 'This PDF is a scan';
+
+  @override
+  String get statementImportScan =>
+      'This PDF is a scan. Fincy can read only statements downloaded from your bank.';
+
+  @override
+  String get statementImportUnreadableTitle =>
+      'Fincy couldn\'t read this statement';
+
+  @override
+  String get statementImportUnreadable =>
+      'Try a statement PDF downloaded from your bank\'s app or website.';
+
+  @override
+  String get statementImportTryAgain => 'Choose another PDF';
+
+  @override
+  String get statementPasswordTitle => 'Statement password';
+
+  @override
+  String get statementPasswordBody =>
+      'This PDF is locked. Fincy uses the password once to open it and does not keep it.';
+
+  @override
+  String get statementPasswordWrong => 'That password did not work. Try again.';
+
+  @override
+  String get statementPasswordHint => 'Password';
+
+  @override
+  String get statementPasswordOpen => 'Unlock';
+
+  @override
+  String get statementBankLabel => 'Bank';
+
+  @override
+  String get statementBankChoose => 'Choose your bank';
+
+  @override
+  String get statementBankSheetTitle => 'Which bank?';
+
+  @override
+  String get statementAccountHint => 'Last 4 digits of the account';
+
+  @override
+  String get statementAccountLabel => 'Account ending';
+
+  @override
+  String statementPeriod(String from, String to) {
+    return '$from to $to';
+  }
+
+  @override
+  String statementCounts(int already, int added) {
+    return '$already already in Fincy · $added new';
+  }
+
+  @override
+  String statementUnreadableRows(int count) {
+    return '$count couldn\'t be read';
+  }
+
+  @override
+  String get statementNothingNew =>
+      'Everything in this statement is already in Fincy.';
+
+  @override
+  String statementAdd(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Add $count payments',
+      one: 'Add 1 payment',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String statementAdded(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Added $count payments from your statement',
+      one: 'Added 1 payment from your statement',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get statementImporting => 'Adding payments...';
+
+  @override
+  String get statementSettingsBody =>
+      'Add the payments Fincy missed from a bank statement PDF. Fincy reads it on this phone and keeps nothing of the file.';
 }
