@@ -60,6 +60,10 @@ void main() {
       'terms',
       'this email',
       'unsubscribe',
+      'us at',
+      'your',
+      'our support',
+      'help@',
     ];
     final bodies = {
       'no name at all':
@@ -84,7 +88,25 @@ void main() {
       'footer line starting To with colon-less ref':
           '$lead\nTo unsubscribe click here\nUTR 123456789012',
       'boilerplate only': '$lead $tail',
+      'write to us at': '$lead write to us at help@sliceit.com',
+      'copy sent to your email':
+          '$lead A copy has been sent to your email abc@gmail.com',
+      'reach out to us at phone':
+          '$lead Reach out to us at 080 4832 9999 or help@sliceit.com',
+      'reach out to our support team':
+          '$lead Reach out to our support team  now',
+      'add money to your account':
+          '$lead Add money to your account  today',
     };
+    final credits = {
+      'credit hear from us at':
+          'Hi NAME, \u20b940 credited to your slice account xx1234 via UPI. '
+          'Hear from us at help@sliceit.com',
+      'credit reversal from your app':
+          'Hi NAME, \u20b940 credited to your slice account xx1234 via UPI. '
+          'Request a reversal from your app  today',
+    };
+    bodies.addAll(credits);
     bodies.forEach((name, body) {
       test(name, () async {
         await engine.ingestEmails([
