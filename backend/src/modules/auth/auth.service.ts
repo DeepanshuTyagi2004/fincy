@@ -4,6 +4,7 @@ import type { EntityManager } from '@mikro-orm/postgresql';
 import type { Config } from '../../config.js';
 import { signAccessToken, ACCESS_TOKEN_TTL_SEC } from '../../http/access-token.js';
 import { HttpError } from '../../http/errors.js';
+import { PushTokenSchema } from '../push/push.entity.js';
 import { DeviceSchema, UserSchema } from '../users/user.entity.js';
 import { toUserDto, type User } from '../users/user.dto.js';
 import { RefreshTokenSchema, SecurityEventSchema } from './auth.entity.js';
@@ -220,12 +221,13 @@ export async function deleteAccount(
   });
 }
 
-/** Sign out of every device: revokes all refresh families and device sessions. */
+/** Sign out of every device: revokes all refresh families and device sessions, and forgets every push token so no signed-out phone is notified. */
 export async function logoutAll(em: EntityManager, userId: string): Promise<void> {
   await em.transactional(async (tem) => {
     const now = new Date();
     await tem.nativeUpdate(RefreshTokenSchema, { user: userId, revokedAt: null } as never, { revokedAt: now } as never);
     await tem.nativeUpdate(DeviceSchema, { user: userId, revokedAt: null } as never, { revokedAt: now } as never);
+    await tem.nativeDelete(PushTokenSchema, { user: userId } as never);
   });
 }
 

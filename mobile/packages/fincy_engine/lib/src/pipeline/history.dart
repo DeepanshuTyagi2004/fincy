@@ -7,6 +7,7 @@ import '../parse/parser.dart';
 import '../ports.dart';
 import '../store/database.dart';
 import 'ingest.dart';
+import 'repair.dart';
 
 /// Cumulative counts for one import run.
 final class ImportProgress {
@@ -331,7 +332,8 @@ Future<bool> bundleNeedsRescan(FincyDatabase db, int bundleVersion) async =>
 
 /// Reads the whole inbox again, newest to oldest, with the current bundle.
 /// Messages already stored are skipped, `unknown` and `rejected` skeletons
-/// that now parse are upgraded, and no backfill cursor moves. Records the
+/// that now parse are upgraded, what an older bundle misread is repaired, and
+/// no backfill cursor moves. Records the
 /// bundle version only after [classify] has run, so a failed run repeats.
 Stream<ImportProgress> runRescan(
   FincyDatabase db,
@@ -348,6 +350,7 @@ Stream<ImportProgress> runRescan(
   final end = _ClassifyAtEnd(classify);
   int? before;
   try {
+    if (await repairFakeReferences(db, parser, payees) > 0) onChange(null);
     while (true) {
       final page = await archive.pageBefore(before, pageLimit);
       if (page.scanned == 0) break;

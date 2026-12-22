@@ -13,6 +13,8 @@ import { meRouter } from './me.routes.js';
 
 export interface AuthLimits {
   ipPerMin: number;
+  /** Refresh only: many signed-in phones share one carrier NAT address. */
+  refreshIpPerMin: number;
   devicePerMin: number;
   phonePerHour: number;
 }
@@ -29,7 +31,7 @@ export interface AuthDeps {
   limits?: AuthLimits;
 }
 
-export const DEFAULT_AUTH_LIMITS: AuthLimits = { ipPerMin: 5, devicePerMin: 10, phonePerHour: 10 };
+export const DEFAULT_AUTH_LIMITS: AuthLimits = { ipPerMin: 5, refreshIpPerMin: 300, devicePerMin: 10, phonePerHour: 10 };
 
 export function defaultAuthDeps(config: Config): AuthDeps {
   return {
@@ -77,7 +79,7 @@ const bodyDevice = (req: Request) => {
 export function authRouter(config: Config, deps: AuthDeps): Router {
   const router = Router();
   const limits = deps.limits ?? DEFAULT_AUTH_LIMITS;
-  const ip = (name: string) => rateLimit(`auth-${name}-ip`, limits.ipPerMin, 60);
+  const ip = (name: string, perMin = limits.ipPerMin) => rateLimit(`auth-${name}-ip`, perMin, 60);
   const perDevice = (name: string) => rateLimit(`auth-${name}-device`, limits.devicePerMin, 60, bodyDevice);
   // Per number (or per provider uid when the account has no number), after the provider verified it.
   const perPhone = (name: string) =>
@@ -137,7 +139,7 @@ export function authRouter(config: Config, deps: AuthDeps): Router {
     return { phone: id.phoneNumber, truecallerId: id.subject, key: limiterKey(id.phoneNumber) };
   });
 
-  router.post('/auth/refresh', ip('refresh'), perDevice('refresh'), async (req, response) => {
+  router.post('/auth/refresh', ip('refresh', limits.refreshIpPerMin), perDevice('refresh'), async (req, response) => {
     const body = parse(RefreshBody, req.body);
     response.json(await service.refresh(req.em, config, body.refreshToken, body.deviceId));
   });

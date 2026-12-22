@@ -101,6 +101,7 @@ Play Console > App content > Data safety. Declare, consistently with the privacy
 - The UPI registry contribution, as optional.
 - **Scan to pay (section 3.2):** no photos or video are collected or transmitted. The camera frame is read on the device and discarded. The scanned payee, UPI ID and category are stored on the phone only (the encrypted ledger). The ML Kit SDK inside `mobile_scanner` does collect diagnostics, so declare, as collected by the SDK, used for analytics and app functionality only, not shared for advertising: **Device or other IDs** (per-installation identifiers), **App info and performance > Diagnostics**, and device information as Google's ML Kit disclosure lists it. Re-read `https://developers.google.com/ml-kit/android-data-disclosure` when filling the form.
 - Phone numbers: a number the user picks is sent once for the Fincy lookup and not stored; numbers of non-users are never stored on the server (section 3.3, `DECISIONS.md` #177).
+- **Splits with Fincy users:** the title, amounts, category, notes and settle-ups are stored on the backend and shown to the people in the split. Declare them as Financial info and Other user-generated content, collected, app functionality. The in-app texts (`privacyBody`, `helpFaq2A`, `termsBody`) say so.
 - Photos and the FCM token (section 3.3).
 - **Statement PDFs (section 3.4):** a statement the user picks is read on the device and not collected. The file, its text and its password are not stored or sent. The payments added from it are Financial info, stored on the phone only.
 

@@ -71,6 +71,19 @@ void main() {
     });
   }
 
+  // The phone drops what the gate refuses, so a message the parser reads but
+  // the gate does not admit is a missing payment (#1 of the 2026-12-22 audit).
+  test('the gate admits every message that is a payment', () {
+    final gate = GatePolicy.fromBundle(loadBundle());
+    final dropped = [
+      for (final f in corpus)
+        if ((f['expect'] as Map)['outcome'] == 'parsed' &&
+            !gate.admits(f['sender'] as String, RawText(f['body'] as String)))
+          f['name'],
+    ];
+    expect(dropped, isEmpty);
+  });
+
   test('corpus size, issuers and pass rate', () {
     final issuers = {for (final f in corpus) f['issuer']};
     final negatives = corpus.where(

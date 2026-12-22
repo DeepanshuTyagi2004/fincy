@@ -36,6 +36,115 @@ void main() {
     },
   );
 
+  group('the reference is a number, never the word before it', () {
+    for (final (wording, expected) in [
+      ('UPI Reference number 634512345678', '634512345678'),
+      ('UPI transaction reference number is 634512345678', '634512345678'),
+      ('Reference Number: 634512345678', '634512345678'),
+      ('UTR number: SBIN0012345678', 'SBIN0012345678'),
+      ('Ref No 634512345678', '634512345678'),
+      ('RefNo634512345678', '634512345678'),
+      ('RefNoHDFC0012345678', 'HDFC0012345678'),
+      ('BankRef:634512345678', '634512345678'),
+      ('for refreshments', null),
+      ('Reference pending', null),
+    ]) {
+      test(wording, () => expect(referenceIn(wording), expected));
+    }
+  });
+
+  test('a comma after a whole-rupee amount is not part of it', () {
+    final f = parser.parse(
+      sms(
+        'VM-KOTAKB',
+        'Your A/c XX1234 is debited with Rs 500, Info: UPI to RAHUL. '
+            'Ref 634512345678. Avl Bal Rs 9,500, call us if not done by you',
+      ),
+    );
+    expect((f as Parsed).facts.amount, Paise(50000));
+    expect(f.facts.balance, Paise(950000));
+  });
+
+  test('a foreign-currency card alert never reads the limit as the spend', () {
+    for (final limit in [
+      'The Available Credit Limit on your card is INR 1,19,324.52 and Total '
+          'Credit Limit is INR 2,00,000.00.',
+      'Available limit on card XX0000: Rs 1,19,324.52',
+      'AvlLmt: INR 1,19,324.52',
+      'Avl Limit as on 04-Dec-26: INR 1,19,324.52',
+      'Available credit: INR 1,19,324.52',
+    ]) {
+      final o = parser.parse(
+        sms(
+          'VM-ICICIB',
+          'Your ICICI Bank Credit Card XX0000 has been used for a transaction '
+              'of USD 23.60 on Dec 04, 2026. Info: SAMPLE SHOP. $limit',
+        ),
+      );
+      expect(o, isNot(isA<Parsed>()), reason: limit);
+    }
+  });
+
+  test('an account named after its limit still moves money', () {
+    for (final (body, direction) in [
+      (
+        'Your Overdraft Limit A/c XX1234 is debited by Rs 500.00 on 04-12-26 '
+            'to RAVI. Ref No 634512345678',
+        Direction.debit,
+      ),
+      (
+        'Your Overdraft Limit A/c XX1234: withdrawal of Rs 500.00 at ATM. '
+            'Avl Bal Rs 9,000.00',
+        Direction.debit,
+      ),
+      (
+        'Cash Credit Limit A/c XX1234 credited with Rs 500.00 by NEFT from '
+            'RAVI. Ref No 634512345678',
+        Direction.credit,
+      ),
+    ]) {
+      final o = parser.parse(sms('VM-KOTAKB', body));
+      expect(o, isA<Parsed>(), reason: body);
+      expect((o as Parsed).facts.amount, Paise(50000), reason: body);
+      expect(o.facts.direction, direction, reason: body);
+    }
+  });
+
+  test('a rupee amount next to a foreign one is still the spend', () {
+    final o = parser.parse(
+      sms(
+        'VM-ICICIB',
+        'Your ICICI Bank Credit Card XX0000 has been used for a transaction '
+            'of USD 23.60 (INR 1,980.50) on Dec 04, 2026. Info: SAMPLE SHOP. '
+            'The Available Credit Limit on your card is INR 1,19,324.52.',
+      ),
+    );
+    expect((o as Parsed).facts.amount, Paise(198050));
+  });
+
+  test('a payment made without an OTP is a payment', () {
+    for (final body in [
+      'Rs 500.00 debited via Card ending 1234 is a recurring payment without '
+          'OTP at SAMPLE',
+      'Rs 500.00 debited. Card 1234 is a contactless no OTP transaction',
+      'Rs 500.00 debited. Card 1234 is your card for non OTP payments',
+    ]) {
+      expect(parser.parse(sms('AX-AXISBK', body)), isA<Parsed>(), reason: body);
+    }
+  });
+
+  test('an OTP message with words before "OTP" is no payment', () {
+    for (final body in [
+      '123456 is SECRET OTP for txn of INR 500.00 at SAMPLE on card XX1234.',
+      '123456 is your SBI OTP for txn of INR 500.00 at SAMPLE.',
+      '123456 is your transaction OTP for INR 500.00 debited at SAMPLE.',
+    ]) {
+      final o = parser.parse(sms('AX-AXISBK', body));
+      expect(o, isA<NonFinancial>(), reason: body);
+      expect((o as NonFinancial).kind, NonFinancialKind.otp, reason: body);
+    }
+  });
+
   test('the user\'s own VPA is not the payee\'s', () {
     TransactionFacts? read(String body) =>
         readGeneric(body, bundle: loadBundle(), bank: 'kotak', receivedAt: t);
