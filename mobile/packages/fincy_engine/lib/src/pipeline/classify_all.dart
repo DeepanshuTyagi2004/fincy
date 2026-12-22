@@ -306,6 +306,7 @@ Map<int, TransferMark> transferMarksOf(
             ? TemplateKind.cardPayment
             : TemplateKind.payment,
         merchant: merchantOf[r.id],
+        byCard: r.method == PaymentMethod.card.name,
       ),
 ], userName: userName);
 
@@ -850,7 +851,8 @@ Future<List<ConfirmedPattern>> confirmedPatterns(FincyDatabase db) async {
 /// Merges fresh detections into `pattern_candidates`. A confirmed or turned
 /// off row keeps its category (and, while its id holds, its rule); when the id
 /// drifts to another band step the row moves to the new id with its status,
-/// category and dismissal (see [_driftedRow]); a dismissed row stays dismissed until
+/// category and dismissal (see [_driftedRow]; a confirmed row's new rule also
+/// covers its old one); a dismissed row stays dismissed until
 /// [dismissalPeriod] passes or its evidence doubles; a suggested or insight
 /// row that is no longer detected is deleted.
 Future<void> _savePatterns(
@@ -910,6 +912,10 @@ Future<void> _savePatterns(
           .insert(
             fresh.copyWith(
               status: Value(status),
+              // Payments the user's confirmed rule sorted stay sorted.
+              ruleJson: status == PatternStatus.confirmed.name
+                  ? Value(_widenedRuleJson(c.rule!, carried))
+                  : const Value.absent(),
               category: Value(back ? c.category : carried.category),
               dismissedAt: Value(back ? null : carried.dismissedAt),
               dismissedEvidence: Value(back ? null : carried.dismissedEvidence),
@@ -981,6 +987,14 @@ PatternRow? _driftedRow(
     if (_stableKey(c.kind, rule) == key) return p;
   }
   return null;
+}
+
+/// [fresh] widened to still cover the rule [old] holds.
+String _widenedRuleJson(PatternRule fresh, PatternRow old) {
+  final held = PatternRule.fromJson(
+    jsonDecode(old.ruleJson!) as Map<String, Object?>,
+  );
+  return jsonEncode(fresh.including(held).toJson());
 }
 
 String _statusOf(PatternRow old, PatternCandidate c, DateTime nowUtc) {

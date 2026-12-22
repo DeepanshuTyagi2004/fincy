@@ -1071,6 +1071,24 @@ void main() {
       expect(find.text('Delete entry'), findsOneWidget);
     });
 
+    shellTest('a changed category is for this entry only (#27)', (
+      tester,
+    ) async {
+      final (engine, id) = await openManual(tester);
+      await tester.tap(find.text('Change category'));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('Always for'), findsNothing);
+      await tester.tap(find.text('Groceries').last);
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 100)),
+      );
+      await tester.pumpAndSettle();
+      final entries = await tester.runAsync(() => engine.watchLedger().first);
+      expect(entries!.single.id, id);
+      expect(entries.single.category, 'groceries');
+      expect(await tester.runAsync(engine.rules), isEmpty);
+    });
+
     shellTest('a message-made payment has no Delete entry', (tester) async {
       final engine = await openEngine(tester, messages: sampleMessages);
       await pumpApp(tester, engine, initialLocation: '/txn/3');

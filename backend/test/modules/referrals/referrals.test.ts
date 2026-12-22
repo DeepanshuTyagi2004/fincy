@@ -4,7 +4,9 @@ import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { createApp } from '../../../src/app.js';
 import { signAccessToken } from '../../../src/http/access-token.js';
 import { noPremium, type EntitlementPort } from '../../../src/modules/ports.js';
-import { ensureReferralCode, generateCode, redeemReferral, referralStats, refereeHash } from '../../../src/modules/referrals/referrals.service.js';
+import { ensureReferralCode, generateCode, redeemReferral, referralStats, refereeHash, refereeHashes } from '../../../src/modules/referrals/referrals.service.js';
+import type { VerifiedIdentity } from '../../../src/modules/auth/auth.service.js';
+import { referralOnNewUser } from '../../../src/modules/wiring.js';
 import { testDb, type TestDb } from '../../support/db.js';
 import { createUser } from '../../support/users.js';
 
@@ -163,5 +165,42 @@ describe('refereeHash', () => {
     expect(uid).not.toBe(phone);
     expect(refereeHash(pepper, { truecallerId: 'u1' })).toBe(uid);
     expect(refereeHash(pepper, { firebaseUid: 'u2' })).not.toBe(uid);
+  });
+});
+
+describe('refereeHashes', () => {
+  const pepper = 'p'.repeat(32);
+  it('stores the phone, else the provider sub; the old uid hash is still recognised', () => {
+    const sub = refereeHashes(pepper, { firebaseUid: 'new-uid', providerIds: ['google.com:42'] });
+    expect(sub[0]).toBe(refereeHashes(pepper, { firebaseUid: 'other-uid', providerIds: ['google.com:42'] })[0]);
+    expect(sub[0]).not.toBe(refereeHashes(pepper, { providerIds: ['apple.com:42'] })[0]);
+    expect(sub).toContain(refereeHash(pepper, { firebaseUid: 'new-uid' }));
+    const phone = refereeHashes(pepper, { phone: '+919800000001', providerIds: ['google.com:42'] });
+    expect(phone[0]).toBe(refereeHash(pepper, { phone: '+919800000001' }));
+    expect(phone).toContain(sub[0]);
+    expect(refereeHashes(pepper, { firebaseUid: 'u1' })).toEqual([refereeHash(pepper, { firebaseUid: 'u1' })]);
+  });
+});
+
+describe('referral farming by re-creating the account', () => {
+  it('a new Firebase uid for the same Google user does not redeem again, and an old uid-hashed row still counts', async () => {
+    const referrer = await createUser(em());
+    const code = await ensureReferralCode(em(), referrer.id);
+    const hook = referralOnNewUser(db.config, entitlements);
+    const signUp = async (identity: VerifiedIdentity) => {
+      const u = await createUser(em());
+      await em().transactional((tem) => hook(tem, u.id, code, identity));
+    };
+    const joined = async () => (await referralStats(em(), referrer.id)).joined;
+
+    await signUp({ firebaseUid: 'uid-first', providerIds: ['google.com:sub-farm'] });
+    await signUp({ firebaseUid: 'uid-second', providerIds: ['google.com:sub-farm'] });
+    expect(await joined()).toBe(1);
+
+    // A row written before provider ids were hashed: keyed on the Firebase uid.
+    const old = await createUser(em());
+    await redeemReferral(em(), old.id, code, entitlements, refereeHash(db.config.REGISTRY_PEPPER, { firebaseUid: 'uid-old' }));
+    await signUp({ firebaseUid: 'uid-old', providerIds: ['google.com:sub-old'] });
+    expect(await joined()).toBe(2);
   });
 });

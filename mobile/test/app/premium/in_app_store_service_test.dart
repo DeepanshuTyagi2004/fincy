@@ -14,6 +14,7 @@ class _Platform extends InAppPurchasePlatform with MockPlatformInterfaceMixin {
   final bought = <PurchaseParam>[];
   int restores = 0;
   bool available = true;
+  bool launches = true;
 
   /// When set, products come back as Play lists them: one per offer.
   List<ProductDetails>? catalogue;
@@ -44,7 +45,7 @@ class _Platform extends InAppPurchasePlatform with MockPlatformInterfaceMixin {
   @override
   Future<bool> buyNonConsumable({required PurchaseParam purchaseParam}) async {
     bought.add(purchaseParam);
-    return true;
+    return launches;
   }
 
   @override
@@ -54,6 +55,19 @@ class _Platform extends InAppPurchasePlatform with MockPlatformInterfaceMixin {
   @override
   Future<void> restorePurchases({String? applicationUserName}) async =>
       restores++;
+}
+
+class _Addition implements InAppPurchaseAndroidPlatformAddition {
+  _Addition(this.held);
+  final List<GooglePlayPurchaseDetails> held;
+
+  @override
+  Future<QueryPurchaseDetailsResponse> queryPastPurchases({
+    String? applicationUserName,
+  }) async => QueryPurchaseDetailsResponse(pastPurchases: held);
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 
 ProductDetails _details(String id) => ProductDetails(
@@ -127,6 +141,15 @@ void main() {
     );
   });
 
+  test('a purchase sheet that fails to launch throws', () async {
+    platform.launches = false;
+    await service.products({'premium_monthly'});
+    await expectLater(
+      service.buy('premium_monthly', accountId: 'uid-1'),
+      throwsStateError,
+    );
+  });
+
   test('restore asks the platform', () async {
     await service.restore();
     expect(platform.restores, 1);
@@ -154,6 +177,40 @@ void main() {
       const StorePurchase(productId: 'p', status: StorePurchaseStatus.error),
     );
     expect(platform.completed, hasLength(1));
+  });
+
+  test('unacknowledged lists only paid, unacknowledged purchases', () async {
+    GooglePlayPurchaseDetails held(
+      String token, {
+      bool acknowledged = false,
+      PurchaseStateWrapper state = PurchaseStateWrapper.purchased,
+    }) => GooglePlayPurchaseDetails.fromPurchase(
+      PurchaseWrapper(
+        orderId: 'GPA.$token',
+        packageName: 'p',
+        purchaseTime: 0,
+        purchaseToken: token,
+        signature: '',
+        products: const ['premium_yearly'],
+        isAutoRenewing: true,
+        originalJson: '{}',
+        isAcknowledged: acknowledged,
+        purchaseState: state,
+      ),
+    ).single;
+    InAppPurchasePlatformAddition.instance = _Addition([
+      held('new'),
+      held('acked', acknowledged: true),
+      held('unpaid', state: PurchaseStateWrapper.pending),
+    ]);
+    addTearDown(() => InAppPurchasePlatformAddition.instance = null);
+
+    final got = await service.unacknowledged();
+
+    expect(got.map((p) => (p.proof, p.status, p.id)), [
+      ('new', StorePurchaseStatus.purchased, 'GPA.new'),
+    ]);
+    expect(got.single.handle, isA<GooglePlayPurchaseDetails>());
   });
 
   group('Play offers', () {

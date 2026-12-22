@@ -89,9 +89,15 @@ class _CategoryBreakdownState extends State<CategoryBreakdown> {
     final slices = widget.slices;
     final selected = math.min(_selected, slices.length - 1);
     final total = slices.fold(const Paise(0), (a, s) => a + s.amount);
-    final shares = [for (final s in slices) s.amount.value / total.value];
-    // A slice of a fraction of a percent still reads as 1%, never 0%.
-    int percent(int i) => math.max(1, (shares[i] * 100).round());
+    // A month can total ₹0 (every payment split with no share of the user's).
+    final shares = [
+      for (final s in slices)
+        total.value == 0 ? 0.0 : s.amount.value / total.value,
+    ];
+    // A slice of a fraction of a percent still reads as 1%, never 0%; only a
+    // ₹0 slice reads 0%, and stays so its payments can be opened.
+    int percent(int i) =>
+        shares[i] == 0 ? 0 : math.max(1, (shares[i] * 100).round());
 
     return FincyCard(
       padding: const EdgeInsets.all(Space.s16),

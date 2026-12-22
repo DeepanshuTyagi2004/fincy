@@ -4213,7 +4213,8 @@
     "DREAMPLUG"
    ],
    "upi": [
-    "cred"
+    "cred",
+    "cred.club"
    ],
    "transfer": "cardBill",
    "ambiguous": true

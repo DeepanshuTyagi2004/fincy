@@ -8,6 +8,7 @@ import {
   pendingSecurityNotices,
   signIn,
 } from '../../../src/modules/auth/auth.service.js';
+import { PushTokenSchema } from '../../../src/modules/push/push.entity.js';
 import { DeviceSchema, UserSchema } from '../../../src/modules/users/user.entity.js';
 import { testApp, type TestApp } from '../../support/app.js';
 import { createDevice, createUser } from '../../support/users.js';
@@ -266,8 +267,21 @@ describe('POST /v1/auth/logout-all', () => {
     const s2 = (await fb(body({ idToken, deviceId: 'la-2' }))).body;
     const bystander = body();
     const sb = (await fb(bystander)).body;
+    const putToken = async (accessToken: string, deviceId: string) => {
+      const put = await request(t.app)
+        .put('/v1/me/push-token')
+        .set('Authorization', `Bearer ${accessToken}`)
+        .send({ deviceId, token: `fcm-${deviceId}`, platform: 'android' });
+      expect(put.status).toBe(204);
+    };
+    await putToken(s1.accessToken, 'la-1');
+    await putToken(s2.accessToken, 'la-2');
+    await putToken(sb.accessToken, bystander.deviceId as string);
+    const tokens = (userId: string) => em().count(PushTokenSchema, { user: userId } as never);
     const res = await request(t.app).post('/v1/auth/logout-all').set('Authorization', `Bearer ${s1.accessToken}`).send({});
     expect(res.status).toBe(204);
+    expect(await tokens(s1.user.id)).toBe(0);
+    expect(await tokens(sb.user.id)).toBe(1);
     expect((await refreshReq(s1.refreshToken, 'la-1')).body.error).toBe('invalid_refresh');
     expect((await refreshReq(s2.refreshToken, 'la-2')).body.error).toBe('invalid_refresh');
     expect((await refreshReq(sb.refreshToken, bystander.deviceId as string)).status).toBe(200);
@@ -340,6 +354,17 @@ describe('/v1/me', () => {
     const res = await request(t.app).patch('/v1/me/registry-opt-in').set(a.auth).send({ optIn: true });
     expect(res.body.registryOptIn).toBe(true);
     expect((await request(t.app).patch('/v1/me/registry-opt-in').set(a.auth).send({ optIn: 'yes' })).status).toBe(400);
+  });
+
+  it('passes the provider user ids of a Google or Apple sign-up to the new-user hook', async () => {
+    onNewUser.mockClear();
+    await fb(body({ idToken: fbToken({ uid: 'prov-1', providerIds: ['google.com:s1'] }) }));
+    expect(onNewUser).toHaveBeenLastCalledWith(
+      expect.anything(),
+      expect.any(String),
+      undefined,
+      expect.objectContaining({ providerIds: ['google.com:s1'] }),
+    );
   });
 
   describe('DELETE /v1/me', () => {

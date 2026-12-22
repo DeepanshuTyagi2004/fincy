@@ -3,6 +3,8 @@ package com.fincy.fincy.notify
 import java.io.File
 import java.nio.file.Files
 import java.nio.file.StandardCopyOption
+import java.security.MessageDigest
+import org.json.JSONArray
 import org.json.JSONException
 import org.json.JSONObject
 
@@ -17,6 +19,15 @@ data class QueuedNotification(
     val text: String,
     val postedAtMillis: Long,
 ) {
+    /**
+     * What the app acknowledges: this very item. Apps reuse [key], so it is a digest of all
+     * five fields. Derived, never stored, so lines queued by an older version have one too.
+     */
+    val id: String
+        get() = MessageDigest.getInstance("SHA-256")
+            .digest(JSONArray(listOf(key, packageName, title, text, postedAtMillis)).toString().toByteArray())
+            .joinToString("") { "%02x".format(it) }
+
     override fun toString(): String = "QueuedNotification(redacted)"
 }
 
@@ -24,7 +35,7 @@ data class QueuedNotification(
  * Notifications waiting for the app to open: JSON lines in an app-private
  * file under `noBackupFilesDir`. Holds only the five fields of
  * [QueuedNotification], at most [CAP] (the oldest is dropped), and an entry is
- * removed only when the app [ack]s its key, so a failed ingest loses nothing. Nothing here logs.
+ * removed only when the app [ack]s its id, so a failed ingest loses nothing. Nothing here logs.
  */
 class NotificationQueue(dir: File) {
     private val file = File(dir, FILE_NAME)
@@ -40,11 +51,11 @@ class NotificationQueue(dir: File) {
         read().take(limit)
     }
 
-    /** Removes the entries with these keys; unknown keys are ignored. */
-    fun ack(keys: List<String>) = synchronized(lock) {
-        if (keys.isEmpty()) return
-        val gone = keys.toSet()
-        write(read().filterNot { it.key in gone })
+    /** Removes the entries with these ids; unknown ids are ignored. */
+    fun ack(ids: List<String>) = synchronized(lock) {
+        if (ids.isEmpty()) return
+        val gone = ids.toSet()
+        write(read().filterNot { it.id in gone })
     }
 
     /** Removes every entry. */

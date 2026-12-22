@@ -30,11 +30,13 @@ import 'insights/tips.dart';
 import 'parse/banks.dart';
 import 'parse/bundle.dart';
 import 'parse/gate_policy.dart';
+import 'parse/generic.dart';
 import 'parse/parser.dart';
 import 'pipeline/classify_all.dart';
 import 'patterns/patterns.dart';
 import 'pipeline/history.dart';
 import 'pipeline/classify_new.dart';
+import 'pipeline/repair.dart';
 import 'pipeline/ingest.dart';
 import 'ports.dart';
 import 'reconcile/balance_gaps.dart';
@@ -423,7 +425,43 @@ final class FincyEngine {
       await reclassify();
     }
     if (oldPatterns) await _db.markPatternsWithoutIds();
+    await keepManualCategories();
     _classifiedChecked = true;
+  }
+
+  /// Older versions kept the category of a hand-added expense as a rule on its
+  /// label. Once, gives each such entry the category it shows as its own
+  /// decision and removes those rules, so nothing the user sees changes.
+  @visibleForTesting
+  Future<void> keepManualCategories() async {
+    if (await _db.cursor(manualCategoriesKept) != null) return;
+    await _db.transaction(() async {
+      final rows = await _db
+          .customSelect(
+            'SELECT t.id AS id, c.category AS category FROM transactions t '
+            'JOIN txn_classification c ON c.txn_id = t.id '
+            'WHERE t.direction = ?1 '
+            'AND NOT EXISTS (SELECT 1 FROM txn_events e WHERE e.txn_id = t.id) '
+            'AND NOT EXISTS (SELECT 1 FROM user_decisions d '
+            'WHERE d.txn_id = t.id AND d.kind = ?2)',
+            variables: [
+              Variable(Direction.debit.name),
+              const Variable(decisionCategory),
+            ],
+          )
+          .get();
+      for (final row in rows) {
+        await _storeDecision(
+          row.read<int>('id'),
+          decisionCategory,
+          row.read<String>('category'),
+        );
+      }
+      await (_db.delete(
+        _db.categoryRules,
+      )..where((r) => r.source.equals('manual'))).go();
+      await _db.setCursor(manualCategoriesKept, 1);
+    });
   }
 
   /// Every institution whose SMS the app can read.
@@ -563,9 +601,13 @@ final class FincyEngine {
   Future<bool> emailNeedsRescan() async =>
       (await _db.cursor(emailBundleScanned) ?? 0) < _bundleVersion;
 
-  /// Records that this bundle read the whole mailbox window.
-  Future<void> markEmailRescanned() =>
-      _db.setCursor(emailBundleScanned, _bundleVersion);
+  /// Records that this bundle read the whole mailbox window. A phone that reads
+  /// only email has no inbox [rescan], so the stored rows are repaired here.
+  Future<void> markEmailRescanned() async {
+    final moved = await repairFakeReferences(_db, _parser, _payees);
+    if (moved > 0) await reclassify();
+    await _db.setCursor(emailBundleScanned, _bundleVersion);
+  }
 
   /// Which of the Gmail message [messageIds] were already read, so a rerun
   /// does not fetch them again: kept as a payment, or read by this bundle
@@ -948,6 +990,37 @@ final class FincyEngine {
       final txnId = l.read(te.txnId)!, eventId = l.read(te.eventId)!;
       (links[txnId] ??= {}).add(eventId);
     }
+    final debitCardEvents = {
+      for (final r
+          in await (_db.selectOnly(e)
+                ..addColumns([e.id])
+                ..where(e.templateId.isIn(debitCardTemplateIds)))
+              .get())
+        r.read(e.id)!,
+    };
+    LedgerMove moveOf(TypedResult r) {
+      final t = _db.transactions;
+      final eventIds = links[r.read(t.id)!] ?? const <int>{};
+      final debitCard = eventIds.any(debitCardEvents.contains);
+      return LedgerMove(
+        signed: Paise(switch (r.read(t.direction)) {
+          'credit' => r.read(t.amountPaise)!,
+          'debit' => -r.read(t.amountPaise)!,
+          _ => 0,
+        }),
+        bank: r.read(t.bank)!,
+        accountLast4: r.read(t.accountLast4),
+        at: r.read(t.occurredAt)!,
+        eventIds: eventIds,
+        debitCard: debitCard,
+        // A typed-in row (no events) is the user's own word, not a card's.
+        creditCard:
+            !debitCard &&
+            eventIds.isNotEmpty &&
+            r.read(t.method) == PaymentMethod.card.name,
+      );
+    }
+
     final t = _db.transactions;
     final moves = [
       for (final r
@@ -958,19 +1031,10 @@ final class FincyEngine {
                 t.bank,
                 t.accountLast4,
                 t.occurredAt,
+                t.method,
               ]))
               .get())
-        LedgerMove(
-          signed: Paise(switch (r.read(t.direction)) {
-            'credit' => r.read(t.amountPaise)!,
-            'debit' => -r.read(t.amountPaise)!,
-            _ => 0,
-          }),
-          bank: r.read(t.bank)!,
-          accountLast4: r.read(t.accountLast4),
-          at: r.read(t.occurredAt)!,
-          eventIds: links[r.read(t.id)!] ?? const {},
-        ),
+        moveOf(r),
     ];
     final dismissed = {
       for (final d in await _db.select(_db.balanceGapDismissals).get())
@@ -991,6 +1055,7 @@ final class FincyEngine {
       dismissed,
       now,
       isUnknownBank: _parser.isUnknownBank,
+      sameBank: _parser.sameBank,
     );
   }
 
@@ -1823,10 +1888,10 @@ final class FincyEngine {
   /// Records an expense the user typed in, and returns its ledger id.
   ///
   /// [label] is what the entry is called in the ledger (stored as its payee).
-  /// A [category] other than the default is kept by a rule on [label], so the
-  /// entry resolves to it like any other; a rule the user already made for
-  /// that label wins. [bank] (default [manualBank]) and [accountLast4] put it
-  /// on a bank account. Throws [ArgumentError] unless [amount] is positive.
+  /// [category] is kept as the user's own decision on this entry: a rule on
+  /// the label would change every entry with that label. [bank] (default
+  /// [manualBank]) and [accountLast4] put it on a bank account. Throws
+  /// [ArgumentError] unless [amount] is positive.
   Future<int> addManualExpense({
     required Paise amount,
     required DateTime occurredAt,
@@ -1834,21 +1899,9 @@ final class FincyEngine {
     String category = rules_.defaultCategory,
     String? bank,
     String? accountLast4,
-  }) {
+  }) async {
     _checkManualAmount(amount);
-    return _db.transaction(() async {
-      if (category != rules_.defaultCategory) {
-        await _db
-            .into(_db.categoryRules)
-            .insert(
-              CategoryRulesCompanion.insert(
-                pattern: rules_.normalizeRulePattern(label),
-                category: category.trim().toLowerCase(),
-                source: 'manual',
-              ),
-              mode: InsertMode.insertOrIgnore,
-            );
-      }
+    final id = await _db.transaction(() async {
       final id = await _addManualRow(
         Direction.debit,
         amount,
@@ -1857,9 +1910,11 @@ final class FincyEngine {
         bank,
         accountLast4,
       );
-      await reclassify();
+      await _storeDecision(id, decisionCategory, category.trim().toLowerCase());
       return id;
     });
+    await _classifySaved();
+    return id;
   }
 
   /// Records money the user received and the app missed, and returns its
@@ -1874,13 +1929,13 @@ final class FincyEngine {
     String category = 'from_people',
     String? bank,
     String? accountLast4,
-  }) {
+  }) async {
     _checkManualAmount(amount);
     final value = category.trim().toLowerCase();
     if (!incomeCategoryKeys.contains(value)) {
       throw ArgumentError.value(category, 'category', 'not an income category');
     }
-    return _db.transaction(() async {
+    final id = await _db.transaction(() async {
       final id = await _addManualRow(
         Direction.credit,
         amount,
@@ -1890,9 +1945,23 @@ final class FincyEngine {
         accountLast4,
       );
       await _storeDecision(id, decisionCategory, value);
-      await reclassify();
       return id;
     });
+    await _classifySaved();
+    return id;
+  }
+
+  /// Classifies after a hand-added entry was committed. Never inside its
+  /// transaction: a classify already going needs the database, and waiting for
+  /// it there would block both for good. The entry is saved whatever happens
+  /// here, so a failure is not the caller's: it leaves the ledger dirty (see
+  /// [_track]) and the next [classifyIfDirty] classifies it.
+  Future<void> _classifySaved() async {
+    try {
+      await reclassify();
+    } on Object {
+      return;
+    }
   }
 
   /// Deletes a hand-added entry with everything keyed to it (#202): its

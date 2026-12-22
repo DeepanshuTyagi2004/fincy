@@ -418,16 +418,20 @@ class UpiAppMsg {
 }
 
 /// One payment-app notification the listener queued. Carries text: wrap in
-/// `RawText` on arrival. [key] is the system notification key; [postedAtMillis]
-/// is UTC epoch milliseconds.
+/// `RawText` on arrival. [id] names this one queued item; [key] is the system
+/// notification key, which apps reuse; [postedAtMillis] is UTC epoch
+/// milliseconds.
 class NotificationMsg {
   NotificationMsg({
+    required this.id,
     required this.key,
     required this.packageName,
     required this.title,
     required this.text,
     required this.postedAtMillis,
   });
+
+  String id;
 
   String key;
 
@@ -441,6 +445,7 @@ class NotificationMsg {
 
   List<Object?> _toList() {
     return <Object?>[
+      id,
       key,
       packageName,
       title,
@@ -455,11 +460,12 @@ class NotificationMsg {
   static NotificationMsg decode(Object result) {
     result as List<Object?>;
     return NotificationMsg(
-      key: result[0]! as String,
-      packageName: result[1]! as String,
-      title: result[2]! as String,
-      text: result[3]! as String,
-      postedAtMillis: result[4]! as int,
+      id: result[0]! as String,
+      key: result[1]! as String,
+      packageName: result[2]! as String,
+      title: result[3]! as String,
+      text: result[4]! as String,
+      postedAtMillis: result[5]! as int,
     );
   }
 
@@ -472,7 +478,7 @@ class NotificationMsg {
     if (identical(this, other)) {
       return true;
     }
-    return _deepEquals(key, other.key) && _deepEquals(packageName, other.packageName) && _deepEquals(title, other.title) && _deepEquals(text, other.text) && _deepEquals(postedAtMillis, other.postedAtMillis);
+    return _deepEquals(id, other.id) && _deepEquals(key, other.key) && _deepEquals(packageName, other.packageName) && _deepEquals(title, other.title) && _deepEquals(text, other.text) && _deepEquals(postedAtMillis, other.postedAtMillis);
   }
 
   @override
@@ -481,7 +487,7 @@ class NotificationMsg {
 
   @override
   String toString() {
-    return 'NotificationMsg(key: $key, packageName: $packageName, title: $title, text: $text, postedAtMillis: $postedAtMillis)';
+    return 'NotificationMsg(id: $id, key: $key, packageName: $packageName, title: $title, text: $text, postedAtMillis: $postedAtMillis)';
   }
 }
 
@@ -1316,16 +1322,16 @@ class FincyHostApi {
     return (pigeonVar_replyValue! as List<Object?>).cast<NotificationMsg>();
   }
 
-  /// Android: removes the queued notifications with these keys, once the app
-  /// has ingested them. Unknown keys are ignored. iOS: no-op.
-  Future<void> ackNotifications(List<String> keys) async {
+  /// Android: removes the queued notifications with these [NotificationMsg.id]s,
+  /// once the app has ingested them. Unknown ids are ignored. iOS: no-op.
+  Future<void> ackNotifications(List<String> ids) async {
     final pigeonVar_channelName = 'dev.flutter.pigeon.fincy.FincyHostApi.ackNotifications$pigeonVar_messageChannelSuffix';
     final pigeonVar_channel = BasicMessageChannel<Object?>(
       pigeonVar_channelName,
       pigeonChannelCodec,
       binaryMessenger: pigeonVar_binaryMessenger,
     );
-    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(<Object?>[keys]);
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(<Object?>[ids]);
     final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
 
     _extractReplyValueOrThrow(

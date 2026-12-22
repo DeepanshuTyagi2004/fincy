@@ -57,9 +57,10 @@ const _minMonths = 3;
 const _istShift = Duration(hours: 5, minutes: 30);
 
 /// Debits to one payee in at least [_minMonths] distinct IST months, counting
-/// only amounts within 10% of the median, and only when the latest was paid
-/// within [subscriptionActiveDays] of [nowUtc] (default now). Soonest next
-/// date first.
+/// only amounts within 10% of the median, on at most three IST days for every
+/// two of those months (a daily or weekly payee is no monthly charge), and only
+/// when the latest was paid within [subscriptionActiveDays] of [nowUtc]
+/// (default now). Soonest next date first.
 Future<List<RecurringPayment>> detectRecurring(
   FincyDatabase db,
   MerchantDirectory directory, {
@@ -103,6 +104,9 @@ Future<List<RecurringPayment>> detectRecurring(
     ]..sort((a, b) => a.txn.occurredAt.compareTo(b.txn.occurredAt));
     final months = {for (final c in near) _istMonthOf(c.txn.occurredAt)};
     if (months.length < _minMonths) continue;
+    // Days, not payments: two SIPs of one amount on one day are one visit.
+    final days = {for (final c in near) _istDayOf(c.txn.occurredAt)};
+    if (days.length * 2 > months.length * 3) continue;
     final last = near.last;
     final lastUtc = last.txn.occurredAt.toUtc();
     if (now.difference(lastUtc).inDays > subscriptionActiveDays) continue;
@@ -146,6 +150,11 @@ int _median(List<int> values) {
   return sorted.length.isOdd
       ? sorted[mid]
       : (sorted[mid - 1] + sorted[mid]) ~/ 2;
+}
+
+DateTime _istDayOf(DateTime at) {
+  final ist = at.toUtc().add(_istShift);
+  return DateTime.utc(ist.year, ist.month, ist.day);
 }
 
 int _istMonthOf(DateTime at) {
