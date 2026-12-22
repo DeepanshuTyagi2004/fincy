@@ -19,6 +19,7 @@ import 'package:fincy/features/scan/scan_page.dart';
 import 'package:fincy/platform/contract.g.dart';
 import 'package:fincy/features/scan/scan_frame.dart';
 import 'package:fincy/widgets/list_row.dart';
+import 'package:fincy_engine/fincy_engine.dart' show FincyEngine;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
