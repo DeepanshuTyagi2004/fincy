@@ -924,6 +924,35 @@
   "@budgetNewSave": {
     "description": "Save button of the new-budget screen."
   },
+  "budgetRemove": "Remove budget",
+  "@budgetRemove": {
+    "description": "New budget screen: tooltip of the icon that removes the picked choice's budget."
+  },
+  "budgetRemoveTitle": "Remove {name} budget?",
+  "@budgetRemoveTitle": {
+    "description": "Confirm dialog title. name is Overall or a category name.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "budgetRemoveMessage": "Your payments stay. Only the monthly limit is removed.",
+  "@budgetRemoveMessage": {
+    "description": "Confirm dialog body for removing a budget."
+  },
+  "budgetRemoveConfirm": "Remove",
+  "@budgetRemoveConfirm": {
+    "description": "Confirm dialog button that removes the budget."
+  },
+  "budgetRemoved": "Budget removed",
+  "@budgetRemoved": {
+    "description": "Snack after a budget was removed."
+  },
+  "budgetRemoveFailed": "Could not remove the budget. Try again.",
+  "@budgetRemoveFailed": {
+    "description": "Snack when removing a budget failed."
+  },
   "budgetNewFailed": "Could not save the budget. Try again.",
   "@budgetNewFailed": {
     "description": "Error when saving a budget failed."
