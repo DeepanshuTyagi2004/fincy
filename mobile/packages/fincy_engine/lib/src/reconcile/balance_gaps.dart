@@ -56,7 +56,17 @@ final class LedgerMove {
     required this.accountLast4,
     required this.at,
     required this.eventIds,
+    this.debitCard = false,
+    this.creditCard = false,
   });
+
+  /// Left a bank account by its debit card: [accountLast4], when set, may be
+  /// the card's ending rather than the account's.
+  final bool debitCard;
+
+  /// A card payment that may be a credit card's: it explains no drop it does
+  /// not name the account of.
+  final bool creditCard;
 
   final Paise signed;
   final String bank;
@@ -71,6 +81,9 @@ const _maxAge = Duration(days: 90);
 /// Gaps in a run that cancel out are ordering noise only when the run is this
 /// short: messages that arrive out of order are all about one moment.
 const _noiseSpan = Duration(hours: 1);
+
+/// The most payments combined to explain one gap: 2^12 sums at worst.
+const _maxCandidates = 12;
 
 /// Moves of one bucket sorted by time, with prefix sums of the signed amounts.
 final class _Bucket {
@@ -107,19 +120,25 @@ final class _Bucket {
 /// Open gaps, newest `to` first. [snapshots] must be ordered by time, then id.
 /// [dismissed] holds (fromEventId, toEventId) pairs. [isUnknownBank] says a
 /// bank name is a placeholder (an app notification names no real bank).
+/// [sameBank] says two names are one bank.
+///
+/// A gap is not reported when payments between its two messages that name no
+/// account of the bank (none at all, or a debit card's ending) add up to it
+/// (see [_explain]). Each payment explains one gap at most.
 List<BalanceGap> findBalanceGaps(
   List<BalanceSnapshot> snapshots,
   List<LedgerMove> moves,
   Set<(int, int)> dismissed,
   DateTime now, {
   required bool Function(String bank) isUnknownBank,
+  required bool Function(String a, String b) sameBank,
 }) {
   final groups = <List<BalanceSnapshot>>[];
   for (final s in snapshots) {
     final group = groups
         .where(
           (g) =>
-              g.first.bank == s.bank &&
+              sameBank(g.first.bank, s.bank) &&
               sameAccount(g.first.accountLast4, s.accountLast4),
         )
         .firstOrNull;
@@ -131,32 +150,37 @@ List<BalanceGap> findBalanceGaps(
   }
 
   final cutoff = now.subtract(_maxAge);
-  final accountless = <String, List<LedgerMove>>{};
-  final withAccount = <LedgerMove>[];
-  for (final m in moves) {
-    if (m.accountLast4 == null) {
-      (accountless[m.bank] ??= []).add(m);
-    } else {
-      withAccount.add(m);
-    }
-  }
-  final accountlessBuckets = {
-    for (final e in accountless.entries) e.key: _Bucket(e.value),
-  };
+  // Payments that name no tracked account: any account of their bank may
+  // have paid them.
+  bool loose(LedgerMove m) => m.accountLast4 == null
+      ? !m.creditCard
+      : m.debitCard &&
+            !groups.any(
+              (g) =>
+                  sameBank(g.first.bank, m.bank) &&
+                  sameAccount(g.first.accountLast4, m.accountLast4),
+            );
+  final unplaced = [
+    for (final m in moves)
+      if (loose(m)) m,
+  ];
+  // Payments already spent on an earlier gap.
+  final used = <LedgerMove>{};
 
   final found = <BalanceGap>[];
   for (final group in groups) {
     final first = group.first;
     final bucket = _Bucket([
-      for (final m in withAccount)
-        if (m.bank == first.bank &&
+      for (final m in moves)
+        if (m.accountLast4 != null &&
+            sameBank(m.bank, first.bank) &&
             sameAccount(m.accountLast4, first.accountLast4))
           m,
     ]);
-    final loose = [
-      for (final e in accountlessBuckets.entries)
-        if (e.key == first.bank || isUnknownBank(e.key)) e.value,
-    ];
+    final candidates = _Bucket([
+      for (final m in unplaced)
+        if (sameBank(m.bank, first.bank) || isUnknownBank(m.bank)) m,
+    ]);
     // Pairs older than the window are never shown; keep one before the first
     // shown pair for the opposite-gap check.
     var start = 0;
@@ -166,7 +190,7 @@ List<BalanceGap> findBalanceGaps(
     final from = start > 0 ? start - 1 : 0;
     final gaps = <int>[
       for (var i = from; i + 1 < group.length; i++)
-        _gapBetween(group[i], group[i + 1], bucket, loose),
+        _gapBetween(group[i], group[i + 1], bucket, candidates, used),
     ];
     final noise = _noiseGaps(gaps, [for (final s in group) s.at], from);
     for (var k = 0; k < gaps.length; k++) {
@@ -219,7 +243,8 @@ int _gapBetween(
   BalanceSnapshot s1,
   BalanceSnapshot s2,
   _Bucket bucket,
-  List<_Bucket> loose,
+  _Bucket candidates,
+  Set<LedgerMove> used,
 ) {
   final lo = bucket.after(s1.at), hi = bucket.after(s2.at);
   var sum = bucket.prefix[hi] - bucket.prefix[lo];
@@ -233,11 +258,46 @@ int _gapBetween(
     }
   }
   final gap = s2.balance.value - (s1.balance.value + sum);
-  if (gap == 0) return 0;
-  for (final b in loose) {
-    for (var i = b.after(s1.at); i < b.after(s2.at); i++) {
-      if (b.moves[i].signed.value == gap) return 0;
+  // Under _minGap nothing is shown, so no payment is spent on it.
+  if (gap.abs() < _minGap) return gap;
+  final window = candidates.moves.sublist(
+    candidates.after(s1.at),
+    candidates.after(s2.at),
+  );
+  return _explain(gap, [
+        for (final m in window)
+          if (!used.contains(m)) m,
+      ], used)
+      ? 0
+      : gap;
+}
+
+/// Whether some of [open] add up to [gap], and if so marks them [used] (the
+/// fewest found). Past [_maxCandidates] no sum is searched: the gap counts as
+/// explained when the payments going its way reach it, since the evidence is
+/// unclear and a false alarm is worse than silence.
+// ponytail: greedy, gap by gap. Two gaps that could share payments another way
+// may still report one; solve them together if that shows up.
+bool _explain(int gap, List<LedgerMove> open, Set<LedgerMove> used) {
+  if (open.length > _maxCandidates) {
+    var reach = 0;
+    for (final m in open) {
+      if (m.signed.value.sign == gap.sign) reach += m.signed.value;
+    }
+    return reach.abs() >= gap.abs();
+  }
+  final sums = <int, List<LedgerMove>>{0: const []};
+  for (final m in open) {
+    for (final e in sums.entries.toList()) {
+      final sum = e.key + m.signed.value;
+      final known = sums[sum];
+      if (known == null || known.length > e.value.length + 1) {
+        sums[sum] = [...e.value, m];
+      }
     }
   }
-  return gap;
+  final match = sums[gap];
+  if (match == null) return false;
+  used.addAll(match);
+  return true;
 }
