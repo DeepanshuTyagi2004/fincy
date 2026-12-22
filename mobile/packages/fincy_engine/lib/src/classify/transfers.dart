@@ -8,6 +8,11 @@ import 'merchants.dart';
 /// reference.
 const transferPairWindow = Duration(minutes: 30);
 
+/// How long before its receipt the bank debit of a card bill may lie, and how
+/// long after it (the bank's own message can come second).
+const cardBillWindow = Duration(days: 3);
+const cardBillAfterReceipt = Duration(hours: 1);
+
 /// Why a transaction is a transfer and not spending or income.
 enum TransferKind {
   /// A debit and a credit between two of the user's own accounts.
@@ -37,6 +42,7 @@ final class TransferTxn {
     this.reference,
     this.kind = TemplateKind.payment,
     this.merchant,
+    this.byCard = false,
   });
 
   final int id;
@@ -53,6 +59,9 @@ final class TransferTxn {
   /// The merchant the other party is, if known. The caller matches it once
   /// per payee, so [findTransfers] never searches the directory itself.
   final Merchant? merchant;
+
+  /// Paid with a card, so it cannot itself be paying a card's bill.
+  final bool byCard;
 }
 
 /// A transfer verdict. [linkedId] is the other leg of a [TransferKind.pair].
@@ -109,6 +118,7 @@ Map<int, TransferMark> findTransfers(
     }
   }
   _pair(txns, marks);
+  _claimBills(txns, marks);
   if (userName != null) {
     final mine = _userTokens(userName);
     for (final t in txns) {
@@ -185,6 +195,51 @@ void _pair(List<TransferTxn> txns, Map<int, TransferMark> marks) {
     marks[d.id] = TransferMark(TransferKind.pair, linkedId: c.id);
     marks[c.id] = TransferMark(TransferKind.pair, linkedId: d.id);
   }
+}
+
+/// Marks the bank debit that paid each card-bill receipt (the card's own
+/// message). Its payee can be anything (`XYZ PAYMENTS`), and as a spend it
+/// would count on top of the card purchases. A receipt whose debit is already
+/// known as a bill claims nothing: one bill can have two receipts, the card's
+/// and the paying app's.
+void _claimBills(List<TransferTxn> txns, Map<int, TransferMark> marks) {
+  final debits = <int, List<TransferTxn>>{};
+  for (final t in txns) {
+    if (t.direction != Direction.debit || t.byCard) continue;
+    debits.putIfAbsent(t.amount.value, () => []).add(t);
+  }
+  final receipts = [
+    for (final t in txns)
+      if (t.kind == TemplateKind.cardPayment && t.direction == Direction.credit)
+        t,
+  ]..sort((a, b) => a.at.compareTo(b.at));
+
+  bool isBill(TransferTxn d) => marks[d.id]?.kind == TransferKind.cardBill;
+  void claim(bool Function(TransferTxn debit, TransferTxn receipt) fits) {
+    for (final r in receipts) {
+      final near = [
+        for (final d in debits[r.amount.value] ?? const <TransferTxn>[])
+          if (fits(d, r)) d,
+      ];
+      if (near.any(isBill)) continue;
+      final free = [
+        for (final d in near)
+          if (!marks.containsKey(d.id) &&
+              d.merchant == null &&
+              !sameAccount(d.account, r.account))
+            d,
+      ]..sort((a, b) => _byStrength((a, r), (b, r)));
+      if (free.isEmpty) continue;
+      marks[free.first.id] = const TransferMark(TransferKind.cardBill);
+    }
+  }
+
+  claim(_sameReference);
+  claim((d, r) {
+    final before = r.at.difference(d.at);
+    return _sameReference(d, r) ||
+        (before <= cardBillWindow && before >= -cardBillAfterReceipt);
+  });
 }
 
 /// The credits of [sorted] (ascending by time) within [transferPairWindow] of
