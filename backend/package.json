@@ -4,12 +4,12 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "dotenvx run -f .env -- tsx watch src/server.ts",
+    "dev": "NODE_ENV=${NODE_ENV:-development} dotenvx run -f .env -- tsx watch src/server.ts",
     "build": "tsc -p tsconfig.build.json",
     "start": "dotenvx run -f .env.production -- node dist/server.js",
     "typecheck": "tsc --noEmit",
-    "comp:grant": "dotenvx run -q -f .env -- tsx src/cli/comp.ts grant",
-    "comp:revoke": "dotenvx run -q -f .env -- tsx src/cli/comp.ts revoke",
+    "comp:grant": "NODE_ENV=${NODE_ENV:-development} dotenvx run -q -f .env -- tsx src/cli/comp.ts grant",
+    "comp:revoke": "NODE_ENV=${NODE_ENV:-development} dotenvx run -q -f .env -- tsx src/cli/comp.ts revoke",
     "test": "vitest run --coverage"
   },
   "engines": {

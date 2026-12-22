@@ -356,6 +356,7 @@ void main() {
       expect(find.text('Orbs'), findsOneWidget);
       await tapText(tester, 'Is my data uploaded?');
       expect(find.textContaining('stay on this phone'), findsOneWidget);
+      expect(find.textContaining('kept on our server'), findsOneWidget);
       await tapText(tester, 'How are splits counted?');
       expect(find.textContaining('stay on this phone'), findsNothing);
       expect(find.textContaining('counts once'), findsOneWidget);

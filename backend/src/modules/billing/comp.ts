@@ -2,6 +2,7 @@ import { userInfo } from 'node:os';
 import { parseArgs } from 'node:util';
 import type { EntityManager } from '@mikro-orm/postgresql';
 import type { Config } from '../../config.js';
+import { migrate } from '../../db/migrate.js';
 import { createOrm } from '../../db/orm.js';
 import { UserSchema } from '../users/user.entity.js';
 import { CompGrantSchema, EntitlementEventSchema, EntitlementSchema } from './billing.entity.js';
@@ -192,7 +193,7 @@ export async function runCompCli(argv: string[], deps: CompCliDeps): Promise<num
   const now = deps.now();
   const orm = await createOrm(deps.config);
   try {
-    await orm.migrator.up();
+    await migrate(orm);
     const em = orm.em.fork();
     const userId = await findUser(em, flags.phone, flags.user);
     const entitlement =

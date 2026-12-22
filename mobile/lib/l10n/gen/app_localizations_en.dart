@@ -676,6 +676,27 @@ class AppLocalizationsEn extends AppLocalizations {
   String get budgetNewSave => 'Save budget';
 
   @override
+  String get budgetRemove => 'Remove budget';
+
+  @override
+  String budgetRemoveTitle(String name) {
+    return 'Remove $name budget?';
+  }
+
+  @override
+  String get budgetRemoveMessage =>
+      'Your payments stay. Only the monthly limit is removed.';
+
+  @override
+  String get budgetRemoveConfirm => 'Remove';
+
+  @override
+  String get budgetRemoved => 'Budget removed';
+
+  @override
+  String get budgetRemoveFailed => 'Could not remove the budget. Try again.';
+
+  @override
   String get budgetNewFailed => 'Could not save the budget. Try again.';
 
   @override
@@ -940,7 +961,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get helpFaq2A =>
-      'Your payments, categories and splits stay on this phone. Only category votes for a UPI ID are shared, and only if you opt in, never amounts or names.';
+      'Your payments and categories stay on this phone. Splits with people on Fincy, with their notes and photos, are kept on our server so everyone in them can see them. Category votes for a UPI ID are shared only if you opt in, never amounts or names.';
 
   @override
   String get helpFaq3Q => 'How are splits counted?';
@@ -1198,7 +1219,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get privacyBody =>
-      'Your payments, categories and splits stay on this phone.';
+      'Your payments and categories stay on this phone. Splits with people on Fincy, with their notes and photos, are kept on our server so everyone in them can see them.';
 
   @override
   String get privacyRegistryTitle => 'Share category votes';
@@ -1845,7 +1866,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get termsBody =>
-      'Fincy keeps your payments, categories and splits on this phone. Premium is billed by your store account and renews until you cancel it there. You can restore a purchase on any phone signed in to the same store account.';
+      'Fincy keeps your payments and categories on this phone. Splits with people on Fincy are kept on our server. Premium is billed by your store account and renews until you cancel it there. You can restore a purchase on any phone signed in to the same store account.';
 
   @override
   String get paywallFallbackNote =>

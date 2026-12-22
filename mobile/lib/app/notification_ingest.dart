@@ -161,7 +161,7 @@ class NotificationAccess extends Notifier<bool?> {
         ], classify: false);
         // Acked only now: a failed ingest above leaves the batch queued, and a
         // crash before this line just re-ingests it (the engine dedupes).
-        await host.ackNotifications([for (final m in batch) m.key]);
+        await host.ackNotifications([for (final m in batch) m.id]);
         if (batch.length < notificationBatch) break;
       }
       // One classify for the whole drain; a no-op when nothing was added.

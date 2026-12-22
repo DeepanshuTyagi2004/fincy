@@ -481,6 +481,135 @@ void main() {
     });
   });
 
+  group('a debit card payment carries the card ending, not the account', () {
+    IncomingSms cardSms(String kind, {String card = '9876', int day = 6}) =>
+        smsOf(
+          'Thank you for using Canara Bank $kind Card XX$card for Rs 500.00 '
+          'at DMART on ${_two(day)}-12-26',
+          _at(day),
+          sender: 'VM-CANBNK',
+        );
+
+    final oneRow = _reading([_row(6, 500, Direction.debit, 9500)]);
+    final twoRows = _reading([
+      _row(6, 500, Direction.debit, 9500),
+      _row(6, 500, Direction.debit, 9000, position: 1),
+    ]);
+
+    Future<(int, int)> counts(StatementReading r) async {
+      final p = await preview(r);
+      return (p.alreadyInFincy, p.toAdd);
+    }
+
+    test('the same or an adjacent day matches, further does not', () async {
+      await engine.ingest([cardSms('Debit')]);
+      for (final day in [5, 6, 7]) {
+        expect(
+          await counts(_reading([_row(day, 500, Direction.debit, 9500)])),
+          (1, 0),
+          reason: 'day $day',
+        );
+      }
+      expect(await counts(_reading([_row(8, 500, Direction.debit, 1)])), (
+        0,
+        1,
+      ));
+      expect(await import(oneRow), 0);
+      expect(await ledgerCount(), 1);
+    });
+
+    test('a bank template for a debit card matches', () async {
+      await engine.ingest([
+        smsOf(
+          'Spent Rs.500 From HDFC Bank Card x9876 At DMART '
+          '2026-12-06:10:00:00',
+          _at(6),
+        ),
+      ]);
+      final p = await engine.previewStatement(
+        oneRow,
+        bank: 'HDFC',
+        accountLast4: '111',
+      );
+      expect((p.alreadyInFincy, p.toAdd), (1, 0));
+    });
+
+    test('a credit card payment never matches', () async {
+      await engine.ingest([cardSms('Credit')]);
+      expect(await counts(oneRow), (0, 1));
+    });
+
+    test('a credit card payment with no ending never matches', () async {
+      await engine.ingest([
+        smsOf(
+          'Your slice credit card transaction of Rs 500.00 on DMART is '
+          'successful',
+          _at(6),
+          sender: 'VM-SLCBNK',
+        ),
+      ]);
+      expect((await engine.watchLedger().first).single.method.name, 'card');
+      final p = await engine.previewStatement(
+        oneRow,
+        bank: 'slice',
+        accountLast4: '111',
+      );
+      expect((p.alreadyInFincy, p.toAdd), (0, 1));
+    });
+
+    test('another bank does not match', () async {
+      await engine.ingest([cardSms('Debit')]);
+      final p = await engine.previewStatement(
+        oneRow,
+        bank: 'HDFC',
+        accountLast4: '111',
+      );
+      expect((p.alreadyInFincy, p.toAdd), (0, 1));
+    });
+
+    test('a credit row does not match', () async {
+      await engine.ingest([cardSms('Debit')]);
+      expect(await counts(_reading([_row(6, 500, Direction.credit, 1)])), (
+        0,
+        1,
+      ));
+    });
+
+    test('one payment satisfies one row, two satisfy two', () async {
+      await engine.ingest([cardSms('Debit')]);
+      expect(await counts(twoRows), (1, 1));
+      await engine.ingest([cardSms('Debit', day: 7)]);
+      expect(await counts(twoRows), (2, 0));
+    });
+
+    test('an account match goes first', () async {
+      await engine.ingest([cardSms('Debit')]);
+      await _insertLedger(
+        engine,
+        rupees: 500,
+        at: _at(5),
+        last4: '111',
+        fromMessage: true,
+      );
+      // The day-6 row takes the account row although the card row is nearer,
+      // which leaves the card row for day 7.
+      expect(
+        await counts(
+          _reading([
+            _row(6, 500, Direction.debit, 100),
+            _row(7, 500, Direction.debit, 100),
+          ]),
+        ),
+        (2, 0),
+      );
+    });
+
+    test('two cards that fit are ambiguous: the row is added', () async {
+      await engine.ingest([cardSms('Debit'), cardSms('Debit', card: '5555')]);
+      expect(await counts(oneRow), (0, 1));
+    });
+  });
+
   group('the nearest ledger row is taken', () {
     test('the closest day wins, then the lower id', () async {
       await _insertLedger(engine, rupees: 700, at: _at(5), last4: '111');
