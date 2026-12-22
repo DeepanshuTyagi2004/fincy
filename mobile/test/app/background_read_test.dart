@@ -33,8 +33,11 @@ void main() {
     );
   }
 
-  Future<(FakeHostApi, ProviderContainer)> open(AuthState auth) async {
-    final engine = await openMemoryEngine();
+  Future<(FakeHostApi, ProviderContainer)> open(
+    AuthState auth, {
+    Duration fullClassifyDelay = Duration.zero,
+  }) async {
+    final engine = await openMemoryEngine(fullClassifyDelay: fullClassifyDelay);
     addTearDown(engine.close);
     final host = FakeHostApi(inbox: [newPayment()]);
     final c = ProviderContainer(
@@ -64,6 +67,26 @@ void main() {
       },
     );
   }
+
+  // The quick classify of a background read leaves groups and patterns behind.
+  test('the next open runs the full classify once', () async {
+    final (_, c) = await open(
+      const Ready(),
+      fullClassifyDelay: const Duration(hours: 1),
+    );
+    final engine = c.read(engineProvider);
+    await c.read(catchUpProvider).background();
+    final runs = engine.classifyRuns;
+    Future<void> openApp() async {
+      c.read(catchUpProvider).now();
+      await Future<void>.delayed(const Duration(milliseconds: 300));
+    }
+
+    await openApp();
+    expect(engine.classifyRuns, runs + 1);
+    await openApp();
+    expect(engine.classifyRuns, runs + 1);
+  });
 
   for (final auth in [
     const SignedOut(),

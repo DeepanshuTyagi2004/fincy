@@ -175,6 +175,18 @@ class FincyDatabase extends _$FincyDatabase {
     updates: {cursors},
   );
 
+  /// A cursor row that exists while a quick classify has not been followed by
+  /// a full one, so it survives the process that owed it.
+  static const _fullClassifyPending = 'full_classify_pending';
+
+  Future<void> markFullClassifyPending() => setCursor(_fullClassifyPending, 1);
+
+  Future<bool> fullClassifyPending() async =>
+      await cursor(_fullClassifyPending) != null;
+
+  Future<void> clearFullClassifyPending() =>
+      (delete(cursors)..where((c) => c.name.equals(_fullClassifyPending))).go();
+
   Future<void> setCursor(String name, int value) => into(cursors).insert(
     CursorsCompanion.insert(name: name, value: value),
     mode: InsertMode.insertOrReplace,

@@ -2572,10 +2572,10 @@ final class FincyEngine {
 
   bool _closed = false;
 
-  /// Runs the full classify that is waiting for its delay now, and waits for
-  /// every classify going.
-  Future<void> flushClassify() {
-    if (_fullTimer == null) {
+  /// Runs the full classify that is waiting for its delay now, or that a
+  /// process which ended first still owed, and waits for every classify going.
+  Future<void> flushClassify() async {
+    if (_fullTimer == null && !await _db.fullClassifyPending()) {
       return _classifyNext ?? _classifying ?? Future<void>.value();
     }
     return reclassify();
@@ -2596,6 +2596,7 @@ final class FincyEngine {
     _fullTimer?.cancel();
     _fullTimer = null;
     classifyRuns++;
+    final fastRuns = fastClassifyRuns;
     return _track(
       classifyAll(
         _db,
@@ -2604,7 +2605,11 @@ final class FincyEngine {
         templates: _templates,
         userName: _userName,
         nowUtc: DateTime.now().toUtc(),
-      ),
+      ).then((_) async {
+        // A quick classify begun meanwhile may have added rows this one
+        // never saw: they are still owed a full one.
+        if (fastRuns == fastClassifyRuns) await _db.clearFullClassifyPending();
+      }),
     );
   }
 
@@ -2614,14 +2619,16 @@ final class FincyEngine {
     _dirty = false;
     fastClassifyRuns++;
     return _track(
-      classifyNew(
-        _db,
-        ids,
-        merchants: _merchants,
-        words: _shopWords,
-        templates: _templates,
-        userName: _userName,
-        nowUtc: DateTime.now().toUtc(),
+      _db.markFullClassifyPending().then(
+        (_) => classifyNew(
+          _db,
+          ids,
+          merchants: _merchants,
+          words: _shopWords,
+          templates: _templates,
+          userName: _userName,
+          nowUtc: DateTime.now().toUtc(),
+        ),
       ),
     ).then((done) {
       if (!done) return reclassify();
