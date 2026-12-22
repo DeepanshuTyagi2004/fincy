@@ -25,8 +25,9 @@ import 'linked_providers.dart';
 /// suggestion with the full group detail, ticks per card. Right clubs the
 /// ticked payments (two or more), left keeps the group separate.
 ///
-/// The deck is the list as it was when the page opened, so an answer does not
-/// reshuffle it; a suggestion that arrives meanwhile joins at the end.
+/// The deck keeps the order of the list as it was when the page opened, so an
+/// answer does not reshuffle it; a suggestion that arrives meanwhile joins at
+/// the end, one answered elsewhere leaves and a changed one shows as it now is.
 class LinkedReviewPage extends ConsumerStatefulWidget {
   const LinkedReviewPage({super.key});
 
@@ -45,6 +46,13 @@ class _LinkedReviewPageState extends ConsumerState<LinkedReviewPage> {
   /// its payments ticked.
   final _ticks = ValueNotifier<Map<int, Set<int>>>(const {});
   final _answered = <int>{};
+
+  /// How often a failed save brought a card back, by suggestion id. It is part
+  /// of the card's key, as the deck hides a key it has swiped.
+  final _returned = <int, int>{};
+
+  /// The suggestion being saved: it keeps its place until the save is done.
+  int? _saving;
   List<LinkSuggestion> _deck = const [];
   bool _seeded = false;
   bool _busy = false;
@@ -64,16 +72,26 @@ class _LinkedReviewPageState extends ConsumerState<LinkedReviewPage> {
       _deck = current;
       return;
     }
+    final now = {for (final s in current) s.id: s};
     final known = {for (final s in _deck) s.id};
-    final fresh = [
+    _deck = [
+      for (final s in _deck)
+        if (now[s.id] case final live?)
+          live
+        else if (s.id == _saving || _answered.contains(s.id))
+          s,
       for (final s in current)
         if (!known.contains(s.id)) s,
     ];
-    if (fresh.isNotEmpty) _deck = [..._deck, ...fresh];
   }
 
-  Set<int> _tickedOf(LinkSuggestion s) =>
-      _ticks.value[s.id] ?? {for (final m in s.members) m.id};
+  Object _keyOf(LinkSuggestion s) => (s.id, _returned[s.id] ?? 0);
+
+  /// The ticked payments the group still has.
+  Set<int> _tickedOf(LinkSuggestion s) {
+    final members = {for (final m in s.members) m.id};
+    return _ticks.value[s.id]?.intersection(members) ?? members;
+  }
 
   void _setTicks(LinkSuggestion s, Set<int> ids) =>
       _ticks.value = {..._ticks.value, s.id: ids};
@@ -92,7 +110,10 @@ class _LinkedReviewPageState extends ConsumerState<LinkedReviewPage> {
   Future<void> _onSwiped(LinkSuggestion s, SwipeDirection dir) async {
     final club = dir == SwipeDirection.right;
     final ids = {..._tickedOf(s)};
-    setState(() => _busy = true);
+    setState(() {
+      _busy = true;
+      _saving = s.id;
+    });
     final ok = await answerLink(
       context,
       ref,
@@ -101,8 +122,13 @@ class _LinkedReviewPageState extends ConsumerState<LinkedReviewPage> {
     if (!mounted) return;
     setState(() {
       _busy = false;
-      _answered.add(s.id);
-      if (ok) club ? _clubbed++ : _kept++;
+      _saving = null;
+      if (ok) {
+        _answered.add(s.id);
+        club ? _clubbed++ : _kept++;
+      } else {
+        _returned.update(s.id, (n) => n + 1, ifAbsent: () => 1);
+      }
     });
   }
 
@@ -163,7 +189,7 @@ class _LinkedReviewPageState extends ConsumerState<LinkedReviewPage> {
     List<LinkSuggestion> open,
   ) {
     final colors = context.fincyColors;
-    final shown = open.isEmpty ? null : _controller.shownOf(open, (s) => s.id);
+    final shown = open.isEmpty ? null : _controller.shownOf(open, _keyOf);
     return Column(
       children: [
         if (open.isNotEmpty)
@@ -193,7 +219,7 @@ class _LinkedReviewPageState extends ConsumerState<LinkedReviewPage> {
               builder: (context, _, _) => SwipeDeck<LinkSuggestion>(
                 controller: _controller,
                 items: _deck,
-                itemKey: (s) => s.id,
+                itemKey: _keyOf,
                 leftLabel: l10n.linkedKeepSeparate,
                 rightLabel: l10n.linkedClub,
                 leftSubLabel: (_) => l10n.linkedKeepSeparateSub,
