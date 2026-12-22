@@ -185,8 +185,43 @@ class _FincyAppState extends ConsumerState<FincyApp>
     }
     WidgetsBinding.instance.addPostFrameCallback((_) => _askReceiveSms());
     final push = ref.read(pushServiceProvider);
-    push.ui = _AppPushUi(_router, () => mounted);
-    if (ref.read(authStateProvider) is Ready) unawaited(push.start());
+    push.ui = _AppPushUi(_router, () => mounted, _whenUnlocked);
+    final auth = ref.read(authStateProvider);
+    if (auth is Ready) unawaited(push.start());
+    // A tap that found no session is nobody's: read it away, or it would open
+    // for whoever signs in next.
+    if (auth is SignedOut) {
+      ref.read(pushMessagingProvider).initialMessage().ignore();
+    }
+  }
+
+  /// The latest tapped target that found the app behind the lock.
+  VoidCallback? _held;
+
+  /// The one gate for what a notification tap opens: runs [open] now when the
+  /// app is unlocked, else holds it until it is. A resume decides the lock, so
+  /// a tap that lands before it waits as well. Signed out drops it.
+  void _whenUnlocked(VoidCallback open) {
+    final auth = ref.read(authStateProvider);
+    if (auth is SignedOut) return;
+    final shown = WidgetsBinding.instance.lifecycleState;
+    if (auth is Ready &&
+        (shown == null || shown == AppLifecycleState.resumed)) {
+      _held = null;
+      open();
+    } else {
+      _held = open;
+    }
+  }
+
+  /// After the next frame, when the router has left the lock screen.
+  void _releaseHeld() {
+    WidgetsBinding.instance
+      ..addPostFrameCallback((_) {
+        final held = _held;
+        if (held != null && mounted) _whenUnlocked(held);
+      })
+      ..ensureVisualUpdate();
   }
 
   bool _askingReceiveSms = false;
@@ -223,7 +258,9 @@ class _FincyAppState extends ConsumerState<FincyApp>
   /// the route of a payment alert.
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.resumed) unawaited(_openLaunched());
+    if (state != AppLifecycleState.resumed) return;
+    _releaseHeld();
+    unawaited(_openLaunched());
   }
 
   Future<void> _openLaunched() async {
@@ -233,13 +270,17 @@ class _FincyAppState extends ConsumerState<FincyApp>
 
   void _follow(String route) {
     final popup = parsePopupRoute(route);
-    if (popup != null) return _showPopup(popup);
+    // Signed out, the popup shows only its sign-in note, never a payment.
+    if (popup != null && ref.read(authStateProvider) is SignedOut) {
+      return _showPopup(popup);
+    }
+    if (popup != null) return _whenUnlocked(() => _showPopup(popup));
     if (route == Routes.scan) {
       if (ref.read(scanToPayAvailableProvider)) _router.go(route);
       return;
     }
     // A payment's page or the paywall, on top of where the user is.
-    unawaited(_router.push<void>(route));
+    _whenUnlocked(() => unawaited(_router.push<void>(route)));
   }
 
   bool _popupOpen = false;
@@ -280,7 +321,9 @@ class _FincyAppState extends ConsumerState<FincyApp>
     // Keeps `CustomCategories` current, and rebuilds the app on a rename.
     ref.watch(customCategoriesProvider);
     ref.listen(authStateProvider, (prev, next) {
+      if (next is SignedOut) _held = null;
       if (next is Ready && prev is! Ready) {
+        _releaseHeld();
         unawaited(_askReceiveSms());
         unawaited(ref.read(pushServiceProvider).start());
       }
@@ -317,12 +360,13 @@ class _FincyAppState extends ConsumerState<FincyApp>
 }
 
 /// Where a split push lands: a snack over the screen in use, or a route (and
-/// a split's detail over it) for a tap.
+/// a split's detail over it) for a tap. Neither shows over the lock.
 class _AppPushUi implements PushUi {
-  _AppPushUi(this._router, this._mounted);
+  _AppPushUi(this._router, this._mounted, this._whenUnlocked);
 
   final GoRouter _router;
   final bool Function() _mounted;
+  final void Function(VoidCallback open) _whenUnlocked;
 
   BuildContext? get _context =>
       _router.routerDelegate.navigatorKey.currentContext;
@@ -331,6 +375,10 @@ class _AppPushUi implements PushUi {
   void showBody(String body) {
     final context = _context;
     if (context == null || !_mounted()) return;
+    // The text names people and amounts.
+    if (ProviderScope.containerOf(context).read(authStateProvider) is! Ready) {
+      return;
+    }
     showFincySnack(ScaffoldMessenger.of(context), body);
   }
 
@@ -339,12 +387,13 @@ class _AppPushUi implements PushUi {
     // After the next frame: on a cold start the router and navigator are not
     // up yet.
     WidgetsBinding.instance
-      ..addPostFrameCallback((_) => _go(route, splitId))
+      ..addPostFrameCallback((_) {
+        if (_mounted()) _whenUnlocked(() => _go(route, splitId));
+      })
       ..ensureVisualUpdate();
   }
 
   void _go(String route, String? splitId) {
-    if (!_mounted()) return;
     if (route == Routes.splits) {
       _router.go(route);
     } else {

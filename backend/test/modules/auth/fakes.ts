@@ -32,7 +32,7 @@ export function fakeDeps(over: Partial<AuthDeps> = {}): AuthDeps {
         return { phoneNumber: authorizationCode.slice(3), subject: `sub-${authorizationCode.slice(3)}` };
       },
     },
-    limits: { ipPerMin: 1000, devicePerMin: 1000, phonePerHour: 1000 },
+    limits: { ipPerMin: 1000, refreshIpPerMin: 1000, devicePerMin: 1000, phonePerHour: 1000 },
     ...over,
   };
 }

@@ -161,6 +161,7 @@ Check this in every final review, not only for the screens a change touches.
 - [ ] A payment the user split counts only their share in the month, budgets and Insights; edit relinks the share and delete clears it; a payment paid by someone else links nothing.
 - [ ] Swipe: a leftward drag past 30% or a fling opens the drawer; a vertical drag scrolls; a rightward drag does nothing; credits, linked and excluded rows are not swipeable; screen readers get a "Split" action.
 - [ ] Removing a member, leaving or deleting a group with an unsettled balance is refused with a clear message.
+- [ ] A settled person's page still opens with the history and offers no settle action; "Not found" is only for a person the user shares nothing with.
 - [ ] A split with someone not on Fincy is blocked ("needs to join Fincy first"); the invite message is sent by the user; no select-all, no list upload, no `READ_CONTACTS`.
 - [ ] Phone numbers never appear in logs, errors or push bodies; the add-person note is shown.
 - [ ] A file is read only by the people in its group or split (404 otherwise, including a member who left); S3 stays private with SSE; `BLOB_BUCKET` is set in production.

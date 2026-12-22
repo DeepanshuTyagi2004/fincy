@@ -187,6 +187,52 @@ void main() {
     await expectSameAsFull();
   });
 
+  group('a card-bill receipt and its bank debit (#11)', () {
+    IncomingSms receipt(int rupees, DateTime when) => sms(
+      'DEAR HDFCBANK CARDMEMBER, PAYMENT OF Rs. $rupees.00 RECEIVED TOWARDS '
+      'YOUR CREDIT CARD ENDING WITH 6908 ON 5-12-2026.YOUR AVAILABLE LIMIT IS '
+      'RS. 48000.00',
+      when,
+    );
+
+    Future<List<LedgerClass>> classes(int rupees) async => [
+      for (final e in await ledger())
+        if (e.amount.value == rupees * 100) e.ledgerClass,
+    ];
+
+    test(
+      'the receipt second: the older debit stops counting as spend',
+      () async {
+        await engine.ingest([sms(debit(1853, 'XYZ PAYMENTS'), at)]);
+        await engine.reclassify();
+        expect(await classes(1853), [LedgerClass.spend]);
+        await engine.ingest([receipt(1853, at.add(const Duration(days: 2)))]);
+        expect(await classes(1853), everyElement(LedgerClass.transfer));
+        await expectSameAsFull();
+      },
+    );
+
+    test('the debit second, and a later payment of that amount', () async {
+      await engine.ingest([receipt(1853, at)]);
+      await engine.reclassify();
+      await engine.ingest([
+        sms(debit(1853, 'XYZ PAYMENTS'), at.add(const Duration(minutes: 50))),
+      ]);
+      expect(await classes(1853), everyElement(LedgerClass.transfer));
+      await expectSameAsFull();
+      // Another payment of the same amount is not the bill, and reading it
+      // leaves the bill alone.
+      await engine.ingest([
+        sms(debit(1853, 'TV SHOP'), at.add(const Duration(minutes: 55))),
+      ]);
+      expect(
+        (await classes(1853)).where((c) => c == LedgerClass.spend),
+        hasLength(1),
+      );
+      await expectSameAsFull();
+    });
+  });
+
   test('a better pair keeps the older pair apart (closure is exact)', () async {
     // D0 and C pair (gap 1 min). A new debit D1 is farther from C, so the
     // full pass leaves D1 alone; the fast tier must agree.
