@@ -27,6 +27,7 @@ import 'settlement_detail_sheet.dart';
 import 'person_grid.dart';
 import 'split_detail_sheet.dart';
 import 'split_drawer.dart';
+import 'split_receipt.dart' show splitDay;
 import 'history_merge.dart';
 import 'split_snapshot.dart';
 import 'splits_models.dart';
@@ -127,6 +128,10 @@ class _ContentState extends ConsumerState<_Content> {
   bool _loading = false;
   bool _pageFailed = false;
 
+  /// Bumped when the group is read again: a page still on its way for the old
+  /// list is dropped when it arrives.
+  int _generation = 0;
+
   // Settle-ups read after the first page, and where the next page starts.
   final _moreSettles = <Settlement>[];
   String? _settleNext;
@@ -141,6 +146,8 @@ class _ContentState extends ConsumerState<_Content> {
     super.didUpdateWidget(old);
     // The group was read again (an edit, a delete): start from its first page.
     if (!identical(old.group, widget.group)) {
+      _generation++;
+      _loading = false;
       _more.clear();
       _next = widget.group.nextBefore;
       _pageFailed = false;
@@ -187,7 +194,7 @@ class _ContentState extends ConsumerState<_Content> {
       _loading = true;
       _pageFailed = false;
     });
-    final loaded = widget.group;
+    final generation = _generation;
     final repo = ref.read(splitsRepositoryProvider);
     try {
       final page = before == null || !fetch.splits
@@ -196,7 +203,7 @@ class _ContentState extends ConsumerState<_Content> {
       final settles = settleBefore == null || !fetch.settles
           ? null
           : await repo.settlements(groupId: group.id, before: settleBefore);
-      if (!mounted || !identical(loaded, widget.group)) return;
+      if (!mounted || generation != _generation) return;
       setState(() {
         if (page != null) {
           _more.addAll(page.items);
@@ -210,7 +217,7 @@ class _ContentState extends ConsumerState<_Content> {
         _loading = false;
       });
     } on Object {
-      if (!mounted || !identical(loaded, widget.group)) return;
+      if (!mounted || generation != _generation) return;
       setState(() {
         _loading = false;
         _pageFailed = true;
@@ -342,10 +349,10 @@ class _ContentState extends ConsumerState<_Content> {
         subtitle: addedBy(
           e,
           e.payerUserId == me
-              ? l10n.splitsYouPaid(formatIstDate(e.createdAt))
+              ? l10n.splitsYouPaid(splitDay(e.occurredOn))
               : l10n.splitsPaidBy(
                   nameOf(e.payerUserId),
-                  formatIstDate(e.createdAt),
+                  splitDay(e.occurredOn),
                 ),
         ),
         trailing: _expenseTrailing(l10n, e),

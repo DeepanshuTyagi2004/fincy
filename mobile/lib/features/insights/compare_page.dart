@@ -163,18 +163,17 @@ class _ComparePageState extends ConsumerState<ComparePage> {
   (String, String) _labels(CompareResult r) {
     final l10n = AppLocalizations.of(context);
     final locale = Localizations.localeOf(context).toString();
-    final b = r.b.first;
     return switch (_period) {
       ComparePeriod.fullMonth => (
         l10n.compareSoFar(monthName(istNow(r.a.fromUtc).month, locale)),
-        monthName(istNow(b.fromUtc).month, locale),
+        monthName(istNow(r.b.first.fromUtc).month, locale),
       ),
       ComparePeriod.average3 || ComparePeriod.average6 => (
         _range(r.a),
         l10n.compareAverageLabel('${r.b.length}'),
       ),
-      ComparePeriod.lastYear => (_range(r.a), _range(b, year: true)),
-      _ => (_range(r.a), _range(b)),
+      ComparePeriod.lastYear => (_range(r.a), _range(r.b.first, year: true)),
+      _ => (_range(r.a), _range(r.b.first)),
     };
   }
 

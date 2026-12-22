@@ -1717,7 +1717,7 @@ abstract class AppLocalizations {
   /// No description provided for @helpFaq2A.
   ///
   /// In en, this message translates to:
-  /// **'Your payments and categories stay on this phone. Splits with people on Fincy, with their notes and photos, are kept on our server so everyone in them can see them. Category votes for a UPI ID are shared only if you opt in, never amounts or names.'**
+  /// **'Your payments and categories stay on this phone. Splits with people on Fincy, with their notes and photos, are kept on our server so everyone in them can see them.'**
   String get helpFaq2A;
 
   /// No description provided for @helpFaq3Q.
@@ -2182,18 +2182,6 @@ abstract class AppLocalizations {
   /// **'Your payments and categories stay on this phone. Splits with people on Fincy, with their notes and photos, are kept on our server so everyone in them can see them.'**
   String get privacyBody;
 
-  /// No description provided for @privacyRegistryTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Share category votes'**
-  String get privacyRegistryTitle;
-
-  /// No description provided for @privacyRegistrySubtitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Help others see common categories for a UPI ID. Never amounts or names.'**
-  String get privacyRegistrySubtitle;
-
   /// No description provided for @planPremiumBody.
   ///
   /// In en, this message translates to:
@@ -2221,8 +2209,14 @@ abstract class AppLocalizations {
   /// No description provided for @signOutMessage.
   ///
   /// In en, this message translates to:
-  /// **'This removes your Fincy data from this phone: your payments, budgets, rules and settings. Your account and your splits stay on our servers. Signing in again and letting Fincy read your messages brings your payments back.'**
+  /// **'This removes your Fincy data from this phone: your payments, budgets, rules and settings. Your account and your splits stay on our servers. Signing in again and letting Fincy read your messages brings back only the payments Fincy finds in your messages. Payments you added by hand or imported from a bank statement do not come back.'**
   String get signOutMessage;
+
+  /// Sign-out warning on iPhone, which cannot read past messages.
+  ///
+  /// In en, this message translates to:
+  /// **'This removes your Fincy data from this phone: your payments, budgets, rules and settings. Your account and your splits stay on our servers. Signing in again does not bring back your payments, including ones you added by hand or imported from a bank statement.'**
+  String get signOutMessageIos;
 
   /// No description provided for @signOutConfirm.
   ///
@@ -4591,25 +4585,25 @@ abstract class AppLocalizations {
   /// No description provided for @profileMoodSaver.
   ///
   /// In en, this message translates to:
-  /// **'You are keeping a good share of what comes in.'**
+  /// **'You kept a good share of what came in last month.'**
   String get profileMoodSaver;
 
   /// No description provided for @profileMoodBalanced.
   ///
   /// In en, this message translates to:
-  /// **'Money in and money out are close this month.'**
+  /// **'Money in and money out were close last month.'**
   String get profileMoodBalanced;
 
   /// No description provided for @profileMoodTight.
   ///
   /// In en, this message translates to:
-  /// **'A tight month: most of what came in went out.'**
+  /// **'Last month was tight: most of what came in went out.'**
   String get profileMoodTight;
 
   /// No description provided for @profileMoodOver2.
   ///
   /// In en, this message translates to:
-  /// **'You spent more than came in this month.'**
+  /// **'You spent more than came in last month.'**
   String get profileMoodOver2;
 
   /// No description provided for @profileYearHead.
@@ -6206,6 +6200,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'There is no spending in either period with these filters.'**
   String get compareEmptyMessage;
+
+  /// Empty state of Compare: no past month is covered in full, so there is no average.
+  ///
+  /// In en, this message translates to:
+  /// **'An average needs a full month of payments before this one.'**
+  String get compareAverageShortMessage;
 
   /// Loading message of Compare.
   ///

@@ -52,6 +52,15 @@ void main() {
       );
     });
 
+    test('with no budget the line speaks of last month, which it rates', () {
+      for (final p in MoneyPersonality.values) {
+        if (p == MoneyPersonality.gettingStarted) continue;
+        final said = line(0, p, spent).toLowerCase();
+        expect(said, contains('last month'), reason: p.name);
+        expect(said, isNot(contains('this month')), reason: p.name);
+      }
+    });
+
     test('only this IST month counts', () {
       final old = [entry(id: 1, paise: 100000, at: DateTime.utc(2026, 11, 2))];
       expect(monthSpend(old, _december), 0);

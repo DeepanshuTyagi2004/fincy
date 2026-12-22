@@ -833,7 +833,8 @@ final class FincyEngine {
       !_historyHeld && !_externalHeld && !await _db.hasUnclassified();
 
   /// [isSettled] now, and again on every run start or end and ledger change.
-  /// Distinct values only.
+  /// Distinct values only. A read that fails arrives as a stream error; the
+  /// stream stays open and the next change is read again.
   ///
   /// With no run going it first classifies rows an aborted run left
   /// unclassified: the app reads totals only once this says settled (#115),
@@ -846,8 +847,14 @@ final class FincyEngine {
     void read(Object? _) {
       // Reads queue, so values come out in the order the changes happened.
       reading = reading.then((_) async {
-        if (!_historyHeld && _externalRuns == 0) await _ensureClassified();
-        if (!out.isClosed) out.add(await isSettled());
+        try {
+          if (!_historyHeld && _externalRuns == 0) await _ensureClassified();
+          if (!out.isClosed) out.add(await isSettled());
+        } on Object catch (e, st) {
+          // Told to the listener, not left on the queue: a failed future there
+          // would skip every read after it.
+          if (!out.isClosed) out.addError(e, st);
+        }
       });
     }
 

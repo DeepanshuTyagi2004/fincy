@@ -188,6 +188,30 @@ class _TransactionsPageState extends ConsumerState<TransactionsPage> {
     return out;
   }
 
+  /// The IST day the month card's ring stands on: the last day of a past
+  /// month the dates pick (Last month, or a linked range inside one month),
+  /// else today.
+  DateTime _ringDay(DateTime now) {
+    final today = istNow(now);
+    if (_filter.date == DatePreset.lastMonth) {
+      return DateTime.utc(today.year, today.month, 0);
+    }
+    final from = _filter.from;
+    final to = _filter.to;
+    final oneMonth =
+        from != null &&
+        to != null &&
+        from.year == to.year &&
+        from.month == to.month;
+    final past =
+        oneMonth &&
+        DateTime.utc(
+          from.year,
+          from.month,
+        ).isBefore(DateTime.utc(today.year, today.month));
+    return past ? DateTime.utc(from.year, from.month + 1, 0) : today;
+  }
+
   /// Spent and received over exactly the rows the list shows.
   MonthSummary _sliceSummary(List<LedgerEntry> rows) {
     var spend = 0;
@@ -204,7 +228,11 @@ class _TransactionsPageState extends ConsumerState<TransactionsPage> {
   }
 
   /// "Spent 1-7 Dec": what the totals count, and over which days.
-  String _sliceLabel(AppLocalizations l10n, String? subject) {
+  String _sliceLabel(
+    AppLocalizations l10n,
+    String? subject,
+    Direction? direction,
+  ) {
     final locale = Localizations.localeOf(context).toString();
     final from = _filter.from;
     final to = _filter.to;
@@ -223,10 +251,10 @@ class _TransactionsPageState extends ConsumerState<TransactionsPage> {
         to == null ? '…' : DateFormat('d MMM', locale).format(to),
       );
     }
-    if (subject != null && _filter.direction == Direction.debit) {
+    if (subject != null && direction == Direction.debit) {
       return l10n.transactionsSummaryAt(subject, range).trim();
     }
-    return l10n.transactionsSummarySlice(switch (_filter.direction) {
+    return l10n.transactionsSummarySlice(switch (direction) {
       Direction.debit => 'spent',
       Direction.credit => 'received',
       _ => 'other',
@@ -262,14 +290,20 @@ class _TransactionsPageState extends ConsumerState<TransactionsPage> {
           ];
     final locked = visible.length != matched.length;
     final subject = spendSubject(entries, _filter);
-    // The card's amount is spend, or income on the Received chip; its payment
-    // count is exactly the rows that amount sums (#121).
-    final shown = _filter.direction ?? Direction.debit;
+    // An income category chip holds only received money, so it reads as the
+    // Received chip does.
+    final direction =
+        _filter.direction ??
+        (kIncomeCategories.contains(_filter.category)
+            ? Direction.credit
+            : null);
+    // The card's amount is spend, or income when received; its payment count
+    // is exactly the rows that amount sums (#121).
+    final shown = direction ?? Direction.debit;
     // The review and unsure lists hold rows of every class, some with no
     // direction yet: the card counts exactly the rows shown and sums nothing.
     final countsRows =
-        (_filter.needsReviewOnly || _filter.unsureOnly) &&
-        _filter.direction == null;
+        (_filter.needsReviewOnly || _filter.unsureOnly) && direction == null;
     final inset = FincyContentInset.of(context);
 
     final Widget results;
@@ -341,7 +375,7 @@ class _TransactionsPageState extends ConsumerState<TransactionsPage> {
         SliverToBoxAdapter(
           child: _filter.narrowsMonth
               ? _MonthCard(
-                  now: now,
+                  day: _ringDay(now),
                   summary: _sliceSummary(visible),
                   reading: ref.watch(firstReadProvider),
                   count: countsRows
@@ -351,12 +385,12 @@ class _TransactionsPageState extends ConsumerState<TransactionsPage> {
                       ? (_filter.needsReviewOnly
                             ? l10n.transactionsSummaryReview
                             : l10n.transactionsSummaryUnsure)
-                      : _sliceLabel(l10n, subject),
-                  direction: _filter.direction,
+                      : _sliceLabel(l10n, subject, direction),
+                  direction: direction,
                   showAmount: !countsRows,
                 )
               : _MonthCard(
-                  now: now,
+                  day: istNow(now),
                   summary: ref
                       .watch(monthSummaryProvider(istYearMonth(now)))
                       .value,
@@ -703,7 +737,7 @@ class _DayHeader extends StatelessWidget {
 /// (prototype `.txsum`).
 class _MonthCard extends StatelessWidget {
   const _MonthCard({
-    required this.now,
+    required this.day,
     required this.summary,
     required this.reading,
     required this.count,
@@ -712,7 +746,9 @@ class _MonthCard extends StatelessWidget {
     this.showAmount = true,
   });
 
-  final DateTime now;
+  /// The IST day the ring stands on: its month is named, and the arc is lit
+  /// up to it.
+  final DateTime day;
 
   /// False on a list that only counts its rows (to review, unsure).
   final bool showAmount;
@@ -737,9 +773,8 @@ class _MonthCard extends StatelessWidget {
     final colors = context.fincyColors;
     final text = Theme.of(context).textTheme;
     final locale = Localizations.localeOf(context).toString();
-    final ist = istNow(now);
-    final days = DateUtils.getDaysInMonth(ist.year, ist.month);
-    final month = DateFormat.MMM(locale).format(ist);
+    final days = DateUtils.getDaysInMonth(day.year, day.month);
+    final month = DateFormat.MMM(locale).format(day);
     final waiting = reading || summary?.settled == false;
     final s = waiting ? null : summary;
     final received = direction == Direction.credit;
@@ -755,7 +790,7 @@ class _MonthCard extends StatelessWidget {
         child: Row(
           children: [
             Semantics(
-              label: l10n.transactionsMonthLabel(month, ist.day, days),
+              label: l10n.transactionsMonthLabel(month, day.day, days),
               excludeSemantics: true,
               child: Rings(
                 size: TxInboxTokens.monthRings,
@@ -765,7 +800,7 @@ class _MonthCard extends StatelessWidget {
                   children: [
                     DotArc(
                       total: TxInboxTokens.monthArcDots,
-                      lit: (TxInboxTokens.monthArcDots * ist.day / days)
+                      lit: (TxInboxTokens.monthArcDots * day.day / days)
                           .round(),
                       teal: 1,
                       radius: TxInboxTokens.monthArcRadius,

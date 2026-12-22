@@ -961,7 +961,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get helpFaq2A =>
-      'Your payments and categories stay on this phone. Splits with people on Fincy, with their notes and photos, are kept on our server so everyone in them can see them. Category votes for a UPI ID are shared only if you opt in, never amounts or names.';
+      'Your payments and categories stay on this phone. Splits with people on Fincy, with their notes and photos, are kept on our server so everyone in them can see them.';
 
   @override
   String get helpFaq3Q => 'How are splits counted?';
@@ -1222,13 +1222,6 @@ class AppLocalizationsEn extends AppLocalizations {
       'Your payments and categories stay on this phone. Splits with people on Fincy, with their notes and photos, are kept on our server so everyone in them can see them.';
 
   @override
-  String get privacyRegistryTitle => 'Share category votes';
-
-  @override
-  String get privacyRegistrySubtitle =>
-      'Help others see common categories for a UPI ID. Never amounts or names.';
-
-  @override
   String get planPremiumBody => 'You have Premium.';
 
   @override
@@ -1242,7 +1235,11 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get signOutMessage =>
-      'This removes your Fincy data from this phone: your payments, budgets, rules and settings. Your account and your splits stay on our servers. Signing in again and letting Fincy read your messages brings your payments back.';
+      'This removes your Fincy data from this phone: your payments, budgets, rules and settings. Your account and your splits stay on our servers. Signing in again and letting Fincy read your messages brings back only the payments Fincy finds in your messages. Payments you added by hand or imported from a bank statement do not come back.';
+
+  @override
+  String get signOutMessageIos =>
+      'This removes your Fincy data from this phone: your payments, budgets, rules and settings. Your account and your splits stay on our servers. Signing in again does not bring back your payments, including ones you added by hand or imported from a bank statement.';
 
   @override
   String get signOutConfirm => 'Sign out';
@@ -2662,18 +2659,18 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get profileMoodSaver =>
-      'You are keeping a good share of what comes in.';
+      'You kept a good share of what came in last month.';
 
   @override
   String get profileMoodBalanced =>
-      'Money in and money out are close this month.';
+      'Money in and money out were close last month.';
 
   @override
   String get profileMoodTight =>
-      'A tight month: most of what came in went out.';
+      'Last month was tight: most of what came in went out.';
 
   @override
-  String get profileMoodOver2 => 'You spent more than came in this month.';
+  String get profileMoodOver2 => 'You spent more than came in last month.';
 
   @override
   String get profileYearHead => 'Month by month';
@@ -3675,6 +3672,10 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get compareEmptyMessage =>
       'There is no spending in either period with these filters.';
+
+  @override
+  String get compareAverageShortMessage =>
+      'An average needs a full month of payments before this one.';
 
   @override
   String get compareLoading => 'Comparing your spending';
