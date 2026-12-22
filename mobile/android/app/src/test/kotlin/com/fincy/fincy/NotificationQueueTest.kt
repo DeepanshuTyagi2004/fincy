@@ -48,9 +48,9 @@ class NotificationQueueTest {
     fun `ack deletes only given keys`() {
         val q = NotificationQueue(tmp.root)
         for (i in 1..5) q.add(n(i))
-        q.ack(listOf("key1", "key3"))
+        q.ack(listOf(n(1).id, n(3).id))
         assertEquals(listOf("key2", "key4", "key5"), NotificationQueue(tmp.root).peek(10).map { it.key })
-        q.ack(listOf("key2", "key4", "key5"))
+        q.ack(listOf(n(2).id, n(4).id, n(5).id))
         assertEquals(0, q.size())
     }
 
@@ -61,6 +61,27 @@ class NotificationQueueTest {
         q.ack(listOf("nope"))
         q.ack(emptyList())
         assertEquals(1, q.size())
+    }
+
+    @Test
+    fun `a later notification under the same key survives the ack of the earlier one`() {
+        val q = NotificationQueue(tmp.root)
+        q.add(n(1, "Paid Rs.10"))
+        val read = q.peek(10)
+        q.add(n(1, "Paid Rs.20").copy(postedAtMillis = 2_000L))
+        q.ack(read.map { it.id })
+        assertEquals(listOf("Paid Rs.20"), q.peek(10).map { it.text })
+    }
+
+    @Test
+    fun `a line queued by the previous version has a stable id and can be acked`() {
+        File(tmp.root, NotificationQueue.FILE_NAME)
+            .writeText("""{"k":"old","p":"com.phonepe.app","t":"T","x":"Paid Rs.5","a":7}""" + "\n")
+        val q = NotificationQueue(tmp.root)
+        val id = q.peek(10).single().id
+        assertEquals(id, NotificationQueue(tmp.root).peek(10).single().id)
+        q.ack(listOf(id))
+        assertEquals(0, q.size())
     }
 
     @Test
@@ -77,7 +98,7 @@ class NotificationQueueTest {
         val acker = NotificationQueue(tmp.root)
         for (i in 1..100) adder.add(n(i))
         val addThread = Thread { for (i in 101..200) adder.add(n(i)) }
-        val ackThread = Thread { for (i in 1..100) acker.ack(listOf("key$i")) }
+        val ackThread = Thread { for (i in 1..100) acker.ack(listOf(n(i).id)) }
         addThread.start(); ackThread.start()
         addThread.join(); ackThread.join()
         assertEquals((101..200).map { "key$it" }, NotificationQueue(tmp.root).peek(1000).map { it.key })
