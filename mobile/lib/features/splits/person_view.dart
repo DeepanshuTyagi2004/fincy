@@ -27,6 +27,18 @@ class PersonView {
   final List<PendingEntry> history;
 
   bool get pending => phone != null;
+
+  /// A deleted account has no name: [fallback] stands in.
+  PersonView named(String fallback) => name.isNotEmpty
+      ? this
+      : PersonView(
+          id: id,
+          name: fallback,
+          hue: hue,
+          net: net,
+          phone: phone,
+          history: history,
+        );
 }
 
 /// Which person to show, and in which group: [groupId] set means the net is

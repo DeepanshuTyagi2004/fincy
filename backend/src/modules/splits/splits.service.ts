@@ -720,6 +720,18 @@ export async function getSettlement(em: EntityManager, userId: string, id: strin
   return settlementDto(userId, r);
 }
 
+/**
+ * True when the other account is deleted and this settle-up only pays down what is open with it in this scope (#40).
+ * Deletion removed its memberships and connections, so the open balance is what allows the write, and nothing new
+ * can be owed by or to a deleted account.
+ */
+async function paysDownDeleted(em: EntityManager, userId: string, input: SettlementInput): Promise<boolean> {
+  if (await liveUserExists(em, input.withUserId)) return false;
+  const open = (await balances(em, userId, input.groupId)).find((b) => b.userId === input.withUserId)?.netPaise ?? 0;
+  // Positive net: they owe the caller, so only money received pays it down.
+  return input.paise <= (input.direction === 'received' ? open : -open);
+}
+
 export async function createSettlement(
   em: EntityManager,
   userId: string,
@@ -746,17 +758,18 @@ async function insertSettlement(
   const { withUserId, paise, direction, groupId } = input;
   const occurredOn = input.occurredOn ?? istDay(now);
   validateOccurredOn(occurredOn, now);
+  const closing = await paysDownDeleted(em, userId, input);
   if (groupId !== undefined) {
     const members = await memberIds(em, groupId);
     // A person who left can still be settled with, so old debts can be cleared (they were once a member).
-    if (!members.has(userId) || !(members.has(withUserId) || (await everMember(em, groupId, withUserId)))) {
+    if (!members.has(userId) || !(closing || members.has(withUserId) || (await everMember(em, groupId, withUserId)))) {
       throw new HttpError(403, 'forbidden');
     }
   }
-  if (withUserId === userId || !(await existingUserIds(em, [withUserId])).has(withUserId)) {
-    throw new HttpError(400, 'invalid_members');
+  if (!closing) {
+    if (withUserId === userId || !(await liveUserExists(em, withUserId))) throw new HttpError(400, 'invalid_members');
+    if (groupId === undefined) await requireConnected(em, userId, [withUserId]);
   }
-  if (groupId === undefined) await requireConnected(em, userId, [withUserId]);
   // Its own unit of work: an insert the unique index refuses must not stay queued on `em`.
   const s = await em.transactional(async (tem) =>
     tem.create(SettlementSchema, { user: userId, withUser: withUserId, group: groupId ?? null, paise, direction, occurredOn, note, ...stamp } as never),

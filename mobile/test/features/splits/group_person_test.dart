@@ -49,6 +49,40 @@ void main() {
       );
     });
 
+    // A deleted account keeps its balance but has no name and no member tile.
+    shellTest('a deleted member who owes can still be settled with', (
+      tester,
+    ) async {
+      final detail = groupDetail();
+      (detail['members']! as List).removeAt(1);
+      (detail['balances']! as List)[0] = balance(rohanId, '', 124000);
+      final api = splitsApi(
+        detail: detail,
+      )..on('POST', '/v1/settlements', (_) => FakeReply(201, settlementJson()));
+      await openSplits(tester, api, location: '/group/$flatId');
+      await tester.tap(find.byKey(const ValueKey('group-settle')));
+      await tester.pumpAndSettle();
+      expect(find.text('Someone'), findsOneWidget);
+      await tester.tap(find.text('Someone'));
+      await tester.pumpAndSettle();
+      expect(find.text('Settle up with Someone'), findsOneWidget);
+      expect(find.text('Someone owes you ₹1,240'), findsOneWidget);
+      await tester.tap(find.text('Record a payment I received'));
+      await tester.pumpAndSettle();
+      final sent = api.requests.singleWhere((r) => r.method == 'POST');
+      expect((sent.body! as Map)['groupId'], flatId);
+    });
+
+    shellTest('the Overview names a deleted account Someone', (tester) async {
+      await openSplits(
+        tester,
+        splitsApi(balances: [balance(rohanId, '', 124000)]),
+      );
+      await tester.tap(find.text('Overview'));
+      await tester.pumpAndSettle();
+      expect(find.text('Someone owes you ₹1,240'), findsOneWidget);
+    });
+
     shellTest('lists the user as You, then members, then who is invited', (
       tester,
     ) async {

@@ -77,7 +77,8 @@ class SplitsOverview extends StatelessWidget {
       for (final b in breakdown ?? const <BalanceBreakdown>[])
         _Person(
           id: b.userId,
-          name: b.name,
+          // A deleted account has no name.
+          name: b.name.isEmpty ? l10n.splitsSomeone : b.name,
           hue: b.orbHue,
           net: b.netPaise,
           lines: [
