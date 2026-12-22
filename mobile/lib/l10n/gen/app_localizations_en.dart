@@ -3641,6 +3641,10 @@ class AppLocalizationsEn extends AppLocalizations {
       'There is no spending in either period with these filters.';
 
   @override
+  String get compareAverageShortMessage =>
+      'An average needs a full month of payments before this one.';
+
+  @override
   String get compareLoading => 'Comparing your spending';
 
   @override

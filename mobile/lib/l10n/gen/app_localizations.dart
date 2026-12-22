@@ -6147,6 +6147,12 @@ abstract class AppLocalizations {
   /// **'There is no spending in either period with these filters.'**
   String get compareEmptyMessage;
 
+  /// Empty state of Compare: no past month is covered in full, so there is no average.
+  ///
+  /// In en, this message translates to:
+  /// **'An average needs a full month of payments before this one.'**
+  String get compareAverageShortMessage;
+
   /// Loading message of Compare.
   ///
   /// In en, this message translates to:

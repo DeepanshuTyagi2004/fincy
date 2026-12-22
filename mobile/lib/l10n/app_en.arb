@@ -4457,6 +4457,10 @@
   "@compareEmptyMessage": {
     "description": "Empty state of Compare: why."
   },
+  "compareAverageShortMessage": "An average needs a full month of payments before this one.",
+  "@compareAverageShortMessage": {
+    "description": "Empty state of Compare: no past month is covered in full, so there is no average."
+  },
   "compareLoading": "Comparing your spending",
   "@compareLoading": {
     "description": "Loading message of Compare."

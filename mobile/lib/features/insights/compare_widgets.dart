@@ -48,14 +48,17 @@ class CompareBody extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final c = result.comparison;
-    if (c.a.spend.value == 0 && c.b.spend.value == 0) {
+    final noMonth = result.b.isEmpty;
+    if (noMonth || (c.a.spend.value == 0 && c.b.spend.value == 0)) {
       return FincyCard(
         child: SizedBox(
           height: Sizes.emptyCardHeight,
           child: EmptyState(
             icon: Icons.compare_arrows_rounded,
             title: l10n.compareEmptyTitle,
-            message: l10n.compareEmptyMessage,
+            message: noMonth
+                ? l10n.compareAverageShortMessage
+                : l10n.compareEmptyMessage,
           ),
         ),
       );

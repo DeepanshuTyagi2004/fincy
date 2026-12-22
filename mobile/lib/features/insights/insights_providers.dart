@@ -49,7 +49,8 @@ final class CompareResult {
   final Comparison comparison;
   final PeriodRange a;
 
-  /// The ranges behind [Comparison.b].
+  /// The ranges behind [Comparison.b]; none when an average has no month the
+  /// ledger covers.
   final List<PeriodRange> b;
 }
 
@@ -71,7 +72,7 @@ final compareProvider = FutureProvider.family<CompareResult, CompareQuery>((
   ref,
   query,
 ) async {
-  ref.watch(ledgerProvider);
+  final ledger = ref.watch(ledgerProvider.future);
   final engine = ref.watch(engineProvider);
   final ranges = compareRanges(
     query.period,
@@ -85,11 +86,35 @@ final compareProvider = FutureProvider.family<CompareResult, CompareQuery>((
     ranges.a.toUtc,
     filters: filters,
   );
+  var past = ranges.b;
+  if (query.period == ComparePeriod.average3 ||
+      query.period == ComparePeriod.average6) {
+    final entries = await ledger;
+    past = coveredMonths(
+      past,
+      entries.isEmpty
+          ? null
+          : entries
+                .map((e) => e.occurredAt)
+                .reduce((x, y) => x.isBefore(y) ? x : y),
+    );
+  }
   final before = [
-    for (final r in ranges.b)
+    for (final r in past)
       await engine.periodSummary(r.fromUtc, r.toUtc, filters: filters),
   ];
-  final b = before.length == 1 ? before.single : averageSummaries(before);
+  final b = switch (before.length) {
+    0 => const PeriodSummary(
+      spend: Paise(0),
+      income: Paise(0),
+      count: 0,
+      byCategory: {},
+      byDay: [],
+      settled: true,
+    ),
+    1 => before.single,
+    _ => averageSummaries(before),
+  };
   return CompareResult(
     comparison: Comparison(
       a: a,
@@ -102,7 +127,7 @@ final compareProvider = FutureProvider.family<CompareResult, CompareQuery>((
       },
     ),
     a: ranges.a,
-    b: ranges.b,
+    b: past,
   );
 });
 
