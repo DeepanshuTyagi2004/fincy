@@ -102,6 +102,9 @@ final class _Amount {
   const _Amount(this.value, this.mark);
   final Paise value;
   final String? mark;
+
+  /// The amount read as a balance: Dr is money owed (an overdraft).
+  Paise get asBalance => mark == 'dr' ? Paise(-value.value) : value;
 }
 
 final class _RawRow {
@@ -178,7 +181,7 @@ StatementReading readStatement(List<String> pages, ParserBundle bundle) {
           opening == null &&
           _openingBalance.hasMatch(text) &&
           split.amounts.length == 1) {
-        opening = split.amounts.single.value;
+        opening = split.amounts.single.asBalance;
       } else if (dated != null && split.amounts.length >= 2) {
         current = _RawRow(dated.day, split.amounts, split.rest);
         raws.add(current);
@@ -220,7 +223,7 @@ StatementReading readStatement(List<String> pages, ParserBundle bundle) {
   var previous = opening;
   for (final raw in raws) {
     final position = perDay.update(raw.day, (n) => n + 1, ifAbsent: () => 0);
-    final balance = raw.amounts.last.value;
+    final balance = raw.amounts.last.asBalance;
     final others = raw.amounts.take(raw.amounts.length - 1);
     Paise? amount;
     Direction? direction;
@@ -237,7 +240,10 @@ StatementReading readStatement(List<String> pages, ParserBundle bundle) {
       final change = balance.value - previous.value;
       direction = change > 0 ? Direction.credit : Direction.debit;
       amount = Paise(change.abs());
-      if (change == 0 || !others.any((a) => a.value == amount)) {
+      // The amount's own mark must not say the opposite of the balances.
+      final against = direction == Direction.credit ? 'dr' : 'cr';
+      if (change == 0 ||
+          !others.any((a) => a.value == amount && a.mark != against)) {
         amount = null;
         unreadable++;
       }

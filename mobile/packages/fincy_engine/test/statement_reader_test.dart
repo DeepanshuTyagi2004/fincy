@@ -186,6 +186,53 @@ void main() {
     expect(r.rows, isEmpty);
   });
 
+  group('overdraft balances (Dr is money owed)', () {
+    List<(int, Direction, int)> shape(StatementReading r) => [
+      for (final e in r.rows) (e.amount.value, e.direction, e.balance.value),
+    ];
+    const lines = [
+      '01/12/2026 ATM 500.00 1,500.00 Dr',
+      '02/12/2026 Deposit 2,000.00 500.00 Cr',
+      '03/12/2026 Rent 800.00 300.00Dr',
+    ];
+    const expected = [
+      (50000, Direction.debit, -150000),
+      (200000, Direction.credit, 50000),
+      (80000, Direction.debit, -30000),
+    ];
+
+    test('a Dr opening balance and Cr/Dr crossings keep directions', () {
+      final r = _read(['Opening Balance 1,000.00 Dr\n${lines.join('\n')}']);
+      expect(shape(r), expected);
+      expect(r.unreadable, 0);
+    });
+
+    test('newest-first reads the same', () {
+      // The oldest row is the anchor: it has no opening balance and no mark
+      // of its own.
+      final r = _read([lines.reversed.join('\n')]);
+      expect(shape(r), expected.sublist(1));
+      expect(r.unreadable, 0);
+    });
+
+    test('a row mark against the balances is unreadable', () {
+      final r = _read([
+        'Opening Balance 1,000.00 Cr\n'
+            '01/12/2026 a 100.00 Dr 900.00 Cr\n'
+            '02/12/2026 b 100.00 Dr 1,000.00 Cr\n'
+            '03/12/2026 c 100.00 Cr 900.00 Cr\n'
+            '04/12/2026 d 50.00 Dr 850.00 Cr\n'
+            '05/12/2026 e 50.00 Dr 800.00 Cr',
+      ]);
+      expect(shape(r), [
+        (10000, Direction.debit, 90000),
+        (5000, Direction.debit, 85000),
+        (5000, Direction.debit, 80000),
+      ]);
+      expect(r.unreadable, 2);
+    });
+  });
+
   group('newest-first statements', () {
     // Oldest-first: 1,000 -> +500 -> -200 -> -200 -> +50 (equal amounts 200).
     const forward = [
