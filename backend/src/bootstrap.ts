@@ -1,6 +1,7 @@
 import type { Server } from 'node:http';
 import { createApp } from './app.js';
 import type { Config } from './config.js';
+import { migrate } from './db/migrate.js';
 import { createOrm, type Orm } from './db/orm.js';
 import { startJobs } from './jobs/boss.js';
 import { createStoreVerifiers } from './modules/billing/adapters/index.js';
@@ -24,7 +25,7 @@ export async function startServer(config: Config): Promise<RunningServer> {
   try {
     const orm = await createOrm(config);
     undo.push(() => orm.close(true));
-    await orm.migrator.up();
+    await migrate(orm);
     const boss = await startJobs(config);
     undo.push(() => boss.stop());
     const billing = createBillingService({ config, verifiers: createStoreVerifiers(config) });
