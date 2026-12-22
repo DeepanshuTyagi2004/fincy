@@ -593,6 +593,69 @@ void main() {
     expect(merged.upiId, 'swiggy@icici');
   });
 
+  group('two different bank references are two payments', () {
+    IncomingSms upiSms(String ref) => smsOf(
+      'Sent Rs.499.00\nFrom HDFC Bank A/C x1234\nTo SWIGGY\nOn 08/12/26\n'
+      'Ref $ref',
+      t(10, 0),
+    );
+    IncomingEmail upiEmail(String ref) => emailOf(
+      body:
+          'Dear Customer,\nRs. 499.00 has been debited from account 1234 to '
+          'VPA swiggy@icici on 08-12-26. Your UPI transaction reference '
+          'number is $ref.',
+      at: t(10, 20),
+    );
+    IncomingSms neftSms(String utr) => smsOf(
+      'An amount of INR 8,709.55 has been credited to XXXXXXX111 on '
+      '08/12/2026 towards NEFT by Sender ACME CORP, IFSC TEST0100000, Sender '
+      'A/c XXXX8144, TEST BANK, Mumbai, UTR $utr, Total Avail. Bal INR '
+      '17,148.17- Canara Bank',
+      t(10, 0),
+      sender: 'VM-CANBNK-S',
+    );
+    IncomingEmail neftEmail(String utr) => emailOf(
+      from: 'canarabank@canarabank.com',
+      subject: 'Incoming NEFT/RTGS Transaction',
+      body:
+          'An amount of INR 8,709.55 has been credited to XXX111 on 08/12/2026 '
+          'towards NEFT by Sender ACME CORP, IFSC TEST0100000, Sender A/c '
+          'XXXX8144, TEST BANK, Mumbai, UTR $utr, Total Avail. Bal INR '
+          '17148.17- Canara Bank',
+      at: t(10, 20),
+    );
+
+    test('two UPI references, SMS first: two rows', () async {
+      await engine.ingest([upiSms('111111111111')]);
+      await engine.ingestEmails([upiEmail('222222222222')]);
+      expect(await ledger(), hasLength(2));
+    });
+
+    test('two UPI references, email first: two rows', () async {
+      await engine.ingestEmails([upiEmail('222222222222')]);
+      await engine.ingest([upiSms('111111111111')]);
+      expect(await ledger(), hasLength(2));
+    });
+
+    test('two NEFT UTRs: two rows', () async {
+      await engine.ingest([neftSms('TESTN00000000001')]);
+      await engine.ingestEmails([neftEmail('TESTN00000000002')]);
+      expect(await ledger(), hasLength(2));
+    });
+
+    test('a bank\'s own number next to a UPI reference still merges', () async {
+      await engine.ingest([upiSms('111111111111')]);
+      await engine.ingestEmails([upiEmail('99887766')]);
+      expect((await ledger()).single.channels, {Channel.sms, Channel.email});
+    });
+
+    test('a UTR next to a 12-digit reference still merges', () async {
+      await engine.ingest([neftSms('TESTN00000000001')]);
+      await engine.ingestEmails([neftEmail('111111111111')]);
+      expect((await ledger()).single.channels, {Channel.sms, Channel.email});
+    });
+  });
+
   test('SMS fields win, email fills null counterparty', () async {
     await engine.ingest([
       smsOf('Rs 499.00 debited from HDFC Bank Card x1234', t(10, 0)),
