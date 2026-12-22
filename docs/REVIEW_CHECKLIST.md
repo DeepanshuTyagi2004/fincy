@@ -131,7 +131,7 @@ Check this in every final review, not only for the screens a change touches.
 ## Payment alerts and popups (#143-#147)
 - [ ] Alerts run only while the alerts switch is on: the SMS receiver is enabled and disabled by `AlertsSwitch`; off means no background work and a cancelled queued read (#144).
 - [ ] The SMS receiver gates in memory and stores, logs or passes on no text; no message text in WorkManager input or a `data class` outside `ContractHost.kt`.
-- [ ] Only one engine ingests at a time (the ingest lease, owner-keyed); a lease is released on every exit path, including a thrown attach and a destroyed engine.
+- [ ] Only one engine ingests at a time (the ingest lease, owner-keyed); a lease is released on every exit path, including a thrown attach and a destroyed engine; a gone engine's owner is retired, not only released.
 - [ ] A write from another engine is followed by `ledgerChangedElsewhere` and `notifyExternalWrite()`.
 - [ ] A notified payment is never posted again; a payment that is handled, or no longer dated today IST, is cancelled.
 - [ ] The lock-screen version says only "New payment" (child and summary), and hidden amounts stay masked in the full text.
