@@ -93,7 +93,10 @@ class FincyDatabase extends _$FincyDatabase {
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
-    onUpgrade: (m, from, to) async {
+    // One transaction, with the version in it: an upgrade the app did not
+    // finish leaves the old database, never a half-upgraded one whose steps
+    // fail when they run again.
+    onUpgrade: (m, from, to) => transaction(() async {
       if (from < 2) await m.createTable(cursors);
       if (from < 3) {
         await m.createTable(budgets);
@@ -150,7 +153,8 @@ class FincyDatabase extends _$FincyDatabase {
         await m.addColumn(sourceEvents, sourceEvents.balancePaise);
         await m.createTable(balanceGapDismissals);
       }
-    },
+      await customStatement('PRAGMA user_version = $to');
+    }),
   );
 
   Future<int?> cursor(String name) async {
