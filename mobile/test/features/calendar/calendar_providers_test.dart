@@ -54,10 +54,10 @@ void main() {
   });
 
   test('a month with no spend is an empty map', () async {
-    container.listen(ledgerProvider, (_, _) {});
-    expect(
-      await container.read(monthSpendProvider((year: 2026, month: 2)).future),
-      isEmpty,
-    );
+    final month = monthSpendProvider((year: 2026, month: 2));
+    // As a widget does: with no listener the provider is paused and never
+    // hears the ledger settle.
+    container.listen(month, (_, _) {});
+    expect(await container.read(month.future), isEmpty);
   });
 }
