@@ -1840,9 +1840,7 @@ final class FincyEngine {
       );
       return id;
     });
-    // After the commit: a classify already going needs the database, and
-    // waiting for it inside the transaction would block both for good.
-    await reclassify();
+    await _classifySaved();
     return id;
   }
 
@@ -1876,10 +1874,21 @@ final class FincyEngine {
       await _storeDecision(id, decisionCategory, value);
       return id;
     });
-    // After the commit: a classify already going needs the database, and
-    // waiting for it inside the transaction would block both for good.
-    await reclassify();
+    await _classifySaved();
     return id;
+  }
+
+  /// Classifies after a hand-added entry was committed. Never inside its
+  /// transaction: a classify already going needs the database, and waiting for
+  /// it there would block both for good. The entry is saved whatever happens
+  /// here, so a failure is not the caller's: it leaves the ledger dirty (see
+  /// [_track]) and the next [classifyIfDirty] classifies it.
+  Future<void> _classifySaved() async {
+    try {
+      await reclassify();
+    } on Object {
+      return;
+    }
   }
 
   /// Deletes a hand-added entry with everything keyed to it (#202): its
