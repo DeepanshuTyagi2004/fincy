@@ -350,6 +350,7 @@ final class AnswerState {
     this._pattern,
     this._rule,
     this._choice,
+    this._looksRight,
     this._marks,
   );
 
@@ -357,6 +358,7 @@ final class AnswerState {
   final String? _pattern;
   final RuleRow? _rule;
   final DecisionRow? _choice;
+  final DecisionRow? _looksRight;
   final Map<int, PaymentPromptRow?> _marks;
 }
 
@@ -1934,7 +1936,8 @@ final class FincyEngine {
   }
 
   /// What an answer about [txnId] can change, as it is now, for Undo
-  /// ([restoreAnswer]): the payment's own category choice and handled mark
+  /// ([restoreAnswer]): the payment's own category choice, "looks right" and
+  /// handled mark
   /// and, with [pattern] (the answer writes a rule), the rule on that payee
   /// and the handled marks of its today payments. [now] is for tests.
   Future<AnswerState> captureAnswer(
@@ -1965,6 +1968,10 @@ final class FincyEngine {
             (d) => d.txnId.equals(txnId) & d.kind.equals(decisionCategory),
           ))
           .getSingleOrNull(),
+      await (_db.select(_db.userDecisions)..where(
+            (d) => d.txnId.equals(txnId) & d.kind.equals(decisionLooksRight),
+          ))
+          .getSingleOrNull(),
       {for (final id in ids) id: marks[id]},
     );
   });
@@ -1992,6 +1999,19 @@ final class FincyEngine {
         await _db
             .into(_db.userDecisions)
             .insert(choice, mode: InsertMode.insertOrReplace);
+      }
+      final looksRight = state._looksRight;
+      if (looksRight == null) {
+        await (_db.delete(_db.userDecisions)..where(
+              (d) =>
+                  d.txnId.equals(state._txnId) &
+                  d.kind.equals(decisionLooksRight),
+            ))
+            .go();
+      } else {
+        await _db
+            .into(_db.userDecisions)
+            .insert(looksRight, mode: InsertMode.insertOrReplace);
       }
       for (final MapEntry(key: id, value: mark) in state._marks.entries) {
         await (_db.update(_db.paymentPrompts)..where(

@@ -273,6 +273,25 @@ void main() {
     expect(after.looksRightConfirmed, isTrue);
   });
 
+  test('Undo of a category change takes its looks-right back too', () async {
+    await engine.ingest([fixtureSms('generic_unlisted_sender_with_account')]);
+    final held = (await ledger()).single;
+    final before = await engine.captureAnswer(held.id);
+    await engine.setCategory(held.id, 'food');
+    await engine.confirmLooksRight(held.id);
+    await engine.restoreAnswer(before);
+    final after = await entry(held.id);
+    expect(after.looksRightConfirmed, isFalse);
+    expect(after.ledgerClass, LedgerClass.needsReview);
+
+    // A mark that was there before the change stays.
+    await engine.confirmLooksRight(held.id);
+    final confirmed = await engine.captureAnswer(held.id);
+    await engine.setCategory(held.id, 'food');
+    await engine.restoreAnswer(confirmed);
+    expect((await entry(held.id)).looksRightConfirmed, isTrue);
+  });
+
   test('budgets count effective spend only', () async {
     final (debit, _) = await addPair();
     await addTxn(Direction.debit, 300, noon, counterparty: 'RAMS MEDICAL');
