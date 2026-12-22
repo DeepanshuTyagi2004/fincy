@@ -185,6 +185,8 @@ void main() {
     await engine.setSplitShare(id, splitId: 's1', myShare: Paise(100000));
     expect(await engine.txnForSplit('s1'), id);
     expect(await engine.txnForSplit('nope'), isNull);
+    expect(await engine.linkedSplitIds(limit: 5), ['s1']);
+    expect(await engine.linkedSplitIds(limit: 0), isEmpty);
   });
 
   test('share survives full re-read', () async {

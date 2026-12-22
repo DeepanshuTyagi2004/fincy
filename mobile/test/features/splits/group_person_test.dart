@@ -51,6 +51,62 @@ void main() {
       );
     });
 
+    shellTest('history names a member who left, and Someone for a deleted '
+        'account; balances keep their paise (#87)', (tester) async {
+      const goneId = '00000000-0000-4000-8000-0000000000b7';
+      const deletedId = '00000000-0000-4000-8000-0000000000b8';
+      final detail = groupDetail(
+        expenses: [
+          expense(id: 'e1', note: 'Gas', payer: goneId),
+          expense(id: 'e2', note: 'Water', payer: deletedId),
+          {
+            ...expense(id: 'e3', note: 'Milk', paise: 6667),
+            'shares': [
+              {'userId': meId, 'paise': 3334},
+              {'userId': rohanId, 'paise': 3333},
+            ],
+          },
+        ],
+      );
+      detail['formerMembers'] = [
+        {'userId': goneId, 'name': 'Neha Iyer', 'orbHue': 'rose'},
+      ];
+      detail['balances'] = [
+        balance(rohanId, 'Rohan Mehta', 124033),
+        balance(priyaId, 'Priya Nair', 38000),
+      ];
+      await openSplits(
+        tester,
+        splitsApi(detail: detail)..on(
+          'GET',
+          '/v1/splits/e1',
+          (_) => FakeReply(200, {
+            ...expense(id: 'e1', note: 'Gas', payer: goneId),
+            'occurredOn': '2026-12-05',
+          }),
+        ),
+        location: '/group/$flatId',
+      );
+      expect(find.text('+₹1,620.33', findRichText: true), findsOneWidget);
+      expect(find.text('+₹1,240.33', findRichText: true), findsOneWidget);
+      expect(find.text('you get back ₹33.33'), findsOneWidget);
+      await tester.scrollUntilVisible(
+        find.text('Water'),
+        200,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Neha Iyer paid · 5 Dec 2026'), findsOneWidget);
+      expect(find.text('Someone paid · 5 Dec 2026'), findsOneWidget);
+      // The split and its edit form name them too.
+      await tester.tap(find.text('Gas'));
+      await tester.pumpAndSettle();
+      expect(find.text('Paid by Neha Iyer'), findsOneWidget);
+      await tester.tap(find.text('Edit'));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('Neha Iyer'), findsWidgets);
+    });
+
     // A deleted account keeps its balance but has no name and no member tile.
     shellTest('a deleted member who owes can still be settled with', (
       tester,

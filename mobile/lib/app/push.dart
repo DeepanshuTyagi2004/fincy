@@ -10,7 +10,9 @@ import '../features/splits/split_detail_sheet.dart' show splitDetailProvider;
 import '../features/splits/settlement_link.dart' show unlinkSettlement;
 import '../features/splits/split_link.dart';
 import '../features/splits/splits_repository.dart';
+import 'api/api_exception.dart';
 import 'api/api_providers.dart';
+import 'clock.dart';
 import 'import_controller.dart' show platformProvider;
 import 'providers.dart' show engineProvider, keyStoreProvider;
 import 'routes.dart';
@@ -270,6 +272,40 @@ class PushService {
       await linkShare(engine, saved: saved, meId: me);
     } on Object {
       // The split is relinked the next time it is opened.
+    }
+  }
+
+  static const _shareRefreshGap = Duration(minutes: 15);
+  static const _shareRefreshMax = 50;
+  DateTime? _sharesReadAt;
+
+  /// On open and resume: reads the splits behind the user's payments again,
+  /// so an edit or delete whose push was never opened reaches their share.
+  /// Never throws.
+  // ponytail: one read per split, the latest 50 only; a "changed since" list
+  // from the server if people edit older splits.
+  Future<void> refreshShares() async {
+    final now = _ref.read(clockSourceProvider)();
+    final last = _sharesReadAt;
+    if (last != null && now.difference(last) < _shareRefreshGap) return;
+    try {
+      final engine = _ref.read(engineProvider);
+      final ids = await engine.linkedSplitIds(limit: _shareRefreshMax);
+      if (ids.isEmpty) return;
+      _sharesReadAt = now;
+      final me = await _ref.read(meIdProvider.future);
+      final repo = _ref.read(splitsRepositoryProvider);
+      for (final id in ids) {
+        try {
+          await linkShare(engine, saved: await repo.expense(id), meId: me);
+        } on ApiException catch (e) {
+          // No connection: the rest would fail too. Else (a group the user
+          // left) only this one is skipped.
+          if (e.kind == ApiErrorKind.offline) rethrow;
+        }
+      }
+    } on Object {
+      // Not read: the next open after the gap tries again.
     }
   }
 

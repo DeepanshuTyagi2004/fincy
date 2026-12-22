@@ -97,6 +97,53 @@ void main() {
   });
 
   group('add person', () {
+    shellTest('someone saved as not on Fincy who has joined is connected '
+        'when picked from the list (#43)', (tester) async {
+      final api = _api(connect: const FakeReply(200, {'connected': true}));
+      await openSplits(
+        tester,
+        api,
+        location: '/split/new',
+        keys: await keysWithKabir(owes: 0),
+      );
+      await _tap(tester, find.text('Add person'));
+      await _tap(tester, find.widgetWithText(ListTile, 'Kabir Shah'));
+      expect(
+        api.requests.singleWhere((r) => r.path == '/v1/people/lookup').body,
+        {'phone': '+919811111111'},
+      );
+      expect(
+        api.requests.singleWhere((r) => r.path == '/v1/connections').body,
+        {'userId': _aditiId},
+      );
+      // The Fincy person is picked, so nothing asks for them to join.
+      expect(find.widgetWithText(FilterChip, 'Aditi Rao'), findsOneWidget);
+      expect(find.textContaining('needs to join'), findsNothing);
+    });
+
+    for (final (name, onFincy) in [('still is not', false), ('has', true)]) {
+      shellTest('picking the chip of someone saved as not on Fincy who $name '
+          'joined (#43)', (tester) async {
+        final api = _api(
+          onFincy: onFincy,
+          connect: const FakeReply(200, {'connected': true}),
+        );
+        await openSplits(
+          tester,
+          api,
+          location: '/split/new',
+          keys: await keysWithKabir(owes: 0),
+        );
+        await _tap(tester, find.widgetWithText(FilterChip, 'Kabir Shah'));
+        expect(api.count('POST', '/v1/people/lookup'), 1);
+        expect(api.count('POST', '/v1/connections'), onFincy ? 1 : 0);
+        FilterChip chip(String who) =>
+            tester.widget(find.widgetWithText(FilterChip, who));
+        expect(chip('Kabir Shah').selected, !onFincy);
+        if (onFincy) expect(chip('Aditi Rao').selected, isTrue);
+      });
+    }
+
     shellTest(
       'picked Fincy contact sends group invite and shows sent message',
       (tester) async {
@@ -449,7 +496,12 @@ void main() {
 
     shellTest('the sheet lists people to search and pick', (tester) async {
       final keys = await keysWithKabir();
-      await openSplits(tester, _api(), location: '/split/new', keys: keys);
+      await openSplits(
+        tester,
+        _api(onFincy: false),
+        location: '/split/new',
+        keys: keys,
+      );
       await _tap(tester, find.text('Add person'));
       expect(find.text('Rohan Mehta'), findsWidgets);
       expect(find.text('Kabir Shah'), findsWidgets);

@@ -49,6 +49,8 @@ export interface SplitDto {
   updatedBy: string | null;
   occurredOn: string;
   createdAt: string;
+  /** Moves on every edit and delete: a phone drops an answer older than one it already applied. */
+  updatedAt: string;
   deleted: boolean;
   deletedBy: string | null;
   shares: { userId: string; paise: number }[];
@@ -183,12 +185,13 @@ export async function listGroups(em: EntityManager, userId: string) {
 export async function getGroup(em: EntityManager, userId: string, groupId: string) {
   await requireMember(em, groupId, userId);
   const group = await em.findOneOrFail(GroupSchema, { id: groupId });
-  const members = await rows(
+  const everyone = await rows(
     em,
-    `select u.id, u.name, u.orb_hue from group_members m join users u on u.id = m.user_id
-      where m.group_id = ? and m.left_at is null order by m.created_at, u.id`,
+    `select u.id, u.name, u.orb_hue, m.left_at from group_members m join users u on u.id = m.user_id
+      where m.group_id = ? order by m.created_at, u.id`,
     [groupId],
   );
+  const toMember = (r: Row) => ({ userId: r.id as string, name: r.name as string, orbHue: r.orb_hue as string });
   const pending = await rows(
     em,
     `select i.id, u.id as user_id, u.name, u.orb_hue from group_member_invites i join users u on u.id = i.invitee_id
@@ -201,7 +204,9 @@ export async function getGroup(em: EntityManager, userId: string, groupId: strin
     name: group.name,
     createdAt: group.createdAt.toISOString(),
     photoFileId: group.photoFileId ?? null,
-    members: members.map((r) => ({ userId: r.id as string, name: r.name as string, orbHue: r.orb_hue as string })),
+    members: everyone.filter((r) => r.left_at === null).map(toMember),
+    // People who left, so the history can still name them. A deleted account has no membership left.
+    formerMembers: everyone.filter((r) => r.left_at !== null).map(toMember),
     pendingInvites: pending.map((r) => ({ inviteId: r.id as string, userId: r.user_id as string, name: r.name as string, orbHue: r.orb_hue as string })),
     expenses: page.items,
     nextBefore: page.nextBefore,
@@ -302,7 +307,7 @@ async function toSplitDtos(em: EntityManager, ids: string[]): Promise<SplitDto[]
   const found = await rows(
     em,
     `select s.id, s.group_id, s.paise, s.note, s.payer_id, s.created_by_id, s.updated_by_id, s.deleted_by_id,
-            s.deleted_at, s.created_at, to_char(s.occurred_on, 'YYYY-MM-DD') as occurred_on
+            s.deleted_at, s.created_at, s.updated_at, to_char(s.occurred_on, 'YYYY-MM-DD') as occurred_on
        from splits s where s.id in (${marks})`,
     ids,
   );
@@ -321,6 +326,7 @@ async function toSplitDtos(em: EntityManager, ids: string[]): Promise<SplitDto[]
       updatedBy: (r.updated_by_id as string | null) ?? null,
       occurredOn: r.occurred_on as string,
       createdAt: new Date(r.created_at as string).toISOString(),
+      updatedAt: new Date(r.updated_at as string).toISOString(),
       deleted: r.deleted_at !== null,
       deletedBy: (r.deleted_by_id as string | null) ?? null,
       shares: shares.filter((x) => x.split_id === id).map((x) => ({ userId: x.user_id as string, paise: x.paise as number })),
@@ -965,37 +971,39 @@ export async function updateSplit(
   if (!(await canSeeSplit(em, userId, splitId))) throw new HttpError(404, 'not_found');
   // An edit that changes nothing is not an edit: no updatedBy, no push.
   if (Object.values(patch).every((v) => v === undefined)) return (await toSplitDtos(em, [splitId]))[0]!;
-  const split = await em.findOneOrFail(SplitSchema, { id: splitId });
-  const groupId = split.group?.id;
-  const current = (await em.find(SplitShareSchema, { split: splitId })).map((x) => ({ userId: x.user.id, paise: x.paise }));
-  const before = new Set([split.payer.id, ...current.map((x) => x.userId)]);
-  const next = {
-    groupId,
-    paise: patch.paise ?? split.paise,
-    payerUserId: patch.payerUserId ?? split.payer.id,
-    shares: patch.shares ?? current,
-  };
-  // Only a real change to the money or the people is validated: a note or photo edit always goes through.
-  if (moneyChanged(split, current, next)) await validateParticipants(em, userId, next, before);
-  const detached = await em.transactional(async (tem) => {
-    // Lock the row, then check it is still live: a concurrent delete cannot be edited.
+  const { detached, groupId, before } = await em.transactional(async (tem) => {
+    // Lock the row first and read it after: what a concurrent edit just saved is what this one changes, so
+    // the shares always add up to the amount. It also refuses to edit a split deleted meanwhile.
     const locked = await rows(tem, 'select deleted_at from splits where id = ? for update', [splitId]);
     if (locked[0]!.deleted_at !== null) throw new HttpError(404, 'not_found');
-    const row = await tem.findOneOrFail(SplitSchema, { id: splitId });
+    const row = await tem.findOneOrFail(SplitSchema, { id: splitId }, { refresh: true });
+    const groupId = row.group?.id;
+    const current = (await tem.find(SplitShareSchema, { split: splitId }, { refresh: true })).map((x) => ({ userId: x.user.id, paise: x.paise }));
+    const before = new Set([row.payer.id, ...current.map((x) => x.userId)]);
+    const next = {
+      groupId,
+      paise: patch.paise ?? row.paise,
+      payerUserId: patch.payerUserId ?? row.payer.id,
+      shares: patch.shares ?? current,
+    };
+    // Only a real change to the money or the people is validated: a note or photo edit always goes through.
+    if (moneyChanged(row, current, next)) await validateParticipants(tem, userId, next, before);
     if (patch.paise !== undefined) row.paise = patch.paise;
     if (patch.payerUserId !== undefined) row.payer = tem.getReference(UserSchema, patch.payerUserId);
     if (patch.note !== undefined) row.note = patch.note;
     if (patch.occurredOn !== undefined) row.occurredOn = patch.occurredOn;
     row.updatedBy = tem.getReference(UserSchema, userId);
+    // Set by hand: a change to the shares alone leaves the split row's own columns as they were.
+    row.updatedAt = new Date();
     if (patch.shares !== undefined) {
       await tem.nativeDelete(SplitShareSchema, { split: splitId });
       for (const sh of patch.shares) tem.create(SplitShareSchema, { split: splitId, user: sh.userId, paise: sh.paise } as never);
     }
     await tem.flush();
     // `fileIds` sets the photo set exactly: new ones attach, the ones left out are detached and deleted after commit.
-    if (patch.fileIds === undefined) return [];
+    if (patch.fileIds === undefined) return { detached: [], groupId, before };
     await attachFiles(tem, userId, patch.fileIds, { splitId });
-    return detachSplitFilesExcept(tem, splitId, patch.fileIds);
+    return { detached: await detachSplitFilesExcept(tem, splitId, patch.fileIds), groupId, before };
   });
   await removeFilesQuietly(em, blobs, detached);
   // A one to one split tells the people it had before the edit too (one may have been taken off it).

@@ -113,6 +113,8 @@ describe('remove and leave', () => {
     expect((await groupsOf(a.id))[0]!.memberCount).toBe(1);
     const detail = await send('get', `/v1/groups/${gid}`, a.id);
     expect(detail.body.members.map((m: { userId: string }) => m.userId)).toEqual([a.id]);
+    // History still names them (#87).
+    expect(detail.body.formerMembers).toEqual([{ userId: b.id, name: b.name, orbHue: 'violet' }]);
   });
 
   it('remove member with balance gives 409 balance_not_settled', async () => {

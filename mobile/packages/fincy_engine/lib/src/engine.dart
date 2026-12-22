@@ -2415,6 +2415,18 @@ final class FincyEngine {
     return null;
   }
 
+  /// The splits behind the [limit] latest payments that carry a share, the
+  /// latest first: what to read again for changes other people made.
+  Future<List<String>> linkedSplitIds({required int limit}) async {
+    final rows =
+        await (_db.select(_db.userDecisions)
+              ..where((d) => d.kind.equals(decisionSplitShare))
+              ..orderBy([(d) => OrderingTerm.desc(d.txnId)]))
+            .get();
+    final ids = [for (final d in rows) ?parseSplitShare(d.value)?.splitId];
+    return ids.take(limit).toList();
+  }
+
   /// A payment inside a clubbed group is only part of the group's net, so it
   /// cannot be split or settled on its own.
   Future<void> _requireNotClubbed(int txnId) async {

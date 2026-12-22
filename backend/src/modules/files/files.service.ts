@@ -3,6 +3,7 @@ import { HttpError } from '../../http/errors.js';
 import { canSeeSplit, isCurrentMember } from '../splits/splits.service.js';
 import type { BlobStore } from './blob-store.js';
 import { FILE_KINDS, type FileKind } from './files.entity.js';
+import { stripImageMetadata } from './image-metadata.js';
 
 export { attachFiles } from './file-attach.js';
 
@@ -38,7 +39,8 @@ export function parseFileKind(raw: unknown): FileKind {
 
 /**
  * Stores an upload for `userId`. The bytes must really be the image type the caller declared
- * (400 `invalid_file` otherwise). The file stays unattached until a split or group claims it.
+ * (400 `invalid_file` otherwise). Camera metadata such as GPS is removed before it is stored.
+ * The file stays unattached until a split or group claims it.
  */
 export async function createFile(
   em: EntityManager,
@@ -46,9 +48,11 @@ export async function createFile(
   userId: string,
   kind: FileKind,
   declaredType: string,
-  bytes: Buffer,
+  uploaded: Buffer,
 ): Promise<{ id: string }> {
-  if (detectImageType(bytes) !== declaredType) throw new HttpError(400, 'invalid_file');
+  const type = detectImageType(uploaded);
+  if (type === null || type !== declaredType) throw new HttpError(400, 'invalid_file');
+  const bytes = stripImageMetadata(uploaded, type);
   const id = crypto.randomUUID();
   const storageKey = `files/${id}`;
   await blobs.put(storageKey, bytes, declaredType);

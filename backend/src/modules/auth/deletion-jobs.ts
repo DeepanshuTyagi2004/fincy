@@ -38,9 +38,17 @@ export async function runDeletionJob(em: EntityManager, { play, firebase }: Dele
 /** Creates the queue, starts the worker and returns the enqueuer. */
 export async function registerDeletionJobs(boss: PgBoss, orm: Orm, deps: DeletionDeps): Promise<DeletionEnqueue> {
   await boss.createQueue(DELETION_QUEUE);
-  await boss.work<DeletionJob>(DELETION_QUEUE, async (jobs) => {
+  await boss.work<DeletionJob, void, { includeMetadata: true }>(DELETION_QUEUE, { includeMetadata: true }, async (jobs) => {
     for (const job of jobs) {
-      await runDeletionJob(orm.em.fork(), deps, job.data);
+      try {
+        await runDeletionJob(orm.em.fork(), deps, job.data);
+      } catch (err) {
+        // The last try: nothing runs it again, so say so once, in code words only.
+        if (job.retryCount >= job.retryLimit) {
+          console.error('account_deletion_followup_failed', { followUp: 'userId' in job.data ? 'play_cancel' : 'firebase_delete' });
+        }
+        throw err;
+      }
       // Delete, not just complete: a completed job would keep the id for days.
       await boss.deleteJob(DELETION_QUEUE, job.id);
     }

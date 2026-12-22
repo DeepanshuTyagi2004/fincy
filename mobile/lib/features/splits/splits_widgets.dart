@@ -203,6 +203,7 @@ class BalanceAmount extends StatelessWidget {
     }
     return AmountText(
       Paise(net.abs()),
+      paise: net % 100 != 0,
       sign: net > 0 ? AmountSign.income : AmountSign.spend,
       size: size,
       alignment: alignment,

@@ -248,6 +248,7 @@ class _FormState extends ConsumerState<_Form> {
                   ),
                   AmountText(
                     Paise(typed),
+                    paise: typed % 100 != 0,
                     sign: _iOwe || typed == 0
                         ? AmountSign.none
                         : AmountSign.income,
@@ -283,11 +284,11 @@ class _FormState extends ConsumerState<_Form> {
                 : _iOwe
                 ? l10n.splitsYouOweAmount(
                     person.name,
-                    formatRupees(Paise(-net)),
+                    formatRupees(Paise(-net), paise: net % 100 != 0),
                   )
                 : l10n.splitsOwesYouAmount(
                     person.name,
-                    formatRupees(Paise(net)),
+                    formatRupees(Paise(net), paise: net % 100 != 0),
                   ),
             textAlign: TextAlign.center,
             style: text.bodyMedium!.copyWith(color: colors.text3),

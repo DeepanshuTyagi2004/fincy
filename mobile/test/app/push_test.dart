@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:io' show SocketException;
 
 import 'package:fincy/app/api/api_providers.dart';
 import 'package:fincy/app/api/session_store.dart' show DeviceId;
@@ -13,6 +14,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter/foundation.dart' show TargetPlatform;
 import 'package:flutter/material.dart'
     show
+        AppLifecycleState,
         BuildContext,
         Builder,
         MaterialApp,
@@ -628,6 +630,18 @@ void main() {
       }
     }
 
+    Future<void> resume(WidgetTester tester) async {
+      tester.binding
+        ..handleAppLifecycleStateChanged(AppLifecycleState.inactive)
+        ..handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      await settle(tester);
+    }
+
+    Future<Paise?> myShare(WidgetTester tester, FincyEngine engine) async =>
+        (await tester.runAsync(
+          () => engine.watchLedger().first,
+        ))!.single.myShare;
+
     Map<String, Object?> body({bool deleted = false}) => {
       ...expense(paise: 100),
       'occurredOn': '2026-12-05',
@@ -692,6 +706,58 @@ void main() {
       );
       await settle(tester);
       expect(tester.takeException(), isNull);
+    });
+
+    shellTest('opening the app again updates a share someone else changed, '
+        'with no push opened (#42)', (tester) async {
+      final (engine, _, api, _) = await open(tester, body());
+      await resume(tester);
+      expect((await myShare(tester, engine))!.value, 40);
+      expect(api.count('GET', split), 1);
+      // Again straight away: not read again so soon.
+      await resume(tester);
+      expect(api.count('GET', split), 1);
+    });
+
+    shellTest('a split that cannot be read on opening is left as it is (#42)', (
+      tester,
+    ) async {
+      final (engine, _, api, _) = await open(tester, body());
+      api.on('GET', split, (_) => throw const SocketException('off'));
+      await resume(tester);
+      expect((await myShare(tester, engine))!.value, 1);
+      expect(tester.takeException(), isNull);
+    });
+
+    shellTest('an older answer about a split never writes over a newer one '
+        '(#42)', (tester) async {
+      Map<String, Object?> at(int minute, int mine) => {
+        ...body(),
+        'updatedAt': '2026-12-05T10:$minute:00.000Z',
+        'shares': [
+          {'userId': meId, 'paise': mine},
+          {'userId': rohanId, 'paise': 100 - mine},
+        ],
+      };
+      final (engine, messaging, api, _) = await open(tester, at(40, 40));
+      const edited = PushMessage(
+        data: {'kind': 'split_edited', 'splitId': 'e1'},
+      );
+      messaging.messages.add(edited);
+      await settle(tester);
+      api.on('GET', split, (_) => FakeReply(200, at(30, 70)));
+      messaging.messages.add(edited);
+      await settle(tester);
+      expect((await myShare(tester, engine))!.value, 40);
+      // A delete is final, whatever its stamp.
+      api.on(
+        'GET',
+        split,
+        (_) => FakeReply(200, {...at(20, 70), 'deleted': true}),
+      );
+      messaging.messages.add(edited);
+      await settle(tester);
+      expect(await tester.runAsync(() => engine.txnForSplit('e1')), isNull);
     });
 
     shellTest('a message also reads the people and splits again', (

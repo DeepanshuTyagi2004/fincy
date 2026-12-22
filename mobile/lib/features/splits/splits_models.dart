@@ -61,6 +61,7 @@ class Expense {
     this.deleted = false,
     this.deletedBy,
     this.fileIds = const [],
+    this.updatedAt,
   });
 
   /// Older answers may lack the newer fields: [occurredOn] falls back to the
@@ -86,6 +87,7 @@ class Expense {
           : DateTime.parse(on),
       deleted: json['deleted'] as bool? ?? false,
       deletedBy: json['deletedBy'] as String?,
+      updatedAt: DateTime.tryParse(json['updatedAt'] as String? ?? ''),
       fileIds: [
         for (final f in json['fileIds'] as List<Object?>? ?? const [])
           f! as String,
@@ -108,6 +110,9 @@ class Expense {
   final bool deleted;
   final String? deletedBy;
   final List<String> fileIds;
+
+  /// When the server last changed it; null from a server that does not say.
+  final DateTime? updatedAt;
 }
 
 /// What one person owes: positive means they owe the user.
@@ -185,6 +190,7 @@ class GroupDetail {
     required this.balances,
     this.photoFileId,
     this.pendingInvites = const [],
+    this.formerMembers = const [],
     this.nextBefore,
   });
 
@@ -201,6 +207,10 @@ class GroupDetail {
       for (final m in json['members']! as List<Object?>)
         Member.fromJson(m! as Map<String, Object?>),
     ],
+    formerMembers: [
+      for (final m in json['formerMembers'] as List<Object?>? ?? const [])
+        Member.fromJson(m! as Map<String, Object?>),
+    ],
     expenses: [
       for (final e in json['expenses']! as List<Object?>)
         Expense.fromJson(e! as Map<String, Object?>),
@@ -215,6 +225,9 @@ class GroupDetail {
   final String name;
   final String? photoFileId;
   final List<Member> members;
+
+  /// People who left, only to name them in the history.
+  final List<Member> formerMembers;
 
   /// People invited to the group who have not accepted yet.
   final List<PendingInvite> pendingInvites;

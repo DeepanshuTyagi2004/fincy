@@ -232,8 +232,11 @@ class _ContentState extends ConsumerState<_Content> {
     return false;
   }
 
-  String _signed(int net) =>
-      '${net > 0 ? '+' : '−'}${formatRupees(Paise(net.abs()))}';
+  String _signed(int net) => '${net > 0 ? '+' : '−'}${_money(net.abs())}';
+
+  /// Paise only when there are some: a balance is never rounded away.
+  String _money(int paise) =>
+      formatRupees(Paise(paise), paise: paise % 100 != 0);
 
   /// The total, and under it what it means for the user: their share, or what
   /// the others owe them when they paid.
@@ -245,12 +248,8 @@ class _ContentState extends ConsumerState<_Content> {
         .where((x) => x.userId != me)
         .fold(0, (a, x) => a + x.paise);
     final line = e.payerUserId == me
-        ? (others > 0
-              ? l10n.splitsGroupGetBack(formatRupees(Paise(others)))
-              : null)
-        : (mine > 0
-              ? l10n.splitsGroupYourShare(formatRupees(Paise(mine)))
-              : null);
+        ? (others > 0 ? l10n.splitsGroupGetBack(_money(others)) : null)
+        : (mine > 0 ? l10n.splitsGroupYourShare(_money(mine)) : null);
     return Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.end,
@@ -373,7 +372,8 @@ class _ContentState extends ConsumerState<_Content> {
         : net < 0
         ? l10n.splitsYouOwe
         : l10n.splitsSettledUp;
-    String nameOf(String userId) => group.members
+    // Those who left are still named in the history.
+    String nameOf(String userId) => [...group.members, ...group.formerMembers]
         .firstWhere(
           (m) => m.userId == userId,
           orElse: () => Member(userId: userId, name: ''),
@@ -411,8 +411,8 @@ class _ContentState extends ConsumerState<_Content> {
       ])
         if (!x.deleted) x,
     ];
-    // The user is never named: only a party sees a settle-up as theirs, and
-    // then the row names the other side.
+    // A deleted account has no name. The user is never named in a settle-up:
+    // only a party sees it as theirs, and then the row names the other side.
     String settleName(String userId) =>
         nameOf(userId).isEmpty ? l10n.splitsSomeone : nameOf(userId);
     // Splits and settle-ups together, newest day first.
@@ -422,7 +422,7 @@ class _ContentState extends ConsumerState<_Content> {
             (
               on: e.occurredOn,
               at: e.createdAt,
-              row: _expenseRow(l10n, e, addedBy, nameOf),
+              row: _expenseRow(l10n, e, addedBy, settleName),
             ),
           for (final x in settles)
             (
@@ -480,6 +480,7 @@ class _ContentState extends ConsumerState<_Content> {
                     if (net != 0)
                       AmountText(
                         Paise(net.abs()),
+                        paise: net % 100 != 0,
                         sign: net > 0 ? AmountSign.income : AmountSign.spend,
                         size: AmountSize.large,
                         alignment: Alignment.center,

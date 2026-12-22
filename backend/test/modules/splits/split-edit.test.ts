@@ -309,3 +309,72 @@ describe('summary', () => {
     expect((await send('get', '/v1/balances/summary', a.id)).status).toBe(400);
   });
 });
+
+describe('two edits at once', () => {
+  it('never saves shares that do not add up to the amount (#59)', async () => {
+    const a = await user();
+    const b = await user();
+    const gid = await group(a, b);
+    const made = await make(a.id, body(a.id, b.id, { groupId: gid }));
+    const shares = (mine: number, theirs: number) => [
+      { userId: a.id, paise: mine },
+      { userId: b.id, paise: theirs },
+    ];
+    // Both edits are sent while the row is locked, so both have started before either saves.
+    let release!: () => void;
+    let held!: () => void;
+    const gate = new Promise<void>((r) => (release = r));
+    const locked = new Promise<void>((r) => (held = r));
+    const lock = db.orm.em.fork().transactional(async (em) => {
+      await em.execute('select 1 from splits where id = ? for update', [made.id] as never[]);
+      held();
+      await gate;
+    });
+    await locked;
+    const waiting = async (n: number) => {
+      for (;;) {
+        const [r] = (await db.orm.em.fork().execute(
+          "select count(*) as n from pg_stat_activity where datname = current_database() and wait_event_type = 'Lock'",
+        )) as { n: string }[];
+        if (Number(r!.n) >= n) return;
+        await new Promise((done) => setTimeout(done, 20));
+      }
+    };
+    const first = send('patch', `/v1/splits/${made.id}`, a.id, { paise: 20000, shares: shares(10000, 10000) }).then((r) => r);
+    await waiting(1);
+    // The same amount as before the first edit, divided differently.
+    const second = send('patch', `/v1/splits/${made.id}`, b.id, { paise: 10000, shares: shares(7000, 3000) }).then((r) => r);
+    await waiting(2);
+    release();
+    await lock;
+    expect((await first).status).toBe(200);
+    expect((await second).status).toBe(200);
+    const saved = (await send('get', `/v1/splits/${made.id}`, a.id)).body as { paise: number; shares: { paise: number }[] };
+    expect(saved.paise).toBe(saved.shares.reduce((sum, x) => sum + x.paise, 0));
+    expect(saved.paise).toBe(10000);
+  });
+});
+
+describe('updatedAt', () => {
+  it('moves on every edit, shares-only ones too, so a phone can drop an older answer (#42)', async () => {
+    const a = await user();
+    const b = await user();
+    const gid = await group(a, b);
+    const made = (await make(a.id, body(a.id, b.id, { groupId: gid }))) as { id: string; createdAt: string; updatedAt?: string };
+    const edit = async (mine: number) => {
+      await new Promise((done) => setTimeout(done, 5));
+      const res = await send('patch', `/v1/splits/${made.id}`, a.id, {
+        paise: 10000,
+        shares: [
+          { userId: a.id, paise: mine },
+          { userId: b.id, paise: 10000 - mine },
+        ],
+      });
+      return res.body.updatedAt as string;
+    };
+    const one = await edit(6000);
+    const two = await edit(7000);
+    expect(made.updatedAt! < one).toBe(true);
+    expect(one < two).toBe(true);
+  });
+});
