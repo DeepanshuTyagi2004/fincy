@@ -127,6 +127,28 @@ describe('account deletion follow-ups', () => {
     error.mockRestore();
   });
 
+  it('raises one line when a follow-up has used its last retry (#97)', async () => {
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+    firebaseDown = true;
+    play.cancelFails = true;
+    const a = await account();
+    expect((await a.remove()).status).toBe(204);
+    const states = async (wanted: string[]) =>
+      vi.waitFor(async () => expect((await jobs()).map((j) => j.state)).toEqual(wanted), { timeout: 15_000, interval: 200 });
+    await states(['retry', 'retry']);
+    expect(error).not.toHaveBeenCalledWith('account_deletion_followup_failed', expect.anything());
+    await em().execute('update pgboss.job set retry_count = retry_limit - 1, start_after = now() where name = ?', [DELETION_QUEUE]);
+    await states(['failed', 'failed']);
+    expect(error).toHaveBeenCalledWith('account_deletion_followup_failed', { followUp: 'play_cancel' });
+    expect(error).toHaveBeenCalledWith('account_deletion_followup_failed', { followUp: 'firebase_delete' });
+    expect(JSON.stringify(error.mock.calls)).not.toContain(a.uid);
+    expect(JSON.stringify(error.mock.calls)).not.toContain(a.id);
+    await em().execute('delete from pgboss.job where name = ?', [DELETION_QUEUE]);
+    firebaseDown = false;
+    play.cancelFails = false;
+    error.mockRestore();
+  });
+
   it('commits the jobs with the deletion or not at all', async () => {
     const a = await account();
     failAfterEnqueue = true;
