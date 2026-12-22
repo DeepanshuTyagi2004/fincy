@@ -418,7 +418,43 @@ final class FincyEngine {
     final oldPatterns = await _db.hasPatternsWithoutIds();
     if (oldPatterns || await _db.hasUnclassified()) await reclassify();
     if (oldPatterns) await _db.markPatternsWithoutIds();
+    await keepManualCategories();
     _classifiedChecked = true;
+  }
+
+  /// Older versions kept the category of a hand-added expense as a rule on its
+  /// label. Once, gives each such entry the category it shows as its own
+  /// decision and removes those rules, so nothing the user sees changes.
+  @visibleForTesting
+  Future<void> keepManualCategories() async {
+    if (await _db.cursor(manualCategoriesKept) != null) return;
+    await _db.transaction(() async {
+      final rows = await _db
+          .customSelect(
+            'SELECT t.id AS id, c.category AS category FROM transactions t '
+            'JOIN txn_classification c ON c.txn_id = t.id '
+            'WHERE t.direction = ?1 '
+            'AND NOT EXISTS (SELECT 1 FROM txn_events e WHERE e.txn_id = t.id) '
+            'AND NOT EXISTS (SELECT 1 FROM user_decisions d '
+            'WHERE d.txn_id = t.id AND d.kind = ?2)',
+            variables: [
+              Variable(Direction.debit.name),
+              const Variable(decisionCategory),
+            ],
+          )
+          .get();
+      for (final row in rows) {
+        await _storeDecision(
+          row.read<int>('id'),
+          decisionCategory,
+          row.read<String>('category'),
+        );
+      }
+      await (_db.delete(
+        _db.categoryRules,
+      )..where((r) => r.source.equals('manual'))).go();
+      await _db.setCursor(manualCategoriesKept, 1);
+    });
   }
 
   /// Every institution whose SMS the app can read.
@@ -1804,10 +1840,10 @@ final class FincyEngine {
   /// Records an expense the user typed in, and returns its ledger id.
   ///
   /// [label] is what the entry is called in the ledger (stored as its payee).
-  /// A [category] other than the default is kept by a rule on [label], so the
-  /// entry resolves to it like any other; a rule the user already made for
-  /// that label wins. [bank] (default [manualBank]) and [accountLast4] put it
-  /// on a bank account. Throws [ArgumentError] unless [amount] is positive.
+  /// [category] is kept as the user's own decision on this entry: a rule on
+  /// the label would change every entry with that label. [bank] (default
+  /// [manualBank]) and [accountLast4] put it on a bank account. Throws
+  /// [ArgumentError] unless [amount] is positive.
   Future<int> addManualExpense({
     required Paise amount,
     required DateTime occurredAt,
@@ -1818,18 +1854,6 @@ final class FincyEngine {
   }) async {
     _checkManualAmount(amount);
     final id = await _db.transaction(() async {
-      if (category != rules_.defaultCategory) {
-        await _db
-            .into(_db.categoryRules)
-            .insert(
-              CategoryRulesCompanion.insert(
-                pattern: rules_.normalizeRulePattern(label),
-                category: category.trim().toLowerCase(),
-                source: 'manual',
-              ),
-              mode: InsertMode.insertOrIgnore,
-            );
-      }
       final id = await _addManualRow(
         Direction.debit,
         amount,
@@ -1838,6 +1862,7 @@ final class FincyEngine {
         bank,
         accountLast4,
       );
+      await _storeDecision(id, decisionCategory, category.trim().toLowerCase());
       return id;
     });
     await _classifySaved();

@@ -38,6 +38,7 @@ void main() {
       bool excluded = false,
       GroupStatus? groupStatus,
       GroupRole? groupRole,
+      bool manual = false,
     }) => LedgerEntry(
       id: id,
       amount: Paise(id * 100),
@@ -52,6 +53,7 @@ void main() {
       excluded: excluded,
       groupStatus: groupStatus,
       groupRole: groupRole,
+      channels: manual ? const {} : const {Channel.sms},
     );
 
     List<TodayPayment> build(
@@ -114,6 +116,13 @@ void main() {
       expect(p.question.likely, hasLength(4));
       expect(p.sorted, isFalse);
       expect(p.source, CategorySource.none);
+    });
+
+    test('a hand-added entry has no rule pattern', () {
+      // Its payee is only the label it was given: a rule on it would change
+      // every entry with that label.
+      final manual = build([e(1, payee: 'Food', manual: true)]).single;
+      expect(manual.question.rulePattern, isNull);
     });
 
     test('no payee means no rule pattern', () {
@@ -246,7 +255,8 @@ void main() {
       final p = (await engine.paymentById(old, now: clock))!;
       expect(p.entry.id, old);
       expect(p.question.likely, hasLength(4));
-      expect(p.question.rulePattern, 'old shop');
+      // Added by hand (no message behind it), so nothing to remember.
+      expect(p.question.rulePattern, isNull);
       expect(await engine.paymentById(9999, now: clock), isNull);
     });
 
