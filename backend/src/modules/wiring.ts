@@ -2,7 +2,7 @@ import type { EntityManager } from '@mikro-orm/postgresql';
 import type { OnNewUser } from './auth/auth.service.js';
 import { billingEntitlements } from './billing/entitlements.js';
 import type { Config } from '../config.js';
-import { redeemReferral, refereeHash } from './referrals/referrals.service.js';
+import { redeemReferral, refereeHashes } from './referrals/referrals.service.js';
 import type { EntitlementPort } from './ports.js';
 
 /**
@@ -22,7 +22,8 @@ export function referralOnNewUser(
   return async (em, userId, referralCode, identity) => {
     if (referralCode === undefined) return;
     try {
-      const result = await redeemReferral(em, userId, referralCode, entitlements, refereeHash(config.REGISTRY_PEPPER, identity));
+      const [hash, ...alsoSeen] = refereeHashes(config.REGISTRY_PEPPER, identity);
+      const result = await redeemReferral(em, userId, referralCode, entitlements, hash, alsoSeen);
       console.info('referral_redeem', { result });
     } catch {
       // The redemption row and both grants share one savepoint, so nothing partial survives.

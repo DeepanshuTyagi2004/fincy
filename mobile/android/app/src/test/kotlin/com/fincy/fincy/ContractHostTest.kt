@@ -308,7 +308,7 @@ class ContractHostTest {
                 asked = limit
                 return listOf(QueuedNotification("k", "com.phonepe.app", "T", "X", 7L))
             }
-            override fun ack(keys: List<String>) { acked = keys }
+            override fun ack(ids: List<String>) { acked = ids }
             override fun clear() { cleared++ }
             override fun savePolicy(senderPattern: String, currencyPattern: String, credentialPatterns: List<String>) {
                 saved += senderPattern
@@ -321,6 +321,7 @@ class ContractHostTest {
         assertEquals(1, opened)
         val m = h.peekNotifications(10_000).single()
         assertEquals(500, asked)
+        assertEquals(QueuedNotification("k", "com.phonepe.app", "T", "X", 7L).id, m.id)
         assertEquals(listOf("k", "com.phonepe.app", "T", "X", 7L), listOf(m.key, m.packageName, m.title, m.text, m.postedAtMillis))
         h.ackNotifications(listOf("k"))
         assertEquals(listOf("k"), acked)

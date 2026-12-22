@@ -306,6 +306,7 @@ Map<int, TransferMark> transferMarksOf(
             ? TemplateKind.cardPayment
             : TemplateKind.payment,
         merchant: merchantOf[r.id],
+        byCard: r.method == PaymentMethod.card.name,
       ),
 ], userName: userName);
 
@@ -364,8 +365,8 @@ ClassRow classRowOf(
           ids.isNotEmpty && ids.every(isGenericTemplateId)) &&
       decisions[i.id]?[decisionLooksRight] == null &&
       !i.excluded;
-  // A payment the user split counts only their share. It wins over group
-  // netting: the user split exactly this payment.
+  // A payment the user split counts only their share. It is in no clubbed
+  // group (see [linkedPaymentIds]).
   final split = i.direction == Direction.debit
       ? parseSplitShare(decisions[i.id]?[decisionSplitShare])
       : null;
@@ -395,9 +396,7 @@ ClassRow classRowOf(
         : settle != null
         ? i.amount.value - min(settle.settled, i.amount.value)
         : i.group?.amount?.value,
-    effectiveDirection: split == null
-        ? i.group?.direction?.name
-        : (i.group?.direction == null ? null : Direction.debit.name),
+    effectiveDirection: i.group?.direction?.name,
   );
 }
 
@@ -477,6 +476,76 @@ const groupSuggested = 'suggested';
 const groupClubbed = 'clubbed';
 const groupSeparate = 'separate';
 
+/// The payments the user split or settled up. Each already counts less than
+/// its amount, so it is never in a linked group, which nets full amounts.
+Future<Set<int>> linkedPaymentIds(FincyDatabase db) async => {
+  ...await (db.select(db.userDecisions)..where(
+        (d) => d.kind.isIn(const [decisionSplitShare, decisionSettlementLink]),
+      ))
+      .map((d) => d.txnId)
+      .get(),
+};
+
+/// The split or settled payments still stored in a clubbed group: a club
+/// made before they were refused, or one that was waiting when they were.
+Future<List<int>> clubbedLinkedIds(FincyDatabase db) async {
+  final clubs = db.selectOnly(db.txnGroups)
+    ..addColumns([db.txnGroups.id])
+    ..where(db.txnGroups.status.equals(groupClubbed));
+  final linked = await linkedPaymentIds(db);
+  return (db.select(db.txnGroupMembers)
+        ..where((m) => m.txnId.isIn(linked) & m.groupId.isInQuery(clubs)))
+      .map((m) => m.txnId)
+      .get();
+}
+
+/// Takes [txnId] out of its linked groups. A group left with fewer than two
+/// members, or still `suggested`, is deleted (the classify run suggests it
+/// again). A `clubbed` or `separate` group keeps its status and gets its
+/// member key (the sorted ids) updated, after any other group already
+/// holding that key is removed: `member_key` is unique. With [clubbedOnly]
+/// the other groups are left as they are.
+Future<void> leaveGroups(
+  FincyDatabase db,
+  int txnId, {
+  bool clubbedOnly = false,
+}) async {
+  final groupIds = await (db.select(
+    db.txnGroupMembers,
+  )..where((m) => m.txnId.equals(txnId))).map((m) => m.groupId).get();
+  for (final groupId in groupIds) {
+    final group = await (db.select(
+      db.txnGroups,
+    )..where((g) => g.id.equals(groupId))).getSingle();
+    if (clubbedOnly && group.status != groupClubbed) continue;
+    await (db.delete(
+      db.txnGroupMembers,
+    )..where((m) => m.groupId.equals(groupId) & m.txnId.equals(txnId))).go();
+    final rest = await (db.select(
+      db.txnGroupMembers,
+    )..where((m) => m.groupId.equals(groupId))).map((m) => m.txnId).get();
+    if (rest.length < linkMinMembers || group.status == groupSuggested) {
+      await _deleteGroups(db, [groupId]);
+      continue;
+    }
+    final key = (rest..sort()).join(',');
+    final clash =
+        await (db.select(db.txnGroups)..where(
+              (g) => g.memberKey.equals(key) & g.id.equals(groupId).not(),
+            ))
+            .get();
+    await _deleteGroups(db, [for (final g in clash) g.id]);
+    await (db.update(db.txnGroups)..where((g) => g.id.equals(groupId))).write(
+      TxnGroupsCompanion(memberKey: Value(key)),
+    );
+  }
+}
+
+Future<void> _deleteGroups(FincyDatabase db, List<int> ids) async {
+  await (db.delete(db.txnGroupMembers)..where((m) => m.groupId.isIn(ids))).go();
+  await (db.delete(db.txnGroups)..where((g) => g.id.isIn(ids))).go();
+}
+
 /// Finds the linked-payment groups among the payments that count, keeps
 /// `txn_groups` in step, and marks each payment with its group. A group is
 /// new when its member set is; the user's answer is kept per member set, so
@@ -487,9 +556,13 @@ Future<List<ClassInput>> _withGroups(
   List<ClassInput> inputs,
   DateTime nowUtc,
 ) async {
+  for (final txnId in await clubbedLinkedIds(db)) {
+    await leaveGroups(db, txnId, clubbedOnly: true);
+  }
+  final linked = await linkedPaymentIds(db);
   final links = <LinkTxn>[];
   for (final i in inputs) {
-    if (i.direction == Direction.unknown) continue;
+    if (i.direction == Direction.unknown || linked.contains(i.id)) continue;
     final cls = effectiveClass(i);
     if (cls != LedgerClass.spend && cls != LedgerClass.income) continue;
     final key = payeeKeyOf(upiId: i.upiId, counterparty: i.counterparty);
@@ -778,7 +851,8 @@ Future<List<ConfirmedPattern>> confirmedPatterns(FincyDatabase db) async {
 /// Merges fresh detections into `pattern_candidates`. A confirmed or turned
 /// off row keeps its category (and, while its id holds, its rule); when the id
 /// drifts to another band step the row moves to the new id with its status,
-/// category and dismissal (see [_driftedRow]); a dismissed row stays dismissed until
+/// category and dismissal (see [_driftedRow]; a confirmed row's new rule also
+/// covers its old one); a dismissed row stays dismissed until
 /// [dismissalPeriod] passes or its evidence doubles; a suggested or insight
 /// row that is no longer detected is deleted.
 Future<void> _savePatterns(
@@ -838,6 +912,10 @@ Future<void> _savePatterns(
           .insert(
             fresh.copyWith(
               status: Value(status),
+              // Payments the user's confirmed rule sorted stay sorted.
+              ruleJson: status == PatternStatus.confirmed.name
+                  ? Value(_widenedRuleJson(c.rule!, carried))
+                  : const Value.absent(),
               category: Value(back ? c.category : carried.category),
               dismissedAt: Value(back ? null : carried.dismissedAt),
               dismissedEvidence: Value(back ? null : carried.dismissedEvidence),
@@ -909,6 +987,14 @@ PatternRow? _driftedRow(
     if (_stableKey(c.kind, rule) == key) return p;
   }
   return null;
+}
+
+/// [fresh] widened to still cover the rule [old] holds.
+String _widenedRuleJson(PatternRule fresh, PatternRow old) {
+  final held = PatternRule.fromJson(
+    jsonDecode(old.ruleJson!) as Map<String, Object?>,
+  );
+  return jsonEncode(fresh.including(held).toJson());
 }
 
 String _statusOf(PatternRow old, PatternCandidate c, DateTime nowUtc) {

@@ -22,6 +22,8 @@ export function createApp({ orm, config, extraRoutes, deps }: AppDeps) {
   app.locals.config = config;
   // Used by the rate limiter (shared counters in Postgres). Small: it only does upserts.
   const pool = new pg.Pool({ connectionString: config.DATABASE_URL, max: 3 });
+  // An idle client can fail (PostgreSQL restart). Without a listener that crashes the process.
+  pool.on('error', (err) => console.error('rate_limit_pool_error', { name: err.name }));
   app.locals.pool = pool;
   /** Releases the rate-limit pool. Call on shutdown. */
   app.locals.close = () => pool.end();

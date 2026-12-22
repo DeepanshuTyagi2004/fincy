@@ -51,7 +51,7 @@ final class ContractHost: FincyHostApi {
   func openNotificationAccessSettings() throws {}
 
   func peekNotifications(limit: Int64) throws -> [NotificationMsg] { [] }
-  func ackNotifications(keys: [String]) throws {}
+  func ackNotifications(ids: [String]) throws {}
   func clearNotifications() throws {}
 
   // Payment alerts post local notifications. iOS has no SMS inbox, popup or

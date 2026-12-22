@@ -19,6 +19,8 @@ export interface VerifiedIdentity {
   email?: string;
   firebaseUid?: string;
   truecallerId?: string;
+  /** See `FirebaseIdentity.providerIds`. */
+  providerIds?: string[];
 }
 
 export interface DeviceInfo {

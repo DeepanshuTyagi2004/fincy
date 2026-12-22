@@ -70,6 +70,8 @@ class InboxNotifier extends Notifier<List<InboxItem>> {
 
   @override
   List<InboxItem> build() {
+    // A wipe rebuilds this same object; the next ledger's ids are its own.
+    _announced.clear();
     ref.listen(moneyRippleProvider, (_, next) {
       final event = next.value;
       if (event == null) return;
@@ -83,7 +85,9 @@ class InboxNotifier extends Notifier<List<InboxItem>> {
       }
     });
     ref.listen(patternsProvider, (_, next) {
-      for (final c in next.value ?? const <PatternCandidate>[]) {
+      // Not a reload's previous value: after a wipe that is the old user's.
+      final patterns = next.unwrapPrevious().value;
+      for (final c in patterns ?? const <PatternCandidate>[]) {
         if (c.status != PatternStatus.suggested) continue;
         if (!_announced.add(c.id)) continue;
         _insert(InboxKind.pattern, ref.read(nowProvider), pattern: c);

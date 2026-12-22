@@ -14,8 +14,8 @@ interface NotificationPort {
     /** Up to [limit] queued notifications, oldest first, left in the queue. */
     fun peek(limit: Int): List<QueuedNotification>
 
-    /** Removes the queued notifications with these keys. */
-    fun ack(keys: List<String>)
+    /** Removes the queued notifications with these ids. */
+    fun ack(ids: List<String>)
 
     /** Empties the queue. */
     fun clear()
@@ -28,7 +28,7 @@ interface NotificationPort {
         override fun accessEnabled() = false
         override fun openAccessSettings() {}
         override fun peek(limit: Int) = emptyList<QueuedNotification>()
-        override fun ack(keys: List<String>) {}
+        override fun ack(ids: List<String>) {}
         override fun clear() {}
         override fun savePolicy(senderPattern: String, currencyPattern: String, credentialPatterns: List<String>) {}
     }
@@ -50,7 +50,7 @@ class AndroidNotificationPort(private val context: Context) : NotificationPort {
 
     override fun peek(limit: Int): List<QueuedNotification> = NotificationQueue(dir).peek(limit)
 
-    override fun ack(keys: List<String>) = NotificationQueue(dir).ack(keys)
+    override fun ack(ids: List<String>) = NotificationQueue(dir).ack(ids)
 
     override fun clear() = NotificationQueue(dir).clear()
 

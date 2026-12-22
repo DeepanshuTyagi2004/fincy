@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:fincy/features/inbox/inbox_store.dart';
 import 'package:fincy/app/auth/auth_state.dart';
 import 'package:fincy/app/onboarding_flag.dart';
 import 'package:fincy/features/auth/otp_page.dart';
@@ -401,6 +402,39 @@ void main() {
         expect(f.container.read(dataClearedNoticeProvider), isFalse);
         expect(f.auth, isA<Ready>());
       });
+
+      for (final (next, kept) in [('uA', 1), ('uB', 0)]) {
+        shellTest('the inbox after $next signs in holds $kept of A\'s', (
+          tester,
+        ) async {
+          final f = await pumpFlow(tester);
+          Future<void> signIn(String id) async {
+            f.api.on(
+              'POST',
+              '/v1/auth/firebase',
+              (_) => FakeReply(200, reply(id)),
+            );
+            await tester.tap(_button('Continue with Google'));
+            await tester.pumpAndSettle();
+            await settleReal(tester);
+          }
+
+          await signIn('uA');
+          f.container
+              .read(inboxProvider.notifier)
+              .add(
+                kind: InboxKind.split,
+                at: DateTime.utc(2026, 12, 9),
+                title: 'Kabir paid you back',
+                body: '',
+              );
+          // The session expired: a forced sign-out keeps the data.
+          f.container.read(authStateProvider.notifier).signOut();
+          await tester.pumpAndSettle();
+          await signIn(next);
+          expect(f.container.read(inboxProvider), hasLength(kept));
+        });
+      }
 
       shellTest('a wipe that fails keeps B out', (tester) async {
         final f = await pumpFlow(tester);

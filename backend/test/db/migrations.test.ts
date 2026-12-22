@@ -1,4 +1,6 @@
 import { describe, expect, it } from 'vitest';
+import { createOrm } from '../../src/db/orm.js';
+import { migrate } from '../../src/db/migrate.js';
 import { withEmptyOrm } from '../support/db.js';
 
 async function hasPgcrypto(orm: { em: { getConnection(): { execute(sql: string): Promise<unknown[]> } } }) {
@@ -53,6 +55,35 @@ describe('split_edit migration', () => {
       await orm.migrator.up();
       const [row] = (await conn.execute(`select to_char(occurred_on, 'YYYY-MM-DD') as d from splits`)) as { d: string }[];
       expect(row!.d).toBe('2026-12-12');
+    });
+  });
+});
+
+describe('migrate', () => {
+  it('runs each migration once when several instances start together', async () => {
+    await withEmptyOrm(async (orm, db) => {
+      const others = await Promise.all([createOrm(db.config), createOrm(db.config)]);
+      try {
+        await Promise.all([orm, ...others].map(migrate));
+        expect(await orm.migrator.getPending()).toHaveLength(0);
+        const rows = (await orm.em.getConnection().execute('select name from mikro_orm_migrations')) as { name: string }[];
+        expect(new Set(rows.map((r) => r.name)).size).toBe(rows.length);
+      } finally {
+        await Promise.all(others.map((o) => o.close(true)));
+      }
+    });
+  });
+
+  it('releases the lock when a migration fails', async () => {
+    await withEmptyOrm(async (orm) => {
+      const conn = orm.em.getConnection();
+      // Already there, so the users migration fails part way through the run.
+      await conn.execute('create table users (id int)');
+      await expect(migrate(orm)).rejects.toThrow();
+      expect(await conn.execute("select 1 from pg_locks where locktype = 'advisory' and database = (select oid from pg_database where datname = current_database())")).toHaveLength(0);
+      await conn.execute('drop table users');
+      await migrate(orm);
+      expect(await orm.migrator.getPending()).toHaveLength(0);
     });
   });
 });

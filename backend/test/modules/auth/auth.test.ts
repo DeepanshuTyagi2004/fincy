@@ -357,6 +357,17 @@ describe('/v1/me', () => {
     expect((await request(t.app).patch('/v1/me/registry-opt-in').set(a.auth).send({ optIn: 'yes' })).status).toBe(400);
   });
 
+  it('passes the provider user ids of a Google or Apple sign-up to the new-user hook', async () => {
+    onNewUser.mockClear();
+    await fb(body({ idToken: fbToken({ uid: 'prov-1', providerIds: ['google.com:s1'] }) }));
+    expect(onNewUser).toHaveBeenLastCalledWith(
+      expect.anything(),
+      expect.any(String),
+      undefined,
+      expect.objectContaining({ providerIds: ['google.com:s1'] }),
+    );
+  });
+
   describe('DELETE /v1/me', () => {
     const del = (auth: Record<string, string>, token: string) => request(t.app).delete('/v1/me').set(auth).send({ recentIdToken: token });
 

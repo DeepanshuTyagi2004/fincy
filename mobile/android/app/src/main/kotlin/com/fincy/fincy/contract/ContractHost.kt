@@ -73,6 +73,7 @@ class ContractHost(
     override fun peekNotifications(limit: Long): List<NotificationMsg> =
         notifications.peek(limit.coerceIn(0L, 500L).toInt()).map {
             NotificationMsg(
+                id = it.id,
                 key = it.key,
                 packageName = it.packageName,
                 title = it.title,
@@ -81,7 +82,7 @@ class ContractHost(
             )
         }
 
-    override fun ackNotifications(keys: List<String>) = notifications.ack(keys)
+    override fun ackNotifications(ids: List<String>) = notifications.ack(ids)
 
     override fun clearNotifications() = notifications.clear()
 
