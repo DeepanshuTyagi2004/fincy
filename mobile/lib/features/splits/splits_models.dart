@@ -190,6 +190,7 @@ class GroupDetail {
     required this.balances,
     this.photoFileId,
     this.pendingInvites = const [],
+    this.formerMembers = const [],
     this.nextBefore,
   });
 
@@ -206,6 +207,10 @@ class GroupDetail {
       for (final m in json['members']! as List<Object?>)
         Member.fromJson(m! as Map<String, Object?>),
     ],
+    formerMembers: [
+      for (final m in json['formerMembers'] as List<Object?>? ?? const [])
+        Member.fromJson(m! as Map<String, Object?>),
+    ],
     expenses: [
       for (final e in json['expenses']! as List<Object?>)
         Expense.fromJson(e! as Map<String, Object?>),
@@ -220,6 +225,9 @@ class GroupDetail {
   final String name;
   final String? photoFileId;
   final List<Member> members;
+
+  /// People who left, only to name them in the history.
+  final List<Member> formerMembers;
 
   /// People invited to the group who have not accepted yet.
   final List<PendingInvite> pendingInvites;

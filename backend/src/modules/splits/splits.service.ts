@@ -185,12 +185,13 @@ export async function listGroups(em: EntityManager, userId: string) {
 export async function getGroup(em: EntityManager, userId: string, groupId: string) {
   await requireMember(em, groupId, userId);
   const group = await em.findOneOrFail(GroupSchema, { id: groupId });
-  const members = await rows(
+  const everyone = await rows(
     em,
-    `select u.id, u.name, u.orb_hue from group_members m join users u on u.id = m.user_id
-      where m.group_id = ? and m.left_at is null order by m.created_at, u.id`,
+    `select u.id, u.name, u.orb_hue, m.left_at from group_members m join users u on u.id = m.user_id
+      where m.group_id = ? order by m.created_at, u.id`,
     [groupId],
   );
+  const toMember = (r: Row) => ({ userId: r.id as string, name: r.name as string, orbHue: r.orb_hue as string });
   const pending = await rows(
     em,
     `select i.id, u.id as user_id, u.name, u.orb_hue from group_member_invites i join users u on u.id = i.invitee_id
@@ -203,7 +204,9 @@ export async function getGroup(em: EntityManager, userId: string, groupId: strin
     name: group.name,
     createdAt: group.createdAt.toISOString(),
     photoFileId: group.photoFileId ?? null,
-    members: members.map((r) => ({ userId: r.id as string, name: r.name as string, orbHue: r.orb_hue as string })),
+    members: everyone.filter((r) => r.left_at === null).map(toMember),
+    // People who left, so the history can still name them. A deleted account has no membership left.
+    formerMembers: everyone.filter((r) => r.left_at !== null).map(toMember),
     pendingInvites: pending.map((r) => ({ inviteId: r.id as string, userId: r.user_id as string, name: r.name as string, orbHue: r.orb_hue as string })),
     expenses: page.items,
     nextBefore: page.nextBefore,

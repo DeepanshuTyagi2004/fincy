@@ -713,7 +713,10 @@ class _SplitFormState extends ConsumerState<SplitForm> {
     // The people on a split being edited are known by the split itself, so a
     // payer with no open balance still has a place; the name comes from the
     // people list, the group, or is "Someone".
-    final names = {for (final m in members ?? const <Member>[]) m.userId: m};
+    final names = {
+      for (final m in [...?group?.value?.formerMembers, ...?members])
+        m.userId: m,
+    };
     for (final id in _editIds(me)) {
       final known = names[id];
       directory.putIfAbsent(
