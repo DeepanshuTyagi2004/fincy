@@ -10,7 +10,7 @@ export const ReferralRedemptionSchema = defineEntity({
   indexes: [{ properties: ['referrer'] }],
   properties: {
     newUser: () => p.manyToOne(UserSchema).deleteRule('cascade').updateRule('cascade').unique(),
-    /** HMAC of the referee's phone number (or Google/Apple uid). Kept after deletion; null only on rows from before it existed. */
+    /** HMAC of the referee's phone number (or Google/Apple user id; older rows: Firebase uid). Kept after deletion; null only on rows from before it existed. */
     refereeHash: p.string().length(64).nullable().unique(),
     referrer: () => p.manyToOne(UserSchema).deleteRule('cascade').updateRule('cascade'),
   },

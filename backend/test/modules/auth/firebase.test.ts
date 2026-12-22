@@ -37,6 +37,16 @@ describe('createFirebaseVerifier (firebase-admin mocked)', () => {
     expect(initializeApp).toHaveBeenCalledTimes(1);
   });
 
+  it('reads the Google and Apple user ids from the token identities', async () => {
+    verifyIdToken.mockResolvedValueOnce({
+      uid: 'u',
+      auth_time: 1,
+      firebase: { identities: { 'google.com': ['g-sub'], 'apple.com': ['a-sub'], email: ['e@x.co'] }, sign_in_provider: 'google.com' },
+    });
+    const v = createFirebaseVerifier({ FIREBASE_PROJECT_ID: 'p', FIREBASE_AUTH_EMULATOR_HOST: undefined });
+    expect((await v.verifyIdToken('t')).providerIds).toEqual(['google.com:g-sub', 'apple.com:a-sub']);
+  });
+
   it('bad tokens rethrow, other errors become 503; deleteUser delegates', async () => {
     const v = createFirebaseVerifier({ FIREBASE_PROJECT_ID: 'p', FIREBASE_AUTH_EMULATOR_HOST: undefined });
     const bad = Object.assign(new Error('x'), { code: 'auth/id-token-expired' });

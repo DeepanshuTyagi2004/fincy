@@ -7,6 +7,8 @@ export interface FirebaseIdentity {
   uid: string;
   phoneNumber?: string;
   email?: string;
+  /** The providers' own user ids (`google.com:<sub>`, `apple.com:<sub>`): unlike `uid`, they survive a re-created Firebase account. */
+  providerIds?: string[];
   authTime: Date;
 }
 
@@ -49,8 +51,13 @@ export function createFirebaseVerifier(
         if (typeof code === 'string' && code.startsWith('auth/') && code !== 'auth/internal-error') throw err;
         throw new HttpError(503, 'provider_unavailable');
       }
+      const identities: Record<string, unknown[] | undefined> = decoded.firebase?.identities ?? {};
+      const providerIds = ['google.com', 'apple.com'].flatMap((provider) =>
+        (identities[provider] ?? []).map((id) => `${provider}:${id}`),
+      );
       return {
         uid: decoded.uid,
+        ...(providerIds.length > 0 ? { providerIds } : {}),
         ...(decoded.phone_number ? { phoneNumber: decoded.phone_number as string } : {}),
         ...(decoded.email ? { email: decoded.email } : {}),
         authTime: new Date(decoded.auth_time * 1000),
