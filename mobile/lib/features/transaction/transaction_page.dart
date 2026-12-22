@@ -358,7 +358,11 @@ Future<void> _changeCategory(
   try {
     final engine = ref.read(engineProvider);
     if (choice.always && pattern != null) {
-      await engine.upsertRule(pattern, choice.category);
+      await engine.upsertRule(
+        pattern,
+        choice.category,
+        correctedTxnId: entry.id,
+      );
     } else {
       await engine.setCategory(entry.id, choice.category);
     }

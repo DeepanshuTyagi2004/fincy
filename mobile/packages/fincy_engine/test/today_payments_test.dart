@@ -382,6 +382,38 @@ void main() {
         expect((await prompt(b))!.handledHow, HandledHow.split.name);
       });
 
+      Future<Map<int, String>> categories() async => {
+        for (final e in await engine.watchLedger().first) e.id: e.category,
+      };
+
+      test('an "always" answer replaces the just-this choice of the corrected '
+          'payment only', () async {
+        final a = await addSpend('Raju Kirana');
+        final b = await addSpend('Raju Kirana');
+        final c = await addSpend('Raju Kirana');
+        await engine.setCategory(a, 'food');
+        await engine.setCategory(b, 'food');
+        await engine.upsertRule('raju kirana', 'groceries', correctedTxnId: a);
+        expect(await categories(), {a: 'groceries', b: 'food', c: 'groceries'});
+        // It follows the rule from now on, as any other payment of the payee.
+        await engine.upsertRule('raju kirana', 'shopping');
+        expect(await categories(), {a: 'shopping', b: 'food', c: 'shopping'});
+        // The today answer corrects the payment it was given for.
+        await engine.upsertRule('raju kirana', 'travel', handledTxnId: b);
+        expect((await categories())[b], 'travel');
+      });
+
+      test(
+        'a payment the rule cannot match takes the category itself',
+        () async {
+          final a = await addSpend('Raju Kirana');
+          await engine.setCategory(a, 'food');
+          // The payee shown can come from a scan; rules match the stored row.
+          await engine.upsertRule('raju@upi', 'groceries', correctedTxnId: a);
+          expect((await categories())[a], 'groceries');
+        },
+      );
+
       test('removeRule with handledTxnId clears it', () async {
         final a = await addSpend('Raju Kirana');
         await engine.upsertRule('raju kirana', 'food', handledTxnId: a);

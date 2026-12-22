@@ -1800,14 +1800,22 @@ final class FincyEngine {
   /// every other today payment of the same payee the rule now sorts are marked
   /// handled in the same transaction, so none stays on the list or in the
   /// alerts. [now] is for tests.
+  ///
+  /// [correctedTxnId] (and [handledTxnId]) is the payment the user corrected:
+  /// its own earlier choice, which outranks any rule, gives way to the rule.
+  /// Other payments keep theirs.
   Future<void> upsertRule(
     String pattern,
     String category, {
     int? handledTxnId,
+    int? correctedTxnId,
     DateTime Function()? now,
   }) async {
     await _db.transaction(() async {
       await rules_.upsertRule(_db, pattern, category);
+      for (final id in {?correctedTxnId, ?handledTxnId}) {
+        await _yieldToRule(id, pattern, category.trim().toLowerCase());
+      }
       if (handledTxnId == null) return;
       final others = await _todayIdsOfPayee(pattern, (now ?? DateTime.now)());
       for (final id in {handledTxnId, ...others}) {
@@ -1819,6 +1827,33 @@ final class FincyEngine {
     });
     await reclassify();
   }
+
+  /// Drops the user's own category for [txnId] so the new rule applies to it.
+  /// A rule matches the stored row, not a payee a scan supplied: where it
+  /// cannot match, the choice takes [category] instead.
+  Future<void> _yieldToRule(int txnId, String pattern, String category) async {
+    if (!await _hasDecision(txnId, decisionCategory)) return;
+    final row = await (_db.select(
+      _db.transactions,
+    )..where((t) => t.id.equals(txnId))).getSingle();
+    final matches =
+        rules_.RuleResolver([
+          rules_.CategoryRule(
+            pattern: rules_.normalizeRulePattern(pattern),
+            category: category,
+            source: 'you',
+          ),
+        ]).ruleCategoryOf(upiId: row.upiId, counterparty: row.counterparty) !=
+        null;
+    if (!matches) return _storeDecision(txnId, decisionCategory, category);
+    await _deleteCategoryDecision(txnId);
+  }
+
+  Future<void> _deleteCategoryDecision(int txnId) =>
+      (_db.delete(_db.userDecisions)..where(
+            (d) => d.txnId.equals(txnId) & d.kind.equals(decisionCategory),
+          ))
+          .go();
 
   /// Removes the rule for [pattern]. With [handledTxnId], that payment's
   /// handled mark, and the `sorted` mark of every today payment of the same
@@ -2203,10 +2238,7 @@ final class FincyEngine {
   /// sorted by its source again or by none.
   Future<void> clearCategory(int txnId) async {
     await _db.transaction(() async {
-      await (_db.delete(_db.userDecisions)..where(
-            (d) => d.txnId.equals(txnId) & d.kind.equals(decisionCategory),
-          ))
-          .go();
+      await _deleteCategoryDecision(txnId);
       // Only a mark that sorting made: Undo must not bring back a payment the
       // user split or confirmed.
       await _clearHandledSorted(txnId);
