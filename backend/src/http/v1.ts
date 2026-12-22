@@ -3,9 +3,9 @@ import type { Config } from '../config.js';
 import type { Orm } from '../db/orm.js';
 import { splitsRouter, type SplitsDeps } from '../modules/splits/splits.routes.js';
 import { authRouter, defaultAuthDeps, type AuthDeps } from '../modules/auth/auth.routes.js';
+import type { DeletionEnqueue } from '../modules/auth/deletion-jobs.js';
 import { billingRouter, type BillingDeps } from '../modules/billing/billing.routes.js';
 import { createStoreVerifiers } from '../modules/billing/adapters/index.js';
-import { cancelPlayRenewals } from '../modules/billing/account-deletion.js';
 import { healthRouter } from '../modules/health/health.routes.js';
 import { cleanupDeletedAccount, referralOnNewUser } from '../modules/wiring.js';
 import { bankRequestsRouter } from '../modules/bank-requests/bank-requests.routes.js';
@@ -30,6 +30,8 @@ export interface V1Deps {
   files?: { blobs: BlobStore };
   /** Puts a `push.send` job on the queue (pg-boss from bootstrap). Without it nothing is pushed. */
   pushQueue?: PushEnqueue;
+  /** Puts account-deletion follow-ups on the queue (pg-boss from bootstrap). Without it none are queued. */
+  deletionQueue?: DeletionEnqueue;
 }
 
 export function v1Router(orm: Orm, config: Config, extraRoutes?: Router, deps: V1Deps = {}): Router {
@@ -47,13 +49,9 @@ export function v1Router(orm: Orm, config: Config, extraRoutes?: Router, deps: V
       ...defaultAuthDeps(config),
       onNewUser: referralOnNewUser(config),
       onAccountDeleted: cleanupDeletedAccount,
+      ...(deps.deletionQueue ? { enqueueDeletion: deps.deletionQueue } : {}),
       afterAccountDeleted: async (em, userId) => {
-        try {
-          await cancelPlayRenewals(verifiers.play, em, userId);
-        } finally {
-          // Isolated: a failure in either step never skips the other.
-          await removeOwnedFiles(em, blobs, userId);
-        }
+        await removeOwnedFiles(em, blobs, userId);
       },
       ...deps.auth,
     }),

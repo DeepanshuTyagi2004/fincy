@@ -208,7 +208,7 @@ export async function logout(em: EntityManager, userId: string, presented: strin
 export async function deleteAccount(
   em: EntityManager,
   userId: string,
-  onAccountDeleted?: (em: EntityManager, userId: string) => Promise<void>,
+  onAccountDeleted: (em: EntityManager, userId: string) => Promise<void>,
 ): Promise<void> {
   await em.transactional(async (tem) => {
     const now = new Date();
@@ -219,7 +219,7 @@ export async function deleteAccount(
     );
     await tem.nativeUpdate(RefreshTokenSchema, { user: userId, revokedAt: null } as never, { revokedAt: now } as never);
     await tem.nativeUpdate(DeviceSchema, { user: userId, revokedAt: null } as never, { revokedAt: now } as never);
-    if (onAccountDeleted !== undefined) await onAccountDeleted(tem, userId);
+    await onAccountDeleted(tem, userId);
   });
 }
 
