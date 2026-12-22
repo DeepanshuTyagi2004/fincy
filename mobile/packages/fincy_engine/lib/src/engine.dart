@@ -30,6 +30,7 @@ import 'insights/tips.dart';
 import 'parse/banks.dart';
 import 'parse/bundle.dart';
 import 'parse/gate_policy.dart';
+import 'parse/generic.dart';
 import 'parse/parser.dart';
 import 'pipeline/classify_all.dart';
 import 'patterns/patterns.dart';
@@ -948,6 +949,37 @@ final class FincyEngine {
       final txnId = l.read(te.txnId)!, eventId = l.read(te.eventId)!;
       (links[txnId] ??= {}).add(eventId);
     }
+    final debitCardEvents = {
+      for (final r
+          in await (_db.selectOnly(e)
+                ..addColumns([e.id])
+                ..where(e.templateId.isIn(debitCardTemplateIds)))
+              .get())
+        r.read(e.id)!,
+    };
+    LedgerMove moveOf(TypedResult r) {
+      final t = _db.transactions;
+      final eventIds = links[r.read(t.id)!] ?? const <int>{};
+      final debitCard = eventIds.any(debitCardEvents.contains);
+      return LedgerMove(
+        signed: Paise(switch (r.read(t.direction)) {
+          'credit' => r.read(t.amountPaise)!,
+          'debit' => -r.read(t.amountPaise)!,
+          _ => 0,
+        }),
+        bank: r.read(t.bank)!,
+        accountLast4: r.read(t.accountLast4),
+        at: r.read(t.occurredAt)!,
+        eventIds: eventIds,
+        debitCard: debitCard,
+        // A typed-in row (no events) is the user's own word, not a card's.
+        creditCard:
+            !debitCard &&
+            eventIds.isNotEmpty &&
+            r.read(t.method) == PaymentMethod.card.name,
+      );
+    }
+
     final t = _db.transactions;
     final moves = [
       for (final r
@@ -958,19 +990,10 @@ final class FincyEngine {
                 t.bank,
                 t.accountLast4,
                 t.occurredAt,
+                t.method,
               ]))
               .get())
-        LedgerMove(
-          signed: Paise(switch (r.read(t.direction)) {
-            'credit' => r.read(t.amountPaise)!,
-            'debit' => -r.read(t.amountPaise)!,
-            _ => 0,
-          }),
-          bank: r.read(t.bank)!,
-          accountLast4: r.read(t.accountLast4),
-          at: r.read(t.occurredAt)!,
-          eventIds: links[r.read(t.id)!] ?? const {},
-        ),
+        moveOf(r),
     ];
     final dismissed = {
       for (final d in await _db.select(_db.balanceGapDismissals).get())
@@ -991,6 +1014,7 @@ final class FincyEngine {
       dismissed,
       now,
       isUnknownBank: _parser.isUnknownBank,
+      sameBank: _parser.sameBank,
     );
   }
 
