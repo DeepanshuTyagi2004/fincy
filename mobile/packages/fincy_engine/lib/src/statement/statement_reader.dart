@@ -103,8 +103,10 @@ final class _Amount {
   final Paise value;
   final String? mark;
 
-  /// The amount read as a balance: Dr is money owed (an overdraft).
-  Paise get asBalance => mark == 'dr' ? Paise(-value.value) : value;
+  /// The amount read as a balance: with [signed], Dr is money owed (an
+  /// overdraft).
+  Paise asBalance({required bool signed}) =>
+      signed && mark == 'dr' ? Paise(-value.value) : value;
 }
 
 final class _RawRow {
@@ -169,7 +171,7 @@ String _withoutDates(String text) =>
 StatementReading readStatement(List<String> pages, ParserBundle bundle) {
   final header = StringBuffer();
   final raws = <_RawRow>[];
-  Paise? opening;
+  _Amount? opening;
   for (final page in pages) {
     _RawRow? current;
     for (final line in page.split('\n')) {
@@ -181,7 +183,7 @@ StatementReading readStatement(List<String> pages, ParserBundle bundle) {
           opening == null &&
           _openingBalance.hasMatch(text) &&
           split.amounts.length == 1) {
-        opening = split.amounts.single.asBalance;
+        opening = split.amounts.single;
       } else if (dated != null && split.amounts.length >= 2) {
         current = _RawRow(dated.day, split.amounts, split.rest);
         raws.add(current);
@@ -196,11 +198,16 @@ StatementReading readStatement(List<String> pages, ParserBundle bundle) {
       }
     }
   }
-  // A newest-first statement reads backwards: try both orders and keep the
-  // one that checks out more rows (a tie keeps the printed order).
-  final forward = _check(raws, opening);
-  final backward = _check(raws.reversed.toList(), null);
-  final best = backward.rows.length > forward.rows.length ? backward : forward;
+  // A newest-first statement reads backwards, and the mark after a balance is
+  // its sign on an overdraft but the row's type on some statements: try each
+  // and keep the one that checks out most rows (a tie keeps the first).
+  final reversed = raws.reversed.toList();
+  final best = [
+    for (final signed in [true, false]) ...[
+      _check(raws, opening, signed: signed),
+      _check(reversed, null, signed: signed),
+    ],
+  ].reduce((a, b) => b.rows.length > a.rows.length ? b : a);
   final rows = best.rows;
   return StatementReading(
     bankId: _bankIn(header.toString(), bundle),
@@ -215,15 +222,16 @@ StatementReading readStatement(List<String> pages, ParserBundle bundle) {
 /// Checks [raws], oldest first, against the running balance.
 ({List<StatementRow> rows, int unreadable}) _check(
   List<_RawRow> raws,
-  Paise? opening,
-) {
+  _Amount? opening, {
+  required bool signed,
+}) {
   final rows = <StatementRow>[];
   final perDay = <DateTime, int>{};
   var unreadable = 0;
-  var previous = opening;
+  var previous = opening?.asBalance(signed: signed);
   for (final raw in raws) {
     final position = perDay.update(raw.day, (n) => n + 1, ifAbsent: () => 0);
-    final balance = raw.amounts.last.asBalance;
+    final balance = raw.amounts.last.asBalance(signed: signed);
     final others = raw.amounts.take(raw.amounts.length - 1);
     Paise? amount;
     Direction? direction;

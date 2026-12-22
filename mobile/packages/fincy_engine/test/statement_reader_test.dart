@@ -326,4 +326,20 @@ void main() {
       }
     }
   });
+
+  test('a Dr/Cr column after the balance is the row type, not its sign', () {
+    final r = readStatement([
+      'Opening Balance 10,000.00\n'
+          '01-12-2026 UPI SAMPLE STORE 500.00 9,500.00 Dr\n'
+          '02-12-2026 UPI SAMPLE CAFE 200.00 9,300.00 Dr\n'
+          '03-12-2026 NEFT RAVI 1,000.00 10,300.00 Cr',
+    ], loadBundle());
+    expect(r.unreadable, 0);
+    expect(r.rows.map((e) => (e.direction, e.amount)), [
+      (Direction.debit, const Paise(50000)),
+      (Direction.debit, const Paise(20000)),
+      (Direction.credit, const Paise(100000)),
+    ]);
+    expect(r.rows.last.balance, const Paise(1030000));
+  });
 }
