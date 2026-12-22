@@ -115,7 +115,10 @@ class InAppStoreService implements StoreService {
         applicationUserName: accountId,
       );
     }
-    await _iap.buyNonConsumable(purchaseParam: param);
+    // `false`: the sheet never opened, so no purchase update will follow.
+    if (!await _iap.buyNonConsumable(purchaseParam: param)) {
+      throw StateError('purchase sheet did not open');
+    }
   }
 
   @override

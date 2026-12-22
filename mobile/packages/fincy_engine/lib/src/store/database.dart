@@ -30,6 +30,10 @@ const bundleVersionScanned = 'bundleVersionScanned';
 /// The bundle version that last read the whole linked mailbox window.
 const emailBundleScanned = 'emailBundleScanned';
 
+/// Set once the categories of hand-added entries an older version kept as
+/// rules on their labels are the entries' own (see `keepManualCategories`).
+const manualCategoriesKept = 'manualCategoriesKept';
+
 /// The `toEventId` of the newest balance gap the user has been told about;
 /// [balanceGapNotifiedAt] is its time. A gap is newer by (time, id), the order
 /// `reduce` uses, never by id alone.
@@ -93,7 +97,10 @@ class FincyDatabase extends _$FincyDatabase {
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
-    onUpgrade: (m, from, to) async {
+    // One transaction, with the version in it: an upgrade the app did not
+    // finish leaves the old database, never a half-upgraded one whose steps
+    // fail when they run again.
+    onUpgrade: (m, from, to) => transaction(() async {
       if (from < 2) await m.createTable(cursors);
       if (from < 3) {
         await m.createTable(budgets);
@@ -150,7 +157,8 @@ class FincyDatabase extends _$FincyDatabase {
         await m.addColumn(sourceEvents, sourceEvents.balancePaise);
         await m.createTable(balanceGapDismissals);
       }
-    },
+      await customStatement('PRAGMA user_version = $to');
+    }),
   );
 
   Future<int?> cursor(String name) async {

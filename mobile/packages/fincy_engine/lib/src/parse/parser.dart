@@ -340,7 +340,11 @@ final class Parser {
       facts,
       ParserStamp(
         _bundle.version,
-        confirmation ? genericConfirmationTemplateId : genericTemplateId,
+        confirmation
+            ? genericConfirmationTemplateId
+            : namesDebitCard(text)
+            ? genericDebitCardTemplateId
+            : genericTemplateId,
         1,
       ),
     );

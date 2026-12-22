@@ -477,7 +477,7 @@ void main() {
       expect((await engine.watchLedger().first).single.category, 'other');
     });
 
-    test('a rule the user already made for the label wins', () async {
+    test('the picked category wins over a rule for the label', () async {
       await engine.upsertRule('Food & dining', 'groceries');
       await engine.addManualExpense(
         amount: const Paise(100),
@@ -485,7 +485,60 @@ void main() {
         label: 'Food & dining',
         category: 'food',
       );
-      expect((await engine.watchLedger().first).single.category, 'groceries');
+      expect((await engine.watchLedger().first).single.category, 'food');
+    });
+
+    Future<int> add(String category) => engine.addManualExpense(
+      amount: const Paise(100),
+      occurredAt: DateTime.utc(2026, 1, 5),
+      label: 'Food & dining',
+      category: category,
+    );
+
+    Future<Map<int, String>> categories() async => {
+      for (final e in await engine.watchLedger().first) e.id: e.category,
+    };
+
+    test('entries with one label keep their own categories', () async {
+      final first = await add('food');
+      final second = await add('food');
+      await engine.setCategory(first, 'groceries');
+      expect(await categories(), {first: 'groceries', second: 'food'});
+      expect(await engine.rules(), isEmpty);
+    });
+
+    test('an entry picked as Other is not asked about', () async {
+      await add('other');
+      expect(await engine.watchCategoryQuestions().first, isEmpty);
+    });
+
+    test('the category of entries an older version added is kept', () async {
+      final food = await add('food');
+      final other = await add('other');
+      final db = engine.database;
+      // As the older version stored them: a rule on the label, no decision.
+      await db.customStatement('DELETE FROM user_decisions');
+      await db.customStatement('DELETE FROM cursors');
+      await db.customStatement(
+        "UPDATE transactions SET counterparty = 'Other' WHERE id = $other",
+      );
+      await db.customStatement(
+        "INSERT INTO category_rules VALUES ('food & dining', 'food', 'manual')",
+      );
+      await engine.reclassify();
+      await engine.keepManualCategories();
+
+      expect(await engine.rules(), isEmpty);
+      await engine.reclassify();
+      expect(await categories(), {food: 'food', other: 'other'});
+      expect(await engine.watchCategoryQuestions().first, isEmpty);
+      // Only once: a decision the user takes back later stays gone.
+      await engine.clearCategory(food);
+      await engine.keepManualCategories();
+      expect(
+        await db.customSelect('SELECT txn_id FROM user_decisions').get(),
+        hasLength(1),
+      );
     });
 
     test('rejects a zero or negative amount', () {

@@ -14,6 +14,7 @@ class _Platform extends InAppPurchasePlatform with MockPlatformInterfaceMixin {
   final bought = <PurchaseParam>[];
   int restores = 0;
   bool available = true;
+  bool launches = true;
 
   /// When set, products come back as Play lists them: one per offer.
   List<ProductDetails>? catalogue;
@@ -44,7 +45,7 @@ class _Platform extends InAppPurchasePlatform with MockPlatformInterfaceMixin {
   @override
   Future<bool> buyNonConsumable({required PurchaseParam purchaseParam}) async {
     bought.add(purchaseParam);
-    return true;
+    return launches;
   }
 
   @override
@@ -136,6 +137,15 @@ void main() {
   test('buying an unknown product throws', () async {
     expect(
       () => service.buy('premium_monthly', accountId: 'uid-1'),
+      throwsStateError,
+    );
+  });
+
+  test('a purchase sheet that fails to launch throws', () async {
+    platform.launches = false;
+    await service.products({'premium_monthly'});
+    await expectLater(
+      service.buy('premium_monthly', accountId: 'uid-1'),
       throwsStateError,
     );
   });
