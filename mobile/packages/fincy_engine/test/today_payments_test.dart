@@ -302,6 +302,20 @@ void main() {
       expect(plan.clear, isEmpty);
     });
 
+    // #73: the user knows about an entry they have just typed.
+    test('a hand-added entry is listed but never alerted', () async {
+      final typed = await engine.addManualExpense(
+        amount: const Paise(5000),
+        occurredAt: ist(10, 0),
+        label: 'Chai',
+      );
+      final message = await addSpend('Shop');
+      final plan = await engine.alertPlan(now: clock);
+      expect(plan.newIds, [message]);
+      expect(plan.clear, isEmpty);
+      expect(await today(), contains(typed));
+    });
+
     test('a handled payment that was never notified is not cleared', () async {
       final a = await addSpend('A');
       await engine.markHandled(a, HandledHow.split);
