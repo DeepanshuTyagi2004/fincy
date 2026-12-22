@@ -298,12 +298,14 @@ Security, sign-in, payments and premium entitlements follow `SECURITY.md` (#51, 
 
 **Removing a budget:** New budget shows a delete icon in its header when the picked choice (Overall or a category) has a budget, on any plan, so a lapsed Premium user can remove a category budget. After a confirm dialog it calls `setBudget(monthlyPaise: 0)` and invalidates `budgetUsageProvider` and `overallBudgetProvider`.
 
+**CSV export (`features/profile/ledger_csv.dart`):** UTF-8 with a byte order mark, one row per payment. "Bank amount" and the direction are what the statement shows (`LedgerEntry.paidAmount`; `ownDirections` for a clubbed anchor); "Counted in spend or income" is what Fincy's totals add (zero for a transfer, a card bill, a row in review or a clubbed member). Cells that could run as a formula get a leading apostrophe.
+
 **Not built yet (milestone 2 leaves these out on purpose):**
 - Deployment (AWS Mumbai when deployed) and Redis.
 - `AccessMonitor` (§4); iOS Shortcuts App Intent (`IOS_INGESTION.md`). The live SMS receiver, read worker and notification listener are built (§4); `PendingQueue` is dropped.
 - Push delivery of security notices (new-device sign-in notice for the previous device): the server records `security_events`, but no push channel exists.
 - Inbox persistence: the in-app inbox is in memory and is lost on restart.
-- Savings goals (the engine has no goal API); statement import, export and notification settings are info placeholders.
+- Savings goals (the engine has no goal API); statement import and notification settings are info placeholders.
 - Invite deep links: group codes are typed in by hand (the invite and join screens are built).
 - Multi-device sync, backup and a real classifier.
 
