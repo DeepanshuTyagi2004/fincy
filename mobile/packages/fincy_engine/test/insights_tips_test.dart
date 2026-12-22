@@ -613,6 +613,23 @@ void main() {
       );
     });
 
+    test('a payment behind two tips counts once in the total', () async {
+      await history(60);
+      // Twelve small weekend payments: a small-payments and a weekend tip.
+      for (final d in [2, 2, 3, 3, 9, 9, 10, 10, 16, 17, 23, 24]) {
+        await add(engine, d, 90, 'Chaayos');
+      }
+      final tips = (await read()).tips;
+      expect(tips.map((t) => t.kind).toSet(), {
+        TipKind.smallPayments,
+        TipKind.weekendSpend,
+      });
+      final each = tips.first.monthlySaving.value;
+      expect(tips.last.monthlySaving.value, each);
+      expect((await read()).totalMonthly.value, each);
+      expect(combinedSaving(tips).value, each);
+    });
+
     test('could reach is capped at 100', () async {
       // Netflix on 3 Dec, 4 Oct, 4 Sep and 5 Aug: none in November.
       for (final d in [5, 65, 95, 125]) {

@@ -305,7 +305,7 @@ class _LockedTips extends StatelessWidget {
     final l10n = AppLocalizations.of(context);
     final colors = context.fincyColors;
     final text = Theme.of(context).textTheme;
-    final sum = tips.fold(0, (s, t) => s + t.monthlySaving.value);
+    final sum = combinedSaving(tips);
     // The card's own colour over the blurred rows, so the text reads.
     final veil = colors.litCard.top.withValues(alpha: LockTokens.veilAlpha);
     return FincyCard(
@@ -365,10 +365,7 @@ class _LockedTips extends StatelessWidget {
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       Text(
-                        l10n.saveLockedSummary(
-                          tips.length,
-                          formatRupees(Paise(sum)),
-                        ),
+                        l10n.saveLockedSummary(tips.length, formatRupees(sum)),
                         textAlign: TextAlign.center,
                         style: text.titleMedium,
                       ),
