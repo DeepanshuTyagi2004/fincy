@@ -284,7 +284,12 @@ class _Gauge extends StatelessWidget {
         const SizedBox(width: Space.s16),
         Expanded(
           child: Text(
-            l10n.saveGaugeText(now, tipCount, reach),
+            // A loss is money spent over what came in, never "kept -40%".
+            now >= 0
+                ? l10n.saveGaugeText(now, tipCount, reach)
+                : reach < 0
+                ? l10n.saveGaugeTextCut(-now, tipCount, -reach)
+                : l10n.saveGaugeTextKeep(-now, tipCount, reach),
             style: text.bodyMedium!.copyWith(color: colors.text2),
           ),
         ),

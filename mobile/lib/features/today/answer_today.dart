@@ -28,6 +28,7 @@ Future<bool> answerToday(
   // Only picks the category (the payment's own); [writeTodayAnswer] decides
   // between confirming and setting it.
   bool yes = false,
+  VoidCallback? onUndo,
 }) async {
   final id = p.entry.id;
   final live = ref
@@ -50,7 +51,11 @@ Future<bool> answerToday(
         : null,
   );
   final how = await writeTodayAnswer(engine, p, chosen, always: always);
-  void undo() => engine.restoreAnswer(before);
+  Future<void> undo() async {
+    await engine.restoreAnswer(before);
+    onUndo?.call();
+  }
+
   if (how == TodayWrite.confirmed) {
     showFincySnack(
       messenger,
@@ -131,14 +136,16 @@ Future<bool> applyToday(
   ScaffoldMessengerState messenger,
   TodayPayment p,
   String category,
-  bool always,
-) => answerToday(
+  bool always, {
+  VoidCallback? onUndo,
+}) => answerToday(
   ref,
   messenger,
   p,
   category: category,
   always: always,
   yes: p.sorted && category == p.category,
+  onUndo: onUndo,
 );
 
 /// Whether the payment shows as sorted by the user ([CategorySource.userTxn]

@@ -146,9 +146,7 @@ class _SaveMoreCard extends StatelessWidget {
             const SizedBox(width: Space.s16),
             Semantics(
               container: true,
-              label: reach == null
-                  ? l10n.insightsSaveRateOnly(rate)
-                  : l10n.insightsSaveRate(rate, reach),
+              label: _rateLabel(l10n, rate, reach),
               excludeSemantics: true,
               child: Stack(
                 alignment: Alignment.center,
@@ -168,6 +166,19 @@ class _SaveMoreCard extends StatelessWidget {
       ),
     );
   }
+}
+
+/// The savings ring in words. A loss is money spent over what came in.
+String _rateLabel(AppLocalizations l10n, int rate, int? reach) {
+  if (rate >= 0) {
+    return reach == null
+        ? l10n.insightsSaveRateOnly(rate)
+        : l10n.insightsSaveRate(rate, reach);
+  }
+  if (reach == null) return l10n.insightsSaveOverOnly(-rate);
+  return reach < 0
+      ? l10n.insightsSaveOverCut(-rate, -reach)
+      : l10n.insightsSaveOverKeep(-rate, reach);
 }
 
 class _Tile extends StatelessWidget {

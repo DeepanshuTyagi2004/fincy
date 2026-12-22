@@ -252,6 +252,18 @@ void main() {
     expect(await todayOf(t, engine), isEmpty);
   });
 
+  shellTest('Undo brings the answered card back', (t) async {
+    final engine = await _open(t, [guessed(hour: 5), noGuess(hour: 4)]);
+    await t.tap(_inCard(find.byKey(const ValueKey('pill-yes'))));
+    await settleReal(t);
+    expect(_labelled('1 of 2 sorted'), findsOneWidget);
+    await t.tap(find.text('Undo'));
+    await settleReal(t);
+    expect(_labelled('0 of 2 sorted'), findsOneWidget);
+    expect(_inCard(find.byKey(const ValueKey('pill-yes'))), findsOneWidget);
+    expect(await todayOf(t, engine), hasLength(2));
+  });
+
   shellTest('leaving the page while an answer is written is safe', (t) async {
     await _open(t, [guessed()]);
     await t.tap(_inCard(find.byKey(const ValueKey('pill-yes'))));

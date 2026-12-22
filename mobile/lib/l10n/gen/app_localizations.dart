@@ -6255,6 +6255,18 @@ abstract class AppLocalizations {
   /// **'Last month you kept {now}% of what you received. {count, plural, =1{One small change} other{{count} small changes}} from your own payments would take it to {reach}%.'**
   String saveGaugeText(int now, int count, int reach);
 
+  /// Save more: sentence beside the gauge after an overspent month that stays overspent.
+  ///
+  /// In en, this message translates to:
+  /// **'Last month you spent {over}% more than you received. {count, plural, =1{One small change} other{{count} small changes}} from your own payments would cut that to {reach}%.'**
+  String saveGaugeTextCut(int over, int count, int reach);
+
+  /// Save more: sentence beside the gauge after an overspent month the tips would turn round.
+  ///
+  /// In en, this message translates to:
+  /// **'Last month you spent {over}% more than you received. {count, plural, =1{One small change} other{{count} small changes}} from your own payments would have you keeping {reach}%.'**
+  String saveGaugeTextKeep(int over, int count, int reach);
+
   /// Save more tip: button that lists the payments behind the tip.
   ///
   /// In en, this message translates to:
@@ -6505,6 +6517,24 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Keeping {rate}% of last month\'s income'**
   String insightsSaveRateOnly(int rate);
+
+  /// Spoken label of the savings ring after an overspent month.
+  ///
+  /// In en, this message translates to:
+  /// **'Spent {over}% more than last month\'s income'**
+  String insightsSaveOverOnly(int over);
+
+  /// Spoken label of the savings ring: overspent, still overspent with the tips.
+  ///
+  /// In en, this message translates to:
+  /// **'Spent {over}% more than last month\'s income, could cut that to {reach}%'**
+  String insightsSaveOverCut(int over, int reach);
+
+  /// Spoken label of the savings ring: overspent, keeping money with the tips.
+  ///
+  /// In en, this message translates to:
+  /// **'Spent {over}% more than last month\'s income, could keep {reach}%'**
+  String insightsSaveOverKeep(int over, int reach);
 
   /// Title of the Compare tile on Insights.
   ///

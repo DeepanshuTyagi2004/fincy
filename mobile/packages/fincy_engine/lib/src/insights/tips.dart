@@ -25,12 +25,16 @@ final class SavingsTip {
     required this.evidenceTxnIds,
     required this.facts,
     this.savingByTxn = const {},
+    this.label,
   });
 
   final TipKind kind;
 
   /// The payee, category or rule key the tip is about.
   final String subject;
+
+  /// The payee as the ledger names it, where [subject] is a lower-cased key.
+  final String? label;
 
   /// What the user could keep each month.
   final Paise monthlySaving;
@@ -312,8 +316,9 @@ SavingsTip? _tip(
   String subject,
   int monthlySavingPaise,
   Iterable<SpendRow> evidence,
-  Map<String, int> facts,
-) {
+  Map<String, int> facts, {
+  String? label,
+}) {
   if (monthlySavingPaise < _minTipSaving) return null;
   final whole = _sum(evidence);
   var seen = 0;
@@ -327,6 +332,7 @@ SavingsTip? _tip(
     savingByTxn: byTxn,
     kind: kind,
     subject: subject,
+    label: label,
     monthlySaving: Paise(monthlySavingPaise),
     evidenceTxnIds: [for (final r in evidence) r.id],
     facts: facts,
@@ -374,6 +380,7 @@ Iterable<SavingsTip> _subscriptionTips(
         r.amount.value,
         _counted(r, byId)..sort((a, b) => b.at.compareTo(a.at)),
         {'amountPaise': r.amount.value, 'months': r.months},
+        label: r.merchantName ?? r.name,
       ),
   ];
 }

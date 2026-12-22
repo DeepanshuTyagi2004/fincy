@@ -57,6 +57,9 @@ class _TodayPageState extends ConsumerState<TodayPage> {
   final _scope = <String, bool>{};
   final _chosen = <String, _Pick>{};
   final _answered = <String>{};
+  // Answers taken back with Undo: the card returns once the list has the
+  // payment again.
+  final _undone = <String>{};
   // Keys whose answer is being written: the list may drop them meanwhile.
   final _answering = <String>{};
   List<_Slot> _deck = const [];
@@ -86,6 +89,18 @@ class _TodayPageState extends ConsumerState<TodayPage> {
   /// (a rule may have sorted it). Answered cards stay, for the counts.
   void _reconcile(List<TodayPayment> current) {
     final live = {for (final p in current) p.question.key: p};
+    for (final key in _undone.where(live.containsKey).toList()) {
+      _undone.remove(key);
+      _answered.remove(key);
+      _sorted--;
+      _deck = [
+        for (final s in _deck)
+          if (s.payment.question.key == key)
+            _Slot(live[key]!, s.round + 1)
+          else
+            s,
+      ];
+    }
     bool keeps(_Slot s) =>
         _answered.contains(s.payment.question.key) ||
         _answering.contains(s.payment.question.key);
@@ -216,6 +231,9 @@ class _TodayPageState extends ConsumerState<TodayPage> {
         asked,
         choice.category,
         choice.always,
+        onUndo: () {
+          if (mounted) setState(() => _undone.add(key));
+        },
       );
     } catch (_) {
       _chosen.remove(key);

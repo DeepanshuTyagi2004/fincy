@@ -191,6 +191,16 @@ void main() {
       },
     );
 
+    test('a subscription tip names the payee as the ledger does', () async {
+      for (final d in [5, 35, 65, 95]) {
+        final id = await add(engine, d, 499, 'ACME Fitness Club');
+        await engine.setCategory(id, 'subscriptions');
+      }
+      final tip = (await tipsOf(TipKind.subscription)).single;
+      expect(tip.id, 'subscription:acme fitness club');
+      expect(tip.label, 'ACME Fitness Club');
+    });
+
     test('the evidence is the payments "seen in N months" counts', () async {
       for (final d in [5, 35, 65, 95]) {
         await add(engine, d, 499, 'Netflix');

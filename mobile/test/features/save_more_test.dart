@@ -240,6 +240,49 @@ void main() {
       expect(find.text('Fewer food delivery orders'), findsOneWidget);
     });
 
+    shellTest('a subscription tip shows the payee\'s own name', (tester) async {
+      final tip = SavingsTip(
+        kind: TipKind.subscription,
+        subject: 'acme fitness club',
+        label: 'ACME Fitness Club',
+        monthlySaving: const Paise(49900),
+        evidenceTxnIds: const [1],
+        facts: const {'amountPaise': 49900, 'months': 4},
+      );
+      await _open(
+        tester,
+        overrides: [
+          _reportOf(_report([tip])),
+        ],
+      );
+      expect(find.textContaining('ACME Fitness Club'), findsOneWidget);
+    });
+
+    for (final (rate, reach, text) in [
+      (
+        -40,
+        -10,
+        'Last month you spent 40% more than you received. One small change '
+            'from your own payments would cut that to 10%.',
+      ),
+      (
+        -40,
+        5,
+        'Last month you spent 40% more than you received. One small change '
+            'from your own payments would have you keeping 5%.',
+      ),
+    ]) {
+      shellTest('a loss is never "kept $rate%" (reach $reach)', (tester) async {
+        await _open(
+          tester,
+          overrides: [
+            _reportOf(_report([_food], rate: rate, reach: reach)),
+          ],
+        );
+        expect(find.text(text), findsOneWidget);
+      });
+    }
+
     shellTest('a loss and a full circle stay on the dial', (tester) async {
       await _open(
         tester,

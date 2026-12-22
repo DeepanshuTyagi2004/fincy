@@ -162,6 +162,19 @@ void main() {
     expect(find.text('November'), findsOneWidget);
   });
 
+  shellTest('full month keeps last month\'s days after today', (tester) async {
+    final engine = await _engine(tester);
+    await _open(tester, engine);
+    await _tap(tester, find.byKey(const ValueKey('compare-tab-1')));
+    // Today is 9 December; November has 30 days, and day 30 opens its own.
+    final day = find.byWidgetPredicate(
+      (w) => w is Semantics && w.properties.label == '30',
+    );
+    await tester.ensureVisible(day);
+    await _tap(tester, day);
+    expect(find.text('November 2026'), findsOneWidget);
+  });
+
   shellTest('free: More is a locked card that opens the paywall', (
     tester,
   ) async {
