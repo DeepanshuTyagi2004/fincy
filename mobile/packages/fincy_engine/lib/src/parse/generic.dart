@@ -44,7 +44,8 @@ bool genericCountsAlone({
         creditHint != null);
 
 final _currency = RegExp(
-  r'(?:\b(?:rs\.?|inr)|₹)\s*:?\s*([\d,]+(?:\.\d+)?)',
+  // A comma counts only between digits: "Rs 500, Info" is 500.
+  r'(?:\b(?:rs\.?|inr)|₹)\s*:?\s*(\d(?:[\d,]*\d)?(?:\.\d+)?)',
   caseSensitive: false,
 );
 
@@ -103,9 +104,12 @@ final _payees = [
     caseSensitive: false,
   ),
 ];
+
+/// The value holds a digit: without that, "Reference number 6345..." would
+/// give "erence" or "number", and every such payment would share it.
 final _reference = RegExp(
-  r'(?:upi\s*ref(?:\s*no)?|ref(?:erence)?(?:\s*(?:no|id))?|utr|rrn)'
-  r'[:.\s-]*([A-Za-z0-9]{6,})',
+  r'(?:ref(?:erence)?|utr|rrn)(?:\s*(?:num(?:ber)?(?![a-z])|no|id(?![a-z])))?(?:\s+is\b)?'
+  r'[:.\s-]*((?=[A-Za-z]*\d)[A-Za-z0-9]{6,})',
   caseSensitive: false,
 );
 
@@ -192,9 +196,14 @@ Paise? _firstAmount(String text) {
 }
 
 /// A limit, a bill total or an outstanding sum quoted next to a payment: never
-/// the payment's own amount.
+/// the payment's own amount. Between "limit" and its amount a card ending or a
+/// date may stand, but no money verb: in "Overdraft Limit A/c XX1234 is debited
+/// by Rs 500" the amount is the payment.
 final _notThePayment = RegExp(
-  r'(?:avl\.?\s*(?:lmt|limit)|available (?:credit )?limit|credit limit'
+  r'(?:(?:(?:\bavl\.?\s*|\b)(?:lmt|limit)|\bavailable credit)\b'
+  r'(?:(?!\b(?:debit(?:ed)?|credited|deducted|charged|spent|used|withdrawn'
+  r'|withdrawal|paid|purchase|transfer(?:red)?|sent|received|deposited)\b)'
+  r'(?:[^\d,;.\n]|[x*]\d{3,6}|\d{1,2}[-/ ][a-z\d]{2,3}[-/ ]\d{2,4})){0,40}?'
   r'|(?:total|min(?:imum)?)\.?\s*(?:amt\.?|amount)?\s*due|outstanding)'
   r'[:\s-]*(?:is\s*)?(?:rs\.?|inr|₹)\s*:?\s*[\d,]+(?:\.\d+)?',
   caseSensitive: false,
