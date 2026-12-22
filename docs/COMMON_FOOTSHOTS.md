@@ -172,6 +172,7 @@ The background read (`CatchUp.background()`) accepts Ready or Locked, but the li
 ## Scan to pay entry points (2026-12-08)
 
 - **Flutter deep linking would also route `fincy://scan`.** With deep linking on (the default), the VIEW intent of the shortcut becomes Flutter's initial route, next to `consumeLaunchRoute`. It is off: `flutter_deeplinking_enabled` false on `MainActivity` and `FlutterDeepLinkingEnabled` false in `Info.plist`. The launch route is read once at a cold start (`startApp`, which opens the router on `/scan`, never on Home) and on every resume (`_FincyAppState`).
+- **The router redirect is not a lock for notification taps.** A `push` behind the lock is redirected and its target is lost, and a sheet or dialog (no route) opens straight over the lock page. On a resume the tap can also arrive before `LockLifecycle` has locked. Send every tap target through `FincyApp._whenUnlocked`.
 - **The scanner is the one route that opens behind the app lock.** `authRedirect` lets `/scan` through while `Locked`. Closing it while locked goes to the lock (`context.go`), never `pop`: a pop would reveal the screen under it (go_router does not re-run redirect on a pop), so `PopScope` covers system back too. Never add a link from the scanner to another screen.
 - **The scan screen needs a camera boundary in tests.** `ScanCamera` is faked (`test/support/fake_scan_camera.dart`); the plugin glue `mobile_scanner_camera.dart` is covered against fake `MobileScannerPlatform` and `ImagePickerPlatform` classes (`mobile_scanner_camera_test.dart`).
 
