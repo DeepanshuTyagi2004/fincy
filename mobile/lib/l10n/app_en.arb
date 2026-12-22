@@ -2631,6 +2631,10 @@
   "@splitsSave": {
     "description": "Splits: Save split"
   },
+  "splitsAlreadySaved": "Your earlier try was saved. These changes were not.",
+  "@splitsAlreadySaved": {
+    "description": "Saving a split or settle-up again after editing the form: the first try had reached the server."
+  },
   "splitsSaveFailed": "Could not save the split. Try again.",
   "@splitsSaveFailed": {
     "description": "Splits: Could not save the split. Try again."

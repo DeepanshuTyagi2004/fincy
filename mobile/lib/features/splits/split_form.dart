@@ -5,6 +5,7 @@ import 'package:fincy_engine/fincy_engine.dart'
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:uuid/uuid.dart';
 
 import '../../app/api/api_exception.dart';
 import '../../app/providers.dart';
@@ -162,6 +163,9 @@ class _SplitFormState extends ConsumerState<SplitForm> {
   /// Set with the needsJoin block: who to offer the invite message for.
   PendingMember? _needsJoin;
   bool _notConnected = false;
+
+  /// Sent with every try of this form: a retry never saves a second split.
+  final _clientId = const Uuid().v4();
 
   /// The photos on the split: an edit starts from the ones it has. The row
   /// keeps the list; Save waits for its uploads.
@@ -512,7 +516,7 @@ class _SplitFormState extends ConsumerState<SplitForm> {
       // An edit changes a split already counted: no ticket, no countdown.
       SplitOutcome outcome = editing != null
           ? SplitSaved(await repo.updateSplit(editing, request))
-          : await repo.createSplit(request);
+          : await repo.createSplit(request, clientId: _clientId);
       if (outcome is SplitNeedsCountdown) {
         if (!mounted) return;
         final ticket = await _waitForTicket();
@@ -523,7 +527,10 @@ class _SplitFormState extends ConsumerState<SplitForm> {
           if (_compact) widget.onDone(SplitResult.cancelled);
           return;
         }
-        outcome = await repo.createSplit(request.withTicket(ticket));
+        outcome = await repo.createSplit(
+          request.withTicket(ticket),
+          clientId: _clientId,
+        );
       }
       switch (outcome) {
         case SplitSaved(expense: final saved):
@@ -581,11 +588,17 @@ class _SplitFormState extends ConsumerState<SplitForm> {
       final stale =
           notConnected ||
           (e is ApiException && e.status == 400 && e.code == 'invalid_members');
-      if (stale) refreshSplits(ref);
+      // An earlier try got through: show it.
+      final sent = isAlreadySaved(e);
+      if (stale || sent) refreshSplits(ref);
       setState(() {
         _busy = false;
         _notConnected = notConnected;
-        _error = stale ? l10n.splitPeopleChanged : l10n.splitsSaveFailed;
+        _error = sent
+            ? l10n.splitsAlreadySaved
+            : stale
+            ? l10n.splitPeopleChanged
+            : l10n.splitsSaveFailed;
       });
     }
   }

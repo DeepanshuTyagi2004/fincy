@@ -186,10 +186,18 @@ class SplitsRepository {
     return json['ticket']! as String;
   }
 
-  Future<SplitOutcome> createSplit(SplitRequest request) async {
+  /// [clientId] is the form's id: the same one on every try, so the server
+  /// saves the split once (409 `client_id_reused` when the content changed).
+  Future<SplitOutcome> createSplit(
+    SplitRequest request, {
+    String? clientId,
+  }) async {
     try {
       final json =
-          await api.post('/v1/splits', body: request.toJson())
+          await api.post(
+                '/v1/splits',
+                body: {...request.toJson(), 'clientId': ?clientId},
+              )
               as Map<String, Object?>;
       return SplitSaved(Expense.fromJson(json));
     } on ApiException catch (e) {
@@ -256,7 +264,7 @@ class SplitsRepository {
 
   /// Records a settlement; [groupId] (from a group screen) lets the group's
   /// balances net it. [occurredOn] is the day the money changed hands (the
-  /// server uses today when null).
+  /// server uses today when null). [clientId] as in [createSplit].
   Future<Settlement> settle({
     required String withUserId,
     required int paise,
@@ -264,6 +272,7 @@ class SplitsRepository {
     String? groupId,
     DateTime? occurredOn,
     String? note,
+    String? clientId,
   }) async => Settlement.fromJson(
     await api.post(
           '/v1/settlements',
@@ -274,6 +283,7 @@ class SplitsRepository {
             'groupId': ?groupId,
             'occurredOn': ?occurredOn == null ? null : _isoDay(occurredOn),
             'note': ?note,
+            'clientId': ?clientId,
           },
         )
         as Map<String, Object?>,

@@ -106,6 +106,7 @@ const splitBody = z
     shares: shareList,
     ticket: z.uuid().optional(),
     waited: z.boolean().optional(),
+    clientId: z.uuid().optional(),
   })
   .strict();
 
@@ -120,6 +121,7 @@ const settlementBody = z
     direction: z.enum(['paid', 'received']),
     occurredOn: z.string().max(10).optional(),
     note: z.string().trim().max(200).optional(),
+    clientId: z.uuid().optional(),
   })
   .strict();
 

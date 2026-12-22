@@ -3,6 +3,7 @@ import 'dart:math' show min;
 import 'package:fincy_engine/fincy_engine.dart' show LedgerEntry, Paise;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:uuid/uuid.dart';
 
 import '../../app/format.dart';
 import '../../app/providers.dart';
@@ -16,6 +17,7 @@ import '../../widgets/fincy_scaffold.dart';
 import '../../widgets/fincy_card.dart';
 import '../../widgets/rings.dart';
 import '../../widgets/states.dart';
+import '../shell/fincy_snack.dart';
 import 'pending_people.dart';
 import 'settle_payment_picker.dart';
 import 'settlement_link.dart';
@@ -105,6 +107,9 @@ class _FormState extends ConsumerState<_Form> {
   String? _error;
   bool _notConnected = false;
 
+  /// Sent with every try of this form: a retry never records a second one.
+  final _clientId = const Uuid().v4();
+
   /// The payment picked to settle with (#187); null for a typed amount.
   LedgerEntry? _payment;
 
@@ -146,9 +151,11 @@ class _FormState extends ConsumerState<_Form> {
               groupId: widget.groupId,
               occurredOn: _day,
               note: _note.text.trim().isEmpty ? null : _note.text.trim(),
+              clientId: _clientId,
             );
-        // Saved: a failed link never fails it.
-        if (payment != null) {
+        // Saved: a failed link never fails it. A retry can be answered with
+        // a settle-up deleted since: nothing to link then.
+        if (payment != null && !saved.deleted) {
           await linkSettlement(
             ref.read(engineProvider),
             txnId: payment.id,
@@ -163,7 +170,16 @@ class _FormState extends ConsumerState<_Form> {
       );
       if (mounted) leave(context);
     } on Object catch (e) {
-      if (mounted) {
+      if (mounted && isAlreadySaved(e)) {
+        // An earlier try got through. The fresh balance rebuilds this form,
+        // so say it in a snack and show the history behind.
+        showFincySnack(
+          ScaffoldMessenger.of(context),
+          AppLocalizations.of(context).splitsAlreadySaved,
+        );
+        refreshSplits(ref);
+        leave(context);
+      } else if (mounted) {
         setState(() {
           _busy = false;
           _notConnected = isNotConnected(e);

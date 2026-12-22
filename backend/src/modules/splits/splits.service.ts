@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import type { EntityManager } from '@mikro-orm/postgresql';
 import { z } from 'zod';
 import { HttpError } from '../../http/errors.js';
@@ -65,6 +66,7 @@ export interface SplitInput {
   shares: { userId: string; paise: number }[];
   ticket?: string | undefined;
   waited?: boolean | undefined;
+  clientId?: string | undefined;
 }
 
 async function existingUserIds(em: EntityManager, ids: string[]): Promise<Set<string>> {
@@ -522,6 +524,42 @@ async function validateParticipants(em: EntityManager, userId: string, input: Sp
 }
 
 /**
+ * Saves at most once per creator and `clientId`: a retry of a form whose reply was lost gets the first
+ * result, with nothing saved, counted or pushed again. The read answers a later retry before any check that
+ * may have changed since (daily limit, membership). Two requests that both pass it are settled by the unique
+ * index: the loser's transaction rolls back and it reads the winner's row. The same id with other content is
+ * refused (409 `client_id_reused`), so an edited form is neither saved twice nor answered with the old one.
+ */
+async function saveOnce<T>(
+  em: EntityManager,
+  table: 'splits' | 'settlements',
+  creatorColumn: 'created_by_id' | 'user_id',
+  userId: string,
+  clientId: string | undefined,
+  content: unknown[],
+  read: (id: string) => Promise<T>,
+  create: (stamp: { clientId: string | null; clientHash: string | null }) => Promise<T>,
+): Promise<T> {
+  if (clientId === undefined) return create({ clientId: null, clientHash: null });
+  const clientHash = createHash('sha256').update(JSON.stringify(content)).digest('hex');
+  const saved = async (): Promise<T | undefined> => {
+    const [r] = await rows(em, `select id, client_hash from ${table} where ${creatorColumn} = ? and client_id = ?`, [userId, clientId]);
+    if (r === undefined) return undefined;
+    if (r.client_hash !== clientHash) throw new HttpError(409, 'client_id_reused');
+    return read(r.id as string);
+  };
+  const earlier = await saved();
+  if (earlier !== undefined) return earlier;
+  try {
+    return await create({ clientId, clientHash });
+  } catch (err) {
+    const winner = await saved();
+    if (winner !== undefined) return winner;
+    throw err;
+  }
+}
+
+/**
  * Saves a split and counts it against the creator's IST-day limit. The
  * counter row is locked `FOR UPDATE` in the same transaction that inserts the
  * split, so parallel requests are serialised and can never exceed the limit.
@@ -533,6 +571,30 @@ export async function createSplit(
   entitlements: EntitlementPort,
   now: Date,
   events: SplitEvents = noSplitEvents,
+): Promise<SplitDto> {
+  // What the form sent, before any default; the countdown ticket is not content.
+  const content = [
+    input.groupId ?? null,
+    input.paise,
+    input.payerUserId,
+    sharesKey(input.shares),
+    input.note ?? null,
+    input.occurredOn ?? null,
+    input.fileIds ?? [],
+  ];
+  return saveOnce(em, 'splits', 'created_by_id', userId, input.clientId, content, (id) => getSplit(em, userId, id), (stamp) =>
+    insertSplit(em, userId, input, stamp, entitlements, now, events),
+  );
+}
+
+async function insertSplit(
+  em: EntityManager,
+  userId: string,
+  input: SplitInput,
+  stamp: { clientId: string | null; clientHash: string | null },
+  entitlements: EntitlementPort,
+  now: Date,
+  events: SplitEvents,
 ): Promise<SplitDto> {
   const occurredOn = input.occurredOn ?? istDay(now);
   validateOccurredOn(occurredOn, now);
@@ -558,6 +620,7 @@ export async function createSplit(
       paise: input.paise,
       note: input.note ?? null,
       occurredOn,
+      ...stamp,
     } as never);
     for (const s of input.shares) tem.create(SplitShareSchema, { split: split.id, user: s.userId, paise: s.paise } as never);
     await tem.flush();
@@ -611,6 +674,7 @@ export interface SettlementInput {
   groupId?: string | undefined;
   occurredOn?: string | undefined;
   note?: string | undefined;
+  clientId?: string | undefined;
 }
 
 const SETTLEMENT_COLUMNS = `id, user_id, with_user_id, group_id, direction, paise, note, deleted_at, created_at, to_char(occurred_on, 'YYYY-MM-DD') as occurred_on`;
@@ -663,6 +727,22 @@ export async function createSettlement(
   now: Date,
   events: SplitEvents = noSplitEvents,
 ): Promise<SettlementDto> {
+  const note = input.note?.trim() || null;
+  const content = [input.withUserId, input.paise, input.direction, input.groupId ?? null, input.occurredOn ?? null, note];
+  return saveOnce(em, 'settlements', 'user_id', userId, input.clientId, content, (id) => getSettlement(em, userId, id), (stamp) =>
+    insertSettlement(em, userId, input, note, stamp, now, events),
+  );
+}
+
+async function insertSettlement(
+  em: EntityManager,
+  userId: string,
+  input: SettlementInput,
+  note: string | null,
+  stamp: { clientId: string | null; clientHash: string | null },
+  now: Date,
+  events: SplitEvents,
+): Promise<SettlementDto> {
   const { withUserId, paise, direction, groupId } = input;
   const occurredOn = input.occurredOn ?? istDay(now);
   validateOccurredOn(occurredOn, now);
@@ -677,11 +757,10 @@ export async function createSettlement(
     throw new HttpError(400, 'invalid_members');
   }
   if (groupId === undefined) await requireConnected(em, userId, [withUserId]);
-  const s = em.create(
-    SettlementSchema,
-    { user: userId, withUser: withUserId, group: groupId ?? null, paise, direction, occurredOn, note: input.note?.trim() || null } as never,
+  // Its own unit of work: an insert the unique index refuses must not stay queued on `em`.
+  const s = await em.transactional(async (tem) =>
+    tem.create(SettlementSchema, { user: userId, withUser: withUserId, group: groupId ?? null, paise, direction, occurredOn, note, ...stamp } as never),
   );
-  await em.flush();
   await events.settlement(em, userId, withUserId, paise, groupId);
   return toSettlementDto(em, userId, s.id);
 }

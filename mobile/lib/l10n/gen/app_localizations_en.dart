@@ -2315,6 +2315,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get splitsSave => 'Save split';
 
   @override
+  String get splitsAlreadySaved =>
+      'Your earlier try was saved. These changes were not.';
+
+  @override
   String get splitsSaveFailed => 'Could not save the split. Try again.';
 
   @override

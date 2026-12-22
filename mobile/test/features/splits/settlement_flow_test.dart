@@ -81,7 +81,8 @@ Finder _pay(int id) => find.byKey(ValueKey('settle-pay-$id'));
 
 List<Object?> _posted(FakeApi api) => [
   for (final r in api.requests)
-    if (r.method == 'POST' && r.path == '/v1/settlements') r.body,
+    if (r.method == 'POST' && r.path == '/v1/settlements')
+      {...r.body! as Map<String, Object?>}..remove('clientId'),
 ];
 
 bool _credit(LedgerEntry e) => e.direction == Direction.credit;
@@ -129,6 +130,17 @@ void main() {
       expect(linked.settlementId, 'st1');
       expect(linked.settledPaise?.value, 82000);
       expect(linked.amount.value, 10000000 - 82000);
+    });
+
+    shellTest('a retry answered with a since deleted settle-up links nothing', (
+      tester,
+    ) async {
+      final api = _api(created: settlementJson()..['deleted'] = true);
+      await _open(tester, api, '/settle/$priyaId');
+      final chai = await _idOf(tester, _chai);
+      await _tap(tester, _pay(chai));
+      await _tap(tester, find.text('Record a payment'));
+      expect((await _entry(tester, chai)).settlementId, isNull);
     });
 
     shellTest('a payment smaller than the open amount caps the prefill', (

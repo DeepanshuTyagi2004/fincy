@@ -317,6 +317,51 @@ void main() {
       );
     });
 
+    shellTest('every try of one form sends the same clientId; a new form a new '
+        'one', (tester) async {
+      final api = _api();
+      await _open(tester, api);
+      api.reply('POST', _post, [
+        const FakeReply(500, {'error': 'x'}),
+        splitSaved,
+      ]);
+      Future<void> fill() async {
+        await _drawer(tester);
+        await _tap(tester, _chip('Rohan Mehta'));
+        await _details(tester);
+        await _tap(tester, find.text('Save split'));
+      }
+
+      await fill();
+      await _tap(tester, find.text('Save split'));
+      await fill();
+      final ids = [
+        for (final r in _sent(api, 'POST', _post)) (r.body! as Map)['clientId'],
+      ];
+      expect(ids, hasLength(3));
+      expect(ids[0], isNotNull);
+      expect(ids[1], ids[0]);
+      expect(ids[2], isNot(ids[0]));
+    });
+
+    shellTest('a form changed after a saved try says so', (tester) async {
+      final api = _api();
+      await _open(tester, api);
+      api.on(
+        'POST',
+        _post,
+        (_) => const FakeReply(409, {'error': 'client_id_reused'}),
+      );
+      await _drawer(tester);
+      await _tap(tester, _chip('Rohan Mehta'));
+      await _details(tester);
+      await _tap(tester, find.text('Save split'));
+      expect(
+        find.text('Your earlier try was saved. These changes were not.'),
+        findsOneWidget,
+      );
+    });
+
     shellTest('save where someone else paid does not link', (tester) async {
       final api = _api();
       final entry = await _open(tester, api);

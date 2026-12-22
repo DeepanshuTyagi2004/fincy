@@ -3964,6 +3964,12 @@ abstract class AppLocalizations {
   /// **'Save split'**
   String get splitsSave;
 
+  /// Saving a split or settle-up again after editing the form: the first try had reached the server.
+  ///
+  /// In en, this message translates to:
+  /// **'Your earlier try was saved. These changes were not.'**
+  String get splitsAlreadySaved;
+
   /// Splits: Could not save the split. Try again.
   ///
   /// In en, this message translates to:
