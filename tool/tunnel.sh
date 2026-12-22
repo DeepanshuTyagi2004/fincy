@@ -122,7 +122,8 @@ echo ""
 if $apk; then
   echo "Building the release APK for $url ..."
   # The exported value wins over FINCY_API_URL in mobile/.env.
-  FINCY_API_URL=$url "$ROOT_DIR/mobile/tool/with_env.sh" build apk --release
+  # Debug-signed: this APK is only for the connected phone.
+  FINCY_DEBUG_SIGNING=1 FINCY_API_URL=$url "$ROOT_DIR/mobile/tool/with_env.sh" build apk --release
   apk_file="$ROOT_DIR/mobile/build/app/outputs/flutter-apk/app-release.apk"
   echo "Installing on the connected phone..."
   adb install -r "$apk_file"

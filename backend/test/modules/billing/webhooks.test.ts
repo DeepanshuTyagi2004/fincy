@@ -213,6 +213,87 @@ describe('POST /v1/webhooks/google-rtdn processing', () => {
   });
 });
 
+describe('a first purchase the app never posted', () => {
+  const purchased = (token: string) => post(envelope(`m-${++n}`, subNote(token)));
+  const rows = (token: string) => sql('select user_id, acknowledged_at from store_purchases where store_purchase_id = ?', [token]);
+  function bought(link: string, state = 'active') {
+    const t = `rtdn-first-${++n}`;
+    h.play.subs.set(t, googleFixture(state, link));
+    return t;
+  }
+
+  it('is granted to the linked account and acknowledged', async () => {
+    const u = await fresh();
+    const t = bought(u);
+    expect((await purchased(t)).status).toBe(204);
+    expect(await entitlementState(u)).toBe('active');
+    expect(h.play.acked).toContain(t);
+    const [row] = await rows(t);
+    expect(row.user_id).toBe(u);
+    expect(row.acknowledged_at).not.toBeNull();
+    expect((await sql('select outcome from store_notifications where purchase_id is not null order by received_at desc limit 1'))[0].outcome).toBe('granted');
+  });
+
+  it('is granted without a second acknowledgement when Play already has one', async () => {
+    const u = await fresh();
+    const t = bought(u);
+    h.play.subs.get(t)!.acknowledgementState = 'ACKNOWLEDGEMENT_STATE_ACKNOWLEDGED';
+    await purchased(t);
+    expect(await entitlementState(u)).toBe('active');
+    expect(h.play.acked).not.toContain(t);
+  });
+
+  it('is left alone without a live linked account, access, or an acceptable purchase', async () => {
+    const gone = await fresh();
+    await sql('update users set deleted_at = now() where id = ?', [gone]);
+    const unlinked = bought('x');
+    delete h.play.subs.get(unlinked)!.externalAccountIdentifiers;
+    const otherProduct = bought(await fresh());
+    h.play.subs.get(otherProduct)!.lineItems![0]!.productId = 'something_else';
+    const tokens = [
+      unlinked,
+      bought('not-a-user-id'),
+      bought('00000000-0000-4000-8000-000000000000'),
+      bought(gone),
+      bought(await fresh(), 'pending'),
+      bought(await fresh(), 'expired'),
+      otherProduct,
+      'never-known-to-play',
+    ];
+    for (const t of tokens) {
+      expect((await purchased(t)).status).toBe(204);
+      expect(await rows(t)).toEqual([]);
+      expect(h.play.acked).not.toContain(t);
+    }
+  });
+
+  it('fails on a database error so Pub/Sub retries', async () => {
+    const u = await fresh();
+    const t = bought(u);
+    const body = envelope(`m-${++n}`, subNote(t));
+    await sql("create function refuse() returns trigger language plpgsql as $$ begin raise exception 'down'; end $$");
+    await sql('create trigger refuse before insert on store_purchases for each row execute function refuse()');
+    try {
+      expect((await post(body)).status).toBe(500);
+    } finally {
+      await sql('drop function refuse() cascade');
+    }
+    expect((await post(body)).status).toBe(204);
+    expect(await entitlementState(u)).toBe('active');
+  });
+
+  it('answers 503 during a store outage so Pub/Sub retries, then grants', async () => {
+    const u = await fresh();
+    const t = bought(u);
+    const body = envelope(`m-${++n}`, subNote(t));
+    h.play.failures.set(t, new StoreError('unavailable'));
+    expect((await post(body)).status).toBe(503);
+    h.play.failures.delete(t);
+    expect((await post(body)).status).toBe(204);
+    expect(await entitlementState(u)).toBe('active');
+  });
+});
+
 describe('revocation is sticky', () => {
   const at = (offsetMs: number) => String(NOW.getTime() + offsetMs);
   const voided = (t: string, eventTimeMillis: string) => ({

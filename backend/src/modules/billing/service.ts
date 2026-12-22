@@ -255,6 +255,34 @@ export function createBillingService({ config, verifiers, now = () => new Date()
     });
   }
 
+  /**
+   * A first purchase the app never posted (closed or offline before it could): grants it to the account
+   * in Google's own account link, so Play does not refund it after 3 days. `record` applies the same
+   * rules as the app's verify call; anything it refuses stays `unknown_purchase`.
+   */
+  async function firstGooglePurchase(em: EntityManager, token: string): Promise<NotificationResult> {
+    const unknown: NotificationResult = { outcome: 'unknown_purchase', type: 'subscription', purchaseId: null };
+    let snap: StoreSnapshot;
+    try {
+      snap = await play.getSubscription(token);
+    } catch (err) {
+      if (err instanceof StoreError && err.kind === 'invalid') return unknown;
+      throw new HttpError(503, 'store_unavailable');
+    }
+    const userId = z.guid().safeParse(snap.accountLink?.toLowerCase()).data;
+    if (userId === undefined || !grantsAccess(snap.state, snap.expiresAt, now())) return unknown;
+    if ((await em.count(UserSchema, { id: userId, deletedAt: null })) === 0) return unknown;
+    try {
+      await record(em, userId, 'google', token, snap);
+    } catch (err) {
+      if (err instanceof HttpError) return unknown;
+      throw err;
+    }
+    if (!snap.acknowledged) await acknowledgeGoogle(em, token);
+    const purchase = await em.findOneOrFail(StorePurchaseSchema, { platform: 'google', storePurchaseId: token });
+    return { outcome: 'granted', type: 'subscription', purchaseId: purchase.id };
+  }
+
   async function googleRtdn(
     em: EntityManager,
     envelope: { message: { messageId: string; data: string } },
@@ -274,6 +302,8 @@ export function createBillingService({ config, verifiers, now = () => new Date()
       const eventTime = parsed.eventTimeMillis === undefined ? null : new Date(Number(parsed.eventTimeMillis));
       const sub = parsed.subscriptionNotification;
       if (sub !== undefined) {
+        const known = await em.count(StorePurchaseSchema, { platform: 'google', storePurchaseId: sub.purchaseToken });
+        if (known === 0) return firstGooglePurchase(em, sub.purchaseToken);
         const read = () => play.getSubscription(sub.purchaseToken);
         return resync(em, 'google', sub.purchaseToken, read, 'notification', 'subscription', eventTime);
       }

@@ -17,8 +17,8 @@ typedef CategoryChoice = ({String category, bool always});
 
 /// Lets the user pick a category for [entry]. The payment is shown on top and
 /// its current category is marked. The scope is "Always for {payee}" (a rule,
-/// the default) or "Just this payment"; a payment with no payee or UPI ID has
-/// nothing to remember, so it offers only the second. [always] sets the scope
+/// the default) or "Just this payment"; a payment with no payee or UPI ID, or
+/// one added by hand, has nothing to remember, so it offers only the second. [always] sets the scope
 /// the sheet starts with. [guess] is Fincy's guess: its row is marked, and it
 /// is the selected row when the payment has no category of its own. A search
 /// field filters the rows and offers to create a category from its text.
@@ -36,7 +36,7 @@ Future<CategoryChoice?> showCategorySheet(
   final payee = entry.payeeLabelText(l10n);
   final credit = entry.direction == Direction.credit;
   final choices = credit ? incomeChoices(guess) : null;
-  final canRemember = entry.payee != null;
+  final canRemember = entry.payee != null && !entry.isManual;
   final scopeChoice = canRemember && !credit;
   var scopeAlways = scopeChoice && (always ?? true);
   final unsorted = entry.categorySource == CategorySource.none;

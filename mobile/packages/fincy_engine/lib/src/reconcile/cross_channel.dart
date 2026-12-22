@@ -167,12 +167,24 @@ bool _timeFits(Channel incoming, DateTime at, CrossCandidate c) =>
 bool _accountFits(String? a, String? b) =>
     a == null || b == null || sameAccount(a, b);
 
-/// Two different references are two payments. A statement row is on a day
-/// only, so a daily same-amount payment could otherwise join the wrong day.
-bool _referenceFits(String? incoming, CrossCandidate c) =>
-    !isStatementOnly(c.channels) ||
-    incoming == null ||
-    incoming.isEmpty ||
-    c.reference == null ||
-    c.reference!.isEmpty ||
-    incoming == c.reference;
+/// The reference numbers every channel of one payment shares: the 12-digit
+/// UPI/IMPS RRN, and the 16 or 22 character NEFT/RTGS UTR. Any other shape may
+/// be a bank's own number, which the other channel need not carry.
+final _sharedReferenceKinds = [
+  RegExp(r'^\d{12}$'),
+  RegExp(r'^[A-Z]{4}[A-Z0-9]\d{11}(\d{6})?$', caseSensitive: false),
+];
+
+/// Two different references of one kind are two payments. A statement row is
+/// on a day only, so a daily same-amount payment could otherwise join the
+/// wrong day: there any two different references are two payments.
+bool _referenceFits(String? incoming, CrossCandidate c) {
+  final held = c.reference;
+  if (incoming == null || incoming.isEmpty) return true;
+  if (held == null || held.isEmpty) return true;
+  if (incoming.toUpperCase() == held.toUpperCase()) return true;
+  return !isStatementOnly(c.channels) &&
+      !_sharedReferenceKinds.any(
+        (kind) => kind.hasMatch(incoming) && kind.hasMatch(held),
+      );
+}
