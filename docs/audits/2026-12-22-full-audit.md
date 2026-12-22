@@ -23,42 +23,42 @@ Tick a task when its fix is merged. Delete this file when every task is done or 
 | [x] | 5 | Saving a hand-added entry while messages are being classified can deadlock the database. Everything hangs until the app is killed, and the entry is lost. The window is a few milliseconds. | engine `engine.dart` `addManualExpense`, `addManualIncome` | Reclassify after the transaction, not inside it | S | Read |
 | [ ] | 6 | Settle up from Overview is saved outside any group. The group still shows the debt, blocks leaving, and invites a second payment. | `splits/person_page.dart`, `settle_page.dart`; backend `splits.service.ts` | Allocate the amount across the person's group parts in one transaction; keep people with open parts visible | M | Read |
 | [ ] | 7 | If the server saves but the reply is lost, "Try again" creates a second split or settle-up. | `api_client.dart`, `split_form.dart`, `settle_page.dart`; backend `createSplit`, `createSettlement` | Send one client id per form, unique on the server | M | Read |
-| [ ] | 8 | Statement import adds debit-card payments a second time, because the SMS carries the card ending and the statement the account ending. | engine `statement/statement_import.dart`, `reconcile/cross_channel.dart` | Match card rows of the same bank by card ending in the narration, or by amount and day | M | Read |
-| [ ] | 9 | Overdraft statements import with every direction reversed (withdrawals become income). | engine `statement/statement_reader.dart` | Use the balance's Dr/Cr mark; reject rows whose marks disagree | S | Read |
+| [x] | 8 | Statement import adds debit-card payments a second time, because the SMS carries the card ending and the statement the account ending. | engine `statement/statement_import.dart`, `reconcile/cross_channel.dart` | Match card rows of the same bank by card ending in the narration, or by amount and day | M | Read |
+| [x] | 9 | Overdraft statements import with every direction reversed (withdrawals become income). | engine `statement/statement_reader.dart` | Use the balance's Dr/Cr mark; reject rows whose marks disagree | S | Read |
 | [ ] | 10 | Clubbing a linked group that holds a split or settled payment gives a wrong total. | engine `pipeline/classify_all.dart`, `engine.dart` `clubGroup`, `editGroup` | Keep split and settled payments out of groups; repair existing clubs | M | Read |
-| [ ] | 11 | A card bill counts as spend on top of the card purchases when the bank debit does not name a known card-bill payee (for example `cred.club@axisb`). | engine `classify/transfers.dart`; `merchants.json` | Let a card-bill credit claim the matching bank debit; add the hint | M | Read |
+| [x] | 11 | A card bill counts as spend on top of the card purchases when the bank debit does not name a known card-bill payee (for example `cred.club@axisb`). | engine `classify/transfers.dart`; `merchants.json` | Let a card-bill credit claim the matching bank debit; add the hint | M | Read |
 | [ ] | 12 | After an account switch, the bell shows the previous user's payments until the app restarts. | `mobile/lib/features/inbox/inbox_store.dart` | Tie the inbox to the signed-in user | S | Read |
 | [ ] | 13 | If the app is killed during an account switch, the new user can open the old user's ledger. | `sign_in_controller.dart`, `initial_auth.dart` | Compare the session's user with the data owner at start; wipe or sign out on a mismatch | M | Read |
-| [ ] | 14 | Tapping a split notification opens the split over the lock screen. A tapped payment notification loses its page after unlock. | `mobile/lib/app/app.dart`, `push.dart`, `auth_redirect.dart` | Hold the target while locked, open it after unlock | M | Read |
-| [ ] | 15 | "Sign out of all devices" leaves split notifications (names, amounts) going to a lost phone. | backend `auth.service.ts` `logoutAll` | Delete the user's push tokens in the same transaction | S | Read |
-| [ ] | 16 | The app says splits stay on the phone. They, their notes and photos are on the server. | `app_en.arb` `privacyBody`, `helpFaq2A` | Correct both texts and check the Play Data safety form | S | Read |
+| [x] | 14 | Tapping a split notification opens the split over the lock screen. A tapped payment notification loses its page after unlock. | `mobile/lib/app/app.dart`, `push.dart`, `auth_redirect.dart` | Hold the target while locked, open it after unlock | M | Read |
+| [x] | 15 | "Sign out of all devices" leaves split notifications (names, amounts) going to a lost phone. | backend `auth.service.ts` `logoutAll` | Delete the user's push tokens in the same transaction | S | Read |
+| [x] | 16 | The app says splits stay on the phone. They, their notes and photos are on the server. | `app_en.arb` `privacyBody`, `helpFaq2A` | Correct both texts and check the Play Data safety form | S | Read |
 
 ## 2. Release blockers
 
 | Done | # | Problem | Where | Fix | Size | Proof |
 |---|---|---|---|---|---|---|
 | [ ] | 17 | Android takes a payment but Premium stays off if the app closes or the server is unreachable before verification. Nothing retries; Play then refunds after 3 days. | `mobile/lib/app/premium/purchase_controller.dart` | Restore quietly at start and resume on Android; also grant from the Google webhook | M | Read |
-| [ ] | 18 | A failed store launch leaves Buy and Restore disabled until restart. | `in_app_store_service.dart` | Treat a `false` launch result as an error | S | Read |
+| [x] | 18 | A failed store launch leaves Buy and Restore disabled until restart. | `in_app_store_service.dart` | Treat a `false` launch result as an error | S | Read |
 | [ ] | 19 | On iPhone, a second Fincy account on the same Apple ID pays and never gets Premium. | backend `billing/service.ts` | Move the subscription when the old owner is deleted or the old period has ended | M | Read; Apple's id reuse is from our docs |
-| [ ] | 20 | Token refresh is limited to 5 a minute per IP address. Users behind one mobile carrier address block each other. | backend `auth.routes.ts` | High IP limit for refresh, keep the device limit | S | Read |
+| [x] | 20 | Token refresh is limited to 5 a minute per IP address. Users behind one mobile carrier address block each other. | backend `auth.routes.ts` | High IP limit for refresh, keep the device limit | S | Read |
 | [ ] | 21 | Release builds are signed with the debug key. Play rejects them, and testers cannot update later without losing their ledger. | `mobile/android/app/build.gradle.kts` | Use `key.properties`; fail the release build without it. The owner creates the key | S | Read |
 | [ ] | 22 | The iOS app cannot compile: `PaymentAlerts.swift` is not in the project, and iOS 14 calls target iOS 13. | `ios/Runner.xcodeproj` | Add the file, raise the target. Needs a Mac with Xcode to confirm | S | Read |
-| [ ] | 23 | The backend can start unsafely: no `NODE_ENV` means dev mode and sandbox purchases, and missing Firebase, Play or entitlement keys only fail later. | backend `config.ts` | Require them at start in production | S | Read |
+| [x] | 23 | The backend can start unsafely: no `NODE_ENV` means dev mode and sandbox purchases, and missing Firebase, Play or entitlement keys only fail later. | backend `config.ts` | Require them at start in production | S | Read |
 | [ ] | 24 | A PostgreSQL restart can crash every backend instance (no error listener on the rate-limit pool). | backend `app.ts` | Add the listener | S | Read |
 | [ ] | 25 | Referral months can be farmed by deleting and re-creating a Google or Apple account. | backend `referrals.service.ts` | Hash the provider's own user id; consider a cap | S | Read; the new Firebase id is an assumption |
-| [ ] | 26 | An interrupted database upgrade can leave the ledger unopenable. | engine `store/database.dart` | Run the steps in one transaction; add a column only when absent | S | Read |
+| [x] | 26 | An interrupted database upgrade can leave the ledger unopenable. | engine `store/database.dart` | Run the steps in one transaction; add a column only when absent | S | Read |
 
 ## 3. Features that work wrongly
 
 | Done | # | Problem | Where | Size | Proof |
 |---|---|---|---|---|---|
-| [ ] | 27 | Changing one hand-added entry changes every entry with that label, and later entries ignore the picked category. | `engine.dart` `addManualExpense`; `add_expense_page.dart` | M | Read |
+| [x] | 27 | Changing one hand-added entry changes every entry with that label, and later entries ignore the picked category. | `engine.dart` `addManualExpense`; `add_expense_page.dart` | M | Read |
 | [ ] | 28 | "Always for this payee" does not change the payment being corrected if it was sorted "just this" before. | `transaction_page.dart`, `answer_today.dart`, `upsertRule` | S | Read |
 | [ ] | 29 | Undo on a Today card removes the earlier rule or choice instead of restoring it. | `answer_today.dart` | M | Read |
-| [ ] | 30 | Insights crashes when the month's only spend or income counts as ₹0. | `insights/breakdown.dart`, `category_breakdown.dart` | S | Read |
+| [x] | 30 | Insights crashes when the month's only spend or income counts as ₹0. | `insights/breakdown.dart`, `category_breakdown.dart` | S | Read |
 | [ ] | 31 | A budget cannot be removed. | `features/budgets/` | S | Read |
 | [ ] | 32 | CSV export writes the counted share, not the bank amount. | `profile/ledger_csv.dart` | S | Read |
-| [ ] | 33 | False "money went out unseen" notices: debit-card spends, SBI's two bank names, several payments with no account. | engine `reconcile/balance_gaps.dart` | M | Read |
+| [x] | 33 | False "money went out unseen" notices: debit-card spends, SBI's two bank names, several payments with no account. | engine `reconcile/balance_gaps.dart` | M | Read |
 | [ ] | 34 | Tapping the balance notice never opens Balance checks. | `ScanLaunch.kt`, `scan_to_pay.dart` | S | Read |
 | [ ] | 35 | Two unrelated payments of one amount within 30 minutes are hidden as a self-transfer, even with different names. | engine `classify/transfers.dart` | M | Read |
 | [ ] | 36 | Two payments with different references merge across SMS and email. Do #2 first. | engine `reconcile/cross_channel.dart` | S | Read |
@@ -127,6 +127,22 @@ Tick a task when its fix is merged. Delete this file when every task is done or 
 | [ ] | 88 | `npm test` fails on a machine whose default Java is 25 (Gradle 8.14 cannot run on it). Use Java 17 as CI does, or document it | S |
 | [ ] | 89 | `npm audit` lists 11 moderate advisories through `firebase-admin` 14.0.0; 14.7.0 clears them | S |
 | [ ] | 90 | An email an older version stored with the credit limit as the spend is not corrected: only SMS are read again after an update. Fetch stored generic emails again and take the wrong ones back. Same gap: an email and an SMS of one payment more than 6 hours apart, joined only on a fake reference, become two payments, because the email's real reference is not known | M |
+
+## 6. Found while fixing (2026-12-23)
+
+Seen in reviews of the fixes above; none was reproduced with a test yet.
+
+| Done | # | Problem | Size |
+|---|---|---|---|
+| [ ] | 91 | After "sign out everywhere", another phone's access token (up to 15 minutes old) can register its push token again (after #15) | S |
+| [ ] | 92 | Balances in SMS and email ignore "Dr", so gap checks on an overdraft account may be reversed (after #9, #33) | S |
+| [ ] | 93 | A bank message that arrives after a statement was imported can still be counted twice (after #8) | M |
+| [ ] | 94 | Restore on Android still acknowledges a purchase the server says another account owns (near #17, #19) | S |
+| [ ] | 95 | Two people who record the same settle-up at the same moment can overpay a deleted member; reopening the form after a lost reply starts a new id and can save twice (after #7, #40) | M |
+| [ ] | 96 | Part of your own share paid in cash is not counted when the split is larger than the payment (after #45) | M |
+| [ ] | 97 | A deletion follow-up job that fails for two weeks raises no alert (after #52) | S |
+| [ ] | 98 | Rides drops a payee once it stops being "new" (near #54) | S |
+| [ ] | 99 | Custom categories probably export to CSV as internal ids, not names (after #32) | S |
 
 ## Decisions for the owner
 
