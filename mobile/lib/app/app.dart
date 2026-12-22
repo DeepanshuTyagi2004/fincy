@@ -191,7 +191,7 @@ class _FincyAppState extends ConsumerState<FincyApp>
     // A tap that found no session is nobody's: read it away, or it would open
     // for whoever signs in next.
     if (auth is SignedOut) {
-      unawaited(ref.read(pushMessagingProvider).initialMessage());
+      ref.read(pushMessagingProvider).initialMessage().ignore();
     }
   }
 
