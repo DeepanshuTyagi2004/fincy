@@ -3,8 +3,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../features/alerts/alerts_providers.dart';
 import '../features/alerts/notification_nudge.dart';
 import '../features/alerts/receive_sms.dart';
+import '../features/inbox/inbox_store.dart';
 import '../features/splits/pending_people.dart';
 import '../features/splits/split_snapshot.dart';
+import '../features/transaction/original_sms.dart';
 import 'gmail/gmail_link.dart';
 import 'import_controller.dart';
 import 'key_store.dart';
@@ -99,6 +101,11 @@ Future<void> _wipe(Ref ref) async {
   } on Object {
     throw const LocalWipeFailed();
   }
+  // Both live in memory only and outlast the ledger. The next ledger's ids
+  // start again, so a cached message lookup would answer for the wrong row.
+  ref
+    ..invalidate(inboxProvider)
+    ..invalidate(sourceSmsProvider);
   final keys = ref.read(keyStoreProvider);
   await wipePendingPeople(keys);
   await wipeSplitSnapshots(keys);
