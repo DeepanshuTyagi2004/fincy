@@ -24,6 +24,7 @@ import '../transaction/swipe_to_split.dart' show splitArgsFor;
 import 'add_person_sheet.dart';
 import 'invite_to_fincy_sheet.dart';
 import 'pending_people.dart';
+import 'people_repository.dart';
 import 'split_date_row.dart';
 import 'split_form_popup.dart';
 import 'split_how.dart';
@@ -338,6 +339,25 @@ class _SplitFormState extends ConsumerState<SplitForm> {
     });
   }
 
+  /// The chip of someone saved as not on Fincy was picked: if they have joined
+  /// since, they are added as a Fincy person and the saved one comes off.
+  Future<void> _checkJoined(String id) async {
+    final saved = ref.read(pendingPeopleProvider).value?.member(id);
+    if (saved == null) return;
+    final joined = await lookupJoined(
+      ref.read(peopleRepositoryProvider),
+      saved,
+    );
+    if (joined == null || !mounted || !_picked.contains(id)) return;
+    final picked = await showAddPersonSheet(context, joined: joined);
+    if (!mounted || picked == null) return;
+    setState(() {
+      _picked.remove(id);
+      _needsJoin = null;
+    });
+    _onPicked(picked);
+  }
+
   /// A group brings its own members, all in, and clears any individuals; no
   /// group leaves everyone to pick one by one (#186).
   void _pickGroup(String? id) {
@@ -408,6 +428,10 @@ class _SplitFormState extends ConsumerState<SplitForm> {
   Future<void> _addPerson() async {
     final picked = await showAddPersonSheet(context, groupId: _groupId);
     if (!mounted || picked == null) return;
+    _onPicked(picked);
+  }
+
+  void _onPicked(PickedPerson picked) {
     switch (picked) {
       case LocalPerson(:final member):
         setState(() {
@@ -910,7 +934,11 @@ class _SplitFormState extends ConsumerState<SplitForm> {
       groupId: _groupId,
       onGroup: _pickGroup,
       people: [for (final w in whoPeople) choice(w)],
-      onPerson: (id) => _toggle(id, selected: selectedIds.contains(id)),
+      onPerson: (id) {
+        final selected = selectedIds.contains(id);
+        _toggle(id, selected: selected);
+        if (!selected) unawaited(_checkJoined(id));
+      },
       onAddPerson: _groupId == null ? _addPerson : null,
       waiting: waiting,
       deviceOnly: serverError != null,
