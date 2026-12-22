@@ -1,5 +1,6 @@
 import 'package:fincy/app/providers.dart';
 import 'package:fincy/features/alerts/payment_popup.dart';
+import 'package:fincy/features/balance/balance_checks_page.dart';
 import 'package:fincy/features/premium/paywall_page.dart';
 import 'package:fincy/features/transaction/transaction_page.dart';
 import 'package:flutter/material.dart';
@@ -88,6 +89,15 @@ void main() {
       host.launchRoute = '/txn/$id';
       await _resume(tester);
       expect(find.byType(TransactionPage), findsOneWidget);
+    });
+
+    shellTest('a resume with the balance-check route opens Balance checks', (
+      tester,
+    ) async {
+      await open(tester);
+      host.launchRoute = '/balance-checks';
+      await _resume(tester);
+      expect(find.byType(BalanceChecksPage), findsOneWidget);
     });
 
     shellTest('a second route while the popup shows does not stack another', (
