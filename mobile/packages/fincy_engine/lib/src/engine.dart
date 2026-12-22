@@ -342,6 +342,23 @@ final class MonthSummary {
   final bool settled;
 }
 
+/// What [FincyEngine.captureAnswer] saw before an answer.
+final class AnswerState {
+  AnswerState._(
+    this._txnId,
+    this._pattern,
+    this._rule,
+    this._choice,
+    this._marks,
+  );
+
+  final int _txnId;
+  final String? _pattern;
+  final RuleRow? _rule;
+  final DecisionRow? _choice;
+  final Map<int, PaymentPromptRow?> _marks;
+}
+
 /// The one entry point the app uses: SMS in, ledger out.
 final class FincyEngine {
   FincyEngine._(
@@ -1855,23 +1872,84 @@ final class FincyEngine {
           ))
           .go();
 
-  /// Removes the rule for [pattern]. With [handledTxnId], that payment's
-  /// handled mark, and the `sorted` mark of every today payment of the same
-  /// payee, is cleared in the same transaction (Undo of [upsertRule]).
-  Future<void> removeRule(
-    String pattern, {
-    int? handledTxnId,
+  /// Removes the rule for [pattern].
+  Future<void> removeRule(String pattern) async {
+    await rules_.removeRule(_db, pattern);
+    await reclassify();
+  }
+
+  /// What an answer about [txnId] can change, as it is now, for Undo
+  /// ([restoreAnswer]): the payment's own category choice and handled mark
+  /// and, with [pattern] (the answer writes a rule), the rule on that payee
+  /// and the handled marks of its today payments. [now] is for tests.
+  Future<AnswerState> captureAnswer(
+    int txnId, {
+    String? pattern,
     DateTime Function()? now,
-  }) async {
+  }) => _db.transaction(() async {
+    final key = pattern == null ? null : rules_.normalizeRulePattern(pattern);
+    final ids = {
+      txnId,
+      if (key != null) ...await _todayIdsOfPayee(key, (now ?? DateTime.now)()),
+    };
+    final marks = {
+      for (final p in await (_db.select(
+        _db.paymentPrompts,
+      )..where((p) => p.txnId.isIn(ids))).get())
+        p.txnId: p,
+    };
+    return AnswerState._(
+      txnId,
+      key,
+      key == null
+          ? null
+          : await (_db.select(
+              _db.categoryRules,
+            )..where((r) => r.pattern.equals(key))).getSingleOrNull(),
+      await (_db.select(_db.userDecisions)..where(
+            (d) => d.txnId.equals(txnId) & d.kind.equals(decisionCategory),
+          ))
+          .getSingleOrNull(),
+      {for (final id in ids) id: marks[id]},
+    );
+  });
+
+  /// Puts back exactly what [captureAnswer] saw: an earlier rule or none, an
+  /// earlier choice or none, earlier handled marks or none. A payment split
+  /// since keeps that mark.
+  Future<void> restoreAnswer(AnswerState state) async {
     await _db.transaction(() async {
-      await rules_.removeRule(_db, pattern);
-      if (handledTxnId == null) return;
-      await clearHandled(handledTxnId);
-      for (final id in await _todayIdsOfPayee(
-        pattern,
-        (now ?? DateTime.now)(),
-      )) {
-        await _clearHandledSorted(id);
+      final pattern = state._pattern;
+      if (pattern != null) {
+        final rule = state._rule;
+        if (rule == null) {
+          await rules_.removeRule(_db, pattern);
+        } else {
+          await _db
+              .into(_db.categoryRules)
+              .insert(rule, mode: InsertMode.insertOrReplace);
+        }
+      }
+      final choice = state._choice;
+      if (choice == null) {
+        await _deleteCategoryDecision(state._txnId);
+      } else {
+        await _db
+            .into(_db.userDecisions)
+            .insert(choice, mode: InsertMode.insertOrReplace);
+      }
+      for (final MapEntry(key: id, value: mark) in state._marks.entries) {
+        await (_db.update(_db.paymentPrompts)..where(
+              (p) =>
+                  p.txnId.equals(id) &
+                  p.handledHow.equals(HandledHow.split.name).not(),
+            ))
+            .write(
+              PaymentPromptsCompanion(
+                handledAt: Value(mark?.handledAt),
+                handledHow: Value(mark?.handledHow),
+              ),
+            );
       }
     });
     await reclassify();

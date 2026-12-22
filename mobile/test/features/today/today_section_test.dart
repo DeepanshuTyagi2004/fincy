@@ -418,6 +418,54 @@ void main() {
     expect(await todayOf(t, engine), hasLength(1));
   });
 
+  Future<void> pickThenUndo(WidgetTester t, {required bool always}) async {
+    await t.tap(_inTop(find.byKey(const ValueKey('pill-change'))));
+    await settleReal(t);
+    if (!always) {
+      await t.tap(_inTop(find.byKey(const ValueKey('back-scope'))));
+      await t.pumpAndSettle();
+    }
+    await t.tap(_inTop(find.text('Transport')));
+    // Several real writes: a single settle can end before they do.
+    for (var i = 0; i < 2; i++) {
+      for (var round = 0; round < 20; round++) {
+        await t.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 50)),
+        );
+        await t.pump(const Duration(milliseconds: 100));
+      }
+      await t.pumpAndSettle();
+      if (i == 0) await t.tap(find.text('Undo'));
+    }
+  }
+
+  shellTest('Undo brings back the earlier rule', (t) async {
+    final engine = await openEngine(t, messages: [noGuess()]);
+    final payee = (await todayOf(t, engine)).single.question.rulePattern!;
+    await t.runAsync(() => engine.upsertRule(payee, 'shopping'));
+    await mountToday(t, const TodaySection(), engine: engine);
+    await pickThenUndo(t, always: true);
+    expect((await t.runAsync(engine.rules))!.single.category, 'shopping');
+    expect((await todayOf(t, engine)).single.category, 'shopping');
+  });
+
+  for (final always in [true, false]) {
+    shellTest('Undo brings back the earlier choice (always: $always)', (
+      t,
+    ) async {
+      final engine = await openEngine(t, messages: [noGuess()]);
+      final id = (await todayOf(t, engine)).single.entry.id;
+      await t.runAsync(() => engine.setCategory(id, 'shopping'));
+      await t.runAsync(() => engine.clearHandled(id));
+      await mountToday(t, const TodaySection(), engine: engine);
+      await pickThenUndo(t, always: always);
+      expect((await t.runAsync(engine.rules))!, isEmpty);
+      final back = (await todayOf(t, engine)).single;
+      expect(back.category, 'shopping');
+      expect(back.source, CategorySource.userTxn);
+    });
+  }
+
   shellTest('Split opens the split drawer with the payment id', (t) async {
     final engine = await openEngine(t, messages: [guessed()]);
     await mountToday(t, const TodaySection(), engine: engine);
