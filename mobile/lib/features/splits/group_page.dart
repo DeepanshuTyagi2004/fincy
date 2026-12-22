@@ -296,7 +296,8 @@ class _ContentState extends ConsumerState<_Content> {
                 hue: p.hue,
                 size: SplitsTokens.rowOrb,
               ),
-              title: p.name,
+              // A deleted account has no name.
+              title: p.name.isEmpty ? l10n.splitsSomeone : p.name,
               subtitle: balanceCaption(l10n, p.net),
               trailing: BalanceAmount(p.net),
               onTap: () => Navigator.of(sheet).pop(p.id),

@@ -233,6 +233,50 @@ void main() {
     });
   });
 
+  group('recurring comes about once a month', () {
+    final now = DateTime.utc(2026, 12, 1);
+
+    test('a daily chai is not a monthly payment', () async {
+      for (var day = 1; day <= 90; day++) {
+        await add(20, DateTime.utc(2026, 9, day, 4), payee: 'Chai');
+      }
+      expect(await engine.recurring(nowUtc: now), isEmpty);
+    });
+
+    test('a weekly or fortnightly payment is not a monthly one', () async {
+      for (var week = 0; week < 13; week++) {
+        await add(100, DateTime.utc(2026, 9, 1 + 7 * week, 4), payee: 'Maid');
+      }
+      for (var half = 0; half < 7; half++) {
+        await add(500, DateTime.utc(2026, 9, 1 + 14 * half, 4), payee: 'Cook');
+      }
+      expect(await engine.recurring(nowUtc: now), isEmpty);
+    });
+
+    test('one extra payment keeps the subscription', () async {
+      for (final m in [9, 10, 11]) {
+        await add(199, DateTime.utc(2026, m, 5, 4), payee: 'Netflix');
+      }
+      await add(199, DateTime.utc(2026, 10, 20, 4), payee: 'Netflix');
+      expect((await engine.recurring(nowUtc: now)).single.months, 3);
+    });
+
+    test('two SIPs of one amount on the same day stay', () async {
+      for (final m in [9, 10, 11]) {
+        await add(5000, DateTime.utc(2026, m, 5, 4), payee: 'Groww');
+        await add(5000, DateTime.utc(2026, m, 5, 5), payee: 'Groww');
+      }
+      expect(await engine.recurring(nowUtc: now), hasLength(1));
+    });
+
+    test('a 28-day recharge stays', () async {
+      for (var cycle = 0; cycle < 13; cycle++) {
+        await add(299, DateTime.utc(2026, 1, 1 + 28 * cycle, 4), payee: 'Jio');
+      }
+      expect(await engine.recurring(nowUtc: now), hasLength(1));
+    });
+  });
+
   group('recurring, active and keyed like the list', () {
     Future<void> monthly(String payee, List<int> months) async {
       for (final m in months) {
@@ -477,7 +521,7 @@ void main() {
       expect((await engine.watchLedger().first).single.category, 'other');
     });
 
-    test('a rule the user already made for the label wins', () async {
+    test('the picked category wins over a rule for the label', () async {
       await engine.upsertRule('Food & dining', 'groceries');
       await engine.addManualExpense(
         amount: const Paise(100),
@@ -485,7 +529,60 @@ void main() {
         label: 'Food & dining',
         category: 'food',
       );
-      expect((await engine.watchLedger().first).single.category, 'groceries');
+      expect((await engine.watchLedger().first).single.category, 'food');
+    });
+
+    Future<int> add(String category) => engine.addManualExpense(
+      amount: const Paise(100),
+      occurredAt: DateTime.utc(2026, 1, 5),
+      label: 'Food & dining',
+      category: category,
+    );
+
+    Future<Map<int, String>> categories() async => {
+      for (final e in await engine.watchLedger().first) e.id: e.category,
+    };
+
+    test('entries with one label keep their own categories', () async {
+      final first = await add('food');
+      final second = await add('food');
+      await engine.setCategory(first, 'groceries');
+      expect(await categories(), {first: 'groceries', second: 'food'});
+      expect(await engine.rules(), isEmpty);
+    });
+
+    test('an entry picked as Other is not asked about', () async {
+      await add('other');
+      expect(await engine.watchCategoryQuestions().first, isEmpty);
+    });
+
+    test('the category of entries an older version added is kept', () async {
+      final food = await add('food');
+      final other = await add('other');
+      final db = engine.database;
+      // As the older version stored them: a rule on the label, no decision.
+      await db.customStatement('DELETE FROM user_decisions');
+      await db.customStatement('DELETE FROM cursors');
+      await db.customStatement(
+        "UPDATE transactions SET counterparty = 'Other' WHERE id = $other",
+      );
+      await db.customStatement(
+        "INSERT INTO category_rules VALUES ('food & dining', 'food', 'manual')",
+      );
+      await engine.reclassify();
+      await engine.keepManualCategories();
+
+      expect(await engine.rules(), isEmpty);
+      await engine.reclassify();
+      expect(await categories(), {food: 'food', other: 'other'});
+      expect(await engine.watchCategoryQuestions().first, isEmpty);
+      // Only once: a decision the user takes back later stays gone.
+      await engine.clearCategory(food);
+      await engine.keepManualCategories();
+      expect(
+        await db.customSelect('SELECT txn_id FROM user_decisions').get(),
+        hasLength(1),
+      );
     });
 
     test('rejects a zero or negative amount', () {

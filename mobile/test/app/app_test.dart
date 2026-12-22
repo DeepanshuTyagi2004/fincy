@@ -11,6 +11,8 @@ import 'package:fincy/app/auth/auth_state.dart';
 import 'package:fincy/app/providers.dart';
 import 'package:fincy/app/push.dart';
 import 'package:fincy/app/scan_to_pay.dart';
+import 'package:fincy/features/alerts/payment_popup.dart';
+import 'package:fincy/features/transaction/transaction_page.dart';
 import 'package:fincy/features/scan/scan_camera.dart';
 import 'package:fincy/features/scan/scan_page.dart';
 import 'package:fincy/features/auth/sign_in_page.dart';
@@ -73,8 +75,14 @@ class _FakePush implements PushMessaging {
   Stream<PushMessage> get onMessage => messages.stream;
   @override
   Stream<PushMessage> get onOpened => opened.stream;
+  // Like the plugin: the message that started the app is handed out once.
   @override
-  Future<PushMessage?> initialMessage() async => initial;
+  Future<PushMessage?> initialMessage() async {
+    final first = initial;
+    initial = null;
+    return first;
+  }
+
   @override
   Future<void> deleteToken() async => deleted++;
 }
@@ -375,6 +383,207 @@ void main() {
       await tester.pumpAndSettle();
       expect(push.deleted, 1);
       await finish(tester);
+    });
+  });
+
+  group('a tapped notification waits for the unlock (#14)', () {
+    const splitTap = PushMessage(
+      data: {'kind': 'split_added', 'groupId': 'g1', 'splitId': 's1'},
+    );
+    late _Switch lock;
+    late FakeHostApi host;
+    late _FakePush push;
+    late DateTime now;
+
+    setUp(() {
+      lock = _Switch();
+      host = _denied();
+      push = _FakePush();
+      now = DateTime.utc(2026, 12, 22, 10);
+    });
+
+    Future<ProviderContainer> start(
+      WidgetTester tester, {
+      bool signedIn = true,
+    }) async {
+      if (signedIn) await _signIn(keys);
+      await markOnboarded(keys);
+      keys.values['app_lock'] = [1];
+      await run(
+        tester,
+        lock: lock,
+        host: host,
+        push: push,
+        more: [lockClockProvider.overrideWithValue(() => now)],
+      );
+      return ProviderScope.containerOf(tester.element(find.byType(FincyApp)));
+    }
+
+    void away(WidgetTester tester) {
+      for (final s in [
+        AppLifecycleState.inactive,
+        AppLifecycleState.hidden,
+        AppLifecycleState.paused,
+      ]) {
+        tester.binding.handleAppLifecycleStateChanged(s);
+      }
+      now = now.add(const Duration(minutes: 2));
+    }
+
+    Future<void> back(WidgetTester tester) async {
+      for (final s in [
+        AppLifecycleState.hidden,
+        AppLifecycleState.inactive,
+        AppLifecycleState.resumed,
+      ]) {
+        tester.binding.handleAppLifecycleStateChanged(s);
+      }
+      await tester.pumpAndSettle();
+    }
+
+    Future<void> unlock(WidgetTester tester) async {
+      lock.pass = true;
+      await tester.tap(find.widgetWithText(FincyButton, 'Unlock'));
+      await tester.pumpAndSettle();
+    }
+
+    /// Ready first, then in the background long enough to lock.
+    Future<ProviderContainer> startThenLock(WidgetTester tester) async {
+      lock.pass = true;
+      final container = await start(tester);
+      lock.pass = false;
+      away(tester);
+      await back(tester);
+      expect(find.byType(LockPage), findsOneWidget);
+      return container;
+    }
+
+    Future<void> end(WidgetTester tester) async {
+      await _importSettles(tester);
+      await finish(tester);
+    }
+
+    testWidgets('a split tap behind the lock shows nothing until unlocked; '
+        'the latest one then opens once', (tester) async {
+      await startThenLock(tester);
+      push.opened.add(const PushMessage(data: {'kind': 'invite'}));
+      push.opened.add(splitTap);
+      await tester.pumpAndSettle();
+      expect(find.byType(SplitDetailSheet), findsNothing);
+      expect(find.byType(GroupPage), findsNothing);
+      expect(find.byType(LockPage), findsOneWidget);
+
+      await unlock(tester);
+      expect(find.byType(GroupPage), findsOneWidget);
+      expect(find.byType(SplitDetailSheet), findsOneWidget);
+      expect(find.byType(SplitsPage), findsNothing);
+
+      // Opened once: locking and unlocking again brings nothing back.
+      lock.pass = false;
+      away(tester);
+      await back(tester);
+      await unlock(tester);
+      expect(find.byType(SplitDetailSheet), findsNothing);
+      await end(tester);
+    });
+
+    testWidgets('a payment tap behind the lock opens after the unlock', (
+      tester,
+    ) async {
+      lock.pass = true;
+      await start(tester);
+      lock.pass = false;
+      away(tester);
+      host.launchRoute = '/txn/5';
+      await back(tester);
+      expect(find.byType(LockPage), findsOneWidget);
+      expect(find.byType(TransactionPage), findsNothing);
+
+      await unlock(tester);
+      expect(find.byType(TransactionPage), findsOneWidget);
+      await end(tester);
+    });
+
+    testWidgets('a cold start from a payment tap opens after the unlock', (
+      tester,
+    ) async {
+      host.launchRoute = '/txn/5';
+      await start(tester);
+      expect(find.byType(LockPage), findsOneWidget);
+      expect(find.byType(TransactionPage), findsNothing);
+
+      await unlock(tester);
+      expect(find.byType(TransactionPage), findsOneWidget);
+      await end(tester);
+    });
+
+    testWidgets('a cold start from a popup button opens the popup only after '
+        'the unlock', (tester) async {
+      host.launchRoute = 'fincy://popup/change/5';
+      await start(tester);
+      expect(find.byType(PaymentPopup), findsNothing);
+      expect(lock.asked, 1, reason: 'only the lock page asks');
+
+      await unlock(tester);
+      // The popup asked for the owner itself, as it does when unlocked.
+      expect(lock.asked, 3);
+      await end(tester);
+    });
+
+    testWidgets('a tap that lands before the resume has locked waits too', (
+      tester,
+    ) async {
+      lock.pass = true;
+      await start(tester);
+      lock.pass = false;
+      away(tester);
+      // Coming back: frames run, the lock is not decided yet.
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.hidden);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+      push.opened.add(splitTap);
+      await tester.pumpAndSettle();
+      expect(find.byType(SplitDetailSheet), findsNothing);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      await tester.pumpAndSettle();
+      expect(find.byType(SplitDetailSheet), findsNothing);
+
+      await unlock(tester);
+      expect(find.byType(SplitDetailSheet), findsOneWidget);
+      await end(tester);
+    });
+
+    testWidgets('a message behind the lock shows no text', (tester) async {
+      await startThenLock(tester);
+      push.messages.add(const PushMessage(body: 'Asha added Dinner'));
+      await tester.pump(const Duration(milliseconds: 500));
+      expect(find.text('Asha added Dinner'), findsNothing);
+      await end(tester);
+    });
+
+    testWidgets('signing out drops the held target', (tester) async {
+      host.launchRoute = '/txn/5';
+      final container = await start(tester);
+      container.read(authStateProvider.notifier).signOut();
+      await tester.pumpAndSettle();
+      container.read(authStateProvider.notifier).ready();
+      await tester.pumpAndSettle();
+      expect(find.byType(HomePage), findsOneWidget);
+      expect(find.byType(TransactionPage), findsNothing);
+      await end(tester);
+    });
+
+    testWidgets('a tap that found no session is dropped, not kept for whoever '
+        'signs in', (tester) async {
+      host.launchRoute = '/txn/5';
+      push.initial = splitTap;
+      final container = await start(tester, signedIn: false);
+      expect(find.byType(SignInPage), findsOneWidget);
+      container.read(authStateProvider.notifier).ready();
+      await tester.pumpAndSettle();
+      expect(find.byType(HomePage), findsOneWidget);
+      expect(find.byType(TransactionPage), findsNothing);
+      expect(find.byType(SplitDetailSheet), findsNothing);
+      await end(tester);
     });
   });
 
@@ -732,4 +941,15 @@ class _ReadDown extends MemoryKeyStore {
 class _Denies implements Authenticator {
   @override
   Future<UnlockResult> authenticate(String reason) async => UnlockResult.failed;
+}
+
+class _Switch implements Authenticator {
+  bool pass = false;
+  int asked = 0;
+
+  @override
+  Future<UnlockResult> authenticate(String reason) async {
+    asked++;
+    return pass ? UnlockResult.success : UnlockResult.failed;
+  }
 }

@@ -507,6 +507,34 @@ void main() {
       },
     );
 
+    test('a confirmed pattern that drifts keeps sorting the older '
+        'payments', () async {
+      await seedCanteen(count: 10, amount: 8000);
+      final before = await canteen();
+      await engine.confirmPattern(before.id, category: 'office');
+      final old = [for (final e in await ledger()) e.id];
+
+      // Dearer later payments move the detected band.
+      await seedCanteen(count: 40, amount: 40000);
+
+      final after = await canteen();
+      expect(after.id, isNot(before.id));
+      expect(after.status, PatternStatus.confirmed);
+      final entries = await ledger();
+      for (final e in entries) {
+        expect(e.category, 'office', reason: '${e.amount}');
+        expect(e.patternId, after.id);
+      }
+      expect(entries.map((e) => e.id), containsAll(old));
+
+      // The rule is no wider than the two bands together.
+      await seedCanteen(count: 1, amount: 90000);
+      final outside = (await ledger()).singleWhere(
+        (e) => e.amount.value == 90000,
+      );
+      expect(outside.patternId, isNull);
+    });
+
     test('watchPatterns emits again when a pattern changes', () async {
       await seedRides();
       final seen = <PatternStatus>[];

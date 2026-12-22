@@ -5,6 +5,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../api/api_exception.dart';
 import '../api/api_providers.dart';
+import '../auth/auth_state.dart';
+import '../clock.dart';
 import '../import_controller.dart';
 import 'entitlement_controller.dart';
 import 'in_app_store_service.dart';
@@ -97,6 +99,12 @@ class PurchaseController extends Notifier<PurchaseState> {
   /// redelivery does not post or flash the message again.
   final _linkMissingSeen = <String>{};
 
+  static const _recoveryGap = Duration(minutes: 1);
+  DateTime? _lastRecovery;
+  bool _restoring = false;
+
+  bool get _inProgress => state.busy || _restoring;
+
   @override
   PurchaseState build() {
     final sub = _store.purchases.listen(_onPurchase);
@@ -150,10 +158,45 @@ class PurchaseController extends Notifier<PurchaseState> {
 
   Future<void> restore() async {
     if (state.busy) return;
+    _restoring = true;
     try {
       await _store.restore();
     } on Object {
       state = state.copyWith(progress: PurchaseProgress.error);
+    } finally {
+      _restoring = false;
+    }
+  }
+
+  /// Android: sends the backend any paid purchase it has not verified (the app
+  /// closed, or the server was unreachable), which Play would otherwise refund
+  /// after 3 days. Called at start and on resume; shows nothing. iPhone needs
+  /// none: StoreKit redelivers unfinished transactions on [purchases].
+  Future<void> recover() async {
+    if (ref.read(platformProvider) != TargetPlatform.android) return;
+    if (ref.read(authStateProvider) is SignedOut || _inProgress) return;
+    final now = ref.read(clockSourceProvider)();
+    final last = _lastRecovery;
+    if (last != null && now.difference(last) < _recoveryGap) return;
+    _lastRecovery = now;
+    final List<StorePurchase> waiting;
+    try {
+      waiting = await _store.unacknowledged();
+    } on Object {
+      return; // The next start or resume asks again.
+    }
+    for (final p in waiting) {
+      // A buy or restore started meanwhile: its own updates take over.
+      if (_inProgress) return;
+      try {
+        await _post(p);
+      } on Object {
+        // Not accepted (offline, another account's, no link): left
+        // unacknowledged, so its owner can still verify it or Play refunds it.
+        continue;
+      }
+      await ref.read(entitlementControllerProvider.notifier).refresh();
+      await _complete(p);
     }
   }
 
@@ -177,19 +220,8 @@ class PurchaseController extends Notifier<PurchaseState> {
     final key = p.id ?? p.proof;
     if (_linkMissingSeen.contains(key)) return;
     state = state.copyWith(progress: PurchaseProgress.verifying);
-    final api = ref.read(apiClientProvider);
     try {
-      if (ref.read(platformProvider) == TargetPlatform.iOS) {
-        await api.post(
-          '/v1/purchases/apple',
-          body: {'signedTransactionInfo': p.proof},
-        );
-      } else {
-        await api.post(
-          '/v1/purchases/google',
-          body: {'productId': p.productId, 'purchaseToken': p.proof},
-        );
-      }
+      await _post(p);
     } on Object catch (e) {
       final status = e is ApiException ? e.status : 0;
       final code = e is ApiException ? e.code : null;
@@ -216,6 +248,22 @@ class PurchaseController extends Notifier<PurchaseState> {
           ? PurchaseProgress.success
           : PurchaseProgress.error,
     );
+  }
+
+  /// The backend's verify call; returns only when it accepted the purchase.
+  Future<void> _post(StorePurchase p) async {
+    final api = ref.read(apiClientProvider);
+    if (ref.read(platformProvider) == TargetPlatform.iOS) {
+      await api.post(
+        '/v1/purchases/apple',
+        body: {'signedTransactionInfo': p.proof},
+      );
+    } else {
+      await api.post(
+        '/v1/purchases/google',
+        body: {'productId': p.productId, 'purchaseToken': p.proof},
+      );
+    }
   }
 
   /// "No internet" when the phone is offline, the generic failure otherwise.

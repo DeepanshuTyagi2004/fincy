@@ -76,6 +76,9 @@ export async function referralStats(
 export type RedeemResult =
   "redeemed" | "invalid_code" | "self" | "already_redeemed";
 
+const keyedHash = (pepper: string, subject: string) =>
+  createHmac("sha256", pepper).update(`referee:${subject}`).digest("hex");
+
 /**
  * Keyed hash of the identity that signs up: the verified phone number, else the Firebase
  * uid (Google/Apple), else the Truecaller id. The same person re-creating an account gets
@@ -87,7 +90,24 @@ export function refereeHash(
 ): string {
   const subject =
     identity.phone !== undefined ? `phone:${identity.phone}` : `uid:${identity.firebaseUid ?? identity.truecallerId}`;
-  return createHmac("sha256", pepper).update(`referee:${subject}`).digest("hex");
+  return keyedHash(pepper, subject);
+}
+
+/**
+ * Every hash that may stand for this person. The first is the one to store: the phone number,
+ * else the Google/Apple user id (`sub`), which stays the same when the account is deleted and
+ * re-created. The rest are only looked up: other linked providers, and the Firebase uid that
+ * rows written before provider ids were hashed are keyed on.
+ */
+export function refereeHashes(
+  pepper: string,
+  identity: Parameters<typeof refereeHash>[1] & { providerIds?: string[] | undefined },
+): [string, ...string[]] {
+  const { phone, providerIds = [], ...ids } = identity;
+  const bySub = providerIds.map((subject) => keyedHash(pepper, subject));
+  const byPhone = phone === undefined ? [] : [refereeHash(pepper, { phone })];
+  const byUid = ids.firebaseUid ?? ids.truecallerId;
+  return [...byPhone, ...bySub, ...(byUid === undefined ? [] : [refereeHash(pepper, ids)])] as [string, ...string[]];
 }
 
 /**
@@ -101,6 +121,7 @@ export async function redeemReferral(
   code: string,
   entitlements: EntitlementPort,
   hash: string,
+  alsoSeen: string[] = [],
 ): Promise<RedeemResult> {
   const referrer = await em.findOne(UserSchema, {
     referralCode: code.trim().toUpperCase(),
@@ -109,6 +130,7 @@ export async function redeemReferral(
   if (referrer === null) return "invalid_code";
   if (referrer.id === newUserId) return "self";
   return em.transactional(async (tem) => {
+    if ((await tem.count(ReferralRedemptionSchema, { refereeHash: { $in: alsoSeen } })) > 0) return "already_redeemed" as const;
     const inserted = (await tem.execute(
       `insert into referral_redemptions (id, created_at, updated_at, new_user_id, referrer_id, referee_hash)
        values (?, now(), now(), ?, ?, ?) on conflict do nothing returning id`,

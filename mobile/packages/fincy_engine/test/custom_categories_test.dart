@@ -108,6 +108,7 @@ void main() {
       final c = await make();
       final id = await spend('Vet', c.id);
       expect(await categoryOf(id), c.id);
+      await engine.upsertRule('vet clinic', c.id);
       await engine.setBudget(category: c.id, monthlyPaise: 500000);
       final other = await spend('Misc', 'other');
       await engine.setCategory(other, c.id);

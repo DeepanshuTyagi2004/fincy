@@ -1681,7 +1681,7 @@ abstract class AppLocalizations {
   /// No description provided for @helpFaq2A.
   ///
   /// In en, this message translates to:
-  /// **'Your payments, categories and splits stay on this phone. Only category votes for a UPI ID are shared, and only if you opt in, never amounts or names.'**
+  /// **'Your payments and categories stay on this phone. Splits with people on Fincy, with their notes and photos, are kept on our server so everyone in them can see them. Category votes for a UPI ID are shared only if you opt in, never amounts or names.'**
   String get helpFaq2A;
 
   /// No description provided for @helpFaq3Q.
@@ -2143,7 +2143,7 @@ abstract class AppLocalizations {
   /// No description provided for @privacyBody.
   ///
   /// In en, this message translates to:
-  /// **'Your payments, categories and splits stay on this phone.'**
+  /// **'Your payments and categories stay on this phone. Splits with people on Fincy, with their notes and photos, are kept on our server so everyone in them can see them.'**
   String get privacyBody;
 
   /// No description provided for @privacyRegistryTitle.
@@ -3163,7 +3163,7 @@ abstract class AppLocalizations {
   /// Placeholder body of the terms page.
   ///
   /// In en, this message translates to:
-  /// **'Fincy keeps your payments, categories and splits on this phone. Premium is billed by your store account and renews until you cancel it there. You can restore a purchase on any phone signed in to the same store account.'**
+  /// **'Fincy keeps your payments and categories on this phone. Splits with people on Fincy are kept on our server. Premium is billed by your store account and renews until you cancel it there. You can restore a purchase on any phone signed in to the same store account.'**
   String get termsBody;
 
   /// Shown when the store is unavailable.
