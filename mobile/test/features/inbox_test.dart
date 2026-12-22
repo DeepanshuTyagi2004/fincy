@@ -1,8 +1,12 @@
+import 'dart:async';
+
 import 'package:fincy/app/clock.dart';
+import 'package:fincy/app/local_data.dart';
 import 'package:fincy/app/providers.dart';
 import 'package:fincy/features/inbox/inbox_page.dart';
 import 'package:fincy/features/inbox/inbox_store.dart';
 import 'package:fincy/features/linked/linked_group_page.dart';
+import 'package:fincy/features/transaction/original_sms.dart';
 import 'package:fincy/features/transaction/transaction_page.dart';
 import 'package:fincy/features/transaction/txn_tile.dart';
 import 'package:fincy_engine/fincy_engine.dart';
@@ -12,6 +16,7 @@ import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 
 import '../support/entries.dart';
+import '../support/profile_harness.dart' show settleReal;
 import '../support/pump_fincy.dart' show smallPhone;
 import '../support/shell_harness.dart';
 
@@ -37,6 +42,13 @@ final _at = DateTime.utc(2026, 12, 9, 6);
 
 Override _ledger(Stream<List<LedgerEntry>> s) =>
     ledgerProvider.overrideWith((ref) => s);
+
+class _Read extends Notifier<int> {
+  @override
+  int build() => 0;
+
+  void next() => state++;
+}
 
 void main() {
   group('store', () {
@@ -126,6 +138,83 @@ void main() {
         {for (final i in items) i.entry!.id: i.received},
         {1: false, 5: true},
       );
+    });
+  });
+
+  group('a wipe', () {
+    // The patterns are read again after the wipe; until that read answers,
+    // the provider still carries the old user's candidates.
+    shellTest('keeps the old user out while patterns are re-read', (
+      tester,
+    ) async {
+      const candidate = PatternCandidate(
+        id: 'p1',
+        kind: PatternKind.recurring,
+        rule: null,
+        category: 'rent',
+        status: PatternStatus.suggested,
+        evidence: 4,
+        facts: {'count': 4, 'minPaise': 1500000, 'maxPaise': 1500000},
+      );
+      final reads = <Stream<List<PatternCandidate>>>[
+        Stream.value([candidate]),
+        // A read that has not answered yet.
+        StreamController<List<PatternCandidate>>().stream,
+        Stream.value([candidate]),
+      ];
+      final read = NotifierProvider<_Read, int>(_Read.new);
+      final engine = await openEngine(tester);
+      await pumpApp(
+        tester,
+        engine,
+        reducedMotion: true,
+        initialLocation: '/inbox',
+        overrides: [
+          patternsProvider.overrideWith((ref) => reads[ref.watch(read)]),
+        ],
+      );
+      final container = ProviderScope.containerOf(
+        tester.element(find.byType(InboxPage)),
+      );
+      expect(container.read(inboxProvider), hasLength(1));
+
+      await tester.runAsync(
+        () => container.read(FutureProvider<void>(wipeLocalData).future),
+      );
+      await tester.pump();
+      // The emptied ledger starts a new read; it still carries A's.
+      container.read(read.notifier).next();
+      await settleReal(tester);
+      expect(container.read(inboxProvider), isEmpty);
+      expect(find.text('All caught up'), findsOneWidget);
+
+      // The next user's own candidate is announced, even under the same id.
+      container.read(read.notifier).next();
+      await settleReal(tester);
+      expect(container.read(inboxProvider), hasLength(1));
+    });
+
+    shellTest('forgets which message backs a payment', (tester) async {
+      var sms = SourceSmsRef(inboxId: 1, receivedAt: _at);
+      final engine = await openEngine(tester);
+      await pumpApp(
+        tester,
+        engine,
+        overrides: [sourceSmsProvider.overrideWith((ref, id) async => sms)],
+      );
+      final container = ProviderScope.containerOf(
+        tester.element(find.byType(Scaffold).first),
+      );
+      Future<int?> source() async => (await tester.runAsync(
+        () => container.read(sourceSmsProvider(1).future),
+      ))?.inboxId;
+      expect(await source(), 1);
+      // Ledger ids start again after a wipe.
+      sms = SourceSmsRef(inboxId: 2, receivedAt: _at);
+      await tester.runAsync(
+        () => container.read(FutureProvider<void>(wipeLocalData).future),
+      );
+      expect(await source(), 2);
     });
   });
 
