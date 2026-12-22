@@ -389,6 +389,40 @@ void main() {
     });
   });
 
+  // One classify runs, the entry's transaction waits for the database, and a
+  // second classify is queued. The transaction must not wait for that second
+  // one, which waits for the database: every later query would hang.
+  for (final (name, add) in [
+    (
+      'expense',
+      () => engine.addManualExpense(
+        amount: const Paise(100),
+        occurredAt: DateTime.utc(2026, 1, 5),
+        label: 'Tea',
+      ),
+    ),
+    (
+      'income',
+      () => engine.addManualIncome(
+        amount: const Paise(200),
+        occurredAt: DateTime.utc(2026, 1, 5),
+        label: 'Ravi',
+      ),
+    ),
+  ]) {
+    test(
+      'an $name added while the ledger is being classified is saved',
+      () async {
+        await Future.wait([
+          engine.reclassify(),
+          add(),
+          engine.reclassify(),
+        ]).timeout(const Duration(seconds: 5));
+        expect(await engine.watchLedger().first, hasLength(1));
+      },
+    );
+  }
+
   group('addManualExpense', () {
     test(
       'lands in the ledger as a spend, in integer paise, IST month',

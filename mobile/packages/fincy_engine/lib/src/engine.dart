@@ -1815,9 +1815,9 @@ final class FincyEngine {
     String category = rules_.defaultCategory,
     String? bank,
     String? accountLast4,
-  }) {
+  }) async {
     _checkManualAmount(amount);
-    return _db.transaction(() async {
+    final id = await _db.transaction(() async {
       if (category != rules_.defaultCategory) {
         await _db
             .into(_db.categoryRules)
@@ -1838,9 +1838,12 @@ final class FincyEngine {
         bank,
         accountLast4,
       );
-      await reclassify();
       return id;
     });
+    // After the commit: a classify already going needs the database, and
+    // waiting for it inside the transaction would block both for good.
+    await reclassify();
+    return id;
   }
 
   /// Records money the user received and the app missed, and returns its
@@ -1855,13 +1858,13 @@ final class FincyEngine {
     String category = 'from_people',
     String? bank,
     String? accountLast4,
-  }) {
+  }) async {
     _checkManualAmount(amount);
     final value = category.trim().toLowerCase();
     if (!incomeCategoryKeys.contains(value)) {
       throw ArgumentError.value(category, 'category', 'not an income category');
     }
-    return _db.transaction(() async {
+    final id = await _db.transaction(() async {
       final id = await _addManualRow(
         Direction.credit,
         amount,
@@ -1871,9 +1874,12 @@ final class FincyEngine {
         accountLast4,
       );
       await _storeDecision(id, decisionCategory, value);
-      await reclassify();
       return id;
     });
+    // After the commit: a classify already going needs the database, and
+    // waiting for it inside the transaction would block both for good.
+    await reclassify();
+    return id;
   }
 
   /// Deletes a hand-added entry with everything keyed to it (#202): its
