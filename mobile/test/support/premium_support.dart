@@ -79,6 +79,14 @@ class FakeStore implements StoreService {
   final trials = <bool>[];
   final completed = <StorePurchase>[];
   int restores = 0;
+
+  /// What the store holds unacknowledged.
+  List<StorePurchase> waiting = [];
+  int queries = 0;
+  bool queryThrows = false;
+
+  /// When set, [unacknowledged] and [restore] wait for it.
+  Completer<void>? gate;
   final _updates = StreamController<StorePurchase>.broadcast();
 
   void emit(StorePurchase p) => _updates.add(p);
@@ -111,6 +119,15 @@ class FakeStore implements StoreService {
   Future<void> restore() async {
     if (restoreThrows) throw StateError('no');
     restores++;
+    await gate?.future;
+  }
+
+  @override
+  Future<List<StorePurchase>> unacknowledged() async {
+    queries++;
+    await gate?.future;
+    if (queryThrows) throw StateError('no');
+    return waiting;
   }
 
   @override

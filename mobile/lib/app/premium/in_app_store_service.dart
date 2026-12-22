@@ -74,22 +74,21 @@ class InAppStoreService implements StoreService {
   }
 
   @override
-  Stream<StorePurchase> get purchases => _iap.purchaseStream.expand(
-    (list) => list.map(
-      (d) => StorePurchase(
-        productId: d.productID,
-        status: switch (d.status) {
-          PurchaseStatus.pending => StorePurchaseStatus.pending,
-          PurchaseStatus.purchased => StorePurchaseStatus.purchased,
-          PurchaseStatus.restored => StorePurchaseStatus.restored,
-          PurchaseStatus.canceled => StorePurchaseStatus.cancelled,
-          PurchaseStatus.error => StorePurchaseStatus.error,
-        },
-        proof: d.verificationData.serverVerificationData,
-        id: d.purchaseID,
-        handle: d,
-      ),
-    ),
+  Stream<StorePurchase> get purchases =>
+      _iap.purchaseStream.expand((list) => list.map(_toStorePurchase));
+
+  StorePurchase _toStorePurchase(PurchaseDetails d) => StorePurchase(
+    productId: d.productID,
+    status: switch (d.status) {
+      PurchaseStatus.pending => StorePurchaseStatus.pending,
+      PurchaseStatus.purchased => StorePurchaseStatus.purchased,
+      PurchaseStatus.restored => StorePurchaseStatus.restored,
+      PurchaseStatus.canceled => StorePurchaseStatus.cancelled,
+      PurchaseStatus.error => StorePurchaseStatus.error,
+    },
+    proof: d.verificationData.serverVerificationData,
+    id: d.purchaseID,
+    handle: d,
   );
 
   @override
@@ -121,6 +120,19 @@ class InAppStoreService implements StoreService {
 
   @override
   Future<void> restore() => _iap.restorePurchases();
+
+  @override
+  Future<List<StorePurchase>> unacknowledged() async {
+    final held = await _iap
+        .getPlatformAddition<InAppPurchaseAndroidPlatformAddition>()
+        .queryPastPurchases();
+    return [
+      for (final d in held.pastPurchases)
+        // A pending (unpaid) purchase is unacknowledged too: skip it.
+        if (d.status == PurchaseStatus.purchased && d.pendingCompletePurchase)
+          _toStorePurchase(d),
+    ];
+  }
 
   @override
   Future<void> complete(StorePurchase purchase) async {
