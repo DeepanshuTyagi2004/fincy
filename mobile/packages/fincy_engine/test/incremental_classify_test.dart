@@ -1,8 +1,10 @@
 import 'dart:async';
+import 'dart:io';
 import 'dart:math';
 
 import 'package:drift/drift.dart'
     show TableUpdateQuery, Value, driftRuntimeOptions;
+import 'package:drift/native.dart';
 import 'package:fincy_engine/fincy_engine.dart';
 import 'package:fincy_engine/src/pipeline/classify_all.dart'
     show groupSuggested;
@@ -165,6 +167,48 @@ void main() {
       await quiet();
       expect(engine.classifyRuns, runs + 1);
       expect(settled.sublist(seen), [false, true]);
+    });
+  });
+
+  group('a full classify lost with its process', () {
+    final at = DateTime.utc(2026, 12, 5, 10);
+    late Directory dir;
+
+    setUp(() => dir = Directory.systemTemp.createTempSync('fincy_pending'));
+    tearDown(() => dir.deleteSync(recursive: true));
+
+    Future<FincyEngine> open() => FincyEngine.open(
+      executor: NativeDatabase(File('${dir.path}/db.sqlite')),
+      parserBundleJson: bundleJson(),
+      merchantsJson: merchantsJson(),
+      shopWordsJson: shopWordsJson(),
+      fingerprintKey: List<int>.generate(32, (i) => i),
+      fullClassifyDelay: const Duration(hours: 1),
+    );
+
+    test('runs once at the next flush, and not again', () async {
+      var engine = await open();
+      // Nothing is pending on a new ledger.
+      await engine.flushClassify();
+      expect(engine.classifyRuns, 0);
+      await engine.ingest([
+        smsOf('Rs 1.00 debited from A/c XX1111 towards A', at),
+      ]);
+      expect(engine.fastClassifyRuns, 1);
+      // The process ends before the delayed full classify.
+      await engine.close();
+
+      engine = await open();
+      await engine.flushClassify();
+      expect(engine.classifyRuns, 1);
+      await engine.flushClassify();
+      expect(engine.classifyRuns, 1);
+      await engine.close();
+
+      engine = await open();
+      await engine.flushClassify();
+      expect(engine.classifyRuns, 0);
+      await engine.close();
     });
   });
 
