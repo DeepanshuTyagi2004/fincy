@@ -22,7 +22,7 @@ class NotificationIntake(
         val t = title.orEmpty()
         val x = text.orEmpty()
         if (!gate.admitsBody("$t\n$x")) return false
-        queue.add(QueuedNotification(key, packageName!!, t, x, postedAtMillis))
+        if (!queue.add(QueuedNotification(key, packageName!!, t, x, postedAtMillis))) return false
         LiveSignals.notificationQueued()
         return true
     }

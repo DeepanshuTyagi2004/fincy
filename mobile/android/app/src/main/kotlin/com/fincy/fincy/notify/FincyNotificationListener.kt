@@ -22,6 +22,11 @@ class FincyNotificationListener : NotificationListenerService() {
         val dir = noBackupFilesDir
         GatePolicyStore(dir).loadInto(gate)
         intake = NotificationIntake(gate, NotificationQueue(dir))
+        // What arrived while the listener was not connected is still showing. A repeat of one
+        // already read is dropped: by the queue while it waits, by the engine afterwards.
+        val showing = runCatching { activeNotifications }.getOrNull().orEmpty()
+        // count, not any: every one is offered to the queue.
+        if (showing.count(::queue) > 0 && AlertsSwitch.mayRead(this)) Schedules.kickRead(this)
     }
 
     override fun onNotificationPosted(sbn: StatusBarNotification) {
@@ -35,25 +40,29 @@ class FincyNotificationListener : NotificationListenerService() {
             }
             return
         }
-        val current = intake ?: return
+        // A payment notification arrived while the app may be closed: read it in the background.
+        if (queue(sbn) && AlertsSwitch.mayRead(this)) Schedules.kickRead(this)
+    }
+
+    /** Queues [sbn] when it is a payment app's and passes the gate. */
+    private fun queue(sbn: StatusBarNotification): Boolean {
+        val current = intake ?: return false
         // Cheapest check first: the extras of other apps are never read.
-        if (!NotificationAllowlist.allows(sbn.packageName)) return
+        if (!NotificationAllowlist.allows(sbn.packageName)) return false
         // The app pushes the gate patterns when it opens: if access was switched on
         // before that ever happened, pick them up as soon as they exist.
         if (!gate.isReady) GatePolicyStore(noBackupFilesDir).loadInto(gate)
         val n = sbn.notification
-        if (n.flags and Notification.FLAG_GROUP_SUMMARY != 0) return
+        if (n.flags and Notification.FLAG_GROUP_SUMMARY != 0) return false
         val extras = n.extras
         val text = extras.getCharSequence(Notification.EXTRA_BIG_TEXT)
             ?: extras.getCharSequence(Notification.EXTRA_TEXT)
-        val queued = current.accept(
+        return current.accept(
             sbn.key,
             sbn.packageName,
             extras.getCharSequence(Notification.EXTRA_TITLE)?.toString(),
             text?.toString(),
             sbn.postTime,
         )
-        // A payment notification arrived while the app may be closed: read it in the background.
-        if (queued && AlertsSwitch.mayRead(this)) Schedules.kickRead(this)
     }
 }
