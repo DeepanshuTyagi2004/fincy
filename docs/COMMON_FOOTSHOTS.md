@@ -40,6 +40,7 @@ Mistakes that are easy to make in this project and costly to fix later. Add new 
 - **Intent compiled into a plugin or pod.** It can go missing from the Shortcuts action list. Keep it in the main app target.
 - **Screen Unknown Senders on.** Bank SMS from business names are screened and the automation never runs. Setup must check for it.
 - **Queue file unavailable before first unlock.** With the default data protection class, writes fail after a restart until the user unlocks. Use a class that allows writes after first unlock.
+- **`getTemporaryDirectory()` is not where the iPhone picker copies a file.** It answers `Library/Caches`; `UIDocumentPicker` in import mode copies into `tmp/<bundle id>-Inbox` (`Directory.systemTemp`), and one of them may be named through `/private`. Check both roots and follow links before comparing paths (`pickedCopyRoots`, `discardPickedCopy`).
 
 ## Android and platform
 - **Assuming the manifest permission equals Play approval.** `READ_SMS` / `RECEIVE_SMS` are restricted. Without an approved declaration the app is rejected. Treat it as a release gate.

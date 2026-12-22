@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:fincy/features/auth/sign_in_errors.dart';
 import 'package:fincy/features/auth/sign_in_service.dart';
 import 'package:fincy/features/lock/app_lock.dart';
@@ -9,7 +11,16 @@ import 'package:local_auth/local_auth.dart';
 import 'package:sign_in_with_apple/sign_in_with_apple.dart';
 
 class _FakeLocalAuth extends LocalAuthentication {
-  _FakeLocalAuth({this.supported = true, this.result = true, this.throws});
+  _FakeLocalAuth({
+    this.supported = true,
+    this.result = true,
+    this.throws,
+    this.answer,
+  });
+
+  /// When set, the prompt stays up until it completes.
+  final Future<bool>? answer;
+  int prompts = 0;
 
   final bool supported;
   final bool result;
@@ -26,8 +37,9 @@ class _FakeLocalAuth extends LocalAuthentication {
     bool sensitiveTransaction = true,
     bool persistAcrossBackgrounding = false,
   }) async {
+    prompts++;
     if (throws != null) throw throws!;
-    return result;
+    return await (answer ?? Future.value(result));
   }
 }
 
@@ -111,6 +123,21 @@ void main() {
         SignInFailureKind.unavailable,
       );
     });
+  });
+
+  // #72: two callers must not stack two system prompts.
+  test('a second ask while the prompt is up shares its answer', () async {
+    final answer = Completer<bool>();
+    final auth = _FakeLocalAuth(answer: answer.future);
+    final device = DeviceAuthenticator(auth);
+    final first = device.authenticate('r');
+    final second = device.authenticate('r');
+    answer.complete(true);
+    expect(await first, UnlockResult.success);
+    expect(await second, UnlockResult.success);
+    expect(auth.prompts, 1);
+    expect(await device.authenticate('r'), UnlockResult.success);
+    expect(auth.prompts, 2);
   });
 
   group('DeviceAuthenticator', () {

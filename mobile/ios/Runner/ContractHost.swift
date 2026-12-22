@@ -16,7 +16,10 @@ final class ContractHost: FincyHostApi {
     completion(.success(false))
   }
 
-  func openAppSettings() throws {}
+  func openAppSettings() throws {
+    guard let url = URL(string: UIApplication.openSettingsURLString) else { return }
+    UIApplication.shared.open(url, options: [:], completionHandler: nil)
+  }
 
   /// Keeps the ledger out of iCloud and iTunes backups. A missing file is fine
   /// (a -wal or -shm side file exists only while SQLite has it open). The error
