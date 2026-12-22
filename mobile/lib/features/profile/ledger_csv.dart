@@ -37,13 +37,17 @@ const ledgerCsvHeader = [
 /// dates and times IST wall clock. A cell that starts with `=`, `+`, `-`, `@`,
 /// a tab or a line break is prefixed with an apostrophe, so a payee read from
 /// an SMS cannot run as a spreadsheet formula.
+///
+/// [categoryNames] names the user's own categories by id, so the file has
+/// their names; a built-in category keeps its key.
 String ledgerCsv(
   List<LedgerEntry> entries, {
   Map<int, Direction> own = const {},
+  Map<String, String> categoryNames = const {},
 }) {
   final rows = <List<String>>[
     ledgerCsvHeader,
-    for (final e in entries) _row(e, own[e.id] ?? e.direction),
+    for (final e in entries) _row(e, own[e.id] ?? e.direction, categoryNames),
   ];
   return '\uFEFF${rows.map((r) => r.map(_cell).join(',')).join('\r\n')}\r\n';
 }
@@ -54,7 +58,11 @@ String _rupees(Paise amount) {
   return '${paise ~/ 100}.${(paise % 100).toString().padLeft(2, '0')}';
 }
 
-List<String> _row(LedgerEntry e, Direction direction) {
+List<String> _row(
+  LedgerEntry e,
+  Direction direction,
+  Map<String, String> categoryNames,
+) {
   final ist = istNow(e.occurredAt);
   String two(int n) => n.toString().padLeft(2, '0');
   final counted =
@@ -86,7 +94,7 @@ List<String> _row(LedgerEntry e, Direction direction) {
       LedgerClass.income => e.incomeCategory ?? '',
       // A held credit guess has no income category yet.
       LedgerClass.needsReview when direction == Direction.credit => '',
-      _ => e.category,
+      _ => categoryNames[e.category] ?? e.category,
     },
     e.counterparty ?? '',
     e.upiId ?? '',
