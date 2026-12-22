@@ -41,4 +41,11 @@ class SmsReceiverGateTest {
         assertFalse(mayReadInBackground(switchOn = true, notificationsEnabled = false))
         assertFalse(mayReadInBackground(switchOn = false, notificationsEnabled = true))
     }
+
+    @Test
+    fun aBlockedAlertChannelStopsBackgroundReads() {
+        assertFalse(mayReadInBackground(true, true, channelImportance = 0)) // IMPORTANCE_NONE
+        assertTrue(mayReadInBackground(true, true, channelImportance = 1)) // quiet, still shown
+        assertTrue(mayReadInBackground(true, true, channelImportance = null)) // not made yet
+    }
 }

@@ -35,8 +35,11 @@ class AlertAcceptReceiver : BroadcastReceiver() {
         Thread {
             try {
                 if (swipe) {
-                    PendingSwipes.of(context).add(Swipe(txnId, category.orEmpty(), now))
-                    SwipeSettleWorker.schedule(context)
+                    PendingSwipes.of(context).record(
+                        Swipe(txnId, category.orEmpty(), now),
+                        schedule = { SwipeSettleWorker.schedule(context) },
+                        clock = System::currentTimeMillis,
+                    )
                 } else {
                     AcceptQueue.of(context).add(txnId, category.orEmpty())
                     AndroidAlertPort(context).cancel(listOf(txnId))

@@ -5,6 +5,7 @@ import android.content.Context
 import android.content.pm.PackageManager
 import androidx.core.app.NotificationManagerCompat
 import androidx.work.WorkManager
+import com.fincy.fincy.alerts.AndroidAlertPort
 
 interface ComponentToggler { fun setReceiverEnabled(on: Boolean) }
 
@@ -71,8 +72,14 @@ class AlertsSwitch(
 
         fun isOn(context: Context): Boolean = of(context).isOn
 
-        /** The gate for kicking a background read: [isOn] and notifications still allowed. */
-        fun mayRead(context: Context): Boolean =
-            mayReadInBackground(isOn(context), NotificationManagerCompat.from(context).areNotificationsEnabled())
+        /** The gate for kicking a background read: [isOn] and the alerts still shown. */
+        fun mayRead(context: Context): Boolean {
+            val manager = NotificationManagerCompat.from(context)
+            return mayReadInBackground(
+                isOn(context),
+                manager.areNotificationsEnabled(),
+                manager.getNotificationChannelCompat(AndroidAlertPort.CHANNEL_ID)?.importance,
+            )
+        }
     }
 }
