@@ -475,3 +475,7 @@ A word learned from stored rows that include `learned` ones feeds itself: undoin
 - **A reference must hold a digit.** `ref` + `[A-Za-z0-9]{6,}` reads "Reference number 6345..." as "erence" and "number", and every payment of one amount then joins one row. A shared reference also joins only within 6 days (`referenceWindow`), because a customer number repeats every month.
 - **A bank quotes the limit in many ways.** An amount within a few words after "limit" or "lmt" is a limit, never the spend, unless a money verb stands between ("Overdraft Limit A/c XX1234 is debited by Rs 500"). A foreign-currency alert often quotes no other rupee amount, so it makes no payment.
 - **`reclassify()` never runs inside a transaction.** With one classify running and a second queued, the transaction waits for the second and the second waits for the database: every later query hangs. Reclassify after the commit.
+
+## Read after the row lock (2026-12-23)
+
+- **A row loaded before `select ... for update` stays stale.** MikroORM's identity map hands the transaction the entity read earlier, so a field set to the value it *used* to have is not written. Two edits of one split then saved shares that did not add up to its amount. Lock first, then read with `refresh: true`, then validate and write (`updateSplit`).
