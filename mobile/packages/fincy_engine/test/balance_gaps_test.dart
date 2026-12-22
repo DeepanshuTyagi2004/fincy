@@ -38,8 +38,16 @@ IncomingSms _credit(
   sender: 'VM-CANBNK',
 );
 
+IncomingSms _cardSpend(String kind, int rupees, DateTime at) => smsOf(
+  'Thank you for using Canara Bank $kind Card XX9876 for Rs $rupees.00 at '
+  'DMART on ${_two(at.day)}-12-26',
+  at,
+  sender: 'VM-CANBNK',
+);
+
 void main() {
   perfTest();
+  explainTests();
   late FincyEngine engine;
 
   // The feature starts counting at the first read: start it before the test
@@ -131,6 +139,24 @@ void main() {
       ),
     ]);
     expect(await gaps(), isEmpty);
+  });
+
+  test('a debit card spend explains the drop on the account', () async {
+    await engine.ingest([
+      _credit(10000, 10000, _at(5)),
+      _cardSpend('Debit', 480, _at(6)),
+      _debit(500, 9020, _at(7)),
+    ]);
+    expect(await gaps(), isEmpty);
+  });
+
+  test('a credit card spend never explains a drop', () async {
+    await engine.ingest([
+      _credit(10000, 10000, _at(5)),
+      _cardSpend('Credit', 480, _at(6)),
+      _debit(500, 9020, _at(7)),
+    ]);
+    expect((await gaps()).single.amount, const Paise(48000));
   });
 
   test('opposite gaps back to back are noise', () async {
@@ -372,6 +398,7 @@ void perfTest() {
           {},
           t.add(const Duration(days: 1)),
           isUnknownBank: (_) => false,
+          sameBank: (a, b) => a == b,
         );
 
     test('three gaps summing to zero within an hour are all hidden', () {
@@ -431,6 +458,7 @@ void perfTest() {
       {},
       t.add(const Duration(days: 1)),
       isUnknownBank: (_) => false,
+      sameBank: (a, b) => a == b,
     );
     expect(found, isEmpty);
   });
@@ -481,10 +509,126 @@ void perfTest() {
       {},
       t0.add(const Duration(hours: 4000)),
       isUnknownBank: (_) => false,
+      sameBank: (a, b) => a == b,
     );
     expect(sw.elapsed, lessThan(const Duration(seconds: 5)));
     // Only the three inside the 90 day window are shown.
     expect(found, hasLength(3));
     expect(found.every((g) => g.amount == const Paise(48000)), isTrue);
+  });
+}
+
+/// Which payments may explain a drop (audit #33). Amounts are in paise.
+void explainTests() {
+  final t = DateTime.utc(2026, 12, 1);
+  BalanceSnapshot snap(
+    int id,
+    int hours,
+    int balance, {
+    String bank = 'Canara',
+    String acct = '111',
+  }) => BalanceSnapshot(
+    eventId: id,
+    bank: bank,
+    accountLast4: acct,
+    at: t.add(Duration(hours: hours)),
+    balance: Paise(balance),
+  );
+  LedgerMove move(
+    int signed, {
+    String bank = 'Canara',
+    String? acct,
+    bool debitCard = false,
+    bool creditCard = false,
+  }) => LedgerMove(
+    signed: Paise(signed),
+    bank: bank,
+    accountLast4: acct,
+    at: t.add(const Duration(hours: 1)),
+    eventIds: const {},
+    debitCard: debitCard,
+    creditCard: creditCard,
+  );
+  List<int> run(List<BalanceSnapshot> snaps, List<LedgerMove> moves) => [
+    for (final g in findBalanceGaps(
+      snaps,
+      moves,
+      {},
+      t.add(const Duration(days: 1)),
+      isUnknownBank: (b) => b == 'App',
+      sameBank: (a, b) =>
+          a == b || {a, b}.every({'SBI', 'State Bank'}.contains),
+    ))
+      g.amount.value,
+  ];
+  final drop = [snap(1, 0, 100000), snap(2, 2, 50000)];
+
+  group('payments that may explain a drop', () {
+    test('a drop with no candidate payment is reported', () {
+      expect(run(drop, []), [50000]);
+      expect(run(drop, [move(-50000, bank: 'HDFC')]), [50000]);
+    });
+
+    test('a debit card payment under the card ending explains it', () {
+      expect(run(drop, [move(-50000, acct: '9876', debitCard: true)]), isEmpty);
+      expect(run(drop, [move(-50000, acct: '9876')]), [50000]);
+    });
+
+    test('a credit card payment never explains it', () {
+      expect(run(drop, [move(-50000, creditCard: true)]), [50000]);
+    });
+
+    test('two names of one bank are one bank', () {
+      final snaps = [
+        snap(1, 0, 100000, bank: 'SBI'),
+        snap(2, 2, 50000, bank: 'State Bank'),
+      ];
+      expect(run(snaps, []), [50000]);
+      expect(
+        run(snaps, [move(-50000, bank: 'State Bank', acct: '111')]),
+        isEmpty,
+      );
+      expect(run(snaps, [move(-50000, bank: 'SBI')]), isEmpty);
+    });
+
+    test('several payments together explain it', () {
+      expect(
+        run(drop, [
+          move(-30000),
+          move(-25000, bank: 'App'),
+          move(5000),
+          move(-700),
+        ]),
+        isEmpty,
+      );
+      expect(run(drop, [move(-30000), move(-10000)]), [50000]);
+    });
+
+    test('one payment does not explain two drops', () {
+      final snaps = [
+        ...drop,
+        snap(3, 0, 80000, acct: '222'),
+        snap(4, 2, 30000, acct: '222'),
+      ];
+      expect(run(snaps, [move(-50000)]), [50000]);
+      expect(run(snaps, [move(-50000, acct: '9876', debitCard: true)]), [
+        50000,
+      ]);
+      expect(run(snaps, [move(-50000), move(-50000)]), isEmpty);
+    });
+
+    test('a card ending that is a tracked account counts only there', () {
+      final snaps = [
+        ...drop,
+        snap(3, 0, 80000, acct: '222'),
+        snap(4, 2, 30000, acct: '222'),
+      ];
+      expect(run(snaps, [move(-50000, acct: '222', debitCard: true)]), [50000]);
+    });
+
+    test('past the candidate cap: silent only if they could add up', () {
+      expect(run(drop, [for (var i = 0; i < 40; i++) move(-3000)]), isEmpty);
+      expect(run(drop, [for (var i = 0; i < 40; i++) move(-100)]), [50000]);
+    });
   });
 }

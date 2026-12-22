@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:drift/drift.dart' show Value;
 import 'package:drift/native.dart';
 import 'package:fincy_engine/fincy_engine.dart';
@@ -5,7 +7,7 @@ import 'package:fincy_engine/src/classify/classifier.dart';
 import 'package:fincy_engine/src/classify/linked_groups.dart';
 import 'package:fincy_engine/src/domain/transaction.dart' show ledgerEffectOf;
 import 'package:fincy_engine/src/store/database.dart'
-    show TransactionsCompanion;
+    show TransactionsCompanion, UserDecisionsCompanion;
 import 'package:test/test.dart';
 
 import 'support.dart';
@@ -483,6 +485,83 @@ void main() {
       expect(await engine.groupDetail(id), isNotNull);
     });
 
+    group('split or settled payments are never grouped', () {
+      /// +2000, -600, +600, -100 with one person.
+      Future<List<int>> four() async => [
+        ...await ownerExample(),
+        await add(100, ist(2026, 12, 5, 11)),
+      ];
+
+      Future<void> split(int id) =>
+          engine.setSplitShare(id, splitId: 's1', myShare: const Paise(10000));
+
+      test('a split or settled payment is never suggested', () async {
+        final ids = await four();
+        await engine.reclassify();
+        await split(ids[1]);
+        await engine.setSettlementLink(
+          ids[2],
+          settlementId: 'x',
+          settled: const Paise(60000),
+        );
+        final s = (await suggestions()).single;
+        expect([for (final m in s.members) m.id], [ids[0], ids[3]]);
+        expect((await entry(ids[1])).groupId, isNull);
+        expect((await entry(ids[2])).groupId, isNull);
+      });
+
+      test('clubbing a group that holds one is refused', () async {
+        final ids = await four();
+        await engine.reclassify();
+        final id = (await suggestions()).single.id;
+        await engine.keepSeparate(id);
+        await split(ids[1]);
+        await expectLater(engine.clubGroup(id), throwsArgumentError);
+        await expectLater(
+          engine.clubGroup(id, memberTxnIds: {ids[0], ids[1]}),
+          throwsArgumentError,
+        );
+        // An answered group that is not clubbed keeps its payments.
+        expect((await engine.groupDetail(id))!.members, hasLength(4));
+      });
+
+      test('a clubbed group cannot take one in', () async {
+        final ids = await four();
+        await engine.reclassify();
+        final id = (await suggestions()).single.id;
+        await engine.clubGroup(id, memberTxnIds: {ids[0], ids[2]});
+        await split(ids[1]);
+        expect(
+          [for (final c in await engine.groupCandidates(id)) c.id],
+          [ids[3]],
+        );
+        await expectLater(
+          engine.editGroup(id, memberTxnIds: {ids[0], ids[1], ids[2]}),
+          throwsArgumentError,
+        );
+      });
+
+      test('splitting one of a waiting club takes it out', () async {
+        final ids = await four();
+        await engine.reclassify();
+        final id = (await suggestions()).single.id;
+        await engine.clubGroup(id);
+        // The club waits while a payment is out, so the split is accepted.
+        await engine.setExcluded(ids[3], excluded: true);
+        await split(ids[1]);
+        await engine.setExcluded(ids[3], excluded: false);
+        final detail = (await engine.groupDetail(id))!;
+        expect(
+          [for (final m in detail.members) m.id],
+          [ids[0], ids[2], ids[3]],
+        );
+        expect((await entry(ids[0])).amount, detail.net);
+        expect((await entry(ids[1])).amount, const Paise(10000));
+        expect((await december()).spend, const Paise(10000));
+        expect((await december()).income, detail.net);
+      });
+    });
+
     group('include and exclude (#112)', () {
       Future<(List<int>, int)> clubbedPair() async {
         final ids = await ownerExample();
@@ -788,6 +867,89 @@ void main() {
         final report = await engine.savingsTips(ist(2026, 12, 8));
         expect(report, isNotNull);
       });
+    });
+  });
+
+  group('a stored club with a split payment', () {
+    late Directory dir;
+
+    setUp(() => dir = Directory.systemTemp.createTempSync('fincy_club'));
+    tearDown(() => dir.deleteSync(recursive: true));
+
+    Future<FincyEngine> open() => FincyEngine.open(
+      executor: NativeDatabase(File('${dir.path}/fincy.db')),
+      parserBundleJson: bundleJson(),
+      merchantsJson: merchantsJson(),
+      shopWordsJson: shopWordsJson(),
+      fingerprintKey: List<int>.generate(32, (i) => i),
+    );
+
+    /// Clubs [payments] (rupees, credits positive), then stores a split of
+    /// the second one the way an older version allowed, and opens again.
+    Future<(FincyEngine, List<int>, int)> stored(List<int> payments) async {
+      var engine = await open();
+      final db = engine.database;
+      final ids = [
+        for (final (i, rupees) in payments.indexed)
+          await db
+              .into(db.transactions)
+              .insert(
+                TransactionsCompanion.insert(
+                  amountPaise: rupees.abs() * 100,
+                  direction: rupees < 0 ? 'debit' : 'credit',
+                  ledgerClass: rupees < 0 ? 'spend' : 'income',
+                  occurredAt: ist(2026, 12, 3 + i),
+                  bank: 'HDFC',
+                  method: 'upi',
+                  counterparty: const Value('ASHA RAO'),
+                ),
+              ),
+      ];
+      await engine.reclassify();
+      final id = (await engine.watchLinkSuggestions().first).single.id;
+      await engine.clubGroup(id);
+      await db
+          .into(db.userDecisions)
+          .insert(
+            UserDecisionsCompanion.insert(
+              txnId: ids[1],
+              kind: 'splitShare',
+              value: '10000:s1',
+              decidedAt: ist(2026, 12, 10),
+            ),
+          );
+      await engine.close();
+      engine = await open();
+      addTearDown(engine.close);
+      return (engine, ids, id);
+    }
+
+    test('totals are right on the first read, and the split stays', () async {
+      final (engine, ids, id) = await stored([2000, -600, -500]);
+      final month = await engine.monthSummary(2026, 12);
+      // +2000 and -500 net to 1500 in; the split counts its share of 100.
+      expect(month.income, const Paise(150000));
+      expect(month.spend, const Paise(10000));
+      final ledger = await engine.watchLedger().first;
+      int total(LedgerClass c) => ledger
+          .where((e) => e.ledgerClass == c)
+          .fold(0, (sum, e) => sum + e.amount.value);
+      expect(total(LedgerClass.income), month.income.value);
+      expect(total(LedgerClass.spend), month.spend.value);
+      final detail = (await engine.groupDetail(id))!;
+      expect([for (final m in detail.members) m.id], [ids[0], ids[2]]);
+      expect(detail.net, month.income);
+      final split = ledger.firstWhere((e) => e.id == ids[1]);
+      expect(split.splitId, 's1');
+      expect(split.groupId, isNull);
+    });
+
+    test('a club with one payment left is gone', () async {
+      final (engine, ids, id) = await stored([2000, -600]);
+      final month = await engine.monthSummary(2026, 12);
+      expect(month.income, const Paise(200000));
+      expect(month.spend, const Paise(10000));
+      expect(await engine.groupDetail(id), isNull);
     });
   });
 }

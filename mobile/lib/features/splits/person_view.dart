@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'pending_people.dart';
+import 'people_repository.dart';
 import 'splits_repository.dart';
 
 /// One counterpart with what is owed, from the server balance or, for a
@@ -13,6 +14,7 @@ class PersonView {
     required this.net,
     this.phone,
     this.history = const [],
+    this.cancelsOut = false,
   });
 
   final String id;
@@ -30,7 +32,7 @@ class PersonView {
 
   /// Debts in different groups that add up to nothing: there is no money to
   /// move, but settling still closes them.
-  bool get cancelsOut => !pending && net == 0;
+  final bool cancelsOut;
 
   /// A deleted account has no name: [fallback] stands in.
   PersonView named(String fallback) => name.isNotEmpty
@@ -42,6 +44,7 @@ class PersonView {
           net: net,
           phone: phone,
           history: history,
+          cancelsOut: cancelsOut,
         );
 }
 
@@ -49,7 +52,8 @@ class PersonView {
 /// that group's, as on the group page, not the global net.
 typedef PersonKey = ({String id, String? groupId});
 
-/// The person with [PersonKey.id], or null when there is no balance with them.
+/// The person with [PersonKey.id], settled or not; null when the user shares
+/// nothing with them.
 final personViewProvider = FutureProvider.family<PersonView?, PersonKey>((
   ref,
   key,
@@ -80,12 +84,39 @@ final personViewProvider = FutureProvider.family<PersonView?, PersonKey>((
       return PersonView(id: id, name: b.name, hue: b.orbHue, net: b.netPaise);
     }
   }
-  if (groupId != null) return null;
   // `/balances` leaves out a total of zero; its open parts are still here.
-  for (final b in await ref.watch(balanceBreakdownProvider.future)) {
-    if (b.userId == id && b.netPaise == 0) {
-      return PersonView(id: id, name: b.name, hue: b.orbHue, net: 0);
+  if (groupId == null) {
+    for (final b in await ref.watch(balanceBreakdownProvider.future)) {
+      if (b.userId == id && b.netPaise == 0) {
+        return PersonView(
+          id: id,
+          name: b.name,
+          hue: b.orbHue,
+          net: 0,
+          cancelsOut: true,
+        );
+      }
     }
   }
-  return null;
+  // Nothing owed: the page still opens for someone the user shares a group,
+  // a connection or history with (#41).
+  final known = [
+    if (groupId != null)
+      ...(await ref.watch(groupDetailProvider(groupId).future)).members,
+    ...await ref.watch(peopleProvider.future),
+  ];
+  for (final m in known) {
+    if (m.userId == id) {
+      return PersonView(id: id, name: m.name, hue: m.orbHue, net: 0);
+    }
+  }
+  // Someone who left, disconnected or deleted is only in the history.
+  final history = (userId: id, groupId: groupId);
+  if ((await ref.watch(personSplitsProvider(history).future)).items.isEmpty &&
+      (await ref.watch(
+        personSettlementsProvider(history).future,
+      )).items.isEmpty) {
+    return null;
+  }
+  return PersonView(id: id, name: '', hue: null, net: 0);
 }, retry: (_, _) => null);

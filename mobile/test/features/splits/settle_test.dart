@@ -246,6 +246,24 @@ void main() {
       expect(find.text('Not found'), findsOneWidget);
     });
 
+    // A settled person is found through the people and history reads (#41).
+    for (final page in ['person', 'settle']) {
+      shellTest('$page: retry reads the people list again', (tester) async {
+        final api = splitsApi(balances: [])
+          ..reply('GET', '/v1/people', const [
+            FakeReply(500, {'error': 'x'}),
+            FakeReply(200, [
+              {'userId': rohanId, 'name': 'Rohan Mehta', 'orbHue': 'cyan'},
+            ]),
+          ]);
+        await openSplits(tester, api, location: '/$page/$rohanId');
+        await tester.tap(find.text('Try again'));
+        await tester.pumpAndSettle();
+        expect(find.byType(UnreachableState), findsNothing);
+        expect(api.count('GET', '/v1/people'), 2);
+      });
+    }
+
     shellTest('the load error retries', (tester) async {
       final api = splitsApi()
         ..reply('GET', '/v1/balances', const [
@@ -256,7 +274,7 @@ void main() {
       expect(find.byType(UnreachableState), findsOneWidget);
       await tester.tap(find.text('Try again'));
       await tester.pumpAndSettle();
-      expect(find.text('Not found'), findsOneWidget);
+      expect(find.text('You are settled up with Rohan Mehta.'), findsOneWidget);
     });
 
     shellTest('fits at 2.0 scale on a 320 phone, light', (tester) async {

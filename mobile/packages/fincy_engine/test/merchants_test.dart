@@ -28,6 +28,7 @@ void main() {
     expect(dir.match(upiId: 'swiggyinstamart@icici')?.id, 'instamart');
     expect(dir.match(counterparty: 'GROWW INVEST TE')?.category, 'investments');
     expect(dir.match(counterparty: 'CRED CLUB')?.transfer, 'cardBill');
+    expect(dir.match(upiId: 'cred.club@axisb')?.transfer, 'cardBill');
     expect(dir.match(counterparty: 'RAVI KUMAR'), isNull);
     expect(dir.match(counterparty: 'CREDITOR STORES'), isNull);
     expect(dir.match(upiId: '9876543210@ybl'), isNull);

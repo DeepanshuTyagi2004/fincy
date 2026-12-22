@@ -134,7 +134,10 @@ TodayPayment _paymentOf(
   return TodayPayment(
     question: CategoryQuestion(
       key: 'txn:${e.id}',
-      rulePattern: payeeKey == null ? null : normalizeRulePattern(payeeKey),
+      // The payee of a hand-added entry is only its label: no rule on it.
+      rulePattern: payeeKey == null || e.isManual
+          ? null
+          : normalizeRulePattern(payeeKey),
       txnIds: [e.id],
       shown: e,
       count: 1,

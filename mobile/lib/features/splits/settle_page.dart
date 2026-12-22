@@ -19,6 +19,7 @@ import '../../widgets/rings.dart';
 import '../../widgets/states.dart';
 import '../shell/fincy_snack.dart';
 import 'pending_people.dart';
+import 'people_repository.dart';
 import 'settle_payment_picker.dart';
 import 'person_view.dart';
 import 'split_date_row.dart';
@@ -58,6 +59,9 @@ class SettlePage extends ConsumerWidget {
             ..invalidate(balanceBreakdownProvider)
             ..invalidate(pendingPeopleProvider)
             ..invalidate(groupDetailProvider)
+            ..invalidate(peopleProvider)
+            ..invalidate(personSplitsProvider)
+            ..invalidate(personSettlementsProvider)
             ..invalidate(personViewProvider(key));
         },
         fallbackTitle: l10n.splitsErrorTitle,

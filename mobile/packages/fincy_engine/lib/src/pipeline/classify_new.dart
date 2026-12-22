@@ -172,7 +172,8 @@ Future<List<LearnSample>> _storedSamples(FincyDatabase db) async {
 }
 
 /// The rows that could pair as own-account transfers with any of [rows]: the
-/// same amount, and within [transferPairWindow] or sharing a reference. A
+/// same amount, and within [transferPairWindow] or sharing a reference, or a
+/// card-bill receipt and the debits it could claim ([cardBillWindow]). A
 /// superset of what the pairing accepts, which also checks the account.
 Future<List<TxnRow>> _couldPairWith(FincyDatabase db, List<TxnRow> rows) {
   final byAmount = <int, List<TxnRow>>{};
@@ -192,12 +193,38 @@ Future<List<TxnRow>> _couldPairWith(FincyDatabase db, List<TxnRow> rows) {
             times.last.add(transferPairWindow),
           );
           if (refs.isNotEmpty) near = near | t.reference.isIn(refs);
+          // Card credits are few, so the long window stays cheap.
+          near =
+              near |
+              (_isCardCredit(t) &
+                  t.occurredAt.isBetweenValues(
+                    times.first.subtract(cardBillAfterReceipt),
+                    times.last.add(cardBillWindow),
+                  ));
+          final receipts = [
+            for (final r in same)
+              if (r.method == PaymentMethod.card.name &&
+                  r.direction == Direction.credit.name)
+                r.occurredAt,
+          ]..sort();
+          if (receipts.isNotEmpty) {
+            near =
+                near |
+                t.occurredAt.isBetweenValues(
+                  receipts.first.subtract(cardBillWindow),
+                  receipts.last.add(cardBillAfterReceipt),
+                );
+          }
           any = any | (t.amountPaise.equals(amount) & near);
         }
         return any;
       }))
       .get();
 }
+
+Expression<bool> _isCardCredit($TransactionsTable t) =>
+    t.method.equals(PaymentMethod.card.name) &
+    t.direction.equals(Direction.credit.name);
 
 GroupMark? _storedGroupOf(ClassRow? c) {
   final id = c?.groupId;
