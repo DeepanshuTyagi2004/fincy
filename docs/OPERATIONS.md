@@ -48,3 +48,28 @@ npm --prefix backend run comp:revoke -- --phone +919876543210
 ```sh
 cd backend && npx dotenvx run -f .env.production -- npx tsx src/cli/comp.ts grant --phone +91… --reason "…"
 ```
+
+## Sign a release build (Android)
+
+A release build stops without the release key. The key is made once by the owner and never goes in the repo (`key.properties`, `*.jks` and `*.keystore` are git-ignored).
+
+1. Create the key outside the repo and choose the passwords yourself:
+
+```sh
+keytool -genkeypair -v -keystore ~/fincy-upload.jks -keyalg RSA -keysize 2048 -validity 10000 -alias upload
+```
+
+2. Create `mobile/android/key.properties`:
+
+```properties
+storeFile=/absolute/path/to/fincy-upload.jks
+storePassword=...
+keyAlias=upload
+keyPassword=...
+```
+
+3. Build: `cd mobile && tool/with_env.sh production build appbundle`.
+
+Keep a backup of the key file and its passwords in a password manager. With Play App Signing a lost upload key can be reset; without it the app can never be updated again. Add the SHA-1 of this key, and of the Play signing key, to Firebase and Google sign-in (`SIGN_IN_SETUP.md`, `GMAIL_SETUP.md`).
+
+`FINCY_DEBUG_SIGNING=1` signs a release build with the debug key instead. `npm run tunnel:apk` sets it, because that APK is only for the connected phone. Never give such a build to testers: a later build with the real key cannot update it, and reinstalling deletes their ledger.

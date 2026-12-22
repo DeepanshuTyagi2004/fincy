@@ -7,6 +7,7 @@ import '../domain/accounts.dart';
 import '../domain/time.dart';
 import '../domain/transaction.dart';
 import '../ingest/channel.dart';
+import '../parse/generic.dart';
 import '../store/database.dart';
 import 'statement_reader.dart';
 
@@ -56,13 +57,17 @@ final class _Planned {
 }
 
 final class _Ledger {
-  _Ledger(this.row, {required this.typedIn}) : day = _istDay(row.occurredAt);
+  _Ledger(this.row, {required this.typedIn, this.byCard = false})
+    : day = _istDay(row.occurredAt);
 
   final TxnRow row;
   final DateTime day;
 
   /// The user typed this row in: no message stands behind it.
   final bool typedIn;
+
+  /// A debit card payment of the statement's bank under the card's ending.
+  final bool byCard;
 }
 
 /// How the engine tells whether a ledger row's bank is the statement's bank.
@@ -90,8 +95,10 @@ String _externalIdOf(List<int> key, String account, StatementRow row) {
 }
 
 /// Matches every row of [reading] to the ledger, one to one, and works out
-/// the time of each row to add. Deterministic: UTR matches first, then by
-/// closest day, then oldest ledger id; rows in statement order.
+/// the time of each row to add. Deterministic: UTR matches first, then rows on
+/// the account, then debit card payments under the card's own ending; within
+/// each by closest day, then oldest ledger id; rows in statement order. A row
+/// that debit cards of two endings fit is ambiguous and matches neither.
 Future<List<_Planned>> _plan(
   FincyDatabase db,
   List<int> key,
@@ -120,20 +127,31 @@ Future<List<_Planned>> _plan(
                 ),
           ))
           .get();
-  final withEvents = await _txnsWithEvents(db, [for (final t in inRange) t.id]);
+  final stamps = await _stampsOf(db, [for (final t in inRange) t.id]);
   // A row counts when it is on the statement's account: the same bank (by
   // bank, not spelling), a payment-app or unknown-bank row, or a row the user
-  // typed in, and an account that is the same ending or not named.
-  final ledger = [
-    for (final t in inRange)
-      if ((banks.sameBank(t.bank, bank) ||
-              banks.isUnknownBank(t.bank) ||
-              !withEvents.contains(t.id)) &&
-          (accountLast4 == null ||
-              t.accountLast4 == null ||
-              sameAccount(t.accountLast4, accountLast4)))
-        _Ledger(t, typedIn: !withEvents.contains(t.id)),
-  ]..sort((a, b) => a.row.id.compareTo(b.row.id));
+  // typed in, and an account that is the same ending or not named. A debit
+  // card payment of the same bank counts too, whatever ending it names. A card
+  // payment that names none may be a credit card's: it never counts.
+  _Ledger? candidate(TxnRow t) {
+    final events = stamps[t.id];
+    final typedIn = events == null;
+    final debitCard = events?.any(debitCardTemplateIds.contains) ?? false;
+    final sameBank = banks.sameBank(t.bank, bank);
+    final onAccount =
+        (sameBank || banks.isUnknownBank(t.bank) || typedIn) &&
+        (accountLast4 == null ||
+            (t.accountLast4 == null
+                ? typedIn || debitCard || t.method != PaymentMethod.card.name
+                : sameAccount(t.accountLast4, accountLast4)));
+    if (onAccount) return _Ledger(t, typedIn: typedIn);
+    return debitCard && sameBank
+        ? _Ledger(t, typedIn: false, byCard: true)
+        : null;
+  }
+
+  final ledger = [for (final t in inRange) ?candidate(t)]
+    ..sort((a, b) => a.row.id.compareTo(b.row.id));
   final used = <int>{};
 
   // Rows imported before keep their ledger row out of the pool.
@@ -157,14 +175,19 @@ Future<List<_Planned>> _plan(
     return ref != null && ref.isNotEmpty && l.row.reference == ref;
   }
 
-  void assign(bool utrOnly) {
+  void assign(bool Function(_Planned, _Ledger) wanted) {
     for (final p in planned) {
       if (p.present) continue;
       final options = [
         for (final l in ledger)
-          if (fits(p, l) && (!utrOnly || sameUtr(p, l))) l,
+          if (fits(p, l) && wanted(p, l)) l,
       ];
       if (options.isEmpty) continue;
+      // Two cards, one account: which of them is its card is unknown.
+      if (options.every((l) => l.byCard) &&
+          {for (final l in options) l.row.accountLast4}.length > 1) {
+        continue;
+      }
       options.sort((a, b) {
         // A row a message made is the likelier payment than one typed in.
         if (a.typedIn != b.typedIn) return a.typedIn ? 1 : -1;
@@ -182,8 +205,9 @@ Future<List<_Planned>> _plan(
     }
   }
 
-  assign(true);
-  assign(false);
+  assign(sameUtr);
+  assign((_, l) => !l.byCard);
+  assign((_, l) => l.byCard);
 
   // An added row sits just after the nearest earlier row of its day, else
   // just before the nearest later matched one, else at noon IST, so it falls
@@ -225,13 +249,24 @@ Future<List<_Planned>> _plan(
   return planned;
 }
 
-/// Which of [txnIds] have at least one source event.
-Future<Set<int>> _txnsWithEvents(FincyDatabase db, List<int> txnIds) async {
-  final te = db.txnEvents;
-  final query = db.selectOnly(te, distinct: true)
-    ..addColumns([te.txnId])
-    ..where(te.txnId.isIn(txnIds));
-  return {for (final r in await query.get()) r.read(te.txnId)!};
+/// The template ids of the source events of each of [txnIds] that has any.
+Future<Map<int, List<String?>>> _stampsOf(
+  FincyDatabase db,
+  List<int> txnIds,
+) async {
+  final query = db.select(db.txnEvents).join([
+    innerJoin(
+      db.sourceEvents,
+      db.sourceEvents.id.equalsExp(db.txnEvents.eventId),
+    ),
+  ])..where(db.txnEvents.txnId.isIn(txnIds));
+  final stamps = <int, List<String?>>{};
+  for (final r in await query.get()) {
+    (stamps[r.readTable(db.txnEvents).txnId] ??= []).add(
+      r.read(db.sourceEvents.templateId),
+    );
+  }
+  return stamps;
 }
 
 /// The ledger row of each already-imported statement row, by external id.

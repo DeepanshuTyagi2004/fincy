@@ -17,6 +17,7 @@ import '../../widgets/fincy_card.dart';
 import '../../widgets/rings.dart';
 import '../../widgets/states.dart';
 import 'pending_people.dart';
+import 'people_repository.dart';
 import 'settle_payment_picker.dart';
 import 'settlement_link.dart';
 import 'person_view.dart';
@@ -42,6 +43,7 @@ class SettlePage extends ConsumerWidget {
     final l10n = AppLocalizations.of(context);
     final key = (id: id, groupId: groupId);
     final person = ref.watch(personViewProvider(key));
+    final shown = person.value?.named(l10n.splitsSomeone);
     // A refresh shows loading, not the old net: a stale amount must not be
     // shown or prefilled into the settle form.
     final Widget body = person.when(
@@ -54,6 +56,9 @@ class SettlePage extends ConsumerWidget {
             ..invalidate(balancesProvider)
             ..invalidate(pendingPeopleProvider)
             ..invalidate(groupDetailProvider)
+            ..invalidate(peopleProvider)
+            ..invalidate(personSplitsProvider)
+            ..invalidate(personSettlementsProvider)
             ..invalidate(personViewProvider(key));
         },
         fallbackTitle: l10n.splitsErrorTitle,
@@ -65,15 +70,15 @@ class SettlePage extends ConsumerWidget {
               title: l10n.splitsNotFoundTitle,
               message: l10n.splitsNotFoundMessage,
             )
-          : _Form(person: view, groupId: groupId),
+          : _Form(person: view.named(l10n.splitsSomeone), groupId: groupId),
     );
     return FincyScaffold(
       body: Column(
         children: [
           SplitsHeader(
-            title: person.value == null
+            title: shown == null
                 ? l10n.splitsSettleUp
-                : l10n.splitsSettleTitle(firstName(person.value!.name)),
+                : l10n.splitsSettleTitle(firstName(shown.name)),
           ),
           Expanded(child: body),
         ],

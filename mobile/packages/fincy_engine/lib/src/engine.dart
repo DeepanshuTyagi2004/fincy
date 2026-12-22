@@ -30,6 +30,7 @@ import 'insights/tips.dart';
 import 'parse/banks.dart';
 import 'parse/bundle.dart';
 import 'parse/gate_policy.dart';
+import 'parse/generic.dart';
 import 'parse/parser.dart';
 import 'pipeline/classify_all.dart';
 import 'patterns/patterns.dart';
@@ -417,9 +418,50 @@ final class FincyEngine {
   Future<void> _ensureClassified() async {
     if (_classifiedChecked) return;
     final oldPatterns = await _db.hasPatternsWithoutIds();
-    if (oldPatterns || await _db.hasUnclassified()) await reclassify();
+    if (oldPatterns ||
+        await _db.hasUnclassified() ||
+        // A club stored with a split payment counts wrong until a run.
+        (await clubbedLinkedIds(_db)).isNotEmpty) {
+      await reclassify();
+    }
     if (oldPatterns) await _db.markPatternsWithoutIds();
+    await keepManualCategories();
     _classifiedChecked = true;
+  }
+
+  /// Older versions kept the category of a hand-added expense as a rule on its
+  /// label. Once, gives each such entry the category it shows as its own
+  /// decision and removes those rules, so nothing the user sees changes.
+  @visibleForTesting
+  Future<void> keepManualCategories() async {
+    if (await _db.cursor(manualCategoriesKept) != null) return;
+    await _db.transaction(() async {
+      final rows = await _db
+          .customSelect(
+            'SELECT t.id AS id, c.category AS category FROM transactions t '
+            'JOIN txn_classification c ON c.txn_id = t.id '
+            'WHERE t.direction = ?1 '
+            'AND NOT EXISTS (SELECT 1 FROM txn_events e WHERE e.txn_id = t.id) '
+            'AND NOT EXISTS (SELECT 1 FROM user_decisions d '
+            'WHERE d.txn_id = t.id AND d.kind = ?2)',
+            variables: [
+              Variable(Direction.debit.name),
+              const Variable(decisionCategory),
+            ],
+          )
+          .get();
+      for (final row in rows) {
+        await _storeDecision(
+          row.read<int>('id'),
+          decisionCategory,
+          row.read<String>('category'),
+        );
+      }
+      await (_db.delete(
+        _db.categoryRules,
+      )..where((r) => r.source.equals('manual'))).go();
+      await _db.setCursor(manualCategoriesKept, 1);
+    });
   }
 
   /// Every institution whose SMS the app can read.
@@ -948,6 +990,37 @@ final class FincyEngine {
       final txnId = l.read(te.txnId)!, eventId = l.read(te.eventId)!;
       (links[txnId] ??= {}).add(eventId);
     }
+    final debitCardEvents = {
+      for (final r
+          in await (_db.selectOnly(e)
+                ..addColumns([e.id])
+                ..where(e.templateId.isIn(debitCardTemplateIds)))
+              .get())
+        r.read(e.id)!,
+    };
+    LedgerMove moveOf(TypedResult r) {
+      final t = _db.transactions;
+      final eventIds = links[r.read(t.id)!] ?? const <int>{};
+      final debitCard = eventIds.any(debitCardEvents.contains);
+      return LedgerMove(
+        signed: Paise(switch (r.read(t.direction)) {
+          'credit' => r.read(t.amountPaise)!,
+          'debit' => -r.read(t.amountPaise)!,
+          _ => 0,
+        }),
+        bank: r.read(t.bank)!,
+        accountLast4: r.read(t.accountLast4),
+        at: r.read(t.occurredAt)!,
+        eventIds: eventIds,
+        debitCard: debitCard,
+        // A typed-in row (no events) is the user's own word, not a card's.
+        creditCard:
+            !debitCard &&
+            eventIds.isNotEmpty &&
+            r.read(t.method) == PaymentMethod.card.name,
+      );
+    }
+
     final t = _db.transactions;
     final moves = [
       for (final r
@@ -958,19 +1031,10 @@ final class FincyEngine {
                 t.bank,
                 t.accountLast4,
                 t.occurredAt,
+                t.method,
               ]))
               .get())
-        LedgerMove(
-          signed: Paise(switch (r.read(t.direction)) {
-            'credit' => r.read(t.amountPaise)!,
-            'debit' => -r.read(t.amountPaise)!,
-            _ => 0,
-          }),
-          bank: r.read(t.bank)!,
-          accountLast4: r.read(t.accountLast4),
-          at: r.read(t.occurredAt)!,
-          eventIds: links[r.read(t.id)!] ?? const {},
-        ),
+        moveOf(r),
     ];
     final dismissed = {
       for (final d in await _db.select(_db.balanceGapDismissals).get())
@@ -991,6 +1055,7 @@ final class FincyEngine {
       dismissed,
       now,
       isUnknownBank: _parser.isUnknownBank,
+      sameBank: _parser.sameBank,
     );
   }
 
@@ -1516,22 +1581,27 @@ final class FincyEngine {
   /// rest leave every total. With [memberTxnIds] only those payments are
   /// clubbed (at least two, all from the group); the others count on their
   /// own and the chosen set is what the user's answer remembers (#112).
-  /// Throws [ArgumentError] for an unknown [id] or a bad set.
+  /// Throws [ArgumentError] for an unknown [id], a bad set, or a split or
+  /// settled payment among those to club.
   Future<void> clubGroup(int id, {Set<int>? memberTxnIds}) async {
-    if (memberTxnIds == null) return _answerGroup(id, groupClubbed);
+    if (memberTxnIds == null) {
+      await _requireUnlinked(await _memberIds(id));
+      return _answerGroup(id, groupClubbed);
+    }
     final members = await _memberIds(id);
     if (!members.containsAll(memberTxnIds) ||
         memberTxnIds.length < linkMinMembers) {
       throw ArgumentError.value(memberTxnIds, 'memberTxnIds', 'not a subset');
     }
+    await _requireUnlinked(memberTxnIds);
     await _setMembers(id, memberTxnIds);
     await _answerGroup(id, groupClubbed);
   }
 
   /// Replaces the payments of a clubbed group: remove some, or add others
   /// (see [groupCandidates]); the net is counted again. Fewer than two left
-  /// unclubs it. Throws [ArgumentError] for a group that is not clubbed or a
-  /// payment that does not exist.
+  /// unclubs it. Throws [ArgumentError] for a group that is not clubbed, or a
+  /// payment that does not exist or is split or settled.
   Future<void> editGroup(int id, {required Set<int> memberTxnIds}) async {
     final row = await (_db.select(
       _db.txnGroups,
@@ -1546,13 +1616,14 @@ final class FincyEngine {
     if (known.length != memberTxnIds.length) {
       throw ArgumentError.value(memberTxnIds, 'memberTxnIds', 'unknown');
     }
+    await _requireUnlinked(memberTxnIds);
     await _setMembers(id, memberTxnIds);
     await reclassify();
   }
 
   /// Payments [editGroup] can add to group [id]: the same person, within 7
-  /// days of its first or last payment, counting as spend or income and not
-  /// in a clubbed group. Oldest first; empty for an unknown id.
+  /// days of its first or last payment, counting as spend or income, not
+  /// split or settled and not in a clubbed group. Oldest first; empty for an unknown id.
   Future<List<LedgerEntry>> groupCandidates(int id) async {
     final memberIds = await _memberIds(id);
     if (memberIds.isEmpty) return const [];
@@ -1563,11 +1634,13 @@ final class FincyEngine {
     ];
     final key = _payeeKey(members.first);
     final times = [for (final m in members) m.occurredAt.toUtc()]..sort();
+    final linked = await linkedPaymentIds(_db);
     final from = times.first.subtract(linkMaxSpan);
     final to = times.last.add(linkMaxSpan);
     final rows = [
       for (final r in all)
         if (!memberIds.contains(r.$1.id) &&
+            !linked.contains(r.$1.id) &&
             _payeeKey(r.$1) == key &&
             !r.$1.occurredAt.isBefore(from) &&
             !r.$1.occurredAt.isAfter(to) &&
@@ -1585,6 +1658,12 @@ final class FincyEngine {
 
   String? _payeeKey(TxnRow t) =>
       payeeKeyOf(upiId: t.upiId, counterparty: t.counterparty);
+
+  Future<void> _requireUnlinked(Set<int> ids) async {
+    if ((await linkedPaymentIds(_db)).any(ids.contains)) {
+      throw ArgumentError.value(ids, 'memberTxnIds', 'split or settled up');
+    }
+  }
 
   Future<Set<int>> _memberIds(int id) async => {
     ...await (_db.select(
@@ -1809,10 +1888,10 @@ final class FincyEngine {
   /// Records an expense the user typed in, and returns its ledger id.
   ///
   /// [label] is what the entry is called in the ledger (stored as its payee).
-  /// A [category] other than the default is kept by a rule on [label], so the
-  /// entry resolves to it like any other; a rule the user already made for
-  /// that label wins. [bank] (default [manualBank]) and [accountLast4] put it
-  /// on a bank account. Throws [ArgumentError] unless [amount] is positive.
+  /// [category] is kept as the user's own decision on this entry: a rule on
+  /// the label would change every entry with that label. [bank] (default
+  /// [manualBank]) and [accountLast4] put it on a bank account. Throws
+  /// [ArgumentError] unless [amount] is positive.
   Future<int> addManualExpense({
     required Paise amount,
     required DateTime occurredAt,
@@ -1823,18 +1902,6 @@ final class FincyEngine {
   }) async {
     _checkManualAmount(amount);
     final id = await _db.transaction(() async {
-      if (category != rules_.defaultCategory) {
-        await _db
-            .into(_db.categoryRules)
-            .insert(
-              CategoryRulesCompanion.insert(
-                pattern: rules_.normalizeRulePattern(label),
-                category: category.trim().toLowerCase(),
-                source: 'manual',
-              ),
-              mode: InsertMode.insertOrIgnore,
-            );
-      }
       final id = await _addManualRow(
         Direction.debit,
         amount,
@@ -1843,6 +1910,7 @@ final class FincyEngine {
         bank,
         accountLast4,
       );
+      await _storeDecision(id, decisionCategory, category.trim().toLowerCase());
       return id;
     });
     await _classifySaved();
@@ -1916,57 +1984,12 @@ final class FincyEngine {
           await _hasDecision(txnId, decisionSettlementLink)) {
         return DeleteEntryResult.hasSplit;
       }
-      await _leaveGroups(txnId);
+      await leaveGroups(_db, txnId);
       await _db.deleteTransactions([txnId]);
       return DeleteEntryResult.deleted;
     });
     if (result == DeleteEntryResult.deleted) await reclassify();
     return result;
-  }
-
-  /// Takes [txnId] out of its linked groups. A group left with fewer than two
-  /// members is deleted, and so is a `suggested` one (classifyAll finds it
-  /// again). A `clubbed` or `separate` group keeps its status and gets its
-  /// member key (the sorted ids) updated, after any other group already
-  /// holding that key is deleted (the key is unique, as in [_setMembers]).
-  Future<void> _leaveGroups(int txnId) async {
-    final groupIds = await (_db.select(
-      _db.txnGroupMembers,
-    )..where((m) => m.txnId.equals(txnId))).map((m) => m.groupId).get();
-    await (_db.delete(
-      _db.txnGroupMembers,
-    )..where((m) => m.txnId.equals(txnId))).go();
-    for (final groupId in groupIds) {
-      final group = await (_db.select(
-        _db.txnGroups,
-      )..where((g) => g.id.equals(groupId))).getSingle();
-      final rest =
-          await (_db.select(_db.txnGroupMembers)
-                  ..where((m) => m.groupId.equals(groupId)))
-                .map((m) => m.txnId)
-                .get()
-            ..sort();
-      if (rest.length < linkMinMembers || group.status == groupSuggested) {
-        await _deleteGroups([groupId]);
-        continue;
-      }
-      final key = rest.join(',');
-      final clash =
-          await (_db.select(_db.txnGroups)..where(
-                (g) => g.memberKey.equals(key) & g.id.equals(groupId).not(),
-              ))
-              .get();
-      await _deleteGroups([for (final g in clash) g.id]);
-      await (_db.update(_db.txnGroups)..where((g) => g.id.equals(groupId)))
-          .write(TxnGroupsCompanion(memberKey: Value(key)));
-    }
-  }
-
-  Future<void> _deleteGroups(List<int> ids) async {
-    await (_db.delete(
-      _db.txnGroupMembers,
-    )..where((m) => m.groupId.isIn(ids))).go();
-    await (_db.delete(_db.txnGroups)..where((g) => g.id.isIn(ids))).go();
   }
 
   void _checkManualAmount(Paise amount) {
