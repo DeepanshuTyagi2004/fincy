@@ -189,4 +189,29 @@ void main() {
     await engine.wipe();
     expect(await engine.customCategories(), isEmpty);
   });
+
+  test('a new category sorts matching payees at once (#74)', () async {
+    await engine.addManualExpense(
+      amount: const Paise(5000),
+      occurredAt: DateTime.utc(2026, 12, 7, 10),
+      label: 'Rahul Pets',
+      category: 'other',
+    );
+    // A hand-added entry carries the user's choice; a bank payee does not.
+    await engine.ingest([
+      IncomingSms(
+        sender: 'AD-HDFCBK',
+        body: RawText(
+          'Rs 300.00 debited from A/c XX1234 on 05-12-26 to Sharma Pets. UPI '
+          'Ref 400000000009',
+        ),
+        receivedAt: DateTime.utc(2026, 12, 7, 11),
+      ),
+    ]);
+    final category = await make('Pets');
+    final entry = (await engine.watchLedger().first).firstWhere(
+      (e) => e.amount.value == 30000,
+    );
+    expect(entry.category, category.id);
+  });
 }

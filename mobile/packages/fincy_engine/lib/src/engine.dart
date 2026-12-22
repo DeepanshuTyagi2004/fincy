@@ -1801,13 +1801,18 @@ final class FincyEngine {
     required String icon,
     required int colorIndex,
     Set<String> reservedNames = const {},
-  }) => custom_.createCustomCategory(
-    _db,
-    name: name,
-    icon: icon,
-    colorIndex: colorIndex,
-    reserved: reservedNames,
-  );
+  }) async {
+    final made = await custom_.createCustomCategory(
+      _db,
+      name: name,
+      icon: icon,
+      colorIndex: colorIndex,
+      reserved: reservedNames,
+    );
+    // Payees holding the name's words move to it at once (#74).
+    await reclassify();
+    return made;
+  }
 
   /// Renames and restyles a category; payments keep it. Same name rules as
   /// [createCategory].
