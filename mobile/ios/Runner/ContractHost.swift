@@ -78,6 +78,8 @@ final class ContractHost: FincyHostApi {
   func ledgerChangedElsewhere() throws {}
   func closePopup() throws {}
   func openAppAt(route: String) throws {}
+  // iOS has no such switch: the app's own cover is in the switcher's picture.
+  func setHideInRecents(hide: Bool) throws {}
 
   func consumeLaunchRoute() throws -> String? { ScanLaunchFlag.consume() ?? PaymentAlerts.consumeRoute() }
 

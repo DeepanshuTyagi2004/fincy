@@ -72,6 +72,15 @@ class ContractHostTest {
     }
 
     @Test
+    fun `the recents switch reaches the activity`() {
+        val told = mutableListOf<Boolean>()
+        val host = ContractHost(IngestGate(), InboxReader(source, IngestGate()), permissions, upi, route, recents = { told += it })
+        host.setHideInRecents(true)
+        host.setHideInRecents(false)
+        assertEquals(listOf(true, false), told)
+    }
+
+    @Test
     fun `lease and alert calls reach their ports`() {
         val calls = mutableListOf<String>()
         val alerts = object : AlertPort {

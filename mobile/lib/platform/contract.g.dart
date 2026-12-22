@@ -1684,6 +1684,27 @@ class FincyHostApi {
     )
     ;
   }
+
+  /// While [hide], the app switcher shows no picture of Fincy (the app lock is
+  /// on). Android 13 and newer; older Android and iOS: no-op, where only the
+  /// app's own cover over the screen applies.
+  Future<void> setHideInRecents(bool hide) async {
+    final pigeonVar_channelName = 'dev.flutter.pigeon.fincy.FincyHostApi.setHideInRecents$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(<Object?>[hide]);
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+
+    _extractReplyValueOrThrow(
+        pigeonVar_replyList,
+        pigeonVar_channelName,
+        isNullValid: true,
+    )
+    ;
+  }
 }
 
 /// Signals from the platform to Dart while the app is open (#134). They carry

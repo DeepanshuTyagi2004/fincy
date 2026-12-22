@@ -15,6 +15,7 @@ import com.fincy.fincy.live.InboxWatcher
 import com.fincy.fincy.live.LiveSignals
 import com.fincy.fincy.live.LiveSink
 import android.content.Intent
+import android.os.Build
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
@@ -53,7 +54,14 @@ class MainActivity : FlutterFragmentActivity() {
         // A second engine setup replaces the watcher and sink: release the old ones.
         sink?.let { LiveSignals.detach(it) }
         watcher?.unregister()
-        ContractWiring.attach(this, flutterEngine, permissions, launchRoute, leaseOwner.replace())
+        ContractWiring.attach(
+            this,
+            flutterEngine,
+            permissions,
+            launchRoute,
+            leaseOwner.replace(),
+            onHideInRecents = ::hideInRecents,
+        )
         EngineHub.registerApp(flutterEngine)
         val events = FincyEventsApi(flutterEngine.dartExecutor.binaryMessenger)
         val main = Handler(Looper.getMainLooper())
@@ -74,6 +82,14 @@ class MainActivity : FlutterFragmentActivity() {
             main,
             Debounce(HandlerScheduler(main), INBOX_DEBOUNCE_MS) { LiveSignals.inboxChanged() },
         )
+    }
+
+    // Only from Android 13. Below it the one switch is FLAG_SECURE, which also
+    // blocks the user's own screenshots, so it is not used.
+    private fun hideInRecents(hide: Boolean) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            setRecentsScreenshotEnabled(!hide)
+        }
     }
 
     override fun cleanUpFlutterEngine(flutterEngine: FlutterEngine) {
