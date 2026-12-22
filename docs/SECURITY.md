@@ -222,7 +222,7 @@ As built (milestone 2):
 - **Sign out of all devices:** `POST /v1/auth/logout-all` revokes every refresh-token family and device, and deletes all of the user's push tokens in the same transaction. The app offers it in settings.
 - **Identity conflict:** a sign-in whose Firebase uid and verified phone number point at different users, or whose number is already linked to another uid, answers `409 identity_conflict`. There is **no automatic account merge** in milestone 2.
 - **Emulator host:** `FIREBASE_AUTH_EMULATOR_HOST` is rejected by the config check in production.
-- **Rate-limit keys:** per-number and per-uid keys are SHA-256 hashes, so the limiter table never holds a phone number. Limits default to 5 per minute per IP, 10 per minute per device, 10 per hour per number.
+- **Rate-limit keys:** per-number and per-uid keys are SHA-256 hashes, so the limiter table never holds a phone number. Limits default to 5 per minute per IP (token refresh: 300 per minute per IP, because many signed-in phones share one carrier NAT address), 10 per minute per device, 10 per hour per number.
 - **Provider outage:** an unconfigured or unreachable Firebase or Truecaller answers `503 provider_unavailable`, not 500 and not 401.
 - **Tokens:** access tokens are `typ: at+jwt` (checked on verify). An access token stays valid up to 15 minutes after logout or delete; `GET /v1/me` also checks `deleted_at`.
 - **App lock:** optional, off by default, `local_auth` (biometric or device PIN, no separate in-app PIN). It applies on a cold start, after sign-in and after 60 seconds in the background or when the clock was set back while away. With the lock on, a phone that can no longer check (no screen lock) stays locked with a message; it never opens the app.
