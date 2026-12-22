@@ -287,6 +287,16 @@ describe('POST /v1/auth/logout-all', () => {
     expect((await refreshReq(s2.refreshToken, 'la-2')).body.error).toBe('invalid_refresh');
     expect((await refreshReq(sb.refreshToken, bystander.deviceId as string)).status).toBe(200);
     expect((await request(t.app).post('/v1/auth/logout-all')).status).toBe(401);
+    // A signed-out phone's access token lives up to 15 more minutes: it must not register again (#91).
+    for (const deviceId of ['la-2', 'never-signed-in']) {
+      const late = await request(t.app)
+        .put('/v1/me/push-token')
+        .set('Authorization', `Bearer ${s2.accessToken}`)
+        .send({ deviceId, token: 'fcm-late', platform: 'android' });
+      expect(late.status).toBe(403);
+      expect(late.body.error).toBe('device_signed_out');
+    }
+    expect(await tokens(s1.user.id)).toBe(0);
   });
 });
 
