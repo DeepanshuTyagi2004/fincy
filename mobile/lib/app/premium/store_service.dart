@@ -54,6 +54,7 @@ abstract interface class StoreService {
   /// id (a UUID): Play's obfuscated account id, StoreKit's appAccountToken.
   /// The backend refuses a purchase without the link. With [trial], the
   /// store's free-trial offer is bought when it has one, else the plan itself.
+  /// Throws when the purchase sheet does not open.
   Future<void> buy(
     String productId, {
     required String accountId,

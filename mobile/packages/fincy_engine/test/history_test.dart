@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:drift/native.dart';
@@ -741,7 +742,7 @@ void main() {
         expect(upgraded.read<String>('outcome'), 'parsed');
         expect(upgraded.read<String?>('template_id'), isNotNull);
         expect(upgraded.read<int?>('amount_paise'), isNotNull);
-        expect(upgraded.read<int>('bundle_version'), 7);
+        expect(upgraded.read<int>('bundle_version'), 8);
         expect(upgraded.read<String?>('reason'), isNull);
         final linked = await column(
           e,
@@ -786,6 +787,339 @@ void main() {
         ),
         [952000],
       );
+    });
+
+    test('one reference months apart is two payments', () async {
+      // A bill's customer number read as the reference repeats every month.
+      IncomingSms bill(int id, DateTime at) => IncomingSms(
+        sender: 'VM-KOTAKB',
+        body: RawText(
+          'Rs 499.00 debited from A/c XX1234 to SAMPLE FIBRE. '
+          'Ref No 100200300',
+        ),
+        receivedAt: at,
+        inboxId: id,
+      );
+      engine = await openOn(bundleJson());
+      await engine
+          .backfill(
+            FakeArchive([
+              for (final (id, at) in [
+                (1, DateTime.utc(2026, 10, 4, 10)),
+                (2, DateTime.utc(2026, 11, 4, 10)),
+                // The same payment, sent again an hour later.
+                (3, DateTime.utc(2026, 11, 4, 11)),
+              ])
+                (id: id, sms: bill(id, at)),
+            ]),
+          )
+          .drain<void>();
+      expect(await txnIds(engine), hasLength(2));
+    });
+
+    group('repair of what an older bundle misread', () {
+      // An older bundle: the shipped one with a lower version.
+      final oldBundle = jsonEncode({
+        ...(jsonDecode(bundleJson()) as Map<String, Object?>),
+        'version': 7,
+      });
+
+      ({int id, IncomingSms? sms}) entry(int id, DateTime at, String body) => (
+        id: id,
+        sms: IncomingSms(
+          sender: 'VM-KOTAKB',
+          body: RawText(body),
+          receivedAt: at,
+          inboxId: id,
+        ),
+      );
+      String netflix(String ref) =>
+          'Rs 199.00 debited from A/c XX1234 to VPA netflix@ybl. '
+          'UPI Reference number $ref';
+      final september = DateTime.utc(2026, 9, 4, 10);
+      final december = DateTime.utc(2026, 12, 4, 10);
+
+      /// The stored rows as an older app stored them: one ledger row, joined on the
+      /// word "number". Returns that row's id.
+      Future<int> joinOnFakeReference(FincyEngine old) async {
+        final db = old.database;
+        final ids = (await txnIds(old)).cast<int>();
+        for (final sql in [
+          "UPDATE source_events SET reference = 'number'",
+          "UPDATE transactions SET reference = 'number'",
+          'DELETE FROM txn_events',
+          'INSERT INTO txn_events (txn_id, event_id) '
+              'SELECT ${ids.first}, id FROM source_events',
+          'DELETE FROM transactions WHERE id <> ${ids.first}',
+          'DELETE FROM txn_classification WHERE txn_id <> ${ids.first}',
+        ]) {
+          await db.customStatement(sql);
+        }
+        return ids.first;
+      }
+
+      /// With [live] the messages were read as they came, oldest first.
+      Future<FakeArchive> mergedLedger([
+        List<({int id, IncomingSms? sms})>? rows,
+        bool live = false,
+      ]) async {
+        final archive = FakeArchive(
+          rows ??
+              [
+                entry(1, september, netflix('634511111111')),
+                entry(2, december, netflix('634522222222')),
+              ],
+        );
+        final old = await openOn(oldBundle);
+        if (live) {
+          await old.backfill(FakeArchive([archive.rows.first])).drain<void>();
+          await old.catchUp(archive).drain<void>();
+        } else {
+          await old.backfill(archive).drain<void>();
+        }
+        await joinOnFakeReference(old);
+        await old.close();
+        return archive;
+      }
+
+      Future<List<Object?>> classes() => column(
+        engine,
+        'SELECT ledger_class FROM transactions ORDER BY occurred_at',
+        'ledger_class',
+      );
+
+      // The two messages of one payment, an hour apart.
+      List<({int id, IncomingSms? sms})> sentTwice() => [
+        entry(1, december, netflix('634511111111')),
+        entry(
+          2,
+          december.add(const Duration(hours: 1)),
+          '${netflix('634511111111')}.',
+        ),
+      ];
+
+      test('one payment sent twice stays one', () async {
+        final archive = await mergedLedger(sentTwice());
+        engine = await openOn(bundleJson());
+        await engine.rescan(archive).drain<void>();
+        expect(await txnIds(engine), hasLength(1));
+        expect(await classes(), ['spend']);
+      });
+
+      for (final live in [false, true]) {
+        test('one payment sent twice keeps the answer the user gave '
+            '(live: $live)', () async {
+          final archive = await mergedLedger(sentTwice(), live);
+          engine = await openOn(bundleJson());
+          final kept = (await txnIds(engine)).single! as int;
+          await engine.confirmLooksRight(kept);
+          await engine.rescan(archive).drain<void>();
+          expect(await txnIds(engine), [kept]);
+          expect(
+            await column(engine, 'SELECT event_id FROM txn_events', 'event_id'),
+            hasLength(2),
+          );
+        });
+      }
+
+      test('a payment whose alert was handled keeps its id and mark', () async {
+        final archive = FakeArchive([
+          entry(1, december, netflix('634511111111')),
+        ]);
+        final old = await openOn(oldBundle);
+        await old.backfill(archive).drain<void>();
+        final id = (await txnIds(old)).single! as int;
+        for (final table in ['source_events', 'transactions']) {
+          await old.database.customStatement(
+            'UPDATE $table SET reference = NULL',
+          );
+        }
+        await old.markHandled(id, HandledHow.yes);
+        await old.close();
+
+        engine = await openOn(bundleJson());
+        await engine.rescan(archive).drain<void>();
+        expect(await txnIds(engine), [id]);
+        expect(
+          await column(engine, 'SELECT txn_id FROM payment_prompts', 'txn_id'),
+          [id],
+        );
+        expect(
+          await column(
+            engine,
+            'SELECT reference FROM transactions',
+            'reference',
+          ),
+          ['634511111111'],
+        );
+      });
+
+      test('payments with no payee count once split', () async {
+        String bare(String ref) =>
+            'Rs 199.00 debited from A/c XX1234. UPI Reference number $ref';
+        final archive = await mergedLedger([
+          entry(1, september, bare('634511111111')),
+          entry(2, december, bare('634522222222')),
+        ]);
+        engine = await openOn(bundleJson());
+        await engine.rescan(archive).drain<void>();
+        expect(await classes(), ['spend', 'spend']);
+      });
+
+      test('an email and an SMS joined on a word are split, each on its own '
+          'day', () async {
+        final old = await openOn(oldBundle);
+        await old.ingestEmails([
+          IncomingEmail(
+            from: 'alerts@hdfcbank.net',
+            subject: RawText('Transaction alert'),
+            body: RawText(
+              'Rs 199.00 debited from A/c XX1234 to HOTSTAR. '
+              'UPI Reference number 634511111111',
+            ),
+            receivedAt: september,
+            messageId: 'm1',
+          ),
+        ]);
+        final archive = FakeArchive([
+          entry(
+            1,
+            december,
+            'Rs 199.00 debited from A/c XX1234 to PRIME. '
+            'UPI Reference number 634522222222',
+          ),
+        ]);
+        await old.backfill(archive).drain<void>();
+        expect(await txnIds(old), hasLength(2));
+        final kept = await joinOnFakeReference(old);
+        // The SMS wrote its own facts over the email's.
+        await old.database.customStatement(
+          'UPDATE transactions SET '
+          'occurred_at = (SELECT occurred_at FROM source_events '
+          "WHERE channel = 'sms'), counterparty = 'PRIME' WHERE id = $kept",
+        );
+        await old.close();
+
+        engine = await openOn(bundleJson());
+        await engine.rescan(archive).drain<void>();
+        final rows = await engine.watchLedger().first;
+        expect(
+          {for (final r in rows) r.occurredAt.toUtc()},
+          {september, december},
+        );
+        expect(
+          {for (final r in rows) r.id == kept: r.counterparty},
+          {true: 'HOTSTAR', false: 'PRIME'},
+        );
+      });
+
+      test('payments merged on a word are split, with their real '
+          'references', () async {
+        final archive = await mergedLedger();
+        engine = await openOn(bundleJson());
+        await engine.rescan(archive).drain<void>();
+
+        final ids = await txnIds(engine);
+        expect(ids, hasLength(2));
+        expect(
+          await column(
+            engine,
+            'SELECT reference FROM transactions ORDER BY reference',
+            'reference',
+          ),
+          ['634511111111', '634522222222'],
+        );
+        expect(
+          await column(
+            engine,
+            'SELECT COUNT(*) AS n FROM txn_events GROUP BY txn_id',
+            'n',
+          ),
+          [1, 1],
+        );
+        // The split-off payment keeps what its message said.
+        expect(
+          await column(engine, 'SELECT upi_id FROM transactions', 'upi_id'),
+          ['netflix@ybl', 'netflix@ybl'],
+        );
+        // A second run finds nothing to repair.
+        await engine.rescan(archive).drain<void>();
+        expect(await txnIds(engine), ids);
+      });
+
+      test('an email-only install is repaired without the messages', () async {
+        await mergedLedger();
+        engine = await openOn(bundleJson());
+        await engine.markEmailRescanned();
+        expect(await txnIds(engine), hasLength(2));
+        expect(await engine.database.hasUnclassified(), isFalse);
+      });
+
+      final limitAlert = entry(
+        1,
+        december,
+        'Your Kotak Credit Card XX0000 has been used for a transaction of '
+        'USD 23.60 at SAMPLE SHOP. The Available Credit Limit on your card is '
+        'INR 1,19,324.52.',
+      );
+
+      /// The alert as an older app stored it: a spend of the credit limit.
+      Future<void> misreadLimit() async {
+        final old = await openOn(oldBundle);
+        await old
+            .backfill(
+              FakeArchive([
+                entry(
+                  1,
+                  december,
+                  'Rs 1,19,324.52 debited from card XX0000 at SAMPLE SHOP',
+                ),
+              ]),
+            )
+            .drain<void>();
+        await old.close();
+      }
+
+      test('a payment the message never made is removed', () async {
+        await misreadLimit();
+        engine = await openOn(bundleJson());
+        expect(await txnIds(engine), hasLength(1));
+        await engine.rescan(FakeArchive([limitAlert])).drain<void>();
+        expect(await txnIds(engine), isEmpty);
+      });
+
+      test('a payment read with the wrong amount gets the right one', () async {
+        await misreadLimit();
+        engine = await openOn(bundleJson());
+        await engine
+            .rescan(
+              FakeArchive([
+                entry(
+                  1,
+                  december,
+                  'Rs 1,980.50 debited from card XX0000 at SAMPLE SHOP',
+                ),
+              ]),
+            )
+            .drain<void>();
+        expect(
+          await column(
+            engine,
+            'SELECT amount_paise FROM transactions',
+            'amount_paise',
+          ),
+          [198050],
+        );
+      });
+
+      test('one the user has answered about stays', () async {
+        await misreadLimit();
+        engine = await openOn(bundleJson());
+        final id = (await txnIds(engine)).single! as int;
+        await engine.confirmLooksRight(id);
+        await engine.rescan(FakeArchive([limitAlert])).drain<void>();
+        expect(await txnIds(engine), [id]);
+      });
     });
 
     test('rescan does not count non-financial messages again', () async {
