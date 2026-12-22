@@ -454,11 +454,13 @@ struct UpiAppMsg: Hashable, CustomStringConvertible {
 }
 
 /// One payment-app notification the listener queued. Carries text: wrap in
-/// `RawText` on arrival. [key] is the system notification key; [postedAtMillis]
-/// is UTC epoch milliseconds.
+/// `RawText` on arrival. [id] names this one queued item; [key] is the system
+/// notification key, which apps reuse; [postedAtMillis] is UTC epoch
+/// milliseconds.
 ///
 /// Generated class from Pigeon that represents data sent in messages.
 struct NotificationMsg: Hashable, CustomStringConvertible {
+  var id: String
   var key: String
   var packageName: String
   var title: String
@@ -468,13 +470,15 @@ struct NotificationMsg: Hashable, CustomStringConvertible {
 
   // swift-format-ignore: AlwaysUseLowerCamelCase
   static func fromList(_ pigeonVar_list: [Any?]) -> NotificationMsg? {
-    let key = pigeonVar_list[0] as! String
-    let packageName = pigeonVar_list[1] as! String
-    let title = pigeonVar_list[2] as! String
-    let text = pigeonVar_list[3] as! String
-    let postedAtMillis = pigeonVar_list[4] as! Int64
+    let id = pigeonVar_list[0] as! String
+    let key = pigeonVar_list[1] as! String
+    let packageName = pigeonVar_list[2] as! String
+    let title = pigeonVar_list[3] as! String
+    let text = pigeonVar_list[4] as! String
+    let postedAtMillis = pigeonVar_list[5] as! Int64
 
     return NotificationMsg(
+      id: id,
       key: key,
       packageName: packageName,
       title: title,
@@ -484,6 +488,7 @@ struct NotificationMsg: Hashable, CustomStringConvertible {
   }
   func toList() -> [Any?] {
     return [
+      id,
       key,
       packageName,
       title,
@@ -495,11 +500,12 @@ struct NotificationMsg: Hashable, CustomStringConvertible {
     if Swift.type(of: lhs) != Swift.type(of: rhs) {
       return false
     }
-    return PlatformContractPigeonInternal.deepEquals(lhs.key, rhs.key) && PlatformContractPigeonInternal.deepEquals(lhs.packageName, rhs.packageName) && PlatformContractPigeonInternal.deepEquals(lhs.title, rhs.title) && PlatformContractPigeonInternal.deepEquals(lhs.text, rhs.text) && PlatformContractPigeonInternal.deepEquals(lhs.postedAtMillis, rhs.postedAtMillis)
+    return PlatformContractPigeonInternal.deepEquals(lhs.id, rhs.id) && PlatformContractPigeonInternal.deepEquals(lhs.key, rhs.key) && PlatformContractPigeonInternal.deepEquals(lhs.packageName, rhs.packageName) && PlatformContractPigeonInternal.deepEquals(lhs.title, rhs.title) && PlatformContractPigeonInternal.deepEquals(lhs.text, rhs.text) && PlatformContractPigeonInternal.deepEquals(lhs.postedAtMillis, rhs.postedAtMillis)
   }
 
   func hash(into hasher: inout Hasher) {
     hasher.combine("NotificationMsg")
+    PlatformContractPigeonInternal.deepHash(value: id, hasher: &hasher)
     PlatformContractPigeonInternal.deepHash(value: key, hasher: &hasher)
     PlatformContractPigeonInternal.deepHash(value: packageName, hasher: &hasher)
     PlatformContractPigeonInternal.deepHash(value: title, hasher: &hasher)
@@ -508,7 +514,7 @@ struct NotificationMsg: Hashable, CustomStringConvertible {
   }
 
   public var description: String {
-    return "NotificationMsg(key: \(String(describing: key)), packageName: \(String(describing: packageName)), title: \(String(describing: title)), text: \(String(describing: text)), postedAtMillis: \(String(describing: postedAtMillis)))"
+    return "NotificationMsg(id: \(String(describing: id)), key: \(String(describing: key)), packageName: \(String(describing: packageName)), title: \(String(describing: title)), text: \(String(describing: text)), postedAtMillis: \(String(describing: postedAtMillis)))"
   }
 }
 
@@ -1001,9 +1007,9 @@ protocol FincyHostApi {
   /// Android: up to [limit] queued payment-app notifications, oldest first,
   /// left in the queue until [ackNotifications]. iOS: empty.
   func peekNotifications(limit: Int64) throws -> [NotificationMsg]
-  /// Android: removes the queued notifications with these keys, once the app
-  /// has ingested them. Unknown keys are ignored. iOS: no-op.
-  func ackNotifications(keys: [String]) throws
+  /// Android: removes the queued notifications with these [NotificationMsg.id]s,
+  /// once the app has ingested them. Unknown ids are ignored. iOS: no-op.
+  func ackNotifications(ids: [String]) throws
   /// Android: empties the notification queue (access switched off, or the
   /// user's data wiped). iOS: no-op.
   func clearNotifications() throws
@@ -1359,17 +1365,17 @@ class FincyHostApiSetup {
     } else {
       peekNotificationsChannel.setMessageHandler(nil)
     }
-    /// Android: removes the queued notifications with these keys, once the app
-    /// has ingested them. Unknown keys are ignored. iOS: no-op.
+    /// Android: removes the queued notifications with these [NotificationMsg.id]s,
+    /// once the app has ingested them. Unknown ids are ignored. iOS: no-op.
     let ackNotificationsChannel = taskQueue == nil
       ? FlutterBasicMessageChannel(name: "dev.flutter.pigeon.fincy.FincyHostApi.ackNotifications\(channelSuffix)", binaryMessenger: binaryMessenger, codec: codec)
       : FlutterBasicMessageChannel(name: "dev.flutter.pigeon.fincy.FincyHostApi.ackNotifications\(channelSuffix)", binaryMessenger: binaryMessenger, codec: codec, taskQueue: taskQueue)
     if let api = api {
       ackNotificationsChannel.setMessageHandler { message, reply in
         let args = message as! [Any?]
-        let keysArg = args[0] as! [String]
+        let idsArg = args[0] as! [String]
         do {
-          try api.ackNotifications(keys: keysArg)
+          try api.ackNotifications(ids: idsArg)
           reply(wrapResult(nil))
         } catch {
           reply(wrapError(error))

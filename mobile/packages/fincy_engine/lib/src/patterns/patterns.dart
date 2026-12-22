@@ -87,6 +87,18 @@ final class PatternRule {
   /// matching form. Not part of the pattern's identity.
   final String? payeeName;
 
+  /// This rule, widened so it also covers everything [old] covered.
+  PatternRule including(PatternRule old) => PatternRule(
+    weekdays: {...weekdays, ...old.weekdays},
+    startHour: _min(startHour, old.startHour),
+    endHour: _max(endHour, old.endHour),
+    minPaise: _min(minPaise, old.minPaise),
+    maxPaise: _max(maxPaise, old.maxPaise),
+    scope: scope,
+    payeeKey: payeeKey,
+    payeeName: payeeName,
+  );
+
   Map<String, Object?> toJson() => {
     'weekdays': (weekdays.toList()..sort()),
     'startHour': startHour,

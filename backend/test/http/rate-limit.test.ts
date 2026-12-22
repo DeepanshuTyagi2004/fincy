@@ -1,7 +1,7 @@
 import express from 'express';
 import pg from 'pg';
 import request from 'supertest';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { createApp } from '../../src/app.js';
 import { correlationId } from '../../src/http/correlation.js';
 import { errorHandler } from '../../src/http/errors.js';
@@ -96,5 +96,23 @@ describe('createApp pool', () => {
     const app = createApp({ orm: db.orm, config: db.config });
     expect(app.locals.pool).toBeInstanceOf(pg.Pool);
     await app.locals.close();
+  });
+
+  it('survives PostgreSQL dropping an idle connection, logging only the error name', async () => {
+    const app = createApp({ orm: db.orm, config: db.config });
+    const log = vi.spyOn(console, 'error').mockImplementation(() => {});
+    try {
+      const appPool: pg.Pool = app.locals.pool;
+      const { rows } = await appPool.query('select pg_backend_pid() as pid');
+      // What a PostgreSQL restart does to every idle client.
+      const dropped = new Promise<void>((resolve) => appPool.once('remove', () => resolve()));
+      await pool.query('select pg_terminate_backend($1)', [rows[0].pid]);
+      await dropped;
+      expect(log.mock.calls).toEqual([['rate_limit_pool_error', { name: 'error' }]]);
+      expect((await appPool.query('select 1 as ok')).rows[0].ok).toBe(1);
+    } finally {
+      log.mockRestore();
+      await app.locals.close();
+    }
   });
 });

@@ -676,6 +676,27 @@ class AppLocalizationsEn extends AppLocalizations {
   String get budgetNewSave => 'Save budget';
 
   @override
+  String get budgetRemove => 'Remove budget';
+
+  @override
+  String budgetRemoveTitle(String name) {
+    return 'Remove $name budget?';
+  }
+
+  @override
+  String get budgetRemoveMessage =>
+      'Your payments stay. Only the monthly limit is removed.';
+
+  @override
+  String get budgetRemoveConfirm => 'Remove';
+
+  @override
+  String get budgetRemoved => 'Budget removed';
+
+  @override
+  String get budgetRemoveFailed => 'Could not remove the budget. Try again.';
+
+  @override
   String get budgetNewFailed => 'Could not save the budget. Try again.';
 
   @override

@@ -87,8 +87,11 @@ class FakeHostApi extends FincyHostApi {
   bool notificationAccess = false;
   final notificationQueue = <NotificationMsg>[];
   final drainLimits = <int>[];
-  final ackedKeys = <String>[];
+  final ackedIds = <String>[];
   int notificationSettingsOpened = 0;
+
+  /// Runs once a batch is picked, so a notification can arrive mid-drain.
+  void Function()? onPeek;
 
   /// Makes [peekNotifications] throw.
   bool drainFails = false;
@@ -212,16 +215,18 @@ class FakeHostApi extends FincyHostApi {
     drainLimits.add(limit);
     await notificationHold;
     if (drainFails) throw PlatformException(code: 'drain-failed');
-    return notificationQueue.take(limit).toList();
+    final batch = notificationQueue.take(limit).toList();
+    onPeek?.call();
+    return batch;
   }
 
   @override
   Future<void> clearNotifications() async => notificationQueue.clear();
 
   @override
-  Future<void> ackNotifications(List<String> keys) async {
-    ackedKeys.addAll(keys);
-    notificationQueue.removeWhere((m) => keys.contains(m.key));
+  Future<void> ackNotifications(List<String> ids) async {
+    ackedIds.addAll(ids);
+    notificationQueue.removeWhere((m) => ids.contains(m.id));
   }
 
   /// Payment-alert calls, in call order, as short strings.

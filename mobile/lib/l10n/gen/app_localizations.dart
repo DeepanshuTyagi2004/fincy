@@ -1168,6 +1168,42 @@ abstract class AppLocalizations {
   /// **'Save budget'**
   String get budgetNewSave;
 
+  /// New budget screen: tooltip of the icon that removes the picked choice's budget.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove budget'**
+  String get budgetRemove;
+
+  /// Confirm dialog title. name is Overall or a category name.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove {name} budget?'**
+  String budgetRemoveTitle(String name);
+
+  /// Confirm dialog body for removing a budget.
+  ///
+  /// In en, this message translates to:
+  /// **'Your payments stay. Only the monthly limit is removed.'**
+  String get budgetRemoveMessage;
+
+  /// Confirm dialog button that removes the budget.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove'**
+  String get budgetRemoveConfirm;
+
+  /// Snack after a budget was removed.
+  ///
+  /// In en, this message translates to:
+  /// **'Budget removed'**
+  String get budgetRemoved;
+
+  /// Snack when removing a budget failed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not remove the budget. Try again.'**
+  String get budgetRemoveFailed;
+
   /// Error when saving a budget failed.
   ///
   /// In en, this message translates to:

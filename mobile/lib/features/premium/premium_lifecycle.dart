@@ -8,8 +8,9 @@ import '../../app/premium/purchase_controller.dart';
 /// Keeps Premium current for the whole app: subscribes to the store's
 /// purchase stream at start (so a purchase delivered while no paywall is open
 /// is still verified and completed) and refreshes the entitlement at start,
-/// on resume and after sign-in. While signed out it only re-clears the
-/// cached token.
+/// on resume and after sign-in, and at the same moments recovers an Android
+/// purchase the backend never verified. While signed out it only re-clears
+/// the cached token.
 class PremiumLifecycle extends ConsumerStatefulWidget {
   const PremiumLifecycle({super.key, required this.child});
 
@@ -48,6 +49,7 @@ class _PremiumLifecycleState extends ConsumerState<PremiumLifecycle>
       entitlement.clear();
     } else {
       entitlement.refresh();
+      ref.read(purchaseControllerProvider.notifier).recover();
     }
   }
 

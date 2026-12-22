@@ -16,6 +16,7 @@ import '../support/fake_host_api.dart';
 import '../support/shell_harness.dart';
 
 NotificationMsg _gpay(String key) => NotificationMsg(
+  id: key,
   key: key,
   packageName: 'com.google.android.apps.nbu.paisa.user',
   title: 'Paid ₹499 to Swiggy',
@@ -73,6 +74,7 @@ void main() {
 
     host.notificationQueue.add(
       NotificationMsg(
+        id: 'k2',
         key: 'k2',
         packageName: 'com.google.android.apps.nbu.paisa.user',
         title: 'Paid ₹120 to Cafe',
@@ -90,14 +92,14 @@ void main() {
     expect(await _ledger(tester, engine), hasLength(2));
   });
 
-  shellTest('successful ingest acks the keys', (tester) async {
+  shellTest('successful ingest acks the ids', (tester) async {
     final engine = await openEngine(tester);
     final host = FakeHostApi(inbox: [])
       ..notificationAccess = true
       ..notificationQueue.addAll([_gpay('k1'), _gpay('k2')]);
     await pumpApp(tester, engine, host: host, importOnOpen: true);
     await _real(tester);
-    expect(host.ackedKeys, ['k1', 'k2']);
+    expect(host.ackedIds, ['k1', 'k2']);
     expect(host.notificationQueue, isEmpty);
   });
 
@@ -120,7 +122,7 @@ void main() {
     });
     expect(failed, isTrue);
     expect(host.drainLimits, isNotEmpty);
-    expect(host.ackedKeys, isEmpty);
+    expect(host.ackedIds, isEmpty);
     expect(host.notificationQueue, hasLength(1));
   });
 
@@ -316,6 +318,40 @@ void main() {
       await access().requestSync();
       expect(syncs(), 2);
       expect(host.notificationQueue, isEmpty);
+    });
+
+    test('an update under the same key that arrives mid-drain is read too, '
+        'and a plain repeat of the text makes no second payment', () async {
+      NotificationMsg post(String id, String title, int minute) =>
+          NotificationMsg(
+            id: id,
+            key: 'k1',
+            packageName: 'com.google.android.apps.nbu.paisa.user',
+            title: title,
+            text: 'Payment successful',
+            postedAtMillis: DateTime.utc(
+              2026,
+              12,
+              8,
+              4,
+              minute,
+            ).millisecondsSinceEpoch,
+          );
+      host
+        ..notificationQueue.add(post('a', 'Paid ₹499 to Swiggy', 30))
+        ..onPeek = () {
+          host
+            ..onPeek = null
+            ..notificationQueue.addAll([
+              post('b', 'Paid ₹499 to Swiggy', 31),
+              post('c', 'Paid ₹120 to Cafe', 32),
+            ]);
+        };
+      await access().sync();
+      expect(host.notificationQueue.map((m) => m.id), ['b', 'c']);
+      await access().sync();
+      expect(host.ackedIds, ['a', 'b', 'c']);
+      expect(await engine.watchLedger().first, hasLength(2));
     });
 
     test('a request during a direct sync waits for it, then drains', () async {

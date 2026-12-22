@@ -55,8 +55,8 @@ class ReadWorker(context: Context, params: WorkerParameters) : CoroutineWorker(c
                 // Also on cancellation: a leaked engine would keep running Dart.
                 withContext(NonCancellable + Dispatchers.Main) {
                     h.engine.destroy()
-                    // Dart may have held the lease when the engine died.
-                    IngestLease.release(h.leaseOwner)
+                    // Dart may have held, or still be waiting on, the lease when the engine died.
+                    IngestLease.retire(h.leaseOwner)
                 }
             }
         }

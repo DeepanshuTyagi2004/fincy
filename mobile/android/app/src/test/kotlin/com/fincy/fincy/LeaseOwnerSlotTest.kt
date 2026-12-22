@@ -40,4 +40,31 @@ class LeaseOwnerSlotTest {
         slot.release()
         assertTrue(IngestLease.tryAcquire(other, 50))
     }
+
+    @Test
+    fun aClosedEnginesLateAcquireDoesNotKeepTheLease() {
+        val slot = LeaseOwnerSlot()
+        val gone = slot.replace()
+        slot.release()
+        assertFalse(IngestLease.tryAcquire(gone, 50))
+        assertTrue(IngestLease.tryAcquire(other, 50))
+    }
+
+    @Test
+    fun anAcquireStillWaitingWhenItsEngineClosesDoesNotKeepTheLease() {
+        val slot = LeaseOwnerSlot()
+        val gone = slot.replace()
+        assertTrue(IngestLease.tryAcquire(other, 50))
+        var got = true
+        val waiting = Thread { got = IngestLease.tryAcquire(gone, 2_000) }
+        waiting.start()
+        Thread.sleep(50)
+        slot.release()
+        // Closing a waiter frees nothing the live holder has.
+        assertFalse(IngestLease.tryAcquire(Any(), 20))
+        IngestLease.release(other)
+        waiting.join()
+        assertFalse(got)
+        assertTrue(IngestLease.tryAcquire(other, 50))
+    }
 }
