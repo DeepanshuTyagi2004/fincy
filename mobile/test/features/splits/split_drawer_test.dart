@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:fincy/app/format.dart';
 import 'package:fincy/app/local_data.dart' show dataOwnerKeyName;
 import 'package:fincy/app/providers.dart';
@@ -360,6 +362,41 @@ void main() {
         find.text('Your earlier try was saved. These changes were not.'),
         findsOneWidget,
       );
+    });
+
+    shellTest('closing the drawer while saving still links the payment', (
+      tester,
+    ) async {
+      final api = _api();
+      final entry = await _open(tester, api);
+      final total = entry.amount.value;
+      api.on(
+        'POST',
+        _post,
+        (_) => FakeReply(
+          201,
+          _saved(paise: total, shares: {meId: 100, rohanId: total - 100}),
+        ),
+      );
+      await _splitFromTxnPage(tester, entry.id);
+      await _tap(tester, _chip('Rohan Mehta'));
+      await _details(tester);
+      final answer = Completer<void>();
+      api.gate = answer.future;
+      await _tap(tester, find.text('Save split'));
+      Navigator.of(tester.element(find.byType(SplitForm))).pop();
+      await tester.pumpAndSettle();
+      expect(find.byType(SplitForm), findsNothing);
+      api.gate = null;
+      answer.complete();
+      await tester.pumpAndSettle();
+
+      expect((await _entry(tester, entry.id)).myShare?.value, 100);
+      expect(
+        await tester.runAsync(() => _engine(tester).txnForSplit('e-new')),
+        entry.id,
+      );
+      expect(tester.takeException(), isNull);
     });
 
     shellTest('save where someone else paid does not link', (tester) async {

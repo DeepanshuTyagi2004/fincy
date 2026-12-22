@@ -78,6 +78,7 @@ Mistakes that are easy to make in this project and costly to fix later. Add new 
 
 ## Flutter and Dart
 - **Business logic in widgets.** It becomes untestable. Keep parsing and classification in pure Dart.
+- **A write after an `await` in a widget is lost when the widget is closed.** `ref` throws once disposed, and a catch-all hides it. A save followed by a local write belongs in a provider (`splitSaverProvider`), not in the sheet or page.
 - **Schema change without a migration.** Existing users' DB breaks on upgrade. Always add a Drift migration and test the upgrade from the previous version.
 - **Secrets in `--dart-define` or source.** These ship in the APK and are extractable. Keep real secrets server-side.
 - **Analyzer diagnostics are not compile errors.** `implementation_imports` and `invalid_use_of_internal_member` do not fail `flutter build`. CI must run `analyze --fatal-infos` and the architecture tests.

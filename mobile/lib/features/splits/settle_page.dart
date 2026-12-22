@@ -20,10 +20,10 @@ import '../../widgets/states.dart';
 import '../shell/fincy_snack.dart';
 import 'pending_people.dart';
 import 'settle_payment_picker.dart';
-import 'settlement_link.dart';
 import 'person_view.dart';
 import 'split_date_row.dart';
 import 'split_math.dart';
+import 'split_save.dart';
 import 'splits_repository.dart';
 import 'splits_widgets.dart';
 
@@ -131,43 +131,18 @@ class _FormState extends ConsumerState<_Form> {
       _notConnected = false;
     });
     try {
-      if (person.pending) {
-        await ref.read(pendingPeopleProvider.notifier).addEntries([
-          PendingEntry(
-            memberId: person.id,
-            paise: paid ? paise : -paise,
-            note: null,
-            at: ref.read(nowProvider),
-          ),
-        ]);
-      } else {
-        final payment = _payment;
-        final saved = await ref
-            .read(splitsRepositoryProvider)
-            .settle(
-              withUserId: person.id,
-              paise: paise,
-              paid: paid,
-              groupId: widget.groupId,
-              occurredOn: _day,
-              note: _note.text.trim().isEmpty ? null : _note.text.trim(),
-              clientId: _clientId,
-            );
-        // Saved: a failed link never fails it. A retry can be answered with
-        // a settle-up deleted since: nothing to link then.
-        if (payment != null && !saved.deleted) {
-          await linkSettlement(
-            ref.read(engineProvider),
-            txnId: payment.id,
-            settlementId: saved.id,
-            settledPaise: paise,
+      await ref
+          .read(splitSaverProvider)
+          .settle(
+            person,
+            groupId: widget.groupId,
+            paise: paise,
+            paid: paid,
+            day: _day,
+            note: _note.text.trim().isEmpty ? null : _note.text.trim(),
+            clientId: _clientId,
+            txnId: _payment?.id,
           );
-        }
-      }
-      refreshSplits(ref);
-      ref.invalidate(
-        personViewProvider((id: person.id, groupId: widget.groupId)),
-      );
       if (mounted) leave(context);
     } on Object catch (e) {
       if (mounted && isAlreadySaved(e)) {

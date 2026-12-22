@@ -1,7 +1,6 @@
 import 'dart:async';
 
-import 'package:fincy_engine/fincy_engine.dart'
-    show HandledHow, LedgerEntry, Paise;
+import 'package:fincy_engine/fincy_engine.dart' show LedgerEntry, Paise;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -28,13 +27,13 @@ import 'pending_people.dart';
 import 'split_date_row.dart';
 import 'split_form_popup.dart';
 import 'split_how.dart';
-import 'split_link.dart';
 import 'split_note_row.dart';
 import 'split_payment_step.dart';
 import 'split_photos_row.dart';
 import 'split_math.dart';
 import 'split_plan.dart';
 import 'split_request.dart';
+import 'split_save.dart';
 import 'split_snapshot.dart';
 import 'split_steps.dart';
 import 'split_usage.dart';
@@ -512,11 +511,20 @@ class _SplitFormState extends ConsumerState<SplitForm> {
       _notConnected = false;
     });
     try {
-      final repo = ref.read(splitsRepositoryProvider);
-      // An edit changes a split already counted: no ticket, no countdown.
-      SplitOutcome outcome = editing != null
-          ? SplitSaved(await repo.updateSplit(editing, request))
-          : await repo.createSplit(request, clientId: _clientId);
+      final saver = ref.read(splitSaverProvider);
+      Future<SplitOutcome> send(SplitRequest request) => saver.split(
+        request,
+        editing: editing,
+        clientId: _clientId,
+        txnId: _payment.txnId,
+        meId: me,
+        used: [
+          ?_groupId,
+          for (final p in people)
+            if (!p.pending) p.id,
+        ],
+      );
+      var outcome = await send(request);
       if (outcome is SplitNeedsCountdown) {
         if (!mounted) return;
         final ticket = await _waitForTicket();
@@ -527,42 +535,10 @@ class _SplitFormState extends ConsumerState<SplitForm> {
           if (_compact) widget.onDone(SplitResult.cancelled);
           return;
         }
-        outcome = await repo.createSplit(
-          request.withTicket(ticket),
-          clientId: _clientId,
-        );
+        outcome = await send(request.withTicket(ticket));
       }
       switch (outcome) {
-        case SplitSaved(expense: final saved):
-          refreshSplits(ref);
-          if (me != null) {
-            // Never throws: the split is saved either way.
-            await linkShare(
-              ref.read(engineProvider),
-              txnId: _payment.txnId,
-              saved: saved,
-              meId: me,
-            );
-          }
-          unawaited(
-            ref.read(splitSnapshotProvider.notifier).markUsed([
-              ?_groupId,
-              for (final p in people)
-                if (!p.pending) p.id,
-            ], ref.read(nowProvider)),
-          );
-          final txnId = _payment.txnId;
-          if (txnId != null) {
-            // The split is saved: a failure here must not look like one, or
-            // the user would save it twice. The card stays and can be sorted.
-            try {
-              await ref
-                  .read(engineProvider)
-                  .markHandled(txnId, HandledHow.split);
-            } on Object {
-              // Swallowed on purpose, see above.
-            }
-          }
+        case SplitSaved():
           if (mounted) widget.onDone(SplitResult.saved);
         case SplitLimitReached():
           if (!mounted) return;
