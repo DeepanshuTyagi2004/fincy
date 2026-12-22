@@ -233,6 +233,50 @@ void main() {
     });
   });
 
+  group('recurring comes about once a month', () {
+    final now = DateTime.utc(2026, 12, 1);
+
+    test('a daily chai is not a monthly payment', () async {
+      for (var day = 1; day <= 90; day++) {
+        await add(20, DateTime.utc(2026, 9, day, 4), payee: 'Chai');
+      }
+      expect(await engine.recurring(nowUtc: now), isEmpty);
+    });
+
+    test('a weekly or fortnightly payment is not a monthly one', () async {
+      for (var week = 0; week < 13; week++) {
+        await add(100, DateTime.utc(2026, 9, 1 + 7 * week, 4), payee: 'Maid');
+      }
+      for (var half = 0; half < 7; half++) {
+        await add(500, DateTime.utc(2026, 9, 1 + 14 * half, 4), payee: 'Cook');
+      }
+      expect(await engine.recurring(nowUtc: now), isEmpty);
+    });
+
+    test('one extra payment keeps the subscription', () async {
+      for (final m in [9, 10, 11]) {
+        await add(199, DateTime.utc(2026, m, 5, 4), payee: 'Netflix');
+      }
+      await add(199, DateTime.utc(2026, 10, 20, 4), payee: 'Netflix');
+      expect((await engine.recurring(nowUtc: now)).single.months, 3);
+    });
+
+    test('two SIPs of one amount on the same day stay', () async {
+      for (final m in [9, 10, 11]) {
+        await add(5000, DateTime.utc(2026, m, 5, 4), payee: 'Groww');
+        await add(5000, DateTime.utc(2026, m, 5, 5), payee: 'Groww');
+      }
+      expect(await engine.recurring(nowUtc: now), hasLength(1));
+    });
+
+    test('a 28-day recharge stays', () async {
+      for (var cycle = 0; cycle < 13; cycle++) {
+        await add(299, DateTime.utc(2026, 1, 1 + 28 * cycle, 4), payee: 'Jio');
+      }
+      expect(await engine.recurring(nowUtc: now), hasLength(1));
+    });
+  });
+
   group('recurring, active and keyed like the list', () {
     Future<void> monthly(String payee, List<int> months) async {
       for (final m in months) {
