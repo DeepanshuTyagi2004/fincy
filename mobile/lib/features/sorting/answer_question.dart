@@ -57,6 +57,11 @@ Future<bool> answerQuestion(
   final l10n = AppLocalizations.of(messenger.context);
   final payee = q.shown.payeeLabelText(l10n);
   final name = categoryLabel(l10n, category);
+  // Read before the write, so Undo puts back exactly what was there.
+  final before = await engine.captureAnswer(
+    q.shown.id,
+    pattern: everyPayment ? pattern : null,
+  );
   if (everyPayment) {
     await engine.upsertRule(pattern, category);
   } else {
@@ -68,9 +73,7 @@ Future<bool> answerQuestion(
         ? l10n.justPaidAnsweredAlways(payee, name)
         : l10n.justPaidAnsweredOnce(payee, name),
     actionLabel: l10n.justPaidUndo,
-    onAction: () => everyPayment
-        ? engine.removeRule(pattern)
-        : engine.clearCategory(q.shown.id),
+    onAction: () => engine.restoreAnswer(before),
   );
   return true;
 }

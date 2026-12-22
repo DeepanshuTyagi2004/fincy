@@ -1029,6 +1029,30 @@ void main() {
     });
   });
 
+  shellTest('"Always" also moves a payment sorted just this once before', (
+    tester,
+  ) async {
+    final engine = await openEngine(tester, messages: sampleMessages);
+    await pumpApp(tester, engine, initialLocation: '/txn/3');
+    Future<void> pick(String scope, String category) async {
+      await tester.tap(find.text('Change category'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.textContaining(scope));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(category).last);
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 100)),
+      );
+      await tester.pumpAndSettle();
+    }
+
+    await pick('Just this payment', 'Groceries');
+    await pick('Always for', 'Shopping');
+    expect(await _decisions(tester, engine), isEmpty);
+    final rows = (await tester.runAsync(() => engine.watchLedger().first))!;
+    expect(rows.firstWhere((e) => e.id == 3).category, 'shopping');
+  });
+
   group('delete a hand-added entry (#202)', () {
     Future<(FincyEngine, int)> openManual(
       WidgetTester tester, {
