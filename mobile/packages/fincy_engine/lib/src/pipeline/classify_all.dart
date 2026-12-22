@@ -768,7 +768,11 @@ LedgerClass _ingestClassOf(
 
 bool _isCardPayment(List<String?>? ids, Map<String, BankTemplate> templates) =>
     ids != null &&
-    ids.any((id) => templates[id]?.kind == TemplateKind.cardPayment);
+    ids.any(
+      (id) =>
+          id == genericCardPaymentTemplateId ||
+          templates[id]?.kind == TemplateKind.cardPayment,
+    );
 
 /// The user's decisions per transaction, of [only] when given.
 Future<Map<int, Map<String, String>>> decisionsByTxn(
