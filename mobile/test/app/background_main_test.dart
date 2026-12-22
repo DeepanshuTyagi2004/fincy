@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:fincy/app/api/session_store.dart';
 import 'package:fincy/app/auth/auth_state.dart';
 import 'package:fincy/app/background_main.dart';
 import 'package:fincy/app/bootstrap.dart';
@@ -7,7 +8,9 @@ import 'package:fincy/app/clock.dart';
 import 'package:fincy/app/gmail/gmail_sync.dart';
 import 'package:fincy/app/import_controller.dart';
 import 'package:fincy/app/live_inbox.dart';
+import 'package:fincy/app/local_data.dart';
 import 'package:fincy/app/notification_ingest.dart';
+import 'package:fincy/app/onboarding_flag.dart';
 import 'package:fincy/app/providers.dart';
 import 'package:fincy/features/alerts/payment_alerts.dart';
 import 'package:fincy/features/splits/pending_people.dart';
@@ -15,6 +18,7 @@ import 'package:fincy_engine/fincy_engine.dart' show FincyEngine;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../support/fake_api.dart';
 import '../support/fake_host_api.dart';
 import '../support/memory_key_store.dart';
 import '../support/shell_harness.dart';
@@ -258,6 +262,28 @@ void _entryTests() {
       expect(dir.listSync(), isEmpty);
     },
   );
+
+  for (final (owner, reads) in [('uB', true), ('uA', false)]) {
+    test(
+      'uB\'s session on $owner\'s data: background reads is $reads',
+      () async {
+        final keys = await seededKeys();
+        await markOnboarded(keys);
+        await SessionStore(
+          keys,
+        ).write(Session(accessToken: accessTokenFor('uB'), refreshToken: 'r'));
+        await keys.write(dataOwnerKeyName, owner.codeUnits);
+        final host = FakeHostApi()..leaseGranted = false;
+        final container = await run(host, keys: keys);
+        addTearDown(() async {
+          await container!.read(engineProvider).close();
+          container.dispose();
+        });
+        // A read that is allowed asks for the lease first.
+        expect(host.alertCalls, [if (reads) 'acquire:15000', 'bgDone']);
+      },
+    );
+  }
 
   test("a background engine never wipes the app's pending people", () async {
     final keys = await seededKeys();

@@ -11,6 +11,18 @@ class Session {
   final String accessToken;
   final String refreshToken;
 
+  /// Whose session this is: the `sub` of the access token (a JWT). Read, not
+  /// verified: it is our own stored token. Null when it names no one.
+  String? get userId {
+    try {
+      final payload = base64Url.normalize(accessToken.split('.')[1]);
+      final claims = jsonDecode(utf8.decode(base64Url.decode(payload)));
+      return (claims as Map<String, Object?>)['sub'] as String?;
+    } on Object {
+      return null;
+    }
+  }
+
   @override
   String toString() => 'Session(redacted)';
 }
