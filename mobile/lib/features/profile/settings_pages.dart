@@ -874,7 +874,10 @@ class _SignOutSection extends ConsumerWidget {
     final actions = ref.read(accountActionsProvider);
     return _ConfirmScreen(
       title: l10n.signOutTitle,
-      message: l10n.signOutMessage,
+      // An iPhone has no inbox to read the payments back from.
+      message: ref.watch(platformProvider) == TargetPlatform.iOS
+          ? l10n.signOutMessageIos
+          : l10n.signOutMessage,
       confirmLabel: l10n.signOutConfirm,
       destructive: false,
       action: actions.signOut,

@@ -1221,7 +1221,11 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get signOutMessage =>
-      'This removes your Fincy data from this phone: your payments, budgets, rules and settings. Your account and your splits stay on our servers. Signing in again and letting Fincy read your messages brings your payments back.';
+      'This removes your Fincy data from this phone: your payments, budgets, rules and settings. Your account and your splits stay on our servers. Signing in again and letting Fincy read your messages brings back only the payments Fincy finds in your messages. Payments you added by hand or imported from a bank statement do not come back.';
+
+  @override
+  String get signOutMessageIos =>
+      'This removes your Fincy data from this phone: your payments, budgets, rules and settings. Your account and your splits stay on our servers. Signing in again does not bring back your payments, including ones you added by hand or imported from a bank statement.';
 
   @override
   String get signOutConfirm => 'Sign out';

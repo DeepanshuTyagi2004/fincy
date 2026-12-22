@@ -1197,7 +1197,11 @@
   "planFreeBody": "You are on the Free plan.",
   "planUpgrade": "Upgrade to Premium",
   "signOutTitle": "Sign out?",
-  "signOutMessage": "This removes your Fincy data from this phone: your payments, budgets, rules and settings. Your account and your splits stay on our servers. Signing in again and letting Fincy read your messages brings your payments back.",
+  "signOutMessage": "This removes your Fincy data from this phone: your payments, budgets, rules and settings. Your account and your splits stay on our servers. Signing in again and letting Fincy read your messages brings back only the payments Fincy finds in your messages. Payments you added by hand or imported from a bank statement do not come back.",
+  "signOutMessageIos": "This removes your Fincy data from this phone: your payments, budgets, rules and settings. Your account and your splits stay on our servers. Signing in again does not bring back your payments, including ones you added by hand or imported from a bank statement.",
+  "@signOutMessageIos": {
+    "description": "Sign-out warning on iPhone, which cannot read past messages."
+  },
   "signOutConfirm": "Sign out",
   "signOutAll": "Sign out of all devices",
   "deleteTitle": "Delete your account?",
