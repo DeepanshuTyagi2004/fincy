@@ -59,6 +59,7 @@ Mistakes that are easy to make in this project and costly to fix later. Add new 
 - **Ignoring revocation.** The user can revoke SMS or notification access at any time from system settings. Check on resume and degrade gracefully.
 - **Accessibility Service or default-SMS-app workarounds.** These are policy violations, not solutions. Do not use them.
 - **Platform channel drift.** Changing a method name or payload on one side only fails at runtime, not compile time. Keep the contract in one documented place and update both sides.
+- **Gradle 8.14 does not run on Java 25.** `npm test` runs its Gradle step through `tool/java17.sh`, which picks an installed Java 17 (CI's version). `/usr/libexec/java_home -v 17` answers a newer JDK when 17 is missing, so check the version it returns.
 
 ## Parsing engine
 - **One giant regex file.** It becomes unmaintainable within a few banks. Use per-bank templates, versioned and data-driven.
