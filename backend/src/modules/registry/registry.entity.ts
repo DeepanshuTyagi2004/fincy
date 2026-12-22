@@ -15,7 +15,6 @@ export const REGISTRY_CATEGORIES = [
   'entertainment',
   'travel',
   'personal_transfer',
-  'health',
   'investments',
   'other',
 ] as const;
