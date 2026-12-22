@@ -1396,7 +1396,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get transactionsTitle => 'All transactions';
 
   @override
-  String get transactionsSearchHint => 'Search payee, UPI ID or amount';
+  String get transactionsSearchHint =>
+      'Search payee, category, UPI ID or amount';
 
   @override
   String get transactionsSearchLabel => 'Search';

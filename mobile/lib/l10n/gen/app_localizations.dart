@@ -2395,7 +2395,7 @@ abstract class AppLocalizations {
   /// Hint of the search box on the all-transactions screen.
   ///
   /// In en, this message translates to:
-  /// **'Search payee, UPI ID or amount'**
+  /// **'Search payee, category, UPI ID or amount'**
   String get transactionsSearchHint;
 
   /// Spoken label of the search box.

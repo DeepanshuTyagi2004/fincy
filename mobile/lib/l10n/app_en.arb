@@ -1387,7 +1387,7 @@
   "@transactionsTitle": {
     "description": "Title of the all-transactions screen."
   },
-  "transactionsSearchHint": "Search payee, UPI ID or amount",
+  "transactionsSearchHint": "Search payee, category, UPI ID or amount",
   "@transactionsSearchHint": {
     "description": "Hint of the search box on the all-transactions screen."
   },

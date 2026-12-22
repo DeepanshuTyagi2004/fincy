@@ -1,6 +1,7 @@
 import 'package:fincy/features/transactions/insight_query.dart';
 import 'package:fincy/features/premium/paywall_page.dart';
 import 'package:fincy/app/format.dart';
+import 'package:fincy/app/categories.dart';
 import 'package:fincy/app/providers.dart';
 import 'package:fincy/features/sorting/sorting_providers.dart';
 import 'package:fincy/app/routes.dart';
@@ -59,6 +60,49 @@ final _entries = [
 ];
 
 void main() {
+  shellTest('search finds payments by category name, custom ones too', (
+    tester,
+  ) async {
+    final engine = await openEngine(tester);
+    const pets = CustomCategory(
+      id: 'custom:1',
+      name: 'Puppy things',
+      icon: 'pets',
+      colorIndex: 0,
+    );
+    CustomCategories.put(pets);
+    addTearDown(CustomCategories.clear);
+    await pumpApp(
+      tester,
+      engine,
+      initialLocation: '/transactions',
+      reducedMotion: true,
+      overrides: [
+        customCategoriesProvider.overrideWith((ref) => Stream.value([pets])),
+        ledgerOf([
+          entry(id: 1, counterparty: 'RAJU', category: 'groceries'),
+          entry(id: 2, counterparty: 'MOHAN', category: 'custom:1'),
+          entry(id: 3, counterparty: 'ASHA', direction: Direction.credit),
+        ]),
+      ],
+    );
+    for (final (query, payee) in [
+      ('grocer', 'RAJU'),
+      ('puppy', 'MOHAN'),
+      ('other income', 'ASHA'),
+    ]) {
+      await tester.enterText(find.byType(TextField), query);
+      await tester.pumpAndSettle();
+      for (final name in ['RAJU', 'MOHAN', 'ASHA']) {
+        expect(
+          find.text(name),
+          name == payee ? findsOneWidget : findsNothing,
+          reason: query,
+        );
+      }
+    }
+  });
+
   shellTest('summary card shows received and a Today header', (tester) async {
     final engine = await openEngine(tester);
     await pumpApp(
@@ -863,7 +907,7 @@ void main() {
       await tester.ensureVisible(find.text('This month'));
       await tester.tap(find.text('This month'));
       await tester.tap(find.text('Spent'));
-      await tester.enterText(_search, 'o');
+      await tester.enterText(_search, 'zo');
       await tester.pumpAndSettle();
       expect(_row(3), findsOneWidget);
       expect(_row(1), findsNothing);
