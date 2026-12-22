@@ -481,14 +481,67 @@ void main() {
       expect(find.text('−₹350', findRichText: true), findsWidgets);
     });
 
-    shellTest('a person with no balance is not found', (tester) async {
-      await openSplits(
-        tester,
-        splitsApi(balances: []),
-        location: '/person/$rohanId',
+    FakeApi settledApi({
+      List<Object?>? people,
+      List<Object?> splits = const [],
+      List<Object?> settlements = const [],
+    }) => splitsApi(balances: [], people: people ?? [])
+      ..on(
+        'GET',
+        '/v1/splits',
+        (_) => FakeReply(200, {'items': splits, 'nextBefore': null}),
+      )
+      ..on(
+        'GET',
+        '/v1/settlements',
+        (_) => FakeReply(200, {'items': settlements, 'nextBefore': null}),
       );
+
+    shellTest('a person you share nothing with is not found', (tester) async {
+      await openSplits(tester, settledApi(), location: '/person/$rohanId');
       expect(find.text('Not found'), findsOneWidget);
     });
+
+    shellTest('a settled person shows the history and no settle action', (
+      tester,
+    ) async {
+      final api = settledApi(
+        people: [
+          {'userId': rohanId, 'name': 'Rohan Mehta', 'orbHue': 'cyan'},
+        ],
+        splits: [expense(id: 'a1', note: 'Groceries')],
+      );
+      await openSplits(tester, api, location: '/person/$rohanId');
+      expect(find.text('You are settled up with Rohan Mehta.'), findsOneWidget);
+      expect(find.text('Groceries'), findsOneWidget);
+      expect(find.text('Settle up'), findsNothing);
+    });
+
+    shellTest('a settled group member opens from the group', (tester) async {
+      final detail = groupDetail();
+      (detail['balances']! as List).clear();
+      final api = settledApi()
+        ..on('GET', '/v1/groups/$flatId', (_) => FakeReply(200, detail));
+      await openSplits(tester, api, location: '/person/$rohanId?group=$flatId');
+      expect(find.text('You are settled up with Rohan Mehta.'), findsOneWidget);
+      expect(find.text('Settle up'), findsNothing);
+    });
+
+    // Someone who left, disconnected or deleted their account is in no list.
+    for (final (what, splits, settlements) in [
+      ('a split', [expense(id: 'a1')], <Object?>[]),
+      ('a settle-up', <Object?>[], [settlementJson()]),
+    ]) {
+      shellTest('$what alone is shared history: the page opens', (
+        tester,
+      ) async {
+        final api = settledApi(splits: splits, settlements: settlements);
+        await openSplits(tester, api, location: '/person/$rohanId');
+        expect(find.text('You are settled up with Someone.'), findsOneWidget);
+        expect(find.text('Splits with Someone'), findsOneWidget);
+        expect(find.text('Settle up'), findsNothing);
+      });
+    }
 
     shellTest('a Fincy person lists the splits with them and pages on scroll', (
       tester,
@@ -660,6 +713,7 @@ void main() {
       expect(find.text('You are settled up with Kabir Shah.'), findsOneWidget);
       expect(find.text('History'), findsNothing);
       expect(find.text('Settled up'), findsOneWidget);
+      expect(find.text('Settle up'), findsNothing);
     });
 
     shellTest('from a group the person shows that group balance', (

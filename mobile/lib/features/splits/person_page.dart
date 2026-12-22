@@ -17,6 +17,7 @@ import '../../widgets/fincy_card.dart';
 import '../../widgets/section_header.dart';
 import '../../widgets/states.dart';
 import 'invite_to_fincy_sheet.dart';
+import 'people_repository.dart';
 import 'pending_people.dart';
 import 'remove_pending_person.dart';
 import 'history_merge.dart';
@@ -41,6 +42,7 @@ class PersonPage extends ConsumerWidget {
     final l10n = AppLocalizations.of(context);
     final key = (id: id, groupId: groupId);
     final person = ref.watch(personViewProvider(key));
+    final name = person.value?.named(l10n.splitsSomeone).name;
 
     // A refresh shows loading, not the old net: a stale amount must not be
     // shown or prefilled into the settle form.
@@ -54,6 +56,9 @@ class PersonPage extends ConsumerWidget {
             ..invalidate(balancesProvider)
             ..invalidate(pendingPeopleProvider)
             ..invalidate(groupDetailProvider)
+            ..invalidate(peopleProvider)
+            ..invalidate(personSplitsProvider)
+            ..invalidate(personSettlementsProvider)
             ..invalidate(personViewProvider(key));
         },
         fallbackTitle: l10n.splitsErrorTitle,
@@ -65,13 +70,13 @@ class PersonPage extends ConsumerWidget {
               title: l10n.splitsNotFoundTitle,
               message: l10n.splitsNotFoundMessage,
             )
-          : _Content(person: view, groupId: groupId),
+          : _Content(person: view.named(l10n.splitsSomeone), groupId: groupId),
     );
 
     return FincyScaffold(
       body: Column(
         children: [
-          SplitsHeader(title: person.value?.name ?? l10n.splitsBalanceTitle),
+          SplitsHeader(title: name ?? l10n.splitsBalanceTitle),
           Expanded(child: body),
         ],
       ),
@@ -258,14 +263,17 @@ class _ContentState extends ConsumerState<_Content> {
                   phone: person.phone!,
                 ),
               ),
-              const SizedBox(height: Space.s12),
             ],
-            FincyButton(
-              kind: FincyButtonKind.outline,
-              label: l10n.splitsSettleUp,
-              onPressed: () =>
-                  context.push(Routes.settleOf(person.id, groupId: groupId)),
-            ),
+            // Nothing to settle when nothing is owed.
+            if (net != 0) ...[
+              if (person.pending) const SizedBox(height: Space.s12),
+              FincyButton(
+                kind: FincyButtonKind.outline,
+                label: l10n.splitsSettleUp,
+                onPressed: () =>
+                    context.push(Routes.settleOf(person.id, groupId: groupId)),
+              ),
+            ],
             // Someone kept only on this phone can be removed with their
             // entries (#191).
             if (person.pending) ...[
