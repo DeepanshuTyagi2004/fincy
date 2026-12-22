@@ -4,6 +4,19 @@ import 'package:flutter/foundation.dart';
 import 'splits_models.dart';
 import 'splits_repository.dart';
 
+/// The newest answer applied so far, per engine and split.
+final _applied = Expando<Map<String, DateTime>>();
+
+/// False when [saved] is older than what [engine] already holds for it.
+bool _isLatest(FincyEngine engine, Expense saved) {
+  final at = saved.updatedAt;
+  if (at == null || saved.deleted) return true;
+  final seen = _applied[engine] ??= {};
+  if (seen[saved.id]?.isAfter(at) ?? false) return false;
+  seen[saved.id] = at;
+  return true;
+}
+
 /// Keeps the payment behind a split in step with it: when the user paid, the
 /// payment counts only the user's share, plus whatever part of the payment was
 /// not split, and never more than the payment (one split can be paid partly
@@ -19,18 +32,6 @@ import 'splits_repository.dart';
 /// logged by type only and the split stays as saved. [txnId] is the payment the
 /// split started from; without it the payment already linked to the split, if
 /// any, is looked up.
-final _applied = Expando<Map<String, DateTime>>();
-
-/// False when [saved] is older than what [engine] already holds for it.
-bool _isLatest(FincyEngine engine, Expense saved) {
-  final at = saved.updatedAt;
-  if (at == null || saved.deleted) return true;
-  final seen = _applied[engine] ??= {};
-  if (seen[saved.id]?.isAfter(at) ?? false) return false;
-  seen[saved.id] = at;
-  return true;
-}
-
 Future<void> linkShare(
   FincyEngine engine, {
   int? txnId,
