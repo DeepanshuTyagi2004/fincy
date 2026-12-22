@@ -416,7 +416,12 @@ final class FincyEngine {
   Future<void> _ensureClassified() async {
     if (_classifiedChecked) return;
     final oldPatterns = await _db.hasPatternsWithoutIds();
-    if (oldPatterns || await _db.hasUnclassified()) await reclassify();
+    if (oldPatterns ||
+        await _db.hasUnclassified() ||
+        // A club stored with a split payment counts wrong until a run.
+        (await clubbedLinkedIds(_db)).isNotEmpty) {
+      await reclassify();
+    }
     if (oldPatterns) await _db.markPatternsWithoutIds();
     _classifiedChecked = true;
   }
@@ -1511,22 +1516,27 @@ final class FincyEngine {
   /// rest leave every total. With [memberTxnIds] only those payments are
   /// clubbed (at least two, all from the group); the others count on their
   /// own and the chosen set is what the user's answer remembers (#112).
-  /// Throws [ArgumentError] for an unknown [id] or a bad set.
+  /// Throws [ArgumentError] for an unknown [id], a bad set, or a split or
+  /// settled payment among those to club.
   Future<void> clubGroup(int id, {Set<int>? memberTxnIds}) async {
-    if (memberTxnIds == null) return _answerGroup(id, groupClubbed);
+    if (memberTxnIds == null) {
+      await _requireUnlinked(await _memberIds(id));
+      return _answerGroup(id, groupClubbed);
+    }
     final members = await _memberIds(id);
     if (!members.containsAll(memberTxnIds) ||
         memberTxnIds.length < linkMinMembers) {
       throw ArgumentError.value(memberTxnIds, 'memberTxnIds', 'not a subset');
     }
+    await _requireUnlinked(memberTxnIds);
     await _setMembers(id, memberTxnIds);
     await _answerGroup(id, groupClubbed);
   }
 
   /// Replaces the payments of a clubbed group: remove some, or add others
   /// (see [groupCandidates]); the net is counted again. Fewer than two left
-  /// unclubs it. Throws [ArgumentError] for a group that is not clubbed or a
-  /// payment that does not exist.
+  /// unclubs it. Throws [ArgumentError] for a group that is not clubbed, or a
+  /// payment that does not exist or is split or settled.
   Future<void> editGroup(int id, {required Set<int> memberTxnIds}) async {
     final row = await (_db.select(
       _db.txnGroups,
@@ -1541,13 +1551,14 @@ final class FincyEngine {
     if (known.length != memberTxnIds.length) {
       throw ArgumentError.value(memberTxnIds, 'memberTxnIds', 'unknown');
     }
+    await _requireUnlinked(memberTxnIds);
     await _setMembers(id, memberTxnIds);
     await reclassify();
   }
 
   /// Payments [editGroup] can add to group [id]: the same person, within 7
-  /// days of its first or last payment, counting as spend or income and not
-  /// in a clubbed group. Oldest first; empty for an unknown id.
+  /// days of its first or last payment, counting as spend or income, not
+  /// split or settled and not in a clubbed group. Oldest first; empty for an unknown id.
   Future<List<LedgerEntry>> groupCandidates(int id) async {
     final memberIds = await _memberIds(id);
     if (memberIds.isEmpty) return const [];
@@ -1558,11 +1569,13 @@ final class FincyEngine {
     ];
     final key = _payeeKey(members.first);
     final times = [for (final m in members) m.occurredAt.toUtc()]..sort();
+    final linked = await linkedPaymentIds(_db);
     final from = times.first.subtract(linkMaxSpan);
     final to = times.last.add(linkMaxSpan);
     final rows = [
       for (final r in all)
         if (!memberIds.contains(r.$1.id) &&
+            !linked.contains(r.$1.id) &&
             _payeeKey(r.$1) == key &&
             !r.$1.occurredAt.isBefore(from) &&
             !r.$1.occurredAt.isAfter(to) &&
@@ -1580,6 +1593,12 @@ final class FincyEngine {
 
   String? _payeeKey(TxnRow t) =>
       payeeKeyOf(upiId: t.upiId, counterparty: t.counterparty);
+
+  Future<void> _requireUnlinked(Set<int> ids) async {
+    if ((await linkedPaymentIds(_db)).any(ids.contains)) {
+      throw ArgumentError.value(ids, 'memberTxnIds', 'split or settled up');
+    }
+  }
 
   Future<Set<int>> _memberIds(int id) async => {
     ...await (_db.select(
@@ -1896,57 +1915,12 @@ final class FincyEngine {
           await _hasDecision(txnId, decisionSettlementLink)) {
         return DeleteEntryResult.hasSplit;
       }
-      await _leaveGroups(txnId);
+      await leaveGroups(_db, txnId);
       await _db.deleteTransactions([txnId]);
       return DeleteEntryResult.deleted;
     });
     if (result == DeleteEntryResult.deleted) await reclassify();
     return result;
-  }
-
-  /// Takes [txnId] out of its linked groups. A group left with fewer than two
-  /// members is deleted, and so is a `suggested` one (classifyAll finds it
-  /// again). A `clubbed` or `separate` group keeps its status and gets its
-  /// member key (the sorted ids) updated, after any other group already
-  /// holding that key is deleted (the key is unique, as in [_setMembers]).
-  Future<void> _leaveGroups(int txnId) async {
-    final groupIds = await (_db.select(
-      _db.txnGroupMembers,
-    )..where((m) => m.txnId.equals(txnId))).map((m) => m.groupId).get();
-    await (_db.delete(
-      _db.txnGroupMembers,
-    )..where((m) => m.txnId.equals(txnId))).go();
-    for (final groupId in groupIds) {
-      final group = await (_db.select(
-        _db.txnGroups,
-      )..where((g) => g.id.equals(groupId))).getSingle();
-      final rest =
-          await (_db.select(_db.txnGroupMembers)
-                  ..where((m) => m.groupId.equals(groupId)))
-                .map((m) => m.txnId)
-                .get()
-            ..sort();
-      if (rest.length < linkMinMembers || group.status == groupSuggested) {
-        await _deleteGroups([groupId]);
-        continue;
-      }
-      final key = rest.join(',');
-      final clash =
-          await (_db.select(_db.txnGroups)..where(
-                (g) => g.memberKey.equals(key) & g.id.equals(groupId).not(),
-              ))
-              .get();
-      await _deleteGroups([for (final g in clash) g.id]);
-      await (_db.update(_db.txnGroups)..where((g) => g.id.equals(groupId)))
-          .write(TxnGroupsCompanion(memberKey: Value(key)));
-    }
-  }
-
-  Future<void> _deleteGroups(List<int> ids) async {
-    await (_db.delete(
-      _db.txnGroupMembers,
-    )..where((m) => m.groupId.isIn(ids))).go();
-    await (_db.delete(_db.txnGroups)..where((g) => g.id.isIn(ids))).go();
   }
 
   void _checkManualAmount(Paise amount) {
