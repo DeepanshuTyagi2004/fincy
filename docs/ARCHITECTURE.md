@@ -294,12 +294,14 @@ Security, sign-in, payments and premium entitlements follow `SECURITY.md` (#51, 
 - **Engine link:** `UserDecision` kind `settlementLink` (value `<paise>:<settlementId>`, 0 < paise <= payment amount) via `setSettlementLink`, `clearSettlementLink` and `txnForSettlement`. A linked credit drops only the settled part from income (`LedgerEntry.settledPaise`, `settlementId`); a linked debit stays spend. It is mutually exclusive with `splitShare`: a payment has a split share or a settlement link, never both.
 - **App:** the split drawer has the steps Payment, Who, How, Details (`split_payment_step.dart`; the date uses the custom calendar `split_calendar_picker.dart`); Who is a Groups section (single choice) and a People section; choosing a group limits People to that group's current members (group-only people), so a split is a group split or a split with individuals, never a mix; a split started without a payment begins with a step to pick one. The Splits tab has Groups and Overview tabs. The settle page has "Pick a payment" (suggested, search, partial amount); group and person histories list settlements beside splits, and a settlement detail sheet has Delete. `split_usage.dart` `orderByUsage` sorts groups and people by use count, then `lastUsedAt`, then name; the split snapshot (#167) stores `useCount` per id, incremented on every saved split.
 
+**CSV export (`features/profile/ledger_csv.dart`):** UTF-8 with a byte order mark, one row per payment. "Bank amount" and the direction are what the statement shows (`LedgerEntry.paidAmount`; `ownDirections` for a clubbed anchor); "Counted in spend or income" is what Fincy's totals add (zero for a transfer, a card bill, a row in review or a clubbed member). Cells that could run as a formula get a leading apostrophe.
+
 **Not built yet (milestone 2 leaves these out on purpose):**
 - Deployment (AWS Mumbai when deployed) and Redis.
 - `AccessMonitor` (§4); iOS Shortcuts App Intent (`IOS_INGESTION.md`). The live SMS receiver, read worker and notification listener are built (§4); `PendingQueue` is dropped.
 - Push delivery of security notices (new-device sign-in notice for the previous device): the server records `security_events`, but no push channel exists.
 - Inbox persistence: the in-app inbox is in memory and is lost on restart.
-- Savings goals (the engine has no goal API); statement import, export and notification settings are info placeholders.
+- Savings goals (the engine has no goal API); statement import and notification settings are info placeholders.
 - Invite deep links: group codes are typed in by hand (the invite and join screens are built).
 - Multi-device sync, backup and a real classifier.
 

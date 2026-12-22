@@ -619,7 +619,7 @@ void main() {
       expect(find.text('Preparing...'), findsOneWidget);
       hold.complete();
       await settleReal(tester);
-      expect(shared.single, startsWith(ledgerCsvHeader.join(',')));
+      expect(shared.single, startsWith('\uFEFF${ledgerCsvHeader.join(',')}'));
       expect(shared.single, contains('486.00'));
       expect(find.text('Export as CSV'), findsOneWidget);
       expect(find.text('Could not export. Try again.'), findsNothing);
