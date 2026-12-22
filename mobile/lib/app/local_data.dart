@@ -176,18 +176,20 @@ Future<void> _wipeLegacyPendingSettle(KeyStore keys) async {
 /// Whose data is on this phone; null when no one's (a fresh install). Throws
 /// when the key store cannot be read: that is not "no owner", and the caller
 /// must neither wipe nor enter the app on it.
-Future<String?> readDataOwner(Ref ref) async {
-  final bytes = await ref.read(keyStoreProvider).read(dataOwnerKeyName);
+Future<String?> readDataOwner(KeyStore keys) async {
+  final bytes = await keys.read(dataOwnerKeyName);
   if (bytes == null || bytes.isEmpty) return null;
   return String.fromCharCodes(bytes);
 }
 
-/// Records [userId] as the owner of the data on this phone. Best effort.
-Future<void> writeDataOwner(Ref ref, String userId) async {
+/// Records [userId] as the owner of the data on this phone; false when the key
+/// store would not take it.
+Future<bool> writeDataOwner(Ref ref, String userId) async {
   try {
     await ref.read(keyStoreProvider).write(dataOwnerKeyName, userId.codeUnits);
+    return true;
   } on Object {
-    // A failed write only means the next sign-in sees no owner.
+    return false;
   }
 }
 

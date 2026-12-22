@@ -299,6 +299,30 @@ void main() {
       expect(h.signedOut, 1);
     });
 
+    test(
+      'an unreadable device id is a storage error, never a new id',
+      () async {
+        final keys = _NoDeviceId(h.keys);
+        final c = ApiHarness(api, http: api.client, keys: keys);
+        api.on('GET', '/v1/me', (_) => const FakeReply(401));
+        final storage = throwsA(
+          isA<ApiException>().having((e) => e.code, 'code', 'storage'),
+        );
+        await expectLater(c.client.get('/v1/me'), storage);
+        await expectLater(
+          c.client.authenticate(
+            '/v1/auth/firebase',
+            const {},
+            devicePlatform: 'android',
+          ),
+          storage,
+        );
+        expect(c.signedOut, 0);
+        expect(api.count('POST', '/v1/auth/refresh'), 0);
+        expect(api.count('POST', '/v1/auth/firebase'), 0);
+      },
+    );
+
     test('a transient storage read error keeps the session', () async {
       final flaky = _FlakyKeys(h.keys);
       final c = ApiHarness(api, http: api.client, keys: flaky);
@@ -428,4 +452,12 @@ class _FlakyKeys implements KeyStore {
   @override
   Future<void> write(String name, List<int> value) async =>
       failWrites ? throw StateError('keystore') : _inner.write(name, value);
+}
+
+class _NoDeviceId extends _FlakyKeys {
+  _NoDeviceId(super.inner);
+
+  @override
+  Future<List<int>?> read(String name) =>
+      name == 'device_id' ? throw StateError('keystore') : super.read(name);
 }

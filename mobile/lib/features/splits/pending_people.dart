@@ -193,7 +193,7 @@ Future<void> wipePendingPeople(KeyStore keys) => PendingStore.wipeAll(keys);
 /// `/v1/me` once and saves the answer. Signing out drops it.
 final pendingOwnerProvider = FutureProvider<String>((ref) async {
   ref.watch(authStateProvider.select((s) => s is SignedOut));
-  final owner = await readDataOwner(ref);
+  final owner = await readDataOwner(ref.watch(keyStoreProvider));
   if (owner != null) return owner;
   final me = await ref.watch(meIdProvider.future);
   await writeDataOwner(ref, me);
