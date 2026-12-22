@@ -397,6 +397,19 @@ void main() {
       expect(gmail.lists, isEmpty);
     });
 
+    test('no new mail on a later day still moves "last synced"', () async {
+      await linked(id: 'h1');
+      clockNow = DateTime.utc(2026, 12, 10, 6);
+      await sync().poll();
+      expect(gmail.lists, isEmpty);
+      expect((state() as Linked).lastSync, clockNow);
+      expect(await store().lastSync(), clockNow);
+      // The same day again writes nothing.
+      clockNow = DateTime.utc(2026, 12, 10, 9);
+      await sync().poll();
+      expect(await store().lastSync(), DateTime.utc(2026, 12, 10, 6));
+    });
+
     test('a changed id: one catch-up and the new id stored', () async {
       await linked(id: 'h1');
       gmail.historyId = 'h2';

@@ -4,6 +4,7 @@ import 'package:fincy_engine/fincy_engine.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../clock.dart';
+import '../format.dart';
 import '../providers.dart';
 import 'gmail_authorizer.dart';
 import 'gmail_client.dart';
@@ -297,6 +298,7 @@ class GmailSync {
           id == await store.historyId() &&
           stuck is! Offline &&
           stuck is! Unreachable) {
+        await _checked(email, now, generation);
         return;
       }
       if (generation != _generation || !_pollable || _running != null) return;
@@ -318,6 +320,18 @@ class GmailSync {
     } on Object {
       // Offline or any other failure: the next tick tries again.
     }
+  }
+
+  /// No new mail: everything up to [at] has been read, so "Last synced" moves
+  /// with it. It shows a date, so this writes once a day, not every poll.
+  Future<void> _checked(String email, DateTime at, int generation) async {
+    final s = _ref.read(gmailStateProvider);
+    if (s is! Linked) return;
+    final last = s.lastSync;
+    if (last != null && formatIstDate(last) == formatIstDate(at)) return;
+    await _ref.read(gmailStoreProvider).saveLastSync(at);
+    if (generation != _generation) return;
+    _ref.read(gmailStateProvider.notifier).set(Linked(email, at));
   }
 
   /// Shows Reconnect unless the link was cancelled meanwhile.

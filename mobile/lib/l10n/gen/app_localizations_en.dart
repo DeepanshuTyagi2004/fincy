@@ -1396,7 +1396,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get transactionsTitle => 'All transactions';
 
   @override
-  String get transactionsSearchHint => 'Search payee, UPI ID or amount';
+  String get transactionsSearchHint =>
+      'Search payee, category, UPI ID or amount';
 
   @override
   String get transactionsSearchLabel => 'Search';
@@ -3716,6 +3717,28 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String saveGaugeTextCut(int over, int count, int reach) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count small changes',
+      one: 'One small change',
+    );
+    return 'Last month you spent $over% more than you received. $_temp0 from your own payments would cut that to $reach%.';
+  }
+
+  @override
+  String saveGaugeTextKeep(int over, int count, int reach) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count small changes',
+      one: 'One small change',
+    );
+    return 'Last month you spent $over% more than you received. $_temp0 from your own payments would have you keeping $reach%.';
+  }
+
+  @override
   String get saveSeePayments => 'See the payments';
 
   @override
@@ -3926,6 +3949,21 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String insightsSaveRateOnly(int rate) {
     return 'Keeping $rate% of last month\'s income';
+  }
+
+  @override
+  String insightsSaveOverOnly(int over) {
+    return 'Spent $over% more than last month\'s income';
+  }
+
+  @override
+  String insightsSaveOverCut(int over, int reach) {
+    return 'Spent $over% more than last month\'s income, could cut that to $reach%';
+  }
+
+  @override
+  String insightsSaveOverKeep(int over, int reach) {
+    return 'Spent $over% more than last month\'s income, could keep $reach%';
   }
 
   @override

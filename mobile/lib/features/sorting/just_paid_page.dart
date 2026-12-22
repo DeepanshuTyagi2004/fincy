@@ -66,6 +66,9 @@ class _JustPaidPageState extends ConsumerState<JustPaidPage> {
   final _scope = <String, bool>{};
   final _chosen = <String, _Pick>{};
   final _answered = <String>{};
+  // Answers taken back with Undo, by key, with what each added to [_sorted]:
+  // the card returns once the list has the question again.
+  final _undone = <String, int>{};
   // Keys whose answer is being written: the list may drop them meanwhile.
   final _answering = <String>{};
   List<_Slot> _deck = const [];
@@ -96,6 +99,15 @@ class _JustPaidPageState extends ConsumerState<JustPaidPage> {
   void _reconcile(List<CategoryQuestion> current) {
     final live = {for (final q in current) q.key: q};
     final keys = live.keys.toSet();
+    for (final key in _undone.keys.toList()) {
+      if (!keys.contains(key)) continue;
+      _sorted -= _undone.remove(key)!;
+      _answered.remove(key);
+      _deck = [
+        for (final s in _deck)
+          if (s.question.key == key) _Slot(live[key]!, s.round + 1) else s,
+      ];
+    }
     final gone = {
       for (final s in _deck)
         if (!keys.contains(s.question.key) &&
@@ -238,6 +250,7 @@ class _JustPaidPageState extends ConsumerState<JustPaidPage> {
       return;
     }
     _answering.add(q.key);
+    final sorts = choice.always && asked.rulePattern != null ? asked.count : 1;
     bool applied;
     try {
       applied = await answerQuestion(
@@ -247,6 +260,9 @@ class _JustPaidPageState extends ConsumerState<JustPaidPage> {
         choice.category,
         always: choice.always,
         period: widget.period,
+        onUndo: () {
+          if (mounted) setState(() => _undone[q.key] = sorts);
+        },
       );
     } catch (_) {
       // The deck springs the card back; a pick on the back is forgotten, so
@@ -264,7 +280,7 @@ class _JustPaidPageState extends ConsumerState<JustPaidPage> {
     setState(() {
       _chosen.remove(q.key);
       _answered.add(q.key);
-      _sorted += choice.always && asked.rulePattern != null ? asked.count : 1;
+      _sorted += sorts;
     });
   }
 

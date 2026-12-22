@@ -191,6 +191,16 @@ void main() {
       },
     );
 
+    test('a subscription tip names the payee as the ledger does', () async {
+      for (final d in [5, 35, 65, 95]) {
+        final id = await add(engine, d, 499, 'ACME Fitness Club');
+        await engine.setCategory(id, 'subscriptions');
+      }
+      final tip = (await tipsOf(TipKind.subscription)).single;
+      expect(tip.id, 'subscription:acme fitness club');
+      expect(tip.label, 'ACME Fitness Club');
+    });
+
     test('the evidence is the payments "seen in N months" counts', () async {
       for (final d in [5, 35, 65, 95]) {
         await add(engine, d, 499, 'Netflix');
@@ -611,6 +621,23 @@ void main() {
         report.couldReach,
         ((3950100 + report.totalMonthly.value) * 100 / 10000000).round(),
       );
+    });
+
+    test('a payment behind two tips counts once in the total', () async {
+      await history(60);
+      // Twelve small weekend payments: a small-payments and a weekend tip.
+      for (final d in [2, 2, 3, 3, 9, 9, 10, 10, 16, 17, 23, 24]) {
+        await add(engine, d, 90, 'Chaayos');
+      }
+      final tips = (await read()).tips;
+      expect(tips.map((t) => t.kind).toSet(), {
+        TipKind.smallPayments,
+        TipKind.weekendSpend,
+      });
+      final each = tips.first.monthlySaving.value;
+      expect(tips.last.monthlySaving.value, each);
+      expect((await read()).totalMonthly.value, each);
+      expect(combinedSaving(tips).value, each);
     });
 
     test('could reach is capped at 100', () async {

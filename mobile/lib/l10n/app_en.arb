@@ -1387,7 +1387,7 @@
   "@transactionsTitle": {
     "description": "Title of the all-transactions screen."
   },
-  "transactionsSearchHint": "Search payee, UPI ID or amount",
+  "transactionsSearchHint": "Search payee, category, UPI ID or amount",
   "@transactionsSearchHint": {
     "description": "Hint of the search box on the all-transactions screen."
   },
@@ -4574,6 +4574,36 @@
       }
     }
   },
+  "saveGaugeTextCut": "Last month you spent {over}% more than you received. {count, plural, =1{One small change} other{{count} small changes}} from your own payments would cut that to {reach}%.",
+  "@saveGaugeTextCut": {
+    "description": "Save more: sentence beside the gauge after an overspent month that stays overspent.",
+    "placeholders": {
+      "over": {
+        "type": "int"
+      },
+      "count": {
+        "type": "int"
+      },
+      "reach": {
+        "type": "int"
+      }
+    }
+  },
+  "saveGaugeTextKeep": "Last month you spent {over}% more than you received. {count, plural, =1{One small change} other{{count} small changes}} from your own payments would have you keeping {reach}%.",
+  "@saveGaugeTextKeep": {
+    "description": "Save more: sentence beside the gauge after an overspent month the tips would turn round.",
+    "placeholders": {
+      "over": {
+        "type": "int"
+      },
+      "count": {
+        "type": "int"
+      },
+      "reach": {
+        "type": "int"
+      }
+    }
+  },
   "saveSeePayments": "See the payments",
   "@saveSeePayments": {
     "description": "Save more tip: button that lists the payments behind the tip."
@@ -4901,6 +4931,39 @@
     "description": "Spoken label of the savings ring without a target.",
     "placeholders": {
       "rate": {
+        "type": "int"
+      }
+    }
+  },
+  "insightsSaveOverOnly": "Spent {over}% more than last month's income",
+  "@insightsSaveOverOnly": {
+    "description": "Spoken label of the savings ring after an overspent month.",
+    "placeholders": {
+      "over": {
+        "type": "int"
+      }
+    }
+  },
+  "insightsSaveOverCut": "Spent {over}% more than last month's income, could cut that to {reach}%",
+  "@insightsSaveOverCut": {
+    "description": "Spoken label of the savings ring: overspent, still overspent with the tips.",
+    "placeholders": {
+      "over": {
+        "type": "int"
+      },
+      "reach": {
+        "type": "int"
+      }
+    }
+  },
+  "insightsSaveOverKeep": "Spent {over}% more than last month's income, could keep {reach}%",
+  "@insightsSaveOverKeep": {
+    "description": "Spoken label of the savings ring: overspent, keeping money with the tips.",
+    "placeholders": {
+      "over": {
+        "type": "int"
+      },
+      "reach": {
         "type": "int"
       }
     }

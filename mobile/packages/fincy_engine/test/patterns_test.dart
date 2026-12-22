@@ -128,6 +128,16 @@ void main() {
       );
     });
 
+    test('a driver seen again later still counts while new', () {
+      final txns = [
+        ..._rides(hour: 8, minute: 10, base: 8000),
+        for (var i = 0; i < 3; i++)
+          _txn(_day(1, 1 + i, 9), 9000, payee: 'same'),
+      ];
+      final c = _only(detectPatterns(txns, nowUtc: _now), PatternKind.rides);
+      expect(c.facts['count'], 14);
+    });
+
     test('weekend, merchant and old payments are ignored', () {
       final txns = [
         for (var i = 0; i < 12; i++)

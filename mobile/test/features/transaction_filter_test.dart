@@ -56,6 +56,21 @@ void main() {
     expect(const TransactionFilter().isActive, isFalse);
   });
 
+  test('a category name finds spends, held ones too, never a transfer', () {
+    final rows = [
+      entry(id: 1, counterparty: 'A'),
+      entry(id: 2, counterparty: 'B', ledgerClass: LedgerClass.needsReview),
+      entry(id: 3, counterparty: 'C', ledgerClass: LedgerClass.transfer),
+    ];
+    final found = filterEntries(
+      rows,
+      const TransactionFilter(query: 'misc'),
+      _now,
+      categoryName: (_) => 'Misc',
+    );
+    expect(_ids(found), [1, 2]);
+  });
+
   test('isActive follows each field', () {
     expect(const TransactionFilter(query: ' x ').isActive, isTrue);
     expect(const TransactionFilter(query: '  ').isActive, isFalse);
