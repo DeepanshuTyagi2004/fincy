@@ -2521,6 +2521,15 @@
       }
     }
   },
+  "splitsCancelOut": "Balances with {name} cancel out.",
+  "@splitsCancelOut": {
+    "description": "Splits: debts with this person in different groups add up to zero but are still open.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "splitsSettleTitle": "Settle up with {name}",
   "@splitsSettleTitle": {
     "description": "Splits: Settle up with {name}",
@@ -2534,6 +2543,10 @@
   "@splitsReceiving": {
     "description": "Splits: Receiving"
   },
+  "splitsNoMoney": "No money moves",
+  "@splitsNoMoney": {
+    "description": "Settle up: shown instead of Paying or Receiving when balances cancel out."
+  },
   "splitsPaying": "Paying",
   "@splitsPaying": {
     "description": "Splits: Paying"
@@ -2545,6 +2558,10 @@
   "splitsRecordReceived": "Record a payment I received",
   "@splitsRecordReceived": {
     "description": "Splits: Record a payment I received"
+  },
+  "splitsMarkSettled": "Mark as settled",
+  "@splitsMarkSettled": {
+    "description": "Settle up: button closing balances that cancel out."
   },
   "splitsRecordPaid": "Record a payment",
   "@splitsRecordPaid": {
@@ -7667,6 +7684,14 @@
   "settleDeleteMessage": "It is removed for both of you and the balance changes back. A linked payment counts in full again.",
   "@settleDeleteMessage": {
     "description": "Confirm message."
+  },
+  "settleDeleteAllMessage": "This removes the whole settle-up, in every group it covered, for both of you. The balances change back.",
+  "@settleDeleteAllMessage": {
+    "description": "Confirm message for a settle-up divided over groups."
+  },
+  "settleCancelledOut": "Balances cancelled out",
+  "@settleCancelledOut": {
+    "description": "Settle-up row: no money moved, debts in different groups cancelled out."
   },
   "settleDeleteFailed": "Could not delete this. Try again.",
   "@settleDeleteFailed": {

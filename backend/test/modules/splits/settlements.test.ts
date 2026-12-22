@@ -83,6 +83,7 @@ describe('POST /v1/settlements (date and note)', () => {
       createdBy: a.id,
       createdAt: expect.stringMatching(/Z$/),
       deleted: false,
+      settleUpId: null,
     });
   });
 

@@ -55,6 +55,7 @@ class SettlePage extends ConsumerWidget {
         onRetry: () {
           ref
             ..invalidate(balancesProvider)
+            ..invalidate(balanceBreakdownProvider)
             ..invalidate(pendingPeopleProvider)
             ..invalidate(groupDetailProvider)
             ..invalidate(personViewProvider(key));
@@ -215,6 +216,7 @@ class _FormState extends ConsumerState<_Form> {
     final text = Theme.of(context).textTheme;
     final person = widget.person;
     final net = person.net;
+    final cancelsOut = person.cancelsOut;
 
     // The hero shows what is being recorded: the typed amount, live.
     final typed = parsePaise(_amount.text) ?? 0;
@@ -233,7 +235,11 @@ class _FormState extends ConsumerState<_Form> {
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   Text(
-                    _iOwe ? l10n.splitsPaying : l10n.splitsReceiving,
+                    cancelsOut
+                        ? l10n.splitsNoMoney
+                        : _iOwe
+                        ? l10n.splitsPaying
+                        : l10n.splitsReceiving,
                     style: text.bodyMedium!.copyWith(color: colors.text2),
                   ),
                   AmountText(
@@ -266,7 +272,9 @@ class _FormState extends ConsumerState<_Form> {
           // Clear of the node travelling on the outer ring.
           const SizedBox(height: Space.s16),
           Text(
-            net == 0
+            cancelsOut
+                ? l10n.splitsCancelOut(person.name)
+                : net == 0
                 ? l10n.splitsSettledWith(person.name)
                 : _iOwe
                 ? l10n.splitsYouOweAmount(
@@ -281,7 +289,7 @@ class _FormState extends ConsumerState<_Form> {
             style: text.bodyMedium!.copyWith(color: colors.text3),
           ),
           // Pending people have no server settle-up: nothing to link.
-          if (!person.pending) ...[
+          if (!person.pending && !cancelsOut) ...[
             const SizedBox(height: Space.s24),
             SettlePaymentPicker(
               receiving: !_iOwe,
@@ -313,18 +321,19 @@ class _FormState extends ConsumerState<_Form> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                TextField(
-                  key: const ValueKey('settle-amount'),
-                  controller: _amount,
-                  onChanged: (_) => setState(() {}),
-                  keyboardType: const TextInputType.numberWithOptions(
-                    decimal: true,
+                if (!cancelsOut)
+                  TextField(
+                    key: const ValueKey('settle-amount'),
+                    controller: _amount,
+                    onChanged: (_) => setState(() {}),
+                    keyboardType: const TextInputType.numberWithOptions(
+                      decimal: true,
+                    ),
+                    decoration: InputDecoration(
+                      labelText: l10n.splitsAmount,
+                      prefixText: '₹ ',
+                    ),
                   ),
-                  decoration: InputDecoration(
-                    labelText: l10n.splitsAmount,
-                    prefixText: '₹ ',
-                  ),
-                ),
                 if (!person.pending)
                   TextField(
                     key: const ValueKey('settle-note-field'),
@@ -354,7 +363,13 @@ class _FormState extends ConsumerState<_Form> {
             const NotConnectedNotice(),
           ],
           const SizedBox(height: Space.s16),
-          if (_iOwe)
+          if (cancelsOut)
+            FincyButton(
+              kind: FincyButtonKind.outline,
+              label: l10n.splitsMarkSettled,
+              onPressed: _busy ? null : () => _record(0, paid: false),
+            )
+          else if (_iOwe)
             FincyButton(
               kind: FincyButtonKind.outline,
               label: l10n.splitsRecordPaid,

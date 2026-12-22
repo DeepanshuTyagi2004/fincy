@@ -52,6 +52,7 @@ class PersonPage extends ConsumerWidget {
         onRetry: () {
           ref
             ..invalidate(balancesProvider)
+            ..invalidate(balanceBreakdownProvider)
             ..invalidate(pendingPeopleProvider)
             ..invalidate(groupDetailProvider)
             ..invalidate(personViewProvider(key));
@@ -230,6 +231,8 @@ class _ContentState extends ConsumerState<_Content> {
         l10n.splitsPersonOwesYou(person.name)
       else if (net < 0)
         l10n.splitsPersonYouOwe(person.name)
+      else if (person.cancelsOut)
+        l10n.splitsCancelOut(person.name)
       else
         l10n.splitsSettledWith(person.name),
     ];

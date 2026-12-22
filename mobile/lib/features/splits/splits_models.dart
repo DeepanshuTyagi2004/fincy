@@ -304,6 +304,7 @@ class Settlement {
     this.groupId,
     this.note,
     this.deleted = false,
+    this.settleUpId,
   });
 
   factory Settlement.fromJson(Map<String, Object?> json) => Settlement(
@@ -323,6 +324,7 @@ class Settlement {
     createdBy: json['createdBy']! as String,
     createdAt: DateTime.parse(json['createdAt']! as String),
     deleted: json['deleted'] as bool? ?? false,
+    settleUpId: json['settleUpId'] as String?,
   );
 
   final String id;
@@ -343,6 +345,13 @@ class Settlement {
 
   /// Whether the user is a party: only a party can delete it.
   bool get isParty => withUserId != null;
+
+  /// Set when one settle-up was divided over several groups: the id of the
+  /// whole, which every row of it carries. Deleting one row deletes them all.
+  final String? settleUpId;
+
+  /// The id a payment on this phone is linked to.
+  String get linkId => settleUpId ?? id;
 
   /// The calendar day the money changed hands (a date, no time of day).
   final DateTime occurredOn;

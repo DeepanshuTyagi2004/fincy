@@ -3808,6 +3808,12 @@ abstract class AppLocalizations {
   /// **'You are settled up with {name}.'**
   String splitsSettledWith(String name);
 
+  /// Splits: debts with this person in different groups add up to zero but are still open.
+  ///
+  /// In en, this message translates to:
+  /// **'Balances with {name} cancel out.'**
+  String splitsCancelOut(String name);
+
   /// Splits: Settle up with {name}
   ///
   /// In en, this message translates to:
@@ -3819,6 +3825,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Receiving'**
   String get splitsReceiving;
+
+  /// Settle up: shown instead of Paying or Receiving when balances cancel out.
+  ///
+  /// In en, this message translates to:
+  /// **'No money moves'**
+  String get splitsNoMoney;
 
   /// Splits: Paying
   ///
@@ -3837,6 +3849,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Record a payment I received'**
   String get splitsRecordReceived;
+
+  /// Settle up: button closing balances that cancel out.
+  ///
+  /// In en, this message translates to:
+  /// **'Mark as settled'**
+  String get splitsMarkSettled;
 
   /// Splits: I already paid
   ///
@@ -9430,6 +9448,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'It is removed for both of you and the balance changes back. A linked payment counts in full again.'**
   String get settleDeleteMessage;
+
+  /// Confirm message for a settle-up divided over groups.
+  ///
+  /// In en, this message translates to:
+  /// **'This removes the whole settle-up, in every group it covered, for both of you. The balances change back.'**
+  String get settleDeleteAllMessage;
+
+  /// Settle-up row: no money moved, debts in different groups cancelled out.
+  ///
+  /// In en, this message translates to:
+  /// **'Balances cancelled out'**
+  String get settleCancelledOut;
 
   /// Settle-up detail: delete failed.
   ///

@@ -75,6 +75,7 @@ Mistakes that are easy to make in this project and costly to fix later. Add new 
 - **A throwing referral or other optional hook rolls back sign-up.** Hooks that run inside the sign-in transaction (`onNewUser`) swallow and log their own errors.
 
 - **A lost reply is not a failed save.** A timeout after `POST /v1/splits` or `/v1/settlements` can mean the row exists. A create that moves money needs a form-scoped `clientId` with a unique index; a read-then-insert check alone loses the race.
+- **A total across groups is not a place to save money.** A settle-up saved outside groups hid the total while every group still showed the debt. Write the rows where the debts are (`divideSettleUp`), and never drop a person just because their parts add up to zero.
 
 ## Flutter and Dart
 - **Business logic in widgets.** It becomes untestable. Keep parsing and classification in pure Dart.

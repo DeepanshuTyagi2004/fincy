@@ -117,7 +117,8 @@ const settlementBody = z
   .object({
     withUserId: z.uuid(),
     groupId: z.uuid().optional(),
-    paise: PAISE,
+    // 0 is for a settle-up without a group whose parts cancel out; the service refuses it otherwise.
+    paise: z.number().int().min(0).max(1_000_000_000),
     direction: z.enum(['paid', 'received']),
     occurredOn: z.string().max(10).optional(),
     note: z.string().trim().max(200).optional(),
