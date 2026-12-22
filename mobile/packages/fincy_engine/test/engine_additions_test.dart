@@ -411,6 +411,23 @@ void main() {
     ),
   ]) {
     test(
+      'an $name is saved once even when the classify after it fails',
+      () async {
+        // A thrown error would tell the user it was not saved, and a second try
+        // would add it twice.
+        await engine.database.customStatement(
+          'CREATE TRIGGER broken BEFORE INSERT ON txn_classification '
+          "BEGIN SELECT RAISE(ABORT, 'broken'); END",
+        );
+        final id = await add();
+        await engine.database.customStatement('DROP TRIGGER broken');
+        await engine.classifyIfDirty();
+        expect((await engine.watchLedger().first).single.id, id);
+        expect(await engine.database.hasUnclassified(), isFalse);
+      },
+    );
+
+    test(
       'an $name added while the ledger is being classified is saved',
       () async {
         await Future.wait([
