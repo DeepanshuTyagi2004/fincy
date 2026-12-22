@@ -714,4 +714,45 @@ void main() {
       expect(back.status, PatternStatus.suggested);
     });
   });
+
+  test('a generic card-bill receipt is a transfer, not income (#70)', () async {
+    IncomingSms receipt(String body) => IncomingSms(
+      sender: 'AD-ICICIB',
+      body: RawText(body),
+      receivedAt: DateTime.utc(2026, 12, 7, 10),
+    );
+    // Synthetic wording that no template fits.
+    await engine.ingest([
+      receipt(
+        'Payment of Rs 2,000.00 has been received on your ICICI Bank Credit '
+        'Card XX1234 through UPI. UPI Ref no 400000000001.',
+      ),
+      receipt(
+        'We have received a payment of Rs 3,000.00 for A/c. It is credited to '
+        'your card ending 1234. Ref no 400000000002.',
+      ),
+      receipt(
+        'Payment of Rs 4,000.00 towards your Credit Card XX1234 has been '
+        'received. Ref no 400000000003.',
+      ),
+    ]);
+    expect([
+      for (final e in await ledger()) e.ledgerClass,
+    ], everyElement(LedgerClass.transfer));
+    expect(await ledger(), hasLength(3));
+  });
+
+  test('a refund to a card is not read as a bill receipt (#70)', () async {
+    await engine.ingest([
+      IncomingSms(
+        sender: 'AD-ICICIB',
+        body: RawText(
+          'Refund of payment Rs 700.00 credited to your ICICI Bank Credit Card '
+          'XX1234. Ref no 400000000004.',
+        ),
+        receivedAt: DateTime.utc(2026, 12, 7, 10),
+      ),
+    ]);
+    expect((await ledger()).single.ledgerClass, LedgerClass.income);
+  });
 }

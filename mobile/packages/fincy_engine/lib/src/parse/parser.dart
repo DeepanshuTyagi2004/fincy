@@ -336,11 +336,16 @@ final class Parser {
         facts.accountLast4 == null &&
         facts.reference == null &&
         _confirmation.hasMatch(text);
+    final billReceipt =
+        facts.direction == Direction.credit && isCardBillReceipt(text);
     return Parsed(
       facts,
+      kind: billReceipt ? TemplateKind.cardPayment : TemplateKind.payment,
       ParserStamp(
         _bundle.version,
-        confirmation
+        billReceipt
+            ? genericCardPaymentTemplateId
+            : confirmation
             ? genericConfirmationTemplateId
             : namesDebitCard(text)
             ? genericDebitCardTemplateId
