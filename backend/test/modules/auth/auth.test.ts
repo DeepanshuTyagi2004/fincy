@@ -12,11 +12,12 @@ import { PushTokenSchema } from '../../../src/modules/push/push.entity.js';
 import { DeviceSchema, UserSchema } from '../../../src/modules/users/user.entity.js';
 import { testApp, type TestApp } from '../../support/app.js';
 import { createDevice, createUser } from '../../support/users.js';
-import { deletedUids, fakeDeps, fbToken } from './fakes.js';
+import { fakeDeps, fbToken } from './fakes.js';
 
 let t: TestApp;
 const onNewUser = vi.fn(async () => {});
 const onAccountDeleted = vi.fn(async () => {});
+const deletionQueue = vi.fn(async () => {});
 const em = () => t.db.orm.em.fork();
 let n = 0;
 const phone = () => `+9177${String(++n).padStart(8, '0')}`;
@@ -31,7 +32,7 @@ const refreshReq = (refreshToken: string, deviceId: string) =>
   request(t.app).post('/v1/auth/refresh').send({ refreshToken, deviceId });
 
 beforeAll(async () => {
-  t = await testApp({ auth: fakeDeps({ onNewUser, onAccountDeleted }) });
+  t = await testApp({ auth: fakeDeps({ onNewUser, onAccountDeleted }), deletionQueue });
 });
 afterAll(() => t.close());
 
@@ -374,21 +375,10 @@ describe('/v1/me', () => {
       const devs = await em().find(DeviceSchema, { user: s.user.id } as never);
       expect(devs.every((d) => d.revokedAt !== null)).toBe(true);
       expect(onAccountDeleted).toHaveBeenLastCalledWith(expect.anything(), s.user.id);
-      expect(deletedUids).toContain('del-1');
+      expect(deletionQueue).toHaveBeenLastCalledWith(expect.anything(), s.user.id, ['del-1']);
       const again = await fb(b);
       expect(again.body).toMatchObject({ isNew: true });
       expect(again.body.user.id).not.toBe(s.user.id);
-    });
-
-    it('a failing Firebase deleteUser does not fail the request or log PII; no uid skips it', async () => {
-      const ph = phone();
-      const s = (await fb(body({ idToken: fbToken({ uid: 'fail-1', phoneNumber: ph }) }))).body;
-      const spy = vi.spyOn(console, 'error').mockImplementation(() => {});
-      const res = await del({ Authorization: `Bearer ${s.accessToken}` }, fbToken({ uid: 'fail-1', phoneNumber: ph }));
-      expect(res.status).toBe(204);
-      expect(spy).toHaveBeenCalledWith('firebase_delete_failed', { correlationId: expect.any(String) });
-      expect(JSON.stringify(spy.mock.calls)).not.toContain(ph);
-      spy.mockRestore();
     });
 
     it('matches a Truecaller-only user by phone', async () => {
