@@ -306,6 +306,7 @@ Map<int, TransferMark> transferMarksOf(
             ? TemplateKind.cardPayment
             : TemplateKind.payment,
         merchant: merchantOf[r.id],
+        byCard: r.method == PaymentMethod.card.name,
       ),
 ], userName: userName);
 
