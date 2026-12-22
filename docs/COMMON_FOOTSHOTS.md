@@ -74,8 +74,12 @@ Mistakes that are easy to make in this project and costly to fix later. Add new 
 - **Soft delete skips database cascades.** `DELETE /v1/me` only sets `deleted_at`, so FK `on delete cascade` never runs. Each module cleans up explicitly (`cleanupDeletedAccount`), and background paths (reconcile, webhooks, voided notifications) must skip deleted users or they re-create data.
 - **A throwing referral or other optional hook rolls back sign-up.** Hooks that run inside the sign-in transaction (`onNewUser`) swallow and log their own errors.
 
+- **A lost reply is not a failed save.** A timeout after `POST /v1/splits` or `/v1/settlements` can mean the row exists. A create that moves money needs a form-scoped `clientId` with a unique index; a read-then-insert check alone loses the race.
+- **A total across groups is not a place to save money.** A settle-up saved outside groups hid the total while every group still showed the debt. Write the rows where the debts are (`divideSettleUp`), and never drop a person just because their parts add up to zero.
+
 ## Flutter and Dart
 - **Business logic in widgets.** It becomes untestable. Keep parsing and classification in pure Dart.
+- **A write after an `await` in a widget is lost when the widget is closed.** `ref` throws once disposed, and a catch-all hides it. A save followed by a local write belongs in a provider (`splitSaverProvider`), not in the sheet or page.
 - **Schema change without a migration.** Existing users' DB breaks on upgrade. Always add a Drift migration and test the upgrade from the previous version.
 - **drift does not wrap `onUpgrade` in a transaction.** The app killed midway kept some new columns with the old version number, so every later open failed with `duplicate column name`. `onUpgrade` now runs in one transaction that also sets `user_version`: drift sets it only afterwards, which leaves a second gap. Keep new steps inside it (`interrupted_upgrade_test.dart`).
 - **Secrets in `--dart-define` or source.** These ship in the APK and are extractable. Keep real secrets server-side.

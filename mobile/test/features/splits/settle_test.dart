@@ -18,7 +18,8 @@ FakeApi _api() =>
 
 List<Object?> _settlements(FakeApi api) => [
   for (final r in api.requests)
-    if (r.method == 'POST' && r.path == '/v1/settlements') r.body,
+    if (r.method == 'POST' && r.path == '/v1/settlements')
+      {...r.body! as Map<String, Object?>}..remove('clientId'),
 ];
 
 void main() {
@@ -169,6 +170,34 @@ void main() {
       await tester.pumpAndSettle();
       expect(api.count('POST', '/v1/settlements'), 2);
       expect(find.byType(SettlePage), findsNothing);
+      final ids = [
+        for (final r in api.requests)
+          if (r.method == 'POST') (r.body! as Map)['clientId'],
+      ];
+      expect(ids.first, isNotNull);
+      expect(ids.last, ids.first);
+    });
+
+    shellTest('a form changed after a saved try says so and closes', (
+      tester,
+    ) async {
+      final api = splitsApi()
+        ..on(
+          'POST',
+          '/v1/settlements',
+          (_) => const FakeReply(409, {'error': 'client_id_reused'}),
+        );
+      await openSplits(tester, api, location: '/person/$priyaId');
+      await tester.tap(find.text('Settle up'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Record a payment'));
+      await tester.pumpAndSettle();
+      expect(find.byType(SettlePage), findsNothing);
+      expect(
+        find.text('Your earlier try was saved. These changes were not.'),
+        findsOneWidget,
+      );
+      expect(api.count('GET', '/v1/balances'), 2);
     });
 
     shellTest('a pending person is settled on this device only', (

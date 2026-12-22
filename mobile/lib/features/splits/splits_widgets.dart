@@ -28,6 +28,11 @@ import 'splits_repository.dart';
 bool isNotConnected(Object e) =>
     e is ApiException && e.status == 403 && e.code == 'not_connected';
 
+/// The server already holds an earlier try of this form, with other content
+/// (409 `client_id_reused`): nothing more was saved.
+bool isAlreadySaved(Object e) =>
+    e is ApiException && e.status == 409 && e.code == 'client_id_reused';
+
 /// The network state for a failed server part of a screen, in a card of its
 /// own, so the device-only part beside it stays on screen.
 class ServerPartNotice extends StatelessWidget {

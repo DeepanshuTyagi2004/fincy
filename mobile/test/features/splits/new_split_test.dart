@@ -73,7 +73,9 @@ Future<void> _exact(WidgetTester tester, Map<String, String> amounts) async {
 List<SeenRequest> _posts(FakeApi api) =>
     api.requests.where((r) => r.method == 'POST' && r.path == _post).toList();
 
-Map<String, Object?> _body(SeenRequest r) => r.body! as Map<String, Object?>;
+/// The body without the form's id, which is random.
+Map<String, Object?> _body(SeenRequest r) =>
+    {...r.body! as Map<String, Object?>}..remove('clientId');
 
 void main() {
   group('new split', () {

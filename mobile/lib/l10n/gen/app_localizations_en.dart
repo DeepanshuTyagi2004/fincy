@@ -2254,12 +2254,20 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String splitsCancelOut(String name) {
+    return 'Balances with $name cancel out.';
+  }
+
+  @override
   String splitsSettleTitle(String name) {
     return 'Settle up with $name';
   }
 
   @override
   String get splitsReceiving => 'Receiving';
+
+  @override
+  String get splitsNoMoney => 'No money moves';
 
   @override
   String get splitsPaying => 'Paying';
@@ -2269,6 +2277,9 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get splitsRecordReceived => 'Record a payment I received';
+
+  @override
+  String get splitsMarkSettled => 'Mark as settled';
 
   @override
   String get splitsRecordPaid => 'Record a payment';
@@ -2334,6 +2345,10 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get splitsSave => 'Save split';
+
+  @override
+  String get splitsAlreadySaved =>
+      'Your earlier try was saved. These changes were not.';
 
   @override
   String get splitsSaveFailed => 'Could not save the split. Try again.';
@@ -5863,6 +5878,13 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get settleDeleteMessage =>
       'It is removed for both of you and the balance changes back. A linked payment counts in full again.';
+
+  @override
+  String get settleDeleteAllMessage =>
+      'This removes the whole settle-up, in every group it covered, for both of you. The balances change back.';
+
+  @override
+  String get settleCancelledOut => 'Balances cancelled out';
 
   @override
   String get settleDeleteFailed => 'Could not delete this. Try again.';

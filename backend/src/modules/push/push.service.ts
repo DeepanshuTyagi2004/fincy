@@ -180,7 +180,9 @@ export function createSplitEvents(enqueue: PushEnqueue): SplitEvents {
       }),
     settlement: (em, actorId, withUserId, paise, groupId) =>
       safely(async () => {
-        const body = `${await nameOf(em, actorId)} recorded a ${formatRupees(paise)} settle-up with you`;
+        // No money moved: debts in different groups cancelled each other out.
+        const what = paise === 0 ? 'settled up your balances with you' : `recorded a ${formatRupees(paise)} settle-up with you`;
+        const body = `${await nameOf(em, actorId)} ${what}`;
         const data: Record<string, string> = { kind: 'settlement' };
         if (groupId !== undefined) data.groupId = groupId;
         await notifyUsers(em, enqueue, [withUserId], { title: 'Fincy', body, data }, actorId);
