@@ -137,6 +137,97 @@ void main() {
     expect(find.text('2 payments'), findsOneWidget);
   });
 
+  shellTest('the month ring is the month the date chip picks', (tester) async {
+    final engine = await openEngine(tester);
+    await pumpApp(
+      tester,
+      engine,
+      reducedMotion: true,
+      initialLocation: '/transactions',
+      size: _tall,
+      overrides: [ledgerOf(_entries)],
+    );
+    await tester.ensureVisible(find.text('Last month'));
+    await tester.tap(find.text('Last month'));
+    await tester.pumpAndSettle();
+    final card = find.byKey(const ValueKey('transactions-month-card'));
+    expect(
+      find.descendant(of: card, matching: find.text('Nov')),
+      findsOneWidget,
+    );
+    expect(find.bySemanticsLabel('Nov, day 30 of 30'), findsOneWidget);
+  });
+
+  shellTest('a linked range inside a past month rings that month', (
+    tester,
+  ) async {
+    final engine = await openEngine(tester);
+    await pumpApp(
+      tester,
+      engine,
+      reducedMotion: true,
+      initialLocation: '/transactions?from=2026-11-01&to=2026-11-15',
+      size: _tall,
+      overrides: [ledgerOf(_entries)],
+    );
+    expect(find.bySemanticsLabel('Nov, day 30 of 30'), findsOneWidget);
+  });
+
+  shellTest('a payee link names the payee it sums', (tester) async {
+    final engine = await openEngine(tester);
+    await pumpApp(
+      tester,
+      engine,
+      reducedMotion: true,
+      initialLocation: '/transactions?payee=swiggy&dir=spent',
+      size: _tall,
+      overrides: [ledgerOf(_entries)],
+    );
+    expect(find.text('Spent at Swiggy'), findsOneWidget);
+  });
+
+  shellTest('an income category chip sums what was received', (tester) async {
+    final engine = await openEngine(tester);
+    await pumpApp(
+      tester,
+      engine,
+      reducedMotion: true,
+      initialLocation: '/transactions',
+      size: _tall,
+      overrides: [
+        ledgerOf([
+          _withCategory(
+            entry(
+              id: 1,
+              counterparty: 'Acme',
+              direction: Direction.credit,
+              paise: 5000000,
+              at: DateTime.utc(2026, 12, 1, 5),
+            ),
+            'salary',
+          ),
+        ]),
+      ],
+    );
+    final chip = find.byKey(const ValueKey('category-salary'));
+    await tester.ensureVisible(chip);
+    await tester.tap(chip);
+    await tester.pumpAndSettle();
+    final card = find.byKey(const ValueKey('transactions-month-card'));
+    expect(find.text('1 payment'), findsOneWidget);
+    expect(
+      find.descendant(
+        of: card,
+        matching: find.textContaining('₹50,000', findRichText: true),
+      ),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(of: card, matching: find.text('Received')),
+      findsOneWidget,
+    );
+  });
+
   shellTest('the needs-review link lists exactly the pill\'s rows', (
     tester,
   ) async {
