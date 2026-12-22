@@ -126,6 +126,7 @@ export function authRouter(config: Config, deps: AuthDeps): Router {
       firebaseUid: id.uid,
       ...(id.phoneNumber ? { phone: id.phoneNumber } : {}),
       ...(id.email ? { email: id.email } : {}),
+      ...(id.providerIds ? { providerIds: id.providerIds } : {}),
       key: limiterKey(id.phoneNumber ?? id.uid),
     };
   });

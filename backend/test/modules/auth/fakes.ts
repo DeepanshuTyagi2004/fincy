@@ -2,7 +2,7 @@ import type { AuthDeps } from '../../../src/modules/auth/auth.routes.js';
 import type { FirebaseIdentity } from '../../../src/modules/auth/firebase.js';
 
 /** Token format for the fake Firebase verifier: `fake:<json>`; anything else is invalid. */
-export const fbToken = (id: { uid: string; phoneNumber?: string; email?: string; authAgeSec?: number }) =>
+export const fbToken = (id: { uid: string; phoneNumber?: string; email?: string; authAgeSec?: number; providerIds?: string[] }) =>
   `fake:${JSON.stringify(id)}`;
 
 /** Uids passed to the fake `deleteUser`; a uid starting with `fail` rejects. */
@@ -22,6 +22,7 @@ export function fakeDeps(over: Partial<AuthDeps> = {}): AuthDeps {
           uid: j.uid,
           ...(j.phoneNumber ? { phoneNumber: j.phoneNumber } : {}),
           ...(j.email ? { email: j.email } : {}),
+          ...(j.providerIds ? { providerIds: j.providerIds } : {}),
           authTime: new Date(Date.now() - (j.authAgeSec ?? 10) * 1000),
         };
       },
