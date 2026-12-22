@@ -148,5 +148,35 @@
     "sender": "HDFCBK",
     "body": "Rs.250.00 debited from a/c XX1234",
     "admit": false
+  },
+  {
+    "name": "SBI UPI debit with no currency",
+    "sender": "AX-SBIUPI",
+    "body": "Dear UPI user A/C X1234 debited by 250.0 on date 04Dec26 trf to RAVI KUMAR Refno 634512345678. -SBI",
+    "admit": true
+  },
+  {
+    "name": "Union Bank debit with Rs colon",
+    "sender": "VM-UNIONB",
+    "body": "A/c *1234 Debited for Rs:500.00 on 04-12-2026 by Mob Bk ref no 634512345678 -Union Bank of India",
+    "admit": true
+  },
+  {
+    "name": "debited by a date is not an amount",
+    "sender": "AX-SBIUPI",
+    "body": "Your card fee will be debited by 04Dec26",
+    "admit": false
+  },
+  {
+    "name": "bank SECRET OTP for a card payment",
+    "sender": "AX-AXISBK",
+    "body": "123456 is SECRET OTP for txn of INR 500.00 at SAMPLE STORE on Axis Bank card XX1234. Do not share it.",
+    "admit": false
+  },
+  {
+    "name": "account ending before 'is debited using OTP' is not an OTP",
+    "sender": "AX-AXISBK",
+    "body": "INR 500.00: a/c 1234 is debited using OTP at SAMPLE STORE",
+    "admit": true
   }
 ]

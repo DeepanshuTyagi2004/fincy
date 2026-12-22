@@ -399,6 +399,41 @@ class FincyDatabase extends _$FincyDatabase {
         .go();
   }
 
+  /// Whether one message alone describes transaction [txnId] and the user has
+  /// neither decided anything about it nor has it in a group.
+  Future<bool> isUntouchedSingle(int txnId) async {
+    final row = await customSelect(
+      'SELECT (SELECT COUNT(*) FROM txn_events WHERE txn_id = ?1) = 1 '
+      'AND NOT EXISTS (SELECT 1 FROM user_decisions WHERE txn_id = ?1) '
+      'AND NOT EXISTS (SELECT 1 FROM txn_group_members WHERE txn_id = ?1) '
+      'AS ok',
+      variables: [Variable(txnId)],
+      readsFrom: {txnEvents, userDecisions, txnGroupMembers},
+    ).getSingle();
+    return row.read<int>('ok') == 1;
+  }
+
+  /// Whether a payment alert was ever shown or answered for [txnId].
+  Future<bool> hasPrompt(int txnId) async =>
+      await (select(
+        paymentPrompts,
+      )..where((p) => p.txnId.equals(txnId))).getSingleOrNull() !=
+      null;
+
+  /// Moves the message of transaction [txnId] to transaction [into] and
+  /// deletes [txnId], if it [isUntouchedSingle].
+  Future<void> joinIfUntouched(int txnId, {required int into}) async {
+    if (!await isUntouchedSingle(txnId)) return;
+    await (update(txnEvents)..where((l) => l.txnId.equals(txnId))).write(
+      TxnEventsCompanion(txnId: Value(into)),
+    );
+    await deleteTransactions([txnId]);
+  }
+
+  /// Detaches event [eventId] from its transaction; both rows stay.
+  Future<void> unlinkEvent(int eventId) =>
+      (delete(txnEvents)..where((l) => l.eventId.equals(eventId))).go();
+
   /// Deletes [ids] with their events, classification, decisions and scan
   /// match. An event is only deleted with the transaction it belongs to.
   Future<void> deleteTransactions(List<int> ids) async {

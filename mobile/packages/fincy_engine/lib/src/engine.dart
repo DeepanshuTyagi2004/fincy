@@ -35,6 +35,7 @@ import 'pipeline/classify_all.dart';
 import 'patterns/patterns.dart';
 import 'pipeline/history.dart';
 import 'pipeline/classify_new.dart';
+import 'pipeline/repair.dart';
 import 'pipeline/ingest.dart';
 import 'ports.dart';
 import 'reconcile/balance_gaps.dart';
@@ -558,9 +559,13 @@ final class FincyEngine {
   Future<bool> emailNeedsRescan() async =>
       (await _db.cursor(emailBundleScanned) ?? 0) < _bundleVersion;
 
-  /// Records that this bundle read the whole mailbox window.
-  Future<void> markEmailRescanned() =>
-      _db.setCursor(emailBundleScanned, _bundleVersion);
+  /// Records that this bundle read the whole mailbox window. A phone that reads
+  /// only email has no inbox [rescan], so the stored rows are repaired here.
+  Future<void> markEmailRescanned() async {
+    final moved = await repairFakeReferences(_db, _parser, _payees);
+    if (moved > 0) await reclassify();
+    await _db.setCursor(emailBundleScanned, _bundleVersion);
+  }
 
   /// Which of the Gmail message [messageIds] were already read, so a rerun
   /// does not fetch them again: kept as a payment, or read by this bundle
