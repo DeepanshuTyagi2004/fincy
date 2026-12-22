@@ -15,6 +15,20 @@ class _BrokenKeyStore implements KeyStore {
       throw StateError('keystore');
 }
 
+class _FlakyRead extends MemoryKeyStore {
+  bool broken = true;
+
+  @override
+  Future<List<int>?> read(String name) =>
+      broken ? throw StateError('keystore') : super.read(name);
+}
+
+class _NoWrite extends MemoryKeyStore {
+  @override
+  Future<void> write(String name, List<int> value) async =>
+      throw StateError('keystore');
+}
+
 void main() {
   group('SessionStore', () {
     test('round trips and clears', () async {
@@ -56,8 +70,17 @@ void main() {
       expect(ids[0], ids[1]);
     });
 
-    test('a failing key store still gives an id', () async {
-      expect(await DeviceId(_BrokenKeyStore()).get(), isNotEmpty);
+    test('a failed read throws and keeps the stored id', () async {
+      final keys = _FlakyRead()..values['device_id'] = utf8.encode('kept');
+      final device = DeviceId(keys);
+      await expectLater(device.get(), throwsStateError);
+      expect(keys.values['device_id'], utf8.encode('kept'));
+      keys.broken = false;
+      expect(await device.get(), 'kept');
+    });
+
+    test('a failed write still gives an id', () async {
+      expect(await DeviceId(_NoWrite()).get(), isNotEmpty);
     });
   });
 }

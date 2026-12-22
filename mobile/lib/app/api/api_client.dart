@@ -86,7 +86,7 @@ class ApiClient {
               public: true,
               body: {
                 ...body,
-                'deviceId': await _device.get(),
+                'deviceId': await _deviceId(),
                 'devicePlatform': devicePlatform,
               },
             )
@@ -125,6 +125,14 @@ class ApiClient {
   Future<Session?> _session() async {
     try {
       return await _sessions.read();
+    } on Object {
+      throw const ApiException.storage();
+    }
+  }
+
+  Future<String> _deviceId() async {
+    try {
+      return await _device.get();
     } on Object {
       throw const ApiException.storage();
     }
@@ -238,7 +246,7 @@ class ApiClient {
     if (session.accessToken != stale) return true;
     final res = await _once('POST', '/v1/auth/refresh', {
       'refreshToken': session.refreshToken,
-      'deviceId': await _device.get(),
+      'deviceId': await _deviceId(),
     }, null);
     // Signed out while the refresh was in flight: store nothing.
     if (epoch != _epoch) return false;
