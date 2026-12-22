@@ -1,3 +1,5 @@
+import java.util.Properties
+
 plugins {
     id("com.android.application")
     id("kotlin-android")
@@ -10,6 +12,15 @@ plugins {
 if (file("google-services.json").exists()) {
     apply(plugin = "com.google.gms.google-services")
 }
+
+// The release key is owner-provided and never in the repo
+// (docs/OPERATIONS.md, "Sign a release build").
+val releaseKey = rootProject.file("key.properties").takeIf { it.exists() }?.let { file ->
+    Properties().apply { file.inputStream().use { load(it) } }
+}
+
+// Only for an APK that stays on a developer's own phone (tool/tunnel.sh).
+val debugSigned = System.getenv("FINCY_DEBUG_SIGNING") == "1"
 
 android {
     namespace = "com.fincy.fincy"
@@ -32,14 +43,38 @@ android {
         versionName = flutter.versionName
     }
 
+    signingConfigs {
+        if (releaseKey != null) {
+            create("release") {
+                storeFile = rootProject.file(releaseKey.getProperty("storeFile"))
+                storePassword = releaseKey.getProperty("storePassword")
+                keyAlias = releaseKey.getProperty("keyAlias")
+                keyPassword = releaseKey.getProperty("keyPassword")
+            }
+        }
+    }
+
     buildTypes {
         release {
-            // TODO: Add your own signing config for the release build.
-            // Signing with the debug keys for now, so `flutter run --release` works.
-            signingConfig = signingConfigs.getByName("debug")
+            signingConfig = when {
+                debugSigned -> signingConfigs.getByName("debug")
+                else -> signingConfigs.findByName("release")
+            }
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro",
+            )
+        }
+    }
+}
+
+// Without a key Gradle would quietly build an unsigned file, so stop early.
+if (releaseKey == null && !debugSigned) {
+    tasks.matching { it.name == "preReleaseBuild" }.configureEach {
+        doFirst {
+            throw GradleException(
+                "No release key: add android/key.properties (docs/OPERATIONS.md). " +
+                    "For an APK on your own phone only, set FINCY_DEBUG_SIGNING=1.",
             )
         }
     }

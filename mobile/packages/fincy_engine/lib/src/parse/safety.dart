@@ -13,7 +13,7 @@ final _balance = RegExp(
   r'(?:(?:avl|avail|available|total avail|clear)\.?\s*)?\bbal(?:ance)?\.?\s*'
   r'(?:(?:in|of)\s+(?:your\s+)?(?:a/c|acct|account)\s*[x*\d]*\s+is\s*)?'
   r'[:\-]?\s*(?:is\s*)?'
-  r'(?:rs\.?|inr|₹)\s*:?\s*([\d,]+(?:\.\d+)?)',
+  r'(?:rs\.?|inr|₹)\s*:?\s*(\d(?:[\d,]*\d)?(?:\.\d+)?)',
   caseSensitive: false,
 );
 

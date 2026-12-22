@@ -302,7 +302,10 @@ Future<bool> _askOpenSplit(BuildContext context) async {
   return open ?? false;
 }
 
-String? _rulePattern(LedgerEntry entry) => entry.upiId ?? entry.payee;
+/// What a rule for [entry] is keyed on. None for a hand-added entry: its payee
+/// is only the label it was given.
+String? _rulePattern(LedgerEntry entry) =>
+    entry.isManual ? null : entry.upiId ?? entry.payee;
 
 /// Runs a save that the user asked for. On failure it says so and returns
 /// false; the ledger stream shows the result when it works.

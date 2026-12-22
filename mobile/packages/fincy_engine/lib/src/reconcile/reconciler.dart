@@ -7,12 +7,19 @@ final class TxnCandidate {
     required this.id,
     required this.amount,
     required this.direction,
+    required this.occurredAt,
   });
 
   final int id;
   final Paise amount;
   final Direction direction;
+  final DateTime occurredAt;
 }
+
+/// How far apart two messages of one payment with the same reference can be. A
+/// customer or policy number read as the reference comes back every week
+/// or month.
+const referenceWindow = Duration(days: 6);
 
 sealed class ReconcileDecision {
   const ReconcileDecision();
@@ -37,7 +44,9 @@ ReconcileDecision reconcile(
 ) {
   if (facts.reference == null) return const CreateNew();
   for (final c in sameReference) {
-    if (c.amount == facts.amount && c.direction == facts.direction) {
+    if (c.amount == facts.amount &&
+        c.direction == facts.direction &&
+        c.occurredAt.difference(facts.occurredAt).abs() <= referenceWindow) {
       return LinkTo(c.id);
     }
   }

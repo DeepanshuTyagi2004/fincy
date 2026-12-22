@@ -21,6 +21,7 @@ void main() {
     String? reference,
     TemplateKind kind = TemplateKind.payment,
     bool merchant = false,
+    bool byCard = false,
   }) => TransferTxn(
     id: id,
     amount: Paise(rupees * 100),
@@ -32,6 +33,7 @@ void main() {
     upiId: upiId,
     reference: reference,
     kind: kind,
+    byCard: byCard,
     // As classifyAll does: one directory match per payee, passed in.
     merchant: merchant
         ? dir.byId('swiggy')
@@ -333,5 +335,107 @@ void main() {
     expect(marks.containsKey(2), isFalse);
     expect(marks[3]!.kind, TransferKind.pair);
     expect(marks[4]!.kind, TransferKind.pair);
+  });
+
+  group('a card-bill receipt claims the bank debit that paid it (#11)', () {
+    TransferTxn receipt(
+      int id, {
+      Duration at = const Duration(hours: 2),
+      String? reference,
+    }) => txn(
+      id,
+      Direction.credit,
+      account: '9999',
+      at: at,
+      reference: reference,
+      kind: TemplateKind.cardPayment,
+    );
+
+    TransferTxn debit(
+      int id, {
+      Duration at = Duration.zero,
+      String? counterparty = 'XYZ PAYMENTS',
+      String? account = '1111',
+      String? reference,
+      int rupees = 500,
+      bool byCard = false,
+    }) => txn(
+      id,
+      Direction.debit,
+      at: at,
+      counterparty: counterparty,
+      account: account,
+      reference: reference,
+      rupees: rupees,
+      byCard: byCard,
+    );
+
+    test('an unknown payee of the same amount is the bill', () {
+      final marks = run([debit(1), receipt(2)]);
+      expect(marks[1]!.kind, TransferKind.cardBill);
+      expect(marks[2]!.kind, TransferKind.cardBill);
+    });
+
+    test('from 1 hour after the receipt back to 3 days before it', () {
+      const day = Duration(days: 1);
+      for (final (gap, claimed) in [
+        (day * 3, true),
+        (day * 3 + const Duration(minutes: 1), false),
+        (const Duration(hours: -1), true),
+        (const Duration(hours: -1, minutes: -1), false),
+      ]) {
+        final marks = run([debit(1), receipt(2, at: gap)]);
+        expect(marks.containsKey(1), claimed, reason: '$gap');
+      }
+    });
+
+    test('a shared reference claims at any distance and goes first', () {
+      final marks = run([
+        debit(1, reference: 'R1'),
+        debit(2, at: const Duration(days: 9)),
+        receipt(3, at: const Duration(days: 9, hours: 1), reference: 'R1'),
+      ]);
+      expect(marks.keys, unorderedEquals([1, 3]));
+    });
+
+    test('only the nearest debit is claimed', () {
+      final marks = run([
+        debit(1),
+        debit(2, at: const Duration(hours: 1)),
+        receipt(3),
+      ]);
+      expect(marks.keys, unorderedEquals([2, 3]));
+    });
+
+    test('two receipts of one bill claim one debit', () {
+      final marks = run([
+        debit(1),
+        debit(2, at: const Duration(hours: 1)),
+        receipt(3),
+        receipt(4, at: const Duration(hours: 3)),
+      ]);
+      expect(marks.containsKey(1), isFalse);
+    });
+
+    test('a debit known as the bill already leaves others alone', () {
+      final marks = run([
+        debit(1, counterparty: 'CRED CLUB'),
+        debit(2, at: const Duration(hours: 1)),
+        receipt(3),
+      ]);
+      expect(marks.containsKey(2), isFalse);
+    });
+
+    test('never a known merchant, a card spend, the card itself or another '
+        'amount', () {
+      for (final d in [
+        txn(1, Direction.debit, counterparty: 'SWIGGY', merchant: true),
+        debit(1, byCard: true),
+        debit(1, account: '9999'),
+        debit(1, rupees: 501),
+      ]) {
+        expect(run([d, receipt(2)]).keys, [2]);
+      }
+    });
   });
 }

@@ -924,6 +924,35 @@
   "@budgetNewSave": {
     "description": "Save button of the new-budget screen."
   },
+  "budgetRemove": "Remove budget",
+  "@budgetRemove": {
+    "description": "New budget screen: tooltip of the icon that removes the picked choice's budget."
+  },
+  "budgetRemoveTitle": "Remove {name} budget?",
+  "@budgetRemoveTitle": {
+    "description": "Confirm dialog title. name is Overall or a category name.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "budgetRemoveMessage": "Your payments stay. Only the monthly limit is removed.",
+  "@budgetRemoveMessage": {
+    "description": "Confirm dialog body for removing a budget."
+  },
+  "budgetRemoveConfirm": "Remove",
+  "@budgetRemoveConfirm": {
+    "description": "Confirm dialog button that removes the budget."
+  },
+  "budgetRemoved": "Budget removed",
+  "@budgetRemoved": {
+    "description": "Snack after a budget was removed."
+  },
+  "budgetRemoveFailed": "Could not remove the budget. Try again.",
+  "@budgetRemoveFailed": {
+    "description": "Snack when removing a budget failed."
+  },
   "budgetNewFailed": "Could not save the budget. Try again.",
   "@budgetNewFailed": {
     "description": "Error when saving a budget failed."
@@ -1085,7 +1114,7 @@
   "helpFaq1Q": "Why does Fincy need SMS access?",
   "helpFaq1A": "Bank alerts are the only place your payments are written down. Fincy reads transaction messages on your phone and ignores everything else.",
   "helpFaq2Q": "Is my data uploaded?",
-  "helpFaq2A": "Your payments, categories and splits stay on this phone. Only category votes for a UPI ID are shared, and only if you opt in, never amounts or names.",
+  "helpFaq2A": "Your payments and categories stay on this phone. Splits with people on Fincy, with their notes and photos, are kept on our server so everyone in them can see them. Category votes for a UPI ID are shared only if you opt in, never amounts or names.",
   "helpFaq3Q": "How are splits counted?",
   "helpFaq3A": "Each expense you split counts once, however many people share it. Free includes 3 a day; Premium has no limit.",
   "helpFaq4Q": "How do I cancel Premium?",
@@ -1190,7 +1219,7 @@
       }
     }
   },
-  "privacyBody": "Your payments, categories and splits stay on this phone.",
+  "privacyBody": "Your payments and categories stay on this phone. Splits with people on Fincy, with their notes and photos, are kept on our server so everyone in them can see them.",
   "privacyRegistryTitle": "Share category votes",
   "privacyRegistrySubtitle": "Help others see common categories for a UPI ID. Never amounts or names.",
   "planPremiumBody": "You have Premium.",
@@ -2005,7 +2034,7 @@
   "@termsPlaceholder": {
     "description": "Banner on the terms page while the legal text is not final."
   },
-  "termsBody": "Fincy keeps your payments, categories and splits on this phone. Premium is billed by your store account and renews until you cancel it there. You can restore a purchase on any phone signed in to the same store account.",
+  "termsBody": "Fincy keeps your payments and categories on this phone. Splits with people on Fincy are kept on our server. Premium is billed by your store account and renews until you cancel it there. You can restore a purchase on any phone signed in to the same store account.",
   "@termsBody": {
     "description": "Placeholder body of the terms page."
   },

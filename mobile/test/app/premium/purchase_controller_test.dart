@@ -1,6 +1,9 @@
+import 'dart:async';
 import 'dart:io';
 
+import 'package:fincy/app/auth/auth_state.dart';
 import 'package:fincy/app/auth/entitlement.dart';
+import 'package:fincy/app/clock.dart';
 import 'package:fincy/app/import_controller.dart';
 import 'package:fincy/app/premium/purchase_controller.dart';
 import 'package:fincy/app/premium/store_service.dart';
@@ -31,6 +34,8 @@ class _Rig {
 Future<_Rig> _make({
   TargetPlatform platform = TargetPlatform.android,
   bool premiumAfter = true,
+  AuthState auth = const Ready(),
+  DateTime Function()? clock,
 }) async {
   final rig = await PremiumRig.create();
   final dev = await rig.deviceId();
@@ -48,6 +53,8 @@ Future<_Rig> _make({
     overrides: [
       ...rig.overrides(),
       platformProvider.overrideWithValue(platform),
+      initialAuthStateProvider.overrideWithValue(auth),
+      if (clock != null) clockSourceProvider.overrideWithValue(clock),
     ],
   );
   addTearDown(c.dispose);
@@ -387,6 +394,130 @@ void main() {
       await pumpEventQueue();
       await r.ctl.load();
       expect(r.state.progress, PurchaseProgress.pending);
+    });
+  });
+
+  group('recovering an unverified purchase', () {
+    const waiting = StorePurchase(
+      productId: 'premium_yearly',
+      status: StorePurchaseStatus.purchased,
+      proof: 'tok-1',
+      id: 'GPA.1',
+    );
+
+    void accepts(_Rig r) => r.rig.api.on(
+      'POST',
+      '/v1/purchases/google',
+      (_) => const FakeReply(200, {'premium': true}),
+    );
+
+    int posts(_Rig r) => r.rig.api.count('POST', '/v1/purchases/google');
+
+    test('is verified, then completed, with nothing shown', () async {
+      final r = await _make();
+      r.store.waiting = [waiting];
+      r.rig.api.on('POST', '/v1/purchases/google', (_) {
+        expect(r.store.completed, isEmpty);
+        return const FakeReply(200, {'premium': true});
+      });
+      final shown = <PurchaseProgress>[];
+      r.c.listen(
+        purchaseControllerProvider,
+        (_, next) => shown.add(next.progress),
+      );
+
+      await r.ctl.recover();
+
+      expect(posts(r), 1);
+      expect(r.store.completed, [waiting]);
+      expect(r.c.read(entitlementProvider).premium, isTrue);
+      expect(shown, isEmpty);
+    });
+
+    for (final (name, reply) in const [
+      ('another account owns', FakeReply(409, {'error': 'purchase_owned'})),
+      ('with no link', FakeReply(400, {'error': 'account_link_missing'})),
+      ('the server fails on', FakeReply(500, {'error': 'x'})),
+    ]) {
+      test('one $name is left unfinished, with no message', () async {
+        final r = await _make();
+        r.store.waiting = [waiting];
+        r.rig.api.on('POST', '/v1/purchases/google', (_) => reply);
+        await r.ctl.recover();
+        expect(posts(r), 1);
+        expect(r.store.completed, isEmpty);
+        expect(r.state.progress, PurchaseProgress.idle);
+        expect(r.rig.api.count('GET', '/v1/entitlements'), 0);
+      });
+    }
+
+    test('runs again only after a minute', () async {
+      var now = premiumNow;
+      final r = await _make(clock: () => now);
+      r.store.waiting = [waiting];
+      r.rig.api.on('POST', '/v1/purchases/google', (_) => const FakeReply(500));
+      await r.ctl.recover();
+      now = now.add(const Duration(seconds: 59));
+      await r.ctl.recover();
+      expect(r.store.queries, 1);
+      expect(posts(r), 1);
+
+      accepts(r);
+      now = now.add(const Duration(seconds: 1));
+      await r.ctl.recover();
+      expect(posts(r), 2);
+      expect(r.store.completed, hasLength(1));
+    });
+
+    test('does nothing on iPhone or while signed out', () async {
+      for (final r in [
+        await _make(platform: TargetPlatform.iOS),
+        await _make(auth: const SignedOut()),
+      ]) {
+        r.store.waiting = [waiting];
+        await r.ctl.recover();
+        expect(r.store.queries, 0);
+        expect(posts(r), 0);
+      }
+    });
+
+    test('does nothing while a purchase is in progress', () async {
+      final r = await _make();
+      r.store.emit(_bought(StorePurchaseStatus.pending));
+      await pumpEventQueue();
+      await r.ctl.recover();
+      expect(r.store.queries, 0);
+    });
+
+    test('does nothing while a restore is in progress', () async {
+      final r = await _make();
+      final gate = r.store.gate = Completer<void>();
+      final restoring = r.ctl.restore();
+      await r.ctl.recover();
+      expect(r.store.queries, 0);
+      gate.complete();
+      await restoring;
+      await r.ctl.recover();
+      expect(r.store.queries, 1);
+    });
+
+    test('gives way to a purchase started during the store query', () async {
+      final r = await _make();
+      r.store.waiting = [waiting];
+      final gate = r.store.gate = Completer<void>();
+      final recovering = r.ctl.recover();
+      await r.ctl.buy();
+      gate.complete();
+      await recovering;
+      expect(posts(r), 0);
+    });
+
+    test('a failing store query is swallowed', () async {
+      final r = await _make();
+      r.store.queryThrows = true;
+      await r.ctl.recover();
+      expect(r.state.progress, PurchaseProgress.idle);
+      expect(posts(r), 0);
     });
   });
 
