@@ -226,6 +226,28 @@ void main() {
     expect((await entry(rides.first)).categorySource, CategorySource.userTxn);
   });
 
+  test('a driver paid often keeps the rides paid while new', () async {
+    await addRides();
+    await engine.reclassify();
+    final candidate = row(await patternRows(), PatternKind.rides)!;
+    await engine.confirmPattern(candidate.id);
+    // Three more weekday rides with one new driver: 8:30 IST.
+    final same = [
+      for (final d in [23, 24, 25])
+        await addTxn(
+          Direction.debit,
+          100,
+          DateTime.utc(2026, 11, d, 3),
+          counterparty: 'RAJU AUTO',
+        ),
+    ];
+    await engine.reclassify();
+    expect(
+      [for (final id in same) (await entry(id)).category],
+      ['transport', 'transport', 'other'],
+    );
+  });
+
   test('a credit with no income word is other income', () async {
     final credit = await addTxn(
       Direction.credit,
