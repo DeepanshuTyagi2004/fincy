@@ -8,6 +8,8 @@ import 'package:fincy/app/clock.dart';
 import 'package:fincy/app/gmail/gmail_sync.dart';
 import 'package:fincy/app/import_controller.dart';
 import 'package:fincy/app/live_inbox.dart';
+import 'package:fincy/app/engine_container.dart';
+import 'package:fincy/app/ledger_writes.dart';
 import 'package:fincy/app/local_data.dart';
 import 'package:fincy/app/notification_ingest.dart';
 import 'package:fincy/app/onboarding_flag.dart';
@@ -284,6 +286,42 @@ void _entryTests() {
       },
     );
   }
+
+  // #69: the app was killed mid-wipe. Only the app may say the wipe is over:
+  // a headless engine can start while the app is wiping.
+  test(
+    'a headless start leaves a wipe\'s block; an app start ends it',
+    () async {
+      final keys = await seededKeys();
+      await blockLedgerWrites(keys);
+      Future<bool> writable() async => (await ledgerWriteGuard(keys))();
+
+      final headless = await run(FakeHostApi(), keys: keys);
+      addTearDown(() async {
+        await headless!.read(engineProvider).close();
+        headless.dispose();
+      });
+      expect(await writable(), isFalse);
+
+      final opened = await openContainer(
+        keys: keys,
+        dataDir: dir,
+        bundleJson: await File('assets/parser/bundle.json').readAsString(),
+        merchantsJson: await File(
+          'assets/parser/merchants.json',
+        ).readAsString(),
+        shopWordsJson: await File(
+          'assets/parser/shop_words.json',
+        ).readAsString(),
+        host: FakeHostApi(),
+      );
+      addTearDown(() async {
+        await opened.container.read(engineProvider).close();
+        opened.container.dispose();
+      });
+      expect(await writable(), isTrue);
+    },
+  );
 
   test("a background engine never wipes the app's pending people", () async {
     final keys = await seededKeys();
