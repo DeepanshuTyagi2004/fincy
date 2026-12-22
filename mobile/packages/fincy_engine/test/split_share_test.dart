@@ -112,6 +112,25 @@ void main() {
     expect((await engine.monthSummary(2026, 12)).spend.value, 100000);
   });
 
+  test('a share above the payment counts the payment', () async {
+    // Paid 5,000 here and more in cash, one split of 8,000, own share 6,000.
+    final id = await addDebit();
+    await engine.setSplitShare(id, splitId: 's1', myShare: Paise(100000));
+    await engine.setSplitShare(
+      id,
+      splitId: 's1',
+      myShare: Paise(600000),
+      splitAmount: Paise(800000),
+    );
+    await engine.reclassify();
+    expect((await engine.monthSummary(2026, 12)).spend.value, 500000);
+    final e = await entry(id);
+    expect(e.amount.value, 500000);
+    expect(e.myShare?.value, 600000);
+    expect(e.paidAmount.value, 500000);
+    expect(await engine.txnForSplit('s1'), id);
+  });
+
   test('a split amount below the share throws', () async {
     final id = await addDebit();
     expect(

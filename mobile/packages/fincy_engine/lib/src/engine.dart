@@ -2234,9 +2234,11 @@ final class FincyEngine {
   /// the user's: spend, budgets and Insights count [myShare], plus any part
   /// of the payment that was not split. [splitAmount] is the amount that was
   /// split; leave it out when the whole payment was split. One per payment; a
-  /// new call replaces the old. Throws [ArgumentError] unless 0 <= [myShare]
-  /// <= the payment's amount and [myShare] <= [splitAmount] (a 0 share keeps
-  /// the payment listed), or when the payment is in a clubbed group.
+  /// new call replaces the old. When the payment is only a part of a bigger
+  /// split, [myShare] can be above it: the payment then counts in full, never
+  /// more. Throws [ArgumentError] unless 0 <= [myShare] <= [splitAmount] (the
+  /// payment's amount when left out; a 0 share keeps the payment listed), or
+  /// when the payment is in a clubbed group.
   Future<void> setSplitShare(
     int txnId, {
     required String splitId,
@@ -2250,7 +2252,8 @@ final class FincyEngine {
     if (row.direction != Direction.debit.name) {
       throw ArgumentError.value(txnId, 'txnId', 'not a debit');
     }
-    if (myShare.value < 0 || myShare.value > row.amountPaise) {
+    if (myShare.value < 0 ||
+        splitAmount == null && myShare.value > row.amountPaise) {
       throw ArgumentError.value(myShare.value, 'myShare', 'out of range');
     }
     if (splitAmount != null && splitAmount.value < myShare.value) {
@@ -2615,9 +2618,15 @@ LedgerEntry _entryOf(
     unsure: cls?.unsure ?? false,
     looksRightConfirmed: looksRight,
     excluded: excluded,
+    // The share of the split, which can be above this payment. Without the
+    // split's amount the payment was the split, so a corrected amount caps it.
     myShare: visibleSplit == null
         ? null
-        : Paise(min(visibleSplit.share, row.amountPaise)),
+        : Paise(
+            visibleSplit.splitAmount == null
+                ? min(visibleSplit.share, row.amountPaise)
+                : visibleSplit.share,
+          ),
     splitId: visibleSplit?.splitId,
     settledPaise: settle == null
         ? null

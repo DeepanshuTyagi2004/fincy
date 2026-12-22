@@ -6,12 +6,13 @@ import 'splits_repository.dart';
 
 /// Keeps the payment behind a split in step with it: when the user paid, the
 /// payment counts only the user's share, plus whatever part of the payment was
-/// not split; when someone else paid, or the split was deleted, the full
+/// not split, and never more than the payment (one split can be paid partly
+/// some other way); when someone else paid, or the split was deleted, the full
 /// payment counts again. Called after every create, edit
 /// and delete of a split.
 ///
 /// A split is saved before this runs, so it never throws: the engine refusing
-/// (a credit, a share over the amount, an unknown payment) or failing is
+/// (a credit, a settled or unknown payment) or failing is
 /// logged by type only and the split stays as saved. [txnId] is the payment the
 /// split started from; without it the payment already linked to the split, if
 /// any, is looked up.
