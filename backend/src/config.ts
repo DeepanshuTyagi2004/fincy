@@ -14,11 +14,14 @@ const DEV_DATABASE_URL = 'postgres://fincy:fincy@localhost:5433/fincy';
 /** Dev and test only; production must set REGISTRY_PEPPER. */
 const DEV_REGISTRY_PEPPER = 'dev-only-registry-pepper-not-secret-0000';
 
-const REQUIRED_IN_PRODUCTION = ['DATABASE_URL', 'JWT_PRIVATE_KEY', 'JWT_PUBLIC_KEY', 'REGISTRY_SALT', 'REGISTRY_PEPPER', 'TRUST_PROXY_HOPS', 'BLOB_BUCKET'] as const;
+const REQUIRED_IN_PRODUCTION = ['DATABASE_URL', 'JWT_PRIVATE_KEY', 'JWT_PUBLIC_KEY', 'REGISTRY_SALT', 'REGISTRY_PEPPER', 'TRUST_PROXY_HOPS', 'BLOB_BUCKET',
+  // Without these, sign-in, Play purchases and on-phone Premium only fail at the first request.
+  'FIREBASE_PROJECT_ID', 'GOOGLE_PLAY_PACKAGE_NAME', 'GOOGLE_PLAY_SERVICE_ACCOUNT_JSON', 'ENTITLEMENT_PRIVATE_KEY'] as const;
 
 const EnvSchema = z
   .object({
-    NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
+    /** Fails closed: unset means production. The dev scripts set `development`. */
+    NODE_ENV: z.enum(['development', 'test', 'production']).default('production'),
     PORT: z.coerce.number().int().min(0).max(65535).default(3000),
     /**
      * Number of reverse proxies in front of the app (for `req.ip`). Required in production:

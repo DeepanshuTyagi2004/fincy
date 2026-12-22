@@ -5,7 +5,7 @@ import { fakeDeps, fbToken } from './fakes.js';
 
 let t: TestApp;
 beforeAll(async () => {
-  t = await testApp({ auth: { ...fakeDeps(), limits: { ipPerMin: 100, devicePerMin: 3, phonePerHour: 2 } } });
+  t = await testApp({ auth: { ...fakeDeps(), limits: { ipPerMin: 100, refreshIpPerMin: 100, devicePerMin: 3, phonePerHour: 2 } } });
 });
 afterAll(() => t.close());
 
@@ -48,13 +48,17 @@ describe('auth rate limits', () => {
     expect((await g('g3')).status).toBe(429);
   });
 
-  it('limits per IP with the default 5 per minute', async () => {
+  it('by default limits sign-in to 5 a minute per IP, and lets many phones behind one address refresh', async () => {
     const def = await testApp({ auth: { ...fakeDeps(), limits: undefined as never } });
     try {
-      const hit = (i: number) =>
+      const refresh = (i: number) =>
         request(def.app).post('/v1/auth/refresh').send({ refreshToken: 'x', deviceId: `ip-${i}` });
-      for (let i = 0; i < 5; i++) expect((await hit(i)).status).toBe(401);
-      expect((await hit(6)).status).toBe(429);
+      for (let i = 0; i < 300; i++) expect((await refresh(i)).status).toBe(401);
+      expect((await refresh(300)).status).toBe(429);
+      const signIn = (i: number) =>
+        request(def.app).post('/v1/auth/firebase').send({ idToken: 'bad', deviceId: `s-${i}`, devicePlatform: 'ios' });
+      for (let i = 0; i < 5; i++) expect((await signIn(i)).status).toBe(401);
+      expect((await signIn(5)).status).toBe(429);
     } finally {
       await def.close();
     }

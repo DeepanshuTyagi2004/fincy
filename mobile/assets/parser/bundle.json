@@ -1,12 +1,12 @@
 {
-  "version": 7,
+  "version": 8,
   "gate": {
-    "currency": "(?:rs\\.?|inr|₹)\\s?\\d"
+    "currency": "(?:rs\\.?|inr|₹)\\s*:?\\s*\\d|\\b(?:debited|credited)\\s+(?:by|with|for)\\s+\\d[\\d,]*\\.\\d{1,2}(?![\\w/:.-])"
   },
   "classifier": {
     "bankSender": "^[A-Z]{2}(?:-|(?=[A-Z0-9]{6}))((?=[A-Z0-9]*[A-Z])[A-Z0-9]{3,9})(?:-[A-Z])?$",
     "otp": [
-      "\\b\\d{4,8}\\b is (?:your |the )?(?:otp|one[ -]time password)\\b",
+      "\\b\\d{4,8}\\b is (?:your (?:(?!(?:no|non|without)\\b)[\\w-]+ ){0,3}|(?:(?:the|an?|secret|transaction|txn|payment|login|verification|bank|card) ){0,4})(?:otp|one[ -]time password)\\b",
       "(?<!\\b(?:share|disclose)\\s{1,3}(?:your\\s{1,3}|the\\s{1,3}|any\\s{1,3}|this\\s{1,3})?)\\botp\\b\\s*(?:is|:)\\s*\\d{4,8}",
       "(?<!\\b(?:share|disclose)\\s{1,3}(?:your\\s{1,3}|the\\s{1,3}|any\\s{1,3}|this\\s{1,3})?)\\b(?:otp|one[ -]time password)\\s+(?:for|to)\\b[^\\n]{0,120}?\\bis\\s*:?\\s*\\d{4,8}\\b(?![.,]\\d)",
       "\\b(?:use|enter)\\s+(?:otp\\s+)?\\d{4,8}\\b(?![.,]\\d)",
