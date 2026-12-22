@@ -10,7 +10,11 @@ import '../ingest/incoming_notification.dart';
 import '../ingest/incoming_sms.dart';
 import '../privacy/raw_text.dart';
 import '../parse/generic.dart'
-    show genericConfirmationTemplateId, genericCountsAlone, isGenericTemplateId;
+    show
+        debitCardTemplateIds,
+        genericConfirmationTemplateId,
+        genericCountsAlone,
+        isGenericTemplateId;
 import '../parse/outcome.dart';
 import '../parse/parser.dart';
 import '../reconcile/cross_channel.dart';
@@ -583,7 +587,14 @@ Future<int> recordTransaction(
   var ambiguous = false;
   int? crossed;
   if (linked == null && merged == null) {
-    switch (await _crossChannelMatch(db, parser, payees, facts, channel)) {
+    switch (await _crossChannelMatch(
+      db,
+      parser,
+      payees,
+      facts,
+      channel,
+      debitCard: debitCardTemplateIds.contains(templateId),
+    )) {
       case MergeInto(:final txnId):
         crossed = txnId;
       case Ambiguous():
@@ -600,7 +611,8 @@ Future<int> recordTransaction(
     final row = await db.transactionById(existing);
     // A row only a statement has seen is on a day, at noon: the message knows
     // when the payment happened.
-    if (isStatementOnly(await db.channelsOf(existing))) {
+    final fromStatement = isStatementOnly(await db.channelsOf(existing));
+    if (fromStatement) {
       await (db.update(db.transactions)..where((t) => t.id.equals(existing)))
           .write(TransactionsCompanion(occurredAt: Value(facts.occurredAt)));
     }
@@ -613,6 +625,15 @@ Future<int> recordTransaction(
       await (companion
           ? _fillMissing(db, parser, row, facts)
           : _fillFrom(db, row, facts, takeBank: true));
+    }
+    // The statement named the account. A debit card message names the card,
+    // and the payment's later messages will too.
+    final card = facts.accountLast4;
+    if (fromStatement &&
+        card != null &&
+        debitCardTemplateIds.contains(templateId)) {
+      await (db.update(db.transactions)..where((t) => t.id.equals(existing)))
+          .write(TransactionsCompanion(accountLast4: Value(card)));
     }
   }
   final txnId =
@@ -673,8 +694,9 @@ Future<CrossDecision> _crossChannelMatch(
   Parser parser,
   PayeeBook payees,
   TransactionFacts facts,
-  Channel channel,
-) async {
+  Channel channel, {
+  required bool debitCard,
+}) async {
   var near = await db.transactionsNearAnyBank(
     amountPaise: facts.amount.value,
     direction: facts.direction.name,
@@ -711,6 +733,7 @@ Future<CrossDecision> _crossChannelMatch(
     isUnknownBank: parser.isUnknownBank,
     sameBank: parser.sameBank,
     payees: payees,
+    debitCard: debitCard,
     candidates: [
       for (final row in rows)
         CrossCandidate(

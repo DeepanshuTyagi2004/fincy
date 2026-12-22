@@ -105,6 +105,11 @@ final class NoMatch extends CrossDecision {
 /// is compared by [sameBank] (two names of one bank), so that a later SMS,
 /// email or notification joins the row the import added instead of making a
 /// second one.
+///
+/// A [debitCard] message names the card's ending and a statement the account's,
+/// so it also fits a statement-only payment of its bank under another ending,
+/// as the importer matches the two the other way round. Such a row is taken
+/// only when nothing fits by account.
 CrossDecision matchAcrossChannels({
   required TransactionFacts facts,
   required Channel channel,
@@ -112,33 +117,43 @@ CrossDecision matchAcrossChannels({
   required bool Function(String bank) isUnknownBank,
   required bool Function(String a, String b) sameBank,
   required PayeeBook payees,
+  bool debitCard = false,
 }) {
   if (facts.direction == Direction.unknown) return const NoMatch();
   final incoming = payees.resolve((
     name: facts.counterparty?.value,
     upi: facts.upiId?.value,
   ));
-  final fitting = [
-    for (final c in candidates)
-      // No events: a typed-in entry, which no message describes.
-      if (c.channels.isNotEmpty &&
-          !c.channels.contains(channel) &&
-          _bankFits(facts.bank, c, isUnknownBank, sameBank) &&
-          _accountFits(facts.accountLast4, c.accountLast4) &&
-          _timeFits(channel, facts.occurredAt, c) &&
-          _referenceFits(facts.reference, c) &&
-          !payees.conflict(
-            incoming,
-            payees.resolve((name: c.counterparty, upi: c.upiId)),
-            // A notification app shows the name from the user's contacts.
-            people:
-                channel != Channel.notification &&
-                (c.channels.contains(Channel.sms) ||
-                    c.channels.contains(Channel.email) ||
-                    isStatementOnly(c.channels)),
-          ))
-        c,
-  ];
+  final byAccount = <CrossCandidate>[];
+  final byCard = <CrossCandidate>[];
+  for (final c in candidates) {
+    // No events: a typed-in entry, which no message describes.
+    if (c.channels.isEmpty ||
+        c.channels.contains(channel) ||
+        !_bankFits(facts.bank, c, isUnknownBank, sameBank) ||
+        !_timeFits(channel, facts.occurredAt, c) ||
+        !_referenceFits(facts.reference, c) ||
+        payees.conflict(
+          incoming,
+          payees.resolve((name: c.counterparty, upi: c.upiId)),
+          // A notification app shows the name from the user's contacts.
+          people:
+              channel != Channel.notification &&
+              (c.channels.contains(Channel.sms) ||
+                  c.channels.contains(Channel.email) ||
+                  isStatementOnly(c.channels)),
+        )) {
+      continue;
+    }
+    if (_accountFits(facts.accountLast4, c.accountLast4)) {
+      byAccount.add(c);
+    } else if (debitCard &&
+        isStatementOnly(c.channels) &&
+        sameBank(facts.bank, c.bank)) {
+      byCard.add(c);
+    }
+  }
+  final fitting = byAccount.isEmpty ? byCard : byAccount;
   return switch (fitting.length) {
     0 => const NoMatch(),
     1 => MergeInto(fitting.single.id),
