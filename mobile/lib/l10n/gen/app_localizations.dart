@@ -4531,25 +4531,25 @@ abstract class AppLocalizations {
   /// No description provided for @profileMoodSaver.
   ///
   /// In en, this message translates to:
-  /// **'You are keeping a good share of what comes in.'**
+  /// **'You kept a good share of what came in last month.'**
   String get profileMoodSaver;
 
   /// No description provided for @profileMoodBalanced.
   ///
   /// In en, this message translates to:
-  /// **'Money in and money out are close this month.'**
+  /// **'Money in and money out were close last month.'**
   String get profileMoodBalanced;
 
   /// No description provided for @profileMoodTight.
   ///
   /// In en, this message translates to:
-  /// **'A tight month: most of what came in went out.'**
+  /// **'Last month was tight: most of what came in went out.'**
   String get profileMoodTight;
 
   /// No description provided for @profileMoodOver2.
   ///
   /// In en, this message translates to:
-  /// **'You spent more than came in this month.'**
+  /// **'You spent more than came in last month.'**
   String get profileMoodOver2;
 
   /// No description provided for @profileYearHead.

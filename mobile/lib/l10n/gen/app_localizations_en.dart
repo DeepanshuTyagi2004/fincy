@@ -2626,18 +2626,18 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get profileMoodSaver =>
-      'You are keeping a good share of what comes in.';
+      'You kept a good share of what came in last month.';
 
   @override
   String get profileMoodBalanced =>
-      'Money in and money out are close this month.';
+      'Money in and money out were close last month.';
 
   @override
   String get profileMoodTight =>
-      'A tight month: most of what came in went out.';
+      'Last month was tight: most of what came in went out.';
 
   @override
-  String get profileMoodOver2 => 'You spent more than came in this month.';
+  String get profileMoodOver2 => 'You spent more than came in last month.';
 
   @override
   String get profileYearHead => 'Month by month';
