@@ -9,8 +9,10 @@ import androidx.work.CoroutineWorker
 import androidx.work.ForegroundInfo
 import androidx.work.WorkerParameters
 import com.fincy.fincy.R
+import com.fincy.fincy.inbox.ContentResolverInboxSource
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 
@@ -36,6 +38,7 @@ class ReadWorker(context: Context, params: WorkerParameters) : CoroutineWorker(c
         var headless: Headless? = null
         try {
             ReadLoop.run {
+                ArrivingSms.take()?.let { awaitInbox(it) }
                 val waiter = EngineHub.newWaiter()
                 withContext(Dispatchers.Main) {
                     val app = EngineHub.appEngine
@@ -61,6 +64,11 @@ class ReadWorker(context: Context, params: WorkerParameters) : CoroutineWorker(c
             }
         }
         return Result.success()
+    }
+
+    private suspend fun awaitInbox(since: Long) = withContext(Dispatchers.IO) {
+        val inbox = ContentResolverInboxSource(applicationContext.contentResolver)
+        ArrivingSms.await(since, { inbox.top()?.dateMillis }, { delay(it) })
     }
 
     // Expedited work before Android 12 runs as a foreground service: a silent notification.

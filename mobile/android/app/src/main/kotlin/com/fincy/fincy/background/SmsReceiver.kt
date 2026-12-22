@@ -34,6 +34,9 @@ class SmsReceiver : BroadcastReceiver() {
         if (parts.isEmpty()) return
         val sender = parts[0].originatingAddress
         val body = parts.joinToString("") { it.messageBody.orEmpty() }
-        if (shouldKick(sender, body, gate)) Schedules.kickRead(context)
+        if (shouldKick(sender, body, gate)) {
+            ArrivingSms.expect(System.currentTimeMillis()) // before the kick: the worker takes it
+            Schedules.kickRead(context)
+        }
     }
 }
