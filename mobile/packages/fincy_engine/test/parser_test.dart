@@ -789,4 +789,14 @@ void main() {
       expect(parser.sameBank('Google Pay', 'HDFC'), isFalse);
     });
   });
+
+  test('an overdrawn available balance is stored as money owed (#92)', () {
+    Paise? stored(String tail) => storedBalanceIn('Rs 1 debited. $tail');
+    expect(stored('Avl Bal Rs 500.00 Dr'), Paise(-50000));
+    expect(stored('Clear Bal INR 500.00DR.'), Paise(-50000));
+    expect(stored('Available balance is Rs 500 (Dr)'), Paise(-50000));
+    expect(stored('Avl Bal Rs 500.00 Cr'), Paise(50000));
+    expect(stored('Avl Bal Rs 500.00\nDr Sharma'), Paise(50000));
+    expect(stored('Avl Bal Rs 500.00. Dr Sharma'), Paise(50000));
+  });
 }

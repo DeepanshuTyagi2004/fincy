@@ -40,15 +40,25 @@ final _notAccountBalance = RegExp(
 
 /// The account balance [text] quotes, to keep with the payment: only an
 /// "available" / "clear" balance counts, never an outstanding, due, minimum
-/// or limit figure, and never a bare "Bal". Null when there is none.
+/// or limit figure, and never a bare "Bal". A "Dr" after it is money owed (an
+/// overdraft), so the balance is negative, as in statements. Null when there
+/// is none.
 Paise? storedBalanceIn(String text) {
   for (final match in _balance.allMatches(text)) {
     if (!_availablePrefix.hasMatch(match.group(0)!)) continue;
     if (_notAccountBalance.hasMatch(text.substring(0, match.start))) continue;
-    return Paise.tryParseRupees(match.group(1)!);
+    final value = Paise.tryParseRupees(match.group(1)!);
+    if (value == null || _owedSign.matchAsPrefix(text, match.end) == null) {
+      return value;
+    }
+    return Paise(-value.value);
   }
   return null;
 }
+
+/// The "Dr" after a balance, on its own line: never "Dr." opening the next
+/// sentence or line.
+final _owedSign = RegExp(r'[ \t]*\(?dr\b', caseSensitive: false);
 
 /// The direction the wording of [text] implies, by the bundle's money
 /// vocabulary, or null when it names both directions or neither. Read as the
