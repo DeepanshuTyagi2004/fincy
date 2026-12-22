@@ -59,6 +59,16 @@ describe('reconcile', () => {
     h.play.failures.delete(tFailing);
   });
 
+  it('checks every purchase, a page at a time', async () => {
+    const all = (await service().reconcile(em())).checked;
+    expect(all).toBeGreaterThan(1);
+    const owners = [await fresh(), await fresh(), await fresh()];
+    for (const u of owners) h.play.subs.set(await buy(u), googleFixture('on-hold', u));
+    // Each page starts after the last id, so a row whose state changed is neither skipped nor read twice.
+    expect((await service().reconcile(em(), 2)).checked).toBe(all + 3);
+    for (const u of owners) expect(await state(u)).toBe('on_hold');
+  });
+
   it('re-verifies Apple purchases too', async () => {
     const u = await fresh();
     const f = appleFixture('active', u);
@@ -185,6 +195,8 @@ describe('billing job', () => {
       await vi.waitFor(() => expect(info).toHaveBeenCalledWith('billing_reconcile', { checked: 3, failed: 0, acknowledged: 0, expired: 1, purged: 0 }));
       const schedules = await boss.getSchedules();
       expect(schedules.map((s) => [s.name, s.cron])).toContainEqual([RECONCILE_QUEUE, RECONCILE_CRON]);
+      // pg-boss's default is 15 minutes: a longer run would be started again beside itself.
+      expect(schedules.find((s) => s.name === RECONCILE_QUEUE)?.options).toMatchObject({ expireInSeconds: 6 * 3600 });
     } finally {
       info.mockRestore();
       await boss.stop({ graceful: false });
