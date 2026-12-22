@@ -49,6 +49,8 @@ export interface SplitDto {
   updatedBy: string | null;
   occurredOn: string;
   createdAt: string;
+  /** Moves on every edit and delete: a phone drops an answer older than one it already applied. */
+  updatedAt: string;
   deleted: boolean;
   deletedBy: string | null;
   shares: { userId: string; paise: number }[];
@@ -302,7 +304,7 @@ async function toSplitDtos(em: EntityManager, ids: string[]): Promise<SplitDto[]
   const found = await rows(
     em,
     `select s.id, s.group_id, s.paise, s.note, s.payer_id, s.created_by_id, s.updated_by_id, s.deleted_by_id,
-            s.deleted_at, s.created_at, to_char(s.occurred_on, 'YYYY-MM-DD') as occurred_on
+            s.deleted_at, s.created_at, s.updated_at, to_char(s.occurred_on, 'YYYY-MM-DD') as occurred_on
        from splits s where s.id in (${marks})`,
     ids,
   );
@@ -321,6 +323,7 @@ async function toSplitDtos(em: EntityManager, ids: string[]): Promise<SplitDto[]
       updatedBy: (r.updated_by_id as string | null) ?? null,
       occurredOn: r.occurred_on as string,
       createdAt: new Date(r.created_at as string).toISOString(),
+      updatedAt: new Date(r.updated_at as string).toISOString(),
       deleted: r.deleted_at !== null,
       deletedBy: (r.deleted_by_id as string | null) ?? null,
       shares: shares.filter((x) => x.split_id === id).map((x) => ({ userId: x.user_id as string, paise: x.paise as number })),
@@ -987,6 +990,8 @@ export async function updateSplit(
     if (patch.note !== undefined) row.note = patch.note;
     if (patch.occurredOn !== undefined) row.occurredOn = patch.occurredOn;
     row.updatedBy = tem.getReference(UserSchema, userId);
+    // Set by hand: a change to the shares alone leaves the split row's own columns as they were.
+    row.updatedAt = new Date();
     if (patch.shares !== undefined) {
       await tem.nativeDelete(SplitShareSchema, { split: splitId });
       for (const sh of patch.shares) tem.create(SplitShareSchema, { split: splitId, user: sh.userId, paise: sh.paise } as never);

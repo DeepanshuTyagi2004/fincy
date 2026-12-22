@@ -11,11 +11,26 @@ import 'splits_repository.dart';
 /// payment counts again. Called after every create, edit
 /// and delete of a split.
 ///
+/// Reads of one split can finish out of order (a sheet, a push, a resume), so
+/// an answer older than one already applied is dropped. A delete is final.
+///
 /// A split is saved before this runs, so it never throws: the engine refusing
 /// (a credit, a settled or unknown payment) or failing is
 /// logged by type only and the split stays as saved. [txnId] is the payment the
 /// split started from; without it the payment already linked to the split, if
 /// any, is looked up.
+final _applied = Expando<Map<String, DateTime>>();
+
+/// False when [saved] is older than what [engine] already holds for it.
+bool _isLatest(FincyEngine engine, Expense saved) {
+  final at = saved.updatedAt;
+  if (at == null || saved.deleted) return true;
+  final seen = _applied[engine] ??= {};
+  if (seen[saved.id]?.isAfter(at) ?? false) return false;
+  seen[saved.id] = at;
+  return true;
+}
+
 Future<void> linkShare(
   FincyEngine engine, {
   int? txnId,
@@ -24,7 +39,7 @@ Future<void> linkShare(
 }) async {
   await _logged('split link', () async {
     final txn = txnId ?? await engine.txnForSplit(saved.id);
-    if (txn == null) return;
+    if (txn == null || !_isLatest(engine, saved)) return;
     if (saved.payerUserId == meId && !saved.deleted) {
       var mine = 0;
       for (final s in saved.shares) {

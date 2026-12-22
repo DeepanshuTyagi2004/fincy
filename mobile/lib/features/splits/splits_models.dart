@@ -61,6 +61,7 @@ class Expense {
     this.deleted = false,
     this.deletedBy,
     this.fileIds = const [],
+    this.updatedAt,
   });
 
   /// Older answers may lack the newer fields: [occurredOn] falls back to the
@@ -86,6 +87,7 @@ class Expense {
           : DateTime.parse(on),
       deleted: json['deleted'] as bool? ?? false,
       deletedBy: json['deletedBy'] as String?,
+      updatedAt: DateTime.tryParse(json['updatedAt'] as String? ?? ''),
       fileIds: [
         for (final f in json['fileIds'] as List<Object?>? ?? const [])
           f! as String,
@@ -108,6 +110,9 @@ class Expense {
   final bool deleted;
   final String? deletedBy;
   final List<String> fileIds;
+
+  /// When the server last changed it; null from a server that does not say.
+  final DateTime? updatedAt;
 }
 
 /// What one person owes: positive means they owe the user.

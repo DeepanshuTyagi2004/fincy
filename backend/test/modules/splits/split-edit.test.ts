@@ -354,3 +354,27 @@ describe('two edits at once', () => {
     expect(saved.paise).toBe(10000);
   });
 });
+
+describe('updatedAt', () => {
+  it('moves on every edit, shares-only ones too, so a phone can drop an older answer (#42)', async () => {
+    const a = await user();
+    const b = await user();
+    const gid = await group(a, b);
+    const made = (await make(a.id, body(a.id, b.id, { groupId: gid }))) as { id: string; createdAt: string; updatedAt?: string };
+    const edit = async (mine: number) => {
+      await new Promise((done) => setTimeout(done, 5));
+      const res = await send('patch', `/v1/splits/${made.id}`, a.id, {
+        paise: 10000,
+        shares: [
+          { userId: a.id, paise: mine },
+          { userId: b.id, paise: 10000 - mine },
+        ],
+      });
+      return res.body.updatedAt as string;
+    };
+    const one = await edit(6000);
+    const two = await edit(7000);
+    expect(made.updatedAt! < one).toBe(true);
+    expect(one < two).toBe(true);
+  });
+});
