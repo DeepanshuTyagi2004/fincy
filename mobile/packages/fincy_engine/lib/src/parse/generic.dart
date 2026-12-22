@@ -14,9 +14,33 @@ const genericTemplateId = 'generic';
 /// the same amount (see `_genericTwin`).
 const genericConfirmationTemplateId = 'generic.confirmation';
 
+/// The stamp of a generic reading that names a debit card and its ending. The
+/// method only says "card", and the text is not kept.
+const genericDebitCardTemplateId = 'generic.debit_card';
+
+/// Whether [text] names a debit card with its ending. The ending keeps out a
+/// footer such as "to block your debit card, call".
+bool namesDebitCard(String text) => _debitCard.hasMatch(text);
+
+final _debitCard = RegExp(
+  r'\bdebit card\s*(?:no\.?\s*)?(?:ending(?:\s+with)?\s*)?[x*]*\d{3}',
+  caseSensitive: false,
+);
+
+/// Stamps that show a payment left a bank account by its debit card. Any
+/// other card payment may be a credit card's.
+const debitCardTemplateIds = {
+  genericDebitCardTemplateId,
+  'hdfc_card_spent_debit',
+  'hdfc_email_atm',
+  'indusind_email_atm',
+  'sbi_email_debit_card',
+};
+
 /// Whether [templateId] marks a generic reading.
 bool isGenericTemplateId(String? templateId) =>
     templateId == genericTemplateId ||
+    templateId == genericDebitCardTemplateId ||
     templateId == genericConfirmationTemplateId;
 
 /// Whether a generic reading is clear enough to count without the user
