@@ -219,7 +219,7 @@ Session rules:
 
 As built (milestone 2):
 
-- **Sign out of all devices:** `POST /v1/auth/logout-all` revokes every refresh-token family and device. The app offers it in settings.
+- **Sign out of all devices:** `POST /v1/auth/logout-all` revokes every refresh-token family and device, and deletes all of the user's push tokens in the same transaction. The app offers it in settings.
 - **Identity conflict:** a sign-in whose Firebase uid and verified phone number point at different users, or whose number is already linked to another uid, answers `409 identity_conflict`. There is **no automatic account merge** in milestone 2.
 - **Emulator host:** `FIREBASE_AUTH_EMULATOR_HOST` is rejected by the config check in production.
 - **Rate-limit keys:** per-number and per-uid keys are SHA-256 hashes, so the limiter table never holds a phone number. Limits default to 5 per minute per IP, 10 per minute per device, 10 per hour per number.

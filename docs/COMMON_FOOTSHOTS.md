@@ -453,3 +453,9 @@ A word learned from stored rows that include `learned` ones feeds itself: undoin
 - **A statement row has a day, not a time.** The import puts it at noon IST (or beside a matched neighbour), so the 15-minute and 6-hour windows of `matchAcrossChannels` never reach it. Statement-only candidates match on the IST day (±1) and take the message's real time.
 - **Words that are notices in a notification are payments in an SMS.** "has been initiated", "is being processed" stop a notification (the app says it is not done) but describe a made payment in a bank SMS ("NEFT ... has been initiated"). The notice list is per channel.
 
+## Message reading (2026-12-22, `fix/message-reading`)
+
+- **The parser is not the first reader: the gate is.** SBI's "debited by 250.0" and Union Bank's "Rs:500.00" had templates and passing corpus tests, but the phone's gate dropped them. The corpus test now also runs every payment through `GatePolicy`. A new amount wording needs both.
+- **A reference must hold a digit.** `ref` + `[A-Za-z0-9]{6,}` reads "Reference number 6345..." as "erence" and "number", and every payment of one amount then joins one row. A shared reference also joins only within 6 days (`referenceWindow`), because a customer number repeats every month.
+- **A bank quotes the limit in many ways.** An amount within a few words after "limit" or "lmt" is a limit, never the spend, unless a money verb stands between ("Overdraft Limit A/c XX1234 is debited by Rs 500"). A foreign-currency alert often quotes no other rupee amount, so it makes no payment.
+- **`reclassify()` never runs inside a transaction.** With one classify running and a second queued, the transaction waits for the second and the second waits for the database: every later query hangs. Reclassify after the commit.

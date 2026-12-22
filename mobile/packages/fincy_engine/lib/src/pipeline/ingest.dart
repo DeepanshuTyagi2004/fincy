@@ -209,6 +209,7 @@ Future<Ingested> _ingest(
   }
 
   return db.transaction(() async {
+    if (rescan) await _retractMisread(db, fingerprintKey, source, resolved);
     // A money-like message (it has a verb and an account mask, or it would not
     // be read) from an unlisted sender: counted on a rescan too, since that is
     // the first time an upgraded phone sees such senders. Counted per distinct
@@ -247,10 +248,11 @@ Future<Ingested> _ingest(
           if (rescan) {
             await _fillHintOfDuplicate(db, fingerprintKey, source, facts);
             await _fillBalanceOfDuplicate(db, fingerprintKey, source, facts);
+            await _fillReferenceOfDuplicate(db, fingerprintKey, source, facts);
           }
           return _noRow(IngestResult.duplicate);
         }
-        final txnId = await _recordTransaction(
+        final txnId = await recordTransaction(
           db,
           parser,
           payees,
@@ -412,6 +414,91 @@ Future<void> _fillBalanceOfDuplicate(
       .write(SourceEventsCompanion(balancePaise: Value(balance.value)));
 }
 
+/// A rescan reads a message again; if its event stored no reference (a fake
+/// one was cleared, see `repairFakeReferences`), the event and its payment get
+/// the one the message gives. Only a payment the user touched comes here (see
+/// [_retractMisread]): another message of it that already has its own untouched
+/// row joins it.
+Future<void> _fillReferenceOfDuplicate(
+  FincyDatabase db,
+  List<int> fingerprintKey,
+  _Source source,
+  TransactionFacts facts,
+) async {
+  final reference = facts.reference;
+  if (reference == null) return;
+  final fingerprint = fingerprintOf(fingerprintKey, source.code!, source.text);
+  final event = await _duplicateOf(db, fingerprint, source);
+  if (event == null || event.reference != null) return;
+  final twins = await _sameReference(db, reference);
+  await (db.update(db.sourceEvents)..where((e) => e.id.equals(event.id))).write(
+    SourceEventsCompanion(reference: Value(reference)),
+  );
+  final link = await (db.select(
+    db.txnEvents,
+  )..where((l) => l.eventId.equals(event.id))).getSingleOrNull();
+  if (link == null) return;
+  await (db.update(db.transactions)
+        ..where((t) => t.id.equals(link.txnId) & t.reference.isNull()))
+      .write(TransactionsCompanion(reference: Value(reference)));
+  final twin = reconcile(facts, [
+    for (final t in twins)
+      if (t.id != link.txnId) t,
+  ]);
+  if (twin is LinkTo) await db.joinIfUntouched(twin.txnId, into: link.txnId);
+}
+
+/// Takes back the payment an older bundle's generic reader made of this
+/// message when the current bundle reads it otherwise: no payment, another
+/// amount (a credit limit stored as the spend), or a reference where none is
+/// stored. The event goes back to `unknown`, so the normal path reads it
+/// afresh. A payment another message also describes, or one the user answered
+/// about or grouped, stays.
+Future<void> _retractMisread(
+  FincyDatabase db,
+  List<int> fingerprintKey,
+  _Source source,
+  ParseOutcome resolved,
+) async {
+  final code = source.code;
+  if (code == null) return;
+  final fingerprint = fingerprintOf(fingerprintKey, code, source.text);
+  final event = await _duplicateOf(db, fingerprint, source);
+  if (event == null || !isGenericTemplateId(event.templateId)) return;
+  final sameAmount =
+      resolved is Parsed && resolved.facts.amount.value == event.amountPaise;
+  if (sameAmount &&
+      (event.reference != null || resolved.facts.reference == null)) {
+    return;
+  }
+  final link = await (db.select(
+    db.txnEvents,
+  )..where((l) => l.eventId.equals(event.id))).getSingleOrNull();
+  if (link == null || !await db.isUntouchedSingle(link.txnId)) return;
+  // Only the reference is missing: a payment whose alert was shown or answered
+  // keeps its row and that mark, and just gets the reference.
+  if (sameAmount && await db.hasPrompt(link.txnId)) return;
+  await db.unlinkEvent(event.id);
+  await db.deleteTransactions([link.txnId]);
+  await (db.update(db.sourceEvents)..where((e) => e.id.equals(event.id))).write(
+    _outcomeColumns('unknown', UnknownReason.noTemplate.name, null, null),
+  );
+}
+
+/// The transactions a message with [reference] may belong to.
+Future<List<TxnCandidate>> _sameReference(
+  FincyDatabase db,
+  String reference,
+) async => [
+  for (final row in await db.transactionsWithReference(reference))
+    TxnCandidate(
+      id: row.id,
+      amount: Paise(row.amountPaise),
+      direction: Direction.values.byName(row.direction),
+      occurredAt: row.occurredAt,
+    ),
+];
+
 /// Turns the stored `unknown` or `rejected` event of [source] into a parsed
 /// one and returns its id; null if the message has no such event.
 Future<int?> _upgradeSkeleton(
@@ -432,7 +519,9 @@ Future<int?> _upgradeSkeleton(
   return old.id;
 }
 
-Future<int> _recordTransaction(
+/// Joins the stored event [eventId] to the transaction [facts] describe, or
+/// makes a new one, and returns its id.
+Future<int> recordTransaction(
   FincyDatabase db,
   Parser parser,
   PayeeBook payees,
@@ -447,14 +536,7 @@ Future<int> _recordTransaction(
   final reference = facts.reference;
   final candidates = reference == null
       ? <TxnCandidate>[]
-      : [
-          for (final row in await db.transactionsWithReference(reference))
-            TxnCandidate(
-              id: row.id,
-              amount: Paise(row.amountPaise),
-              direction: Direction.values.byName(row.direction),
-            ),
-        ];
+      : await _sameReference(db, reference);
   final decision = reconcile(facts, candidates);
   final linked = decision is LinkTo ? decision.txnId : null;
   if (linked != null && !unlisted) await _promoteReview(db, linked, facts);
