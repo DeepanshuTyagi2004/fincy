@@ -61,21 +61,28 @@ class SessionStore {
 }
 
 /// A random id for this install, made once and kept; the server ties refresh
-/// tokens to it.
+/// tokens to it. A key store that fails to read throws, and the next call
+/// reads again: a new id in place of a stored one would sign the user out.
 class DeviceId {
   DeviceId(this._keys);
 
   final KeyStore _keys;
   Future<String>? _cached;
 
-  Future<String> get() => _cached ??= _load();
+  Future<String> get() async {
+    try {
+      return await (_cached ??= _load());
+    } on Object {
+      _cached = null;
+      rethrow;
+    }
+  }
 
   Future<String> _load() async {
-    try {
-      final raw = await _keys.read(_deviceKey);
-      if (raw != null && raw.isNotEmpty) return utf8.decode(raw);
-    } on Object {
-      // Fall through to a fresh id.
+    final raw = await _keys.read(_deviceKey);
+    // Never throws: a damaged id must not block sign-in for good.
+    if (raw != null && raw.isNotEmpty) {
+      return utf8.decode(raw, allowMalformed: true);
     }
     final id = const Uuid().v4();
     try {
