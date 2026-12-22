@@ -418,6 +418,8 @@ A word learned from stored rows that include `learned` ones feeds itself: undoin
 
 ## A swipe on a payment notification (#169, #170, 2026-12-11)
 
+- **Receipt times lie on a cold start.** Broadcasts to a manifest receiver arrive one at a time, so a slow first receiver (process starting, WorkManager storing) pushes the next swipe of a group more than the hold away, and both looked single. `PendingSwipes.record` stamps the end of each receiver, and `SwipeJudge` measures the gap from that end to the next start. The judging also waits the hold from that end.
+
 - **Trap:** a group swipe (or "clear all") sends a delete intent for every child at once. Treating each as a yes would confirm payments the user never looked at.
 - **Fix:** `SwipeJudge` judges each swipe `SWIPE_HOLD_MS` (0.5 s, #172) after it and drops any swipe with another within that time; decided swipes stay as neighbours (pruned after twice the hold), so a late receiver still sees the group. A swipe also counts only while unlocked and more than a minute before the notification clears itself (the clear-time guard: a timeout is not a swipe).
 - **Request codes:** each notification's PendingIntents use `txnId*5+slot`, so two actions or the delete intent never share a request code and replace each other.

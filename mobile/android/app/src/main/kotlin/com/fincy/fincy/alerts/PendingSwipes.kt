@@ -3,7 +3,7 @@ package com.fincy.fincy.alerts
 import android.content.Context
 
 /**
- * Swipes waiting out the group hold. Lines `id:atMillis:decided:category` (a category key never
+ * Swipes waiting out the group hold. Lines `id:atMillis:doneAtMillis:decided:category` (a category key never
  * holds a colon or a line break). Judged swipes stay a little while as neighbours, so a late
  * receiver still sees the swipe its group dropped. Holds no message text; nothing here logs.
  */
@@ -11,6 +11,24 @@ class PendingSwipes(private val store: KeyValue) {
     fun add(swipe: Swipe): Unit = synchronized(lock) {
         if (swipe.category.isBlank() || swipe.category.any { it == '\n' || it == '\r' || it == ':' }) return
         write(read().filterNot { it.txnId == swipe.txnId } + swipe)
+    }
+
+    /**
+     * The receiver's whole work for one swipe. Broadcasts arrive one at a time, so the next
+     * swipe of a group waits for this to end; on a cold start that alone can outlast the hold.
+     * The end is stamped too, so [SwipeJudge] still sees the two as neighbours.
+     */
+    fun record(swipe: Swipe, schedule: () -> Unit, clock: () -> Long) {
+        add(swipe)
+        try {
+            schedule()
+        } finally {
+            finished(swipe.txnId, clock())
+        }
+    }
+
+    private fun finished(txnId: Long, now: Long): Unit = synchronized(lock) {
+        write(read().map { if (it.txnId == txnId) it.copy(doneAtMillis = now) else it })
     }
 
     /** Judges the mature swipes, marks them decided, prunes the ones older than twice the hold. */
@@ -21,7 +39,7 @@ class PendingSwipes(private val store: KeyValue) {
         val cutoff = now - 2 * SwipeJudge.SWIPE_HOLD_MS
         val kept = all
             .map { if (it.txnId in judged) it.copy(decided = true) else it }
-            .filter { it.atMillis >= cutoff }
+            .filter { it.doneAtMillis >= cutoff }
         if (kept.isEmpty()) store.put(null) else write(kept)
         verdict
     }
@@ -32,15 +50,16 @@ class PendingSwipes(private val store: KeyValue) {
     private fun read(): List<Swipe> = store.get().orEmpty().lineSequence().mapNotNull(::parse).toList()
 
     private fun write(all: List<Swipe>) =
-        store.put(all.joinToString("\n") { "${it.txnId}:${it.atMillis}:${if (it.decided) 1 else 0}:${it.category}" })
+        store.put(all.joinToString("\n") { "${it.txnId}:${it.atMillis}:${it.doneAtMillis}:${if (it.decided) 1 else 0}:${it.category}" })
 
     // A corrupt line is skipped, never echoed.
     private fun parse(line: String): Swipe? {
-        val parts = line.split(':', limit = 4)
-        if (parts.size < 4 || parts[3].isBlank()) return null
+        val parts = line.split(':', limit = 5)
+        if (parts.size < 5 || parts[4].isBlank()) return null
         val id = parts[0].toLongOrNull() ?: return null
         val at = parts[1].toLongOrNull() ?: return null
-        return Swipe(id, parts[3], at, parts[2] == "1")
+        val done = parts[2].toLongOrNull() ?: return null
+        return Swipe(id, parts[4], at, parts[3] == "1", done)
     }
 
     companion object {
