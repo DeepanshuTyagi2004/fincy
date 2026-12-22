@@ -34,7 +34,6 @@ class UserProfile {
     required this.email,
     required this.orbHue,
     required this.language,
-    required this.registryOptIn,
     this.splitPush = true,
   });
 
@@ -46,7 +45,6 @@ class UserProfile {
       email: m['email'] as String?,
       orbHue: OrbHue.values.asNameMap()[m['orbHue']] ?? OrbTokens.meHue,
       language: m['language'] as String? ?? 'en',
-      registryOptIn: m['registryOptIn'] as bool? ?? false,
       splitPush: m['splitPush'] as bool? ?? true,
     );
   }
@@ -56,7 +54,6 @@ class UserProfile {
   final String? email;
   final OrbHue orbHue;
   final String language;
-  final bool registryOptIn;
 
   /// Whether the server sends split updates to this user's devices.
   final bool splitPush;
@@ -77,13 +74,6 @@ class ProfileNotifier extends AsyncNotifier<UserProfile> {
     final json = await ref
         .read(apiClientProvider)
         .patch('/v1/me', body: fields);
-    state = AsyncData(UserProfile.fromJson(json));
-  }
-
-  Future<void> setRegistryOptIn(bool optIn) async {
-    final json = await ref
-        .read(apiClientProvider)
-        .patch('/v1/me/registry-opt-in', body: {'optIn': optIn});
     state = AsyncData(UserProfile.fromJson(json));
   }
 }

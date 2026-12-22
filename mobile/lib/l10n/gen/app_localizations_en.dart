@@ -940,7 +940,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get helpFaq2A =>
-      'Your payments and categories stay on this phone. Splits with people on Fincy, with their notes and photos, are kept on our server so everyone in them can see them. Category votes for a UPI ID are shared only if you opt in, never amounts or names.';
+      'Your payments and categories stay on this phone. Splits with people on Fincy, with their notes and photos, are kept on our server so everyone in them can see them.';
 
   @override
   String get helpFaq3Q => 'How are splits counted?';
@@ -1199,13 +1199,6 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get privacyBody =>
       'Your payments and categories stay on this phone. Splits with people on Fincy, with their notes and photos, are kept on our server so everyone in them can see them.';
-
-  @override
-  String get privacyRegistryTitle => 'Share category votes';
-
-  @override
-  String get privacyRegistrySubtitle =>
-      'Help others see common categories for a UPI ID. Never amounts or names.';
 
   @override
   String get planPremiumBody => 'You have Premium.';

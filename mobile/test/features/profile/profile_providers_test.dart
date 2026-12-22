@@ -52,7 +52,6 @@ void main() {
     expect(u.email, isNull);
     expect(u.orbHue, OrbHue.violet);
     expect(u.language, 'en');
-    expect(u.registryOptIn, isFalse);
     expect(UserProfile.fromJson(userJson(email: 'a@b.in')).email, 'a@b.in');
   });
 

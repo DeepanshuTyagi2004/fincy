@@ -1681,7 +1681,7 @@ abstract class AppLocalizations {
   /// No description provided for @helpFaq2A.
   ///
   /// In en, this message translates to:
-  /// **'Your payments and categories stay on this phone. Splits with people on Fincy, with their notes and photos, are kept on our server so everyone in them can see them. Category votes for a UPI ID are shared only if you opt in, never amounts or names.'**
+  /// **'Your payments and categories stay on this phone. Splits with people on Fincy, with their notes and photos, are kept on our server so everyone in them can see them.'**
   String get helpFaq2A;
 
   /// No description provided for @helpFaq3Q.
@@ -2145,18 +2145,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Your payments and categories stay on this phone. Splits with people on Fincy, with their notes and photos, are kept on our server so everyone in them can see them.'**
   String get privacyBody;
-
-  /// No description provided for @privacyRegistryTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Share category votes'**
-  String get privacyRegistryTitle;
-
-  /// No description provided for @privacyRegistrySubtitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Help others see common categories for a UPI ID. Never amounts or names.'**
-  String get privacyRegistrySubtitle;
 
   /// No description provided for @planPremiumBody.
   ///

@@ -111,7 +111,7 @@ void main() {
       await rig.pump(tester, engine, location: '/settings');
       for (final (row, title) in [
         ('Notifications', 'Choose which notices'),
-        ('Data and privacy', 'Share category votes'),
+        ('Data and privacy', 'stay on this phone'),
         ('Categories', 'Groceries'),
         ('Re-read messages', 'Fincy re-reads all your messages'),
         ('Import statement', 'not kept or sent'),
@@ -204,27 +204,15 @@ void main() {
   });
 
   group('sections', () {
-    shellTest('privacy: registry opt-in', (tester) async {
+    shellTest('privacy: no category-vote switch until votes are built', (
+      tester,
+    ) async {
       final rig = ProfileRig(FakeApi());
-      rig.api.on('PATCH', '/v1/me/registry-opt-in', (r) {
-        rig.user = userJson(registryOptIn: true);
-        return FakeReply(200, rig.user);
-      });
       final engine = await openEngine(tester);
       await rig.pump(tester, engine, location: '/settings/privacy');
-      expect(tester.widget<Switch>(find.byType(Switch)).value, isFalse);
-      await tester.tap(find.byType(Switch));
-      await tester.pumpAndSettle();
-      expect(rig.api.requests.last.body, {'optIn': true});
-      expect(tester.widget<Switch>(find.byType(Switch)).value, isTrue);
-      rig.api.on(
-        'PATCH',
-        '/v1/me/registry-opt-in',
-        (_) => const FakeReply(500),
-      );
-      await tester.tap(find.byType(Switch));
-      await tester.pumpAndSettle();
-      expect(find.text(_failed), findsOneWidget);
+      expect(find.textContaining('stay on this phone'), findsOneWidget);
+      expect(find.byType(Switch), findsNothing);
+      expect(find.text('Share category votes'), findsNothing);
     });
 
     shellTest('categories link to the rules', (tester) async {

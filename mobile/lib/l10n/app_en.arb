@@ -1085,7 +1085,7 @@
   "helpFaq1Q": "Why does Fincy need SMS access?",
   "helpFaq1A": "Bank alerts are the only place your payments are written down. Fincy reads transaction messages on your phone and ignores everything else.",
   "helpFaq2Q": "Is my data uploaded?",
-  "helpFaq2A": "Your payments and categories stay on this phone. Splits with people on Fincy, with their notes and photos, are kept on our server so everyone in them can see them. Category votes for a UPI ID are shared only if you opt in, never amounts or names.",
+  "helpFaq2A": "Your payments and categories stay on this phone. Splits with people on Fincy, with their notes and photos, are kept on our server so everyone in them can see them.",
   "helpFaq3Q": "How are splits counted?",
   "helpFaq3A": "Each expense you split counts once, however many people share it. Free includes 3 a day; Premium has no limit.",
   "helpFaq4Q": "How do I cancel Premium?",
@@ -1191,8 +1191,6 @@
     }
   },
   "privacyBody": "Your payments and categories stay on this phone. Splits with people on Fincy, with their notes and photos, are kept on our server so everyone in them can see them.",
-  "privacyRegistryTitle": "Share category votes",
-  "privacyRegistrySubtitle": "Help others see common categories for a UPI ID. Never amounts or names.",
   "planPremiumBody": "You have Premium.",
   "planFreeBody": "You are on the Free plan.",
   "planUpgrade": "Upgrade to Premium",
