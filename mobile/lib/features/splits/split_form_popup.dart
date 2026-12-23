@@ -376,7 +376,7 @@ class SplitPopupLimit extends StatelessWidget {
         if (onOpenApp != null) ...[
           FincyButton(
             kind: FincyButtonKind.outline,
-            label: l10n.splitsSeePremium,
+            label: l10n.splitsGoUnlimited,
             onPressed: () => onOpenApp(Routes.paywall),
           ),
           const SizedBox(height: Space.s12),

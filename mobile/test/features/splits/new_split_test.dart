@@ -88,7 +88,8 @@ void main() {
       await _fill(tester, 'What was it for?', 'Dinner');
       await _tap(tester, _chip('Rohan Mehta'));
       await _tap(tester, _chip('Priya Nair'));
-      expect(find.text('3 people · ₹333.33 each'), findsOneWidget);
+      // One pays a paisa more, so it is "about".
+      expect(find.text('3 people · about ₹333.33 each'), findsOneWidget);
       await _tap(tester, find.text('Save split'));
       expect(_body(_posts(api).single), {
         'paise': 100000,
@@ -137,6 +138,22 @@ void main() {
       await _tap(tester, find.text('Save split'));
       expect(
         find.text('Pick at least one person to split with.'),
+        findsOneWidget,
+      );
+      expect(_posts(api), isEmpty);
+    });
+
+    shellTest('a split nobody else shares says what to change', (tester) async {
+      final api = _api();
+      await openSplits(tester, api, location: '/split/new');
+      await _fill(tester, 'Amount (₹)', '100');
+      await _tap(tester, _chip('Rohan Mehta'));
+      await _tap(tester, _howRow('Paid by you · split equally'));
+      await _tap(tester, find.byKey(const ValueKey('split-how-in-$rohanId')));
+      await _tap(tester, find.byKey(const ValueKey('split-how-done')));
+      await _tap(tester, find.text('Save split'));
+      expect(
+        find.text('Give someone else a share of this split.'),
         findsOneWidget,
       );
       expect(_posts(api), isEmpty);

@@ -2764,11 +2764,23 @@ abstract class AppLocalizations {
   /// **'Continue with Apple'**
   String get signInApple;
 
-  /// Legal line under the sign-in buttons.
+  /// Sign-in: the line under the buttons; {terms} and {privacy} are links.
   ///
   /// In en, this message translates to:
-  /// **'By continuing you agree to the Terms and Privacy Policy.'**
-  String get signInTerms;
+  /// **'By continuing you agree to the {terms} and {privacy}.'**
+  String signInTerms(String terms, String privacy);
+
+  /// Sign-in: the Terms link inside signInTerms.
+  ///
+  /// In en, this message translates to:
+  /// **'Terms'**
+  String get signInTermsLink;
+
+  /// Sign-in: the Privacy Policy link inside signInTerms.
+  ///
+  /// In en, this message translates to:
+  /// **'Privacy Policy'**
+  String get signInPrivacyLink;
 
   /// Spoken while a sign-in request runs.
   ///
@@ -2791,7 +2803,7 @@ abstract class AppLocalizations {
   /// Sign-in error: provider not configured.
   ///
   /// In en, this message translates to:
-  /// **'This sign-in method is not available on this build.'**
+  /// **'This sign-in method is not available on this phone. Use another one.'**
   String get signInErrorUnavailable;
 
   /// Sign-in error: generic.
@@ -2926,6 +2938,12 @@ abstract class AppLocalizations {
   /// **'Fincy reads your bank SMS on this phone and sorts every payment. No typing, no spreadsheets.'**
   String get swipesBody1;
 
+  /// First run, first slide, body on iPhone, which has no SMS access.
+  ///
+  /// In en, this message translates to:
+  /// **'Fincy reads your bank emails and statements and sorts every payment.'**
+  String get swipesBody1Ios;
+
   /// Swipes page 2 title.
   ///
   /// In en, this message translates to:
@@ -2949,6 +2967,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Your messages are read on your phone. Their text never leaves it.'**
   String get swipesBody3;
+
+  /// First run, third slide, body on iPhone.
+  ///
+  /// In en, this message translates to:
+  /// **'Your emails and statements are read on your phone. Their text never leaves it.'**
+  String get swipesBody3Ios;
 
   /// Swipes page indicator, spoken.
   ///
@@ -3031,26 +3055,26 @@ abstract class AppLocalizations {
   /// Notifications point 1 title.
   ///
   /// In en, this message translates to:
-  /// **'Split prompts'**
+  /// **'Split updates'**
   String get notifSplit;
+
+  /// First run, notifications step: the payment alerts row and chip.
+  ///
+  /// In en, this message translates to:
+  /// **'Payment alerts'**
+  String get notifPayments;
+
+  /// First run, notifications step: what payment alerts do.
+  ///
+  /// In en, this message translates to:
+  /// **'Hear about new payments, with Split and Change category.'**
+  String get notifPaymentsBody;
 
   /// Notifications point 1 body.
   ///
   /// In en, this message translates to:
-  /// **'When a payment looks like one you share.'**
+  /// **'Invites, new splits and settlements from your people.'**
   String get notifSplitBody;
-
-  /// Notifications point 2 title.
-  ///
-  /// In en, this message translates to:
-  /// **'Unusual spending'**
-  String get notifUnusual;
-
-  /// Notifications point 2 body.
-  ///
-  /// In en, this message translates to:
-  /// **'A heads up before a bill surprises you.'**
-  String get notifUnusualBody;
 
   /// Notifications step allow button.
   ///
@@ -3079,7 +3103,7 @@ abstract class AppLocalizations {
   /// Lock screen body.
   ///
   /// In en, this message translates to:
-  /// **'Use your fingerprint, face or phone PIN to continue.'**
+  /// **'Use your phone\'s screen lock to continue.'**
   String get lockBody;
 
   /// Lock screen line under the title.
@@ -3091,7 +3115,7 @@ abstract class AppLocalizations {
   /// Lock screen card title above the unlock instructions.
   ///
   /// In en, this message translates to:
-  /// **'Touch to unlock'**
+  /// **'Locked'**
   String get lockCardTitle;
 
   /// Lock screen unlock button.
@@ -3099,12 +3123,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Unlock'**
   String get lockButton;
-
-  /// Lock screen alternative.
-  ///
-  /// In en, this message translates to:
-  /// **'Use phone PIN instead'**
-  String get lockUsePin;
 
   /// Lock screen: authentication failed.
   ///
@@ -3643,7 +3661,7 @@ abstract class AppLocalizations {
   /// On the new-split screen when the server's people could not be loaded.
   ///
   /// In en, this message translates to:
-  /// **'You can split with people not on Fincy yet while this is down.'**
+  /// **'Splits can\'t be saved until Fincy\'s server answers.'**
   String get splitsDeviceOnlyPeople;
 
   /// Splits: Could not load your splits
@@ -4120,6 +4138,12 @@ abstract class AppLocalizations {
   /// **'Pick at least one person to split with.'**
   String get splitsNeedPeople;
 
+  /// Split: others are picked but only the user has a share.
+  ///
+  /// In en, this message translates to:
+  /// **'Give someone else a share of this split.'**
+  String get splitsNeedOtherShare;
+
   /// Splits: Enter the bill amount first.
   ///
   /// In en, this message translates to:
@@ -4198,12 +4222,6 @@ abstract class AppLocalizations {
   /// **'2 after a wait'**
   String get splitsLimitWait;
 
-  /// Splits: Button in the split popup when the free splits are used up; opens Premium in the app
-  ///
-  /// In en, this message translates to:
-  /// **'See Premium'**
-  String get splitsSeePremium;
-
   /// Splits: Not now
   ///
   /// In en, this message translates to:
@@ -4279,7 +4297,7 @@ abstract class AppLocalizations {
   /// Re-verify screen: the masked number on the account.
   ///
   /// In en, this message translates to:
-  /// **'Your account number is {phone}.'**
+  /// **'The number on your account is {phone}.'**
   String reverifyHint(String phone);
 
   /// Re-verify screen: sends the code.
@@ -4408,6 +4426,12 @@ abstract class AppLocalizations {
   /// **'HDFCBK · SMS'**
   String get swipesSmsSource;
 
+  /// First run, first slide: where the sample message came from on iPhone.
+  ///
+  /// In en, this message translates to:
+  /// **'HDFC Bank · email'**
+  String get swipesSmsSourceIos;
+
   /// First swipe page: the sample SMS time.
   ///
   /// In en, this message translates to:
@@ -4447,7 +4471,7 @@ abstract class AppLocalizations {
   /// First swipe page: sample category chip.
   ///
   /// In en, this message translates to:
-  /// **'Bills'**
+  /// **'Utilities'**
   String get swipesCatBills;
 
   /// First swipe page: heading above two more sample payments.
@@ -4483,7 +4507,7 @@ abstract class AppLocalizations {
   /// First swipe page: sample category.
   ///
   /// In en, this message translates to:
-  /// **'Bills'**
+  /// **'Utilities'**
   String get swipesSampleBescomMeta;
 
   /// First swipe page: sample amount.
@@ -4546,23 +4570,17 @@ abstract class AppLocalizations {
   /// **'Bank SMS'**
   String get shortcutsChipSms;
 
-  /// Notifications screen: ring chip.
-  ///
-  /// In en, this message translates to:
-  /// **'Split prompts'**
-  String get notifChipSplit;
-
   /// Import screen: label under the count in the ring.
   ///
   /// In en, this message translates to:
-  /// **'messages read'**
-  String get importMessagesRead;
+  /// **'{count, plural, =1{message read} other{messages read}}'**
+  String importMessagesRead(int count);
 
   /// Import screen: label of the payments tile.
   ///
   /// In en, this message translates to:
-  /// **'payments found'**
-  String get importPaymentsFound;
+  /// **'{count, plural, =1{payment found} other{payments found}}'**
+  String importPaymentsFound(int count);
 
   /// Import screen: label of the duplicates tile.
   ///
@@ -8841,7 +8859,7 @@ abstract class AppLocalizations {
   /// Split step: shown when someone not on Fincy has a share but another person is the payer.
   ///
   /// In en, this message translates to:
-  /// **'People not on Fincy can only be in splits you paid'**
+  /// **'People need to join Fincy before you can split with them.'**
   String get splitPayerNotOnFincy;
 
   /// Split step: button that confirms the how-to-split choice.
@@ -8883,7 +8901,7 @@ abstract class AppLocalizations {
   /// Shown when deleting a split from a list fails; the list is read again.
   ///
   /// In en, this message translates to:
-  /// **'Could not delete that split. It may already be gone.'**
+  /// **'Could not delete that split. Try again.'**
   String get splitDeleteFailed;
 
   /// Split popup header: the amount being split and who it was paid to.
@@ -8903,6 +8921,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{count, plural, =1{1 person} other{{count} people}} · {amount} each'**
   String splitEachLine(int count, String amount);
+
+  /// Split popup, pinned line for an equal split that does not divide evenly.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 person} other{{count} people}} · about {amount} each'**
+  String splitEachAboutLine(int count, String amount);
 
   /// Split popup, pinned line: what the others owe the user.
   ///
@@ -9166,6 +9190,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{name}: {amount}'**
   String splitsShareLine(String name, String amount);
+
+  /// Splits shared as text: the sender's own share line when no name is saved.
+  ///
+  /// In en, this message translates to:
+  /// **'Me'**
+  String get splitsShareMe;
+
+  /// Splits shared as text: "Paid by me" when no name is saved.
+  ///
+  /// In en, this message translates to:
+  /// **'me'**
+  String get splitsShareMePayer;
 
   /// Splits: the user cannot leave a group with a balance
   ///

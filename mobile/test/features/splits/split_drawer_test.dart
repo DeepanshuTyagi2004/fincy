@@ -203,7 +203,7 @@ void main() {
       ]);
     });
 
-    shellTest('See Premium in the drawer closes it and opens the paywall', (
+    shellTest('Go unlimited in the drawer closes it and opens the paywall', (
       tester,
     ) async {
       final api = _api()
@@ -218,7 +218,7 @@ void main() {
       await _details(tester);
       await _tap(tester, find.text('Save split'));
       expect(find.text("You've used today's free splits"), findsOneWidget);
-      await tester.tap(find.text('See Premium'));
+      await tester.tap(find.text('Go unlimited'));
       await tester.pumpAndSettle();
       expect(find.byType(SplitForm), findsNothing);
       expect(find.byType(FincyBottomSheet), findsNothing);
