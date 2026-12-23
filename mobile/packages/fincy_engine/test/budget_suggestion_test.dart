@@ -1,4 +1,5 @@
 import 'package:fincy_engine/fincy_engine.dart';
+import 'package:fincy_engine/src/budgets/budgets.dart' show suggestBudget;
 import 'package:test/test.dart';
 
 import 'support.dart';
@@ -49,6 +50,11 @@ void main() {
     await spend(12100, _ist(2026, 10, 2));
     await spend(13000, _ist(2026, 11, 2));
     expect(await suggestion(), (13000, 2));
+  });
+
+  test('half a paisa over a step still rounds up', () {
+    final s = suggestBudget(const [Paise(50000), Paise(50001)])!;
+    expect(s.amount, const Paise(100000));
   });
 
   test('a round median is not rounded further', () async {

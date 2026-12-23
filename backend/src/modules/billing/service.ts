@@ -66,8 +66,15 @@ export function createBillingService({ config, verifiers, now = () => new Date()
     await em.execute('select pg_advisory_xact_lock(hashtextextended(?, 0))', [`purchase:${platform}:${storeId}`]);
   }
 
-  const isDeleted = async (em: EntityManager, userId: string): Promise<boolean> =>
-    (await em.count(UserSchema, { id: userId, deletedAt: { $ne: null } })) > 0;
+  /**
+   * Whether the account is deleted. Reads the user row `for share`, so a deletion (an update of that row)
+   * cannot start or finish until this transaction ends: what is written after the check is erased by it,
+   * never written after it. Call it before writing any row the deletion also writes, or the two deadlock.
+   */
+  async function isDeleted(em: EntityManager, userId: string): Promise<boolean> {
+    const [row] = await em.execute<{ deleted_at: Date | null }[]>('select deleted_at from users where id = ? for share', [userId]);
+    return row !== undefined && row.deleted_at !== null;
+  }
 
   /** Sandbox and test purchases count only where allowed: everywhere outside production, else for store reviewers. */
   const mayUse = (userId: string, snap: StoreSnapshot): boolean =>
@@ -99,7 +106,7 @@ export function createBillingService({ config, verifiers, now = () => new Date()
    * account takes it.
    */
   async function mayMove(em: EntityManager, purchase: PurchaseRow, userId: string, link: string): Promise<boolean> {
-    if (purchase.platform !== 'apple' || (await isDeleted(em, userId))) return false;
+    if (purchase.platform !== 'apple') return false;
     if (await isDeleted(em, purchase.user.id)) {
       return link === userId || (z.guid().safeParse(link).success && (await isDeleted(em, link)));
     }
@@ -175,6 +182,9 @@ export function createBillingService({ config, verifiers, now = () => new Date()
 
     await em.transactional(async (tem) => {
       await lockPurchase(tem, platform, storeId);
+      // A deleted account takes nothing: nothing is written, and with no acknowledgement Google refunds it.
+      // Asked first, so the account is held before any of its rows is written (see `isDeleted`).
+      if (await isDeleted(tem, userId)) throw new HttpError(401, 'unauthorized');
       let purchase = await tem.findOne(StorePurchaseSchema, { platform, storePurchaseId: storeId }, { refresh: true });
       const moving = purchase !== null && purchase.user.id !== userId;
       const allowed = moving

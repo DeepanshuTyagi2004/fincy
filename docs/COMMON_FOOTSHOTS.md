@@ -74,6 +74,8 @@ Mistakes that are easy to make in this project and costly to fix later. Add new 
 
 - **MikroORM advisory locks must run inside the transaction through `em.execute`.** `pg_advisory_xact_lock` held on another connection, or taken outside `em.transactional`, does not serialise anything. Take the lock with `em.execute` on the transactional `em` (a per-user lock for billing, a group-row `for update` for joins), then re-read state after the lock. A concurrent test must fail without it.
 - **`for update` with a populated relation locks the joined row too.** A refresh-token lock that populates `user` also locks the user row. Two transactions that each lock one token and then want the other's deadlock through it (`40P01`, a 500). Refresh takes a per-family advisory lock before any row lock (#210).
+- **A revoke does not see rows a running transaction has yet to commit.** `update ... where family_id = ?` waits for the locked row, then still misses the replacement the refresh inserted, so sign-out left a live session. A revoke takes the same advisory lock as the writer, before its update.
+- **A "not deleted" check holds nothing unless it locks the user row.** Read it `for share` before writing what account deletion erases, and before writing any row the deletion also writes (else they deadlock).
 - **Soft delete skips database cascades.** `DELETE /v1/me` only sets `deleted_at`, so FK `on delete cascade` never runs. Each module cleans up explicitly (`cleanupDeletedAccount`), and background paths (reconcile, webhooks, voided notifications) must skip deleted users or they re-create data.
 - **A throwing referral or other optional hook rolls back sign-up.** Hooks that run inside the sign-in transaction (`onNewUser`) swallow and log their own errors.
 

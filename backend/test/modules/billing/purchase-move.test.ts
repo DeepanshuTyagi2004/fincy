@@ -1,9 +1,11 @@
 import request from 'supertest';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
+import { deleteAccount as softDelete } from '../../../src/modules/auth/auth.service.js';
 import { createBillingService } from '../../../src/modules/billing/service.js';
 import { cleanupDeletedAccount } from '../../../src/modules/wiring.js';
-import { appleFixture, billingHarness, googleFixture, NOW, type AppleFixture, type BillingHarness } from '../../support/billing.js';
-import { createUser } from '../../support/users.js';
+import { appleFixture, billingHarness, googleFixture, NOW, PACKAGE, type AppleFixture, type BillingHarness } from '../../support/billing.js';
+import { interleave } from '../../support/race.js';
+import { createDevice, createUser } from '../../support/users.js';
 
 /** An App Store subscription keeps one id per Apple ID; it moves between Fincy accounts only as in DECISIONS #207. */
 let h: BillingHarness;
@@ -26,12 +28,7 @@ const view = async (userId: string) =>
   (await request(h.app).get('/v1/entitlements').set('Authorization', await h.bearer(userId))).body;
 const ownerOf = async (id: string) => (await sql('select user_id from store_purchases where store_purchase_id = ?', [id]))[0].user_id;
 
-function deleteAccount(userId: string) {
-  return h.db.orm.em.fork().transactional(async (em) => {
-    await cleanupDeletedAccount(em, userId);
-    await em.execute('update users set deleted_at = now() where id = ?', [userId]);
-  });
-}
+const deleteAccount = (userId: string) => softDelete(h.db.orm.em.fork(), userId, cleanupDeletedAccount);
 
 /** One Apple subscription. `buy` is what the store now says: whose token, and until when. */
 function subscription() {
@@ -215,6 +212,109 @@ describe('an App Store subscription and a second Fincy account', () => {
     const results = await Promise.all([postApple(b, s.jws), postApple(c, s.jws)]);
     expect(results.map((r) => r.status).sort()).toEqual([200, 409]);
     expect([(await view(b)).premium, (await view(c)).premium].filter(Boolean)).toHaveLength(1);
+  });
+
+  // The move is held at the user's advisory lock: past the check that the claimant is live, nothing written yet.
+  it('a move waits out a deletion of the account taking it over, which then erases what it wrote', async () => {
+    const { a, s } = await held();
+    s.lapse(a);
+    await hook(s.id, 'EXPIRED');
+    const b = await fresh();
+    s.buy(b);
+    const [res] = await interleave(
+      h.db,
+      { sql: 'select pg_advisory_xact_lock(hashtextextended(?, 0))', params: [`user:${b}`] },
+      () => postApple(b, s.jws).then((r) => r),
+      () => deleteAccount(b),
+    );
+    expect(res.status).toBe(200);
+    const [row] = await sql('select user_id, account_link, raw_last_verified from store_purchases where store_purchase_id = ?', [s.id]);
+    expect(row).toEqual({ user_id: b, account_link: null, raw_last_verified: null });
+    expect((await sql('select count(*)::int as c from entitlements where user_id = ?', [b]))[0].c).toBe(0);
+  });
+
+  // Held on the device row, the deletion has erased the user row and not committed.
+  it('an account being deleted as it claims a subscription is refused', async () => {
+    const { a, s } = await held();
+    s.lapse(a);
+    await hook(s.id, 'EXPIRED');
+    const b = await fresh();
+    await createDevice(h.db.orm.em.fork(), b);
+    s.buy(b);
+    const [, res] = await interleave(
+      h.db,
+      { sql: 'select 1 from devices where user_id = ? for update', params: [b] },
+      () => deleteAccount(b),
+      () => postApple(b, s.jws).then((r) => r),
+    );
+    expect(res.status).toBe(401);
+    expect(await ownerOf(s.id)).toBe(a);
+  });
+
+  // Both rows exist already, so nothing is inserted: the old row is written before the new one is applied,
+  // and the account has to be held before that.
+  it('an upgrade waits out a deletion of its account', async () => {
+    const u = await fresh();
+    const [old, next] = [`up-old-${++n}`, `up-new-${++n}`];
+    const post = async (purchaseToken: string) =>
+      request(h.app)
+        .post('/v1/purchases/google')
+        .set('Authorization', await h.bearer(u))
+        .send({ productId: 'premium_monthly', purchaseToken });
+    for (const token of [old, next]) {
+      h.play.subs.set(token, googleFixture('active', u));
+      expect((await post(token)).status).toBe(200);
+    }
+    h.play.subs.set(next, { ...googleFixture('active', u), linkedPurchaseToken: old });
+    const [res] = await interleave(
+      h.db,
+      { sql: 'select pg_advisory_xact_lock(hashtextextended(?, 0))', params: [`user:${u}`] },
+      () => post(next).then((r) => r),
+      () => deleteAccount(u),
+    );
+    expect(res.status).toBe(200);
+    expect((await sql('select count(*)::int as c from entitlements where user_id = ?', [u]))[0].c).toBe(0);
+    expect((await sql('select count(*)::int as c from store_purchases where user_id = ? and account_link is not null', [u]))[0].c).toBe(0);
+  });
+
+  // Held on the device row, the deletion has erased the user row and not committed.
+  it.each(['a new purchase', 'an upgrade'])('a deleted account takes nothing from %s posted during its deletion', async (what) => {
+    const u = await fresh();
+    await createDevice(h.db.orm.em.fork(), u);
+    const [old, next] = [`gone-old-${++n}`, `gone-new-${++n}`];
+    const post = async (purchaseToken: string) =>
+      request(h.app)
+        .post('/v1/purchases/google')
+        .set('Authorization', await h.bearer(u))
+        .send({ productId: 'premium_monthly', purchaseToken });
+    h.play.subs.set(old, googleFixture('active', u));
+    if (what === 'an upgrade') expect((await post(old)).status).toBe(200);
+    h.play.subs.set(next, {
+      ...googleFixture('active', u),
+      acknowledgementState: 'ACKNOWLEDGEMENT_STATE_PENDING',
+      ...(what === 'an upgrade' ? { linkedPurchaseToken: old } : {}),
+    });
+    const [, res] = await interleave(
+      h.db,
+      { sql: 'select 1 from devices where user_id = ? for update', params: [u] },
+      () => deleteAccount(u),
+      () => post(next).then((r) => r),
+    );
+    expect(res.status).toBe(401);
+    const nothing = async () => {
+      expect((await sql('select count(*)::int as c from entitlements where user_id = ?', [u]))[0].c).toBe(0);
+      expect((await sql('select count(*)::int as c from store_purchases where store_purchase_id = ?', [next]))[0].c).toBe(0);
+      // Never acknowledged, so Google refunds it.
+      expect(h.play.acked).not.toContain(next);
+    };
+    await nothing();
+    // Google's own message about it changes nothing either.
+    const data = Buffer.from(JSON.stringify({ packageName: PACKAGE, subscriptionNotification: { purchaseToken: next } })).toString('base64');
+    await createBillingService({ config: h.config, verifiers: { play: h.play, apple: h.apple }, now: () => NOW }).googleRtdn(h.db.orm.em.fork(), {
+      message: { messageId: `gone-${next}`, data },
+    });
+    expect(await outcomes()).toBe('unknown_purchase');
+    await nothing();
   });
 
   it('a Google purchase never moves', async () => {
