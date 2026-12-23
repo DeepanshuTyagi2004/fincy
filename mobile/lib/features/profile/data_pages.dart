@@ -12,16 +12,15 @@ import '../../app/theme/insights_tokens.dart';
 import '../../app/theme/fincy_colors.dart';
 import '../../app/theme/fincy_type.dart';
 import '../../app/theme/pigments.dart';
-import '../../app/theme/profile_tokens.dart';
 import '../../app/theme/tokens.dart';
 import '../../l10n/gen/app_localizations.dart';
 import '../../widgets/amount_text.dart';
+import '../../widgets/app_tile.dart';
+import '../../widgets/fincy_icon_button.dart';
 import '../../widgets/fincy_bottom_sheet.dart';
 import '../../widgets/fincy_button.dart';
-import '../../widgets/fincy_card.dart';
 import '../../widgets/list_row.dart';
 import '../../widgets/locked_card.dart';
-import '../../widgets/pill.dart';
 import '../../widgets/section_header.dart';
 import '../../widgets/silk_columns.dart';
 import '../../widgets/states.dart';
@@ -114,48 +113,63 @@ class _RulesPageState extends ConsumerState<RulesPage> {
         return ProfileFrame(
           title: l10n.rulesTitle,
           children: [
-            DotRingHero(
-              total: ProfileTokens.ringDots,
-              lit: rules.length.clamp(0, ProfileTokens.ringDots),
-              value: '${rules.length}',
-              caption: l10n.profileRulesRing(rules.length),
-            ),
-            Semantics(
-              header: true,
-              child: Text(
-                l10n.rulesHead,
-                textAlign: TextAlign.center,
-                style: text.headlineMedium,
+            InsightsSilkPanel(
+              pigment: Pigments.plain,
+              child: Builder(
+                builder: (context) {
+                  final ink = context.fincyColors.text;
+                  final soft = FincyType.s.copyWith(
+                    color: context.fincyColors.soft,
+                  );
+                  return Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Semantics(
+                        header: true,
+                        child: Text(
+                          l10n.rulesHead,
+                          style: FincyType.body.copyWith(color: ink),
+                        ),
+                      ),
+                      const SizedBox(height: Space.s48),
+                      Text(
+                        l10n.rulesCount(rules.length),
+                        style: FincyType.say48.copyWith(color: ink),
+                      ),
+                      Text(l10n.rulesFromYou(fromYou), style: soft),
+                      if (rules.length > fromYou)
+                        Text(
+                          l10n.rulesSharedCount(rules.length - fromYou),
+                          style: soft,
+                        ),
+                    ],
+                  );
+                },
               ),
             ),
+            const SizedBox(height: Space.s12),
             Text(
               l10n.rulesIntro,
-              textAlign: TextAlign.center,
-              style: text.bodyMedium!.copyWith(color: colors.text2),
+              style: FincyType.p.copyWith(color: colors.soft),
             ),
-            const SizedBox(height: Space.s12),
-            Wrap(
-              alignment: WrapAlignment.center,
-              spacing: Space.s8,
-              runSpacing: Space.s8,
-              children: [
-                FincyPill(label: l10n.rulesCount(rules.length)),
-                FincyPill(label: l10n.rulesFromYou(fromYou)),
-                if (rules.length > fromYou)
-                  FincyPill(
-                    label: l10n.rulesSharedCount(rules.length - fromYou),
-                  ),
-              ],
-            ),
-            const SizedBox(height: Space.s16),
             if (rules.isEmpty)
-              FincyCard(
-                padding: FincyCard.inset,
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: Space.s24),
                 child: Text(l10n.rulesEmpty, style: text.bodyMedium),
-              )
-            else
-              for (final r in rules) ...[
-                _RuleCard(
+              ),
+            for (final pick in {for (final r in rules) r.pick}) ...[
+              const SizedBox(height: Space.s24),
+              Semantics(
+                header: true,
+                child: Text(
+                  categoryLabel(l10n, pick),
+                  style: FincyType.heading.copyWith(
+                    color: categoryColor(context, pick),
+                  ),
+                ),
+              ),
+              for (final r in rules.where((r) => r.pick == pick))
+                _RuleRow(
                   rule: r,
                   onEdit: () => _edit(r),
                   onRemove: () async {
@@ -166,8 +180,7 @@ class _RulesPageState extends ConsumerState<RulesPage> {
                     if (ok) ref.invalidate(rulesProvider);
                   },
                 ),
-                const SizedBox(height: Space.s12),
-              ],
+            ],
             const SizedBox(height: Space.s24),
             Semantics(
               header: true,
@@ -204,10 +217,10 @@ class _RulesPageState extends ConsumerState<RulesPage> {
   }
 }
 
-/// One rule: the payee or UPI ID, its category, where it was learned from,
-/// and the way to change or remove it (prototype `.ru-list`).
-class _RuleCard extends StatelessWidget {
-  const _RuleCard({
+/// One rule under its category: the payee or UPI ID, where it was learned
+/// from, and the way to change or remove it.
+class _RuleRow extends StatelessWidget {
+  const _RuleRow({
     required this.rule,
     required this.onEdit,
     required this.onRemove,
@@ -221,65 +234,33 @@ class _RuleCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final colors = context.fincyColors;
-    final text = Theme.of(context).textTheme;
     final mine = rule.source == 'you';
-    return FincyCard(
-      padding: FincyCard.inset,
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(rule.pattern, style: text.titleMedium),
-                const SizedBox(height: Space.s8),
-                FincyPill(label: categoryLabel(l10n, rule.pick)),
-                const SizedBox(height: Space.s8),
-                Row(
-                  children: [
-                    ExcludeSemantics(
-                      child: Icon(
-                        mine ? Icons.person_outline : Icons.group_outlined,
-                        size: Sizes.pillIcon,
-                        color: colors.text3,
-                      ),
-                    ),
-                    const SizedBox(width: Space.s8),
-                    Flexible(
-                      child: Text(
-                        mine ? l10n.rulesLearnedYou : l10n.rulesLearnedShared,
-                        style: text.bodySmall!.copyWith(color: colors.text3),
-                      ),
-                    ),
-                  ],
-                ),
-              ],
+    return Row(
+      children: [
+        Expanded(
+          child: ListRow(
+            leading: FincyAppTile.face(rule.pattern),
+            title: rule.pattern,
+            titleMaxLines: null,
+            subtitle: mine ? l10n.rulesLearnedYou : l10n.rulesLearnedShared,
+          ),
+        ),
+        FincyIconButton(
+          icon: Icons.edit_outlined,
+          label: l10n.rulesEditTooltip(rule.pattern),
+          onPressed: onEdit,
+        ),
+        Tooltip(
+          message: l10n.rulesRemove(rule.pattern),
+          child: TextButton(
+            onPressed: onRemove,
+            child: Text(
+              l10n.rulesRemoveLabel,
+              style: TextStyle(color: colors.error),
             ),
           ),
-          const SizedBox(width: Space.s8),
-          Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              IconButton(
-                tooltip: l10n.rulesEditTooltip(rule.pattern),
-                icon: const Icon(Icons.edit_outlined),
-                onPressed: onEdit,
-              ),
-              Tooltip(
-                message: l10n.rulesRemove(rule.pattern),
-                child: TextButton(
-                  onPressed: onRemove,
-                  child: Text(
-                    l10n.rulesRemoveLabel,
-                    style: TextStyle(color: colors.error),
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ],
-      ),
+        ),
+      ],
     );
   }
 }

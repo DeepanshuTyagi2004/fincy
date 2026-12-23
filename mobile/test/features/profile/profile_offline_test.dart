@@ -54,10 +54,10 @@ void main() {
       );
       expect(find.text('No internet'), findsOneWidget);
       expect(find.byType(ErrorState), findsNothing);
-      expect(find.text('HDFC ••4521'), findsOneWidget);
+      expect(find.text('1 account'), findsOneWidget);
       expect(find.text('Steady saver'), findsOneWidget);
-      expect(find.text('50%'), findsOneWidget);
-      expect(find.text('6'), findsOneWidget);
+      expect(find.textContaining('Saved 50%'), findsOneWidget);
+      expect(find.textContaining('6 payments'), findsOneWidget);
     });
 
     shellTest('a server failure says Can\'t reach Fincy', (tester) async {
@@ -75,7 +75,7 @@ void main() {
         ],
       );
       expect(find.text("Can't reach Fincy"), findsOneWidget);
-      expect(find.text('50%'), findsOneWidget);
+      expect(find.textContaining('Saved 50%'), findsOneWidget);
     });
 
     shellTest('while messages are being read, no totals show', (tester) async {
@@ -89,7 +89,7 @@ void main() {
       );
       expect(find.text('Aarav Sharma'), findsOneWidget);
       expect(find.byType(ReadingState), findsOneWidget);
-      expect(find.text('50%'), findsNothing);
+      expect(find.textContaining('Saved 50%'), findsNothing);
       expect(find.byKey(const ValueKey('profile-mood')), findsNothing);
     });
 
@@ -137,6 +137,7 @@ void main() {
           entitlementProvider.overrideWithValue(Entitlement.unconfirmedFree),
         ],
       );
+      await see(tester, find.byKey(const ValueKey('settings-plan-unconfirmed')));
       expect(
         find.byKey(const ValueKey('settings-plan-unconfirmed')),
         findsOneWidget,

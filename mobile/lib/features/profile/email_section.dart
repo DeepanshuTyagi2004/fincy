@@ -13,6 +13,7 @@ import '../../app/theme/tokens.dart';
 import '../../l10n/gen/app_localizations.dart';
 import '../../widgets/fincy_bottom_sheet.dart';
 import '../../widgets/fincy_button.dart';
+import '../../widgets/fincy_check.dart';
 import '../../widgets/list_row.dart';
 import '../../widgets/states.dart';
 import '../shell/fincy_snack.dart';
@@ -243,12 +244,15 @@ class _UnlinkSheetState extends State<_UnlinkSheet> {
             context,
           ).textTheme.bodyMedium!.copyWith(color: context.fincyColors.text2),
         ),
-        CheckboxListTile(
-          contentPadding: EdgeInsets.zero,
-          controlAffinity: ListTileControlAffinity.leading,
-          value: _remove,
-          onChanged: (v) => setState(() => _remove = v ?? false),
-          title: Text(l10n.emailUnlinkRemove),
+        ListRow(
+          title: l10n.emailUnlinkRemove,
+          titleMaxLines: null,
+          trailing: FincyCheck(
+            value: _remove,
+            onChanged: (v) => setState(() => _remove = v),
+            label: l10n.emailUnlinkRemove,
+          ),
+          onTap: () => setState(() => _remove = !_remove),
         ),
         const SizedBox(height: Space.s12),
         FincyButton(

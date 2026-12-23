@@ -14,6 +14,8 @@ import '../../app/refresh_actions.dart';
 import '../../app/routes.dart';
 import '../../app/scan_to_pay.dart';
 import '../../app/theme/fincy_colors.dart';
+import '../../app/theme/fincy_type.dart';
+import '../../app/theme/pigments.dart';
 import '../../app/theme/tokens.dart';
 import '../../l10n/gen/app_localizations.dart';
 import '../../widgets/fincy_button.dart';
@@ -21,6 +23,7 @@ import '../../widgets/list_row.dart';
 import '../../widgets/locked_card.dart';
 import '../inbox/inbox_store.dart';
 import '../inbox/notice_prefs.dart';
+import '../insights/silk_panel.dart';
 import '../onboarding/notification_access_copy.dart';
 import '../../platform/upi_handoff.dart' show UpiApp;
 import '../scan/upi_app_choice.dart';
@@ -303,8 +306,6 @@ class ImportSection extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
     final status = ref.watch(importControllerProvider);
-    final text = Theme.of(context).textTheme;
-    final colors = context.fincyColors;
     final running = status is ImportRunning || status is ImportRescanning;
     String progress(ImportProgress p) =>
         l10n.importProgress(p.scanned, p.parsed);
@@ -338,11 +339,30 @@ class ImportSection extends ConsumerWidget {
                   : () => hardRefreshWithNote(context, ref),
             ),
       children: [
-        Text(
-          l10n.importSectionIntro,
-          style: text.bodyMedium!.copyWith(color: colors.text2),
+        InsightsSilkPanel(
+          pigment: Pigments.plain,
+          child: Builder(
+            builder: (context) => Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const SizedBox(height: Space.s48),
+                Text(
+                  l10n.importCardTitle,
+                  style: FincyType.say34.copyWith(
+                    color: context.fincyColors.text,
+                  ),
+                ),
+                const SizedBox(height: Space.s8),
+                Text(
+                  l10n.importSectionIntro,
+                  style: FincyType.p.copyWith(
+                    color: context.fincyColors.soft,
+                  ),
+                ),
+              ],
+            ),
+          ),
         ),
-        const SizedBox(height: Space.s16),
         Semantics(
           liveRegion: true,
           container: true,

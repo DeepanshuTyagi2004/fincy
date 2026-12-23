@@ -4,8 +4,7 @@ import '../../app/theme/fincy_colors.dart';
 import '../../app/theme/tokens.dart';
 import '../../l10n/gen/app_localizations.dart';
 import '../../widgets/fincy_scaffold.dart';
-import '../../widgets/fincy_card.dart';
-import 'premium_header.dart';
+import '../../widgets/screen_header.dart';
 
 /// In-app terms: static placeholder text, labelled as such, until the legal
 /// text is final. Opened from the paywall.
@@ -20,7 +19,10 @@ class TermsPage extends StatelessWidget {
     return FincyScaffold(
       body: Column(
         children: [
-          PremiumHeader(title: l10n.termsTitle),
+          FincyScreenHeader(
+            title: l10n.termsTitle,
+            backKey: const ValueKey('premium-back'),
+          ),
           Expanded(
             child: SingleChildScrollView(
               padding: EdgeInsets.fromLTRB(
@@ -29,19 +31,16 @@ class TermsPage extends StatelessWidget {
                 Space.screen,
                 FincyContentInset.of(context) + Space.s16,
               ),
-              child: FincyCard(
-                padding: FincyCard.inset,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      l10n.termsPlaceholder,
-                      style: text.labelLarge!.copyWith(color: colors.accent),
-                    ),
-                    const SizedBox(height: Space.s12),
-                    Text(l10n.termsBody, style: text.bodyLarge),
-                  ],
-                ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    l10n.termsPlaceholder,
+                    style: text.labelLarge!.copyWith(color: colors.soft),
+                  ),
+                  const SizedBox(height: Space.s12),
+                  Text(l10n.termsBody, style: text.bodyLarge),
+                ],
               ),
             ),
           ),

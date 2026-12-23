@@ -1,7 +1,6 @@
 import 'package:fincy/app/gmail/gmail_providers.dart';
 import 'package:fincy/app/gmail/gmail_state.dart';
 import 'package:fincy/widgets/fincy_button.dart';
-import 'package:fincy/widgets/fincy_card.dart';
 import 'package:fincy_engine/fincy_engine.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -314,7 +313,7 @@ void main() {
   });
 
   group('layout', () {
-    shellTest('long sender wraps and the note clears the card edge', (
+    shellTest('long sender wraps and the note shows', (
       tester,
     ) async {
       const long = 'credit_cards_statements_alerts@icicibank.com';
@@ -324,10 +323,10 @@ void main() {
       expect(tester.takeException(), isNull);
       final title = tester.widget<Text>(find.text(long));
       expect(title.maxLines, isNull);
-      final note = find.textContaining('Fincy reads mail from these senders');
-      final card = find.ancestor(of: note, matching: find.byType(FincyCard));
-      final gap = tester.getTopLeft(note).dy - tester.getTopLeft(card.first).dy;
-      expect(gap, greaterThanOrEqualTo(12));
+      expect(
+        find.textContaining('Fincy reads mail from these senders'),
+        findsOneWidget,
+      );
     });
 
     for (final linked in [true, false]) {

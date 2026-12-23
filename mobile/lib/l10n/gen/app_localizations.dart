@@ -4282,6 +4282,84 @@ abstract class AppLocalizations {
   /// **'Owes {name}'**
   String splitsOwesPerson(String name);
 
+  /// No description provided for @splitsWaitNth.
+  ///
+  /// In en, this message translates to:
+  /// **'{n}th split today'**
+  String splitsWaitNth(int n);
+
+  /// No description provided for @splitsWaitThenSave.
+  ///
+  /// In en, this message translates to:
+  /// **'Then save your split'**
+  String get splitsWaitThenSave;
+
+  /// No description provided for @splitsWaitThenPick.
+  ///
+  /// In en, this message translates to:
+  /// **'Then you choose the payment'**
+  String get splitsWaitThenPick;
+
+  /// No description provided for @splitsWaitThenForm.
+  ///
+  /// In en, this message translates to:
+  /// **'Then you fill in the split'**
+  String get splitsWaitThenForm;
+
+  /// No description provided for @splitsWaitChoose.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a payment'**
+  String get splitsWaitChoose;
+
+  /// No description provided for @splitsWaitContinue.
+  ///
+  /// In en, this message translates to:
+  /// **'Continue'**
+  String get splitsWaitContinue;
+
+  /// No description provided for @splitsSkipWait.
+  ///
+  /// In en, this message translates to:
+  /// **'Skip the wait with Premium'**
+  String get splitsSkipWait;
+
+  /// No description provided for @splitsSeePremium.
+  ///
+  /// In en, this message translates to:
+  /// **'See Premium'**
+  String get splitsSeePremium;
+
+  /// No description provided for @splitsUnitHours.
+  ///
+  /// In en, this message translates to:
+  /// **'h'**
+  String get splitsUnitHours;
+
+  /// No description provided for @splitsUnitMinutes.
+  ///
+  /// In en, this message translates to:
+  /// **'min'**
+  String get splitsUnitMinutes;
+
+  /// No description provided for @splitsUnitSeconds.
+  ///
+  /// In en, this message translates to:
+  /// **'s'**
+  String get splitsUnitSeconds;
+
+  /// No description provided for @splitsLimitLeft.
+  ///
+  /// In en, this message translates to:
+  /// **'{hours} hours and {minutes} minutes left'**
+  String splitsLimitLeft(int hours, int minutes);
+
+  /// No description provided for @splitsUseBoxes.
+  ///
+  /// In en, this message translates to:
+  /// **'{used} of {total} splits used today'**
+  String splitsUseBoxes(int used, int total);
+
   /// Splits: Save split
   ///
   /// In en, this message translates to:
@@ -4345,7 +4423,7 @@ abstract class AppLocalizations {
   /// Splits: Free plan: 3 splits a day without waiting
   ///
   /// In en, this message translates to:
-  /// **'Free plan: 3 splits a day without waiting'**
+  /// **'Your first 3 went straight through. The 4th and 5th each wait 10 seconds.'**
   String get splitsWaitBody;
 
   /// Under the countdown's big number
@@ -4381,13 +4459,13 @@ abstract class AppLocalizations {
   /// Splits: You've used today's free splits
   ///
   /// In en, this message translates to:
-  /// **'You\'ve used today\'s free splits'**
+  /// **'You\'ve used all 5 splits today'**
   String get splitsLimitTitle;
 
   /// Splits: Free plan includes 3 splits a day, and 2 more after a short
   ///
   /// In en, this message translates to:
-  /// **'Free plan includes 3 splits a day, and 2 more after a short wait. Come back tomorrow, or go unlimited.'**
+  /// **'New splits at 12 am, in'**
   String get splitsLimitBody;
 
   /// Splits: 3 free
@@ -9048,6 +9126,12 @@ abstract class AppLocalizations {
   /// **'Today'**
   String get splitDateToday;
 
+  /// No description provided for @splitDatePaidMark.
+  ///
+  /// In en, this message translates to:
+  /// **'the day you paid'**
+  String get splitDatePaidMark;
+
   /// Split drawer: the date row when the split is dated yesterday.
   ///
   /// In en, this message translates to:
@@ -9845,30 +9929,6 @@ abstract class AppLocalizations {
   /// **'Pick a payment instead'**
   String get splitPayPick;
 
-  /// Split date picker: show the month before (button tooltip)
-  ///
-  /// In en, this message translates to:
-  /// **'Previous month'**
-  String get splitCalPrev;
-
-  /// Split date picker: show the month after (button tooltip)
-  ///
-  /// In en, this message translates to:
-  /// **'Next month'**
-  String get splitCalNext;
-
-  /// Split date picker: confirm the chosen day
-  ///
-  /// In en, this message translates to:
-  /// **'Done'**
-  String get splitCalDone;
-
-  /// Split date picker: spoken label of the day the payment was made.
-  ///
-  /// In en, this message translates to:
-  /// **'{day}, payment day'**
-  String splitCalPaymentDay(String day);
-
   /// New group: section title for the people to start with
   ///
   /// In en, this message translates to:
@@ -9946,6 +10006,678 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{tag} · {date}'**
   String splitsTagDate(String tag, String date);
+
+  /// No description provided for @settleTheyPaidYou.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} paid you'**
+  String settleTheyPaidYou(String name);
+
+  /// No description provided for @settleYouPaidThem.
+  ///
+  /// In en, this message translates to:
+  /// **'You paid {name}'**
+  String settleYouPaidThem(String name);
+
+  /// No description provided for @settleOwesSettles.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} owes {amount}. This settles it.'**
+  String settleOwesSettles(String name, String amount);
+
+  /// No description provided for @settleYouOweSettles.
+  ///
+  /// In en, this message translates to:
+  /// **'You owe {amount}. This settles it.'**
+  String settleYouOweSettles(String amount);
+
+  /// No description provided for @settleStaysOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'Out of {due}. {rest} stays open.'**
+  String settleStaysOpen(String due, String rest);
+
+  /// No description provided for @settleOverDue.
+  ///
+  /// In en, this message translates to:
+  /// **'{extra} more than the {due} due. You will be asked about it.'**
+  String settleOverDue(String extra, String due);
+
+  /// No description provided for @settleHowReceived.
+  ///
+  /// In en, this message translates to:
+  /// **'How did it reach you?'**
+  String get settleHowReceived;
+
+  /// No description provided for @settleHowPaid.
+  ///
+  /// In en, this message translates to:
+  /// **'How did you pay?'**
+  String get settleHowPaid;
+
+  /// No description provided for @settleHowFrom.
+  ///
+  /// In en, this message translates to:
+  /// **'{amount} from {name}'**
+  String settleHowFrom(String amount, String name);
+
+  /// No description provided for @settleHowTo.
+  ///
+  /// In en, this message translates to:
+  /// **'{amount} to {name}'**
+  String settleHowTo(String amount, String name);
+
+  /// No description provided for @settleCash.
+  ///
+  /// In en, this message translates to:
+  /// **'Cash'**
+  String get settleCash;
+
+  /// No description provided for @settleCashSub.
+  ///
+  /// In en, this message translates to:
+  /// **'Just write it down'**
+  String get settleCashSub;
+
+  /// No description provided for @settleByBank.
+  ///
+  /// In en, this message translates to:
+  /// **'UPI or bank'**
+  String get settleByBank;
+
+  /// No description provided for @settleByBankSub.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick it from your payments'**
+  String get settleByBankSub;
+
+  /// No description provided for @settleMix.
+  ///
+  /// In en, this message translates to:
+  /// **'A mix'**
+  String get settleMix;
+
+  /// No description provided for @settleMixSub.
+  ///
+  /// In en, this message translates to:
+  /// **'Part UPI, part cash, or several payments'**
+  String get settleMixSub;
+
+  /// No description provided for @settleCashPart.
+  ///
+  /// In en, this message translates to:
+  /// **'Cash'**
+  String get settleCashPart;
+
+  /// No description provided for @settleUpiPart.
+  ///
+  /// In en, this message translates to:
+  /// **'UPI, added by hand'**
+  String get settleUpiPart;
+
+  /// No description provided for @settleBankPart.
+  ///
+  /// In en, this message translates to:
+  /// **'Bank transfer, added by hand'**
+  String get settleBankPart;
+
+  /// No description provided for @settleCashSubPart.
+  ///
+  /// In en, this message translates to:
+  /// **'Not from your payments'**
+  String get settleCashSubPart;
+
+  /// No description provided for @settleHandSubPart.
+  ///
+  /// In en, this message translates to:
+  /// **'Written down only'**
+  String get settleHandSubPart;
+
+  /// No description provided for @settlePartOf.
+  ///
+  /// In en, this message translates to:
+  /// **'Part of {amount}'**
+  String settlePartOf(String amount);
+
+  /// No description provided for @settlePartAll.
+  ///
+  /// In en, this message translates to:
+  /// **'All of this payment'**
+  String get settlePartAll;
+
+  /// No description provided for @settlePartUsed.
+  ///
+  /// In en, this message translates to:
+  /// **'Of {amount} · {used} used'**
+  String settlePartUsed(String amount, String used);
+
+  /// No description provided for @settleLeftToUse.
+  ///
+  /// In en, this message translates to:
+  /// **'{amount} left to use'**
+  String settleLeftToUse(String amount);
+
+  /// No description provided for @settleChangeAmount.
+  ///
+  /// In en, this message translates to:
+  /// **'Change amount, {amount}'**
+  String settleChangeAmount(String amount);
+
+  /// No description provided for @settleRemovePart.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove this part'**
+  String get settleRemovePart;
+
+  /// No description provided for @settlePartRemoved.
+  ///
+  /// In en, this message translates to:
+  /// **'Part removed'**
+  String get settlePartRemoved;
+
+  /// No description provided for @settleUndo.
+  ///
+  /// In en, this message translates to:
+  /// **'Undo'**
+  String get settleUndo;
+
+  /// No description provided for @settleAddCash.
+  ///
+  /// In en, this message translates to:
+  /// **'Add cash'**
+  String get settleAddCash;
+
+  /// No description provided for @settleAddPayment.
+  ///
+  /// In en, this message translates to:
+  /// **'Add payment'**
+  String get settleAddPayment;
+
+  /// No description provided for @settleAddOther.
+  ///
+  /// In en, this message translates to:
+  /// **'Not in Fincy yet?'**
+  String get settleAddOther;
+
+  /// No description provided for @settleAddOtherSub.
+  ///
+  /// In en, this message translates to:
+  /// **'Add it by hand, or as cash'**
+  String get settleAddOtherSub;
+
+  /// No description provided for @settleOtherTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'What was it?'**
+  String get settleOtherTitle;
+
+  /// No description provided for @settleOtherNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Fincy only writes it down. No money moves.'**
+  String get settleOtherNote;
+
+  /// No description provided for @settleUpiName.
+  ///
+  /// In en, this message translates to:
+  /// **'UPI'**
+  String get settleUpiName;
+
+  /// No description provided for @settleBankName.
+  ///
+  /// In en, this message translates to:
+  /// **'Bank transfer'**
+  String get settleBankName;
+
+  /// No description provided for @settleRestAsCash.
+  ///
+  /// In en, this message translates to:
+  /// **'Add {amount} as cash'**
+  String settleRestAsCash(String amount);
+
+  /// No description provided for @settleInParts.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{in 1 part} other{in {count} parts}}'**
+  String settleInParts(int count);
+
+  /// No description provided for @settleDue.
+  ///
+  /// In en, this message translates to:
+  /// **'{amount} due'**
+  String settleDue(String amount);
+
+  /// No description provided for @settleNothingAdded.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing added yet. Add how it was paid.'**
+  String get settleNothingAdded;
+
+  /// No description provided for @settleMoreThanOwedThem.
+  ///
+  /// In en, this message translates to:
+  /// **'{extra} more than {name} owes. Next asks what it was.'**
+  String settleMoreThanOwedThem(String extra, String name);
+
+  /// No description provided for @settleMoreThanOwedYou.
+  ///
+  /// In en, this message translates to:
+  /// **'{extra} more than you owe. Next asks what it was.'**
+  String settleMoreThanOwedYou(String extra);
+
+  /// No description provided for @settleNotCovered.
+  ///
+  /// In en, this message translates to:
+  /// **'{short} of {target} is not covered. Add a part, or record only {sum}.'**
+  String settleNotCovered(String short, String target, String sum);
+
+  /// No description provided for @settleExactly.
+  ///
+  /// In en, this message translates to:
+  /// **'This settles it exactly.'**
+  String get settleExactly;
+
+  /// No description provided for @settleAfter.
+  ///
+  /// In en, this message translates to:
+  /// **'{state} after this.'**
+  String settleAfter(String state);
+
+  /// No description provided for @settleAllSquare.
+  ///
+  /// In en, this message translates to:
+  /// **'All square'**
+  String get settleAllSquare;
+
+  /// No description provided for @settleTheyStillOwe.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} still owes you {amount}'**
+  String settleTheyStillOwe(String name, String amount);
+
+  /// No description provided for @settleYouStillOwe.
+  ///
+  /// In en, this message translates to:
+  /// **'You still owe {name} {amount}'**
+  String settleYouStillOwe(String name, String amount);
+
+  /// No description provided for @settleTheyNowOwe.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} now owes you {amount}'**
+  String settleTheyNowOwe(String name, String amount);
+
+  /// No description provided for @settleYouNowOwe.
+  ///
+  /// In en, this message translates to:
+  /// **'You now owe {name} {amount}'**
+  String settleYouNowOwe(String name, String amount);
+
+  /// No description provided for @settlePartTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'How much of it?'**
+  String get settlePartTitle;
+
+  /// No description provided for @settleCashTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'How much cash?'**
+  String get settleCashTitle;
+
+  /// No description provided for @settleHandTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'How much by {via}?'**
+  String settleHandTitle(String via);
+
+  /// No description provided for @settleTheRest.
+  ///
+  /// In en, this message translates to:
+  /// **'The rest, {amount}'**
+  String settleTheRest(String amount);
+
+  /// No description provided for @settleAllOf.
+  ///
+  /// In en, this message translates to:
+  /// **'All, {amount}'**
+  String settleAllOf(String amount);
+
+  /// No description provided for @settleNotUsed.
+  ///
+  /// In en, this message translates to:
+  /// **'{amount} of it is not used here.'**
+  String settleNotUsed(String amount);
+
+  /// No description provided for @settleSave.
+  ///
+  /// In en, this message translates to:
+  /// **'Save'**
+  String get settleSave;
+
+  /// No description provided for @settleExtraTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'The extra'**
+  String get settleExtraTitle;
+
+  /// No description provided for @settleExtraThem.
+  ///
+  /// In en, this message translates to:
+  /// **'{extra} more than {name} owed. What was it?'**
+  String settleExtraThem(String extra, String name);
+
+  /// No description provided for @settleExtraYou.
+  ///
+  /// In en, this message translates to:
+  /// **'{extra} more than you owed. What was it?'**
+  String settleExtraYou(String extra);
+
+  /// No description provided for @settleCarrySub.
+  ///
+  /// In en, this message translates to:
+  /// **'Record all of it and carry the extra on the balance'**
+  String get settleCarrySub;
+
+  /// No description provided for @settleTrim.
+  ///
+  /// In en, this message translates to:
+  /// **'Count only {amount}'**
+  String settleTrim(String amount);
+
+  /// No description provided for @settleTrimSub.
+  ///
+  /// In en, this message translates to:
+  /// **'The extra stays outside this settle-up'**
+  String get settleTrimSub;
+
+  /// No description provided for @settleElse.
+  ///
+  /// In en, this message translates to:
+  /// **'It was for something else'**
+  String get settleElse;
+
+  /// No description provided for @settleElseSub.
+  ///
+  /// In en, this message translates to:
+  /// **'Count {amount} and note what the rest was'**
+  String settleElseSub(String amount);
+
+  /// No description provided for @settleElseField.
+  ///
+  /// In en, this message translates to:
+  /// **'What was it for?'**
+  String get settleElseField;
+
+  /// No description provided for @settleConfirmTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Check and record'**
+  String get settleConfirmTitle;
+
+  /// No description provided for @settleAfterThis.
+  ///
+  /// In en, this message translates to:
+  /// **'After this'**
+  String get settleAfterThis;
+
+  /// No description provided for @settleWhen.
+  ///
+  /// In en, this message translates to:
+  /// **'When'**
+  String get settleWhen;
+
+  /// No description provided for @settleRecordsOnly.
+  ///
+  /// In en, this message translates to:
+  /// **'Fincy only records this. No money moves.'**
+  String get settleRecordsOnly;
+
+  /// No description provided for @settleRecord.
+  ///
+  /// In en, this message translates to:
+  /// **'Record {amount}'**
+  String settleRecord(String amount);
+
+  /// No description provided for @settleNext.
+  ///
+  /// In en, this message translates to:
+  /// **'Next'**
+  String get settleNext;
+
+  /// No description provided for @settleRestNote.
+  ///
+  /// In en, this message translates to:
+  /// **'The other {amount} was for: {why}'**
+  String settleRestNote(String amount, String why);
+
+  /// No description provided for @settleOutside.
+  ///
+  /// In en, this message translates to:
+  /// **'The other {amount} is not part of this.'**
+  String settleOutside(String amount);
+
+  /// No description provided for @settleCashNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Cash {amount}'**
+  String settleCashNote(String amount);
+
+  /// No description provided for @settleUpiNote.
+  ///
+  /// In en, this message translates to:
+  /// **'UPI added by hand {amount}'**
+  String settleUpiNote(String amount);
+
+  /// No description provided for @settleBankNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Bank transfer added by hand {amount}'**
+  String settleBankNote(String amount);
+
+  /// No description provided for @settledWith.
+  ///
+  /// In en, this message translates to:
+  /// **'Settled with {name}'**
+  String settledWith(String name);
+
+  /// No description provided for @settleUndone.
+  ///
+  /// In en, this message translates to:
+  /// **'Settle-up removed. Nothing is recorded.'**
+  String get settleUndone;
+
+  /// No description provided for @settleUndoFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not undo this. Delete it from the history.'**
+  String get settleUndoFailed;
+
+  /// No description provided for @settlePickedSuggestExact.
+  ///
+  /// In en, this message translates to:
+  /// **'Exact match'**
+  String get settlePickedSuggestExact;
+
+  /// No description provided for @settlePickedSuggestName.
+  ///
+  /// In en, this message translates to:
+  /// **'Same name'**
+  String get settlePickedSuggestName;
+
+  /// No description provided for @settlePickedSuggestClose.
+  ///
+  /// In en, this message translates to:
+  /// **'Suggested'**
+  String get settlePickedSuggestClose;
+
+  /// No description provided for @settleReceivedIn.
+  ///
+  /// In en, this message translates to:
+  /// **'Received in {month}'**
+  String settleReceivedIn(String month);
+
+  /// No description provided for @settleSentIn.
+  ///
+  /// In en, this message translates to:
+  /// **'Sent in {month}'**
+  String settleSentIn(String month);
+
+  /// No description provided for @settleHeroCount.
+  ///
+  /// In en, this message translates to:
+  /// **'Payments'**
+  String get settleHeroCount;
+
+  /// No description provided for @settleHeroFree.
+  ///
+  /// In en, this message translates to:
+  /// **'Free to use'**
+  String get settleHeroFree;
+
+  /// No description provided for @settleDates.
+  ///
+  /// In en, this message translates to:
+  /// **'Dates'**
+  String get settleDates;
+
+  /// No description provided for @settleFilter.
+  ///
+  /// In en, this message translates to:
+  /// **'Category'**
+  String get settleFilter;
+
+  /// No description provided for @settleAnyCategory.
+  ///
+  /// In en, this message translates to:
+  /// **'Any category'**
+  String get settleAnyCategory;
+
+  /// No description provided for @settleChosen.
+  ///
+  /// In en, this message translates to:
+  /// **'chosen'**
+  String get settleChosen;
+
+  /// No description provided for @settleToCover.
+  ///
+  /// In en, this message translates to:
+  /// **'{amount} to cover'**
+  String settleToCover(String amount);
+
+  /// No description provided for @settleTickHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Tick one or more payments.'**
+  String get settleTickHint;
+
+  /// No description provided for @settleShort.
+  ///
+  /// In en, this message translates to:
+  /// **'{amount} short. Add the rest next.'**
+  String settleShort(String amount);
+
+  /// No description provided for @settleOver.
+  ///
+  /// In en, this message translates to:
+  /// **'{amount} more than needed. Next, use only part.'**
+  String settleOver(String amount);
+
+  /// No description provided for @settleCovers.
+  ///
+  /// In en, this message translates to:
+  /// **'Covers it exactly.'**
+  String get settleCovers;
+
+  /// No description provided for @settleOtherParts.
+  ///
+  /// In en, this message translates to:
+  /// **'{amount} is already added in other parts.'**
+  String settleOtherParts(String amount);
+
+  /// No description provided for @settleChoosePayment.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a payment'**
+  String get settleChoosePayment;
+
+  /// No description provided for @settleBackToParts.
+  ///
+  /// In en, this message translates to:
+  /// **'Back to the parts'**
+  String get settleBackToParts;
+
+  /// No description provided for @settleUse.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Use this payment} other{Use {count} payments}}'**
+  String settleUse(int count);
+
+  /// No description provided for @settleClearDates.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear dates'**
+  String get settleClearDates;
+
+  /// No description provided for @settleRecordedBy.
+  ///
+  /// In en, this message translates to:
+  /// **'Recorded by'**
+  String get settleRecordedBy;
+
+  /// No description provided for @settleDelete.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete settle-up'**
+  String get settleDelete;
+
+  /// No description provided for @settleLinkedNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Which payments you linked stays on this phone. The part used here does not count as income.'**
+  String get settleLinkedNote;
+
+  /// No description provided for @splitGroupPeople.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 person} other{{count} people}}'**
+  String splitGroupPeople(int count);
+
+  /// No description provided for @splitsPhotoRemoved.
+  ///
+  /// In en, this message translates to:
+  /// **'Photo removed'**
+  String get splitsPhotoRemoved;
+
+  /// No description provided for @splitsPhotoUpTo.
+  ///
+  /// In en, this message translates to:
+  /// **'Up to {max}'**
+  String splitsPhotoUpTo(int max);
+
+  /// No description provided for @splitsPhotoCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} of {max} added'**
+  String splitsPhotoCount(int count, int max);
+
+  /// No description provided for @splitsPhotoPosition.
+  ///
+  /// In en, this message translates to:
+  /// **'{index} of {total}'**
+  String splitsPhotoPosition(int index, int total);
+
+  /// No description provided for @splitsPhotoPrevious.
+  ///
+  /// In en, this message translates to:
+  /// **'Photo before'**
+  String get splitsPhotoPrevious;
+
+  /// No description provided for @splitsPhotoNext.
+  ///
+  /// In en, this message translates to:
+  /// **'Next photo'**
+  String get splitsPhotoNext;
 
   /// Group and person history: a settle-up row title.
   ///

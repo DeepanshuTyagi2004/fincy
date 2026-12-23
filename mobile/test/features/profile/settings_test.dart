@@ -14,8 +14,8 @@ import 'package:fincy/features/splits/pending_people.dart';
 import 'package:fincy/features/splits/split_snapshot.dart';
 import 'package:fincy/features/premium/paywall_page.dart';
 import 'package:fincy/widgets/list_row.dart';
-import 'package:fincy/widgets/pill.dart';
 import 'package:flutter/foundation.dart';
+import 'package:fincy/widgets/fincy_toggle.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -38,7 +38,7 @@ Future<void> _seedPending(KeyStore keys) async {
 
 final _lockSwitch = find.descendant(
   of: find.widgetWithText(SwitchRow, 'App lock'),
-  matching: find.byType(Switch),
+  matching: find.byType(FincyToggle),
 );
 
 const _failed = 'That did not work. Try again.';
@@ -50,8 +50,9 @@ void main() {
       final engine = await openEngine(tester);
       final keys = MemoryKeyStore();
       await rig.pump(tester, engine, location: '/settings', keys: keys);
-      expect(find.text('Aarav Sharma'), findsOneWidget);
-      expect(find.text('App lock'), findsOneWidget);
+      await see(tester, find.text('App lock'));
+      await tester.drag(find.byType(Scrollable).first, const Offset(0, 2000));
+      await tester.pumpAndSettle();
       await tester.tap(find.text('Dark'));
       await tester.pumpAndSettle();
       expect(containerOf(tester).read(themeChoiceProvider), ThemeChoice.dark);
@@ -68,11 +69,12 @@ void main() {
         location: '/settings',
         overrides: [appLockSettingsProvider.overrideWithValue(lock)],
       );
+      await see(tester, _lockSwitch);
       final toggle = _lockSwitch;
       await tester.tap(toggle);
       await tester.pumpAndSettle();
       expect(lock.on, isTrue);
-      expect(tester.widget<Switch>(toggle).value, isTrue);
+      expect(tester.widget<FincyToggle>(toggle).value, isTrue);
     });
 
     shellTest('app lock failure says so and keeps the switch', (tester) async {
@@ -86,10 +88,11 @@ void main() {
           appLockSettingsProvider.overrideWithValue(FakeAppLock(fail: true)),
         ],
       );
+      await see(tester, _lockSwitch);
       await tester.tap(_lockSwitch);
       await tester.pumpAndSettle();
       expect(find.text(_failed), findsOneWidget);
-      expect(tester.widget<Switch>(_lockSwitch).value, isFalse);
+      expect(tester.widget<FincyToggle>(_lockSwitch).value, isFalse);
     });
 
     shellTest('theme save failure is shown', (tester) async {
@@ -212,7 +215,7 @@ void main() {
       final engine = await openEngine(tester);
       await rig.pump(tester, engine, location: '/settings/privacy');
       expect(find.textContaining('stay on this phone'), findsOneWidget);
-      expect(find.byType(Switch), findsNothing);
+      expect(find.byType(FincyToggle), findsNothing);
       expect(find.text('Share category votes'), findsNothing);
     });
 
@@ -264,7 +267,8 @@ void main() {
           ),
         ],
       );
-      expect(find.widgetWithText(FincyPill, 'Premium'), findsOneWidget);
+      await see(tester, find.text('Premium'));
+      expect(find.text('Premium'), findsOneWidget);
       expect(find.text('Free'), findsNothing);
     });
 

@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:fincy/app/import_controller.dart' show platformProvider;
 import 'package:fincy/features/onboarding/notification_permission.dart';
+import 'package:fincy/widgets/fincy_toggle.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -53,7 +54,7 @@ Finder get _alertsSwitch => find.descendant(
     of: find.text('Payment alerts'),
     matching: find.byType(MergeSemantics),
   ),
-  matching: find.byType(Switch),
+  matching: find.byType(FincyToggle),
 );
 
 Future<_Rig> _open(
@@ -124,7 +125,7 @@ void main() {
       find.text('A notification for each payment, with Split and Change'),
       findsOneWidget,
     );
-    expect(tester.widget<Switch>(_alertsSwitch).value, isTrue);
+    expect(tester.widget<FincyToggle>(_alertsSwitch).value, isTrue);
   });
 
   shellTest('with nothing stored and no permission the switch is off', (
@@ -132,14 +133,14 @@ void main() {
   ) async {
     await _open(tester, perm: _Perm(granted: false));
     await see(tester, find.text('Payment alerts'));
-    expect(tester.widget<Switch>(_alertsSwitch).value, isFalse);
+    expect(tester.widget<FincyToggle>(_alertsSwitch).value, isFalse);
   });
 
   shellTest('on with the permission granted enables and syncs', (tester) async {
     final rig = await _open(tester, perm: _Perm(granted: true), stored: 'off');
     rig.host.receiveSms = true;
     await _tapSwitch(tester);
-    expect(tester.widget<Switch>(_alertsSwitch).value, isTrue);
+    expect(tester.widget<FincyToggle>(_alertsSwitch).value, isTrue);
     expect(rig.host.alertCalls, contains('enabled:true'));
     expect(rig.host.smsPrompts, 0);
     expect(utf8.decode((await rig.keys.read('payment_alerts'))!), 'on');
@@ -169,7 +170,7 @@ void main() {
       stored: 'off',
     );
     await _tapSwitch(tester);
-    expect(tester.widget<Switch>(_alertsSwitch).value, isFalse);
+    expect(tester.widget<FincyToggle>(_alertsSwitch).value, isFalse);
     expect(rig.host.alertCalls, isNot(contains('enabled:true')));
     expect(find.text('Allow notifications in Settings'), findsOneWidget);
     await tester.tap(find.text('Open settings'));
@@ -192,7 +193,7 @@ void main() {
     await settleReal(tester);
     expect(rig.host.smsPrompts, 1);
     expect(rig.host.alertCalls, contains('enabled:true'));
-    expect(tester.widget<Switch>(_alertsSwitch).value, isTrue);
+    expect(tester.widget<FincyToggle>(_alertsSwitch).value, isTrue);
   });
 
   shellTest('Not now on the disclosure still turns alerts on, no prompt', (
@@ -206,7 +207,7 @@ void main() {
     expect(rig.host.alertCalls, contains('enabled:true'));
     // Alerts are on (email and app alerts still post); only bank SMS lack
     // the permission, and the subtitle says so.
-    expect(tester.widget<Switch>(_alertsSwitch).value, isTrue);
+    expect(tester.widget<FincyToggle>(_alertsSwitch).value, isTrue);
     expect(
       find.text('Alerts for bank SMS need SMS permission'),
       findsOneWidget,
@@ -225,7 +226,7 @@ void main() {
       'offers Allow, which asks again', (tester) async {
     final rig = await _open(tester, perm: _Perm(granted: true), stored: 'on');
     await declineAppOpenPrompt(tester);
-    expect(tester.widget<Switch>(_alertsSwitch).value, isTrue);
+    expect(tester.widget<FincyToggle>(_alertsSwitch).value, isTrue);
     expect(
       find.text('Alerts for bank SMS need SMS permission'),
       findsOneWidget,
@@ -237,7 +238,7 @@ void main() {
     await tester.tap(find.text('Continue'));
     await settleReal(tester);
     expect(rig.host.smsPrompts, 1);
-    expect(tester.widget<Switch>(_alertsSwitch).value, isTrue);
+    expect(tester.widget<FincyToggle>(_alertsSwitch).value, isTrue);
     expect(find.text('Alerts for bank SMS need SMS permission'), findsNothing);
     expect(
       find.text('A notification for each payment, with Split and Change'),
@@ -256,7 +257,7 @@ void main() {
     await settleReal(tester);
     expect(rig.host.smsPrompts, 0);
     expect(utf8.decode((await rig.keys.read('payment_alerts'))!), 'on');
-    expect(tester.widget<Switch>(_alertsSwitch).value, isTrue);
+    expect(tester.widget<FincyToggle>(_alertsSwitch).value, isTrue);
     expect(
       find.text('Alerts for bank SMS need SMS permission'),
       findsOneWidget,
@@ -268,7 +269,7 @@ void main() {
     final rig = await _open(tester, perm: _Perm(granted: true), stored: 'on');
     await declineAppOpenPrompt(tester);
     await _tapSwitch(tester);
-    expect(tester.widget<Switch>(_alertsSwitch).value, isFalse);
+    expect(tester.widget<FincyToggle>(_alertsSwitch).value, isFalse);
     expect(utf8.decode((await rig.keys.read('payment_alerts'))!), 'off');
     expect(rig.host.alertCalls, contains('enabled:false'));
     expect(find.text('Alerts for bank SMS need SMS permission'), findsNothing);
@@ -279,13 +280,13 @@ void main() {
     final perm = _Perm(granted: true);
     await _open(tester, perm: perm, stored: 'on', receiveSms: true);
     await see(tester, find.text('Payment alerts'));
-    expect(tester.widget<Switch>(_alertsSwitch).value, isTrue);
+    expect(tester.widget<FincyToggle>(_alertsSwitch).value, isTrue);
     perm.granted = false;
     await _resume(tester);
-    expect(tester.widget<Switch>(_alertsSwitch).value, isFalse);
+    expect(tester.widget<FincyToggle>(_alertsSwitch).value, isFalse);
     perm.granted = true;
     await _resume(tester);
-    expect(tester.widget<Switch>(_alertsSwitch).value, isTrue);
+    expect(tester.widget<FincyToggle>(_alertsSwitch).value, isTrue);
   });
 
   shellTest('no RECEIVE_SMS prompt without SMS consent', (tester) async {
@@ -334,7 +335,7 @@ void main() {
       receiveSms: true,
     );
     await _tapSwitch(tester);
-    expect(tester.widget<Switch>(_alertsSwitch).value, isFalse);
+    expect(tester.widget<FincyToggle>(_alertsSwitch).value, isFalse);
     expect(rig.host.alertCalls, ['enabled:false', 'cancelAll']);
     expect(utf8.decode((await rig.keys.read('payment_alerts'))!), 'off');
   });

@@ -5,8 +5,6 @@ import 'package:fincy/app/premium/store_service.dart';
 import 'package:fincy/features/premium/paywall_page.dart';
 import 'package:fincy/features/premium/terms_page.dart';
 import 'package:fincy/widgets/fincy_button.dart';
-import 'package:fincy/widgets/orb.dart';
-import 'package:fincy/widgets/satellite.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
@@ -54,18 +52,10 @@ Future<PremiumRig> _open(
 
 void main() {
   group('paywall', () {
-    shellTest('the splits chip clears the orb; the back button scrolls away', (
+    shellTest('the close button scrolls away with the cover', (
       tester,
     ) async {
       await _open(tester);
-      final orb = tester.getRect(find.byType(Orb));
-      final chip = tester.getRect(
-        find.ancestor(
-          of: find.text('Unlimited splits').first,
-          matching: find.byType(Satellite),
-        ),
-      );
-      expect(chip.overlaps(orb), isFalse);
       final back = find.byKey(const ValueKey('premium-back'));
       final top = tester.getTopLeft(back).dy;
       await tester.drag(find.byType(Scrollable).first, const Offset(0, -150));
@@ -208,6 +198,8 @@ void main() {
       expect(rig.store.bought, ['premium_monthly']);
       expect(find.text('Waiting for the store.'), findsOneWidget);
 
+      await tester.ensureVisible(find.byKey(const ValueKey('plan-yearly')));
+      await tester.pumpAndSettle();
       await tester.tap(find.byKey(const ValueKey('plan-yearly')));
       await tester.pumpAndSettle();
     });

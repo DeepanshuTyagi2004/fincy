@@ -3,8 +3,6 @@ import 'dart:convert';
 import 'package:fincy/app/providers.dart';
 import 'package:fincy/app/tab_order.dart';
 import 'package:fincy/features/splits/splits_page.dart';
-import 'package:fincy/widgets/fincy_card.dart';
-import 'package:flutter/gestures.dart' show kLongPressTimeout;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -33,7 +31,7 @@ void main() {
     expect(_barOrder(tester), [0, 1, 2, 3]);
   });
 
-  shellTest('reorder persists and nav bar shows new order', (tester) async {
+  shellTest('the arrows move a tab and the order persists', (tester) async {
     final engine = await openEngine(tester);
     final keys = MemoryKeyStore();
     await pumpApp(
@@ -42,52 +40,26 @@ void main() {
       keys: keys,
       initialLocation: '/settings/tab-order',
     );
-    // Drag Splits (the last row) to the top.
-    await tester.drag(
-      find.byIcon(Icons.drag_handle_rounded).last,
-      const Offset(0, -400),
-    );
-    await tester.pumpAndSettle();
+    for (var i = 0; i < 3; i++) {
+      await tester.tap(find.byTooltip('Move Splits up'));
+      await tester.pumpAndSettle();
+    }
     expect(containerOf(tester).read(tabOrderProvider), [3, 0, 1, 2]);
     expect(utf8.decode(keys.values['tab_order']!), '3,0,1,2');
-  });
-
-  shellTest('holding anywhere on a row starts the drag', (tester) async {
-    final engine = await openEngine(tester);
-    final keys = MemoryKeyStore();
-    await pumpApp(
-      tester,
-      engine,
-      keys: keys,
-      initialLocation: '/settings/tab-order',
-    );
-    // Long-press the Splits title (not the handle), then drag to the top.
-    final gesture = await tester.startGesture(
-      tester.getCenter(find.text('Splits')),
-    );
-    await tester.pump(kLongPressTimeout + const Duration(milliseconds: 50));
-    await gesture.moveBy(const Offset(0, -400));
-    await tester.pump();
-    await gesture.up();
+    expect(find.text('Fincy opens on'), findsOneWidget);
+    await tester.tap(find.byTooltip('Move Splits down'));
     await tester.pumpAndSettle();
-    expect(containerOf(tester).read(tabOrderProvider), [3, 0, 1, 2]);
-    // The handle has a spoken label, not a tooltip that eats the hold.
-    expect(
-      find.descendant(
-        of: find.byType(ReorderableListView),
-        matching: find.byType(Tooltip),
-      ),
-      findsNothing,
-    );
+    expect(containerOf(tester).read(tabOrderProvider), [0, 3, 1, 2]);
   });
 
-  shellTest('the rows sit in one grouped card', (tester) async {
+  shellTest('the ends cannot move further', (tester) async {
     final engine = await openEngine(tester);
     await pumpApp(tester, engine, initialLocation: '/settings/tab-order');
-    expect(
-      find.ancestor(of: find.text('Home'), matching: find.byType(FincyCard)),
-      findsOneWidget,
-    );
+    for (final label in ['Move Home up', 'Move Splits down']) {
+      await tester.tap(find.byTooltip(label));
+      await tester.pumpAndSettle();
+    }
+    expect(containerOf(tester).read(tabOrderProvider), [0, 1, 2, 3]);
   });
 
   shellTest('nav bar renders a saved order', (tester) async {

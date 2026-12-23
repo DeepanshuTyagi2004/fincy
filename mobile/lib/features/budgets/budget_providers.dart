@@ -17,6 +17,17 @@ final budgetUsageProvider = FutureProvider<List<BudgetUsage>>((ref) async {
   return engine.budgetUsage(ist.year, ist.month);
 });
 
+/// The budgets the user built, against the spend of their days.
+final customBudgetUsageProvider = FutureProvider<List<CustomBudgetUsage>>((
+  ref,
+) async {
+  ref.watch(ledgerProvider);
+  final now = ref.watch(nowProvider);
+  final engine = ref.watch(engineProvider);
+  await untilSettled(ref);
+  return engine.customBudgetUsage(now);
+});
+
 /// The overall budget to offer from past months, or null: none can be worked
 /// out, or history is still being read (or stopped part way), so the months
 /// may be incomplete (#95).
@@ -51,4 +62,43 @@ final saveBudgetProvider = Provider<SaveBudget>(
       ({category, required monthlyPaise}) => ref
           .read(engineProvider)
           .setBudget(category: category, monthlyPaise: monthlyPaise),
+);
+
+/// Adds or replaces a custom budget; returns its id.
+typedef SaveCustomBudget =
+    Future<int> Function({
+      int? id,
+      required String name,
+      required int paise,
+      required BudgetPeriod period,
+      DateTime? firstDay,
+      DateTime? lastDay,
+      required Set<String> categories,
+      required Set<String> payees,
+    });
+
+/// A provider so tests can make the save fail.
+final saveCustomBudgetProvider = Provider<SaveCustomBudget>(
+  (ref) =>
+      ({
+        id,
+        required name,
+        required paise,
+        required period,
+        firstDay,
+        lastDay,
+        required categories,
+        required payees,
+      }) => ref
+          .read(engineProvider)
+          .saveCustomBudget(
+            id: id,
+            name: name,
+            amount: Paise(paise),
+            period: period,
+            firstDay: firstDay,
+            lastDay: lastDay,
+            categories: categories,
+            payees: payees,
+          ),
 );

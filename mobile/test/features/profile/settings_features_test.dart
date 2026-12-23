@@ -18,6 +18,7 @@ import 'package:fincy/features/profile/settings_pages.dart';
 import 'package:fincy/features/splits/url_opener.dart';
 import 'package:fincy/widgets/fincy_button.dart';
 import 'package:fincy_engine/fincy_engine.dart';
+import 'package:fincy/widgets/fincy_toggle.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
@@ -121,11 +122,11 @@ void main() {
       final keys = MemoryKeyStore();
       await _open(tester, '/settings', keys: keys);
       final row = find.widgetWithText(SwitchRow, 'Hide amounts on Home');
-      final toggle = find.descendant(of: row, matching: find.byType(Switch));
-      expect(tester.widget<Switch>(toggle).value, isFalse);
+      final toggle = find.descendant(of: row, matching: find.byType(FincyToggle));
+      expect(tester.widget<FincyToggle>(toggle).value, isFalse);
       await tester.tap(toggle);
       await settleReal(tester);
-      expect(tester.widget<Switch>(toggle).value, isTrue);
+      expect(tester.widget<FincyToggle>(toggle).value, isTrue);
       expect(String.fromCharCodes(keys.values['mask_amounts']!), 'on');
       expect(containerOf(tester).read(maskAmountsProvider), isTrue);
     });
@@ -395,11 +396,11 @@ void main() {
     shellTest('switches are saved and filter the inbox', (tester) async {
       final keys = MemoryKeyStore();
       await _open(tester, '/settings/notifications', keys: keys);
-      expect(find.byType(Switch), findsNWidgets(3));
+      expect(find.byType(FincyToggle), findsNWidgets(3));
       await tester.tap(
         find.descendant(
           of: find.widgetWithText(SwitchRow, 'Payments'),
-          matching: find.byType(Switch),
+          matching: find.byType(FincyToggle),
         ),
       );
       await settleReal(tester);
@@ -414,7 +415,7 @@ void main() {
       await tester.tap(
         find.descendant(
           of: find.widgetWithText(SwitchRow, 'Payments'),
-          matching: find.byType(Switch),
+          matching: find.byType(FincyToggle),
         ),
       );
       await settleReal(tester);

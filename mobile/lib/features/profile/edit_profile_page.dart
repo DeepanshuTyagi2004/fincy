@@ -3,16 +3,15 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../app/theme/fincy_colors.dart';
-import '../../app/theme/orb_tokens.dart';
 import '../../app/theme/profile_tokens.dart';
 import '../../app/theme/tokens.dart';
 import '../../l10n/gen/app_localizations.dart';
 import '../../widgets/fincy_button.dart';
-import '../../widgets/orb.dart';
+import '../../widgets/list_row.dart';
 import 'profile_frame.dart';
 import 'profile_providers.dart';
 
-/// Edit name, email and the orb's colour. Saves with `PATCH /v1/me`.
+/// Edit name and email; the phone number is fixed. Saves with `PATCH /v1/me`.
 class EditProfilePage extends ConsumerWidget {
   const EditProfilePage({super.key});
 
@@ -38,7 +37,6 @@ class _EditForm extends ConsumerStatefulWidget {
 class _EditFormState extends ConsumerState<_EditForm> {
   late final _name = TextEditingController(text: widget.user.name);
   late final _email = TextEditingController(text: widget.user.email ?? '');
-  late OrbHue _hue = widget.user.orbHue;
   bool _saving = false;
   bool _invalid = false;
 
@@ -70,7 +68,6 @@ class _EditFormState extends ConsumerState<_EditForm> {
         // Unchanged: left out. Emptied: null, which clears it. Never ''.
         if (email != (widget.user.email ?? ''))
           'email': email.isEmpty ? null : email,
-        'orbHue': _hue.name,
       }),
       onError: (message) => _error = message,
     );
@@ -83,34 +80,6 @@ class _EditFormState extends ConsumerState<_EditForm> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final colors = context.fincyColors;
-    Widget hueSwatch(OrbHue hue) => Semantics(
-      button: true,
-      selected: hue == _hue,
-      label: hue.name,
-      excludeSemantics: true,
-      child: InkWell(
-        borderRadius: BorderRadius.circular(Radii.pill),
-        onTap: () => setState(() => _hue = hue),
-        child: Container(
-          width: Space.minTarget,
-          height: Space.minTarget,
-          alignment: Alignment.center,
-          decoration: BoxDecoration(
-            shape: BoxShape.circle,
-            border: Border.all(
-              color: hue == _hue
-                  ? colors.accent
-                  : colors.bg.withValues(alpha: 0),
-            ),
-          ),
-          child: ExcludeSemantics(
-            child: Orb(id: 'me', hue: hue, size: ProfileTokens.swatchOrb),
-          ),
-        ),
-      ),
-    );
-    final hues = OrbHue.values;
-    final perRow = (hues.length / 2).ceil();
     return ProfileFrame(
       title: l10n.editProfileTitle,
       bottom: Column(
@@ -138,21 +107,6 @@ class _EditFormState extends ConsumerState<_EditForm> {
         ],
       ),
       children: [
-        // With the keyboard up the hero gives its room to the fields, so the
-        // one being typed in is not squeezed under the pinned Save. The slot
-        // stays (an empty box), so the fields keep their place and focus.
-        if (MediaQuery.viewInsetsOf(context).bottom > 0)
-          const SizedBox.shrink()
-        else
-          PageHero(
-            size: ProfileTokens.editRings,
-            center: Orb(
-              id: 'me',
-              hue: _hue,
-              size: ProfileTokens.editOrb,
-              label: l10n.profileOrbLabel,
-            ),
-          ),
         TextField(
           controller: _name,
           maxLength: ProfileTokens.nameMaxLength,
@@ -181,23 +135,17 @@ class _EditFormState extends ConsumerState<_EditForm> {
                 : null,
           ),
         ),
-        const SizedBox(height: Space.s24),
-        Semantics(
-          header: true,
-          child: Text(
-            l10n.editProfileOrbColour,
-            style: Theme.of(context).textTheme.titleMedium,
+        if (widget.user.phone != null) ...[
+          const SizedBox(height: Space.s24),
+          ListRow(
+            title: l10n.editProfilePhone,
+            trailing: Text(displayPhone(widget.user.phone!)),
           ),
-        ),
-        const SizedBox(height: Space.s8),
-        for (var r = 0; r < 2; r++) ...[
-          if (r > 0) const SizedBox(height: Space.s8),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              for (final hue in hues.skip(r * perRow).take(perRow))
-                hueSwatch(hue),
-            ],
+          Text(
+            l10n.editProfilePhoneNote,
+            style: Theme.of(
+              context,
+            ).textTheme.bodySmall!.copyWith(color: colors.soft),
           ),
         ],
       ],

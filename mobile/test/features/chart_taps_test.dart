@@ -2,6 +2,7 @@ import 'package:fincy/app/auth/entitlement.dart';
 import 'package:fincy/app/providers.dart';
 import 'package:fincy/app/routes.dart';
 import 'package:fincy/features/transaction/payment_detail_parts.dart';
+import 'package:fincy/features/transaction/transaction_row.dart';
 import 'package:fincy/features/budgets/budget_providers.dart';
 import 'package:fincy/features/insights/insights_providers.dart';
 import 'package:fincy/features/premium/trends_data.dart';
@@ -409,7 +410,7 @@ void main() {
       expect(_where(tester), Routes.calendarOf(2026, 12, day: 2));
     });
 
-    shellTest('the budgets gauge and dot bars open this month spend', (
+    shellTest('a budget card opens its budget, and a payment in it opens', (
       tester,
     ) async {
       await _open(
@@ -420,40 +421,27 @@ void main() {
           budgetUsageProvider.overrideWith(
             (ref) async => const [
               BudgetUsage(
-                category: null,
-                limit: Paise(7500000),
-                spent: Paise(3715400),
-              ),
-              BudgetUsage(
-                category: 'groceries',
+                category: 'food',
                 limit: Paise(1800000),
-                spent: Paise(145300),
+                spent: Paise(48600),
               ),
             ],
           ),
+          ledgerOf([entry(id: 1, paise: 48600, category: 'food')]),
         ],
       );
-      final from = DateTime.utc(2026, 12);
-      final to = DateTime.utc(2026, 12, 31);
-      await tester.tap(find.textContaining('left of'));
+      await tester.tap(find.text('Food'));
       await tester.pumpAndSettle();
       expect(
         _where(tester),
-        Routes.transactionsFiltered(from: from, to: to, spentOnly: true),
+        Routes.budgetDetail((category: 'food', custom: null)),
       );
-      GoRouter.of(tester.element(find.byType(Scaffold).last)).pop();
+      expect(find.text('1 payment'), findsOneWidget);
+      await tester.ensureVisible(find.byType(TransactionRow));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Groceries'));
+      await tester.tap(find.byType(TransactionRow));
       await tester.pumpAndSettle();
-      expect(
-        _where(tester),
-        Routes.transactionsFiltered(
-          from: from,
-          to: to,
-          category: 'groceries',
-          spentOnly: true,
-        ),
-      );
+      expect(_where(tester), Routes.txn(1));
     });
 
     shellTest('the insights totals open the calendar for this month', (

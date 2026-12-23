@@ -2510,6 +2510,51 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String splitsWaitNth(int n) {
+    return '${n}th split today';
+  }
+
+  @override
+  String get splitsWaitThenSave => 'Then save your split';
+
+  @override
+  String get splitsWaitThenPick => 'Then you choose the payment';
+
+  @override
+  String get splitsWaitThenForm => 'Then you fill in the split';
+
+  @override
+  String get splitsWaitChoose => 'Choose a payment';
+
+  @override
+  String get splitsWaitContinue => 'Continue';
+
+  @override
+  String get splitsSkipWait => 'Skip the wait with Premium';
+
+  @override
+  String get splitsSeePremium => 'See Premium';
+
+  @override
+  String get splitsUnitHours => 'h';
+
+  @override
+  String get splitsUnitMinutes => 'min';
+
+  @override
+  String get splitsUnitSeconds => 's';
+
+  @override
+  String splitsLimitLeft(int hours, int minutes) {
+    return '$hours hours and $minutes minutes left';
+  }
+
+  @override
+  String splitsUseBoxes(int used, int total) {
+    return '$used of $total splits used today';
+  }
+
+  @override
   String get splitsSave => 'Save split';
 
   @override
@@ -2545,7 +2590,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get splitsWaitTitle => 'One moment';
 
   @override
-  String get splitsWaitBody => 'Free plan: 3 splits a day without waiting';
+  String get splitsWaitBody =>
+      'Your first 3 went straight through. The 4th and 5th each wait 10 seconds.';
 
   @override
   String splitsWaitSecondsToGo(int seconds) {
@@ -2579,11 +2625,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get splitsGoUnlimited => 'Go unlimited';
 
   @override
-  String get splitsLimitTitle => 'You\'ve used today\'s free splits';
+  String get splitsLimitTitle => 'You\'ve used all 5 splits today';
 
   @override
-  String get splitsLimitBody =>
-      'Free plan includes 3 splits a day, and 2 more after a short wait. Come back tomorrow, or go unlimited.';
+  String get splitsLimitBody => 'New splits at 12 am, in';
 
   @override
   String get splitsLimitFree => '3 free';
@@ -5670,6 +5715,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get splitDateToday => 'Today';
 
   @override
+  String get splitDatePaidMark => 'the day you paid';
+
+  @override
   String get splitDateYesterday => 'Yesterday';
 
   @override
@@ -6182,20 +6230,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get splitPayPick => 'Pick a payment instead';
 
   @override
-  String get splitCalPrev => 'Previous month';
-
-  @override
-  String get splitCalNext => 'Next month';
-
-  @override
-  String get splitCalDone => 'Done';
-
-  @override
-  String splitCalPaymentDay(String day) {
-    return '$day, payment day';
-  }
-
-  @override
   String get splitsWhosIn => 'Who\'s in?';
 
   @override
@@ -6249,6 +6283,461 @@ class AppLocalizationsEn extends AppLocalizations {
   String splitsTagDate(String tag, String date) {
     return '$tag · $date';
   }
+
+  @override
+  String settleTheyPaidYou(String name) {
+    return '$name paid you';
+  }
+
+  @override
+  String settleYouPaidThem(String name) {
+    return 'You paid $name';
+  }
+
+  @override
+  String settleOwesSettles(String name, String amount) {
+    return '$name owes $amount. This settles it.';
+  }
+
+  @override
+  String settleYouOweSettles(String amount) {
+    return 'You owe $amount. This settles it.';
+  }
+
+  @override
+  String settleStaysOpen(String due, String rest) {
+    return 'Out of $due. $rest stays open.';
+  }
+
+  @override
+  String settleOverDue(String extra, String due) {
+    return '$extra more than the $due due. You will be asked about it.';
+  }
+
+  @override
+  String get settleHowReceived => 'How did it reach you?';
+
+  @override
+  String get settleHowPaid => 'How did you pay?';
+
+  @override
+  String settleHowFrom(String amount, String name) {
+    return '$amount from $name';
+  }
+
+  @override
+  String settleHowTo(String amount, String name) {
+    return '$amount to $name';
+  }
+
+  @override
+  String get settleCash => 'Cash';
+
+  @override
+  String get settleCashSub => 'Just write it down';
+
+  @override
+  String get settleByBank => 'UPI or bank';
+
+  @override
+  String get settleByBankSub => 'Pick it from your payments';
+
+  @override
+  String get settleMix => 'A mix';
+
+  @override
+  String get settleMixSub => 'Part UPI, part cash, or several payments';
+
+  @override
+  String get settleCashPart => 'Cash';
+
+  @override
+  String get settleUpiPart => 'UPI, added by hand';
+
+  @override
+  String get settleBankPart => 'Bank transfer, added by hand';
+
+  @override
+  String get settleCashSubPart => 'Not from your payments';
+
+  @override
+  String get settleHandSubPart => 'Written down only';
+
+  @override
+  String settlePartOf(String amount) {
+    return 'Part of $amount';
+  }
+
+  @override
+  String get settlePartAll => 'All of this payment';
+
+  @override
+  String settlePartUsed(String amount, String used) {
+    return 'Of $amount · $used used';
+  }
+
+  @override
+  String settleLeftToUse(String amount) {
+    return '$amount left to use';
+  }
+
+  @override
+  String settleChangeAmount(String amount) {
+    return 'Change amount, $amount';
+  }
+
+  @override
+  String get settleRemovePart => 'Remove this part';
+
+  @override
+  String get settlePartRemoved => 'Part removed';
+
+  @override
+  String get settleUndo => 'Undo';
+
+  @override
+  String get settleAddCash => 'Add cash';
+
+  @override
+  String get settleAddPayment => 'Add payment';
+
+  @override
+  String get settleAddOther => 'Not in Fincy yet?';
+
+  @override
+  String get settleAddOtherSub => 'Add it by hand, or as cash';
+
+  @override
+  String get settleOtherTitle => 'What was it?';
+
+  @override
+  String get settleOtherNote => 'Fincy only writes it down. No money moves.';
+
+  @override
+  String get settleUpiName => 'UPI';
+
+  @override
+  String get settleBankName => 'Bank transfer';
+
+  @override
+  String settleRestAsCash(String amount) {
+    return 'Add $amount as cash';
+  }
+
+  @override
+  String settleInParts(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'in $count parts',
+      one: 'in 1 part',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String settleDue(String amount) {
+    return '$amount due';
+  }
+
+  @override
+  String get settleNothingAdded => 'Nothing added yet. Add how it was paid.';
+
+  @override
+  String settleMoreThanOwedThem(String extra, String name) {
+    return '$extra more than $name owes. Next asks what it was.';
+  }
+
+  @override
+  String settleMoreThanOwedYou(String extra) {
+    return '$extra more than you owe. Next asks what it was.';
+  }
+
+  @override
+  String settleNotCovered(String short, String target, String sum) {
+    return '$short of $target is not covered. Add a part, or record only $sum.';
+  }
+
+  @override
+  String get settleExactly => 'This settles it exactly.';
+
+  @override
+  String settleAfter(String state) {
+    return '$state after this.';
+  }
+
+  @override
+  String get settleAllSquare => 'All square';
+
+  @override
+  String settleTheyStillOwe(String name, String amount) {
+    return '$name still owes you $amount';
+  }
+
+  @override
+  String settleYouStillOwe(String name, String amount) {
+    return 'You still owe $name $amount';
+  }
+
+  @override
+  String settleTheyNowOwe(String name, String amount) {
+    return '$name now owes you $amount';
+  }
+
+  @override
+  String settleYouNowOwe(String name, String amount) {
+    return 'You now owe $name $amount';
+  }
+
+  @override
+  String get settlePartTitle => 'How much of it?';
+
+  @override
+  String get settleCashTitle => 'How much cash?';
+
+  @override
+  String settleHandTitle(String via) {
+    return 'How much by $via?';
+  }
+
+  @override
+  String settleTheRest(String amount) {
+    return 'The rest, $amount';
+  }
+
+  @override
+  String settleAllOf(String amount) {
+    return 'All, $amount';
+  }
+
+  @override
+  String settleNotUsed(String amount) {
+    return '$amount of it is not used here.';
+  }
+
+  @override
+  String get settleSave => 'Save';
+
+  @override
+  String get settleExtraTitle => 'The extra';
+
+  @override
+  String settleExtraThem(String extra, String name) {
+    return '$extra more than $name owed. What was it?';
+  }
+
+  @override
+  String settleExtraYou(String extra) {
+    return '$extra more than you owed. What was it?';
+  }
+
+  @override
+  String get settleCarrySub =>
+      'Record all of it and carry the extra on the balance';
+
+  @override
+  String settleTrim(String amount) {
+    return 'Count only $amount';
+  }
+
+  @override
+  String get settleTrimSub => 'The extra stays outside this settle-up';
+
+  @override
+  String get settleElse => 'It was for something else';
+
+  @override
+  String settleElseSub(String amount) {
+    return 'Count $amount and note what the rest was';
+  }
+
+  @override
+  String get settleElseField => 'What was it for?';
+
+  @override
+  String get settleConfirmTitle => 'Check and record';
+
+  @override
+  String get settleAfterThis => 'After this';
+
+  @override
+  String get settleWhen => 'When';
+
+  @override
+  String get settleRecordsOnly => 'Fincy only records this. No money moves.';
+
+  @override
+  String settleRecord(String amount) {
+    return 'Record $amount';
+  }
+
+  @override
+  String get settleNext => 'Next';
+
+  @override
+  String settleRestNote(String amount, String why) {
+    return 'The other $amount was for: $why';
+  }
+
+  @override
+  String settleOutside(String amount) {
+    return 'The other $amount is not part of this.';
+  }
+
+  @override
+  String settleCashNote(String amount) {
+    return 'Cash $amount';
+  }
+
+  @override
+  String settleUpiNote(String amount) {
+    return 'UPI added by hand $amount';
+  }
+
+  @override
+  String settleBankNote(String amount) {
+    return 'Bank transfer added by hand $amount';
+  }
+
+  @override
+  String settledWith(String name) {
+    return 'Settled with $name';
+  }
+
+  @override
+  String get settleUndone => 'Settle-up removed. Nothing is recorded.';
+
+  @override
+  String get settleUndoFailed =>
+      'Could not undo this. Delete it from the history.';
+
+  @override
+  String get settlePickedSuggestExact => 'Exact match';
+
+  @override
+  String get settlePickedSuggestName => 'Same name';
+
+  @override
+  String get settlePickedSuggestClose => 'Suggested';
+
+  @override
+  String settleReceivedIn(String month) {
+    return 'Received in $month';
+  }
+
+  @override
+  String settleSentIn(String month) {
+    return 'Sent in $month';
+  }
+
+  @override
+  String get settleHeroCount => 'Payments';
+
+  @override
+  String get settleHeroFree => 'Free to use';
+
+  @override
+  String get settleDates => 'Dates';
+
+  @override
+  String get settleFilter => 'Category';
+
+  @override
+  String get settleAnyCategory => 'Any category';
+
+  @override
+  String get settleChosen => 'chosen';
+
+  @override
+  String settleToCover(String amount) {
+    return '$amount to cover';
+  }
+
+  @override
+  String get settleTickHint => 'Tick one or more payments.';
+
+  @override
+  String settleShort(String amount) {
+    return '$amount short. Add the rest next.';
+  }
+
+  @override
+  String settleOver(String amount) {
+    return '$amount more than needed. Next, use only part.';
+  }
+
+  @override
+  String get settleCovers => 'Covers it exactly.';
+
+  @override
+  String settleOtherParts(String amount) {
+    return '$amount is already added in other parts.';
+  }
+
+  @override
+  String get settleChoosePayment => 'Choose a payment';
+
+  @override
+  String get settleBackToParts => 'Back to the parts';
+
+  @override
+  String settleUse(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Use $count payments',
+      one: 'Use this payment',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get settleClearDates => 'Clear dates';
+
+  @override
+  String get settleRecordedBy => 'Recorded by';
+
+  @override
+  String get settleDelete => 'Delete settle-up';
+
+  @override
+  String get settleLinkedNote =>
+      'Which payments you linked stays on this phone. The part used here does not count as income.';
+
+  @override
+  String splitGroupPeople(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count people',
+      one: '1 person',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get splitsPhotoRemoved => 'Photo removed';
+
+  @override
+  String splitsPhotoUpTo(int max) {
+    return 'Up to $max';
+  }
+
+  @override
+  String splitsPhotoCount(int count, int max) {
+    return '$count of $max added';
+  }
+
+  @override
+  String splitsPhotoPosition(int index, int total) {
+    return '$index of $total';
+  }
+
+  @override
+  String get splitsPhotoPrevious => 'Photo before';
+
+  @override
+  String get splitsPhotoNext => 'Next photo';
 
   @override
   String settleRowTitle(String amount, String date) {

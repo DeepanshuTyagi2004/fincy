@@ -2,20 +2,21 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:fincy_engine/fincy_engine.dart' show Paise;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../app/format.dart';
 import '../../app/import_controller.dart' show platformProvider;
 import '../../app/providers.dart';
+import '../../app/routes.dart';
 import '../../app/theme/fincy_colors.dart';
-import '../../app/theme/profile_tokens.dart';
+import '../../app/theme/fincy_type.dart';
+import '../../app/theme/pigments.dart';
 import '../../app/theme/tokens.dart';
 import '../../l10n/gen/app_localizations.dart';
 import '../../widgets/fincy_button.dart';
-import '../../widgets/fincy_card.dart';
 import '../../widgets/list_row.dart';
-import '../../widgets/rings.dart';
-import '../../widgets/satellite.dart';
 import '../../widgets/states.dart';
+import '../insights/silk_panel.dart';
 import '../shell/fincy_snack.dart';
 import '../splits/share_text.dart' show inviteSharerProvider;
 import 'ledger_insights.dart';
@@ -53,22 +54,6 @@ class BanksPage extends ConsumerWidget {
     return ProfileFrame(
       title: l10n.banksTitle,
       children: [
-        PageHero(
-          center: Icon(
-            Icons.account_balance_outlined,
-            size: ProfileTokens.heroIcon,
-            color: context.fincyColors.text,
-          ),
-          satellites: [
-            for (final (i, b) in banks.take(2).indexed)
-              RingSatellite(
-                angle: i == 0
-                    ? ProfileTokens.outerAngle
-                    : ProfileTokens.innerAngle,
-                child: Satellite(label: b.bank),
-              ),
-          ],
-        ),
         RowGroup(
           rows: [
             for (final b in banks)
@@ -80,6 +65,31 @@ class BanksPage extends ConsumerWidget {
                 subtitle: l10n.banksPayments(b.payments),
               ),
           ],
+        ),
+        RowGroup(
+          rows: [
+            navRow(
+              context,
+              icon: Icons.fact_check_outlined,
+              title: l10n.banksBalanceChecks,
+              subtitle: l10n.banksBalanceChecksSub,
+              route: Routes.balanceChecks,
+            ),
+            navRow(
+              context,
+              icon: Icons.verified_outlined,
+              title: l10n.banksSupportedRow,
+              subtitle: l10n.banksSupportedRowSub,
+              route: Routes.supportedBanks,
+            ),
+          ],
+        ),
+        const SizedBox(height: Space.s24),
+        FincyButton(
+          label: l10n.banksAddStatement,
+          icon: Icons.upload_file_outlined,
+          kind: FincyButtonKind.outline,
+          onPressed: () => context.push(Routes.statementImport),
         ),
       ],
     );
@@ -95,59 +105,38 @@ class UpiPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final text = Theme.of(context).textTheme;
     final colors = context.fincyColors;
     return ProfileFrame(
       title: l10n.upiTitle,
       children: [
-        PageHero(
-          center: Icon(
-            Icons.phone_android_outlined,
-            size: ProfileTokens.heroIcon,
-            color: colors.text,
-          ),
-        ),
-        FincyCard(
-          padding: FincyCard.inset,
-          child: Column(
-            children: [
-              Semantics(
-                header: true,
-                child: Text(
-                  l10n.upiEmptyTitle,
-                  textAlign: TextAlign.center,
-                  style: text.titleLarge,
-                ),
-              ),
-              const SizedBox(height: Space.s8),
-              Text(
-                l10n.upiEmptyMessage,
-                textAlign: TextAlign.center,
-                style: text.bodyMedium!.copyWith(color: colors.text2),
-              ),
-            ],
+        InsightsSilkPanel(
+          pigment: Pigments.plain,
+          child: Builder(
+            builder: (context) {
+              final ink = context.fincyColors.text;
+              return Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const SizedBox(height: Space.s48),
+                  Semantics(
+                    header: true,
+                    child: Text(
+                      l10n.upiEmptyTitle,
+                      style: FincyType.say34.copyWith(color: ink),
+                    ),
+                  ),
+                  const SizedBox(height: Space.s8),
+                  Text(
+                    l10n.upiEmptyMessage,
+                    style: FincyType.p.copyWith(color: context.fincyColors.soft),
+                  ),
+                ],
+              );
+            },
           ),
         ),
         const SizedBox(height: Space.s16),
-        Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            ExcludeSemantics(
-              child: Icon(
-                Icons.shield_outlined,
-                size: Sizes.tileIcon,
-                color: colors.accent,
-              ),
-            ),
-            const SizedBox(width: Space.s12),
-            Expanded(
-              child: Text(
-                l10n.upiSelfNote,
-                style: text.bodySmall!.copyWith(color: colors.text2),
-              ),
-            ),
-          ],
-        ),
+        Text(l10n.upiSelfNote, style: FincyType.p.copyWith(color: colors.soft)),
       ],
     );
   }
@@ -230,7 +219,12 @@ class LanguagePage extends ConsumerWidget {
       builder: (user) => ProfileFrame(
         title: l10n.languageTitle,
         children: [
-          const PageHero(),
+          _LanguagePreview(
+            language: appLanguages.firstWhere(
+              (l) => l.code == user.language,
+              orElse: () => appLanguages.first,
+            ),
+          ),
           RowGroup(
             rows: [
               for (final lang in appLanguages)
@@ -238,7 +232,7 @@ class LanguagePage extends ConsumerWidget {
                   title: lang.native,
                   subtitle: lang.english,
                   trailing: lang.code == user.language
-                      ? Icon(Icons.check, color: colors.accent)
+                      ? Icon(Icons.check, color: colors.text)
                       : null,
                   semanticsLabel: lang.code == user.language
                       ? l10n.languageSelected(lang.english)
@@ -252,19 +246,12 @@ class LanguagePage extends ConsumerWidget {
                 ),
             ],
           ),
-          const SizedBox(height: Space.s12),
-          _LanguagePreview(
-            language: appLanguages.firstWhere(
-              (l) => l.code == user.language,
-              orElse: () => appLanguages.first,
-            ),
-          ),
           const SizedBox(height: Space.s16),
           Text(
             l10n.languageNote,
             style: Theme.of(
               context,
-            ).textTheme.bodySmall!.copyWith(color: colors.text3),
+            ).textTheme.bodySmall!.copyWith(color: colors.soft),
           ),
         ],
       ),
@@ -290,44 +277,41 @@ class _LanguagePreview extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final colors = context.fincyColors;
-    final text = Theme.of(context).textTheme;
     return Semantics(
       container: true,
-      child: FincyCard(
-        padding: FincyCard.inset,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              l10n.languagePreview.toUpperCase(),
-              style: text.labelSmall!.copyWith(color: colors.text3),
-            ),
-            const SizedBox(height: Space.s8),
-            Text(language.tagline, style: text.titleLarge),
-            const SizedBox(height: Space.s8),
-            Text.rich(
-              TextSpan(
-                children: [
-                  TextSpan(
-                    text:
-                        '${language.food} ${formatRupees(const Paise(48600), sign: AmountSign.spend)} · ${language.salary} ',
-                  ),
-                  TextSpan(
-                    text: formatRupees(
-                      const Paise(8500000),
-                      sign: AmountSign.income,
-                    ),
-                    style: TextStyle(
-                      color: colors.income,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                ],
-              ),
-              style: text.bodyMedium!.copyWith(color: colors.text2),
-            ),
-          ],
+      child: InsightsSilkPanel(
+        pigment: Pigments.plain,
+        child: Builder(
+          builder: (context) {
+            final colors = context.fincyColors;
+            final money = formatRupees(
+              const Paise(48600),
+              sign: AmountSign.spend,
+            );
+            final pay = formatRupees(
+              const Paise(8500000),
+              sign: AmountSign.income,
+            );
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  l10n.languagePreview,
+                  style: FincyType.body.copyWith(color: colors.text),
+                ),
+                const SizedBox(height: Space.s24),
+                Text(
+                  language.tagline,
+                  style: FincyType.say26.copyWith(color: colors.text),
+                ),
+                const SizedBox(height: Space.s8),
+                Text(
+                  '${language.food} $money · ${language.salary} $pay',
+                  style: FincyType.p.copyWith(color: colors.soft),
+                ),
+              ],
+            );
+          },
         ),
       ),
     );
@@ -342,7 +326,6 @@ class InvitePage extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
     final colors = context.fincyColors;
-    final text = Theme.of(context).textTheme;
     return asyncFrame(
       context,
       ref,
@@ -359,101 +342,77 @@ class InvitePage extends ConsumerWidget {
           ),
         ),
         children: [
-          PageHero(
-            size: ProfileTokens.inviteRings,
-            satellites: [
-              RingSatellite(
-                angle: ProfileTokens.inviteAngle,
-                child: Satellite(
-                  leading: Icon(
-                    Icons.star_outline,
-                    size: Sizes.pillIcon,
-                    color: colors.text,
-                  ),
-                  label: l10n.inviteOneMonth,
-                ),
-              ),
-            ],
-          ),
-          Text(
-            l10n.inviteBody,
-            textAlign: TextAlign.center,
-            style: text.bodyMedium!.copyWith(color: colors.text2),
-          ),
-          const SizedBox(height: Space.s16),
-          FincyCard(
-            padding: FincyCard.inset,
-            child: Row(
-              children: [
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        l10n.inviteYourCode,
-                        style: text.bodySmall!.copyWith(color: colors.text3),
+          InsightsSilkPanel(
+            pigment: Pigments.of('subscriptions'),
+            child: Builder(
+              builder: (context) {
+                final ink = context.fincyColors.text;
+                return Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      l10n.premiumBrand,
+                      style: FincyType.body.copyWith(color: ink),
+                    ),
+                    const SizedBox(height: Space.s48),
+                    Text(
+                      l10n.inviteOneMonth,
+                      style: FincyType.say48.copyWith(color: ink),
+                    ),
+                    const SizedBox(height: Space.s48),
+                    Divider(height: 1, color: context.fincyColors.line),
+                    const SizedBox(height: Space.s12),
+                    Text(
+                      l10n.inviteYourCode,
+                      style: FincyType.s.copyWith(
+                        color: context.fincyColors.soft,
                       ),
-                      Semantics(
-                        label: l10n.inviteCodeLabel(referral.code),
-                        excludeSemantics: true,
-                        child: FittedBox(
-                          fit: BoxFit.scaleDown,
-                          alignment: AlignmentDirectional.centerStart,
-                          child: Text(
-                            referral.code,
-                            style: text.headlineMedium,
-                          ),
+                    ),
+                    Semantics(
+                      label: l10n.inviteCodeLabel(referral.code),
+                      excludeSemantics: true,
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        alignment: AlignmentDirectional.centerStart,
+                        child: Text(
+                          referral.code,
+                          style: FincyType.n32.copyWith(color: ink),
                         ),
                       ),
-                    ],
-                  ),
-                ),
-                const SizedBox(width: Space.s12),
-                FincyButton(
-                  label: l10n.inviteCopy,
-                  kind: FincyButtonKind.secondary,
-                  icon: Icons.copy_outlined,
-                  expand: false,
-                  onPressed: () async {
-                    final messenger = ScaffoldMessenger.of(context);
-                    final copied = l10n.inviteCopied;
-                    await Clipboard.setData(ClipboardData(text: referral.code));
-                    showFincySnack(messenger, copied);
-                  },
-                ),
-              ],
+                    ),
+                    FincyButton(
+                      label: l10n.inviteCopy,
+                      kind: FincyButtonKind.text,
+                      icon: Icons.copy_outlined,
+                      expand: false,
+                      onPressed: () async {
+                        final messenger = ScaffoldMessenger.of(context);
+                        final copied = l10n.inviteCopied;
+                        await Clipboard.setData(
+                          ClipboardData(text: referral.code),
+                        );
+                        showFincySnack(messenger, copied);
+                      },
+                    ),
+                  ],
+                );
+              },
             ),
           ),
-          const SizedBox(height: Space.s12),
-          FincyCard(
-            padding: FincyCard.inset,
-            child: Row(
-              children: [
-                ExcludeSemantics(
-                  child: Icon(
-                    Icons.group_outlined,
-                    size: Sizes.heroTileIcon,
-                    color: colors.accent,
-                  ),
-                ),
-                const SizedBox(width: Space.s12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        l10n.inviteJoined(referral.joined),
-                        style: text.titleMedium,
-                      ),
-                      Text(
-                        l10n.inviteMonthsEarned(referral.freeMonthsEarned),
-                        style: text.bodySmall!.copyWith(color: colors.text3),
-                      ),
-                    ],
-                  ),
-                ),
-              ],
-            ),
+          const SizedBox(height: Space.s16),
+          Text(
+            l10n.inviteBody,
+            style: FincyType.p.copyWith(color: colors.soft),
+          ),
+          RowGroup(
+            rows: [
+              ListRow(
+                icon: Icons.group_outlined,
+                title: l10n.inviteJoined(referral.joined),
+                subtitle: l10n.inviteMonthsEarned(referral.freeMonthsEarned),
+                titleMaxLines: null,
+              ),
+            ],
           ),
         ],
       ),
@@ -489,7 +448,23 @@ class _HelpPageState extends ConsumerState<HelpPage> {
     return ProfileFrame(
       title: l10n.helpTitle,
       children: [
-        const PageHero(),
+        InsightsSilkPanel(
+          pigment: Pigments.plain,
+          child: Builder(
+            builder: (context) => Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const SizedBox(height: Space.s48),
+                Text(
+                  l10n.helpHero,
+                  style: FincyType.say34.copyWith(
+                    color: context.fincyColors.text,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
         RowGroup(
           title: l10n.helpWhatsNew,
           rows: [
@@ -498,40 +473,12 @@ class _HelpPageState extends ConsumerState<HelpPage> {
               (l10n.helpNew2Title, l10n.helpNew2Body),
               (l10n.helpNew3Title, l10n.helpNew3Body),
             ])
-              Padding(
-                padding: const EdgeInsets.symmetric(vertical: Space.s12),
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    // A teal bullet, centred on the title's first line.
-                    Padding(
-                      padding: const EdgeInsets.only(
-                        top: Space.s8,
-                        right: Space.s12,
-                      ),
-                      child: DecoratedBox(
-                        decoration: BoxDecoration(
-                          color: colors.accent,
-                          shape: BoxShape.circle,
-                        ),
-                        child: const SizedBox.square(dimension: Space.s8),
-                      ),
-                    ),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(t, style: text.titleMedium),
-                          Text(
-                            b,
-                            style: text.bodyMedium!.copyWith(
-                              color: colors.text2,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ],
+              ListRow(
+                title: t,
+                titleMaxLines: null,
+                footer: Text(
+                  b,
+                  style: text.bodyMedium!.copyWith(color: colors.soft),
                 ),
               ),
           ],
@@ -561,7 +508,7 @@ class _HelpPageState extends ConsumerState<HelpPage> {
                               _open == i
                                   ? Icons.expand_less
                                   : Icons.expand_more,
-                              color: colors.text3,
+                              color: colors.soft,
                             ),
                           ],
                         ),
@@ -572,7 +519,7 @@ class _HelpPageState extends ConsumerState<HelpPage> {
                         padding: const EdgeInsets.only(bottom: Space.s12),
                         child: Text(
                           faq.$2,
-                          style: text.bodyMedium!.copyWith(color: colors.text2),
+                          style: text.bodyMedium!.copyWith(color: colors.soft),
                         ),
                       ),
                   ],

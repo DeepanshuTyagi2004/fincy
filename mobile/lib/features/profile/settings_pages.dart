@@ -15,19 +15,20 @@ import '../alerts/notification_nudge.dart';
 import '../alerts/payment_alerts.dart';
 import '../alerts/receive_sms.dart';
 import '../onboarding/notification_permission.dart';
+import '../insights/silk_panel.dart';
+import '../shell/fincy_nav_bar.dart' show tabLabels;
 import '../shell/fincy_snack.dart';
 import '../../app/routes.dart';
 import '../../app/scan_to_pay.dart';
+import '../../app/tab_order.dart';
 import '../../app/theme/fincy_colors.dart';
-import '../../app/theme/profile_tokens.dart';
+import '../../app/theme/fincy_type.dart';
+import '../../app/theme/pigments.dart';
 import '../../app/theme/tokens.dart';
 import '../../l10n/gen/app_localizations.dart';
 import '../../widgets/fincy_button.dart';
 import '../../widgets/fincy_scaffold.dart';
 import '../../widgets/list_row.dart';
-import '../../widgets/orb.dart';
-import '../../widgets/pill.dart';
-import '../../widgets/rings.dart';
 import '../../widgets/states.dart';
 import '../splits/url_opener.dart';
 import 'categories_section.dart';
@@ -67,14 +68,13 @@ class SettingsPage extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
-    final colors = context.fincyColors;
     final text = Theme.of(context).textTheme;
     final choice = ref.watch(themeChoiceProvider);
     final lock = ref.watch(appLockSettingsProvider);
-    final profile = ref.watch(profileProvider);
-    final user = profile.hasError ? null : profile.value;
     final entitlement = ref.watch(entitlementProvider);
     final hidden = ref.watch(maskAmountsProvider);
+    final labels = tabLabels(l10n);
+    final android = ref.watch(platformProvider) == TargetPlatform.android;
     Widget nav(IconData icon, String title, String section) => navRow(
       context,
       icon: icon,
@@ -84,72 +84,8 @@ class SettingsPage extends ConsumerWidget {
     return ProfileFrame(
       title: l10n.settingsTitle,
       children: [
-        Row(
-          children: [
-            Rings(
-              size: ProfileTokens.settingsRings,
-              ringCount: 2,
-              center: Orb(
-                id: 'me',
-                hue: user?.orbHue,
-                size: ProfileTokens.smallOrb,
-                label: l10n.profileOrbLabel,
-              ),
-            ),
-            const SizedBox(width: Space.s8),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  if (user != null) ...[
-                    Text(
-                      user.name,
-                      maxLines: ProfileTokens.nameMaxLines,
-                      overflow: TextOverflow.ellipsis,
-                      style: text.titleLarge,
-                    ),
-                    if (user.phone != null)
-                      Text(
-                        displayPhone(user.phone!),
-                        style: text.bodyMedium!.copyWith(color: colors.text3),
-                      ),
-                  ] else if (profile.hasError) ...[
-                    // The rest of Settings works without the profile: say it
-                    // did not load and offer the retry, instead of a blank.
-                    Text(
-                      l10n.profileLoadErrorTitle,
-                      style: text.titleMedium!.copyWith(color: colors.text2),
-                    ),
-                    TextButton(
-                      style: TextButton.styleFrom(
-                        padding: EdgeInsets.zero,
-                        minimumSize: const Size(0, Space.minTarget),
-                        alignment: AlignmentDirectional.centerStart,
-                      ),
-                      onPressed: () => ref.invalidate(profileProvider),
-                      child: Text(l10n.profileRetry),
-                    ),
-                  ],
-                  const SizedBox(height: Space.s8),
-                  if (entitlement.unconfirmed)
-                    Text(
-                      l10n.paywallUnconfirmed,
-                      key: const ValueKey('settings-plan-unconfirmed'),
-                      style: text.bodySmall!.copyWith(color: colors.text3),
-                    )
-                  else
-                    FincyPill(
-                      label: entitlement.premium
-                          ? l10n.planPremium
-                          : l10n.planFree,
-                    ),
-                ],
-              ),
-            ),
-          ],
-        ),
         RowGroup(
-          title: l10n.settingsAppearance,
+          title: l10n.settingsLook,
           rows: [
             Padding(
               padding: const EdgeInsets.symmetric(vertical: Space.s12),
@@ -177,10 +113,14 @@ class SettingsPage extends ConsumerWidget {
                 ],
               ),
             ),
-            nav(
-              Icons.swap_horiz_rounded,
-              l10n.settingsTabOrder,
-              SettingsSections.tabOrder,
+            navRow(
+              context,
+              icon: Icons.swap_vert_rounded,
+              title: l10n.settingsTabOrder,
+              subtitle: [
+                for (final t in ref.watch(tabOrderProvider)) labels[t],
+              ].join(', '),
+              route: Routes.settingsOf(SettingsSections.tabOrder),
             ),
             SwitchRow(
               icon: Icons.visibility_off_outlined,
@@ -194,44 +134,28 @@ class SettingsPage extends ConsumerWidget {
             ),
           ],
         ),
-        if (lock.available)
-          RowGroup(
-            title: l10n.settingsSecurity,
-            rows: [_AppLockRow(settings: lock)],
-          ),
         RowGroup(
-          title: l10n.settingsYourData,
+          title: l10n.settingsAlertsAndSafety,
           rows: [
+            const _PaymentAlertsRow(),
+            // Android only: iPhone has no notification listener.
+            if (android) const _NotificationAccessRow(),
             nav(
               Icons.notifications_outlined,
               l10n.settingsNotifications,
               SettingsSections.notifications,
             ),
+            if (lock.available) _AppLockRow(settings: lock),
             nav(
               Icons.shield_outlined,
               l10n.settingsPrivacy,
               SettingsSections.privacy,
             ),
-            nav(
-              Icons.tag,
-              l10n.settingsCategories,
-              SettingsSections.categories,
-            ),
-            // Android only: iPhone has no SMS inbox to read again.
-            if (ref.watch(platformProvider) == TargetPlatform.android)
-              nav(
-                Icons.receipt_long_outlined,
-                l10n.settingsImport,
-                SettingsSections.statementImport,
-              ),
-            navRow(
-              context,
-              icon: Icons.picture_as_pdf_outlined,
-              title: l10n.settingsStatement,
-              subtitle: l10n.statementSettingsBody,
-              route: Routes.statementImport,
-            ),
-            nav(Icons.ios_share, l10n.settingsExport, SettingsSections.export),
+          ],
+        ),
+        RowGroup(
+          title: l10n.settingsYourData,
+          rows: [
             navRow(
               context,
               icon: Icons.mail_outline,
@@ -245,10 +169,26 @@ class SettingsPage extends ConsumerWidget {
               },
               route: Routes.settingsOf(SettingsSections.email),
             ),
-            const _PaymentAlertsRow(),
-            // Android only: iPhone has no notification listener.
-            if (ref.watch(platformProvider) == TargetPlatform.android)
-              const _NotificationAccessRow(),
+            // Android only: iPhone has no SMS inbox to read again.
+            if (android)
+              nav(
+                Icons.receipt_long_outlined,
+                l10n.settingsImport,
+                SettingsSections.statementImport,
+              ),
+            navRow(
+              context,
+              icon: Icons.picture_as_pdf_outlined,
+              title: l10n.settingsStatement,
+              subtitle: l10n.statementSettingsBody,
+              route: Routes.statementImport,
+            ),
+            nav(Icons.ios_share, l10n.settingsExport, SettingsSections.export),
+            nav(
+              Icons.tag,
+              l10n.settingsCategories,
+              SettingsSections.categories,
+            ),
           ],
         ),
         if (ref.watch(scanToPayAvailableProvider))
@@ -265,7 +205,27 @@ class SettingsPage extends ConsumerWidget {
         RowGroup(
           title: l10n.settingsPlan,
           rows: [
-            nav(Icons.star_outline, l10n.settingsPlan, SettingsSections.plan),
+            ListRow(
+              icon: Icons.star_outline,
+              title: l10n.settingsPlan,
+              chevron: true,
+              footer: entitlement.unconfirmed
+                  ? Text(
+                      l10n.paywallUnconfirmed,
+                      key: const ValueKey('settings-plan-unconfirmed'),
+                      style: text.bodySmall!.copyWith(
+                        color: context.fincyColors.soft,
+                      ),
+                    )
+                  : Text(
+                      entitlement.premium ? l10n.planPremium : l10n.planFree,
+                      style: text.bodySmall!.copyWith(
+                        color: context.fincyColors.soft,
+                      ),
+                    ),
+              onTap: () =>
+                  context.push(Routes.settingsOf(SettingsSections.plan)),
+            ),
           ],
         ),
         RowGroup(title: l10n.settingsAbout, rows: aboutRows(context, ref)),
@@ -544,15 +504,20 @@ class _PrivacySection extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final colors = context.fincyColors;
     return ProfileFrame(
       title: l10n.settingsPrivacy,
       children: [
-        Text(
-          l10n.privacyBody,
-          style: Theme.of(
-            context,
-          ).textTheme.bodyMedium!.copyWith(color: colors.text2),
+        InsightsSilkPanel(
+          pigment: Pigments.plain,
+          child: Builder(
+            builder: (context) => Padding(
+              padding: const EdgeInsets.only(top: Space.s48),
+              child: Text(
+                l10n.privacyBody,
+                style: FincyType.p.copyWith(color: context.fincyColors.text),
+              ),
+            ),
+          ),
         ),
       ],
     );
@@ -633,23 +598,40 @@ class _PlanSectionState extends ConsumerState<_PlanSection> {
               onPressed: () => context.push(Routes.paywall),
             ),
       children: [
-        if (entitlement.unconfirmed)
-          Text(
-            l10n.paywallUnconfirmed,
-            key: const ValueKey('plan-unconfirmed'),
-            style: text.bodyMedium!.copyWith(color: colors.text2),
-          )
-        else ...[
-          Text(
-            premium ? l10n.planPremium : l10n.planFree,
-            style: text.headlineMedium,
+        InsightsSilkPanel(
+          pigment: Pigments.plain,
+          child: Builder(
+            builder: (context) {
+              final ink = context.fincyColors.text;
+              final soft = FincyType.p.copyWith(
+                color: context.fincyColors.soft,
+              );
+              return Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const SizedBox(height: Space.s48),
+                  if (entitlement.unconfirmed)
+                    Text(
+                      l10n.paywallUnconfirmed,
+                      key: const ValueKey('plan-unconfirmed'),
+                      style: soft,
+                    )
+                  else ...[
+                    Text(
+                      premium ? l10n.planPremium : l10n.planFree,
+                      style: FincyType.say34.copyWith(color: ink),
+                    ),
+                    const SizedBox(height: Space.s8),
+                    Text(
+                      premium ? l10n.planPremiumBody : l10n.planFreeBody,
+                      style: soft,
+                    ),
+                  ],
+                ],
+              );
+            },
           ),
-          const SizedBox(height: Space.s8),
-          Text(
-            premium ? l10n.planPremiumBody : l10n.planFreeBody,
-            style: text.bodyMedium!.copyWith(color: colors.text2),
-          ),
-        ],
+        ),
         RowGroup(
           rows: [
             ListRow(
@@ -743,25 +725,17 @@ class _ConfirmScreenState extends State<_ConfirmScreen> {
     final l10n = AppLocalizations.of(context);
     final text = Theme.of(context).textTheme;
     return ProfileFrame.state(
-      title: widget.title,
+      title: l10n.settingsAccount,
       state: _PinnedActions(
         top: [
-          Center(
-            child: Rings(
-              size: ProfileTokens.pageRings,
-              ringCount: 2,
-              center: Icon(
-                widget.destructive ? Icons.warning_amber_rounded : Icons.logout,
-                size: ProfileTokens.pageOrb / 2,
-                color: widget.destructive
-                    ? context.fincyColors.error
-                    : context.fincyColors.accent,
-              ),
+          const SizedBox(height: Space.s24),
+          Text(
+            widget.title,
+            style: FincyType.say48.copyWith(
+              color: context.fincyColors.text,
             ),
           ),
-          const SizedBox(height: Space.s16),
-          Text(widget.title, style: text.headlineMedium),
-          const SizedBox(height: Space.s8),
+          const SizedBox(height: Space.s12),
           Text(
             widget.message,
             style: text.bodyMedium!.copyWith(color: context.fincyColors.text2),
@@ -903,23 +877,17 @@ class _DeleteSectionState extends ConsumerState<_DeleteSection> {
     if (_dataRemains) {
       final text = Theme.of(context).textTheme;
       return ProfileFrame.state(
-        title: l10n.deleteDataRemainsTitle,
+        title: l10n.settingsAccount,
         state: _PinnedActions(
           top: [
-            Center(
-              child: Rings(
-                size: ProfileTokens.pageRings,
-                ringCount: 2,
-                center: Icon(
-                  Icons.info_outline,
-                  size: ProfileTokens.pageOrb / 2,
-                  color: context.fincyColors.accent,
-                ),
+            const SizedBox(height: Space.s24),
+            Text(
+              l10n.deleteDataRemainsTitle,
+              style: FincyType.say48.copyWith(
+                color: context.fincyColors.text,
               ),
             ),
-            const SizedBox(height: Space.s16),
-            Text(l10n.deleteDataRemainsTitle, style: text.headlineMedium),
-            const SizedBox(height: Space.s8),
+            const SizedBox(height: Space.s12),
             Text(
               ref.watch(platformProvider) == TargetPlatform.iOS
                   ? l10n.deleteDataRemainsMessageIos

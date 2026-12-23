@@ -6,8 +6,6 @@ import 'package:fincy/features/profile/profile_providers.dart';
 import 'package:fincy/features/profile/ledger_insights.dart';
 import 'package:fincy/features/profile/profile_page.dart';
 import 'package:fincy/l10n/gen/app_localizations.dart';
-import 'package:fincy/widgets/orb.dart';
-import 'package:fincy/widgets/satellite.dart';
 import 'package:fincy/widgets/states.dart';
 import 'package:fincy_engine/fincy_engine.dart';
 import 'package:flutter/foundation.dart';
@@ -52,13 +50,9 @@ void main() {
       expect(find.text('+91 ••••• •3210'), findsOneWidget);
       expect(find.text('Steady saver'), findsOneWidget);
       expect(find.text('Premium'), findsOneWidget);
-      expect(find.text('50%'), findsOneWidget);
-      expect(find.text('6'), findsOneWidget);
-      expect(find.byType(Satellite), findsOneWidget);
-      expect(find.text('HDFC ••4521'), findsOneWidget);
-      final orb = tester.widget<Orb>(find.byType(Orb));
-      expect(orb.id, 'me');
-      expect(orb.hue?.name, 'azure');
+      expect(find.textContaining('Saved 50%'), findsOneWidget);
+      expect(find.textContaining('6 payments'), findsOneWidget);
+      expect(find.text('1 account'), findsOneWidget);
     });
 
     shellTest('new user: no income, free plan, two banks', (tester) async {
@@ -77,8 +71,8 @@ void main() {
       );
       expect(find.text('Getting started'), findsOneWidget);
       expect(find.text('Free'), findsOneWidget);
-      expect(find.text('–'), findsOneWidget);
-      expect(find.byType(Satellite), findsNWidgets(2));
+      expect(find.textContaining('Saved'), findsNothing);
+      expect(find.text('2 accounts'), findsOneWidget);
     });
 
     shellTest('the account block waits, then says Can\'t reach Fincy', (
@@ -116,7 +110,7 @@ void main() {
       );
       await tester.tap(find.byTooltip('Edit profile'));
       await tester.pumpAndSettle();
-      expect(find.text('Orb colour'), findsOneWidget);
+      expect(find.text('Email (optional)'), findsOneWidget);
       await tester.tap(find.byType(BackButton));
       await tester.pumpAndSettle();
       await tapText(tester, 'Your year');
@@ -152,26 +146,20 @@ void main() {
       return rig;
     }
 
-    shellTest('saves name, email and orb colour, then goes back', (
+    shellTest('saves name and email, then goes back', (
       tester,
     ) async {
       final rig = await open(tester);
       rig.api.on('PATCH', '/v1/me', (r) {
-        rig.user = userJson(name: 'Aarav S', orbHue: 'rose');
+        rig.user = userJson(name: 'Aarav S');
         return FakeReply(200, rig.user);
       });
       await tester.enterText(find.byType(TextField).first, '  Aarav S ');
       await tester.enterText(find.byType(TextField).last, 'a@b.in');
-      await tester.tap(find.bySemanticsLabel('rose'));
-      await tester.pumpAndSettle();
       await tapText(tester, 'Save');
       final patch = rig.api.requests.firstWhere((r) => r.method == 'PATCH');
-      expect(patch.body, {
-        'name': 'Aarav S',
-        'email': 'a@b.in',
-        'orbHue': 'rose',
-      });
-      expect(find.text('Orb colour'), findsNothing);
+      expect(patch.body, {'name': 'Aarav S', 'email': 'a@b.in'});
+      expect(find.text('Save'), findsNothing);
     });
 
     shellTest('no email: saving sends no email at all, never an empty one', (
@@ -182,7 +170,7 @@ void main() {
       await tester.enterText(find.byType(TextField).first, 'Aarav S');
       await tapText(tester, 'Save');
       final patch = rig.api.requests.firstWhere((r) => r.method == 'PATCH');
-      expect(patch.body, {'name': 'Aarav S', 'orbHue': 'azure'});
+      expect(patch.body, {'name': 'Aarav S'});
     });
 
     shellTest('emptying the email sends null to clear it', (tester) async {
@@ -191,11 +179,7 @@ void main() {
       await tester.enterText(find.byType(TextField).last, '');
       await tapText(tester, 'Save');
       final patch = rig.api.requests.firstWhere((r) => r.method == 'PATCH');
-      expect(patch.body, {
-        'name': 'Aarav Sharma',
-        'email': null,
-        'orbHue': 'azure',
-      });
+      expect(patch.body, {'name': 'Aarav Sharma', 'email': null});
     });
 
     shellTest('empty name and a bad email are refused before sending', (
@@ -215,7 +199,7 @@ void main() {
       rig.api.on('PATCH', '/v1/me', (_) => const FakeReply(500));
       await tapText(tester, 'Save');
       expect(find.text('That did not work. Try again.'), findsOneWidget);
-      expect(find.text('Orb colour'), findsOneWidget);
+      expect(find.byType(TextField), findsWidgets);
       // Shown right above the pinned Save, never as a snackbar over it.
       expect(find.byType(SnackBar), findsNothing);
       final error = tester.getRect(find.text('That did not work. Try again.'));
@@ -244,7 +228,7 @@ void main() {
       );
       expect(find.text('HDFC ••4521'), findsOneWidget);
       expect(find.text('2 payments'), findsOneWidget);
-      expect(find.text('SBI'), findsNWidgets(2)); // ring chip and row
+      expect(find.text('SBI'), findsOneWidget);
       expect(find.text('1 payment'), findsOneWidget);
     });
 
