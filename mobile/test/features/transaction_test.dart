@@ -1337,6 +1337,9 @@ void main() {
 
     Future<void> tapDelete(WidgetTester tester) async {
       await _openMore(tester);
+      // The sheet scrolls: on a small phone the last row starts below the fold.
+      await tester.ensureVisible(find.text('Delete entry'));
+      await tester.pumpAndSettle();
       await tester.tap(find.text('Delete entry'));
       await tester.pumpAndSettle();
     }

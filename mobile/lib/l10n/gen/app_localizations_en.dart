@@ -6582,6 +6582,10 @@ class AppLocalizationsEn extends AppLocalizations {
       'It is removed from every screen and total.';
 
   @override
+  String get txnDeleteEntryWithCopiesMessage =>
+      'It and the copies linked to it are removed from every screen and total.';
+
+  @override
   String get txnDeleteEntryConfirm => 'Delete';
 
   @override
@@ -6659,6 +6663,32 @@ class AppLocalizationsEn extends AppLocalizations {
     );
     return '$_temp0';
   }
+
+  @override
+  String get txnSamePayment => 'Same as another payment';
+
+  @override
+  String get txnNotSamePayment => 'Not the same payment';
+
+  @override
+  String get samePaymentTitle => 'Which one is the same payment?';
+
+  @override
+  String get samePaymentNone =>
+      'No other payment of this amount within 7 days.';
+
+  @override
+  String get samePaymentPick => 'Link as the same payment';
+
+  @override
+  String get samePaymentLinked => 'Linked. Counted once.';
+
+  @override
+  String get samePaymentUnlinked => 'They are separate payments again.';
+
+  @override
+  String get samePaymentBothTied =>
+      'Both have a split, settle-up or linked group. Remove one first.';
 
   @override
   String categoryWithSubcategory(String category, String subcategory) {

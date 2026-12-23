@@ -42,6 +42,7 @@ import 'patterns/patterns.dart';
 import 'pipeline/history.dart';
 import 'pipeline/classify_new.dart';
 import 'pipeline/repair.dart';
+import 'pipeline/same_payment.dart';
 import 'pipeline/ingest.dart';
 import 'ports.dart';
 import 'reconcile/balance_gaps.dart';
@@ -144,6 +145,8 @@ final class LedgerEntry {
     this.settledPaise,
     this.settlementId,
     this.cashPartOf,
+    this.copyIds = const [],
+    this.directCopyIds = const [],
     Paise? paidAmount,
   }) : _paidAmount = paidAmount;
 
@@ -285,6 +288,13 @@ final class LedgerEntry {
 
   /// On the cash part of a split share (#203): the payment it belongs to.
   final int? cashPartOf;
+
+  /// The other readings of this payment the user linked to it, direct or
+  /// through another copy. None of them is listed or counted.
+  final List<int> copyIds;
+
+  /// Those of [copyIds] linked to this row itself.
+  final List<int> directCopyIds;
 
   /// What the bank took: the payment's original amount, before any split.
   Paise get paidAmount => _paidAmount ?? amount;
@@ -757,13 +767,32 @@ final class FincyEngine {
   }
 
   /// Deletes every transaction whose events all came from email, with those
-  /// events, and returns how many. Email events no surviving transaction
-  /// uses (unknown or rejected ones) go too, so nothing of the mailbox
-  /// stays. What other channels hold stays. Used when the user unlinks Gmail
-  /// and asks for the email-only rows to go.
+  /// events, and returns how many the ledger listed: a hidden copy goes too
+  /// ([dropEmailCopies]). Email events no surviving transaction uses (unknown
+  /// or rejected ones) go as well, so nothing of the mailbox stays. What other
+  /// channels hold stays. Used when the user unlinks Gmail and asks for the
+  /// email-only rows to go.
   Future<int> deleteEmailOnlyTransactions() async {
     final removed = await _db.transaction(() async {
+      await dropEmailCopies(_db, banks: _linkBanks);
       final ids = await _db.emailOnlyTransactionIds();
+      // The copies left under them are typed entries: those stay, and those of
+      // one payment stay one. A pair that both carry a split is left apart.
+      final copies = await sameCopies(_db);
+      for (final id in ids) {
+        final under = [
+          for (final MapEntry(key: copy, value: kept) in copies.entries)
+            if (kept == id) copy,
+        ];
+        for (final copy in under) {
+          await unlinkCopy(_db, copy, banks: _linkBanks);
+        }
+        var kept = under.firstOrNull;
+        for (final copy in under.skip(1)) {
+          final linked = await linkCopy(_db, kept!, copy, banks: _linkBanks);
+          kept = linked?.keptId ?? kept;
+        }
+      }
       await _db.deleteTransactions(ids);
       await _db.deleteUnusedEmailEvents();
       return ids.length;
@@ -1148,15 +1177,17 @@ final class FincyEngine {
     final t = _db.transactions;
     final moves = [
       for (final r
-          in await (_db.selectOnly(t)..addColumns([
-                t.id,
-                t.direction,
-                t.amountPaise,
-                t.bank,
-                t.accountLast4,
-                t.occurredAt,
-                t.method,
-              ]))
+          in await (_db.selectOnly(t)
+                ..addColumns([
+                  t.id,
+                  t.direction,
+                  t.amountPaise,
+                  t.bank,
+                  t.accountLast4,
+                  t.occurredAt,
+                  t.method,
+                ])
+                ..where(_db.notACopy))
               .get())
         moveOf(r),
     ];
@@ -1431,6 +1462,8 @@ final class FincyEngine {
     DateTime Function()? now,
   }) async {
     final at = (now ?? DateTime.now)();
+    // An alert or link made before the user linked it away.
+    txnId = rootOf(await sameCopies(_db), txnId);
     final listed = (await _todayState(
       at,
     )).show.where((p) => p.entry.id == txnId).firstOrNull;
@@ -1666,6 +1699,13 @@ final class FincyEngine {
       for (final d in decisions)
         if (d.kind == decisionCashPart) d.txnId: int.parse(d.value),
     };
+    final copies = copiesIn(decisions);
+    final copyIds = <int, List<int>>{};
+    final directCopyIds = <int, List<int>>{};
+    for (final copy in copies.keys.toList()..sort()) {
+      (copyIds[rootOf(copies, copy)] ??= []).add(copy);
+      (directCopyIds[copies[copy]!] ??= []).add(copy);
+    }
     final scans = await _matchedScans();
     final channels = await _db.channelsByTxn();
     final byId = {for (final (txn, _) in rows) txn.id: txn};
@@ -1688,6 +1728,11 @@ final class FincyEngine {
           },
           note: notes[txn.id],
           cashPartOf: cash[txn.id],
+          // Unchangeable, like [channels].
+          copyIds: List.unmodifiable(copyIds[txn.id] ?? const <int>[]),
+          directCopyIds: List.unmodifiable(
+            directCopyIds[txn.id] ?? const <int>[],
+          ),
           original: original,
           linked: cls?.transferKind == TransferKind.pair.name
               ? byId[cls!.linkedTxnId]
@@ -1715,10 +1760,11 @@ final class FincyEngine {
                   ..where((g) => g.status.equals(groupSuggested))
                   ..orderBy([(g) => OrderingTerm.desc(g.id)]))
                 .get();
-        return [for (final g in groups) await _suggestionOf(g.id)];
+        return [for (final g in groups) ?await _suggestionOf(g.id)];
       });
 
-  /// One group with its payments, whatever its state; null for an unknown id.
+  /// One group with its payments, whatever its state; null for an unknown id,
+  /// or one whose payments are all copies now.
   Future<LinkSuggestion?> groupDetail(int id) async {
     final row = await (_db.select(
       _db.txnGroups,
@@ -1726,7 +1772,7 @@ final class FincyEngine {
     return row == null ? null : _suggestionOf(id);
   }
 
-  Future<LinkSuggestion> _suggestionOf(int id) async {
+  Future<LinkSuggestion?> _suggestionOf(int id) async {
     final memberIds = await (_db.select(
       _db.txnGroupMembers,
     )..where((m) => m.groupId.equals(id))).map((m) => m.txnId).get();
@@ -1737,6 +1783,8 @@ final class FincyEngine {
       final byTime = a.$1.occurredAt.compareTo(b.$1.occurredAt);
       return byTime != 0 ? byTime : a.$1.id.compareTo(b.$1.id);
     });
+    // Copies are not among the rows, and a group may hold nothing else.
+    if (rows.isEmpty) return null;
     final members = await _entriesOf(rows, original: true);
     var net = 0;
     for (final m in members) {
@@ -1802,7 +1850,8 @@ final class FincyEngine {
 
   /// Payments [editGroup] can add to group [id]: the same person, within 7
   /// days of its first or last payment, counting as spend or income, not
-  /// split or settled and not in a clubbed group. Oldest first; empty for an unknown id.
+  /// split or settled and not in a clubbed group. Oldest first; empty for an
+  /// unknown id, or a group whose payments are all copies now.
   Future<List<LedgerEntry>> groupCandidates(int id) async {
     final memberIds = await _memberIds(id);
     if (memberIds.isEmpty) return const [];
@@ -1811,6 +1860,7 @@ final class FincyEngine {
       for (final r in all)
         if (memberIds.contains(r.$1.id)) r.$1,
     ];
+    if (members.isEmpty) return const [];
     final key = _payeeKey(members.first);
     final times = [for (final m in members) m.occurredAt.toUtc()]..sort();
     final linked = await linkedPaymentIds(_db);
@@ -2317,10 +2367,10 @@ final class FincyEngine {
     if (text.isNotEmpty) await _storeDecision(txnId, decisionNote, text);
   }
 
-  /// Classifies after a hand-added entry was committed. Never inside its
-  /// transaction: a classify already going needs the database, and waiting for
-  /// it there would block both for good. The entry is saved whatever happens
-  /// here, so a failure is not the caller's: it leaves the ledger dirty (see
+  /// Classifies after a hand-added entry or a link was committed. Never inside
+  /// its transaction: a classify already going needs the database, and waiting
+  /// for it there would block both for good. The change is saved whatever
+  /// happens here, so a failure is not the caller's: it leaves the ledger dirty (see
   /// [_track]) and the next [classifyIfDirty] classifies it.
   Future<void> _classifySaved() async {
     try {
@@ -2342,7 +2392,7 @@ final class FincyEngine {
     final name = label.trim();
     if (name.isEmpty) throw ArgumentError.value(label, 'label', 'empty');
     await _db.transaction(() async {
-      await _requireNotCashPart(txnId);
+      await _requireOwnRow(txnId);
       final events = await (_db.select(
         _db.txnEvents,
       )..where((e) => e.txnId.equals(txnId))).get();
@@ -2378,7 +2428,12 @@ final class FincyEngine {
       final row = await (_db.select(
         _db.transactions,
       )..where((t) => t.id.equals(txnId))).getSingleOrNull();
-      if (row == null || events.isNotEmpty) return DeleteEntryResult.notManual;
+      // A copy has no events, yet is no entry of the user's own.
+      if (row == null ||
+          events.isNotEmpty ||
+          await _hasDecision(txnId, decisionSamePayment)) {
+        return DeleteEntryResult.notManual;
+      }
       if (await _hasDecision(txnId, decisionSplitShare) ||
           await _hasDecision(txnId, decisionSettlementLink)) {
         return DeleteEntryResult.hasSplit;
@@ -2405,11 +2460,85 @@ final class FincyEngine {
     );
   }
 
-  /// A cash entry takes its category, and whether it counts, from its payment.
-  Future<void> _requireNotCashPart(int txnId) async {
+  /// A cash entry takes its category, and whether it counts, from its payment;
+  /// a copy is hidden behind its kept payment. Neither takes a decision.
+  Future<void> _requireOwnRow(int txnId) async {
     if ((await cashParts(_db)).containsKey(txnId)) {
       throw ArgumentError.value(txnId, 'txnId', 'cash part of a split');
     }
+    if (await _hasDecision(txnId, decisionSamePayment)) {
+      throw ArgumentError.value(txnId, 'txnId', 'a copy of another payment');
+    }
+  }
+
+  /// The payment a category given for [txnId] is for: the kept one for a copy,
+  /// the split one for a cash entry.
+  Future<int> _categoryOwner(int txnId) async {
+    final id = rootOf(await sameCopies(_db), txnId);
+    return (await cashParts(_db))[id] ?? id;
+  }
+
+  Banks get _linkBanks => banksOf(_parser);
+
+  /// The user says [txnId] and [otherId] are one payment. One is kept (see the
+  /// same payment design), the other leaves every list and total until
+  /// [unlinkSamePayment]. Null, with nothing changed, when both carry a split,
+  /// a settle-up or a clubbed group. Throws [ArgumentError] unless the two are
+  /// different payments of one amount and direction, neither a copy nor a cash
+  /// part.
+  Future<({int keptId, int copyId})?> linkSamePayment(
+    int txnId,
+    int otherId,
+  ) async {
+    await _ensureClassified();
+    final linked = await linkCopy(_db, txnId, otherId, banks: _linkBanks);
+    if (linked != null) await _classifySaved();
+    return linked;
+  }
+
+  /// Undoes [linkSamePayment] for [copyId]. Throws [ArgumentError] unless it
+  /// is a copy.
+  Future<void> unlinkSamePayment(int copyId) async {
+    await unlinkCopy(_db, copyId, banks: _linkBanks);
+    await _classifySaved();
+  }
+
+  /// Undoes every link under [keptId], all or none. Throws [ArgumentError]
+  /// unless it has copies.
+  Future<void> unlinkAllCopies(int keptId) async {
+    await _db.transaction(() async {
+      final copies = copiesUnder(await sameCopies(_db), keptId);
+      if (copies.isEmpty) {
+        throw ArgumentError.value(keptId, 'keptId', 'has no copies');
+      }
+      for (final copy in copies) {
+        await unlinkCopy(_db, copy, banks: _linkBanks);
+      }
+    });
+    await _classifySaved();
+  }
+
+  /// The payments [txnId] can be linked with: the same amount and direction
+  /// within 7 days, nearest first. No copies and no cash parts.
+  Future<List<LedgerEntry>> samePaymentCandidates(int txnId) async {
+    await _ensureClassified();
+    const window = Duration(days: 7);
+    final row = await _db.transactionById(txnId);
+    final cash = await cashParts(_db);
+    Duration gap(TxnRow t) => t.occurredAt.difference(row.occurredAt).abs();
+    final rows = [
+      for (final r in await _db.classifiedTransactions(
+        where: (t) =>
+            t.amountPaise.equals(row.amountPaise) &
+            t.direction.equals(row.direction) &
+            t.occurredAt.isBetweenValues(
+              row.occurredAt.subtract(window),
+              row.occurredAt.add(window),
+            ),
+      ))
+        if (r.$1.id != txnId && !cash.containsKey(r.$1.id)) r,
+    ]..sort((a, b) => gap(a.$1).compareTo(gap(b.$1)));
+    return _entriesOf(rows, original: true);
   }
 
   void _checkManualAmount(Paise amount) {
@@ -2513,6 +2642,7 @@ final class FincyEngine {
   }) async {
     final first =
         await (_db.select(_db.transactions)
+              ..where((_) => _db.notACopy)
               ..orderBy([(t) => OrderingTerm.asc(t.occurredAt)])
               ..limit(1))
             .getSingleOrNull();
@@ -2621,7 +2751,7 @@ final class FincyEngine {
   /// Marks a payment as a self-transfer, or undoes a detected one. The
   /// decision survives later imports and rescans.
   Future<void> setTransfer(int txnId, {required bool isTransfer}) async {
-    await _requireNotCashPart(txnId);
+    await _requireOwnRow(txnId);
     await _decide(txnId, decisionTransfer, isTransfer.toString());
   }
 
@@ -2636,7 +2766,7 @@ final class FincyEngine {
     final pick = subcategories_.readPick(category);
     final value = pick.category;
     // Sorting a cash entry sorts the split payment it belongs to.
-    txnId = (await cashParts(_db))[txnId] ?? txnId;
+    txnId = await _categoryOwner(txnId);
     final row = await (_db.select(
       _db.transactions,
     )..where((t) => t.id.equals(txnId))).getSingleOrNull();
@@ -2668,7 +2798,7 @@ final class FincyEngine {
   /// decisions stay) and its handled mark, and reclassifies, so the payment is
   /// sorted by its source again or by none.
   Future<void> clearCategory(int txnId) async {
-    txnId = (await cashParts(_db))[txnId] ?? txnId;
+    txnId = await _categoryOwner(txnId);
     await _db.transaction(() async {
       await _deleteCategoryDecision(txnId);
       // Only a mark that sorting made: Undo must not bring back a payment the
@@ -2688,7 +2818,7 @@ final class FincyEngine {
   /// [excluded] false the decision is removed. It survives later imports and
   /// rescans.
   Future<void> setExcluded(int txnId, {required bool excluded}) async {
-    await _requireNotCashPart(txnId);
+    await _requireOwnRow(txnId);
     if (excluded) return _decide(txnId, decisionExclude, 'true');
     await (_db.delete(
           _db.userDecisions,
@@ -2716,7 +2846,7 @@ final class FincyEngine {
       _db.transactions,
     )..where((t) => t.id.equals(txnId))).getSingleOrNull();
     if (row == null) throw ArgumentError.value(txnId, 'txnId', 'unknown');
-    await _requireNotCashPart(txnId);
+    await _requireOwnRow(txnId);
     if (row.direction != Direction.debit.name) {
       throw ArgumentError.value(txnId, 'txnId', 'not a debit');
     }
@@ -2804,7 +2934,7 @@ final class FincyEngine {
       _db.transactions,
     )..where((t) => t.id.equals(txnId))).getSingleOrNull();
     if (row == null) throw ArgumentError.value(txnId, 'txnId', 'unknown');
-    await _requireNotCashPart(txnId);
+    await _requireOwnRow(txnId);
     if (settled.value <= 0 || settled.value > row.amountPaise) {
       throw ArgumentError.value(settled.value, 'settled', 'out of range');
     }
@@ -3081,6 +3211,8 @@ LedgerEntry _entryOf(
   Set<Channel>? channels,
   String? note,
   int? cashPartOf,
+  List<int> copyIds = const [],
+  List<int> directCopyIds = const [],
   bool original = false,
 }) {
   final rule = resolver.ruleOf(
@@ -3139,6 +3271,8 @@ LedgerEntry _entryOf(
         : Paise(min(settle.settled, row.amountPaise)),
     settlementId: settle?.settlementId,
     cashPartOf: cashPartOf,
+    copyIds: copyIds,
+    directCopyIds: directCopyIds,
     paidAmount: Paise(row.amountPaise),
     channels: channels ?? const {},
     groupId: cls?.groupId,

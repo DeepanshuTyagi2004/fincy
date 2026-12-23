@@ -4,6 +4,7 @@ import 'package:drift/drift.dart';
 
 import '../domain/transaction.dart';
 import '../ingest/channel.dart';
+import '../pipeline/same_payment.dart';
 import 'tables.dart';
 
 part 'database.g.dart';
@@ -64,6 +65,10 @@ const balanceGapFloorAt = 'balanceGapFloorAt';
 
 /// When the classifier last ran over the ledger.
 const classifiedAt = 'classifiedAt';
+
+/// `user_decisions.kind` on a copy of another payment (the same payment read
+/// twice); the value is JSON naming the kept row (see `linkCopy`).
+const decisionSamePayment = 'samePayment';
 
 /// `ingest_stats.kind` prefix of the per-sender unread counters.
 const unreadPrefix = 'unread:';
@@ -330,8 +335,10 @@ class FincyDatabase extends _$FincyDatabase {
     final row = await customSelect(
       'SELECT EXISTS(SELECT 1 FROM transactions t '
       'LEFT JOIN txn_classification c ON c.txn_id = t.id '
-      'WHERE c.txn_id IS NULL) AS missing',
-      readsFrom: {transactions, txnClassification},
+      // A copy is never classified.
+      'WHERE c.txn_id IS NULL AND NOT EXISTS (SELECT 1 FROM user_decisions d '
+      "WHERE d.txn_id = t.id AND d.kind = '$decisionSamePayment')) AS missing",
+      readsFrom: {transactions, txnClassification, userDecisions},
     ).getSingle();
     return row.read<int>('missing') == 1;
   }
@@ -384,26 +391,54 @@ class FincyDatabase extends _$FincyDatabase {
     return query.map((row) => row.readTable(transactions)).get();
   }
 
+  /// Holds for every row the user has not linked as a copy of another.
+  Expression<bool> get notACopy => transactions.id.isNotInQuery(
+    selectOnly(userDecisions)
+      ..addColumns([userDecisions.txnId])
+      ..where(userDecisions.kind.equals(decisionSamePayment)),
+  );
+
+  /// [hits] with every copy replaced by the payment it counts as, once each.
+  /// The payment carries whichever time is nearest [at], its own (when it is
+  /// a hit) or a copy's, so a later message near either one joins it.
+  Future<List<TxnRow>> _asKept(List<TxnRow> hits, DateTime at) async {
+    if (hits.isEmpty) return hits;
+    final copies = await sameCopies(this);
+    Duration off(DateTime time) => time.difference(at).abs();
+    final times = <int, DateTime>{};
+    for (final r in hits) {
+      final root = rootOf(copies, r.id);
+      final held = times[root];
+      if (held == null || off(r.occurredAt) < off(held)) {
+        times[root] = r.occurredAt;
+      }
+    }
+    final own = {for (final r in hits) r.id: r};
+    return [
+      for (final MapEntry(key: id, value: time) in times.entries)
+        (own[id] ?? await transactionById(id)).copyWith(occurredAt: time),
+    ];
+  }
+
   /// Transactions of [bank] with the same amount and direction within
-  /// [window] of [at].
+  /// [window] of [at]. A copy is given as its kept row (see [_asKept]).
   Future<List<TxnRow>> transactionsNear({
     required String bank,
     required int amountPaise,
     required String direction,
     required DateTime at,
     required Duration window,
-  }) =>
-      (select(transactions)..where(
-            (t) =>
-                t.bank.equals(bank) &
-                t.amountPaise.equals(amountPaise) &
-                t.direction.equals(direction) &
-                t.occurredAt.isBetweenValues(
-                  at.subtract(window),
-                  at.add(window),
-                ),
-          ))
-          .get();
+  }) async => _asKept(
+    await (select(transactions)..where(
+          (t) =>
+              t.bank.equals(bank) &
+              t.amountPaise.equals(amountPaise) &
+              t.direction.equals(direction) &
+              t.occurredAt.isBetweenValues(at.subtract(window), at.add(window)),
+        ))
+        .get(),
+    at,
+  );
 
   /// The event of [channel] stored under [externalId], or null.
   Future<SourceEvent?> eventByExternalId(String channel, String externalId) =>
@@ -416,23 +451,22 @@ class FincyDatabase extends _$FincyDatabase {
           .getSingleOrNull();
 
   /// Transactions with the same amount and direction within [window] of [at],
-  /// whatever their bank.
+  /// whatever their bank. A copy is given as its kept row (see [_asKept]).
   Future<List<TxnRow>> transactionsNearAnyBank({
     required int amountPaise,
     required String direction,
     required DateTime at,
     required Duration window,
-  }) =>
-      (select(transactions)..where(
-            (t) =>
-                t.amountPaise.equals(amountPaise) &
-                t.direction.equals(direction) &
-                t.occurredAt.isBetweenValues(
-                  at.subtract(window),
-                  at.add(window),
-                ),
-          ))
-          .get();
+  }) async => _asKept(
+    await (select(transactions)..where(
+          (t) =>
+              t.amountPaise.equals(amountPaise) &
+              t.direction.equals(direction) &
+              t.occurredAt.isBetweenValues(at.subtract(window), at.add(window)),
+        ))
+        .get(),
+    at,
+  );
 
   /// Transactions with a statement event, the same amount and direction
   /// within [window] of [at], whatever their bank.
@@ -576,12 +610,16 @@ class FincyDatabase extends _$FincyDatabase {
   }
 
   /// Whether one message alone describes transaction [txnId] and the user has
-  /// neither decided anything about it nor has it in a group.
+  /// neither decided anything about it nor has it in a group. A payment with a
+  /// copy never is: the copy's message is linked to it.
   Future<bool> isUntouchedSingle(int txnId) async {
     final row = await customSelect(
       'SELECT (SELECT COUNT(*) FROM txn_events WHERE txn_id = ?1) = 1 '
       'AND NOT EXISTS (SELECT 1 FROM user_decisions WHERE txn_id = ?1) '
       'AND NOT EXISTS (SELECT 1 FROM txn_group_members WHERE txn_id = ?1) '
+      'AND NOT EXISTS (SELECT 1 FROM user_decisions '
+      "WHERE kind = '$decisionSamePayment' "
+      "AND json_extract(value, '\$.kept') = ?1) "
       'AS ok',
       variables: [Variable(txnId)],
       readsFrom: {txnEvents, userDecisions, txnGroupMembers},
@@ -619,8 +657,13 @@ class FincyDatabase extends _$FincyDatabase {
       null;
 
   /// Deletes [ids] with their events, classification, decisions and scan
-  /// match. An event is only deleted with the transaction it belongs to.
-  Future<void> deleteTransactions(List<int> ids) async {
+  /// match. An event is only deleted with the transaction it belongs to. The
+  /// copies of a deleted payment, and theirs, go with it.
+  Future<void> deleteTransactions(List<int> deleted) async {
+    final copies = await sameCopies(this);
+    bool goes(int? id) =>
+        id != null && (deleted.contains(id) || goes(copies[id]));
+    final ids = {...deleted, ...copies.keys.where(goes)};
     final eventIds = await (select(
       txnEvents,
     )..where((e) => e.txnId.isIn(ids))).map((e) => e.eventId).get();
@@ -643,7 +686,7 @@ class FincyDatabase extends _$FincyDatabase {
   }
 
   /// Every transaction with its classification row (null before the first
-  /// classification run), in one query.
+  /// classification run), in one query. Copies are left out.
   Future<List<(TxnRow, ClassRow?)>> classifiedTransactions({
     Expression<bool> Function($TransactionsTable t)? where,
   }) {
@@ -652,7 +695,7 @@ class FincyDatabase extends _$FincyDatabase {
         txnClassification,
         txnClassification.txnId.equalsExp(transactions.id),
       ),
-    ]);
+    ])..where(notACopy);
     if (where != null) query.where(where(transactions));
     return query
         .map(
