@@ -225,4 +225,53 @@ void main() {
     }
     expect(watch.elapsed, lessThan(const Duration(seconds: 10)));
   });
+
+  group('a strict email with a footer counts', () {
+    const alert =
+        'Rs 20 debited from your account XX1234 to Asha Rao on 23-12-2026. ';
+    for (final footer in [
+      'As per RBI circular dated 06-07-2017, report fraud within 3 days.',
+      'This transaction can be disputed by calling 1800111222.',
+      'For offers visit our website.',
+      'Calls will be recorded.',
+    ]) {
+      test(footer, () async {
+        final engine = await openTestEngine();
+        addTearDown(engine.close);
+        await engine.ingestEmails([
+          emailOf(from: 'alerts@dbs.com', body: '$alert$footer', at: at),
+        ]);
+        final row = (await engine.watchLedger().first).single;
+        expect(row.ledgerClass, LedgerClass.spend);
+      });
+    }
+  });
+
+  group('a strict email is not counted for its subject', () {
+    for (final subject in [
+      'An offer for you',
+      'Payment reminder',
+      'Your account statement',
+    ]) {
+      test(subject, () async {
+        final engine = await openTestEngine();
+        addTearDown(engine.close);
+        await engine.ingestEmails([
+          emailOf(
+            from: 'alerts@dbs.com',
+            subject: subject,
+            body:
+                'Rs 20 debited from your account XX1234 to Asha Rao on '
+                '23-12-2026.',
+            at: at,
+          ),
+        ]);
+        // An offer is not even read as a payment; the rest wait in review.
+        expect(
+          (await engine.watchLedger().first).map((e) => e.ledgerClass),
+          everyElement(LedgerClass.needsReview),
+        );
+      });
+    }
+  });
 }

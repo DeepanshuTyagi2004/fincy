@@ -75,7 +75,9 @@ bool isPlainAlert(String text, TransactionFacts facts, List<String> names) {
             'credited\\s+to\\s+$account'
             '(?:,?\\s+(?:from|by)\\s+$_name)?':
         Direction.credit,
-    '(?:you(?:\\x27ve| have)?\\s+)?(?:paid|sent)\\s+$_amount\\s+to\\s+$_name':
+    // A payee may end in "Pay" ("Amazon Pay"), which no other name does.
+    '(?:you(?:\\x27ve| have)?\\s+)?(?:paid|sent)\\s+$_amount\\s+to\\s+$_name'
+            '(?:\\s+pay(?![^\\s.,;!]))?':
         Direction.debit,
     '(?:you(?:\\x27ve| have)?\\s+)?received\\s+$_amount\\s+from\\s+$_name':
         Direction.credit,
@@ -173,11 +175,12 @@ bool _datesAreNow(String text, DateTime at) {
 /// What a title may say beside a plain alert, besides the app's and bank's
 /// names. Any other word (an offer, a question, "processing") holds it.
 const _titleWords = {
-  'a', 'account', 'acct', 'alert', 'alerts', 'bank', 'c', 'complete', //
-  'completed', 'credit', 'credited', 'debit', 'debited', 'done', 'from', 'inr',
-  'money', 'of', 'paid', 'payment', 'received', 'rs', 'sent', 'success',
-  'successful', 'successfully', 'to', 'transaction', 'txn', 'upi', 'you',
-  'your',
+  'a', 'account', 'acct', 'alert', 'alerts', 'amount', 'bank', 'c', //
+  'complete', 'completed', 'credit', 'credited', 'customer', 'dear', 'debit',
+  'debited', 'done', 'from', 'fund', 'funds', 'inr', 'money', 'of', 'on',
+  'paid', 'payment', 'received', 'rs', 'sent', 'success', 'successful',
+  'successfully', 'to', 'transaction', 'transfer', 'txn', 'upi', 'x', 'xx',
+  'xxx', 'xxxx', 'you', 'your',
 };
 
 final _words = RegExp('[a-z]+');
@@ -187,7 +190,7 @@ bool _plainTitle(String title, TransactionFacts facts, List<String> names) {
   if (title.length > _longestAlert || title.contains('?')) return false;
   final known = {
     ..._titleWords,
-    for (final n in names)
+    for (final n in [...names, facts.counterparty?.value ?? ''])
       ..._words.allMatches(n.toLowerCase()).map((m) => m[0]!),
   };
   return _words
@@ -213,11 +216,59 @@ bool isPlainNotification(
                 _plainTitle(title.trim(), facts, names));
 }
 
-/// Whether a bank email says enough to count: the account, a reference or the
-/// day of the transaction, no other day and nothing that puts it in doubt.
-bool isPlainEmail(String text, TransactionFacts facts) =>
-    facts.accountLast4 != null &&
-    (facts.reference != null ||
-        _dates.any((pattern) => pattern.hasMatch(text))) &&
-    !_doubt.hasMatch(text) &&
-    _datesAreNow(text, facts.occurredAt);
+/// Where one sentence of a mail ends and the next begins: a blank line, or a
+/// stop before a capital that no short form ("no.", "A/c.") wrote.
+final _sentenceEnd = RegExp(
+  r'\n[ \t\r]{0,20}\n'
+  r'|(?<!\b(?:rs|no|ref|acct|a/c|dr|mr|mrs|ms|st|txn|avl|bal))'
+  r'[.!?]+(?=[ \t\r\n]{1,3}[A-Z"(])',
+  caseSensitive: false,
+);
+
+/// The offers that hold a mail wherever they stand, footer or not.
+final _pitch = RegExp(
+  r'\b(?:emi|loan|pre-?approved|eligible|convert (?:it|your|this|now|to)'
+  r'|avail (?:now|it|this|the))\b',
+  caseSensitive: false,
+);
+
+/// A subject that is not an alert's.
+final _notAnAlert = RegExp(
+  r'\b(?:offers?|reminder|statement)\b',
+  caseSensitive: false,
+);
+
+final _quoted = RegExp(_amount, caseSensitive: false);
+
+/// Whether a bank email says enough to count: the account, and the day of the
+/// transaction or a reference. The sentence that holds the amount, and all
+/// before it, must be free of doubt, and a day in that sentence must be the
+/// alert's own. What follows is footer, where only an offer holds it.
+bool isPlainEmail(String subject, String body, TransactionFacts facts) {
+  if (facts.accountLast4 == null || _notAnAlert.hasMatch(subject)) return false;
+  final text = '$subject\n\n$body';
+  final amount = _quoted
+      .allMatches(text, subject.length)
+      .followedBy(_quoted.allMatches(subject))
+      .where(
+        (m) => Paise.tryParseRupees(m.namedGroup('amount')!) == facts.amount,
+      )
+      .firstOrNull;
+  if (amount == null) return false;
+  var start = 0;
+  var end = text.length;
+  for (final stop in _sentenceEnd.allMatches(text)) {
+    if (stop.end <= amount.start) {
+      start = stop.end;
+    } else if (stop.start >= amount.end) {
+      end = stop.start;
+      break;
+    }
+  }
+  final sentence = text.substring(start, end);
+  return !_doubt.hasMatch(text.substring(0, end)) &&
+      !_pitch.hasMatch(text.substring(end)) &&
+      (facts.reference != null ||
+          _dates.any((pattern) => pattern.hasMatch(sentence))) &&
+      _datesAreNow(sentence, facts.occurredAt);
+}

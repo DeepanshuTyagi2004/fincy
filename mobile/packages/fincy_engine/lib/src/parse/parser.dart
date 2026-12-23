@@ -174,7 +174,14 @@ final class Parser {
       bank: bank == null ? unknownEmailBank : _bankNameOf(bank.senders.first),
     );
     return sender.strict
-        ? _heldUnless(outcome, (facts) => isPlainEmail(text, facts))
+        ? _heldUnless(
+            outcome,
+            (facts) => isPlainEmail(
+              email.subject.reveal(),
+              email.body.reveal(),
+              facts,
+            ),
+          )
         : outcome;
   }
 
