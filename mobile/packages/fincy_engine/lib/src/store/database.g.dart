@@ -2833,8 +2833,24 @@ class $CategoryRulesTable extends CategoryRules
     type: DriftSqlType.string,
     requiredDuringInsert: true,
   );
+  static const VerificationMeta _subcategoryMeta = const VerificationMeta(
+    'subcategory',
+  );
   @override
-  List<GeneratedColumn> get $columns => [pattern, category, source];
+  late final GeneratedColumn<String> subcategory = GeneratedColumn<String>(
+    'subcategory',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    pattern,
+    category,
+    source,
+    subcategory,
+  ];
   @override
   String get aliasedName => _alias ?? actualTableName;
   @override
@@ -2871,6 +2887,15 @@ class $CategoryRulesTable extends CategoryRules
     } else if (isInserting) {
       context.missing(_sourceMeta);
     }
+    if (data.containsKey('subcategory')) {
+      context.handle(
+        _subcategoryMeta,
+        subcategory.isAcceptableOrUnknown(
+          data['subcategory']!,
+          _subcategoryMeta,
+        ),
+      );
+    }
     return context;
   }
 
@@ -2892,6 +2917,10 @@ class $CategoryRulesTable extends CategoryRules
         DriftSqlType.string,
         data['${effectivePrefix}source'],
       )!,
+      subcategory: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}subcategory'],
+      ),
     );
   }
 
@@ -2907,10 +2936,14 @@ class RuleRow extends DataClass implements Insertable<RuleRow> {
 
   /// `you` for a rule the user made.
   final String source;
+
+  /// The subcategory of [category]; null: none.
+  final String? subcategory;
   const RuleRow({
     required this.pattern,
     required this.category,
     required this.source,
+    this.subcategory,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -2918,6 +2951,9 @@ class RuleRow extends DataClass implements Insertable<RuleRow> {
     map['pattern'] = Variable<String>(pattern);
     map['category'] = Variable<String>(category);
     map['source'] = Variable<String>(source);
+    if (!nullToAbsent || subcategory != null) {
+      map['subcategory'] = Variable<String>(subcategory);
+    }
     return map;
   }
 
@@ -2926,6 +2962,9 @@ class RuleRow extends DataClass implements Insertable<RuleRow> {
       pattern: Value(pattern),
       category: Value(category),
       source: Value(source),
+      subcategory: subcategory == null && nullToAbsent
+          ? const Value.absent()
+          : Value(subcategory),
     );
   }
 
@@ -2938,6 +2977,7 @@ class RuleRow extends DataClass implements Insertable<RuleRow> {
       pattern: serializer.fromJson<String>(json['pattern']),
       category: serializer.fromJson<String>(json['category']),
       source: serializer.fromJson<String>(json['source']),
+      subcategory: serializer.fromJson<String?>(json['subcategory']),
     );
   }
   @override
@@ -2947,20 +2987,29 @@ class RuleRow extends DataClass implements Insertable<RuleRow> {
       'pattern': serializer.toJson<String>(pattern),
       'category': serializer.toJson<String>(category),
       'source': serializer.toJson<String>(source),
+      'subcategory': serializer.toJson<String?>(subcategory),
     };
   }
 
-  RuleRow copyWith({String? pattern, String? category, String? source}) =>
-      RuleRow(
-        pattern: pattern ?? this.pattern,
-        category: category ?? this.category,
-        source: source ?? this.source,
-      );
+  RuleRow copyWith({
+    String? pattern,
+    String? category,
+    String? source,
+    Value<String?> subcategory = const Value.absent(),
+  }) => RuleRow(
+    pattern: pattern ?? this.pattern,
+    category: category ?? this.category,
+    source: source ?? this.source,
+    subcategory: subcategory.present ? subcategory.value : this.subcategory,
+  );
   RuleRow copyWithCompanion(CategoryRulesCompanion data) {
     return RuleRow(
       pattern: data.pattern.present ? data.pattern.value : this.pattern,
       category: data.category.present ? data.category.value : this.category,
       source: data.source.present ? data.source.value : this.source,
+      subcategory: data.subcategory.present
+          ? data.subcategory.value
+          : this.subcategory,
     );
   }
 
@@ -2969,37 +3018,42 @@ class RuleRow extends DataClass implements Insertable<RuleRow> {
     return (StringBuffer('RuleRow(')
           ..write('pattern: $pattern, ')
           ..write('category: $category, ')
-          ..write('source: $source')
+          ..write('source: $source, ')
+          ..write('subcategory: $subcategory')
           ..write(')'))
         .toString();
   }
 
   @override
-  int get hashCode => Object.hash(pattern, category, source);
+  int get hashCode => Object.hash(pattern, category, source, subcategory);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
       (other is RuleRow &&
           other.pattern == this.pattern &&
           other.category == this.category &&
-          other.source == this.source);
+          other.source == this.source &&
+          other.subcategory == this.subcategory);
 }
 
 class CategoryRulesCompanion extends UpdateCompanion<RuleRow> {
   final Value<String> pattern;
   final Value<String> category;
   final Value<String> source;
+  final Value<String?> subcategory;
   final Value<int> rowid;
   const CategoryRulesCompanion({
     this.pattern = const Value.absent(),
     this.category = const Value.absent(),
     this.source = const Value.absent(),
+    this.subcategory = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   CategoryRulesCompanion.insert({
     required String pattern,
     required String category,
     required String source,
+    this.subcategory = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : pattern = Value(pattern),
        category = Value(category),
@@ -3008,12 +3062,14 @@ class CategoryRulesCompanion extends UpdateCompanion<RuleRow> {
     Expression<String>? pattern,
     Expression<String>? category,
     Expression<String>? source,
+    Expression<String>? subcategory,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
       if (pattern != null) 'pattern': pattern,
       if (category != null) 'category': category,
       if (source != null) 'source': source,
+      if (subcategory != null) 'subcategory': subcategory,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -3022,12 +3078,14 @@ class CategoryRulesCompanion extends UpdateCompanion<RuleRow> {
     Value<String>? pattern,
     Value<String>? category,
     Value<String>? source,
+    Value<String?>? subcategory,
     Value<int>? rowid,
   }) {
     return CategoryRulesCompanion(
       pattern: pattern ?? this.pattern,
       category: category ?? this.category,
       source: source ?? this.source,
+      subcategory: subcategory ?? this.subcategory,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -3044,6 +3102,9 @@ class CategoryRulesCompanion extends UpdateCompanion<RuleRow> {
     if (source.present) {
       map['source'] = Variable<String>(source.value);
     }
+    if (subcategory.present) {
+      map['subcategory'] = Variable<String>(subcategory.value);
+    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -3056,6 +3117,7 @@ class CategoryRulesCompanion extends UpdateCompanion<RuleRow> {
           ..write('pattern: $pattern, ')
           ..write('category: $category, ')
           ..write('source: $source, ')
+          ..write('subcategory: $subcategory, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -3209,6 +3271,17 @@ class $TxnClassificationTable extends TxnClassification
         type: DriftSqlType.string,
         requiredDuringInsert: false,
       );
+  static const VerificationMeta _subcategoryMeta = const VerificationMeta(
+    'subcategory',
+  );
+  @override
+  late final GeneratedColumn<String> subcategory = GeneratedColumn<String>(
+    'subcategory',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
   @override
   List<GeneratedColumn> get $columns => [
     txnId,
@@ -3224,6 +3297,7 @@ class $TxnClassificationTable extends TxnClassification
     groupRole,
     effectiveAmountPaise,
     effectiveDirection,
+    subcategory,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -3341,6 +3415,15 @@ class $TxnClassificationTable extends TxnClassification
         ),
       );
     }
+    if (data.containsKey('subcategory')) {
+      context.handle(
+        _subcategoryMeta,
+        subcategory.isAcceptableOrUnknown(
+          data['subcategory']!,
+          _subcategoryMeta,
+        ),
+      );
+    }
     return context;
   }
 
@@ -3402,6 +3485,10 @@ class $TxnClassificationTable extends TxnClassification
         DriftSqlType.string,
         data['${effectivePrefix}effective_direction'],
       ),
+      subcategory: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}subcategory'],
+      ),
     );
   }
 
@@ -3435,6 +3522,9 @@ class ClassRow extends DataClass implements Insertable<ClassRow> {
 
   /// `Direction.name` of the net; null: the row's own direction.
   final String? effectiveDirection;
+
+  /// The subcategory of [category]; null: none.
+  final String? subcategory;
   const ClassRow({
     required this.txnId,
     required this.ledgerClass,
@@ -3449,6 +3539,7 @@ class ClassRow extends DataClass implements Insertable<ClassRow> {
     this.groupRole,
     this.effectiveAmountPaise,
     this.effectiveDirection,
+    this.subcategory,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -3481,6 +3572,9 @@ class ClassRow extends DataClass implements Insertable<ClassRow> {
     }
     if (!nullToAbsent || effectiveDirection != null) {
       map['effective_direction'] = Variable<String>(effectiveDirection);
+    }
+    if (!nullToAbsent || subcategory != null) {
+      map['subcategory'] = Variable<String>(subcategory);
     }
     return map;
   }
@@ -3516,6 +3610,9 @@ class ClassRow extends DataClass implements Insertable<ClassRow> {
       effectiveDirection: effectiveDirection == null && nullToAbsent
           ? const Value.absent()
           : Value(effectiveDirection),
+      subcategory: subcategory == null && nullToAbsent
+          ? const Value.absent()
+          : Value(subcategory),
     );
   }
 
@@ -3542,6 +3639,7 @@ class ClassRow extends DataClass implements Insertable<ClassRow> {
       effectiveDirection: serializer.fromJson<String?>(
         json['effectiveDirection'],
       ),
+      subcategory: serializer.fromJson<String?>(json['subcategory']),
     );
   }
   @override
@@ -3561,6 +3659,7 @@ class ClassRow extends DataClass implements Insertable<ClassRow> {
       'groupRole': serializer.toJson<String?>(groupRole),
       'effectiveAmountPaise': serializer.toJson<int?>(effectiveAmountPaise),
       'effectiveDirection': serializer.toJson<String?>(effectiveDirection),
+      'subcategory': serializer.toJson<String?>(subcategory),
     };
   }
 
@@ -3578,6 +3677,7 @@ class ClassRow extends DataClass implements Insertable<ClassRow> {
     Value<String?> groupRole = const Value.absent(),
     Value<int?> effectiveAmountPaise = const Value.absent(),
     Value<String?> effectiveDirection = const Value.absent(),
+    Value<String?> subcategory = const Value.absent(),
   }) => ClassRow(
     txnId: txnId ?? this.txnId,
     ledgerClass: ledgerClass ?? this.ledgerClass,
@@ -3596,6 +3696,7 @@ class ClassRow extends DataClass implements Insertable<ClassRow> {
     effectiveDirection: effectiveDirection.present
         ? effectiveDirection.value
         : this.effectiveDirection,
+    subcategory: subcategory.present ? subcategory.value : this.subcategory,
   );
   ClassRow copyWithCompanion(TxnClassificationCompanion data) {
     return ClassRow(
@@ -3626,6 +3727,9 @@ class ClassRow extends DataClass implements Insertable<ClassRow> {
       effectiveDirection: data.effectiveDirection.present
           ? data.effectiveDirection.value
           : this.effectiveDirection,
+      subcategory: data.subcategory.present
+          ? data.subcategory.value
+          : this.subcategory,
     );
   }
 
@@ -3644,7 +3748,8 @@ class ClassRow extends DataClass implements Insertable<ClassRow> {
           ..write('groupId: $groupId, ')
           ..write('groupRole: $groupRole, ')
           ..write('effectiveAmountPaise: $effectiveAmountPaise, ')
-          ..write('effectiveDirection: $effectiveDirection')
+          ..write('effectiveDirection: $effectiveDirection, ')
+          ..write('subcategory: $subcategory')
           ..write(')'))
         .toString();
   }
@@ -3664,6 +3769,7 @@ class ClassRow extends DataClass implements Insertable<ClassRow> {
     groupRole,
     effectiveAmountPaise,
     effectiveDirection,
+    subcategory,
   );
   @override
   bool operator ==(Object other) =>
@@ -3681,7 +3787,8 @@ class ClassRow extends DataClass implements Insertable<ClassRow> {
           other.groupId == this.groupId &&
           other.groupRole == this.groupRole &&
           other.effectiveAmountPaise == this.effectiveAmountPaise &&
-          other.effectiveDirection == this.effectiveDirection);
+          other.effectiveDirection == this.effectiveDirection &&
+          other.subcategory == this.subcategory);
 }
 
 class TxnClassificationCompanion extends UpdateCompanion<ClassRow> {
@@ -3698,6 +3805,7 @@ class TxnClassificationCompanion extends UpdateCompanion<ClassRow> {
   final Value<String?> groupRole;
   final Value<int?> effectiveAmountPaise;
   final Value<String?> effectiveDirection;
+  final Value<String?> subcategory;
   const TxnClassificationCompanion({
     this.txnId = const Value.absent(),
     this.ledgerClass = const Value.absent(),
@@ -3712,6 +3820,7 @@ class TxnClassificationCompanion extends UpdateCompanion<ClassRow> {
     this.groupRole = const Value.absent(),
     this.effectiveAmountPaise = const Value.absent(),
     this.effectiveDirection = const Value.absent(),
+    this.subcategory = const Value.absent(),
   });
   TxnClassificationCompanion.insert({
     this.txnId = const Value.absent(),
@@ -3727,6 +3836,7 @@ class TxnClassificationCompanion extends UpdateCompanion<ClassRow> {
     this.groupRole = const Value.absent(),
     this.effectiveAmountPaise = const Value.absent(),
     this.effectiveDirection = const Value.absent(),
+    this.subcategory = const Value.absent(),
   }) : ledgerClass = Value(ledgerClass),
        category = Value(category),
        categorySource = Value(categorySource),
@@ -3745,6 +3855,7 @@ class TxnClassificationCompanion extends UpdateCompanion<ClassRow> {
     Expression<String>? groupRole,
     Expression<int>? effectiveAmountPaise,
     Expression<String>? effectiveDirection,
+    Expression<String>? subcategory,
   }) {
     return RawValuesInsertable({
       if (txnId != null) 'txn_id': txnId,
@@ -3761,6 +3872,7 @@ class TxnClassificationCompanion extends UpdateCompanion<ClassRow> {
       if (effectiveAmountPaise != null)
         'effective_amount_paise': effectiveAmountPaise,
       if (effectiveDirection != null) 'effective_direction': effectiveDirection,
+      if (subcategory != null) 'subcategory': subcategory,
     });
   }
 
@@ -3778,6 +3890,7 @@ class TxnClassificationCompanion extends UpdateCompanion<ClassRow> {
     Value<String?>? groupRole,
     Value<int?>? effectiveAmountPaise,
     Value<String?>? effectiveDirection,
+    Value<String?>? subcategory,
   }) {
     return TxnClassificationCompanion(
       txnId: txnId ?? this.txnId,
@@ -3793,6 +3906,7 @@ class TxnClassificationCompanion extends UpdateCompanion<ClassRow> {
       groupRole: groupRole ?? this.groupRole,
       effectiveAmountPaise: effectiveAmountPaise ?? this.effectiveAmountPaise,
       effectiveDirection: effectiveDirection ?? this.effectiveDirection,
+      subcategory: subcategory ?? this.subcategory,
     );
   }
 
@@ -3838,6 +3952,9 @@ class TxnClassificationCompanion extends UpdateCompanion<ClassRow> {
     if (effectiveDirection.present) {
       map['effective_direction'] = Variable<String>(effectiveDirection.value);
     }
+    if (subcategory.present) {
+      map['subcategory'] = Variable<String>(subcategory.value);
+    }
     return map;
   }
 
@@ -3856,7 +3973,8 @@ class TxnClassificationCompanion extends UpdateCompanion<ClassRow> {
           ..write('groupId: $groupId, ')
           ..write('groupRole: $groupRole, ')
           ..write('effectiveAmountPaise: $effectiveAmountPaise, ')
-          ..write('effectiveDirection: $effectiveDirection')
+          ..write('effectiveDirection: $effectiveDirection, ')
+          ..write('subcategory: $subcategory')
           ..write(')'))
         .toString();
   }
@@ -3906,8 +4024,25 @@ class $UserDecisionsTable extends UserDecisions
     type: DriftSqlType.dateTime,
     requiredDuringInsert: true,
   );
+  static const VerificationMeta _subcategoryMeta = const VerificationMeta(
+    'subcategory',
+  );
   @override
-  List<GeneratedColumn> get $columns => [txnId, kind, value, decidedAt];
+  late final GeneratedColumn<String> subcategory = GeneratedColumn<String>(
+    'subcategory',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    txnId,
+    kind,
+    value,
+    decidedAt,
+    subcategory,
+  ];
   @override
   String get aliasedName => _alias ?? actualTableName;
   @override
@@ -3952,6 +4087,15 @@ class $UserDecisionsTable extends UserDecisions
     } else if (isInserting) {
       context.missing(_decidedAtMeta);
     }
+    if (data.containsKey('subcategory')) {
+      context.handle(
+        _subcategoryMeta,
+        subcategory.isAcceptableOrUnknown(
+          data['subcategory']!,
+          _subcategoryMeta,
+        ),
+      );
+    }
     return context;
   }
 
@@ -3977,6 +4121,10 @@ class $UserDecisionsTable extends UserDecisions
         DriftSqlType.dateTime,
         data['${effectivePrefix}decided_at'],
       )!,
+      subcategory: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}subcategory'],
+      ),
     );
   }
 
@@ -3991,11 +4139,15 @@ class DecisionRow extends DataClass implements Insertable<DecisionRow> {
   final String kind;
   final String value;
   final DateTime decidedAt;
+
+  /// On a `category` decision, the subcategory of [value]; null: none.
+  final String? subcategory;
   const DecisionRow({
     required this.txnId,
     required this.kind,
     required this.value,
     required this.decidedAt,
+    this.subcategory,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -4004,6 +4156,9 @@ class DecisionRow extends DataClass implements Insertable<DecisionRow> {
     map['kind'] = Variable<String>(kind);
     map['value'] = Variable<String>(value);
     map['decided_at'] = Variable<DateTime>(decidedAt);
+    if (!nullToAbsent || subcategory != null) {
+      map['subcategory'] = Variable<String>(subcategory);
+    }
     return map;
   }
 
@@ -4013,6 +4168,9 @@ class DecisionRow extends DataClass implements Insertable<DecisionRow> {
       kind: Value(kind),
       value: Value(value),
       decidedAt: Value(decidedAt),
+      subcategory: subcategory == null && nullToAbsent
+          ? const Value.absent()
+          : Value(subcategory),
     );
   }
 
@@ -4026,6 +4184,7 @@ class DecisionRow extends DataClass implements Insertable<DecisionRow> {
       kind: serializer.fromJson<String>(json['kind']),
       value: serializer.fromJson<String>(json['value']),
       decidedAt: serializer.fromJson<DateTime>(json['decidedAt']),
+      subcategory: serializer.fromJson<String?>(json['subcategory']),
     );
   }
   @override
@@ -4036,6 +4195,7 @@ class DecisionRow extends DataClass implements Insertable<DecisionRow> {
       'kind': serializer.toJson<String>(kind),
       'value': serializer.toJson<String>(value),
       'decidedAt': serializer.toJson<DateTime>(decidedAt),
+      'subcategory': serializer.toJson<String?>(subcategory),
     };
   }
 
@@ -4044,11 +4204,13 @@ class DecisionRow extends DataClass implements Insertable<DecisionRow> {
     String? kind,
     String? value,
     DateTime? decidedAt,
+    Value<String?> subcategory = const Value.absent(),
   }) => DecisionRow(
     txnId: txnId ?? this.txnId,
     kind: kind ?? this.kind,
     value: value ?? this.value,
     decidedAt: decidedAt ?? this.decidedAt,
+    subcategory: subcategory.present ? subcategory.value : this.subcategory,
   );
   DecisionRow copyWithCompanion(UserDecisionsCompanion data) {
     return DecisionRow(
@@ -4056,6 +4218,9 @@ class DecisionRow extends DataClass implements Insertable<DecisionRow> {
       kind: data.kind.present ? data.kind.value : this.kind,
       value: data.value.present ? data.value.value : this.value,
       decidedAt: data.decidedAt.present ? data.decidedAt.value : this.decidedAt,
+      subcategory: data.subcategory.present
+          ? data.subcategory.value
+          : this.subcategory,
     );
   }
 
@@ -4065,13 +4230,14 @@ class DecisionRow extends DataClass implements Insertable<DecisionRow> {
           ..write('txnId: $txnId, ')
           ..write('kind: $kind, ')
           ..write('value: $value, ')
-          ..write('decidedAt: $decidedAt')
+          ..write('decidedAt: $decidedAt, ')
+          ..write('subcategory: $subcategory')
           ..write(')'))
         .toString();
   }
 
   @override
-  int get hashCode => Object.hash(txnId, kind, value, decidedAt);
+  int get hashCode => Object.hash(txnId, kind, value, decidedAt, subcategory);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -4079,7 +4245,8 @@ class DecisionRow extends DataClass implements Insertable<DecisionRow> {
           other.txnId == this.txnId &&
           other.kind == this.kind &&
           other.value == this.value &&
-          other.decidedAt == this.decidedAt);
+          other.decidedAt == this.decidedAt &&
+          other.subcategory == this.subcategory);
 }
 
 class UserDecisionsCompanion extends UpdateCompanion<DecisionRow> {
@@ -4087,12 +4254,14 @@ class UserDecisionsCompanion extends UpdateCompanion<DecisionRow> {
   final Value<String> kind;
   final Value<String> value;
   final Value<DateTime> decidedAt;
+  final Value<String?> subcategory;
   final Value<int> rowid;
   const UserDecisionsCompanion({
     this.txnId = const Value.absent(),
     this.kind = const Value.absent(),
     this.value = const Value.absent(),
     this.decidedAt = const Value.absent(),
+    this.subcategory = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   UserDecisionsCompanion.insert({
@@ -4100,6 +4269,7 @@ class UserDecisionsCompanion extends UpdateCompanion<DecisionRow> {
     required String kind,
     required String value,
     required DateTime decidedAt,
+    this.subcategory = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : txnId = Value(txnId),
        kind = Value(kind),
@@ -4110,6 +4280,7 @@ class UserDecisionsCompanion extends UpdateCompanion<DecisionRow> {
     Expression<String>? kind,
     Expression<String>? value,
     Expression<DateTime>? decidedAt,
+    Expression<String>? subcategory,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
@@ -4117,6 +4288,7 @@ class UserDecisionsCompanion extends UpdateCompanion<DecisionRow> {
       if (kind != null) 'kind': kind,
       if (value != null) 'value': value,
       if (decidedAt != null) 'decided_at': decidedAt,
+      if (subcategory != null) 'subcategory': subcategory,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -4126,6 +4298,7 @@ class UserDecisionsCompanion extends UpdateCompanion<DecisionRow> {
     Value<String>? kind,
     Value<String>? value,
     Value<DateTime>? decidedAt,
+    Value<String?>? subcategory,
     Value<int>? rowid,
   }) {
     return UserDecisionsCompanion(
@@ -4133,6 +4306,7 @@ class UserDecisionsCompanion extends UpdateCompanion<DecisionRow> {
       kind: kind ?? this.kind,
       value: value ?? this.value,
       decidedAt: decidedAt ?? this.decidedAt,
+      subcategory: subcategory ?? this.subcategory,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -4152,6 +4326,9 @@ class UserDecisionsCompanion extends UpdateCompanion<DecisionRow> {
     if (decidedAt.present) {
       map['decided_at'] = Variable<DateTime>(decidedAt.value);
     }
+    if (subcategory.present) {
+      map['subcategory'] = Variable<String>(subcategory.value);
+    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -4165,6 +4342,7 @@ class UserDecisionsCompanion extends UpdateCompanion<DecisionRow> {
           ..write('kind: $kind, ')
           ..write('value: $value, ')
           ..write('decidedAt: $decidedAt, ')
+          ..write('subcategory: $subcategory, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -7828,6 +8006,316 @@ class BalanceGapDismissalsCompanion
   }
 }
 
+class $CustomSubcategoriesTable extends CustomSubcategories
+    with TableInfo<$CustomSubcategoriesTable, CustomSubcategoryRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $CustomSubcategoriesTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _categoryMeta = const VerificationMeta(
+    'category',
+  );
+  @override
+  late final GeneratedColumn<String> category = GeneratedColumn<String>(
+    'category',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _nameMeta = const VerificationMeta('name');
+  @override
+  late final GeneratedColumn<String> name = GeneratedColumn<String>(
+    'name',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _createdAtMeta = const VerificationMeta(
+    'createdAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> createdAt = GeneratedColumn<DateTime>(
+    'created_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [id, category, name, createdAt];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'custom_subcategories';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<CustomSubcategoryRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('category')) {
+      context.handle(
+        _categoryMeta,
+        category.isAcceptableOrUnknown(data['category']!, _categoryMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_categoryMeta);
+    }
+    if (data.containsKey('name')) {
+      context.handle(
+        _nameMeta,
+        name.isAcceptableOrUnknown(data['name']!, _nameMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_nameMeta);
+    }
+    if (data.containsKey('created_at')) {
+      context.handle(
+        _createdAtMeta,
+        createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_createdAtMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  CustomSubcategoryRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return CustomSubcategoryRow(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      category: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}category'],
+      )!,
+      name: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}name'],
+      )!,
+      createdAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}created_at'],
+      )!,
+    );
+  }
+
+  @override
+  $CustomSubcategoriesTable createAlias(String alias) {
+    return $CustomSubcategoriesTable(attachedDatabase, alias);
+  }
+}
+
+class CustomSubcategoryRow extends DataClass
+    implements Insertable<CustomSubcategoryRow> {
+  final String id;
+  final String category;
+  final String name;
+  final DateTime createdAt;
+  const CustomSubcategoryRow({
+    required this.id,
+    required this.category,
+    required this.name,
+    required this.createdAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['category'] = Variable<String>(category);
+    map['name'] = Variable<String>(name);
+    map['created_at'] = Variable<DateTime>(createdAt);
+    return map;
+  }
+
+  CustomSubcategoriesCompanion toCompanion(bool nullToAbsent) {
+    return CustomSubcategoriesCompanion(
+      id: Value(id),
+      category: Value(category),
+      name: Value(name),
+      createdAt: Value(createdAt),
+    );
+  }
+
+  factory CustomSubcategoryRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return CustomSubcategoryRow(
+      id: serializer.fromJson<String>(json['id']),
+      category: serializer.fromJson<String>(json['category']),
+      name: serializer.fromJson<String>(json['name']),
+      createdAt: serializer.fromJson<DateTime>(json['createdAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'category': serializer.toJson<String>(category),
+      'name': serializer.toJson<String>(name),
+      'createdAt': serializer.toJson<DateTime>(createdAt),
+    };
+  }
+
+  CustomSubcategoryRow copyWith({
+    String? id,
+    String? category,
+    String? name,
+    DateTime? createdAt,
+  }) => CustomSubcategoryRow(
+    id: id ?? this.id,
+    category: category ?? this.category,
+    name: name ?? this.name,
+    createdAt: createdAt ?? this.createdAt,
+  );
+  CustomSubcategoryRow copyWithCompanion(CustomSubcategoriesCompanion data) {
+    return CustomSubcategoryRow(
+      id: data.id.present ? data.id.value : this.id,
+      category: data.category.present ? data.category.value : this.category,
+      name: data.name.present ? data.name.value : this.name,
+      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('CustomSubcategoryRow(')
+          ..write('id: $id, ')
+          ..write('category: $category, ')
+          ..write('name: $name, ')
+          ..write('createdAt: $createdAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(id, category, name, createdAt);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is CustomSubcategoryRow &&
+          other.id == this.id &&
+          other.category == this.category &&
+          other.name == this.name &&
+          other.createdAt == this.createdAt);
+}
+
+class CustomSubcategoriesCompanion
+    extends UpdateCompanion<CustomSubcategoryRow> {
+  final Value<String> id;
+  final Value<String> category;
+  final Value<String> name;
+  final Value<DateTime> createdAt;
+  final Value<int> rowid;
+  const CustomSubcategoriesCompanion({
+    this.id = const Value.absent(),
+    this.category = const Value.absent(),
+    this.name = const Value.absent(),
+    this.createdAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  CustomSubcategoriesCompanion.insert({
+    required String id,
+    required String category,
+    required String name,
+    required DateTime createdAt,
+    this.rowid = const Value.absent(),
+  }) : id = Value(id),
+       category = Value(category),
+       name = Value(name),
+       createdAt = Value(createdAt);
+  static Insertable<CustomSubcategoryRow> custom({
+    Expression<String>? id,
+    Expression<String>? category,
+    Expression<String>? name,
+    Expression<DateTime>? createdAt,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (category != null) 'category': category,
+      if (name != null) 'name': name,
+      if (createdAt != null) 'created_at': createdAt,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  CustomSubcategoriesCompanion copyWith({
+    Value<String>? id,
+    Value<String>? category,
+    Value<String>? name,
+    Value<DateTime>? createdAt,
+    Value<int>? rowid,
+  }) {
+    return CustomSubcategoriesCompanion(
+      id: id ?? this.id,
+      category: category ?? this.category,
+      name: name ?? this.name,
+      createdAt: createdAt ?? this.createdAt,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (category.present) {
+      map['category'] = Variable<String>(category.value);
+    }
+    if (name.present) {
+      map['name'] = Variable<String>(name.value);
+    }
+    if (createdAt.present) {
+      map['created_at'] = Variable<DateTime>(createdAt.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('CustomSubcategoriesCompanion(')
+          ..write('id: $id, ')
+          ..write('category: $category, ')
+          ..write('name: $name, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$FincyDatabase extends GeneratedDatabase {
   _$FincyDatabase(QueryExecutor e) : super(e);
   $FincyDatabaseManager get managers => $FincyDatabaseManager(this);
@@ -7860,6 +8348,8 @@ abstract class _$FincyDatabase extends GeneratedDatabase {
   late final $PaymentPromptsTable paymentPrompts = $PaymentPromptsTable(this);
   late final $BalanceGapDismissalsTable balanceGapDismissals =
       $BalanceGapDismissalsTable(this);
+  late final $CustomSubcategoriesTable customSubcategories =
+      $CustomSubcategoriesTable(this);
   late final Index sourceEventsInboxId = Index(
     'source_events_inbox_id',
     'CREATE INDEX source_events_inbox_id ON source_events (inbox_id)',
@@ -7909,6 +8399,7 @@ abstract class _$FincyDatabase extends GeneratedDatabase {
     questionSnoozes,
     paymentPrompts,
     balanceGapDismissals,
+    customSubcategories,
     sourceEventsInboxId,
     sourceEventsFingerprint,
     sourceEventsReference,
@@ -9404,6 +9895,7 @@ typedef $$CategoryRulesTableCreateCompanionBuilder =
       required String pattern,
       required String category,
       required String source,
+      Value<String?> subcategory,
       Value<int> rowid,
     });
 typedef $$CategoryRulesTableUpdateCompanionBuilder =
@@ -9411,6 +9903,7 @@ typedef $$CategoryRulesTableUpdateCompanionBuilder =
       Value<String> pattern,
       Value<String> category,
       Value<String> source,
+      Value<String?> subcategory,
       Value<int> rowid,
     });
 
@@ -9435,6 +9928,11 @@ class $$CategoryRulesTableFilterComposer
 
   ColumnFilters<String> get source => $composableBuilder(
     column: $table.source,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get subcategory => $composableBuilder(
+    column: $table.subcategory,
     builder: (column) => ColumnFilters(column),
   );
 }
@@ -9462,6 +9960,11 @@ class $$CategoryRulesTableOrderingComposer
     column: $table.source,
     builder: (column) => ColumnOrderings(column),
   );
+
+  ColumnOrderings<String> get subcategory => $composableBuilder(
+    column: $table.subcategory,
+    builder: (column) => ColumnOrderings(column),
+  );
 }
 
 class $$CategoryRulesTableAnnotationComposer
@@ -9481,6 +9984,11 @@ class $$CategoryRulesTableAnnotationComposer
 
   GeneratedColumn<String> get source =>
       $composableBuilder(column: $table.source, builder: (column) => column);
+
+  GeneratedColumn<String> get subcategory => $composableBuilder(
+    column: $table.subcategory,
+    builder: (column) => column,
+  );
 }
 
 class $$CategoryRulesTableTableManager
@@ -9519,11 +10027,13 @@ class $$CategoryRulesTableTableManager
                 Value<String> pattern = const Value.absent(),
                 Value<String> category = const Value.absent(),
                 Value<String> source = const Value.absent(),
+                Value<String?> subcategory = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => CategoryRulesCompanion(
                 pattern: pattern,
                 category: category,
                 source: source,
+                subcategory: subcategory,
                 rowid: rowid,
               ),
           createCompanionCallback:
@@ -9531,11 +10041,13 @@ class $$CategoryRulesTableTableManager
                 required String pattern,
                 required String category,
                 required String source,
+                Value<String?> subcategory = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => CategoryRulesCompanion.insert(
                 pattern: pattern,
                 category: category,
                 source: source,
+                subcategory: subcategory,
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0
@@ -9584,6 +10096,7 @@ typedef $$TxnClassificationTableCreateCompanionBuilder =
       Value<String?> groupRole,
       Value<int?> effectiveAmountPaise,
       Value<String?> effectiveDirection,
+      Value<String?> subcategory,
     });
 typedef $$TxnClassificationTableUpdateCompanionBuilder =
     TxnClassificationCompanion Function({
@@ -9600,6 +10113,7 @@ typedef $$TxnClassificationTableUpdateCompanionBuilder =
       Value<String?> groupRole,
       Value<int?> effectiveAmountPaise,
       Value<String?> effectiveDirection,
+      Value<String?> subcategory,
     });
 
 class $$TxnClassificationTableFilterComposer
@@ -9673,6 +10187,11 @@ class $$TxnClassificationTableFilterComposer
 
   ColumnFilters<String> get effectiveDirection => $composableBuilder(
     column: $table.effectiveDirection,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get subcategory => $composableBuilder(
+    column: $table.subcategory,
     builder: (column) => ColumnFilters(column),
   );
 }
@@ -9750,6 +10269,11 @@ class $$TxnClassificationTableOrderingComposer
     column: $table.effectiveDirection,
     builder: (column) => ColumnOrderings(column),
   );
+
+  ColumnOrderings<String> get subcategory => $composableBuilder(
+    column: $table.subcategory,
+    builder: (column) => ColumnOrderings(column),
+  );
 }
 
 class $$TxnClassificationTableAnnotationComposer
@@ -9813,6 +10337,11 @@ class $$TxnClassificationTableAnnotationComposer
     column: $table.effectiveDirection,
     builder: (column) => column,
   );
+
+  GeneratedColumn<String> get subcategory => $composableBuilder(
+    column: $table.subcategory,
+    builder: (column) => column,
+  );
 }
 
 class $$TxnClassificationTableTableManager
@@ -9864,6 +10393,7 @@ class $$TxnClassificationTableTableManager
                 Value<String?> groupRole = const Value.absent(),
                 Value<int?> effectiveAmountPaise = const Value.absent(),
                 Value<String?> effectiveDirection = const Value.absent(),
+                Value<String?> subcategory = const Value.absent(),
               }) => TxnClassificationCompanion(
                 txnId: txnId,
                 ledgerClass: ledgerClass,
@@ -9878,6 +10408,7 @@ class $$TxnClassificationTableTableManager
                 groupRole: groupRole,
                 effectiveAmountPaise: effectiveAmountPaise,
                 effectiveDirection: effectiveDirection,
+                subcategory: subcategory,
               ),
           createCompanionCallback:
               ({
@@ -9894,6 +10425,7 @@ class $$TxnClassificationTableTableManager
                 Value<String?> groupRole = const Value.absent(),
                 Value<int?> effectiveAmountPaise = const Value.absent(),
                 Value<String?> effectiveDirection = const Value.absent(),
+                Value<String?> subcategory = const Value.absent(),
               }) => TxnClassificationCompanion.insert(
                 txnId: txnId,
                 ledgerClass: ledgerClass,
@@ -9908,6 +10440,7 @@ class $$TxnClassificationTableTableManager
                 groupRole: groupRole,
                 effectiveAmountPaise: effectiveAmountPaise,
                 effectiveDirection: effectiveDirection,
+                subcategory: subcategory,
               ),
           withReferenceMapper: (p0) => p0
               .map(
@@ -9949,6 +10482,7 @@ typedef $$UserDecisionsTableCreateCompanionBuilder =
       required String kind,
       required String value,
       required DateTime decidedAt,
+      Value<String?> subcategory,
       Value<int> rowid,
     });
 typedef $$UserDecisionsTableUpdateCompanionBuilder =
@@ -9957,6 +10491,7 @@ typedef $$UserDecisionsTableUpdateCompanionBuilder =
       Value<String> kind,
       Value<String> value,
       Value<DateTime> decidedAt,
+      Value<String?> subcategory,
       Value<int> rowid,
     });
 
@@ -9986,6 +10521,11 @@ class $$UserDecisionsTableFilterComposer
 
   ColumnFilters<DateTime> get decidedAt => $composableBuilder(
     column: $table.decidedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get subcategory => $composableBuilder(
+    column: $table.subcategory,
     builder: (column) => ColumnFilters(column),
   );
 }
@@ -10018,6 +10558,11 @@ class $$UserDecisionsTableOrderingComposer
     column: $table.decidedAt,
     builder: (column) => ColumnOrderings(column),
   );
+
+  ColumnOrderings<String> get subcategory => $composableBuilder(
+    column: $table.subcategory,
+    builder: (column) => ColumnOrderings(column),
+  );
 }
 
 class $$UserDecisionsTableAnnotationComposer
@@ -10040,6 +10585,11 @@ class $$UserDecisionsTableAnnotationComposer
 
   GeneratedColumn<DateTime> get decidedAt =>
       $composableBuilder(column: $table.decidedAt, builder: (column) => column);
+
+  GeneratedColumn<String> get subcategory => $composableBuilder(
+    column: $table.subcategory,
+    builder: (column) => column,
+  );
 }
 
 class $$UserDecisionsTableTableManager
@@ -10079,12 +10629,14 @@ class $$UserDecisionsTableTableManager
                 Value<String> kind = const Value.absent(),
                 Value<String> value = const Value.absent(),
                 Value<DateTime> decidedAt = const Value.absent(),
+                Value<String?> subcategory = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => UserDecisionsCompanion(
                 txnId: txnId,
                 kind: kind,
                 value: value,
                 decidedAt: decidedAt,
+                subcategory: subcategory,
                 rowid: rowid,
               ),
           createCompanionCallback:
@@ -10093,12 +10645,14 @@ class $$UserDecisionsTableTableManager
                 required String kind,
                 required String value,
                 required DateTime decidedAt,
+                Value<String?> subcategory = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => UserDecisionsCompanion.insert(
                 txnId: txnId,
                 kind: kind,
                 value: value,
                 decidedAt: decidedAt,
+                subcategory: subcategory,
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0
@@ -12365,6 +12919,214 @@ typedef $$BalanceGapDismissalsTableProcessedTableManager =
       BalanceGapDismissalRow,
       PrefetchHooks Function()
     >;
+typedef $$CustomSubcategoriesTableCreateCompanionBuilder =
+    CustomSubcategoriesCompanion Function({
+      required String id,
+      required String category,
+      required String name,
+      required DateTime createdAt,
+      Value<int> rowid,
+    });
+typedef $$CustomSubcategoriesTableUpdateCompanionBuilder =
+    CustomSubcategoriesCompanion Function({
+      Value<String> id,
+      Value<String> category,
+      Value<String> name,
+      Value<DateTime> createdAt,
+      Value<int> rowid,
+    });
+
+class $$CustomSubcategoriesTableFilterComposer
+    extends Composer<_$FincyDatabase, $CustomSubcategoriesTable> {
+  $$CustomSubcategoriesTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get category => $composableBuilder(
+    column: $table.category,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get name => $composableBuilder(
+    column: $table.name,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$CustomSubcategoriesTableOrderingComposer
+    extends Composer<_$FincyDatabase, $CustomSubcategoriesTable> {
+  $$CustomSubcategoriesTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get category => $composableBuilder(
+    column: $table.category,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get name => $composableBuilder(
+    column: $table.name,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$CustomSubcategoriesTableAnnotationComposer
+    extends Composer<_$FincyDatabase, $CustomSubcategoriesTable> {
+  $$CustomSubcategoriesTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get category =>
+      $composableBuilder(column: $table.category, builder: (column) => column);
+
+  GeneratedColumn<String> get name =>
+      $composableBuilder(column: $table.name, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get createdAt =>
+      $composableBuilder(column: $table.createdAt, builder: (column) => column);
+}
+
+class $$CustomSubcategoriesTableTableManager
+    extends
+        RootTableManager<
+          _$FincyDatabase,
+          $CustomSubcategoriesTable,
+          CustomSubcategoryRow,
+          $$CustomSubcategoriesTableFilterComposer,
+          $$CustomSubcategoriesTableOrderingComposer,
+          $$CustomSubcategoriesTableAnnotationComposer,
+          $$CustomSubcategoriesTableCreateCompanionBuilder,
+          $$CustomSubcategoriesTableUpdateCompanionBuilder,
+          (
+            CustomSubcategoryRow,
+            BaseReferences<
+              _$FincyDatabase,
+              $CustomSubcategoriesTable,
+              CustomSubcategoryRow
+            >,
+          ),
+          CustomSubcategoryRow,
+          PrefetchHooks Function()
+        > {
+  $$CustomSubcategoriesTableTableManager(
+    _$FincyDatabase db,
+    $CustomSubcategoriesTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$CustomSubcategoriesTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$CustomSubcategoriesTableOrderingComposer(
+                $db: db,
+                $table: table,
+              ),
+          createComputedFieldComposer: () =>
+              $$CustomSubcategoriesTableAnnotationComposer(
+                $db: db,
+                $table: table,
+              ),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<String> category = const Value.absent(),
+                Value<String> name = const Value.absent(),
+                Value<DateTime> createdAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => CustomSubcategoriesCompanion(
+                id: id,
+                category: category,
+                name: name,
+                createdAt: createdAt,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String id,
+                required String category,
+                required String name,
+                required DateTime createdAt,
+                Value<int> rowid = const Value.absent(),
+              }) => CustomSubcategoriesCompanion.insert(
+                id: id,
+                category: category,
+                name: name,
+                createdAt: createdAt,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$CustomSubcategoriesTable, CustomSubcategoryRow>(
+                    table,
+                  ),
+                  BaseReferences<
+                    _$FincyDatabase,
+                    $CustomSubcategoriesTable,
+                    CustomSubcategoryRow
+                  >(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$CustomSubcategoriesTableProcessedTableManager =
+    ProcessedTableManager<
+      _$FincyDatabase,
+      $CustomSubcategoriesTable,
+      CustomSubcategoryRow,
+      $$CustomSubcategoriesTableFilterComposer,
+      $$CustomSubcategoriesTableOrderingComposer,
+      $$CustomSubcategoriesTableAnnotationComposer,
+      $$CustomSubcategoriesTableCreateCompanionBuilder,
+      $$CustomSubcategoriesTableUpdateCompanionBuilder,
+      (
+        CustomSubcategoryRow,
+        BaseReferences<
+          _$FincyDatabase,
+          $CustomSubcategoriesTable,
+          CustomSubcategoryRow
+        >,
+      ),
+      CustomSubcategoryRow,
+      PrefetchHooks Function()
+    >;
 
 class $FincyDatabaseManager {
   final _$FincyDatabase _db;
@@ -12409,4 +13171,6 @@ class $FincyDatabaseManager {
       $$PaymentPromptsTableTableManager(_db, _db.paymentPrompts);
   $$BalanceGapDismissalsTableTableManager get balanceGapDismissals =>
       $$BalanceGapDismissalsTableTableManager(_db, _db.balanceGapDismissals);
+  $$CustomSubcategoriesTableTableManager get customSubcategories =>
+      $$CustomSubcategoriesTableTableManager(_db, _db.customSubcategories);
 }

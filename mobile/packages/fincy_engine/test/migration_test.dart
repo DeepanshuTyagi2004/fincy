@@ -1,4 +1,4 @@
-import 'package:drift/drift.dart' show driftRuntimeOptions;
+import 'package:drift/drift.dart' show Value, driftRuntimeOptions;
 import 'package:drift/native.dart';
 import 'package:drift_dev/api/migrations_native.dart';
 import 'package:fincy_engine/src/store/database.dart';
@@ -19,6 +19,7 @@ import 'drift/fincy/generated/schema_v11.dart' as v11;
 import 'drift/fincy/generated/schema_v12.dart' as v12;
 import 'drift/fincy/generated/schema_v13.dart' as v13;
 import 'drift/fincy/generated/schema_v14.dart' as v14;
+import 'drift/fincy/generated/schema_v15.dart' as v15;
 import 'drift/fincy/generated/schema_v9.dart' as v9;
 
 void main() {
@@ -414,11 +415,63 @@ void main() {
     );
   });
 
-  test('upgrades v1 to v14 with a matching schema', () async {
-    final schema = await verifier.schemaAt(1);
-    final db = FincyDatabase(schema.newConnection());
-    await verifier.migrateAndValidate(db, 14);
-    await db.close();
+  test('v14 to v15 adds subcategories, keeping rules and choices', () async {
+    await verifier.testWithDataIntegrity(
+      oldVersion: 14,
+      newVersion: 15,
+      createOld: v14.DatabaseAtV14.new,
+      createNew: v15.DatabaseAtV15.new,
+      openTestedDatabase: FincyDatabase.new,
+      createItems: (batch, oldDb) {
+        batch.insert(
+          oldDb.categoryRules,
+          v14.CategoryRulesData(
+            pattern: 'ramesh kumar',
+            category: 'transport',
+            source: 'you',
+          ),
+        );
+        batch.insert(
+          oldDb.userDecisions,
+          v14.UserDecisionsData(
+            txnId: 1,
+            kind: 'category',
+            value: 'food',
+            decidedAt: 1700000000,
+          ),
+        );
+        batch.insert(
+          oldDb.txnClassification,
+          v14.TxnClassificationCompanion.insert(
+            txnId: const Value(1),
+            ledgerClass: 'spend',
+            category: 'food',
+            categorySource: 'userTxn',
+            unsure: 0,
+          ),
+        );
+      },
+      validateItems: (newDb) async {
+        final rule = (await newDb.select(newDb.categoryRules).get()).single;
+        expect((rule.category, rule.subcategory), ('transport', null));
+        final choice = (await newDb.select(newDb.userDecisions).get()).single;
+        expect((choice.value, choice.subcategory), ('food', null));
+        final row = (await newDb.select(newDb.txnClassification).get()).single;
+        expect((row.category, row.subcategory), ('food', null));
+        expect(await newDb.select(newDb.customSubcategories).get(), isEmpty);
+      },
+    );
+  });
+
+  // Every start, so each table a later step alters is checked from before and
+  // after the step that creates it.
+  test('upgrades every version to v15 with a matching schema', () async {
+    for (var from = 1; from < 15; from++) {
+      final schema = await verifier.schemaAt(from);
+      final db = FincyDatabase(schema.newConnection());
+      await verifier.migrateAndValidate(db, 15);
+      await db.close();
+    }
   });
 
   test('wipe clears payment_prompts', () async {

@@ -713,7 +713,8 @@ void main() {
         "UPDATE transactions SET counterparty = 'Other' WHERE id = $other",
       );
       await db.customStatement(
-        "INSERT INTO category_rules VALUES ('food & dining', 'food', 'manual')",
+        'INSERT INTO category_rules (pattern, category, source) '
+        "VALUES ('food & dining', 'food', 'manual')",
       );
       await engine.reclassify();
       await engine.keepManualCategories();

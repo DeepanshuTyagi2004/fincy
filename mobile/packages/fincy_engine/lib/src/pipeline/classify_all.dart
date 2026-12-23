@@ -112,6 +112,7 @@ Future<void> classifyAll(
       if (!cash.containsKey(r.id)) r,
   ];
   final decisions = await decisionsByTxn(db);
+  final subcategories = await chosenSubcategories(db);
   final templateIds = await templateIdsByTxn(db);
   final appOnly = await notificationOnlyTxns(db);
   final ambiguous = await ambiguousTxns(db);
@@ -136,10 +137,8 @@ Future<void> classifyAll(
         fromPaymentApp: appOnly.contains(r.id),
         mark: marks[r.id],
         merchant: merchantOf[r.id],
-        ruleCategory: resolver.ruleCategoryOf(
-          upiId: r.upiId,
-          counterparty: r.counterparty,
-        ),
+        userSubcategory: subcategories[r.id],
+        rule: resolver.ruleOf(upiId: r.upiId, counterparty: r.counterparty),
       ),
   ];
 
@@ -196,6 +195,7 @@ Future<void> classifyAll(
         txnId: entry,
         ledgerClass: of.ledgerClass,
         category: of.category,
+        subcategory: of.subcategory,
         categorySource: of.categorySource,
         merchantId: of.merchantId,
         unsure: false,
@@ -361,7 +361,8 @@ ClassInput classInputOf(
   required bool fromPaymentApp,
   required TransferMark? mark,
   required Merchant? merchant,
-  required String? ruleCategory,
+  required String? userSubcategory,
+  required CategoryRule? rule,
 }) => ClassInput(
   id: r.id,
   amount: Paise(r.amountPaise),
@@ -372,6 +373,7 @@ ClassInput classInputOf(
   upiId: r.upiId,
   creditHint: CreditHint.values.asNameMap()[r.creditHint],
   userCategory: decisions?[decisionCategory],
+  userSubcategory: userSubcategory,
   // No source events: the user typed it in.
   typedIn: templateIds == null,
   userTransfer: switch (decisions?[decisionTransfer]) {
@@ -381,7 +383,8 @@ ClassInput classInputOf(
   excluded: decisions?[decisionExclude] != null,
   mark: mark,
   merchant: merchant,
-  ruleCategory: ruleCategory,
+  ruleCategory: rule?.category,
+  ruleSubcategory: rule?.subcategory,
 );
 
 /// The stored verdict for [i]: [result] plus the unsure flag and group marks.
@@ -411,6 +414,7 @@ ClassRow classRowOf(
     txnId: i.id,
     ledgerClass: result.ledgerClass.name,
     category: result.category,
+    subcategory: result.subcategory,
     categorySource: result.source.name,
     merchantId: result.merchantId,
     patternId: result.patternId,
@@ -822,6 +826,18 @@ Future<Map<int, Map<String, String>>> decisionsByTxn(
     byTxn.putIfAbsent(d.txnId, () => {})[d.kind] = d.value;
   }
   return byTxn;
+}
+
+/// The subcategory of each payment's category decision that has one, of
+/// [only] when given.
+Future<Map<int, String>> chosenSubcategories(
+  FincyDatabase db, [
+  Iterable<int>? only,
+]) async {
+  final query = db.select(db.userDecisions)
+    ..where((d) => d.kind.equals(decisionCategory) & d.subcategory.isNotNull());
+  if (only != null) query.where((d) => d.txnId.isIn(only));
+  return {for (final d in await query.get()) d.txnId: d.subcategory!};
 }
 
 /// Transactions whose events all came from app notifications. Their generic
