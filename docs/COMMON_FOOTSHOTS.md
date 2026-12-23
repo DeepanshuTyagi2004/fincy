@@ -545,3 +545,13 @@ The cash part of a split share (#96) is a transaction with no events, the same s
 - **Names:** read the whole phrase before the account, never one word: "MOHAN S a/c", "ANAND MAHINDRA a/c". Only the sending bank's own words (`BankInfo.words`) are not a person, and "gold" or "royal" is an account type only after "your" or a bank word. "Your Airtel account" is not the user's bank account.
 - **Direction first, then the account:** in a credit the "to" account is the user's, in a debit the "from" account.
 - **Cash:** a withdrawal under a card's ending may be one payment only with something that could be cash (`cardAndAccount`, `narrationCouldBeCash`): never with a UPI id, a 12-digit reference, a shop or a credit card.
+
+## A rescan that finds payments can double what the user typed
+
+- **Symptom:** an alert was dropped or held, so the user added the payment by hand. A newer bundle reads it on the rescan, and the month counts it twice.
+- **Fix:** on a rescan only, a newly counted payment with a typed entry (no message made it, and it is not a split's cash part) of the same amount and direction within a day is held. The entry records the row it stands for (`holdsPayment`), so one entry holds one payment and a second rescan decides the same. A row the user confirmed stays counted.
+
+## A template that reads only how a message opens
+
+- **Symptom:** a new template that stopped at the date lost the payee and reference written after it, and counted "... could not be completed".
+- **Fix:** mark it `guarded` in the bundle. Never copy failure words into the pattern, and never let a reading replace a stored payee, reference or cash mark with nothing.

@@ -363,7 +363,7 @@ TransactionFacts? readGeneric(
         : PaymentMethod.other,
     accountLast4: _movedAccount(text, direction, bundle, bankWords),
     counterparty: payeeIn(text),
-    upiId: _upiId(text),
+    upiId: upiIdIn(text),
     reference: referenceIn(text),
     creditHint: creditHintOf(text, direction),
   );
@@ -424,7 +424,7 @@ final _bareVpa = RegExp(
   caseSensitive: false,
 );
 
-UpiId? _upiId(String text) {
+UpiId? upiIdIn(String text) {
   final raw =
       _vpa.firstMatch(text)?.group(1) ?? _bareVpa.firstMatch(text)?.group(1);
   return raw == null ? null : UpiId.tryParse(raw);

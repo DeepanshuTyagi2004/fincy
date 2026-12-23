@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:meta/meta.dart';
 
 import '../domain/counterparty.dart';
@@ -451,12 +453,41 @@ final class Parser {
         bankWords: bankWords,
       );
     }
+    var counterparty = group('counterparty');
+    final account = group('account');
+    final upi = group('upi');
+    if (template.guarded) {
+      // A shop may be called "Returned Goods": failure words count outside
+      // the payee, and the phrases that only a notice uses count anywhere.
+      final outside = counterparty == null
+          ? text
+          : text.replaceFirst(counterparty, ' ');
+      if (_undone.hasMatch(text) ||
+          template.direction == Direction.debit && _refunded.hasMatch(text) ||
+          _notAPayment(outside, channel)) {
+        return const Unknown(UnknownReason.noTemplate);
+      }
+      // Cash is a mark only the generic reading carries.
+      if (template.direction == Direction.debit && isCashWithdrawal(text)) {
+        final generic = _readFallback(
+          channel,
+          fallbackBank,
+          receivedAt,
+          text,
+          bareAmount: bareAmount,
+          bankWords: bankWords,
+        );
+        final last4 = account?.substring(math.max(0, account.length - 4));
+        if (generic is Parsed &&
+            generic.facts.amount == amount &&
+            generic.facts.accountLast4 == last4) {
+          return generic;
+        }
+      }
+    }
     final occurredAt = template.hasDate ? _istInstant(group) : receivedAt;
     if (occurredAt == null) return Rejected(RejectReason.invalidDate, stamp);
 
-    final account = group('account');
-    final counterparty = group('counterparty');
-    final upi = group('upi');
     return Parsed(
       TransactionFacts(
         amount: amount,
@@ -467,11 +498,16 @@ final class Parser {
         accountLast4: account == null || account.length <= 4
             ? account
             : account.substring(account.length - 4),
-        counterparty: counterparty == null
-            ? null
-            : CounterpartyName.tryFrom(counterparty),
-        upiId: upi == null ? null : UpiId.tryParse(upi),
-        reference: group('ref'),
+        counterparty: switch (counterparty) {
+          final raw? when template.guarded => payeeNameFrom(raw),
+          final raw? => CounterpartyName.tryFrom(raw),
+          null => template.guarded ? payeeIn(text) : null,
+        },
+        upiId: upi != null
+            ? UpiId.tryParse(upi)
+            : (template.guarded ? upiIdIn(text) : null),
+        reference:
+            group('ref') ?? (template.guarded ? referenceIn(text) : null),
         creditHint: creditHintOf(text, template.direction),
       ),
       stamp,
@@ -797,6 +833,27 @@ final _confirmation = RegExp(
 /// real money, so it must not be classed as not completed.
 final _refundOrReversal = RegExp(
   r'(?<!(?:will|shall|would|to) be )\b(?:refund(?:ed)?|reversed|reversal|credited back)\b',
+  caseSensitive: false,
+);
+
+/// Said by a notice and never by a payment made: asked of a guarded
+/// template's whole text, payee included.
+final _undone = RegExp(
+  r'\bcould not\b|\bnot (?:be )?completed\b|\bdid not go through\b'
+  r'|\btimed out\b|\bunder process\b|\b(?:is|was|been) blocked\b'
+  r'|\bdishonou?red\b|\bon hold\b|\bsubject to\b|\bin error\b'
+  r'|\bonly after\b|\bon approval\b|\bhas requested\b|\bstanding instruction\b'
+  r'|\bdo not click\b|\bare fraud\b|\bis due\b|\bdue\. '
+  r'|\bcancel (?:before|in)\b'
+  r'|\bdebit hold\b',
+  caseSensitive: false,
+);
+
+/// Money already given back: the debit did not happen. Not "if it fails, it
+/// is refunded", which closes a completed payment.
+final _refunded = RegExp(
+  r'(?<!\bif\b[^.\n]{0,80})(?<!\b(?:will|shall|would|to) be )'
+  r'\b(?:refunded|reversed|reversal)\b',
   caseSensitive: false,
 );
 

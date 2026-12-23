@@ -23,6 +23,7 @@ import '../reconcile/cross_channel.dart';
 import '../reconcile/payee.dart';
 import '../reconcile/reconciler.dart';
 import '../store/database.dart';
+import 'cash_parts.dart';
 
 enum IngestResult { parsed, duplicate, nonFinancial, rejected, unknown }
 
@@ -287,6 +288,7 @@ Future<Ingested> _ingest(
           unlisted: unlisted,
           templateId: stamp.templateId,
         );
+        if (rescan) await _holdBesideTyped(db, txnId);
         return (result: IngestResult.parsed, txnId: txnId);
       case Rejected(:final reason, :final stamp):
         final eventId = await insertNew(
@@ -495,13 +497,21 @@ Future<void> _refreshGuess(
   final fingerprint = fingerprintOf(fingerprintKey, source.code!, source.text);
   final event = await _duplicateOf(db, fingerprint, source);
   if (event == null || !isGenericTemplateId(event.templateId)) return;
+  // A reading that says less never takes back a payee, a reference or the
+  // cash mark that is stored.
+  final counterparty = facts.counterparty?.value ?? event.counterparty;
+  final upiId = facts.upiId?.value ?? event.upiId;
+  final templateId =
+      isCashTemplateId(event.templateId) && !isCashTemplateId(stamp.templateId)
+      ? event.templateId!
+      : stamp.templateId;
   if (event.direction == facts.direction.name &&
       event.bank == facts.bank &&
       event.accountLast4 == facts.accountLast4 &&
-      event.counterparty == facts.counterparty?.value &&
-      event.upiId == facts.upiId?.value &&
+      event.counterparty == counterparty &&
+      event.upiId == upiId &&
       // The same facts may now count otherwise: cash needs no payee.
-      _countingOf(event.templateId) == _countingOf(stamp.templateId)) {
+      _countingOf(event.templateId) == _countingOf(templateId)) {
     return;
   }
   final link = await (db.select(
@@ -538,8 +548,8 @@ Future<void> _refreshGuess(
   final own = CrossCandidate.ofMessage(
     facts,
     source.channel,
-    debitCard: debitCardTemplateIds.contains(stamp.templateId),
-    cash: isCashTemplateId(stamp.templateId),
+    debitCard: debitCardTemplateIds.contains(templateId),
+    cash: isCashTemplateId(templateId),
   );
   var rival = false;
   for (final t in twins) {
@@ -559,33 +569,114 @@ Future<void> _refreshGuess(
       break;
     }
   }
-  final held =
+  var held =
       rival ||
       _isUnsure(
         facts,
         source.channel,
         unlisted: source.unlisted,
-        templateId: stamp.templateId,
+        templateId: templateId,
       );
+  // Whether the row was counted before this reading.
+  final counted =
+      row.ledgerClass != LedgerClass.needsReview.name &&
+      genericCountsAlone(
+        direction: Direction.values.byName(row.direction),
+        accountLast4: row.accountLast4,
+        counterparty: row.counterparty,
+        upiId: row.upiId,
+        reference: row.reference,
+        creditHint: row.creditHint,
+        fromPaymentApp: source.channel == Channel.notification,
+        cashWithdrawal: isCashTemplateId(event.templateId),
+      );
+  final typed = !held && !counted && await _takesTypedEntry(db, row);
+  held = held || typed;
   await (db.update(db.sourceEvents)..where((e) => e.id.equals(event.id))).write(
-    _outcomeColumns('parsed', null, stamp, facts),
+    _outcomeColumns(
+      'parsed',
+      null,
+      ParserStamp(stamp.bundleVersion, templateId, stamp.templateRev),
+      facts,
+    ).copyWith(
+      counterparty: Value(counterparty),
+      upiId: Value(upiId),
+      reference: Value(facts.reference ?? event.reference),
+    ),
   );
   await (db.update(db.transactions)..where((t) => t.id.equals(row.id))).write(
     TransactionsCompanion(
       direction: Value(facts.direction.name),
       // A row that counted stays counted unless the reading is now unsure.
       ledgerClass: Value(
-        held && row.ledgerClass != ledgerClassOf(facts.direction).name
+        typed || held && row.ledgerClass != ledgerClassOf(facts.direction).name
             ? LedgerClass.needsReview.name
             : ledgerClassOf(facts.direction).name,
       ),
       bank: Value(facts.bank),
       accountLast4: Value(facts.accountLast4),
-      counterparty: Value(facts.counterparty?.value),
-      upiId: Value(facts.upiId?.value),
+      counterparty: Value(counterparty),
+      upiId: Value(upiId),
       method: Value(facts.method.name),
     ),
   );
+}
+
+/// On a typed entry: the payment a rescan held because this entry is it.
+const _decisionHolds = 'holdsPayment';
+
+/// A payment only a rescan found may already be in the ledger as the user
+/// typed it: then it waits for the user.
+Future<void> _holdBesideTyped(FincyDatabase db, int txnId) async {
+  if (!await db.isUntouchedSingle(txnId)) return;
+  final row = await db.transactionById(txnId);
+  if (row.ledgerClass == LedgerClass.needsReview.name) return;
+  if (await _takesTypedEntry(db, row)) await _hold(db, txnId);
+}
+
+/// Whether a hand-added entry of the same amount and direction, within a day,
+/// stands for [row]. One entry stands for one payment, for good.
+Future<bool> _takesTypedEntry(FincyDatabase db, TxnRow row) async {
+  final decisions = await (db.select(
+    db.userDecisions,
+  )..where((d) => d.kind.equals(_decisionHolds))).get();
+  final holds = {for (final d in decisions) d.txnId: int.parse(d.value)};
+  if (holds.containsValue(row.id)) return true;
+  final near = await db.transactionsNearAnyBank(
+    amountPaise: row.amountPaise,
+    direction: row.direction,
+    at: row.occurredAt,
+    window: const Duration(days: 1),
+  );
+  final cash = await cashParts(db);
+  for (final t in near) {
+    // Typed: no message made it. A split's cash part is no such entry.
+    if (t.id == row.id ||
+        cash.containsKey(t.id) ||
+        (await db.channelsOf(t.id)).isNotEmpty) {
+      continue;
+    }
+    final held = holds[t.id];
+    if (held != null &&
+        await (db.select(
+              db.transactions,
+            )..where((x) => x.id.equals(held))).getSingleOrNull() !=
+            null) {
+      continue;
+    }
+    await db
+        .into(db.userDecisions)
+        .insertOnConflictUpdate(
+          UserDecisionsCompanion.insert(
+            txnId: t.id,
+            kind: _decisionHolds,
+            value: '${row.id}',
+            decidedAt: DateTime.now().toUtc(),
+          ),
+        );
+    return true;
+  }
+  return false;
 }
 
 /// What of a stamp decides whether its row counts.

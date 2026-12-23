@@ -174,6 +174,7 @@ final class BankTemplate {
     required this.companion,
     required this.verified,
     required this.channels,
+    required this.guarded,
   });
 
   factory BankTemplate._fromJson(Map<String, Object?> json) {
@@ -209,6 +210,7 @@ final class BankTemplate {
           : _enumValue(TemplateKind.values, json['kind'], 'kind'),
       companion: _optionalBool(json, 'companion', false),
       verified: _optionalBool(json, 'verified', true),
+      guarded: _optionalBool(json, 'guarded', false),
       channels: json['channels'] == null
           ? const {Channel.sms}
           : {
@@ -243,6 +245,10 @@ final class BankTemplate {
 
   /// Which kinds of message the pattern reads; `sms` when not given.
   final Set<Channel> channels;
+
+  /// A pattern that only reads how a message opens: what the whole text says
+  /// still decides whether it is a payment, and fills what the pattern left.
+  final bool guarded;
 
   bool get hasDate => groups.contains('day');
 }
