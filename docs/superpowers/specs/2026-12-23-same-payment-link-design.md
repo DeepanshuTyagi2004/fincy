@@ -30,14 +30,16 @@ Non-goals: copies with different amounts or directions; Fincy suggesting duplica
 - The copy leaves every list, count, total, budget, insight, export, balance check and alert. An old link or alert to the copy opens the kept payment.
 - Snack: "Linked. Counted once." with Undo. More › **Not the same payment** on the kept payment brings back every copy.
 - A payment read three times: each extra copy can be linked. A kept payment with copies can itself become a copy; undo restores that too.
-- Deleting the email payments (Gmail unlink) deletes for good a copy whose messages are all emails; its messages stay on the kept payment. A typed entry is never deleted by it.
+- Deleting the email payments (Gmail unlink) deletes for good a copy whose messages are all emails; its messages stay on the kept payment, unless that one was typed in and has no other copy with messages. A typed entry is never deleted by it.
 - The cash part of a split (#203) can be neither.
 
 ## Mechanism (Claude's call)
 
 - One `user_decisions` row on the copy, kind `samePayment`, value JSON: `{"kept": id, "events": [ids], "filled": {column: value}, "decisions": {kind: value}}`, plus when they apply `"lifted"` (the "not a payment" linking removed), `"bank": [before, written]` and `"typed": true` (the kept row was typed in: by its events it no longer looks so; the mark goes with the link). No schema change.
 - Linking moves the copy's `txn_events` to the kept row, so sources, re-reads, statement matching and balance checks work unchanged. The blanks filled and the decisions copied are written on the kept row and recorded.
-- Undo moves back the recorded events still on the kept row, and clears a filled value or copied decision only while it is unchanged. The taken bank goes back only when unchanged and no message left on the kept row names a bank; else a remaining link takes over that record.
-- Undoing a link to a typed kept row also moves the events that joined the row since (no remaining link records them), so the row has none again. When the typed row is a copy by then, they stay on the payment above.
-- Events that leave a link (undone, or a deleted email copy's) are also taken out of the lists of every link above it. After the email delete, a typed row with no link left loses its email events. Undoing all links of a payment is one transaction, direct copies first.
+- `events` holds only the messages that came to the copy itself. Those of its own copies stay in their links, so each message is in one link at most, and one in no link came to the row it is on. What a copy brought is its own `events` and those of every copy under it.
+- Undo moves back what the copy brought, and clears a filled value or copied decision only while it is unchanged. The taken bank goes back only when unchanged and no message left on the kept row names a bank; else a remaining link takes over that record.
+- A typed row has no messages of its own, so one that joined it belongs to its copies. On undo it stays while another copy that brought messages is linked; else it goes with the undone copy if that one brought messages; else it stays. So a hand-added copy never receives one, and the last undo of a copy with messages leaves the typed row empty. The same holds up a chain, when the typed row is itself a copy. A copy told of only by a payment app takes the bank such a message names, as at ingest.
+- The email delete judges a copy by its own `events` and what would join it on undo. All emails: the copy goes, its own copies move up to the payment above, and its emails stay there, or go too when that is a typed row with no message-bearing copy left. An email copy that a later SMS or notification depends on (it joined the typed row) stays linked. Typed entries under a deleted email payment are unlinked first.
+- Undoing all links of a payment is one transaction, direct copies first.
 - The copy has no `txn_classification` row and is skipped by every reader of `transactions`. Statement matching reads its day: a line may carry the kept payment's day or a copy's.

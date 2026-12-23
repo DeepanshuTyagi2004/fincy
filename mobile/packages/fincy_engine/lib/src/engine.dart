@@ -749,31 +749,27 @@ final class FincyEngine {
   }
 
   /// Deletes every transaction whose events all came from email, with those
-  /// events, and returns how many. Email events no surviving transaction
-  /// uses (unknown or rejected ones) go too, so nothing of the mailbox
-  /// stays. What other channels hold stays. Used when the user unlinks Gmail
-  /// and asks for the email-only rows to go.
+  /// events, and returns how many the ledger listed: a hidden copy goes too
+  /// ([dropEmailCopies]). Email events no surviving transaction uses (unknown
+  /// or rejected ones) go as well, so nothing of the mailbox stays. What other
+  /// channels hold stays. Used when the user unlinks Gmail and asks for the
+  /// email-only rows to go.
   Future<int> deleteEmailOnlyTransactions() async {
     final removed = await _db.transaction(() async {
-      await _unlinkUnderEmailOnly();
-      final ids = await _db.emailOnlyTransactionIds();
-      await _db.deleteTransactions(ids);
       await dropEmailCopies(_db);
+      final ids = await _db.emailOnlyTransactionIds();
+      // The copies left under them are typed entries: those stay.
+      for (final MapEntry(key: copy, value: kept) in (await sameCopies(
+        _db,
+      )).entries) {
+        if (ids.contains(kept)) await unlinkCopy(_db, copy, isBank: _isBank);
+      }
+      await _db.deleteTransactions(ids);
       await _db.deleteUnusedEmailEvents();
       return ids.length;
     });
     await reclassify();
     return removed;
-  }
-
-  /// Undoes every link under an email-only payment, the direct ones first, so
-  /// that deleting it takes no typed entry or SMS payment with it, and none
-  /// is judged by messages it only holds for a copy.
-  Future<void> _unlinkUnderEmailOnly() async {
-    final emailOnly = (await _db.emailOnlyTransactionIds()).toSet();
-    for (final copy in copiesUnder(await sameCopies(_db), emailOnly)) {
-      await unlinkCopy(_db, copy, isBank: _isBank);
-    }
   }
 
   /// Deletes every email event no transaction uses (mail that was read but
@@ -2420,7 +2416,7 @@ final class FincyEngine {
   /// unless it has copies.
   Future<void> unlinkAllCopies(int keptId) async {
     await _db.transaction(() async {
-      final copies = copiesUnder(await sameCopies(_db), {keptId});
+      final copies = copiesUnder(await sameCopies(_db), keptId);
       if (copies.isEmpty) {
         throw ArgumentError.value(keptId, 'keptId', 'has no copies');
       }
