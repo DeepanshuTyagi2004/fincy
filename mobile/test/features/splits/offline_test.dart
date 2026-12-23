@@ -181,16 +181,24 @@ void main() {
       expect(find.byType(OfflineState), findsOneWidget);
     });
 
-    shellTest('a refresh shows loading, not the old net', (tester) async {
+    shellTest('a refresh keeps the settle form, which takes the new net', (
+      tester,
+    ) async {
       final api = splitsApi();
       await openSplits(tester, api, location: '/settle/$rohanId');
       expect(settleAmount(tester), contains('1,240'));
-      api.gate = Completer<void>().future;
+      api.on(
+        'GET',
+        '/v1/balances',
+        (_) => FakeReply(200, [balance(rohanId, 'Rohan Mehta', 50000)]),
+      );
       _container(tester).invalidate(balancesProvider);
       await tester.pump();
-      await tester.pump();
-      expect(find.byType(LoadingState), findsOneWidget);
-      expect(find.widgetWithText(TextField, '1240'), findsNothing);
+      expect(find.byType(LoadingState), findsNothing);
+      await tester.pumpAndSettle();
+      // Nothing was typed: the fresh amount is the one offered.
+      expect(settleAmount(tester), '₹500');
+      expect(find.textContaining('The balance changed'), findsOneWidget);
     });
 
     shellTest('the person page shows loading while it refreshes', (

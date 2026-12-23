@@ -46,49 +46,65 @@ const settleNoteMaxLength = 200;
 /// made of one or more parts: payments Fincy has (all or some of each), cash,
 /// or one written down by hand (spec C). Fincy never starts or hands off a
 /// payment, and which payments were used never leaves the phone.
-class SettlePage extends ConsumerWidget {
+class SettlePage extends ConsumerStatefulWidget {
   const SettlePage({super.key, required this.id, this.groupId});
 
   final String id;
   final String? groupId;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<SettlePage> createState() => _SettlePageState();
+}
+
+class _SettlePageState extends ConsumerState<SettlePage> {
+  /// The person the form was built on. Once it is up it stays up: a refresh,
+  /// or a failed one, must not throw away what was typed.
+  PersonView? _held;
+
+  @override
+  Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
+    final id = widget.id;
+    final groupId = widget.groupId;
     final key = (id: id, groupId: groupId);
     final person = ref.watch(personViewProvider(key));
-    final shown = person.value?.named(l10n.splitsSomeone);
-    // A refresh shows loading, not the old net: a stale amount must not be
-    // shown or prefilled into the settle form.
-    final Widget body = person.when(
-      skipLoadingOnRefresh: false,
-      loading: () => LoadingState(message: l10n.splitsLoading),
-      error: (e, _) => networkErrorStateFor(
-        e,
-        onRetry: () {
-          ref
-            ..invalidate(balancesProvider)
-            ..invalidate(balanceBreakdownProvider)
-            ..invalidate(pendingPeopleProvider)
-            ..invalidate(groupDetailProvider)
-            ..invalidate(peopleProvider)
-            ..invalidate(personSplitsProvider)
-            ..invalidate(personSettlementsProvider)
-            ..invalidate(personViewProvider(key));
-        },
-        fallbackTitle: l10n.splitsErrorTitle,
-        fallbackMessage: l10n.splitsErrorMessage,
-      ),
-      data: (view) => view == null
-          ? EmptyState(
+    // Only a fresh answer: a stale amount must not be shown or prefilled.
+    if (!person.isLoading && !person.hasError && person.hasValue) {
+      final view = person.value;
+      // Gone from the balances: nothing is owed any more.
+      _held = view?.named(l10n.splitsSomeone) ?? _held?.settled();
+    }
+    final held = _held;
+    final Widget body = held != null
+        ? _Flow(person: held, groupId: groupId)
+        : person.when(
+            skipLoadingOnRefresh: false,
+            loading: () => LoadingState(message: l10n.splitsLoading),
+            error: (e, _) => networkErrorStateFor(
+              e,
+              onRetry: () {
+                ref
+                  ..invalidate(balancesProvider)
+                  ..invalidate(balanceBreakdownProvider)
+                  ..invalidate(pendingPeopleProvider)
+                  ..invalidate(groupDetailProvider)
+                  ..invalidate(peopleProvider)
+                  ..invalidate(personSplitsProvider)
+                  ..invalidate(personSettlementsProvider)
+                  ..invalidate(personViewProvider(key));
+              },
+              fallbackTitle: l10n.splitsErrorTitle,
+              fallbackMessage: l10n.splitsErrorMessage,
+            ),
+            // A view would be held above.
+            data: (_) => EmptyState(
               icon: Icons.check_circle_outline,
               title: l10n.splitsNotFoundTitle,
               message: l10n.splitsNotFoundMessage,
-            )
-          : _Flow(person: view.named(l10n.splitsSomeone), groupId: groupId),
-    );
+            ),
+          );
     return FincyScaffold(
-      body: shown == null
+      body: held == null
           ? Column(
               children: [
                 SplitsHeader(title: l10n.splitsSettleUp),
@@ -143,6 +159,34 @@ class _FlowState extends ConsumerState<_Flow> {
   /// Sent with every try of this form: a retry never records a second one. The
   /// saver sends an earlier form's instead while that one has no answer.
   final _clientId = const Uuid().v4();
+
+  /// The balance moved while the form was open.
+  bool _netChanged = false;
+
+  @override
+  void didUpdateWidget(_Flow old) {
+    super.didUpdateWidget(old);
+    final was = old.person.net;
+    final now = _person.net;
+    // Recording changes it too: the page is leaving then.
+    if (was == now || _busy) return;
+    _netChanged = true;
+    // What to do with an extra was chosen against the old balance.
+    _over = null;
+    if (_steps.length == 1) {
+      if (_calc.paise == (was == 0 ? null : was.abs())) {
+        _calc = AmountCalc(initialPaise: now.abs());
+      }
+    } else if (was.sign * now.sign < 0) {
+      // Who pays whom turned around: the payments picked no longer fit.
+      _parts = [];
+      _steps.removeRange(1, _steps.length);
+    } else if (_steps.last == _Step.confirm && _overDue) {
+      _steps[_steps.length - 1] = _Step.extra;
+    } else if (_steps.last == _Step.extra && !_overDue) {
+      _steps.removeLast();
+    }
+  }
 
   @override
   void dispose() {
@@ -444,6 +488,19 @@ class _FlowState extends ConsumerState<_Flow> {
     showFincySnack(messenger, l10n.settleUndone);
   }
 
+  String _changedLine(AppLocalizations l10n) {
+    final net = _person.net;
+    if (net == 0) return l10n.settleChangedSquare;
+    final amount = _money(net.abs());
+    return net > 0
+        ? l10n.settleChangedTheyOwe(_first, amount)
+        : l10n.settleChangedYouOwe(_first, amount);
+  }
+
+  /// What is still open after [paid], in the direction of this settle-up. From
+  /// the real balance: with nothing owed, any payment leaves one owing.
+  int _leftAfter(int paid) => _person.net.abs() - paid;
+
   /// What the balance reads after this settle-up.
   String _after(AppLocalizations l10n, int left) {
     if (left == 0) return l10n.settleAllSquare;
@@ -508,6 +565,13 @@ class _FlowState extends ConsumerState<_Flow> {
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
+                  if (_netChanged) ...[
+                    Semantics(
+                      liveRegion: true,
+                      child: Text(_changedLine(l10n), style: _soft),
+                    ),
+                    const SizedBox(height: Space.s12),
+                  ],
                   if (_error != null) ...[
                     Semantics(
                       liveRegion: true,
@@ -757,7 +821,7 @@ class _FlowState extends ConsumerState<_Flow> {
     } else {
       state = over == 0
           ? l10n.settleExactly
-          : l10n.settleAfter(_after(l10n, _due - sum));
+          : l10n.settleAfter(_after(l10n, _leftAfter(sum)));
     }
     final body = Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -994,7 +1058,11 @@ class _FlowState extends ConsumerState<_Flow> {
             style: FincyType.say26,
           ),
           const SizedBox(height: Space.s24),
-          choice(_Over.carry, _after(l10n, -extra), l10n.settleCarrySub),
+          choice(
+            _Over.carry,
+            _after(l10n, _leftAfter(_sum)),
+            l10n.settleCarrySub,
+          ),
           choice(_Over.trim, l10n.settleTrim(_money(_due)), l10n.settleTrimSub),
           choice(
             _Over.other,
@@ -1052,7 +1120,7 @@ class _FlowState extends ConsumerState<_Flow> {
         ),
         const SizedBox(height: Space.s16),
         for (final p in counted) line(_partTitle(l10n, p), _money(p.paise)),
-        line(l10n.settleAfterThis, _after(l10n, _due - total)),
+        line(l10n.settleAfterThis, _after(l10n, _leftAfter(total))),
         InkWell(
           key: const ValueKey('settle-when'),
           onTap: () async {

@@ -1,5 +1,5 @@
 import 'package:fincy_engine/fincy_engine.dart'
-    show Direction, LedgerClass, LedgerEntry;
+    show Direction, LedgerClass, LedgerEntry, Paise;
 import 'package:flutter/material.dart';
 
 import '../../app/format.dart';
@@ -143,6 +143,13 @@ class _SplitPaymentStepState extends State<SplitPaymentStep> {
         for (final entries in _byDay(shown)) ...[
           FincyCard(
             padding: FincyCard.inset,
+            // A shade up from the sheet it lies on.
+            style: LitStyle(
+              top: colors.surface2,
+              bottom: colors.surface2,
+              ring: colors.litCard.ring,
+              edge: colors.litCard.edge,
+            ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
@@ -152,6 +159,11 @@ class _SplitPaymentStepState extends State<SplitPaymentStep> {
                     widget.today.year,
                     widget.today.month,
                     widget.today.day,
+                  ),
+                  total: formatRupees(
+                    Paise(
+                      entries.fold(0, (sum, e) => sum + e.paidAmount.value),
+                    ),
                   ),
                 ),
                 for (final e in entries)
@@ -221,6 +233,7 @@ class _PaymentRow extends StatelessWidget {
                 ),
                 const SizedBox(width: TxnTokens.tileGap),
                 Expanded(
+                  flex: 2,
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
@@ -238,7 +251,12 @@ class _PaymentRow extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(width: Space.s8),
-                Flexible(child: AmountText(paid)),
+                Expanded(
+                  child: Align(
+                    alignment: AlignmentDirectional.centerEnd,
+                    child: AmountText(paid),
+                  ),
+                ),
                 if (selected) ...[
                   const SizedBox(width: Space.s8),
                   Icon(Icons.check_rounded, color: colors.text),

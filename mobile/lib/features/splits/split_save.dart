@@ -1,6 +1,5 @@
 import 'dart:async';
 
-import 'dart:convert';
 import 'dart:math' show min;
 
 import 'package:fincy_engine/fincy_engine.dart' show HandledHow, Paise;
@@ -118,62 +117,43 @@ class SplitSaver {
     return outcome;
   }
 
-  static String _sentAs(int paise, bool paid, String? groupId, DateTime day) =>
-      jsonEncode([
-        paise,
-        paid,
-        groupId,
-        day.toIso8601String().substring(0, 10),
-      ]);
-
-  /// Finds the settle-up an earlier try of [id] saved, by what was sent, and
-  /// links [parts] to it, cut to what it settles. The id is forgotten once the
-  /// server was asked; with no answer it stays, so the next try looks again.
+  /// Links [parts] to the settle-up [savedId] that an earlier try of [id]
+  /// saved, cut to what it settles. False without the id (an older server).
+  /// The id is forgotten once the server answered; with no answer it stays,
+  /// so the next try looks again.
   Future<bool> _linkEarlier(
-    PersonView person,
+    String? savedId,
     SaveTries tries,
     String id,
     Map<int, Paise> parts,
   ) async {
-    final sent = await tries.sentWith(id);
     final engine = _ref.read(engineProvider);
+    var linked = false;
     try {
-      final me = await _ref.read(meIdProvider.future);
-      final page = await _ref
-          .read(splitsRepositoryProvider)
-          .settlements(withUserId: person.id);
-      var linked = false;
-      // Newest first.
-      for (final s in page.items) {
-        if (s.deleted ||
-            s.createdBy != me ||
-            !sent.contains(
-              _sentAs(s.paise, s.paid ?? false, s.groupId, s.occurredOn),
-            ) ||
-            (await linkedPayments(engine, s.linkId)).isNotEmpty) {
-          continue;
+      if (savedId != null) {
+        final s = await _ref.read(splitsRepositoryProvider).settlement(savedId);
+        if (!s.deleted && (await linkedPayments(engine, s.linkId)).isEmpty) {
+          var left = s.paise;
+          linked = await linkSettlement(
+            engine,
+            settlementId: s.linkId,
+            parts: {
+              for (final MapEntry(:key, :value) in parts.entries)
+                if (left > 0)
+                  key: Paise(() {
+                    final part = min(value.value, left);
+                    left -= part;
+                    return part;
+                  }()),
+            },
+          );
         }
-        var left = s.paise;
-        linked = await linkSettlement(
-          engine,
-          settlementId: s.linkId,
-          parts: {
-            for (final MapEntry(:key, :value) in parts.entries)
-              if (left > 0)
-                key: Paise(() {
-                  final part = min(value.value, left);
-                  left -= part;
-                  return part;
-                }()),
-          },
-        );
-        break;
       }
       await tries.forget(id);
-      return linked;
     } on Object {
       return false;
     }
+    return linked;
   }
 
   /// Records a settle-up with [person]: on the server for a Fincy user (and
@@ -207,9 +187,6 @@ class SplitSaver {
       final repo = _ref.read(splitsRepositoryProvider);
       final tries = SaveTries(_ref.read(keyStoreProvider));
       final id = await tries.idFor(person.id, fresh: clientId);
-      if (parts.isNotEmpty) {
-        await tries.sent(id, _sentAs(paise, paid, groupId, day));
-      }
       final Settlement saved;
       try {
         saved = await repo.settle(
@@ -224,7 +201,7 @@ class SplitSaver {
       } on ApiException catch (e) {
         if (isAlreadySaved(e) && parts.isNotEmpty) {
           // The earlier try was saved and its payments never linked.
-          final linked = await _linkEarlier(person, tries, id, parts);
+          final linked = await _linkEarlier(e.settlementId, tries, id, parts);
           throw AlreadySettled(linked: linked);
         }
         if (answersClientId(e)) await tries.forget(id);

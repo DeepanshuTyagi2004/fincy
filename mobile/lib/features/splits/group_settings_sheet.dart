@@ -35,9 +35,12 @@ enum GroupSettingsResult { left, deleted }
 /// Opens the group's settings. When the user leaves or deletes the group it
 /// goes to the Splits tab.
 Future<void> showGroupSettings(BuildContext context, String groupId) async {
+  final name = GroupNameSave();
   final result = await Navigator.of(context, rootNavigator: true)
       .push<GroupSettingsResult>(
-        MaterialPageRoute(builder: (_) => _SettingsPage(groupId: groupId)),
+        MaterialPageRoute(
+          builder: (_) => _SettingsPage(groupId: groupId, name: name),
+        ),
       );
   if (result != null && context.mounted) context.go(Routes.splits);
 }
@@ -64,10 +67,16 @@ Widget groupErrorState(
   );
 }
 
+/// How the page's Save reaches the name field below it.
+class GroupNameSave {
+  Future<bool> Function()? save;
+}
+
 class _SettingsPage extends StatelessWidget {
-  const _SettingsPage({required this.groupId});
+  const _SettingsPage({required this.groupId, required this.name});
 
   final String groupId;
+  final GroupNameSave name;
 
   @override
   Widget build(BuildContext context) {
@@ -80,10 +89,16 @@ class _SettingsPage extends StatelessWidget {
             title: l10n.splitsGroupSettings,
             oneLine: true,
             onBack: leave,
-            // Leaving saves a changed name, so Save and back do the same.
+            // Save leaves only once the name is saved. Back saves too, and
+            // says so when that fails; back again drops the change.
             action: TextButton(
               key: const ValueKey('group-settings-save'),
-              onPressed: leave,
+              onPressed: () async {
+                final navigator = Navigator.of(context);
+                if (await name.save?.call() ?? true) {
+                  if (context.mounted) navigator.pop();
+                }
+              },
               child: Text(l10n.groupSettingsSave),
             ),
           ),
@@ -95,7 +110,7 @@ class _SettingsPage extends StatelessWidget {
                 PinnedBody.cardSide,
                 Space.s32,
               ),
-              child: GroupSettingsSheet(groupId: groupId),
+              child: GroupSettingsSheet(groupId: groupId, name: name),
             ),
           ),
         ],
@@ -106,9 +121,10 @@ class _SettingsPage extends StatelessWidget {
 
 /// Rename, photo, members, pending invites, leave and delete for one group.
 class GroupSettingsSheet extends ConsumerWidget {
-  const GroupSettingsSheet({super.key, required this.groupId});
+  const GroupSettingsSheet({super.key, required this.groupId, this.name});
 
   final String groupId;
+  final GroupNameSave? name;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -129,12 +145,18 @@ class GroupSettingsSheet extends ConsumerWidget {
     if (!detail.hasValue || !me.hasValue) {
       return LoadingState(message: l10n.splitsLoading);
     }
-    return _SettingsBody(group: detail.requireValue, me: me.requireValue);
+    return _SettingsBody(
+      group: detail.requireValue,
+      me: me.requireValue,
+      name: name,
+    );
   }
 }
 
 class _SettingsBody extends ConsumerStatefulWidget {
-  const _SettingsBody({required this.group, required this.me});
+  const _SettingsBody({required this.group, required this.me, this.name});
+
+  final GroupNameSave? name;
 
   final GroupDetail group;
   final String me;
@@ -150,8 +172,15 @@ class _SettingsBodyState extends ConsumerState<_SettingsBody> {
   bool _busy = false;
   String? _error;
 
-  /// The name last sent, so a submit followed by a focus loss saves once.
-  String? _sent;
+  /// The name being sent, so a submit followed by a focus loss saves once.
+  (String, Future<bool>)? _sending;
+
+  /// The last name the server took, and the last it refused.
+  String? _saved;
+  String? _refused;
+
+  /// The page was left: losing the focus on the way out sends nothing.
+  bool _left = false;
 
   GroupDetail get _group => widget.group;
 
@@ -191,42 +220,50 @@ class _SettingsBodyState extends ConsumerState<_SettingsBody> {
 
   void _refresh() => refreshSplits(ref);
 
-  Future<void> _rename(String value) async {
-    final name = value.trim();
+  /// Sends a changed name; true once nothing is left to save. An empty name
+  /// is put back.
+  Future<bool> _saveName() {
+    final name = _name.text.trim();
     if (name.isEmpty) {
       _name.text = _group.name;
-      return;
+      return Future.value(true);
     }
-    if (name == _group.name) return;
-    _sent = name;
-    await _run(() async {
-      await ref.read(splitsRepositoryProvider).renameGroup(_group.id, name);
-      _refresh();
-    });
+    if (name == (_saved ?? _group.name)) return Future.value(true);
+    if (_sending case (final sent, final answer) when sent == name) {
+      return answer;
+    }
+    final answer = _rename(name);
+    _sending = (name, answer);
+    return answer;
   }
 
-  /// Saves a changed name when the field loses focus or the sheet closes, not
-  /// only on the keyboard's Done. Runs on its own: the sheet may be gone by the
-  /// time it answers, so it reads what it needs first and reports only while
-  /// the sheet is still there.
-  void _saveName() {
-    final name = _name.text.trim();
-    if (name.isEmpty || name == _group.name || name == _sent) return;
-    _sent = name;
-    final container = ProviderScope.containerOf(context);
+  /// Read before sending: the page may be gone by the time it answers.
+  Future<bool> _rename(String name) async {
+    final container = ProviderScope.containerOf(context, listen: false);
+    final repo = ref.read(splitsRepositoryProvider);
     final failed = AppLocalizations.of(context).splitsErrorMessage;
-    unawaited(
-      container
-          .read(splitsRepositoryProvider)
-          .renameGroup(_group.id, name)
-          .then(
-            (_) => invalidateSplitsData(container.invalidate),
-            onError: (_) {
-              _sent = null;
-              if (mounted) setState(() => _error = failed);
-            },
-          ),
-    );
+    try {
+      await repo.renameGroup(_group.id, name);
+    } on Object {
+      _sending = null;
+      if (mounted) {
+        setState(() {
+          _refused = name;
+          _error = failed;
+        });
+      }
+      return false;
+    }
+    _sending = null;
+    invalidateSplitsData(container.invalidate);
+    if (mounted) {
+      setState(() {
+        _saved = name;
+        _refused = null;
+        _error = null;
+      });
+    }
+    return true;
   }
 
   /// Picks a photo, uploads it and sets it as the group's picture.
@@ -332,9 +369,29 @@ class _SettingsBodyState extends ConsumerState<_SettingsBody> {
     final colors = context.fincyColors;
     final text = Theme.of(context).textTheme;
     final others = _group.members.where((m) => m.userId != widget.me).toList();
-    return PopScope(
-      onPopInvokedWithResult: (didPop, _) {
-        if (didPop) _saveName();
+    widget.name?.save = _saveName;
+    return ValueListenableBuilder(
+      valueListenable: _name,
+      // A changed name holds a back until it is saved; one already refused
+      // does not, and is dropped.
+      builder: (context, value, child) {
+        final typed = value.text.trim();
+        return PopScope(
+          canPop:
+              typed.isEmpty ||
+              typed == (_saved ?? _group.name) ||
+              typed == _refused,
+          onPopInvokedWithResult: (didPop, _) async {
+            if (didPop) {
+              _left = true;
+              if (typed != _refused) unawaited(_saveName());
+              return;
+            }
+            final navigator = Navigator.of(context);
+            if (await _saveName() && mounted) navigator.pop();
+          },
+          child: child!,
+        );
       },
       child: CardLed(
         card: GroupCover(
@@ -379,14 +436,14 @@ class _SettingsBodyState extends ConsumerState<_SettingsBody> {
           const SizedBox(height: Space.s16),
           Focus(
             onFocusChange: (focused) {
-              if (!focused) _saveName();
+              if (!focused && !_left) _saveName();
             },
             child: TextField(
               controller: _name,
               enabled: !_busy,
               textCapitalization: TextCapitalization.sentences,
               textInputAction: TextInputAction.done,
-              onSubmitted: _rename,
+              onSubmitted: (_) => _saveName(),
               decoration: InputDecoration(labelText: l10n.splitsGroupName),
             ),
           ),

@@ -123,6 +123,17 @@ describe.each([
     expect(await count(table, creator, a.id)).toBe(1);
   });
 
+  it('names the saved settle-up to its creator only, when the content changed', async () => {
+    const [a, b] = await pair();
+    const sent = body(a, b, crypto.randomUUID());
+    const first = await post(path, a.id, sent);
+    const changed = await post(path, a.id, { ...sent, note: 'changed' });
+    expect(changed.body.settlementId).toBe(table === 'settlements' ? first.body.id : undefined);
+    // The same id from someone else is theirs: saved, nothing of the other's said.
+    const theirs = await post(path, b.id, table === 'settlements' ? { ...sent, withUserId: a.id, direction: 'received' } : sent);
+    expect(theirs.body.settlementId).toBeUndefined();
+  });
+
   it("keeps clientIds per creator: another user's row is never answered", async () => {
     const [a, b] = await pair();
     const [c, d] = await pair();

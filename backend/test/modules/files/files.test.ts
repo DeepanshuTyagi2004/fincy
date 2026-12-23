@@ -248,6 +248,18 @@ describe('attaching', () => {
     expect([...four.body.fileIds].sort()).toEqual(ids.slice(0, 4).sort());
   });
 
+  it('photos keep the order sent, on create and after an edit', async () => {
+    const [a, b] = [await user(), await user()];
+    const gid = await group(a, b);
+    // Uploaded in one order, sent in the other.
+    const [f1, f2, f3] = [await up(a.id), await up(a.id), await up(a.id)];
+    const made = await api('post', '/v1/splits', a.id).send(splitBody(a.id, b.id, { groupId: gid, fileIds: [f2, f1] }));
+    expect(made.body.fileIds).toEqual([f2, f1]);
+    const sid = made.body.id as string;
+    expect((await api('patch', `/v1/splits/${sid}`, a.id).send({ fileIds: [f3, f1, f2] })).body.fileIds).toEqual([f3, f1, f2]);
+    expect((await api('get', `/v1/splits/${sid}`, b.id).send()).body.fileIds).toEqual([f3, f1, f2]);
+  });
+
   it('edit sets the photo set exactly and deletes removed blobs', async () => {
     const [a, b] = [await user(), await user()];
     const gid = await group(a, b);

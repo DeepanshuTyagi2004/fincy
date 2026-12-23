@@ -151,12 +151,7 @@ class _SplitHowState extends State<SplitHow> {
   late SplitPlan _plan = widget.plan;
 
   /// Inputs of the tabs left behind, so coming back restores them.
-  late final _kept = <SplitType, Map<String, int>>{};
-
-  /// Rows whose amount stays put when the others rebalance (exact and
-  /// percent only): every row typed in, until it is handed back with "Share
-  /// the rest". Cleared when the tab changes.
-  final _locked = <String>{};
+  late final _kept = <SplitType, (Map<String, int>, Set<String>)>{};
 
   /// The person whose amount is on the pad, and what has been typed there.
   String? _padFor;
@@ -177,20 +172,20 @@ class _SplitHowState extends State<SplitHow> {
 
   void _setInput(String id, int value) => setState(() {
     final inputs = {..._plan.inputs, id: value};
-    _locked.add(id);
-    _rebalance(inputs);
-    _plan = _plan.copyWith(inputs: inputs);
+    final typed = {..._plan.typed, id};
+    _rebalance(inputs, typed);
+    _plan = _plan.copyWith(inputs: inputs, typed: typed);
   });
 
-  /// Hands what the locked rows leave of the target to the rest,
+  /// Hands what the [typed] rows leave of the target to the rest,
   /// in proportion to what they hold now (equally when
   /// they hold nothing). Over the target they all drop to 0, so the meter
-  /// shows the excess. Writes [inputs].
-  void _rebalance(Map<String, int> inputs) {
+  /// shows the excess. With every row typed nothing moves. Writes [inputs].
+  void _rebalance(Map<String, int> inputs, Set<String> typed) {
     final target = _target;
     final free = [
       for (final id in _ids)
-        if (!_locked.contains(id)) id,
+        if (!typed.contains(id)) id,
     ];
     if (target == null || free.isEmpty) return;
     final fixed = [
@@ -209,25 +204,35 @@ class _SplitHowState extends State<SplitHow> {
 
   /// "Share the rest": [id] goes back to taking what the typed ones leave.
   void _free(String id) => setState(() {
-    _locked.remove(id);
+    final typed = {..._plan.typed}..remove(id);
     // The untyped rows share what is left equally.
-    final inputs = {..._plan.inputs}
-      ..removeWhere((k, _) => !_locked.contains(k));
-    _rebalance(inputs);
-    _plan = _plan.copyWith(inputs: inputs);
+    final inputs = {..._plan.inputs}..removeWhere((k, _) => !typed.contains(k));
+    _rebalance(inputs, typed);
+    _plan = _plan.copyWith(inputs: inputs, typed: typed);
     _load(id);
   });
 
   void _clearTyped() => setState(() {
-    _locked.clear();
     final inputs = <String, int>{};
-    _rebalance(inputs);
-    _plan = _plan.copyWith(inputs: inputs);
+    _rebalance(inputs, const {});
+    _plan = _plan.copyWith(inputs: inputs, typed: const {});
   });
 
   /// Puts [id]'s amount on the pad: the next digit replaces it.
   void _load(String id) {
-    final value = _plan.inputs[id] ?? 0;
+    // An equal split has no typed inputs: the pad starts from the share.
+    int shared() {
+      final shares = computeSplit(
+        total: widget.total,
+        ids: _ids,
+        plan: _plan,
+      ).shares;
+      return shares == null ? 0 : shares[_ids.indexOf(id)];
+    }
+
+    final value = _plan.type == SplitType.equal
+        ? shared()
+        : (_plan.inputs[id] ?? 0);
     _padFor = id;
     _less = value < 0;
     _calc = AmountCalc(
@@ -235,24 +240,32 @@ class _SplitHowState extends State<SplitHow> {
     );
   }
 
-  void _openPad(String id) => setState(() {
-    // An amount typed over an equal split makes it an exact one.
-    if (_plan.type == SplitType.equal) {
-      final shares = computeSplit(
-        total: widget.total,
-        ids: _ids,
-        plan: _plan,
-      ).shares;
-      _switchType(SplitType.exact);
-      // It starts from what each had.
-      if (_plan.inputs.isEmpty && shares != null) {
-        _plan = _plan.copyWith(
-          inputs: {for (final (i, id) in _ids.indexed) id: shares[i]},
-        );
-      }
-    }
-    _load(id);
-  });
+  void _openPad(String id) => setState(() => _load(id));
+
+  /// The first key typed over an equal split makes it an exact one, starting
+  /// from what each had.
+  void _leaveEqual() {
+    final shares = computeSplit(
+      total: widget.total,
+      ids: _ids,
+      plan: _plan,
+    ).shares;
+    _switchType(SplitType.exact);
+    _plan = _plan.copyWith(
+      inputs: {
+        if (shares != null)
+          for (final (i, id) in _ids.indexed) id: shares[i],
+      },
+      typed: const {},
+    );
+  }
+
+  /// The pad holds a sum that is not an amount. Zero is one here: it takes
+  /// that person out of the money.
+  bool get _padBad => !_calc.isEmpty && _calc.paise == null && !_padZero;
+
+  bool get _padZero =>
+      _calc.error == AmountError.notPositive && _calc.totalPaise == 0;
 
   void _press(String key) {
     final next = _calc.press(key);
@@ -269,8 +282,9 @@ class _SplitHowState extends State<SplitHow> {
 
   /// The pad's amount as the plan's unit: paise, basis points or shares.
   void _commit() {
-    final paise = _calc.isEmpty ? 0 : _calc.paise;
-    if (paise == null) return;
+    if (_padBad) return;
+    final paise = _calc.isEmpty ? 0 : _calc.totalPaise;
+    if (_plan.type == SplitType.equal) _leaveEqual();
     final value = switch (_plan.type) {
       SplitType.shares => paise ~/ 100,
       SplitType.adjust => _less ? -paise : paise,
@@ -280,9 +294,9 @@ class _SplitHowState extends State<SplitHow> {
   }
 
   void _switchType(SplitType type) {
-    _kept[_plan.type] = _plan.inputs;
-    _locked.clear();
-    _plan = _plan.copyWith(type: type, inputs: _kept[type] ?? {});
+    _kept[_plan.type] = (_plan.inputs, _plan.typed);
+    final (inputs, typed) = _kept[type] ?? (<String, int>{}, <String>{});
+    _plan = _plan.copyWith(type: type, inputs: inputs, typed: typed);
   }
 
   void _setType(int index) {
@@ -298,6 +312,10 @@ class _SplitHowState extends State<SplitHow> {
       }
     });
   }
+
+  /// Hands [plan] back, noting who it was chosen over.
+  void _finish(SplitPlan plan) =>
+      widget.onDone(plan.copyWith(among: _ids.toSet()));
 
   void _toggleIn(String id) => setState(() {
     final out = {..._plan.out};
@@ -322,7 +340,7 @@ class _SplitHowState extends State<SplitHow> {
       switch (_plan.type) {
         SplitType.equal => null,
         SplitType.exact =>
-          _locked.contains(id) ? l10n.splitPadTyped : l10n.splitPadShares,
+          _plan.typed.contains(id) ? l10n.splitPadTyped : l10n.splitPadShares,
         SplitType.percent ||
         SplitType.shares => share == null ? null : _rupees(share),
         SplitType.adjust => _signed(_plan.inputs[id] ?? 0),
@@ -402,7 +420,7 @@ class _SplitHowState extends State<SplitHow> {
     final people = widget.people;
     final at = _ids.indexOf(id);
     final next = at < people.length - 1 ? people[at + 1].id : null;
-    final typed = _locked.contains(id) && _target != null;
+    final typed = _plan.typed.contains(id) && _target != null;
     void close() => setState(() => _padFor = null);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -420,7 +438,7 @@ class _SplitHowState extends State<SplitHow> {
                   label: '${p.name} · ${_word(l10n, p.id, shares?[i])}',
                   single: true,
                   selected: p.id == id,
-                  onTap: () => setState(() => _load(p.id)),
+                  onTap: _padBad ? null : () => setState(() => _load(p.id)),
                 ),
               ],
             ],
@@ -432,7 +450,9 @@ class _SplitHowState extends State<SplitHow> {
         Semantics(
           liveRegion: true,
           child:
-              _plan.type == SplitType.shares || _plan.type == SplitType.percent
+              !_padBad &&
+                  (_plan.type == SplitType.shares ||
+                      _plan.type == SplitType.percent)
               ? Text(
                   _word(l10n, id, shares?[at]),
                   key: const ValueKey('split-pad-value'),
@@ -442,6 +462,7 @@ class _SplitHowState extends State<SplitHow> {
               : AmountReadout(
                   key: const ValueKey('split-pad-value'),
                   calc: _calc,
+                  allowZero: true,
                 ),
         ),
         if (_plan.type == SplitType.adjust) ...[
@@ -464,12 +485,20 @@ class _SplitHowState extends State<SplitHow> {
             kind: FincyButtonKind.outline,
             key: ValueKey(typed ? 'split-pad-rest' : 'split-pad-done'),
             label: typed ? l10n.splitPadRest : l10n.splitDone,
-            onPressed: typed ? () => _free(id) : close,
+            onPressed: typed
+                ? () => _free(id)
+                : _padBad
+                ? null
+                : close,
           ),
           primary: FincyButton(
             key: const ValueKey('split-pad-next'),
             label: next == null ? l10n.splitDone : l10n.splitPadNext,
-            onPressed: next == null ? close : () => setState(() => _load(next)),
+            onPressed: _padBad
+                ? null
+                : next == null
+                ? close
+                : () => setState(() => _load(next)),
           ),
         ),
       ],
@@ -539,7 +568,7 @@ class _SplitHowState extends State<SplitHow> {
               other: other,
               total: widget.total,
               current: _plan,
-              onPick: widget.onDone,
+              onPick: _finish,
             ),
             const SizedBox(height: Space.s16),
             SplitMoreWays(label: l10n.splitMoreWays),
@@ -589,7 +618,7 @@ class _SplitHowState extends State<SplitHow> {
                 l10n.splitPadHint,
                 style: text.bodySmall!.copyWith(color: colors.soft),
               ),
-              if (_locked.isNotEmpty)
+              if (_plan.typed.isNotEmpty)
                 TextButton(
                   key: const ValueKey('split-pad-clear'),
                   onPressed: _clearTyped,
@@ -604,7 +633,7 @@ class _SplitHowState extends State<SplitHow> {
             kind: FincyButtonKind.outline,
             key: const ValueKey('split-how-done'),
             label: l10n.splitDone,
-            onPressed: canDone ? () => widget.onDone(_plan) : null,
+            onPressed: canDone ? () => _finish(_plan) : null,
           ),
         ],
       ),

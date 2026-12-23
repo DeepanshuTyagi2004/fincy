@@ -137,7 +137,10 @@ Future<void> _addPhoto(
     }
     return;
   }
-  if (bytes != null) controller.add(bytes, repo);
+  if (bytes == null) return;
+  controller.add(bytes, repo);
+  // An Undo offered for a removed photo may have no room left now.
+  messenger?.hideCurrentSnackBar();
 }
 
 void _removeWithUndo(

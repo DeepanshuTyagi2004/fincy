@@ -42,6 +42,7 @@ Future<List<LedgerEntry>?> showSettlePaymentPicker(
   required int target,
   required int otherParts,
   required Set<int> picked,
+  Map<int, int> held = const {},
 }) => showFincyBottomSheet<List<LedgerEntry>>(
   context,
   framed: false,
@@ -51,6 +52,7 @@ Future<List<LedgerEntry>?> showSettlePaymentPicker(
     target: target,
     otherParts: otherParts,
     picked: picked,
+    held: held,
   ),
 );
 
@@ -62,6 +64,7 @@ class SettlePaymentPicker extends ConsumerStatefulWidget {
     required this.target,
     required this.otherParts,
     required this.picked,
+    this.held = const {},
   });
 
   /// The user is being paid: received payments are picked; else sent ones.
@@ -74,6 +77,10 @@ class SettlePaymentPicker extends ConsumerStatefulWidget {
 
   /// The payments already in the parts.
   final Set<int> picked;
+
+  /// What the settle-up being changed already holds of each payment: still
+  /// there to use.
+  final Map<int, int> held;
 
   @override
   ConsumerState<SettlePaymentPicker> createState() =>
@@ -103,6 +110,8 @@ class _SettlePaymentPickerState extends ConsumerState<SettlePaymentPicker> {
     );
     if (range != null && mounted) setState(() => _range = range);
   }
+
+  int _left(LedgerEntry e) => settleLeftPaise(e) + (widget.held[e.id] ?? 0);
 
   String _categoryOf(LedgerEntry e) => e.direction == Direction.credit
       ? e.incomeCategory ?? 'other_income'
@@ -213,12 +222,12 @@ class _SettlePaymentPickerState extends ConsumerState<SettlePaymentPicker> {
           e,
     ];
     final monthTotal = month.fold(0, (sum, e) => sum + e.paidAmount.value);
-    final monthFree = month.fold(0, (sum, e) => sum + settleLeftPaise(e));
+    final monthFree = month.fold(0, (sum, e) => sum + _left(e));
     final chosen = [
       for (final e in pool)
         if (_picked.contains(e.id)) e,
     ];
-    final sum = chosen.fold(0, (s, e) => s + settleLeftPaise(e));
+    final sum = chosen.fold(0, (s, e) => s + _left(e));
     final diff = sum + widget.otherParts - widget.target;
     final state = chosen.isEmpty
         ? widget.otherParts > 0
@@ -231,7 +240,7 @@ class _SettlePaymentPickerState extends ConsumerState<SettlePaymentPicker> {
         : l10n.settleCovers;
     String why(LedgerEntry e) {
       final when = splitDateText(l10n, istDay(e.occurredAt), today);
-      final left = settleLeftPaise(e);
+      final left = _left(e);
       final reason = left < e.paidAmount.value
           ? l10n.settleLeftToUse(_money(left))
           : matchesPerson(e, widget.personName)
@@ -245,7 +254,7 @@ class _SettlePaymentPickerState extends ConsumerState<SettlePaymentPicker> {
     }
 
     String sub(LedgerEntry e) {
-      final left = settleLeftPaise(e);
+      final left = _left(e);
       return left < e.paidAmount.value
           ? l10n.settleLeftToUse(_money(left))
           : categoryLabel(l10n, _categoryOf(e));

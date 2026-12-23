@@ -152,15 +152,15 @@ void main() {
       await _open(tester, api, '/settle/$priyaId');
       final chai = await _chai(tester);
       api
-        ..on('POST', '/v1/settlements', (_) => _taken)
         ..on(
-          'GET',
+          'POST',
           '/v1/settlements',
-          (_) => FakeReply(200, {
-            'items': [_saved(chai)],
-            'nextBefore': null,
+          (_) => const FakeReply(409, {
+            'error': 'client_id_reused',
+            'settlementId': 'st9',
           }),
-        );
+        )
+        ..on('GET', '/v1/settlements/st9', (_) => FakeReply(200, _saved(chai)));
       await _recordWith(tester, chai.id);
       expect((await _chai(tester)).settlementLinks, {'st9': chai.paidAmount});
       expect(

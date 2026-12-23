@@ -44,6 +44,29 @@ Future<List<SplitPlan>> _pump(
   return done;
 }
 
+bool _padButton(WidgetTester tester, String key) =>
+    tester.widget<FincyButton>(find.byKey(ValueKey(key))).onPressed != null;
+
+Future<void> _keys(WidgetTester tester, String keys) async {
+  for (final k in keys.split('')) {
+    final key = find.byKey(ValueKey('amount-key-$k'));
+    await tester.ensureVisible(key);
+    await tester.pump();
+    await tester.tap(key);
+    await tester.pump();
+  }
+}
+
+/// Unfolds the signs beside the pad's digits.
+Future<void> _signs(WidgetTester tester) async {
+  final key = find.byKey(const ValueKey('amount-pad-calc'));
+  await tester.ensureVisible(key);
+  await tester.pump();
+  await tester.tap(key);
+  await tester.pump();
+  await tester.pump(const Duration(seconds: 1));
+}
+
 Finder _tab(int i) => find.byKey(ValueKey('split-how-tab-$i'));
 Finder _box(String id) => find.byKey(ValueKey('split-how-amount-$id'));
 Finder _in(String id) => find.byKey(ValueKey('split-how-in-$id'));
@@ -71,6 +94,91 @@ AppLocalizations _l10n(WidgetTester tester) =>
     AppLocalizations.of(tester.element(find.byType(SplitHow)));
 
 void main() {
+  group('review fixes', () {
+    for (final (tab, name) in const [
+      (1, 'exact'),
+      (2, 'percent'),
+      (3, 'shares'),
+    ]) {
+      testWidgets('2. a typed 0 is taken as 0 ($name)', (tester) async {
+        await _pump(tester);
+        await tester.tap(_tab(tab));
+        await tester.pump();
+        await _type(tester, 'a', '5');
+        final before = _text(tester, 'a');
+        await _type(tester, 'a', '0');
+        expect(_text(tester, 'a'), isNot(before));
+        expect(_text(tester, 'a'), switch (tab) {
+          1 => '₹0',
+          2 => '0%',
+          _ => _l10n(tester).splitShareCount(0),
+        });
+      });
+    }
+
+    testWidgets('2. a typed 0 on an adjustment, and 5−5, are 0', (
+      tester,
+    ) async {
+      final done = await _pump(tester);
+      await tester.tap(_tab(4));
+      await tester.pump();
+      await _type(tester, 'a', '30');
+      await tester.tap(_box('a'));
+      await tester.pump();
+      await _signs(tester);
+      await _keys(tester, '5−5');
+      await tester.tap(find.byKey(const ValueKey('split-pad-done')));
+      await tester.pump();
+      await tester.tap(find.byKey(const ValueKey('split-how-done')));
+      expect(done.single.inputs['a'], 0);
+    });
+
+    testWidgets('2. a sum that cannot be used holds Done and Next', (
+      tester,
+    ) async {
+      await _pump(tester);
+      await tester.tap(_tab(1));
+      await tester.pump();
+      await tester.tap(_box('a'));
+      await tester.pump();
+      await _signs(tester);
+      await _keys(tester, '5−9');
+      expect(_padButton(tester, 'split-pad-next'), isFalse);
+      expect(find.text(_l10n(tester).calcNotPositive), findsOneWidget);
+      await _keys(tester, '⌫⌫⌫⌫');
+      await _keys(tester, '0');
+      expect(find.text(_l10n(tester).calcNotPositive), findsNothing);
+      expect(_padButton(tester, 'split-pad-next'), isTrue);
+    });
+
+    testWidgets('3. typed amounts stay put when How is opened again', (
+      tester,
+    ) async {
+      final done = await _pump(tester);
+      await tester.tap(_tab(1));
+      await tester.pump();
+      await _type(tester, 'me', '50');
+      await tester.tap(find.byKey(const ValueKey('split-how-done')));
+      await tester.pumpWidget(const SizedBox());
+      await _pump(tester, plan: done.single);
+      await _type(tester, 'a', '20');
+      expect(_text(tester, 'me'), '₹50');
+      expect(_text(tester, 'c'), '₹230');
+    });
+
+    testWidgets('13. tapping an amount in Equal changes nothing until a key', (
+      tester,
+    ) async {
+      final done = await _pump(tester);
+      await tester.tap(_box('a'));
+      await tester.pump();
+      await tester.tap(find.byKey(const ValueKey('split-pad-done')));
+      await tester.pump();
+      await tester.tap(find.byKey(const ValueKey('split-how-done')));
+      expect(done.single.type, SplitType.equal);
+    });
+  });
+
   group('tabs and equal', () {
     testWidgets('equal shows exact amounts, paise when not whole', (
       tester,
@@ -154,7 +262,8 @@ void main() {
       await tester.pump();
       await _type(tester, 'me', '0');
       await tester.tap(find.byKey(const ValueKey('split-how-done')));
-      expect(done.single.inputs, {'a': 15000, 'me': 0, 'c': 15000});
+      // What was typed stays put: the untyped row takes the rest.
+      expect(done.single.inputs, {'a': 10000, 'me': 0, 'c': 20000});
     });
 
     testWidgets('a changed total recomputes the status, keeps inputs', (

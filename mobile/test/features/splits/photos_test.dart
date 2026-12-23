@@ -182,6 +182,23 @@ void main() {
       expect(_add, findsOneWidget);
     });
 
+    shellTest('the Undo offer goes when a photo is added', (tester) async {
+      final rig = _Rig();
+      await openSplits(
+        tester,
+        _api(),
+        location: '/split/new',
+        overrides: rig.overrides,
+      );
+      for (var i = 0; i < 4; i++) {
+        await _tap(tester, _add);
+      }
+      await _tap(tester, find.byKey(const ValueKey('photo-remove')).first);
+      expect(find.text('Undo'), findsOneWidget);
+      await _tap(tester, _add);
+      expect(find.text('Undo'), findsNothing);
+    });
+
     shellTest('remove and retry taps do not overlap', (tester) async {
       final rig = _Rig();
       rig.files.fail = true;

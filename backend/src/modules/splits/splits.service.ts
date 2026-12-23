@@ -355,7 +355,7 @@ async function toSplitDtos(em: EntityManager, ids: string[]): Promise<SplitDto[]
     ids,
   );
   const shares = await rows(em, `select split_id, user_id, paise from split_shares where split_id in (${marks}) order by created_at, user_id`, ids);
-  const files = await rows(em, `select id, split_id from files where split_id in (${marks}) order by created_at, id`, ids);
+  const files = await rows(em, `select id, split_id from files where split_id in (${marks}) order by position, created_at, id`, ids);
   const byId = new Map(found.map((r) => [r.id as string, r]));
   return ids.map((id) => {
     const r = byId.get(id)!;
@@ -585,7 +585,8 @@ async function validateParticipants(em: EntityManager, userId: string, input: Sp
  * result, with nothing saved, counted or pushed again. The read answers a later retry before any check that
  * may have changed since (daily limit, membership). Two requests that both pass it are settled by the unique
  * index: the loser's transaction rolls back and it reads the winner's row. The same id with other content is
- * refused (409 `client_id_reused`), so an edited form is neither saved twice nor answered with the old one.
+ * refused (409 `client_id_reused`, with `settlementId` for a settle-up), so an edited form is neither saved
+ * twice nor answered with the old one.
  */
 async function saveOnce<T>(
   em: EntityManager,
@@ -602,7 +603,8 @@ async function saveOnce<T>(
   const saved = async (): Promise<T | undefined> => {
     const [r] = await rows(em, `select id, client_hash from ${table} where ${creatorColumn} = ? and client_id = ?`, [userId, clientId]);
     if (r === undefined) return undefined;
-    if (r.client_hash !== clientHash) throw new HttpError(409, 'client_id_reused');
+    // The row is the caller's own (`creatorColumn`), so naming a settle-up tells nobody else anything.
+    if (r.client_hash !== clientHash) throw new HttpError(409, 'client_id_reused', table === 'settlements' ? { settlementId: r.id } : {});
     return read(r.id as string);
   };
   const earlier = await saved();

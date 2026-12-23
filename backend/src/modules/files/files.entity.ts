@@ -18,6 +18,8 @@ export const FileSchema = defineEntity({
     storageKey: p.string(),
     contentType: p.string(),
     bytes: p.integer(),
+    /** Its place among a split's photos, as the split's form sent them. */
+    position: p.integer().default(0),
     /** Set when the file is a group's photo. Null again when the group goes (the purge job removes the blob). */
     group: () => p.manyToOne(GroupSchema).deleteRule('set null').updateRule('cascade').nullable(),
     /** Set when the file belongs to a split. */

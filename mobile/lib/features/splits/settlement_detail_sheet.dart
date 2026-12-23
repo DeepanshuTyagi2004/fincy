@@ -16,6 +16,7 @@ import '../../widgets/confirm_dialog.dart';
 import '../../widgets/fincy_bottom_sheet.dart';
 import '../../widgets/fincy_button.dart';
 import '../../widgets/list_row.dart';
+import '../../widgets/poster_text.dart';
 import '../../widgets/section_header.dart';
 import '../shell/fincy_snack.dart';
 import '../transaction/entry_display.dart';
@@ -187,8 +188,22 @@ class _SettlementDetailSheetState extends ConsumerState<SettlementDetailSheet> {
   Future<void> _pickPayments(
     List<({LedgerEntry payment, Paise part})> linked,
   ) async {
-    final s = widget.settlement;
+    var s = widget.settlement;
     final engine = ref.read(engineProvider);
+    // A row of a divided settle-up: the payments are behind the whole of it.
+    if (s.settleUpId case final whole?) {
+      try {
+        s = await ref.read(splitsRepositoryProvider).settlement(whole);
+      } on Object {
+        if (mounted) {
+          setState(
+            () => _error = AppLocalizations.of(context).settleOpenFailed,
+          );
+        }
+        return;
+      }
+      if (!mounted) return;
+    }
     final picked = await showSettlePaymentPicker(
       context,
       receiving: s.paid == false,
@@ -196,6 +211,7 @@ class _SettlementDetailSheetState extends ConsumerState<SettlementDetailSheet> {
       target: s.paise,
       otherParts: 0,
       picked: {for (final p in linked) p.payment.id},
+      held: {for (final p in linked) p.payment.id: p.part.value},
     );
     if (picked == null) return;
     if (picked.isEmpty) return unlinkSettlement(engine, s.linkId);
@@ -291,7 +307,8 @@ class _SettlementDetailSheetState extends ConsumerState<SettlementDetailSheet> {
       children: [
         Semantics(
           header: true,
-          child: Text(l10n.settleDetailTitle, style: FincyType.say34),
+          // PosterText: it never breaks at the hyphen.
+          child: PosterText(l10n.settleDetailTitle, style: FincyType.say34),
         ),
         const SizedBox(height: Space.s24),
         Text(

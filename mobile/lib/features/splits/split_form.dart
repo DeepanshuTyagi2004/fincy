@@ -16,6 +16,7 @@ import '../../app/theme/tokens.dart';
 import '../../l10n/gen/app_localizations.dart';
 import '../../widgets/amount_calculator.dart';
 import '../../widgets/amount_text.dart';
+import '../../widgets/confirm_dialog.dart';
 import '../../widgets/fincy_bottom_sheet.dart';
 import '../../widgets/fincy_button.dart';
 import '../../widgets/section_header.dart';
@@ -346,10 +347,14 @@ class _SplitFormState extends ConsumerState<SplitForm> {
         for (final id in [e.payerUserId, for (final s in e.shares) s.userId])
           if (id != me) id,
       });
+    final inputs = {for (final s in e.shares) key(s.userId): s.paise};
     _plan = SplitPlan(
       type: SplitType.exact,
       payerId: key(e.payerUserId),
-      inputs: {for (final s in e.shares) key(s.userId): s.paise},
+      inputs: inputs,
+      // Every saved amount stays put until handed back.
+      typed: inputs.keys.toSet(),
+      among: {'me', key(e.payerUserId), ...inputs.keys},
     );
   }
 
@@ -423,6 +428,8 @@ class _SplitFormState extends ConsumerState<SplitForm> {
     final plan = _plan;
     if (keep.containsAll(plan.out) &&
         keep.containsAll(plan.inputs.keys) &&
+        keep.containsAll(plan.typed) &&
+        keep.containsAll(plan.among ?? const {}) &&
         keep.contains(plan.payerId)) {
       return plan;
     }
@@ -433,6 +440,8 @@ class _SplitFormState extends ConsumerState<SplitForm> {
         for (final e in plan.inputs.entries)
           if (keep.contains(e.key)) e.key: e.value,
       },
+      typed: plan.typed.intersection(keep),
+      among: plan.among?.intersection(keep),
     );
   }
 
@@ -614,10 +623,11 @@ class _SplitFormState extends ConsumerState<SplitForm> {
     }
     final ids = _ids(people);
     final note = _note.text.trim();
+    final shares = computeSplit(total: total, ids: ids, plan: _plan).shares;
     final draft = buildSplitDraft(
       total: total,
       ids: ids,
-      shares: computeSplit(total: total, ids: ids, plan: _plan).shares,
+      shares: shares,
       payerId: _plan.payerId,
       meUserId: me,
       groupId: _groupId,
@@ -649,6 +659,32 @@ class _SplitFormState extends ConsumerState<SplitForm> {
     final request = draft.server!;
     final editing = widget.editing;
 
+    // Someone added after the amounts were chosen has none: say so.
+    final among = _plan.among;
+    final left = [
+      if (_plan.type != SplitType.equal && among != null && shares != null)
+        for (final (i, p) in people.indexed)
+          if (!among.contains(p.id) && shares[i + 1] == 0) p.name,
+    ];
+    if (left.isNotEmpty) {
+      final go = await showFincyDialog<bool>(
+        context,
+        builder: (dialog) => SilkDialog(
+          title: l10n.splitNoShareTitle,
+          message: l10n.splitNoShareMessage(left.join(', '), left.length),
+          confirmLabel: l10n.splitNoShareSave,
+          onConfirm: () => Navigator.of(dialog).pop(true),
+          secondaryLabel: l10n.splitNoShareChange,
+          onSecondary: () => Navigator.of(dialog).pop(false),
+        ),
+      );
+      if (!mounted || go == null) return;
+      if (!go) {
+        final hue = ref.read(profileProvider).value?.orbHue.name;
+        return _openHow(_howPeople(l10n, people, hue));
+      }
+    }
+
     setState(() {
       _busy = true;
       _error = null;
@@ -678,6 +714,8 @@ class _SplitFormState extends ConsumerState<SplitForm> {
         if (!mounted) return;
         final ticket = await _waitForTicket();
         if (!mounted) return;
+        // Kept: a send that fails must not cost a second wait.
+        _ticket = ticket;
         if (ticket == null) {
           setState(() => _busy = false);
           // The popup has nothing behind the wait to go back to.
@@ -719,6 +757,7 @@ class _SplitFormState extends ConsumerState<SplitForm> {
           }
         case SplitNeedsCountdown():
           // The ticket was refused: the server wants another wait.
+          _ticket = null;
           if (mounted) {
             setState(() {
               _busy = false;
