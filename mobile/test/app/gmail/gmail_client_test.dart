@@ -452,4 +452,11 @@ void main() {
     expect(fromAddress('alerts@jkb.bank.in (J&K Bank)'), 'alerts@jkb.bank.in');
     expect(fromAddress('"J&K Bank" alerts@jkb.bank.in'), 'alerts@jkb.bank.in');
   });
+
+  test('a display name that is the address itself is fine', () {
+    expect(
+      fromAddress('alerts@jkb.bank.in <Alerts@jkb.bank.in>'),
+      'alerts@jkb.bank.in',
+    );
+  });
 }

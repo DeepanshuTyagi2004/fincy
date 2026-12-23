@@ -328,10 +328,14 @@ String fromAddress(String header) {
     }
   }
   if (quoted || comments > 0 || angled || angles.length > 1) return '';
-  // Beside `<a@b.c>` there is only a name, which holds no address.
+  // Beside `<a@b.c>` there is only a name, which holds no other address.
   final outside = bare.toString().trim();
-  if (angles.isNotEmpty && outside.contains('@')) return '';
   final address = angles.isEmpty ? outside : angles.single.toString().trim();
+  if (angles.isNotEmpty &&
+      outside.contains('@') &&
+      outside.toLowerCase() != address.toLowerCase()) {
+    return '';
+  }
   return address.contains(RegExp(r'[\s,;]')) ? '' : address.toLowerCase();
 }
 
