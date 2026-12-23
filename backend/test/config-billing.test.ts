@@ -39,4 +39,20 @@ describe('billing config', () => {
   it('rejects an invalid sandbox flag without printing it', () => {
     expect(() => loadConfig({ ...DEV, STORE_ALLOW_SANDBOX: 'maybe' })).toThrow(/^Invalid environment variables: STORE_ALLOW_SANDBOX$/);
   });
+
+  it('takes a list of store reviewer user ids for production, empty by default', () => {
+    expect(loadConfig(PROD_ENV).STORE_REVIEWER_USER_IDS).toEqual([]);
+    expect(loadConfig({ ...PROD_ENV, STORE_REVIEWER_USER_IDS: '' }).STORE_REVIEWER_USER_IDS).toEqual([]);
+    const a = '3f2b8c1e-0000-4000-8000-000000000001';
+    const b = '3f2b8c1e-0000-4000-8000-00000000000A';
+    expect(loadConfig({ ...PROD_ENV, STORE_REVIEWER_USER_IDS: ` ${a} , ${b}` }).STORE_REVIEWER_USER_IDS).toEqual([a, b.toLowerCase()]);
+  });
+
+  it('rejects a reviewer list that is not all ids, without printing it', () => {
+    const a = '3f2b8c1e-0000-4000-8000-000000000001';
+    for (const bad of ['nope', `${a},`, `${a};${a}`, '*']) {
+      expect(() => loadConfig({ ...PROD_ENV, STORE_REVIEWER_USER_IDS: bad })).toThrow(/^Invalid environment variables: STORE_REVIEWER_USER_IDS$/);
+    }
+  });
+
 });

@@ -60,6 +60,26 @@ describe('split_edit migration', () => {
 });
 
 describe('migrate', () => {
+  it('removes investments registry votes and refuses new ones, and down allows them again (#213)', async () => {
+    await withEmptyOrm(async (orm) => {
+      await orm.migrator.up({ to: 'Migration20261223000300_settle_up' });
+      const sql = (query: string) => orm.em.fork().execute(query);
+      const id = crypto.randomUUID();
+      await sql(`insert into users (id, created_at, updated_at) values ('${id}', now(), now())`);
+      const vote = (hash: string, category: string) =>
+        sql(`insert into registry_votes (id, created_at, updated_at, user_id, upi_hash, category)
+             values (gen_random_uuid(), now(), now(), '${id}', '${hash}', '${category}')`);
+      await vote('a', 'investments');
+      await vote('b', 'food');
+      await orm.migrator.up({ to: 'Migration20261223000400_registry_no_investments' });
+      expect(await sql('select category from registry_votes')).toEqual([{ category: 'food' }]);
+      await expect(vote('c', 'investments')).rejects.toThrow(/registry_votes_category_check/);
+      await expect(vote('d', 'health')).rejects.toThrow(/registry_votes_category_check/);
+      await orm.migrator.down({ to: 'Migration20261223000300_settle_up' });
+      await vote('c', 'investments');
+    });
+  });
+
   it('runs each migration once when several instances start together', async () => {
     await withEmptyOrm(async (orm, db) => {
       const others = await Promise.all([createOrm(db.config), createOrm(db.config)]);

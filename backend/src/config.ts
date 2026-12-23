@@ -55,6 +55,13 @@ const EnvSchema = z
     APPLE_APP_ID: optional.transform((v) => (v === undefined ? undefined : Number(v))).pipe(z.number().int().positive().optional()),
     /** Sandbox / test purchases count only when true. Default: allowed outside production. */
     STORE_ALLOW_SANDBOX: z.enum(['true', 'false']).optional(),
+    /**
+     * Comma-separated Fincy user ids of store reviewers. Only these accounts may use sandbox or test
+     * purchases where sandbox is off, as in production (DECISIONS #206). Never log it.
+     */
+    STORE_REVIEWER_USER_IDS: optional
+      .transform((v) => v?.split(',').map((id) => id.trim().toLowerCase()) ?? [])
+      .pipe(z.array(z.guid())),
     /** Google Pub/Sub push (RTDN): expected OIDC audience and service-account email. */
     GOOGLE_RTDN_AUDIENCE: optional,
     GOOGLE_RTDN_SERVICE_ACCOUNT_EMAIL: optional,
@@ -107,8 +114,9 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
   const result = EnvSchema.safeParse(env);
   if (!result.success) {
     // Print only the variable names that failed, never their values.
-    const keys = result.error.issues.map((issue) => issue.path.join('.'));
-    throw new Error(`Invalid environment variables: ${keys.join(', ')}`);
+    // Every variable is top level: the first path segment names it (a list entry adds its index).
+    const keys = new Set(result.error.issues.map((issue) => String(issue.path[0])));
+    throw new Error(`Invalid environment variables: ${[...keys].join(', ')}`);
   }
   return result.data;
 }

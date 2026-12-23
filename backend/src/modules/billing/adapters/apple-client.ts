@@ -16,7 +16,12 @@ export function createAppleVerifier(config: Config): AppleVerifier {
       throw new StoreError('unavailable');
     }
     const roots = readdirSync(ROOTS_DIR).map((name) => readFileSync(new URL(name, ROOTS_DIR)));
-    sides = appleEnvironments({ appId: config.APPLE_APP_ID, allowSandbox: config.STORE_ALLOW_SANDBOX }).map((name) => {
+    const environments = appleEnvironments({
+      appId: config.APPLE_APP_ID,
+      allowSandbox: config.STORE_ALLOW_SANDBOX,
+      reviewers: config.STORE_REVIEWER_USER_IDS,
+    });
+    sides = environments.map((name) => {
       const env = name === 'production' ? Environment.PRODUCTION : Environment.SANDBOX;
       return {
         verifier: new SignedDataVerifier(roots, true, env, bundleId, config.APPLE_APP_ID),

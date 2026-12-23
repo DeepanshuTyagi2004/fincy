@@ -211,28 +211,93 @@ describe('POST /v1/auth/refresh', () => {
     expect(r2.status).toBe(200);
   });
 
-  it('reuse of a used token revokes the whole family', async () => {
+  /** Puts the rotation of `token` further back than the clock says. */
+  const rotatedAgo = (token: string, minutes: number) =>
+    em().nativeUpdate(RefreshTokenSchema, { tokenHash: hashToken(token) } as never, { usedAt: new Date(Date.now() - minutes * 60_000) } as never);
+  const rowsOf = (userId: string) => em().find(RefreshTokenSchema, { user: userId } as never);
+  /** A session whose first token was rotated: `old` then `next`. */
+  async function rotated() {
     const s = await session();
     const r1 = await refreshReq(s.refreshToken, s.deviceId);
-    const reuse = await refreshReq(s.refreshToken, s.deviceId);
-    expect(reuse.status).toBe(401);
-    expect(reuse.body.error).toBe('refresh_reused');
-    const child = await refreshReq(r1.body.refreshToken, s.deviceId);
-    expect(child.status).toBe(401);
-    expect(child.body.error).toBe('invalid_refresh');
+    expect(r1.status).toBe(200);
+    return { old: s.refreshToken as string, next: r1.body.refreshToken as string, deviceId: s.deviceId, userId: s.user.id as string };
+  }
+  const code = async (token: string, deviceId: string) => (await refreshReq(token, deviceId)).body.error;
+  const expectFamilyDead = async (userId: string) => expect((await rowsOf(userId)).every((r) => r.revokedAt !== null)).toBe(true);
+
+  it('a lost reply: the same device presents the rotated token again and gets a new one', async () => {
+    const s = await rotated();
+    await rotatedAgo(s.old, 9);
+    const retry = await refreshReq(s.old, s.deviceId);
+    expect(retry.status).toBe(200);
+    expect(retry.body.refreshToken).not.toBe(s.next);
+    // A second lost reply within the window works too.
+    const again = await refreshReq(s.old, s.deviceId);
+    expect(again.status).toBe(200);
+    const rows = await rowsOf(s.userId);
+    expect(rows.filter((r) => r.revokedAt === null && r.usedAt === null)).toHaveLength(1);
+    expect(new Set(rows.map((r) => r.familyId)).size).toBe(1);
+    expect((await refreshReq(again.body.refreshToken, s.deviceId)).status).toBe(200);
   });
 
-  it('two parallel refreshes with one token: exactly one succeeds and the family is revoked', async () => {
+  it.each(['next', 'retried'] as const)('presenting a replaced replacement (%s) is reuse and revokes the family', async (which) => {
+    const s = await rotated();
+    const retried = (await refreshReq(s.old, s.deviceId)).body.refreshToken as string;
+    const latest = (await refreshReq(s.old, s.deviceId)).body.refreshToken as string;
+    expect(await code(which === 'next' ? s.next : retried, s.deviceId)).toBe('refresh_reused');
+    expect((await refreshReq(latest, s.deviceId)).status).toBe(401);
+    await expectFamilyDead(s.userId);
+  });
+
+  it('reuse after 10 minutes revokes the whole family, and a retry does not extend the window', async () => {
+    const s = await rotated();
+    await rotatedAgo(s.old, 9);
+    const retried = (await refreshReq(s.old, s.deviceId)).body.refreshToken as string;
+    await rotatedAgo(s.old, 11);
+    expect(await code(s.old, s.deviceId)).toBe('refresh_reused');
+    expect(await code(retried, s.deviceId)).toBe('invalid_refresh');
+    await expectFamilyDead(s.userId);
+  });
+
+  it.each([
+    ['another device', async () => {}, 'other-device'],
+    ['its replacement already used', async (s: { next: string; deviceId: string }) => void (await refreshReq(s.next, s.deviceId)), undefined],
+    ['the token expired', async (s: { old: string }) => void (await em().nativeUpdate(RefreshTokenSchema, { tokenHash: hashToken(s.old) } as never, { expiresAt: new Date(Date.now() - 1) } as never)), undefined],
+  ] as const)('reuse revokes the family: %s', async (_name, arrange, device) => {
+    const s = await rotated();
+    await arrange(s);
+    expect(await code(s.old, device ?? s.deviceId)).toBe('refresh_reused');
+    await expectFamilyDead(s.userId);
+  });
+
+  it('a signed-out family stays signed out, and a revoked device gets no retry', async () => {
+    const s = await rotated();
+    await em().nativeUpdate(RefreshTokenSchema, { user: s.userId } as never, { revokedAt: new Date() } as never);
+    expect(await code(s.old, s.deviceId)).toBe('refresh_reused');
+    const d = await rotated();
+    await em().nativeUpdate(DeviceSchema, { user: d.userId } as never, { revokedAt: new Date() } as never);
+    expect(await code(d.old, d.deviceId)).toBe('invalid_refresh');
+    await expectFamilyDead(d.userId);
+    expect(await rowsOf(d.userId)).toHaveLength(2);
+  });
+
+  it('parallel requests with one token leave exactly one live token', async () => {
     const s = await session();
     const results = await Promise.all([1, 2, 3].map(() => refreshReq(s.refreshToken, s.deviceId)));
-    const ok = results.filter((r) => r.status === 200);
-    const bad = results.filter((r) => r.status === 401);
-    expect(ok).toHaveLength(1);
-    expect(bad).toHaveLength(2);
-    expect(bad.every((r) => r.body.error === 'refresh_reused')).toBe(true);
-    expect((await refreshReq(ok[0]!.body.refreshToken, s.deviceId)).status).toBe(401);
-    const rows = await em().find(RefreshTokenSchema, { user: s.user.id } as never);
-    expect(rows.every((r) => r.revokedAt !== null)).toBe(true);
+    expect(results.map((r) => r.status)).toEqual([200, 200, 200]);
+    const live = (await rowsOf(s.user.id)).filter((r) => r.revokedAt === null && r.usedAt === null);
+    expect(live).toHaveLength(1);
+    expect(results.map((r) => hashToken(r.body.refreshToken))).toContain(live[0]!.tokenHash);
+  });
+
+  it('a retry and the replacement arriving together never leave two live tokens', async () => {
+    for (let i = 0; i < 5; i++) {
+      const s = await rotated();
+      const results = await Promise.all([refreshReq(s.old, s.deviceId), refreshReq(s.next, s.deviceId)]);
+      // Whoever comes second is reuse: the family ends.
+      expect(results.map((r) => r.status).sort()).toEqual([200, 401]);
+      await expectFamilyDead(s.userId);
+    }
   });
 
   it('rejects unknown, expired and wrong-device tokens (wrong device revokes the family)', async () => {

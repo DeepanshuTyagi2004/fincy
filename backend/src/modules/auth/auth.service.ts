@@ -10,6 +10,8 @@ import { toUserDto, type User } from '../users/user.dto.js';
 import { RefreshTokenSchema, SecurityEventSchema } from './auth.entity.js';
 
 export const REFRESH_TTL_MS = 30 * 24 * 3600 * 1000;
+/** How long after a rotation the same device may present the rotated token again: the reply may be lost (#210). */
+export const REFRESH_RETRY_MS = 10 * 60 * 1000;
 
 export type OnNewUser = (em: EntityManager, userId: string, referralCode: string | undefined, identity: VerifiedIdentity) => Promise<void>;
 
@@ -150,6 +152,10 @@ type RefreshOutcome = { ok: true; session: Session } | { ok: false; code: 'inval
 /**
  * Rotates a refresh token under a row lock. Reuse (or a device mismatch) revokes the whole family.
  * The revoke commits, then the 401 is thrown, so it is not rolled back.
+ *
+ * One reuse is allowed: the app never got the reply to a refresh. For `REFRESH_RETRY_MS` after the
+ * rotation the same device may present the rotated token again, if its replacement was never used.
+ * That replacement is retired (used and revoked, so presenting it is reuse) and a new one issued.
  */
 export async function refresh(
   em: EntityManager,
@@ -158,30 +164,46 @@ export async function refresh(
   deviceId: string,
 ): Promise<Session> {
   const outcome = await em.fork().transactional<RefreshOutcome>(async (tem) => {
+    const tokenHash = hashToken(presented);
+    // One refresh per family at a time, taken before any row lock: a retry holds the rotated row and needs
+    // its replacement, whose own refresh would otherwise hold that one and wait on the same user (deadlock).
+    const known = (await tem.findOne(RefreshTokenSchema, { tokenHash } as never)) as any;
+    if (known !== null) await tem.execute('select pg_advisory_xact_lock(hashtextextended(?, 0))', [`refresh:${known.familyId}`]);
     const row = (await tem.findOne(
       RefreshTokenSchema,
-      { tokenHash: hashToken(presented) } as never,
-      { lockMode: LockMode.PESSIMISTIC_WRITE, populate: ['user'] as never },
+      { tokenHash } as never,
+      { lockMode: LockMode.PESSIMISTIC_WRITE, populate: ['user'] as never, refresh: true },
     )) as any;
     if (row === null) return { ok: false, code: 'invalid_refresh' };
     const now = new Date();
     const revokeFamily = () =>
       tem.nativeUpdate(RefreshTokenSchema, { familyId: row.familyId, revokedAt: null } as never, { revokedAt: now } as never);
     if (row.usedAt !== null) {
-      await revokeFamily();
-      return { ok: false, code: 'refresh_reused' };
-    }
-    if (row.revokedAt !== null || row.expiresAt <= now) return { ok: false, code: 'invalid_refresh' };
-    if (row.deviceId !== deviceId) {
-      await revokeFamily();
-      return { ok: false, code: 'invalid_refresh' };
+      const retry =
+        row.revokedAt === null && row.expiresAt > now && row.deviceId === deviceId && now.getTime() - row.usedAt.getTime() <= REFRESH_RETRY_MS;
+      const unused = retry
+        ? ((await tem.findOne(RefreshTokenSchema, { familyId: row.familyId, parentId: row.id, usedAt: null, revokedAt: null } as never)) as any)
+        : null;
+      if (unused === null) {
+        await revokeFamily();
+        return { ok: false, code: 'refresh_reused' };
+      }
+      unused.usedAt = now;
+      unused.revokedAt = now;
+    } else {
+      if (row.revokedAt !== null || row.expiresAt <= now) return { ok: false, code: 'invalid_refresh' };
+      if (row.deviceId !== deviceId) {
+        await revokeFamily();
+        return { ok: false, code: 'invalid_refresh' };
+      }
     }
     const device = await tem.findOne(DeviceSchema, { user: row.user.id, deviceId } as never);
     if (row.user.deletedAt !== null || device === null || (device as any).revokedAt !== null) {
       await revokeFamily();
       return { ok: false, code: 'invalid_refresh' };
     }
-    row.usedAt = now;
+    // A retry keeps the first rotation time, so it cannot stretch its own window.
+    row.usedAt ??= now;
     (device as any).lastSeen = now;
     const next = await issueRefreshToken(tem, row.user.id, deviceId, row.familyId, row.id);
     return {
