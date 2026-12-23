@@ -478,6 +478,7 @@ A word learned from stored rows that include `learned` ones feeds itself: undoin
 - **A bank quotes the limit in many ways.** An amount within a few words after "limit" or "lmt" is a limit, never the spend, unless a money verb stands between ("Overdraft Limit A/c XX1234 is debited by Rs 500"). A foreign-currency alert often quotes no other rupee amount, so it makes no payment.
 - **`reclassify()` never runs inside a transaction.** With one classify running and a second queued, the transaction waits for the second and the second waits for the database: every later query hangs. Reclassify after the commit.
 - **A parser fix corrects only what is read again (2026-12-23).** SMS are read again after a bundle update; emails were not, so a misread email stayed wrong. A fix to the generic reader needs a bundle version bump: `staleEmailIds` and `needsRescan` both key on it.
+- **A typed-in name is not a payee to learn from (2026-12-23).** A hand-added entry's `counterparty` is a title the user gave one entry (#27, #78). The classifier tells such a row by its lack of source events, so a test row that stands for a bank payment needs a `source_events` row and a `txn_events` link.
 
 ## Read after the row lock (2026-12-23)
 

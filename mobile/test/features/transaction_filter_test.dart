@@ -86,6 +86,15 @@ void main() {
     expect(run(const TransactionFilter(query: 'SWIG')), [1]);
   });
 
+  test('search matches the note of a hand-added entry', () {
+    final found = filterEntries(
+      [entry(id: 1, note: 'Two cups'), entry(id: 2)],
+      const TransactionFilter(query: 'cups'),
+      _now,
+    );
+    expect(_ids(found), [1]);
+  });
+
   test('search matches the UPI ID', () {
     expect(run(const TransactionFilter(query: 'okhdfc')), [3]);
   });

@@ -146,7 +146,7 @@ class TxnClassification extends Table {
 }
 
 /// What the user decided about one transaction. [kind] is `category`,
-/// `transfer` or `looksRight`.
+/// `transfer`, `looksRight`, or `note` (the text on a hand-added entry).
 @DataClassName('DecisionRow')
 class UserDecisions extends Table {
   IntColumn get txnId => integer()();

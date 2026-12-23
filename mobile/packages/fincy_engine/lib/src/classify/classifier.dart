@@ -80,6 +80,7 @@ final class ClassInput {
     this.scanCategory,
     this.group,
     this.creditHint,
+    this.typedIn = false,
   });
 
   final int id;
@@ -118,6 +119,9 @@ final class ClassInput {
   /// What the credit's own wording says it is, if it said.
   final CreditHint? creditHint;
 
+  /// The user added this entry by hand.
+  final bool typedIn;
+
   /// This input with [scanCategory] set.
   ClassInput withScanCategory(String? category) =>
       _copy(scanCategory: category);
@@ -142,6 +146,7 @@ final class ClassInput {
     scanCategory: scanCategory ?? this.scanCategory,
     group: group ?? this.group,
     creditHint: creditHint,
+    typedIn: typedIn,
   );
 }
 

@@ -35,17 +35,23 @@ void main() {
       ]).split('\r\n');
       expect(
         lines(csv, 1),
-        '2026-12-08,21:42,Spent,Debit,486.50,486.50,other,Swiggy,,HDFC,4521,upi,',
+        '2026-12-08,21:42,Spent,Debit,486.50,486.50,other,Swiggy,,HDFC,4521,upi,,',
       );
       expect(
         lines(csv, 2),
-        '2026-12-09,01:30,Received,Credit,0.05,0.05,,,a@upi,HDFC,,upi,',
+        '2026-12-09,01:30,Received,Credit,0.05,0.05,,,a@upi,HDFC,,upi,,',
       );
       expect(
         lines(csv, 3),
-        '2027-01-01,01:30,Needs review,Unknown,12345678.90,0.00,other,Swiggy,,HDFC,4521,card,',
+        '2027-01-01,01:30,Needs review,Unknown,12345678.90,0.00,other,Swiggy,,HDFC,4521,card,,',
       );
       expect(csv.last, '');
+    });
+
+    test('a note is the last column, never a formula', () {
+      expect(ledgerCsvHeader.last, 'Note');
+      final csv = ledgerCsv([entry(note: '=two, cups')]).split('\r\n');
+      expect(lines(csv, 1), endsWith(',"\'=two, cups"'));
     });
 
     test('a received payment exports its income category, blank when none', () {
@@ -179,11 +185,11 @@ void main() {
         final csv = ledgerCsv(ledger, own: own).split('\r\n');
         expect(csv[0], contains(',Linked group'));
         expect(lines(csv, 1), contains(',Linked,Credit,500.00,200.00,'));
-        expect(lines(csv, 1), endsWith(',upi,7 clubbed'));
+        expect(lines(csv, 1), endsWith(',upi,7 clubbed,'));
         expect(lines(csv, 2), contains(',Linked,Debit,700.00,0.00,'));
-        expect(lines(csv, 2), endsWith(',upi,7 clubbed'));
-        expect(lines(csv, 3), endsWith(',upi,9 suggested'));
-        expect(lines(csv, 4), endsWith(',upi,'));
+        expect(lines(csv, 2), endsWith(',upi,7 clubbed,'));
+        expect(lines(csv, 3), endsWith(',upi,9 suggested,'));
+        expect(lines(csv, 4), endsWith(',upi,,'));
         // A group the engine no longer knows keeps the ledger's direction.
         expect(await ownDirections(ledger, (_) async => null), isEmpty);
       },

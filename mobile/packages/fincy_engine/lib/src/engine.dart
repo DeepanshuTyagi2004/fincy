@@ -117,6 +117,7 @@ final class LedgerEntry {
     this.accountLast4,
     this.counterparty,
     this.upiId,
+    this.note,
     this.category = rules_.defaultCategory,
     this.categorySource = CategorySource.none,
     this.merchantName,
@@ -155,6 +156,9 @@ final class LedgerEntry {
   final String? counterparty;
   final String? upiId;
   final PaymentMethod method;
+
+  /// What the user wrote about a hand-added entry.
+  final String? note;
 
   /// The classifier's category; `other` when nothing matches.
   final String category;
@@ -1577,6 +1581,10 @@ final class FincyEngine {
         if (d.kind == decisionSettlementLink)
           d.txnId: ?parseSettlementLink(d.value),
     };
+    final notes = {
+      for (final d in decisions)
+        if (d.kind == decisionNote) d.txnId: d.value,
+    };
     final scans = await _matchedScans();
     final channels = await _db.channelsByTxn();
     final byId = {for (final (txn, _) in rows) txn.id: txn};
@@ -1593,6 +1601,7 @@ final class FincyEngine {
           settle: settles[txn.id],
           scan: scans[txn.id],
           channels: channels[txn.id],
+          note: notes[txn.id],
           original: original,
           linked: cls?.transferKind == TransferKind.pair.name
               ? byId[cls!.linkedTxnId]
@@ -2102,6 +2111,7 @@ final class FincyEngine {
     String category = rules_.defaultCategory,
     String? bank,
     String? accountLast4,
+    String? note,
   }) async {
     _checkManualAmount(amount);
     final id = await _db.transaction(() async {
@@ -2114,6 +2124,7 @@ final class FincyEngine {
         accountLast4,
       );
       await _storeDecision(id, decisionCategory, category.trim().toLowerCase());
+      await _storeNote(id, note);
       return id;
     });
     await _classifySaved();
@@ -2132,6 +2143,7 @@ final class FincyEngine {
     String category = 'from_people',
     String? bank,
     String? accountLast4,
+    String? note,
   }) async {
     _checkManualAmount(amount);
     final value = category.trim().toLowerCase();
@@ -2148,10 +2160,18 @@ final class FincyEngine {
         accountLast4,
       );
       await _storeDecision(id, decisionCategory, value);
+      await _storeNote(id, note);
       return id;
     });
     await _classifySaved();
     return id;
+  }
+
+  /// The user's own words on a hand-added entry, kept with their decisions so
+  /// they go when the entry does.
+  Future<void> _storeNote(int txnId, String? note) async {
+    final text = note?.trim() ?? '';
+    if (text.isNotEmpty) await _storeDecision(txnId, decisionNote, text);
   }
 
   /// Classifies after a hand-added entry was committed. Never inside its
@@ -2796,6 +2816,7 @@ LedgerEntry _entryOf(
   ScanRow? scan,
   TxnRow? linked,
   Set<Channel>? channels,
+  String? note,
   bool original = false,
 }) {
   final ruleCategory = resolver.ruleCategoryOf(
@@ -2817,6 +2838,7 @@ LedgerEntry _entryOf(
     occurredAt: row.occurredAt.toUtc(),
     bank: row.bank,
     accountLast4: row.accountLast4,
+    note: note,
     counterparty: payee.counterparty,
     upiId: payee.upiId,
     method: PaymentMethod.values.byName(row.method),

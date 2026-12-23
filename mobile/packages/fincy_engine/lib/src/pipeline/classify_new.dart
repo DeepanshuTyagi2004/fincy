@@ -151,13 +151,14 @@ Future<List<LearnSample>> _storedSamples(FincyDatabase db) async {
         'c.ledger_class AS cls '
         'FROM transactions t JOIN txn_classification c ON c.txn_id = t.id '
         "WHERE c.ledger_class IN ('spend', 'income') "
+        'AND EXISTS (SELECT 1 FROM txn_events e WHERE e.txn_id = t.id) '
         'AND (t.counterparty IS NOT NULL OR t.upi_id IS NOT NULL) '
         'AND c.category_source IN (?, ?)',
         variables: [
           Variable.withString(CategorySource.userTxn.name),
           Variable.withString(CategorySource.userRule.name),
         ],
-        readsFrom: {db.transactions, db.txnClassification},
+        readsFrom: {db.transactions, db.txnClassification, db.txnEvents},
       )
       .get();
   return [

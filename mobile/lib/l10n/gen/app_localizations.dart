@@ -4840,6 +4840,48 @@ abstract class AppLocalizations {
   /// **'Could not save this expense. Try again.'**
   String get addSaveFailed;
 
+  /// Add form button that opens the optional name and note.
+  ///
+  /// In en, this message translates to:
+  /// **'Add name or note'**
+  String get addDetails;
+
+  /// The same button once only a note was given.
+  ///
+  /// In en, this message translates to:
+  /// **'Note added'**
+  String get addNoteAdded;
+
+  /// Title of the sheet with the optional name and note.
+  ///
+  /// In en, this message translates to:
+  /// **'Name and note'**
+  String get addDetailsTitle;
+
+  /// Field label: what the entry is called.
+  ///
+  /// In en, this message translates to:
+  /// **'Name (optional)'**
+  String get addNameLabel;
+
+  /// Field label: a note on the entry.
+  ///
+  /// In en, this message translates to:
+  /// **'Note (optional)'**
+  String get addNoteLabel;
+
+  /// Closes the name and note sheet, keeping what was typed.
+  ///
+  /// In en, this message translates to:
+  /// **'Done'**
+  String get addDetailsDone;
+
+  /// Detail row label for the note on a hand-added entry.
+  ///
+  /// In en, this message translates to:
+  /// **'Note'**
+  String get txnNote;
+
   /// Detail row value for a payment added from a bank statement.
   ///
   /// In en, this message translates to:

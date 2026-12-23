@@ -212,6 +212,7 @@ bool _matchesQuery(
   if (q.isEmpty) return true;
   if ((e.counterparty ?? '').toLowerCase().contains(q)) return true;
   if ((e.upiId ?? '').toLowerCase().contains(q)) return true;
+  if ((e.note ?? '').toLowerCase().contains(q)) return true;
   // The name the row and Top spends show for a known merchant (#121).
   if ((e.merchantName ?? '').toLowerCase().contains(q)) return true;
   if (categoryName != null) {

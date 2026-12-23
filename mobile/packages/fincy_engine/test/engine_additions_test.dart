@@ -511,6 +511,71 @@ void main() {
       },
     );
 
+    test('a note is kept, trimmed, on spends and money received', () async {
+      final at = DateTime.utc(2026, 1, 5);
+      final spend = await engine.addManualExpense(
+        amount: const Paise(100),
+        occurredAt: at,
+        label: 'Chai wala',
+        note: '  two cups\nwith Ravi ',
+      );
+      await engine.addManualIncome(
+        amount: const Paise(200),
+        occurredAt: at.add(const Duration(days: 1)),
+        label: 'Ravi',
+        note: 'paid back',
+      );
+      await engine.addManualExpense(
+        amount: const Paise(300),
+        occurredAt: at.add(const Duration(days: 2)),
+        label: 'Other',
+        note: '   ',
+      );
+      final rows = await engine.watchLedger().first;
+      expect(
+        {for (final r in rows) r.counterparty: r.note},
+        {
+          'Chai wala': 'two cups\nwith Ravi',
+          'Ravi': 'paid back',
+          'Other': null,
+        },
+      );
+      await engine.deleteManualEntry(spend);
+      expect(
+        await engine.database
+            .customSelect(
+              "SELECT 1 FROM user_decisions WHERE txn_id = $spend "
+              "AND kind = 'note'",
+            )
+            .get(),
+        isEmpty,
+      );
+    });
+
+    test('a named entry teaches no other payment its category', () async {
+      await engine.addManualExpense(
+        amount: const Paise(100),
+        occurredAt: DateTime.utc(2026, 12, 1),
+        label: 'Zorbix',
+        category: 'travel',
+      );
+      await engine.ingest([
+        smsOf(
+          'Rs 199.00 debited from A/c XX1234 to ZORBIX. UPI Reference '
+          'number 634511111111',
+          DateTime.utc(2026, 12, 3),
+        ),
+      ]);
+      // The second run is the full one, which learns from the whole ledger.
+      for (var run = 0; run < 2; run++) {
+        final paid = (await engine.watchLedger().first).singleWhere(
+          (e) => !e.isManual,
+        );
+        expect(paid.category, 'other', reason: 'run $run');
+        await engine.reclassify();
+      }
+    });
+
     test('the default category stores no rule', () async {
       await engine.addManualExpense(
         amount: const Paise(100),

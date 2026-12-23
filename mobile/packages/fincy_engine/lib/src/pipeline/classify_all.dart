@@ -28,6 +28,7 @@ const decisionCategory = 'category';
 const decisionTransfer = 'transfer';
 const decisionLooksRight = 'looksRight';
 const decisionExclude = 'exclude';
+const decisionNote = 'note';
 
 /// The user's share of a split payment: value `<paise>:<splitId>`, or
 /// `<paise>/<splitPaise>:<splitId>` when the split's own amount is known.
@@ -218,10 +219,12 @@ Future<void> classifyAll(
 
 /// The spend and income payments the user sorted, by hand or by a rule, as
 /// learning samples. A payment's own earlier `learned` category is never among
-/// them: only the user's choices on [inputs] count.
+/// them: only the user's choices on [inputs] count. A hand-added entry teaches
+/// nothing: its category belongs to it alone, whatever name it was given.
 Iterable<LearnSample> learnSamplesOf(Iterable<ClassInput> inputs) => [
   for (final i in inputs)
-    if ((effectiveClass(i) == LedgerClass.spend ||
+    if (!i.typedIn &&
+        (effectiveClass(i) == LedgerClass.spend ||
             effectiveClass(i) == LedgerClass.income) &&
         (i.counterparty != null || i.upiId != null) &&
         (i.userCategory ?? i.ruleCategory) != null)
@@ -348,6 +351,8 @@ ClassInput classInputOf(
   upiId: r.upiId,
   creditHint: CreditHint.values.asNameMap()[r.creditHint],
   userCategory: decisions?[decisionCategory],
+  // No source events: the user typed it in.
+  typedIn: templateIds == null,
   userTransfer: switch (decisions?[decisionTransfer]) {
     null => null,
     final v => v == 'true',
