@@ -8,23 +8,23 @@ import '../../app/format.dart';
 import '../../app/providers.dart';
 import '../../app/routes.dart';
 import '../../app/theme/fincy_colors.dart';
+import '../../app/theme/fincy_type.dart';
 import '../../app/theme/insights_tokens.dart';
 import '../../app/theme/tokens.dart';
 import '../../l10n/gen/app_localizations.dart';
 import '../../widgets/amount_text.dart';
 import '../../widgets/fincy_card.dart';
 import '../../widgets/list_row.dart';
+import '../../widgets/section_header.dart';
 import '../../widgets/states.dart';
 import '../transaction/entry_display.dart';
 import '../transaction/txn_tile.dart';
 import 'compare_periods.dart';
 import 'insights_providers.dart';
 
-/// Under the Spending overview amount (#98): the pace pill (this month so far
-/// against the same days of last month, with a month-end forecast from day
-/// [InsightsTokens.forecastFromDay]) and the month's biggest spends. During
-/// the first read ([firstReadProvider], #95) the amount above it already says
-/// the messages are being read, so this shows nothing.
+/// The month's biggest spends (#98). During the first read
+/// ([firstReadProvider], #95) the amount at the top already says the messages
+/// are being read, so this shows nothing.
 class SpendInsights extends ConsumerWidget {
   const SpendInsights({super.key});
 
@@ -34,39 +34,46 @@ class SpendInsights extends ConsumerWidget {
       return const SizedBox.shrink();
     }
     final l10n = AppLocalizations.of(context);
-    final compare = ref.watch(compareProvider(monthSoFarQuery));
     final top = ref.watch(topSpendsProvider);
-    if (compare.hasError || top.hasError) {
+    if (top.hasError) {
       return FincyCard(
         child: ErrorState(
           title: l10n.insightsErrorTitle,
           message: l10n.insightsErrorMessage,
           actionLabel: l10n.homeErrorRetry,
-          onAction: () => ref
-            ..invalidate(compareProvider)
-            ..invalidate(topSpendsProvider),
+          onAction: () => ref.invalidate(topSpendsProvider),
         ),
       );
     }
-    final result = compare.value;
     final spends = top.value;
-    if (result == null || spends == null) {
+    if (spends == null) {
       return SizedBox(
         height: Sizes.emptyCardHeight,
         child: LoadingState(message: l10n.insightsLoading),
       );
     }
-    if (!result.comparison.a.settled) return const SizedBox.shrink();
-    final now = ref.watch(nowProvider);
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        if (spends.isNotEmpty) ...[
-          PacePill(comparison: result.comparison, now: now),
-          const SizedBox(height: Space.s16),
-        ],
-        _TopSpends(spends: spends, now: now),
-      ],
+    return _TopSpends(spends: spends, now: ref.watch(nowProvider));
+  }
+}
+
+/// The line under the month's total ([PacePill]), shown once there is
+/// something to set it against.
+class PaceLine extends ConsumerWidget {
+  const PaceLine({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final compare = ref.watch(compareProvider(monthSoFarQuery)).value;
+    final spends = ref.watch(topSpendsProvider).value;
+    if (compare == null ||
+        !compare.comparison.a.settled ||
+        spends == null ||
+        spends.isEmpty) {
+      return const SizedBox.shrink();
+    }
+    return PacePill(
+      comparison: compare.comparison,
+      now: ref.watch(nowProvider),
     );
   }
 }
@@ -83,7 +90,6 @@ class PacePill extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final colors = context.fincyColors;
-    final text = Theme.of(context).textTheme;
     final locale = Localizations.localeOf(context).toString();
     final ist = istNow(now);
     final lastMonth = DateTime.utc(ist.year, ist.month - 1);
@@ -96,15 +102,13 @@ class PacePill extends StatelessWidget {
     final before = comparison.b.spend;
     final diff = spend.value - before.value;
     final String label;
-    var good = false;
     if (before.value == 0) {
       label = l10n.insightsPaceNone(range);
     } else if (diff == 0) {
       label = l10n.insightsPaceSame(range);
     } else {
-      good = diff < 0;
       final amount = formatRupees(Paise(diff.abs()));
-      label = good
+      label = diff < 0
           ? l10n.insightsPaceLess(amount, range)
           : l10n.insightsPaceMore(amount, range);
     }
@@ -117,35 +121,19 @@ class PacePill extends StatelessWidget {
           )
         : null;
 
-    return Wrap(
-      spacing: Space.s8,
-      runSpacing: Space.s8,
-      crossAxisAlignment: WrapCrossAlignment.center,
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        DecoratedBox(
+        Text(
           key: const ValueKey('pace-pill'),
-          decoration: BoxDecoration(
-            color: good ? colors.accentSoft : colors.surface2,
-            borderRadius: BorderRadius.circular(Radii.pill),
-          ),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(
-              horizontal: Space.s12,
-              vertical: Space.s8,
-            ),
-            child: Text(
-              label,
-              style: text.labelMedium!.copyWith(
-                color: good ? colors.accent : colors.text,
-              ),
-            ),
-          ),
+          label,
+          style: FincyType.p.copyWith(color: colors.soft),
         ),
         if (forecast != null)
           Text(
             key: const ValueKey('pace-forecast'),
             l10n.insightsPaceForecast(formatRupees(forecast)),
-            style: text.bodySmall!.copyWith(color: colors.text3),
+            style: FincyType.s.copyWith(color: colors.soft),
           ),
       ],
     );
@@ -161,19 +149,10 @@ class _TopSpends extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final colors = context.fincyColors;
-    final text = Theme.of(context).textTheme;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Semantics(
-          header: true,
-          child: Text(
-            l10n.insightsTopSpendsTitle.toUpperCase(),
-            style: text.labelMedium!.copyWith(color: colors.text3),
-          ),
-        ),
-        const SizedBox(height: Space.s4),
+        SectionHeader(title: l10n.insightsTopSpendsTitle),
         if (spends.isEmpty)
           FincyCard(
             child: SizedBox(

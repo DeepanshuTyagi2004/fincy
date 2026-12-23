@@ -12,6 +12,18 @@ typedef TipCopy = ({String title, String why, IconData icon});
 const _weekendDays = 8;
 const _weekdayDays = 20;
 
+/// The category a tip is about, for its colour; null for a tip about spending
+/// in general.
+String? tipPick(SavingsTip tip) => switch (tip.kind) {
+  TipKind.foodDelivery || TipKind.lateNight => 'food',
+  TipKind.categoryAboveAverage => tip.subject,
+  TipKind.subscription => 'subscriptions',
+  TipKind.cabsVsMetro => 'transport',
+  TipKind.smallPayments ||
+  TipKind.weekendSpend ||
+  TipKind.afterSalaryWeek => null,
+};
+
 /// The copy for [tip], from the figures the engine put in `tip.facts`.
 TipCopy tipCopy(AppLocalizations l10n, SavingsTip tip) {
   final f = tip.facts;

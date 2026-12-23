@@ -204,6 +204,12 @@ abstract final class Routes {
   static const splitLimit = '/split/limit';
   static const paywall = '/paywall';
   static const trends = '/trends';
+
+  /// One slice of this month's spending; [key] is its category, or '' for
+  /// the smaller ones gathered as "other".
+  static const insightsCategory = '/insights/category';
+  static String insightsCategoryOf(String key) =>
+      Uri(path: insightsCategory, queryParameters: {'key': key}).toString();
   static const recurring = '/recurring';
   static const terms = '/terms';
   static const add = '/add';

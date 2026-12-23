@@ -13,6 +13,7 @@ import 'package:fincy/app/auth/entitlement.dart';
 import 'package:fincy_engine/fincy_engine.dart';
 import 'package:fincy_engine/src/store/database.dart'
     show TransactionsCompanion;
+import 'package:fincy/features/insights/save_tip_card.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart' show AsyncData;
 import 'package:flutter_riverpod/misc.dart' show Override;
@@ -116,10 +117,6 @@ Future<void> _open(
   );
 }
 
-Finder _labelled(String label) => find.byWidgetPredicate(
-  (w) => w is Semantics && w.properties.label == label,
-);
-
 void main() {
   final five = [_food, _small, _subscription, _weekend, _category];
 
@@ -127,23 +124,32 @@ void main() {
     shellTest('opens three tips and blurs the rest with count and total', (
       tester,
     ) async {
-      await _open(tester, overrides: [_reportOf(_report(five))]);
+      await _open(
+        tester,
+        size: const Size(390, 3000),
+        overrides: [_reportOf(_report(five))],
+      );
       expect(find.text('Save more'), findsOneWidget);
       expect(find.text('Fewer food delivery orders'), findsOneWidget);
       expect(find.text('Small payments add up'), findsOneWidget);
       expect(find.text('Is netflix still worth it?'), findsOneWidget);
-      // The locked ones keep their text blurred behind the overlay.
+      // The locked ones keep their text blurred behind the card.
       expect(find.text('2 more tips · ₹1,350 a month'), findsOneWidget);
       expect(find.text('Unlock with Premium'), findsOneWidget);
       expect(find.text('See the payments'), findsNWidgets(3));
       // The headline counts every tip (#99): 1600+900+499+700+650.
-      expect(_labelled('You could keep ₹4,349 a month'), findsOne);
-      expect(
-        _labelled('Savings rate 18 percent now, 26 percent with the changes'),
-        findsOne,
-      );
+      await tester.ensureVisible(find.byKey(const ValueKey('save-outcome')));
+      expect(find.text('You could keep ₹4,349 a month'), findsOneWidget);
       expect(find.textContaining('5 small changes'), findsOneWidget);
-      expect(find.text('from 18%'), findsOneWidget);
+      expect(find.textContaining('kept 18%'), findsOneWidget);
+      // The largest open saving has the coloured card.
+      expect(
+        find.descendant(
+          of: find.byType(BiggestTipCard),
+          matching: find.text('Fewer food delivery orders'),
+        ),
+        findsOneWidget,
+      );
     });
 
     shellTest('three tips or fewer: nothing is locked', (tester) async {
@@ -198,21 +204,20 @@ void main() {
         );
         expect(find.textContaining('5 more tips'), findsOneWidget);
         expect(find.text('Unlock with Premium'), findsOneWidget);
-        // The gauge has no payments to open, so it is not a button.
-        await tester.tap(find.text('from 18%'));
-        await tester.pumpAndSettle();
-        expect(find.byType(TransactionsPage), findsNothing);
-        expect(
-          _labelled('Savings rate 18 percent now, 26 percent with the changes'),
-          findsOneWidget,
-        );
+        // The closing figures have no payments to open, so are not a button.
+        expect(find.byKey(const ValueKey('save-outcome')), findsNothing);
+        expect(find.textContaining('kept 18%'), findsOneWidget);
         expect(tester.takeException(), isNull);
       });
     }
 
-    shellTest('with a tip open the gauge lists its payments', (tester) async {
+    shellTest('with a tip open the closing total lists its payments', (
+      tester,
+    ) async {
       await _open(tester, overrides: [_reportOf(_report(five, dismissed: 2))]);
-      await tester.tap(find.text('from 18%'));
+      final outcome = find.byKey(const ValueKey('save-outcome'));
+      await tester.ensureVisible(outcome);
+      await tester.tap(outcome);
       await tester.pumpAndSettle();
       expect(find.byType(TransactionsPage), findsOneWidget);
       // The list carries the name of the card it came from (#133).
@@ -301,7 +306,7 @@ void main() {
     });
   });
 
-  group('Gauge', () {
+  group('Savings rate', () {
     shellTest('is hidden without a savings rate, the tips still show', (
       tester,
     ) async {
@@ -311,7 +316,6 @@ void main() {
           _reportOf(_report([_food], rate: null, reach: null)),
         ],
       );
-      expect(find.textContaining('Savings rate'), findsNothing);
       expect(find.textContaining('what you received'), findsNothing);
       expect(find.text('Fewer food delivery orders'), findsOneWidget);
     });
@@ -356,22 +360,20 @@ void main() {
           ],
         );
         expect(find.text(text), findsOneWidget);
-        expect(find.text(reach < 0 ? '10% over' : '5%'), findsOneWidget);
-        expect(find.text('from 40% over'), findsOneWidget);
         expect(find.textContaining('-'), findsNothing);
       });
     }
 
-    shellTest('a loss and a full circle stay on the dial', (tester) async {
+    shellTest('a loss that could end well ahead', (tester) async {
       await _open(
         tester,
         overrides: [
           _reportOf(_report([_food], rate: -20, reach: 140)),
         ],
       );
-      expect(find.text('140%'), findsOneWidget);
+      expect(find.textContaining('keeping 140%'), findsOneWidget);
       // A loss is a percent over, never "-20%".
-      expect(find.text('from 20% over'), findsOneWidget);
+      expect(find.textContaining('spent 20% more'), findsOneWidget);
       expect(find.textContaining('-20%'), findsNothing);
       expect(tester.takeException(), isNull);
     });
@@ -386,7 +388,7 @@ void main() {
         overrides: [_reportOf(_report(const [], settled: false))],
       );
       expect(find.text('Reading your messages'), findsOneWidget);
-      expect(find.text('You could keep'.toUpperCase()), findsNothing);
+      expect(find.textContaining('You could keep'), findsNothing);
     });
 
     shellTest('under four weeks of data: an empty reason, not zeros', (
@@ -677,7 +679,7 @@ void main() {
       final viewportTop = tester.getTopLeft(find.byType(CustomScrollView)).dy;
       // Under the header at first, not yet at the top.
       expect(tester.getTopLeft(line).dy, greaterThan(viewportTop));
-      await tester.drag(find.byType(CustomScrollView), const Offset(0, -2000));
+      await tester.drag(find.byType(CustomScrollView), const Offset(0, -400));
       await tester.pump();
       expect(line, findsOneWidget);
       expect(tester.getTopLeft(line).dy, viewportTop);

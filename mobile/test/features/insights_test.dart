@@ -6,7 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 import '../support/shell_harness.dart';
 
 void main() {
-  shellTest('Insights shows Your patterns, free, below the summary', (
+  shellTest('Insights links to Patterns, free, below the month', (
     tester,
   ) async {
     final engine = await openEngine(tester);
@@ -30,19 +30,25 @@ void main() {
         ),
       ],
     );
+    final row = find.byKey(const ValueKey('also-patterns'));
     await tester.scrollUntilVisible(
-      find.text('Your patterns'),
+      row,
       200,
       scrollable: find.byType(Scrollable).first,
     );
-    expect(find.text('Recurring payments'), findsOneWidget);
-    expect(find.text('Needs your OK'), findsOneWidget);
+    expect(
+      find.descendant(of: row, matching: find.text('1 needs your OK')),
+      findsOneWidget,
+    );
 
-    // Free: answering needs no Premium.
+    // Free: opening and answering need no Premium.
+    await tester.tap(row);
+    await tester.pumpAndSettle();
+    expect(find.text('Recurring payments'), findsOneWidget);
     await tester.scrollUntilVisible(
       find.byKey(const ValueKey('pattern-yes')),
       200,
-      scrollable: find.byType(Scrollable).first,
+      scrollable: find.byType(Scrollable).last,
     );
     expect(find.byKey(const ValueKey('pattern-yes')), findsOneWidget);
     expect(tester.takeException(), isNull);

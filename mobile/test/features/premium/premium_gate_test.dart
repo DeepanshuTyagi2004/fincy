@@ -35,23 +35,33 @@ Future<PremiumRig> _open(
 
 void main() {
   group('PremiumGate on Insights', () {
-    shellTest('Free: View all opens the paywall', (tester) async {
+    shellTest('Free: the Trends card opens the paywall', (tester) async {
       await _open(tester, '/insights');
-      // The pies push the section below the fold.
-      await tester.ensureVisible(find.text('View all'));
+      // The card is below the fold.
+      final card = find.byKey(const ValueKey('entry-trends'));
+      await tester.scrollUntilVisible(
+        card,
+        200,
+        scrollable: find.byType(Scrollable).first,
+      );
       await tester.pumpAndSettle();
-      await tester.tap(find.text('View all'));
+      await tester.tap(card);
       await tester.pumpAndSettle();
       expect(find.byType(PaywallPage), findsOneWidget);
       expect(find.byType(TrendsPage), findsNothing);
     });
 
-    shellTest('Premium: View all opens Trends', (tester) async {
+    shellTest('Premium: the Trends card opens Trends', (tester) async {
       await _open(tester, '/insights', premium: true);
-      // The pies push the section below the fold.
-      await tester.ensureVisible(find.text('View all'));
+      // The card is below the fold.
+      final card = find.byKey(const ValueKey('entry-trends'));
+      await tester.scrollUntilVisible(
+        card,
+        200,
+        scrollable: find.byType(Scrollable).first,
+      );
       await tester.pumpAndSettle();
-      await tester.tap(find.text('View all'));
+      await tester.tap(card);
       await tester.pumpAndSettle();
       expect(find.byType(TrendsPage), findsOneWidget);
       expect(find.byType(PaywallPage), findsNothing);

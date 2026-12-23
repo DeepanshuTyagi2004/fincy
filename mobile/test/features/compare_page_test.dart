@@ -7,6 +7,7 @@ import 'package:fincy/features/transactions/transactions_page.dart';
 import 'package:fincy/app/format.dart';
 import 'package:fincy_engine/fincy_engine.dart';
 import 'package:fincy/widgets/chart_tap.dart';
+import 'package:fincy/widgets/drag_line_chart.dart';
 import 'package:flutter/material.dart';
 import 'package:fincy/app/providers.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -118,10 +119,20 @@ Future<void> _open(
   ],
 );
 
+/// A figure in the two totals at the top.
+Finder _total(String text) =>
+    find.descendant(of: find.byType(ChartTap), matching: find.text(text));
+
 Future<void> _tap(WidgetTester tester, Finder f) async {
   await tester.ensureVisible(f);
   await tester.tap(f);
   await tester.pumpAndSettle();
+}
+
+/// Opens "Compare with" and takes one choice.
+Future<void> _period(WidgetTester tester, String name) async {
+  await _tap(tester, find.byKey(const ValueKey('compare-period')));
+  await _tap(tester, find.byKey(ValueKey('compare-period-$name')));
 }
 
 Future<void> _choose(WidgetTester tester, String chip, String option) async {
@@ -137,13 +148,13 @@ void main() {
     final engine = await _engine(tester);
     await _open(tester, engine);
     expect(find.text('Compare'), findsOneWidget);
-    expect(find.text('₹1,869'), findsOneWidget);
-    expect(find.text('₹2,500'), findsOneWidget);
+    expect(_total('₹1,869'), findsOneWidget);
+    expect(_total('₹2,500'), findsOneWidget);
     expect(find.text('9 Dec'), findsNothing);
     expect(find.text('1–9 Dec'), findsOneWidget);
     expect(find.text('1–9 Nov'), findsOneWidget);
-    expect(find.text('Day by day'), findsOneWidget);
-    expect(find.text('each dot ₹500'), findsOneWidget);
+    expect(find.byType(DragLineChart), findsOneWidget);
+    expect(find.text('₹631 less this period.'), findsOneWidget);
     await tester.scrollUntilVisible(
       find.text('Shopping'),
       200,
@@ -158,35 +169,35 @@ void main() {
   shellTest('full month names last month in full', (tester) async {
     final engine = await _engine(tester);
     await _open(tester, engine);
-    await _tap(tester, find.byKey(const ValueKey('compare-tab-1')));
+    await _period(tester, 'fullMonth');
     expect(find.text('December so far'), findsOneWidget);
     expect(find.text('November'), findsOneWidget);
   });
 
   shellTest('full month keeps last month\'s days after today', (tester) async {
     final engine = await _engine(tester);
+    final semantics = tester.ensureSemantics();
     await _open(tester, engine);
-    await _tap(tester, find.byKey(const ValueKey('compare-tab-1')));
-    // Today is 9 December; November has 30 days, and day 30 opens its own.
-    final day = find.byWidgetPredicate(
-      (w) => w is Semantics && w.properties.label == '30',
-    );
-    await tester.ensureVisible(day);
-    await _tap(tester, day);
+    await _period(tester, 'fullMonth');
+    // Today is 9 December; November has 30 days, and the last one opens its
+    // own month.
+    final chart = tester.getRect(find.byType(DragLineChart));
+    await tester.tapAt(chart.centerRight - const Offset(1, 0));
+    await tester.pumpAndSettle();
+    expect(find.text('See 30 Nov'), findsOneWidget);
+    await _tap(tester, find.byKey(const ValueKey('compare-day')));
     expect(find.text('November 2026'), findsOneWidget);
+    semantics.dispose();
   });
 
-  shellTest('free: More is a locked card that opens the paywall', (
+  shellTest('free: a Premium period says so and opens the paywall', (
     tester,
   ) async {
     final engine = await _engine(tester);
     await _open(tester, engine);
-    await tester.tap(find.byKey(const ValueKey('compare-tab-2')));
-    await tester.pump(const Duration(seconds: 1));
-    expect(find.text('More ways to compare are on Premium'), findsOneWidget);
-    expect(find.byKey(const ValueKey('compare-filter-day')), findsNothing);
-    expect(find.byKey(const ValueKey('compare-period-average3')), findsNothing);
-    await tester.tap(find.text('Unlock with Premium'));
+    await _tap(tester, find.byKey(const ValueKey('compare-period')));
+    expect(find.text('Premium'), findsNWidgets(4));
+    await tester.tap(find.byKey(const ValueKey('compare-period-average3')));
     await tester.pump(const Duration(seconds: 1));
     await tester.pump(const Duration(seconds: 1));
     expect(find.byType(PaywallPage), findsOneWidget);
@@ -198,7 +209,7 @@ void main() {
     // The ledger starts on 5 Nov, so no month before this one is whole.
     final engine = await _engine(tester);
     await _open(tester, engine, overrides: [_premium]);
-    await _tap(tester, find.byKey(const ValueKey('compare-tab-2')));
+    await _period(tester, 'average3');
     expect(find.text('Nothing to compare yet'), findsOneWidget);
     expect(
       find.text('An average needs a full month of payments before this one.'),
@@ -210,36 +221,35 @@ void main() {
     // A payment on 1 Oct: October and November are whole months.
     final engine = await _engine(tester, more: [_october()]);
     await _open(tester, engine, overrides: [_premium]);
-    await _tap(tester, find.byKey(const ValueKey('compare-tab-2')));
+    await _period(tester, 'average3');
     // Only the two months the ledger covers are averaged: (2,500 + 250) / 2.
     expect(find.text('2-month average'), findsWidgets);
-    expect(find.text('₹1,375'), findsOneWidget);
+    expect(_total('₹1,375'), findsOneWidget);
     expect(find.text('1–9 Dec'), findsOneWidget);
-    await _tap(tester, find.byKey(const ValueKey('compare-period-average6')));
+    await _period(tester, 'average6');
     expect(find.text('2-month average'), findsWidgets);
-    await _tap(tester, find.byKey(const ValueKey('compare-period-average3')));
+    await _period(tester, 'average3');
     expect(find.text('2-month average'), findsWidgets);
-    await _tap(tester, find.byKey(const ValueKey('compare-period-average6')));
-    await _tap(tester, find.byKey(const ValueKey('compare-period-lastYear')));
+    await _period(tester, 'average6');
+    await _period(tester, 'lastYear');
     expect(find.text('1–9 Dec 2025'), findsOneWidget);
     expect(find.text('No earlier spending to compare'), findsOneWidget);
 
-    await _tap(tester, find.byKey(const ValueKey('compare-period-custom')));
-    await tester.tap(find.text('3').last);
-    await tester.pump();
-    await tester.tap(find.text('8').last);
-    await tester.pump();
-    await tester.tap(find.text('Save'));
+    await _period(tester, 'custom');
+    await tester.tap(find.byKey(const ValueKey('date-day-3')));
     await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('date-day-8')));
+    await tester.pumpAndSettle();
+    await _tap(tester, find.byKey(const ValueKey('date-done')));
     expect(find.text('3–8 Dec'), findsOneWidget);
     expect(find.text('27 Nov – 2 Dec'), findsOneWidget);
     // Filters work on a Premium period too.
     await _choose(tester, 'compare-filter-category', 'Food');
-    expect(find.text('₹370'), findsOneWidget);
+    expect(_total('₹370'), findsOneWidget);
 
-    // Cancelling the picker keeps the range.
-    await _tap(tester, find.byKey(const ValueKey('compare-period-custom')));
-    await tester.tap(find.byIcon(Icons.close));
+    // Dismissing the picker keeps the range.
+    await _period(tester, 'custom');
+    await tester.tapAt(const Offset(10, 10));
     await tester.pumpAndSettle();
     expect(find.text('3–8 Dec'), findsOneWidget);
   });
@@ -248,15 +258,15 @@ void main() {
     final engine = await _engine(tester);
     await _open(tester, engine);
     await _choose(tester, 'compare-filter-category', 'Food');
-    expect(find.text('₹370'), findsOneWidget);
-    expect(find.text('₹500'), findsOneWidget);
+    expect(_total('₹370'), findsOneWidget);
+    expect(_total('₹500'), findsOneWidget);
     await _choose(tester, 'compare-filter-category', 'All categories');
-    expect(find.text('₹1,869'), findsOneWidget);
+    expect(_total('₹1,869'), findsOneWidget);
 
     await _choose(tester, 'compare-filter-payee', 'People');
     expect(find.text('Nothing to compare yet'), findsOneWidget);
     await _choose(tester, 'compare-filter-payee', 'Shops');
-    expect(find.text('₹1,869'), findsOneWidget);
+    expect(_total('₹1,869'), findsOneWidget);
     await _choose(tester, 'compare-filter-payee', 'People and shops');
 
     await _choose(tester, 'compare-filter-bank', 'HDFC');
@@ -283,7 +293,7 @@ void main() {
       await _choose(tester, 'compare-filter-time', t);
     }
     await _choose(tester, 'compare-filter-time', 'Any time');
-    expect(find.text('₹1,869'), findsOneWidget);
+    expect(_total('₹1,869'), findsOneWidget);
 
     // Dismissing a sheet keeps the filter.
     await _tap(tester, find.byKey(const ValueKey('compare-filter-day')));
@@ -302,7 +312,7 @@ void main() {
       overrides: [settledProvider.overrideWith((ref) => Stream.value(false))],
     );
     expect(find.text('Reading your messages'), findsOneWidget);
-    expect(find.text('Day by day'), findsNothing);
+    expect(find.byType(DragLineChart), findsNothing);
   });
 
   shellTest('before the first settled signal it says it is reading', (
@@ -337,7 +347,7 @@ void main() {
     );
     expect(find.text('Could not compare your spending'), findsOneWidget);
     await _tap(tester, find.text('Try again'));
-    expect(find.text('Day by day'), findsOneWidget);
+    expect(find.byType(DragLineChart), findsOneWidget);
   });
 
   shellTest('a comparison still computing shows the wait', (tester) async {
@@ -363,7 +373,7 @@ void main() {
     ('same', 10000, 10000, 'the same as'),
     ('nothing earlier', 10000, 0, 'nothing to compare against'),
   ]) {
-    shellTest('ring says it: $name', (tester) async {
+    shellTest('the totals say it: $name', (tester) async {
       final engine = await _engine(tester);
       final semantics = tester.ensureSemantics();
       await _open(tester, engine, overrides: [_fixed(_result(a, b))]);
@@ -410,7 +420,13 @@ void main() {
     expect(find.text('+100%'), findsOneWidget);
     expect(find.text('New'), findsOneWidget);
     expect(find.text('−100%'), findsOneWidget);
-    expect(find.text('₹2,000 now · ₹1,000 before'), findsOneWidget);
+    final food = find.byKey(const ValueKey('compare-category-food'));
+    for (final amount in ['₹2,000', '₹1,000']) {
+      expect(
+        find.descendant(of: food, matching: find.text(amount)),
+        findsOneWidget,
+      );
+    }
     expect(
       find.bySemanticsLabel(RegExp('Fuel, New, 1,000.00 rupees now')),
       findsOneWidget,
@@ -504,14 +520,24 @@ void main() {
 
   shellTest('with a filter a day says it opens payments', (tester) async {
     final engine = await _engine(tester);
-    final semantics = tester.ensureSemantics();
     await _open(tester, engine);
-    String hintOfDay() =>
-        tester.getSemantics(find.bySemanticsLabel('5').first).hint;
-    expect(hintOfDay(), 'Opens the calendar');
+    Future<void> pickFifth() async {
+      final chart = tester.getRect(find.byType(DragLineChart));
+      // Nine days across: the fifth is in the middle.
+      await tester.tapAt(chart.center);
+      await tester.pumpAndSettle();
+    }
+
+    Finder says(String text) => find.descendant(
+      of: find.byKey(const ValueKey('compare-day')),
+      matching: find.text(text),
+    );
+    await pickFifth();
+    expect(says('See 5 Dec'), findsOneWidget);
+    expect(says('Opens the calendar'), findsOneWidget);
     await _choose(tester, 'compare-filter-day', 'Weekends');
-    expect(hintOfDay(), 'Opens these payments');
-    semantics.dispose();
+    await pickFifth();
+    expect(says('Opens these payments'), findsOneWidget);
   });
 
   shellTest('the bank filter leaves out entries added by hand', (tester) async {
@@ -541,7 +567,7 @@ void main() {
     );
     final first = tester.takeException();
     expect(first, isNull, reason: '$first');
-    await _tap(tester, find.byKey(const ValueKey('compare-tab-2')));
+    await _period(tester, 'average3');
     await tester.scrollUntilVisible(
       find.text('Shopping'),
       200,

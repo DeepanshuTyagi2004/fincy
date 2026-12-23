@@ -4,11 +4,11 @@ import 'package:fincy/app/auth/entitlement.dart';
 import 'package:fincy/app/format.dart';
 import 'package:fincy/app/providers.dart';
 import 'package:fincy/app/routes.dart';
+import 'package:fincy/features/insights/compare_periods.dart';
 import 'package:fincy/features/insights/habits_page.dart';
 import 'package:fincy/features/insights/insights_providers.dart';
 import 'package:fincy/features/insights/pattern_rows.dart';
 import 'package:fincy/features/transactions/transaction_filter.dart';
-import 'package:fincy/widgets/dot_digits.dart';
 import 'package:fincy_engine/fincy_engine.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -114,7 +114,7 @@ void main() {
     expect(heatLevel(const Paise(1000), max), 4);
   });
 
-  shellTest('shows the heatmap, peak, salary, patterns and tiles', (
+  shellTest('shows the grid, peak, salary, facts and what waits', (
     tester,
   ) async {
     final engine = await openEngine(tester);
@@ -134,66 +134,71 @@ void main() {
     expect(find.text('Your habits'), findsOneWidget);
     expect(find.text('When you spend'), findsOneWidget);
     expect(find.text('Peak: Friday 8-10pm · mostly food'), findsOneWidget);
-    expect(find.text('6 am'), findsOneWidget);
-    expect(find.text('Mon'), findsOneWidget);
+    for (final part in ['Morning', 'Noon', 'Evening', 'Night', 'Mon']) {
+      expect(find.text(part), findsOneWidget);
+    }
+    // Friday evening holds the 8-10pm band.
+    expect(
+      find.descendant(
+        of: find.byKey(const ValueKey('heat-5-2')),
+        matching: find.text('40'),
+      ),
+      findsOneWidget,
+    );
 
     await tester.scrollUntilVisible(
       find.text('After salary day'),
       200,
       scrollable: scroll,
     );
-    // The after-salary figure, plus the same five habit cards View all has.
-    expect(find.byType(DotDigits), findsNWidgets(6));
-    expect(find.byType(HabitTile), findsNWidgets(5));
-    expect(find.text('W1'), findsOneWidget);
-    expect(find.text('W4'), findsOneWidget);
-
-    // Five rows at most, however many wait.
     await tester.scrollUntilVisible(
-      find.text('View all'),
+      find.text('22–28'),
       200,
       scrollable: scroll,
     );
-    expect(find.byType(PatternAskCard), findsNWidgets(5));
-    expect(find.byKey(const ValueKey('pattern-yes')), findsNWidgets(5));
+    expect(find.text('1–7'), findsOneWidget);
+    expect(find.text('₹14,200'), findsOneWidget);
 
+    // The same five habits "Your patterns" has, then how many wait.
     await tester.scrollUntilVisible(
-      find.text('of your spending lands on Saturdays'),
+      find.byKey(const ValueKey('habits-patterns')),
       200,
       scrollable: scroll,
     );
+    expect(find.byType(HabitRow), findsNWidgets(5));
     expect(find.textContaining('Food delivery: 4 orders'), findsOneWidget);
     expect(find.textContaining('Quick delivery: 2.5 orders'), findsOneWidget);
-    expect(find.text('your typical payment, in ₹'), findsOneWidget);
+    expect(find.text('your typical payment'), findsOneWidget);
+    expect(find.text('₹180'), findsOneWidget);
     expect(find.text('goes to people, not shops'), findsOneWidget);
+    expect(
+      find.descendant(
+        of: find.byKey(const ValueKey('habits-patterns')),
+        matching: find.text('7'),
+      ),
+      findsOneWidget,
+    );
+    expect(find.byType(PatternAskCard), findsNothing);
     expect(tester.takeException(), isNull);
 
-    await tester.scrollUntilVisible(
-      find.text('View all'),
-      -200,
-      scrollable: scroll,
-    );
-    await tester.tap(find.text('View all'));
+    await tester.tap(find.byKey(const ValueKey('habits-patterns')));
     await tester.pumpAndSettle();
+    expect(find.text('Needs your OK'), findsOneWidget);
+    expect(find.byType(PatternAskCard), findsWidgets);
   });
 
   shellTest('answering: a failure shows the snack, a category is asked for', (
     tester,
   ) async {
     final engine = await openEngine(tester);
-    await _open(
+    await pumpApp(
       tester,
       engine,
+      initialLocation: Routes.insightsPatterns,
       overrides: [
-        _habits(() async => _data()),
+        _habits(() async => null),
         _patterns([_ask('rides:1'), _ask('rides:2', category: null)]),
       ],
-    );
-    final scroll = find.byType(Scrollable).first;
-    await tester.scrollUntilVisible(
-      find.text('View all'),
-      200,
-      scrollable: scroll,
     );
 
     // The engine does not know these ids, so answering fails and says so.
@@ -203,9 +208,14 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Could not save that. Try again.'), findsOneWidget);
 
+    // The message leaves before it can cover the last button.
+    await tester.pump(const Duration(seconds: 10));
+    await tester.pumpAndSettle();
+
     // No suggested category: the picker opens first; closing it answers nothing.
     final lastYes = find.byKey(const ValueKey('pattern-yes')).last;
     await tester.ensureVisible(lastYes);
+    await tester.pumpAndSettle();
     await tester.tap(lastYes);
     await tester.pumpAndSettle();
     expect(find.text('Food'), findsWidgets);
@@ -214,9 +224,42 @@ void main() {
 
     final firstYes = find.byKey(const ValueKey('pattern-yes')).first;
     await tester.ensureVisible(firstYes);
+    await tester.pumpAndSettle();
     await tester.tap(firstYes);
     await tester.pumpAndSettle();
     expect(find.text('Could not save that. Try again.'), findsWidgets);
+  });
+
+  shellTest('a grid cell lists exactly the payments it sums', (tester) async {
+    final engine = await openEngine(tester, messages: sampleMessages);
+    final entries = (await tester.runAsync(() => engine.watchLedger().first))!;
+    final clock = DateTime.utc(2026, 12, 9, 12);
+    final data = (await tester.runAsync(
+      () => readHabits(engine, entries, clock),
+    ))!;
+    for (var d = 0; d < 7; d++) {
+      for (final (p, part) in DayPart.values.indexed) {
+        final sum = data.heat[d]
+            .skip(p * 3)
+            .take(3)
+            .fold(0, (a, v) => a + v.value);
+        final route = periodListRoute(
+          heatmapRange(clock),
+          weekday: d + 1,
+          insight: InsightFilters(dayPart: part),
+        );
+        final listed = filterEntries(
+          entries.where((e) => !e.excluded).toList(),
+          TransactionFilter.fromQuery(Uri.parse(route).queryParameters),
+          clock,
+        );
+        expect(
+          listed.fold(0, (a, e) => a + e.amount.value),
+          sum,
+          reason: 'day ${d + 1}, ${part.name}',
+        );
+      }
+    }
   });
 
   shellTest('no spend, no salary, nothing to confirm: each says why', (

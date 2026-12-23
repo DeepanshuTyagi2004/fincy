@@ -29,6 +29,9 @@ abstract final class PremiumTokens {
   static const double barRadius = 3.4;
   static const int months = 12;
 
+  /// The small line of one category on Trends.
+  static const double trendsSpark = 96;
+
   /// Cash-flow proportion dots (prototype `dmRow`).
   static const int flowDots = 24;
   static const double flowStep = 13;

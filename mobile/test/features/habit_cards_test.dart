@@ -5,7 +5,6 @@ import 'package:fincy/features/insights/insights_providers.dart';
 import 'package:fincy/features/insights/pattern_rows.dart';
 import 'package:fincy/features/insights/patterns_section.dart';
 import 'package:fincy/l10n/gen/app_localizations.dart';
-import 'package:fincy/widgets/dot_digits.dart';
 import 'package:fincy_engine/fincy_engine.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -163,13 +162,13 @@ void main() {
       final cards = await _cards(tester, [_insight('food')], _data());
       expect(cards.map((c) => c.facts(l10n, 'en')).skip(1).toList(), [
         'of your spending lands on Fridays',
-        'your typical payment, in ₹',
+        'your typical payment',
         'goes to people, not shops',
       ]);
     });
   });
 
-  group('HabitTile', () {
+  group('HabitRow', () {
     shellTest('a rupee figure hides while amounts are hidden', (tester) async {
       final engine = await openEngine(tester);
       final median = habitCardsOf(
@@ -177,27 +176,20 @@ void main() {
         _data(),
         _now,
       ).firstWhere((c) => c.key == 'habit-median');
-      Widget tile(bool masked) => AmountMask(
-        masked: masked,
-        child: Builder(
-          builder: (context) => HabitTile.card(median, context: context),
-        ),
-      );
+      Widget row(bool masked) =>
+          AmountMask(masked: masked, child: HabitRow(median));
       final semantics = tester.ensureSemantics();
-      await _pump(tester, engine, tile(true));
-      // A screen reader hears the figure, but not while it is hidden.
-      expect(
-        find.bySemanticsLabel('your typical payment, in ₹'),
-        findsOneWidget,
-      );
+      await _pump(tester, engine, row(true));
       expect(find.text(maskedAmount), findsOneWidget);
-      expect(find.byType(DotDigits), findsNothing);
-      expect(find.text('your typical payment, in ₹'), findsOneWidget);
-      await _pump(tester, engine, tile(false));
+      expect(find.text('₹${median.figure}'), findsNothing);
+      expect(find.bySemanticsLabel(RegExp(median.figure)), findsNothing);
+      expect(find.text('your typical payment'), findsOneWidget);
+      await _pump(tester, engine, row(false));
       expect(find.text(maskedAmount), findsNothing);
-      expect(find.byType(DotDigits), findsOneWidget);
+      // A screen reader hears the figure with what it counts.
+      expect(find.text('₹${median.figure}'), findsOneWidget);
       expect(
-        find.bySemanticsLabel('${median.figure} your typical payment, in ₹'),
+        find.bySemanticsLabel(RegExp('your typical payment')),
         findsOneWidget,
       );
       semantics.dispose();
@@ -209,40 +201,25 @@ void main() {
       await _pump(
         tester,
         engine,
-        AmountMask(
-          masked: true,
-          child: Builder(
-            builder: (context) => HabitTile.card(people, context: context),
-          ),
-        ),
+        AmountMask(masked: true, child: HabitRow(people)),
       );
-      expect(find.byType(DotDigits), findsOneWidget);
+      expect(find.text(people.figure), findsOneWidget);
       expect(find.text(maskedAmount), findsNothing);
     });
   });
 
-  group('one list, one card', () {
+  group('one list, one row', () {
     final patterns = [for (var i = 0; i < 3; i++) _insight('food$i')];
 
-    shellTest('Insights shows four, View all shows every habit', (
-      tester,
-    ) async {
+    shellTest('Your patterns shows every habit', (tester) async {
       final engine = await openEngine(tester);
-      final overrides = [_patterns(patterns), _habits(_data())];
       await _pump(
         tester,
         engine,
         const PatternsSection(),
-        overrides: overrides,
+        overrides: [_patterns(patterns), _habits(_data())],
       );
-      expect(find.byType(HabitTile), findsNWidgets(PatternsSection.habitLimit));
-      await _pump(
-        tester,
-        engine,
-        const PatternsSection.all(),
-        overrides: overrides,
-      );
-      expect(find.byType(HabitTile), findsNWidgets(6));
+      expect(find.byType(HabitRow), findsNWidgets(6));
       expect(find.byKey(const ValueKey('habit-median')), findsOneWidget);
       expect(find.byKey(const ValueKey('pattern-food2')), findsOneWidget);
     });
@@ -252,27 +229,25 @@ void main() {
       await _pump(
         tester,
         engine,
-        const PatternsSection.all(),
+        const PatternsSection(),
         overrides: [_patterns(const []), _habits(_data())],
       );
       expect(find.text('No patterns yet'), findsNothing);
-      expect(find.byType(HabitTile), findsNWidgets(3));
+      expect(find.byType(HabitRow), findsNWidgets(3));
     });
 
-    shellTest('HabitGrid: same cards, no overflow at large text', (
-      tester,
-    ) async {
+    shellTest('the rows do not overflow at large text', (tester) async {
       final engine = await openEngine(tester);
-      final cards = habitCardsOf(patterns, _data(), _now);
       await _pump(
         tester,
         engine,
-        HabitGrid(cards),
+        const PatternsSection(),
+        overrides: [_patterns(patterns), _habits(_data())],
         textScale: 2,
         size: const Size(320, 640),
       );
       expect(tester.takeException(), isNull);
-      expect(find.byType(HabitTile), findsNWidgets(cards.length));
+      expect(find.byType(HabitRow), findsNWidgets(6));
     });
   });
 }

@@ -52,6 +52,7 @@ class DragLineChart extends StatefulWidget {
     this.ticks = const {},
     this.color,
     this.area = true,
+    this.past = const [],
     this.height = CurveTokens.height,
   });
 
@@ -74,6 +75,10 @@ class DragLineChart extends StatefulWidget {
   final Color? color;
 
   /// Tint the space under the line.
+  /// An earlier period's values for the same slots, drawn dashed behind the
+  /// line; empty for none. It is not picked.
+  final List<int> past;
+
   final bool area;
   final double height;
 
@@ -84,7 +89,10 @@ class DragLineChart extends StatefulWidget {
 class _DragLineChartState extends State<DragLineChart> {
   late int? _at = widget.initial;
 
-  int get _slots => math.max(widget.slots ?? 0, widget.points.length);
+  int get _slots => math.max(
+    math.max(widget.slots ?? 0, widget.past.length),
+    widget.points.length,
+  );
 
   /// Where point [i] sits, 0 to 1 across.
   double _x(int i) => _slots <= 1 ? 1 / 2 : i / (_slots - 1);
@@ -156,6 +164,10 @@ class _DragLineChartState extends State<DragLineChart> {
                       color: widget.color ?? colors.text,
                       colors: colors,
                       area: widget.area,
+                      past: [
+                        for (final (i, v) in widget.past.indexed)
+                          (x: _x(i), value: v),
+                      ],
                       textScaler: MediaQuery.textScalerOf(context),
                     ),
                   ),
@@ -237,6 +249,7 @@ class _LinePainter extends CustomPainter {
     required this.color,
     required this.colors,
     required this.area,
+    required this.past,
     required this.textScaler,
   });
 
@@ -247,11 +260,15 @@ class _LinePainter extends CustomPainter {
   final Color color;
   final FincyColors colors;
   final bool area;
+  final List<({double x, int value})> past;
   final TextScaler textScaler;
 
   @override
   void paint(Canvas canvas, Size size) {
-    final most = math.max(values.reduce(math.max), limit?.value ?? 0);
+    final most = past.fold(
+      math.max(values.reduce(math.max), limit?.value ?? 0),
+      (m, p) => math.max(m, p.value),
+    );
     final top = most <= 0 ? 1.0 : most * CurveTokens.headroom;
     double y(int v) => size.height * (1 - math.max(0, v) / top);
     final points = [
@@ -282,6 +299,22 @@ class _LinePainter extends CustomPainter {
       ),
       Paint()..color = colors.faint,
     );
+    if (past.length > 1) {
+      final earlier = _smooth([
+        for (final p in past) Offset(p.x * size.width, y(p.value)),
+      ]);
+      for (final metric in earlier.computeMetrics()) {
+        for (var d = 0.0; d < metric.length; d += CurveTokens.limitDash * 2) {
+          canvas.drawPath(
+            metric.extractPath(d, d + CurveTokens.limitDash),
+            Paint()
+              ..style = PaintingStyle.stroke
+              ..strokeWidth = 1
+              ..color = colors.soft,
+          );
+        }
+      }
+    }
     final cap = limit;
     if (cap != null) {
       _dashes(
@@ -395,6 +428,7 @@ class _LinePainter extends CustomPainter {
       old.color != color ||
       old.colors != colors ||
       old.area != area ||
+      !listEquals(old.past, past) ||
       old.limit?.value != limit?.value ||
       old.limit?.label != limit?.label ||
       old.textScaler != textScaler ||

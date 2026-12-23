@@ -35,9 +35,6 @@ abstract final class ProfileTokens {
   static const double tileMinWidth = 96;
   static const int tileMaxColumns = 3;
 
-  /// A day in the year grid.
-  static const double yearDot = 8;
-
   /// Longest name and email the edit page accepts.
   static const int nameMaxLength = 60;
   static const int emailMaxLength = 120;

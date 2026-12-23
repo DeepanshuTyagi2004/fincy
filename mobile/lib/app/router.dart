@@ -18,6 +18,7 @@ import '../features/budgets/budgets_page.dart';
 import '../features/calendar/calendar_page.dart';
 import '../features/home/home_page.dart';
 import '../features/inbox/inbox_page.dart';
+import '../features/insights/category_page.dart';
 import '../features/insights/compare_page.dart';
 import '../features/insights/habits_page.dart';
 import '../features/insights/insights_page.dart';
@@ -184,6 +185,11 @@ GoRouter createRouter({
       builder: (_, _) => const ComparePage(),
     ),
     GoRoute(path: Routes.insightsHabits, builder: (_, _) => const HabitsPage()),
+    GoRoute(
+      path: Routes.insightsCategory,
+      builder: (_, state) =>
+          CategoryPage(sliceKey: state.uri.queryParameters['key'] ?? ''),
+    ),
     GoRoute(path: Routes.trends, builder: (_, _) => const TrendsPage()),
     GoRoute(path: Routes.recurring, builder: (_, _) => const RecurringPage()),
     GoRoute(path: Routes.terms, builder: (_, _) => const TermsPage()),
