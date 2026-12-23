@@ -122,13 +122,14 @@ const twinReasonPrefix = 'twin:';
     PaymentPrompts,
     BalanceGapDismissals,
     CustomSubcategories,
+    CustomBudgets,
   ],
 )
 class FincyDatabase extends _$FincyDatabase {
   FincyDatabase(super.e);
 
   @override
-  int get schemaVersion => 15;
+  int get schemaVersion => 16;
 
   static const _inTransaction = #fincyInTransaction;
 
@@ -236,6 +237,7 @@ class FincyDatabase extends _$FincyDatabase {
         await m.addColumn(userDecisions, userDecisions.subcategory);
         await m.createTable(customSubcategories);
       }
+      if (from < 16 && to >= 16) await m.createTable(customBudgets);
       await customStatement('PRAGMA user_version = $to');
     }),
   );

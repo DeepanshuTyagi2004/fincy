@@ -1,4 +1,4 @@
-import 'package:drift/drift.dart' show Value;
+import 'package:drift/drift.dart' show BooleanExpressionOperators, Value;
 import 'package:drift/native.dart';
 import 'package:fincy_engine/fincy_engine.dart';
 import 'package:fincy_engine/src/pipeline/classify_all.dart';
@@ -161,14 +161,17 @@ void main() {
     expect(e.settledPaise?.value, 300000);
   });
 
-  test('parseSettlementLink', () {
-    expect(parseSettlementLink(null), isNull);
-    expect(parseSettlementLink('nocolon'), isNull);
-    expect(parseSettlementLink(':x'), isNull);
-    expect(parseSettlementLink('abc:x'), isNull);
-    expect(parseSettlementLink('0:x'), isNull);
-    expect(parseSettlementLink('5:x:y')?.settlementId, 'x:y');
-    expect(parseSettlementLink('5:x')?.settled, 5);
+  test('parseSettlementLinks reads old values and lists', () {
+    for (final bad in [null, 'nocolon', ':x', 'abc:x', '0:x']) {
+      expect(parseSettlementLinks(bad), isEmpty, reason: '$bad');
+    }
+    expect(parseSettlementLinks('5:x:y').single.settlementId, 'x:y');
+    expect(parseSettlementLinks('5:x').single.settled, 5);
+    expect(parseSettlementLinks('5:x,7:y').map((l) => l.settlementId), [
+      'x',
+      'y',
+    ]);
+    expect(settledTotal(parseSettlementLinks('5:x,7:y')), 12);
   });
 
   test('wipe removes the link', () async {
@@ -176,5 +179,90 @@ void main() {
     await engine.setSettlementLink(id, settlementId: 'x1', settled: Paise(100));
     await engine.wipe();
     expect(await engine.txnForSettlement('x1'), isNull);
+  });
+
+  group('several payments and settle-ups', () {
+    Future<String?> stored(int id) async =>
+        (await (engine.database.select(engine.database.userDecisions)..where(
+                  (d) => d.txnId.equals(id) & d.kind.equals('settlementLink'),
+                ))
+                .getSingleOrNull())
+            ?.value;
+
+    test(
+      'one payment serves two settle-ups; income drops by the sum',
+      () async {
+        final a = await add('credit');
+        final b = await add('debit');
+        await engine.setSettlementLinks('x', {a: Paise(100000), b: Paise(500)});
+        await engine.setSettlementLinks('y', {a: Paise(150000)});
+        expect(await stored(a), '100000:x,150000:y');
+        expect((await engine.monthSummary(2026, 12)).income.value, 250000);
+        expect((await engine.monthSummary(2026, 12)).spend.value, 500000);
+        final e = await entry(a);
+        expect(e.settledPaise?.value, 250000);
+        expect(e.settlementId, 'x');
+        expect(e.settlementLinks.keys, ['x', 'y']);
+        final x = await engine.paymentsForSettlement('x');
+        expect(
+          {for (final p in x) p.payment.id: p.part.value},
+          {a: 100000, b: 500},
+        );
+        expect((await engine.settlementLeft(a)).value, 250000);
+        expect((await engine.settlementLeft(a, except: 'x')).value, 350000);
+      },
+    );
+
+    test('set and clear touch only that settle-up', () async {
+      final a = await add('credit');
+      final b = await add('credit');
+      await engine.setSettlementLinks('x', {a: Paise(100)});
+      await engine.setSettlementLinks('y', {a: Paise(200)});
+      await engine.setSettlementLinks('x', {b: Paise(300)});
+      expect(await stored(a), '200:y');
+      expect(await stored(b), '300:x');
+      await engine.setSettlementLinks('y', {a: Paise(500000)});
+      await engine.clearSettlementLinks('y');
+      expect(await stored(a), isNull);
+      expect(await stored(b), '300:x');
+      expect(await engine.paymentsForSettlement('y'), isEmpty);
+    });
+
+    test('a bad part changes nothing', () async {
+      final a = await add('credit');
+      final b = await add('debit');
+      await engine.setSettlementLinks('x', {a: Paise(100)});
+      await engine.setSettlementLinks('y', {a: Paise(400000)});
+      await engine.setSplitShare(b, splitId: 's', myShare: Paise(1));
+      expect((await engine.settlementLeft(b)).value, 0);
+      expect((await engine.settlementLeft(999)).value, 0);
+      for (final parts in [
+        {a: Paise(100001)},
+        {a: Paise(0)},
+        {a: Paise(-1)},
+        {a: Paise(50), b: Paise(1)},
+        {999: Paise(1)},
+      ]) {
+        await expectLater(
+          engine.setSettlementLinks('x', parts),
+          throwsArgumentError,
+        );
+      }
+      await expectLater(
+        engine.setSettlementLinks('a,b', {a: Paise(1)}),
+        throwsArgumentError,
+      );
+      expect(await stored(a), '100:x,400000:y');
+    });
+
+    test('the single-link clear drops every link of the payment', () async {
+      final a = await add('credit');
+      await engine.setSettlementLinks('x', {a: Paise(100)});
+      await engine.setSettlementLinks('y', {a: Paise(200)});
+      expect(await engine.txnForSettlement('y'), a);
+      await engine.clearSettlementLink(a);
+      expect(await stored(a), isNull);
+      expect((await engine.monthSummary(2026, 12)).income.value, 500000);
+    });
   });
 }

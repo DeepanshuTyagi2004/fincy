@@ -8316,6 +8316,561 @@ class CustomSubcategoriesCompanion
   }
 }
 
+class $CustomBudgetsTable extends CustomBudgets
+    with TableInfo<$CustomBudgetsTable, CustomBudgetRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $CustomBudgetsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<int> id = GeneratedColumn<int>(
+    'id',
+    aliasedName,
+    false,
+    hasAutoIncrement: true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'PRIMARY KEY AUTOINCREMENT',
+    ),
+  );
+  static const VerificationMeta _nameMeta = const VerificationMeta('name');
+  @override
+  late final GeneratedColumn<String> name = GeneratedColumn<String>(
+    'name',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _amountPaiseMeta = const VerificationMeta(
+    'amountPaise',
+  );
+  @override
+  late final GeneratedColumn<int> amountPaise = GeneratedColumn<int>(
+    'amount_paise',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _periodMeta = const VerificationMeta('period');
+  @override
+  late final GeneratedColumn<String> period = GeneratedColumn<String>(
+    'period',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _firstDayMeta = const VerificationMeta(
+    'firstDay',
+  );
+  @override
+  late final GeneratedColumn<String> firstDay = GeneratedColumn<String>(
+    'first_day',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _lastDayMeta = const VerificationMeta(
+    'lastDay',
+  );
+  @override
+  late final GeneratedColumn<String> lastDay = GeneratedColumn<String>(
+    'last_day',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _categoriesMeta = const VerificationMeta(
+    'categories',
+  );
+  @override
+  late final GeneratedColumn<String> categories = GeneratedColumn<String>(
+    'categories',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _payeesMeta = const VerificationMeta('payees');
+  @override
+  late final GeneratedColumn<String> payees = GeneratedColumn<String>(
+    'payees',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _createdAtMeta = const VerificationMeta(
+    'createdAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> createdAt = GeneratedColumn<DateTime>(
+    'created_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    name,
+    amountPaise,
+    period,
+    firstDay,
+    lastDay,
+    categories,
+    payees,
+    createdAt,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'custom_budgets';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<CustomBudgetRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    }
+    if (data.containsKey('name')) {
+      context.handle(
+        _nameMeta,
+        name.isAcceptableOrUnknown(data['name']!, _nameMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_nameMeta);
+    }
+    if (data.containsKey('amount_paise')) {
+      context.handle(
+        _amountPaiseMeta,
+        amountPaise.isAcceptableOrUnknown(
+          data['amount_paise']!,
+          _amountPaiseMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_amountPaiseMeta);
+    }
+    if (data.containsKey('period')) {
+      context.handle(
+        _periodMeta,
+        period.isAcceptableOrUnknown(data['period']!, _periodMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_periodMeta);
+    }
+    if (data.containsKey('first_day')) {
+      context.handle(
+        _firstDayMeta,
+        firstDay.isAcceptableOrUnknown(data['first_day']!, _firstDayMeta),
+      );
+    }
+    if (data.containsKey('last_day')) {
+      context.handle(
+        _lastDayMeta,
+        lastDay.isAcceptableOrUnknown(data['last_day']!, _lastDayMeta),
+      );
+    }
+    if (data.containsKey('categories')) {
+      context.handle(
+        _categoriesMeta,
+        categories.isAcceptableOrUnknown(data['categories']!, _categoriesMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_categoriesMeta);
+    }
+    if (data.containsKey('payees')) {
+      context.handle(
+        _payeesMeta,
+        payees.isAcceptableOrUnknown(data['payees']!, _payeesMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_payeesMeta);
+    }
+    if (data.containsKey('created_at')) {
+      context.handle(
+        _createdAtMeta,
+        createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_createdAtMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  CustomBudgetRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return CustomBudgetRow(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}id'],
+      )!,
+      name: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}name'],
+      )!,
+      amountPaise: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}amount_paise'],
+      )!,
+      period: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}period'],
+      )!,
+      firstDay: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}first_day'],
+      ),
+      lastDay: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}last_day'],
+      ),
+      categories: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}categories'],
+      )!,
+      payees: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}payees'],
+      )!,
+      createdAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}created_at'],
+      )!,
+    );
+  }
+
+  @override
+  $CustomBudgetsTable createAlias(String alias) {
+    return $CustomBudgetsTable(attachedDatabase, alias);
+  }
+}
+
+class CustomBudgetRow extends DataClass implements Insertable<CustomBudgetRow> {
+  final int id;
+  final String name;
+  final int amountPaise;
+
+  /// `BudgetPeriod.name`.
+  final String period;
+  final String? firstDay;
+  final String? lastDay;
+  final String categories;
+  final String payees;
+  final DateTime createdAt;
+  const CustomBudgetRow({
+    required this.id,
+    required this.name,
+    required this.amountPaise,
+    required this.period,
+    this.firstDay,
+    this.lastDay,
+    required this.categories,
+    required this.payees,
+    required this.createdAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<int>(id);
+    map['name'] = Variable<String>(name);
+    map['amount_paise'] = Variable<int>(amountPaise);
+    map['period'] = Variable<String>(period);
+    if (!nullToAbsent || firstDay != null) {
+      map['first_day'] = Variable<String>(firstDay);
+    }
+    if (!nullToAbsent || lastDay != null) {
+      map['last_day'] = Variable<String>(lastDay);
+    }
+    map['categories'] = Variable<String>(categories);
+    map['payees'] = Variable<String>(payees);
+    map['created_at'] = Variable<DateTime>(createdAt);
+    return map;
+  }
+
+  CustomBudgetsCompanion toCompanion(bool nullToAbsent) {
+    return CustomBudgetsCompanion(
+      id: Value(id),
+      name: Value(name),
+      amountPaise: Value(amountPaise),
+      period: Value(period),
+      firstDay: firstDay == null && nullToAbsent
+          ? const Value.absent()
+          : Value(firstDay),
+      lastDay: lastDay == null && nullToAbsent
+          ? const Value.absent()
+          : Value(lastDay),
+      categories: Value(categories),
+      payees: Value(payees),
+      createdAt: Value(createdAt),
+    );
+  }
+
+  factory CustomBudgetRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return CustomBudgetRow(
+      id: serializer.fromJson<int>(json['id']),
+      name: serializer.fromJson<String>(json['name']),
+      amountPaise: serializer.fromJson<int>(json['amountPaise']),
+      period: serializer.fromJson<String>(json['period']),
+      firstDay: serializer.fromJson<String?>(json['firstDay']),
+      lastDay: serializer.fromJson<String?>(json['lastDay']),
+      categories: serializer.fromJson<String>(json['categories']),
+      payees: serializer.fromJson<String>(json['payees']),
+      createdAt: serializer.fromJson<DateTime>(json['createdAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<int>(id),
+      'name': serializer.toJson<String>(name),
+      'amountPaise': serializer.toJson<int>(amountPaise),
+      'period': serializer.toJson<String>(period),
+      'firstDay': serializer.toJson<String?>(firstDay),
+      'lastDay': serializer.toJson<String?>(lastDay),
+      'categories': serializer.toJson<String>(categories),
+      'payees': serializer.toJson<String>(payees),
+      'createdAt': serializer.toJson<DateTime>(createdAt),
+    };
+  }
+
+  CustomBudgetRow copyWith({
+    int? id,
+    String? name,
+    int? amountPaise,
+    String? period,
+    Value<String?> firstDay = const Value.absent(),
+    Value<String?> lastDay = const Value.absent(),
+    String? categories,
+    String? payees,
+    DateTime? createdAt,
+  }) => CustomBudgetRow(
+    id: id ?? this.id,
+    name: name ?? this.name,
+    amountPaise: amountPaise ?? this.amountPaise,
+    period: period ?? this.period,
+    firstDay: firstDay.present ? firstDay.value : this.firstDay,
+    lastDay: lastDay.present ? lastDay.value : this.lastDay,
+    categories: categories ?? this.categories,
+    payees: payees ?? this.payees,
+    createdAt: createdAt ?? this.createdAt,
+  );
+  CustomBudgetRow copyWithCompanion(CustomBudgetsCompanion data) {
+    return CustomBudgetRow(
+      id: data.id.present ? data.id.value : this.id,
+      name: data.name.present ? data.name.value : this.name,
+      amountPaise: data.amountPaise.present
+          ? data.amountPaise.value
+          : this.amountPaise,
+      period: data.period.present ? data.period.value : this.period,
+      firstDay: data.firstDay.present ? data.firstDay.value : this.firstDay,
+      lastDay: data.lastDay.present ? data.lastDay.value : this.lastDay,
+      categories: data.categories.present
+          ? data.categories.value
+          : this.categories,
+      payees: data.payees.present ? data.payees.value : this.payees,
+      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('CustomBudgetRow(')
+          ..write('id: $id, ')
+          ..write('name: $name, ')
+          ..write('amountPaise: $amountPaise, ')
+          ..write('period: $period, ')
+          ..write('firstDay: $firstDay, ')
+          ..write('lastDay: $lastDay, ')
+          ..write('categories: $categories, ')
+          ..write('payees: $payees, ')
+          ..write('createdAt: $createdAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    name,
+    amountPaise,
+    period,
+    firstDay,
+    lastDay,
+    categories,
+    payees,
+    createdAt,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is CustomBudgetRow &&
+          other.id == this.id &&
+          other.name == this.name &&
+          other.amountPaise == this.amountPaise &&
+          other.period == this.period &&
+          other.firstDay == this.firstDay &&
+          other.lastDay == this.lastDay &&
+          other.categories == this.categories &&
+          other.payees == this.payees &&
+          other.createdAt == this.createdAt);
+}
+
+class CustomBudgetsCompanion extends UpdateCompanion<CustomBudgetRow> {
+  final Value<int> id;
+  final Value<String> name;
+  final Value<int> amountPaise;
+  final Value<String> period;
+  final Value<String?> firstDay;
+  final Value<String?> lastDay;
+  final Value<String> categories;
+  final Value<String> payees;
+  final Value<DateTime> createdAt;
+  const CustomBudgetsCompanion({
+    this.id = const Value.absent(),
+    this.name = const Value.absent(),
+    this.amountPaise = const Value.absent(),
+    this.period = const Value.absent(),
+    this.firstDay = const Value.absent(),
+    this.lastDay = const Value.absent(),
+    this.categories = const Value.absent(),
+    this.payees = const Value.absent(),
+    this.createdAt = const Value.absent(),
+  });
+  CustomBudgetsCompanion.insert({
+    this.id = const Value.absent(),
+    required String name,
+    required int amountPaise,
+    required String period,
+    this.firstDay = const Value.absent(),
+    this.lastDay = const Value.absent(),
+    required String categories,
+    required String payees,
+    required DateTime createdAt,
+  }) : name = Value(name),
+       amountPaise = Value(amountPaise),
+       period = Value(period),
+       categories = Value(categories),
+       payees = Value(payees),
+       createdAt = Value(createdAt);
+  static Insertable<CustomBudgetRow> custom({
+    Expression<int>? id,
+    Expression<String>? name,
+    Expression<int>? amountPaise,
+    Expression<String>? period,
+    Expression<String>? firstDay,
+    Expression<String>? lastDay,
+    Expression<String>? categories,
+    Expression<String>? payees,
+    Expression<DateTime>? createdAt,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (name != null) 'name': name,
+      if (amountPaise != null) 'amount_paise': amountPaise,
+      if (period != null) 'period': period,
+      if (firstDay != null) 'first_day': firstDay,
+      if (lastDay != null) 'last_day': lastDay,
+      if (categories != null) 'categories': categories,
+      if (payees != null) 'payees': payees,
+      if (createdAt != null) 'created_at': createdAt,
+    });
+  }
+
+  CustomBudgetsCompanion copyWith({
+    Value<int>? id,
+    Value<String>? name,
+    Value<int>? amountPaise,
+    Value<String>? period,
+    Value<String?>? firstDay,
+    Value<String?>? lastDay,
+    Value<String>? categories,
+    Value<String>? payees,
+    Value<DateTime>? createdAt,
+  }) {
+    return CustomBudgetsCompanion(
+      id: id ?? this.id,
+      name: name ?? this.name,
+      amountPaise: amountPaise ?? this.amountPaise,
+      period: period ?? this.period,
+      firstDay: firstDay ?? this.firstDay,
+      lastDay: lastDay ?? this.lastDay,
+      categories: categories ?? this.categories,
+      payees: payees ?? this.payees,
+      createdAt: createdAt ?? this.createdAt,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<int>(id.value);
+    }
+    if (name.present) {
+      map['name'] = Variable<String>(name.value);
+    }
+    if (amountPaise.present) {
+      map['amount_paise'] = Variable<int>(amountPaise.value);
+    }
+    if (period.present) {
+      map['period'] = Variable<String>(period.value);
+    }
+    if (firstDay.present) {
+      map['first_day'] = Variable<String>(firstDay.value);
+    }
+    if (lastDay.present) {
+      map['last_day'] = Variable<String>(lastDay.value);
+    }
+    if (categories.present) {
+      map['categories'] = Variable<String>(categories.value);
+    }
+    if (payees.present) {
+      map['payees'] = Variable<String>(payees.value);
+    }
+    if (createdAt.present) {
+      map['created_at'] = Variable<DateTime>(createdAt.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('CustomBudgetsCompanion(')
+          ..write('id: $id, ')
+          ..write('name: $name, ')
+          ..write('amountPaise: $amountPaise, ')
+          ..write('period: $period, ')
+          ..write('firstDay: $firstDay, ')
+          ..write('lastDay: $lastDay, ')
+          ..write('categories: $categories, ')
+          ..write('payees: $payees, ')
+          ..write('createdAt: $createdAt')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$FincyDatabase extends GeneratedDatabase {
   _$FincyDatabase(QueryExecutor e) : super(e);
   $FincyDatabaseManager get managers => $FincyDatabaseManager(this);
@@ -8350,6 +8905,7 @@ abstract class _$FincyDatabase extends GeneratedDatabase {
       $BalanceGapDismissalsTable(this);
   late final $CustomSubcategoriesTable customSubcategories =
       $CustomSubcategoriesTable(this);
+  late final $CustomBudgetsTable customBudgets = $CustomBudgetsTable(this);
   late final Index sourceEventsInboxId = Index(
     'source_events_inbox_id',
     'CREATE INDEX source_events_inbox_id ON source_events (inbox_id)',
@@ -8400,6 +8956,7 @@ abstract class _$FincyDatabase extends GeneratedDatabase {
     paymentPrompts,
     balanceGapDismissals,
     customSubcategories,
+    customBudgets,
     sourceEventsInboxId,
     sourceEventsFingerprint,
     sourceEventsReference,
@@ -13127,6 +13684,295 @@ typedef $$CustomSubcategoriesTableProcessedTableManager =
       CustomSubcategoryRow,
       PrefetchHooks Function()
     >;
+typedef $$CustomBudgetsTableCreateCompanionBuilder =
+    CustomBudgetsCompanion Function({
+      Value<int> id,
+      required String name,
+      required int amountPaise,
+      required String period,
+      Value<String?> firstDay,
+      Value<String?> lastDay,
+      required String categories,
+      required String payees,
+      required DateTime createdAt,
+    });
+typedef $$CustomBudgetsTableUpdateCompanionBuilder =
+    CustomBudgetsCompanion Function({
+      Value<int> id,
+      Value<String> name,
+      Value<int> amountPaise,
+      Value<String> period,
+      Value<String?> firstDay,
+      Value<String?> lastDay,
+      Value<String> categories,
+      Value<String> payees,
+      Value<DateTime> createdAt,
+    });
+
+class $$CustomBudgetsTableFilterComposer
+    extends Composer<_$FincyDatabase, $CustomBudgetsTable> {
+  $$CustomBudgetsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get name => $composableBuilder(
+    column: $table.name,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get amountPaise => $composableBuilder(
+    column: $table.amountPaise,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get period => $composableBuilder(
+    column: $table.period,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get firstDay => $composableBuilder(
+    column: $table.firstDay,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get lastDay => $composableBuilder(
+    column: $table.lastDay,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get categories => $composableBuilder(
+    column: $table.categories,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get payees => $composableBuilder(
+    column: $table.payees,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$CustomBudgetsTableOrderingComposer
+    extends Composer<_$FincyDatabase, $CustomBudgetsTable> {
+  $$CustomBudgetsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get name => $composableBuilder(
+    column: $table.name,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get amountPaise => $composableBuilder(
+    column: $table.amountPaise,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get period => $composableBuilder(
+    column: $table.period,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get firstDay => $composableBuilder(
+    column: $table.firstDay,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get lastDay => $composableBuilder(
+    column: $table.lastDay,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get categories => $composableBuilder(
+    column: $table.categories,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get payees => $composableBuilder(
+    column: $table.payees,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$CustomBudgetsTableAnnotationComposer
+    extends Composer<_$FincyDatabase, $CustomBudgetsTable> {
+  $$CustomBudgetsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<int> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get name =>
+      $composableBuilder(column: $table.name, builder: (column) => column);
+
+  GeneratedColumn<int> get amountPaise => $composableBuilder(
+    column: $table.amountPaise,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get period =>
+      $composableBuilder(column: $table.period, builder: (column) => column);
+
+  GeneratedColumn<String> get firstDay =>
+      $composableBuilder(column: $table.firstDay, builder: (column) => column);
+
+  GeneratedColumn<String> get lastDay =>
+      $composableBuilder(column: $table.lastDay, builder: (column) => column);
+
+  GeneratedColumn<String> get categories => $composableBuilder(
+    column: $table.categories,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get payees =>
+      $composableBuilder(column: $table.payees, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get createdAt =>
+      $composableBuilder(column: $table.createdAt, builder: (column) => column);
+}
+
+class $$CustomBudgetsTableTableManager
+    extends
+        RootTableManager<
+          _$FincyDatabase,
+          $CustomBudgetsTable,
+          CustomBudgetRow,
+          $$CustomBudgetsTableFilterComposer,
+          $$CustomBudgetsTableOrderingComposer,
+          $$CustomBudgetsTableAnnotationComposer,
+          $$CustomBudgetsTableCreateCompanionBuilder,
+          $$CustomBudgetsTableUpdateCompanionBuilder,
+          (
+            CustomBudgetRow,
+            BaseReferences<
+              _$FincyDatabase,
+              $CustomBudgetsTable,
+              CustomBudgetRow
+            >,
+          ),
+          CustomBudgetRow,
+          PrefetchHooks Function()
+        > {
+  $$CustomBudgetsTableTableManager(
+    _$FincyDatabase db,
+    $CustomBudgetsTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$CustomBudgetsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$CustomBudgetsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$CustomBudgetsTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                Value<String> name = const Value.absent(),
+                Value<int> amountPaise = const Value.absent(),
+                Value<String> period = const Value.absent(),
+                Value<String?> firstDay = const Value.absent(),
+                Value<String?> lastDay = const Value.absent(),
+                Value<String> categories = const Value.absent(),
+                Value<String> payees = const Value.absent(),
+                Value<DateTime> createdAt = const Value.absent(),
+              }) => CustomBudgetsCompanion(
+                id: id,
+                name: name,
+                amountPaise: amountPaise,
+                period: period,
+                firstDay: firstDay,
+                lastDay: lastDay,
+                categories: categories,
+                payees: payees,
+                createdAt: createdAt,
+              ),
+          createCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                required String name,
+                required int amountPaise,
+                required String period,
+                Value<String?> firstDay = const Value.absent(),
+                Value<String?> lastDay = const Value.absent(),
+                required String categories,
+                required String payees,
+                required DateTime createdAt,
+              }) => CustomBudgetsCompanion.insert(
+                id: id,
+                name: name,
+                amountPaise: amountPaise,
+                period: period,
+                firstDay: firstDay,
+                lastDay: lastDay,
+                categories: categories,
+                payees: payees,
+                createdAt: createdAt,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$CustomBudgetsTable, CustomBudgetRow>(table),
+                  BaseReferences<
+                    _$FincyDatabase,
+                    $CustomBudgetsTable,
+                    CustomBudgetRow
+                  >(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$CustomBudgetsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$FincyDatabase,
+      $CustomBudgetsTable,
+      CustomBudgetRow,
+      $$CustomBudgetsTableFilterComposer,
+      $$CustomBudgetsTableOrderingComposer,
+      $$CustomBudgetsTableAnnotationComposer,
+      $$CustomBudgetsTableCreateCompanionBuilder,
+      $$CustomBudgetsTableUpdateCompanionBuilder,
+      (
+        CustomBudgetRow,
+        BaseReferences<_$FincyDatabase, $CustomBudgetsTable, CustomBudgetRow>,
+      ),
+      CustomBudgetRow,
+      PrefetchHooks Function()
+    >;
 
 class $FincyDatabaseManager {
   final _$FincyDatabase _db;
@@ -13173,4 +14019,6 @@ class $FincyDatabaseManager {
       $$BalanceGapDismissalsTableTableManager(_db, _db.balanceGapDismissals);
   $$CustomSubcategoriesTableTableManager get customSubcategories =>
       $$CustomSubcategoriesTableTableManager(_db, _db.customSubcategories);
+  $$CustomBudgetsTableTableManager get customBudgets =>
+      $$CustomBudgetsTableTableManager(_db, _db.customBudgets);
 }

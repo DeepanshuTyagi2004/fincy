@@ -20,6 +20,7 @@ import 'drift/fincy/generated/schema_v12.dart' as v12;
 import 'drift/fincy/generated/schema_v13.dart' as v13;
 import 'drift/fincy/generated/schema_v14.dart' as v14;
 import 'drift/fincy/generated/schema_v15.dart' as v15;
+import 'drift/fincy/generated/schema_v16.dart' as v16;
 import 'drift/fincy/generated/schema_v9.dart' as v9;
 
 void main() {
@@ -465,11 +466,32 @@ void main() {
 
   // Every start, so each table a later step alters is checked from before and
   // after the step that creates it.
-  test('upgrades every version to v15 with a matching schema', () async {
-    for (var from = 1; from < 15; from++) {
+  test('v15 to v16 adds custom budgets, keeping category ones', () async {
+    await verifier.testWithDataIntegrity(
+      oldVersion: 15,
+      newVersion: 16,
+      createOld: v15.DatabaseAtV15.new,
+      createNew: v16.DatabaseAtV16.new,
+      openTestedDatabase: FincyDatabase.new,
+      createItems: (batch, oldDb) {
+        batch.insert(
+          oldDb.budgets,
+          v15.BudgetsCompanion.insert(category: 'food', monthlyPaise: 500000),
+        );
+      },
+      validateItems: (newDb) async {
+        final budget = (await newDb.select(newDb.budgets).get()).single;
+        expect((budget.category, budget.monthlyPaise), ('food', 500000));
+        expect(await newDb.select(newDb.customBudgets).get(), isEmpty);
+      },
+    );
+  });
+
+  test('upgrades every version to v16 with a matching schema', () async {
+    for (var from = 1; from < 16; from++) {
       final schema = await verifier.schemaAt(from);
       final db = FincyDatabase(schema.newConnection());
-      await verifier.migrateAndValidate(db, 15);
+      await verifier.migrateAndValidate(db, 16);
       await db.close();
     }
   });

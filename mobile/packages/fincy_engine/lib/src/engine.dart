@@ -1,12 +1,16 @@
 import 'dart:async';
 import 'dart:collection';
 import 'dart:convert';
-import 'dart:math' show min;
+import 'dart:math' show max, min;
 
 import 'package:drift/drift.dart';
 import 'package:meta/meta.dart';
 
 import 'budgets/budgets.dart' as budgets_;
+import 'budgets/custom_budgets.dart' as custom_budgets_;
+import 'budgets/custom_budgets.dart'
+    show BudgetPeriod, CustomBudget, CustomBudgetUsage;
+import 'privacy/mask_sample.dart' as mask_;
 import 'categories/custom_categories.dart' as custom_;
 import 'categories/custom_categories.dart' show CustomCategory;
 import 'categories/subcategories.dart' as subcategories_;
@@ -143,9 +147,11 @@ final class LedgerEntry {
     this.splitId,
     this.settledPaise,
     this.settlementId,
+    Map<String, Paise>? settlementLinks,
     this.cashPartOf,
     Paise? paidAmount,
-  }) : _paidAmount = paidAmount;
+  }) : _paidAmount = paidAmount,
+       _settlementLinks = settlementLinks;
 
   final int id;
 
@@ -276,12 +282,20 @@ final class LedgerEntry {
   /// The split this payment belongs to; null when it is not split.
   final String? splitId;
 
-  /// The part of this payment the user settled up with; null when it is not
-  /// linked to a settle-up. For a credit, [amount] excludes it.
+  /// The part of this payment the user settled up with, over all its
+  /// settle-ups; null when it is not linked to one. For a credit, [amount]
+  /// excludes it.
   final Paise? settledPaise;
 
-  /// The settle-up this payment is linked to; null when it is not linked.
+  /// The first settle-up this payment is linked to; null when it is not
+  /// linked.
   final String? settlementId;
+
+  /// The part of this payment in each settle-up it is linked to, by
+  /// settle-up id.
+  Map<String, Paise> get settlementLinks =>
+      _settlementLinks ?? {?settlementId: ?settledPaise};
+  final Map<String, Paise>? _settlementLinks;
 
   /// On the cash part of a split share (#203): the payment it belongs to.
   final int? cashPartOf;
@@ -1656,7 +1670,7 @@ final class FincyEngine {
     final settles = {
       for (final d in decisions)
         if (d.kind == decisionSettlementLink)
-          d.txnId: ?parseSettlementLink(d.value),
+          d.txnId: parseSettlementLinks(d.value),
     };
     final notes = {
       for (final d in decisions)
@@ -1679,7 +1693,7 @@ final class FincyEngine {
           looksRight: confirmed.contains(txn.id),
           excluded: excluded.contains(txn.id),
           split: splits[txn.id],
-          settle: settles[txn.id],
+          settles: settles[txn.id] ?? const [],
           scan: scans[txn.id],
           // Unchangeable: callers of one build share the entry.
           channels: switch (channels[txn.id]) {
@@ -1906,6 +1920,51 @@ final class FincyEngine {
   /// Spend against every budget in the IST month.
   Future<List<budgets_.BudgetUsage>> budgetUsage(int year, int month) =>
       budgets_.budgetUsage(_db, year, month);
+
+  /// The budgets the user built, oldest first.
+  Future<List<CustomBudget>> customBudgets() =>
+      custom_budgets_.listCustomBudgets(_db);
+
+  /// Adds a custom budget, or replaces the one with [id]; returns its id.
+  /// [firstDay] and [lastDay] (IST days, both inside) are for
+  /// [BudgetPeriod.dates] only. Throws [ArgumentError] for an empty name, an
+  /// amount of 0 or less, neither a category nor a payee, or bad dates.
+  Future<int> saveCustomBudget({
+    int? id,
+    required String name,
+    required Paise amount,
+    required BudgetPeriod period,
+    DateTime? firstDay,
+    DateTime? lastDay,
+    Iterable<String> categories = const [],
+    Iterable<String> payees = const [],
+  }) => custom_budgets_.saveCustomBudget(
+    _db,
+    id: id,
+    name: name,
+    amount: amount,
+    period: period,
+    firstDay: firstDay,
+    lastDay: lastDay,
+    categories: categories,
+    payees: payees,
+  );
+
+  Future<void> deleteCustomBudget(int id) =>
+      custom_budgets_.deleteCustomBudget(_db, id);
+
+  /// Every custom budget against the spend of its range at [now].
+  Future<List<CustomBudgetUsage>> customBudgetUsage(DateTime now) =>
+      custom_budgets_.customBudgetUsage(_db, now);
+
+  /// [text] of one bank message with everything personal masked, to send with
+  /// a bank request; null for an OTP or login message (never sent) and for
+  /// text that leaves nothing.
+  String? maskSample(String text) => mask_.maskSample(
+    text,
+    bundle: _parser.bundle,
+    bankNames: [for (final b in _banks) b.name],
+  );
 
   /// Payees paid about monthly and still active at [nowUtc] (default now).
   Future<List<RecurringPayment>> recurring({DateTime? nowUtc}) async {
@@ -2792,7 +2851,8 @@ final class FincyEngine {
 
   /// Records that [settled] of this payment is a settle-up with [settlementId]
   /// (#187). For a credit that part stops counting as income; a debit stays
-  /// spend. One per payment; a new call replaces the old. Throws
+  /// spend. A new call replaces every link of the payment; use
+  /// [setSettlementLinks] for several payments or settle-ups. Throws
   /// [ArgumentError] unless 0 < [settled] <= the payment's amount, or when the
   /// payment is already split or in a clubbed group.
   Future<void> setSettlementLink(
@@ -2800,45 +2860,160 @@ final class FincyEngine {
     required String settlementId,
     required Paise settled,
   }) async {
+    _checkSettlementId(settlementId);
+    await _db.transaction(() async {
+      final row = await _linkablePayment(txnId);
+      if (settled.value <= 0 || settled.value > row.amountPaise) {
+        throw ArgumentError.value(settled.value, 'settled', 'out of range');
+      }
+      await _storeLinks(txnId, [
+        (settled: settled.value, settlementId: settlementId),
+      ]);
+    });
+    await reclassify();
+  }
+
+  /// Makes [parts] (payment id to the part of it used) the payments of
+  /// [settlementId], in one transaction: its earlier parts are dropped, other
+  /// settle-ups' parts stay. Nothing changes and [ArgumentError] is thrown
+  /// when a part is 0 or less or above [settlementLeft], or a payment is
+  /// unknown, split, a cash part or in a clubbed group.
+  Future<void> setSettlementLinks(
+    String settlementId,
+    Map<int, Paise> parts,
+  ) async {
+    _checkSettlementId(settlementId);
+    await _db.transaction(() async {
+      await _removeLinks(settlementId);
+      for (final MapEntry(key: txnId, value: part) in parts.entries) {
+        final row = await _linkablePayment(txnId);
+        final others = await _linksOf(txnId);
+        if (part.value <= 0 ||
+            part.value > row.amountPaise - settledTotal(others)) {
+          throw ArgumentError.value(part.value, 'part', 'out of range');
+        }
+        await _storeLinks(txnId, [
+          ...others,
+          (settled: part.value, settlementId: settlementId),
+        ]);
+      }
+    });
+    await reclassify();
+  }
+
+  /// The payments of [settlementId] on this phone, oldest first, each with the
+  /// part of it used.
+  Future<List<({LedgerEntry payment, Paise part})>> paymentsForSettlement(
+    String settlementId,
+  ) async {
+    await _ensureClassified();
+    final ids = await _txnIdsOfSettlement(settlementId);
+    final rows = await _db.classifiedTransactions(where: (t) => t.id.isIn(ids));
+    rows.sort((a, b) => a.$1.occurredAt.compareTo(b.$1.occurredAt));
+    return [
+      for (final e in await _entriesOf(rows))
+        (payment: e, part: e.settlementLinks[settlementId]!),
+    ];
+  }
+
+  /// How much of payment [txnId] can still go to a settle-up, not counting the
+  /// part [except] already uses (for editing it). Zero for a payment that
+  /// cannot be linked.
+  Future<Paise> settlementLeft(int txnId, {String? except}) async {
+    final TxnRow row;
+    try {
+      row = await _linkablePayment(txnId);
+    } on ArgumentError {
+      return const Paise(0);
+    }
+    final used = settledTotal([
+      for (final l in await _linksOf(txnId))
+        if (l.settlementId != except) l,
+    ]);
+    return Paise(max(0, row.amountPaise - used));
+  }
+
+  /// Removes [settlementId]'s parts; other settle-ups keep theirs.
+  Future<void> clearSettlementLinks(String settlementId) async {
+    await _db.transaction(() => _removeLinks(settlementId));
+    await reclassify();
+  }
+
+  /// Undoes every link of one payment: it counts in full again.
+  Future<void> clearSettlementLink(int txnId) async {
+    await _storeLinks(txnId, const []);
+    await reclassify();
+  }
+
+  /// A payment linked to [settlementId], or null when none is.
+  Future<int?> txnForSettlement(String settlementId) async =>
+      (await _txnIdsOfSettlement(settlementId)).firstOrNull;
+
+  void _checkSettlementId(String id) {
+    if (id.isEmpty || id.contains(',')) {
+      throw ArgumentError.value(id, 'settlementId', 'not an id');
+    }
+  }
+
+  /// The row of [txnId] when a settle-up may use it.
+  Future<TxnRow> _linkablePayment(int txnId) async {
     final row = await (_db.select(
       _db.transactions,
     )..where((t) => t.id.equals(txnId))).getSingleOrNull();
     if (row == null) throw ArgumentError.value(txnId, 'txnId', 'unknown');
     await _requireNotCashPart(txnId);
-    if (settled.value <= 0 || settled.value > row.amountPaise) {
-      throw ArgumentError.value(settled.value, 'settled', 'out of range');
-    }
     if (await _hasDecision(txnId, decisionSplitShare)) {
       throw ArgumentError.value(txnId, 'txnId', 'already split');
     }
     await _requireNotClubbed(txnId);
-    await _decide(
-      txnId,
-      decisionSettlementLink,
-      '${settled.value}:$settlementId',
-    );
+    return row;
   }
 
-  /// Undoes [setSettlementLink]: the full payment counts again.
-  Future<void> clearSettlementLink(int txnId) async {
-    await (_db.delete(_db.userDecisions)..where(
-          (d) => d.txnId.equals(txnId) & d.kind.equals(decisionSettlementLink),
-        ))
-        .go();
-    await reclassify();
-  }
+  Future<List<({int settled, String settlementId})>> _linksOf(
+    int txnId,
+  ) async => parseSettlementLinks(
+    (await decisionsByTxn(_db, [txnId]))[txnId]?[decisionSettlementLink],
+  );
 
-  /// The payment linked to [settlementId], or null when none is.
-  Future<int?> txnForSettlement(String settlementId) async {
+  Future<List<int>> _txnIdsOfSettlement(String settlementId) async {
     final rows = await (_db.select(
       _db.userDecisions,
     )..where((d) => d.kind.equals(decisionSettlementLink))).get();
-    for (final d in rows) {
-      if (parseSettlementLink(d.value)?.settlementId == settlementId) {
-        return d.txnId;
-      }
+    return [
+      for (final d in rows)
+        if (parseSettlementLinks(
+          d.value,
+        ).any((l) => l.settlementId == settlementId))
+          d.txnId,
+    ];
+  }
+
+  Future<void> _removeLinks(String settlementId) async {
+    for (final txnId in await _txnIdsOfSettlement(settlementId)) {
+      await _storeLinks(txnId, [
+        for (final l in await _linksOf(txnId))
+          if (l.settlementId != settlementId) l,
+      ]);
     }
-    return null;
+  }
+
+  Future<void> _storeLinks(
+    int txnId,
+    List<({int settled, String settlementId})> links,
+  ) async {
+    if (links.isEmpty) {
+      await (_db.delete(_db.userDecisions)..where(
+            (d) =>
+                d.txnId.equals(txnId) & d.kind.equals(decisionSettlementLink),
+          ))
+          .go();
+    } else {
+      await _storeDecision(
+        txnId,
+        decisionSettlementLink,
+        settlementLinksValue(links),
+      );
+    }
   }
 
   Future<void> _decide(int txnId, String kind, String value) async {
@@ -3075,7 +3250,7 @@ LedgerEntry _entryOf(
   required bool looksRight,
   required bool excluded,
   ({int share, String splitId, int? splitAmount})? split,
-  ({int settled, String settlementId})? settle,
+  List<({int settled, String settlementId})> settles = const [],
   ScanRow? scan,
   TxnRow? linked,
   Set<Channel>? channels,
@@ -3134,10 +3309,14 @@ LedgerEntry _entryOf(
                 : visibleSplit.share,
           ),
     splitId: visibleSplit?.splitId,
-    settledPaise: settle == null
+    settledPaise: settles.isEmpty
         ? null
-        : Paise(min(settle.settled, row.amountPaise)),
-    settlementId: settle?.settlementId,
+        : Paise(min(settledTotal(settles), row.amountPaise)),
+    settlementId: settles.firstOrNull?.settlementId,
+    settlementLinks: {
+      for (final l in settles)
+        l.settlementId: Paise(min(l.settled, row.amountPaise)),
+    },
     cashPartOf: cashPartOf,
     paidAmount: Paise(row.amountPaise),
     channels: channels ?? const {},

@@ -13,7 +13,7 @@ final settlementPaymentsProvider = Provider<Map<String, LedgerEntry>>((ref) {
   final ledger = ref.watch(ledgerProvider).value ?? const <LedgerEntry>[];
   return {
     for (final e in ledger)
-      if (e.settlementId != null) e.settlementId!: e,
+      for (final id in e.settlementLinks.keys) id: e,
   };
 });
 
@@ -34,13 +34,13 @@ Future<void> linkSettlement(
   );
 });
 
-/// Lets the payment behind [settlementId], if this phone has one, count in
-/// full again. Never throws.
+/// Frees the parts of the payments this phone linked to [settlementId]. Never
+/// throws.
 Future<void> unlinkSettlement(FincyEngine engine, String settlementId) =>
-    _logged('settlement unlink', () async {
-      final txn = await engine.txnForSettlement(settlementId);
-      if (txn != null) await engine.clearSettlementLink(txn);
-    });
+    _logged(
+      'settlement unlink',
+      () => engine.clearSettlementLinks(settlementId),
+    );
 
 /// Deletes [settlement] on the server, then unlinks its payment on this
 /// phone. Throws only when the server refuses; the link is then kept.

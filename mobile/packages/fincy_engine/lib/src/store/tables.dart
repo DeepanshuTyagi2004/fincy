@@ -328,3 +328,22 @@ class CustomSubcategories extends Table {
   @override
   Set<Column<Object>> get primaryKey => {id};
 }
+
+/// A budget the user built from categories and payees, for a week (from
+/// Monday), a month or fixed dates. [firstDay] and [lastDay] are IST days
+/// (`2026-12-31`), set only for `dates`. [categories] and [payees] are JSON
+/// lists; a payee is its `payeeKeyOf`.
+@DataClassName('CustomBudgetRow')
+class CustomBudgets extends Table {
+  IntColumn get id => integer().autoIncrement()();
+  TextColumn get name => text()();
+  IntColumn get amountPaise => integer()();
+
+  /// `BudgetPeriod.name`.
+  TextColumn get period => text()();
+  TextColumn get firstDay => text().nullable()();
+  TextColumn get lastDay => text().nullable()();
+  TextColumn get categories => text()();
+  TextColumn get payees => text()();
+  DateTimeColumn get createdAt => dateTime()();
+}
