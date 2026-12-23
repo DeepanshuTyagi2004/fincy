@@ -186,6 +186,12 @@ extension on TransactionPage {
           : null,
       manual: found.isManual,
       cashPart: found.cashPartOf != null,
+      // A hand-added entry is deleted instead; a clubbed one leaves its group
+      // first.
+      canExclude:
+          !found.isManual &&
+          !found.excluded &&
+          found.groupStatus != GroupStatus.clubbed,
     );
     if (!context.mounted || action == null) return;
     switch (action) {
@@ -207,6 +213,8 @@ extension on TransactionPage {
         );
       case MoreAction.looksRight:
         await _looksRight(context, ref, found);
+      case MoreAction.notPayment:
+        await _setExcluded(context, ref, found, true);
       case MoreAction.editEntry:
         await _editEntry(context, ref, found);
       case MoreAction.deleteEntry:

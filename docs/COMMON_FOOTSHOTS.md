@@ -44,6 +44,8 @@ Mistakes that are easy to make in this project and costly to fix later. Add new 
 
 ## Android and platform
 - **Assuming the manifest permission equals Play approval.** `READ_SMS` / `RECEIVE_SMS` are restricted. Without an approved declaration the app is rejected. Treat it as a release gate.
+- **An AutoPay notice is not a payment.** "UPI AutoPay successfully created towards X ... for Rs. 2,250" arrived beside the real debit from another bank and was read as a second payment. An AutoPay that is created, changed, paused or revoked moves no money unless the message also says debited, credited, deducted or executed (`_noticeUnlessCompleted`, `autopay_notice_test.dart`).
+- **Sorting a held guess confirms it.** Choosing a category on a payment held in review also counts it, and the "Not a payment" button then went away, so a misread notice could not be taken out again. The More menu offers "Not a payment" for every payment Fincy read.
 - **Reading SMS through the notification listener.** Adding Google Messages or an OEM messaging app to the listener allowlist reads SMS without the SMS permission. Play bans deriving SMS data "using alternative methods", and it can cost the SMS exception. Allowlist bank and UPI apps only.
 - **SMS-derived data in third-party SDKs.** An analytics event like `txn_categorised {merchant: …}` or a crash breadcrumb holding an amount sends SMS-derived data to a third party. Play allows SMS data only for core features, never for analytics, ads or resale. Log enums and counts only.
 - **Heavy work in `BroadcastReceiver.onReceive`.** It has about 10 seconds and runs on the main thread. Use `goAsync()`, do only the gate and the encrypted queue append on a background executor, kick WorkManager, then `finish()`.
