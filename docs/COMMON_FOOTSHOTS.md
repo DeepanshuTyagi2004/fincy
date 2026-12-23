@@ -528,3 +528,9 @@ The cash part of a split share (#96) is a transaction with no events, the same s
 - **Fix:** cash from a machine is marked by its template stamp and counts with no payee. When you tighten a payee rule, rescan a ledger built by `origin/main` and check every counted row.
 - **Also:** a payee deny list matches instruction phrases ("call us", "manage your"), never a first word: "Call A Cab" and "You Broadband" are shops.
 
+## Same facts, different stamp
+
+- **Symptom:** an old held ATM withdrawal stayed in review after an update, while a fresh import counted it.
+- **Cause:** the rescan refreshed a guess only when bank, direction, account or payee changed. Counting also depends on the template stamp (`generic.cash`).
+- **Fix:** `_refreshGuess` compares what of the stamp decides counting. A new rule keyed on the stamp goes into `_countingOf`.
+

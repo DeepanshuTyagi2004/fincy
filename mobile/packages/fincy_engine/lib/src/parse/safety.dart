@@ -118,7 +118,12 @@ String _withoutOtherLeg(String text, ParserBundle bundle) {
     final before = text.substring(0, m.start);
     if (!first.hasMatch(before) || other.hasMatch(before)) continue;
     if (_your.hasMatch(m[0]!)) continue;
-    if (!_ownLeg.hasMatch(before) || _someoneElses.hasMatch(before)) continue;
+    if (_markedOwn.hasMatch(text.substring(m.start))) continue;
+    if (!_ownLeg.hasMatch(before) ||
+        _someoneElses.hasMatch(before) ||
+        _namedOwner(before, bundle)) {
+      continue;
+    }
     return text.replaceRange(m.start, m.end, ' ');
   }
   return text;
@@ -128,6 +133,46 @@ String _withoutOtherLeg(String text, ParserBundle bundle) {
 /// two-sided.
 final _selfTransfer = RegExp(r'\bself[\s-]?transfer\b', caseSensitive: false);
 final _your = RegExp(r'\b(?:your|ur)\b', caseSensitive: false);
+
+/// The second account called the user's after its number: "(your savings
+/// account)", "(self)", ", your salary a/c", "of yours".
+final _markedOwn = RegExp(
+  r'^(?:no\.|[^.;\n]){0,60}?(?:\bof\s+yours\b|,\s*(?:your|ur)\b'
+  r'|[(\[][^)\]\n]{0,40}?\b(?:your|ur|self|own)\b)',
+  caseSensitive: false,
+);
+
+/// Whether a word that is no bank's and no plain word stands right before an
+/// account in [before]: "KABIR a/c XX12" is a person's.
+bool _namedOwner(String before, ParserBundle bundle) {
+  final bankWords = {
+    for (final bank in bundle.banks)
+      for (final word in '${bank.id} ${bank.name}'.toLowerCase().split(
+        RegExp('[^a-z]+'),
+      ))
+        word,
+  };
+  return _wordBeforeAccount.allMatches(before).any((m) {
+    final word = m[1]!.toLowerCase();
+    return !_plainWords.contains(word) && !bankWords.contains(word);
+  });
+}
+
+final _wordBeforeAccount = RegExp(
+  r"\b([a-z]+)(?:'s)?\s+(?:a/c|acct|account|ac)\b\.?\s*(?:no\.?\s*)?[x*.\d]",
+  caseSensitive: false,
+);
+
+/// Words that may stand before the user's own account.
+const _plainWords = {
+  'a', 'an', 'the', 'your', 'ur', 'my', 'this', 'from', 'in', 'of', 'to', //
+  'for', 'on', 'is', 'and', 'dear', 'customer', 'user', 'sir', 'madam', //
+  'bank', 'bk', 'bnk', 'sb', 'savings', 'saving', 'sav', 'current', //
+  'salary', 'loan', 'nre', 'nro', 'od', 'cc', 'joint', 'deposit', //
+  'alert', 'update', 'info', 'debit', 'credit', 'debited', 'credited', //
+  'rs', 'inr', 'upi', 'linked', 'sfb', 'coop', 'op', 'gramin', //
+  'payments', 'digital', 'digibank',
+};
 
 /// An account named by its number or as "your".
 final _ownLeg = RegExp(

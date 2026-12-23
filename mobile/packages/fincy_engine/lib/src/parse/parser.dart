@@ -660,24 +660,25 @@ final _offerWords = RegExp(
   caseSensitive: false,
 );
 
-/// Whether the date [m] names has come by [receivedAt]. With no year it must
-/// be within the 45 days before.
+/// Whether the date [m] names has come by the day of [receivedAt] in India.
+/// With no year it must be within the 45 days before.
 bool _datePassed(RegExpMatch m, DateTime receivedAt) {
   final day = int.parse(m[1]!);
   final month = m[2] != null
       ? int.parse(m[2]!)
       : _months.indexOf(m[3]!.toLowerCase()) + 1;
   final year = int.tryParse(m[4] ?? '');
-  final latest = receivedAt.add(const Duration(days: 1));
+  final ist = receivedAt.toUtc().add(const Duration(hours: 5, minutes: 30));
+  final today = DateTime.utc(ist.year, ist.month, ist.day);
   if (year != null) {
     final full = year < 100 ? 2000 + year : year;
-    return !DateTime.utc(full, month, day).isAfter(latest);
+    return !DateTime.utc(full, month, day).isAfter(today);
   }
-  var date = DateTime.utc(receivedAt.year, month, day);
-  if (date.isAfter(latest)) {
-    date = DateTime.utc(receivedAt.year - 1, month, day);
+  var date = DateTime.utc(today.year, month, day);
+  if (date.isAfter(today)) {
+    date = DateTime.utc(today.year - 1, month, day);
   }
-  return receivedAt.difference(date) <= const Duration(days: 45);
+  return today.difference(date) <= const Duration(days: 45);
 }
 
 /// Future, unsuccessful, held or reversed wording. Templates are unaffected;

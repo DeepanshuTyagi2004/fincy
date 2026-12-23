@@ -265,7 +265,14 @@ Future<Ingested> _ingest(
             await _fillHintOfDuplicate(db, fingerprintKey, source, facts);
             await _fillBalanceOfDuplicate(db, fingerprintKey, source, facts);
             await _fillReferenceOfDuplicate(db, fingerprintKey, source, facts);
-            await _refreshGuess(db, fingerprintKey, source, facts, stamp);
+            await _refreshGuess(
+              db,
+              parser,
+              fingerprintKey,
+              source,
+              facts,
+              stamp,
+            );
           }
           return _noRow(IngestResult.duplicate);
         }
@@ -479,6 +486,7 @@ Future<void> _fillReferenceOfDuplicate(
 /// one message that the user has not touched; its id stays.
 Future<void> _refreshGuess(
   FincyDatabase db,
+  Parser parser,
   List<int> fingerprintKey,
   _Source source,
   TransactionFacts facts,
@@ -491,7 +499,9 @@ Future<void> _refreshGuess(
       event.bank == facts.bank &&
       event.accountLast4 == facts.accountLast4 &&
       event.counterparty == facts.counterparty?.value &&
-      event.upiId == facts.upiId?.value) {
+      event.upiId == facts.upiId?.value &&
+      // The same facts may now count otherwise: cash needs no payee.
+      _countingOf(event.templateId) == _countingOf(stamp.templateId)) {
     return;
   }
   final link = await (db.select(
@@ -525,14 +535,33 @@ Future<void> _refreshGuess(
       if (isStatementOnly(await db.channelsOf(t.id))) t,
   ];
   final reference = facts.reference;
+  final debitCard = debitCardTemplateIds.contains(stamp.templateId);
+  var rival = false;
+  for (final t in twins) {
+    if (t.id == row.id ||
+        t.reference != null && reference != null && t.reference != reference) {
+      continue;
+    }
+    // Only a row that could be this payment, as ingest would judge it.
+    if (t.bank != facts.bank &&
+        !parser.isUnknownBank(t.bank) &&
+        !parser.isUnknownBank(facts.bank) &&
+        !parser.sameBank(t.bank, facts.bank)) {
+      continue;
+    }
+    if (t.accountLast4 != null &&
+        facts.accountLast4 != null &&
+        !sameAccount(t.accountLast4, facts.accountLast4) &&
+        // A statement names the account where a debit card alert names the
+        // card.
+        !(debitCard && isStatementOnly(await db.channelsOf(t.id)))) {
+      continue;
+    }
+    rival = true;
+    break;
+  }
   final held =
-      twins.any(
-        (t) =>
-            t.id != row.id &&
-            (t.reference == null ||
-                reference == null ||
-                t.reference == reference),
-      ) ||
+      rival ||
       _isUnsure(
         facts,
         source.channel,
@@ -559,6 +588,12 @@ Future<void> _refreshGuess(
     ),
   );
 }
+
+/// What of a stamp decides whether its row counts.
+(bool, bool) _countingOf(String? templateId) => (
+  templateId != null && isGenericTemplateId(templateId),
+  isCashTemplateId(templateId),
+);
 
 Future<void> _hold(FincyDatabase db, int txnId) =>
     (db.update(db.transactions)..where((t) => t.id.equals(txnId))).write(
