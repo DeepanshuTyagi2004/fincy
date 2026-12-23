@@ -1,13 +1,18 @@
 import 'dart:convert';
 
+import 'package:fincy/app/api/api_exception.dart';
+import 'package:fincy/app/local_data.dart';
 import 'package:fincy/features/splits/person_page.dart';
 import 'package:fincy/features/splits/settle_page.dart';
+import 'package:fincy/features/splits/settle_tries.dart';
 import 'package:fincy/features/splits/url_opener.dart';
 import 'package:fincy/widgets/states.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../support/fake_api.dart';
+import '../../support/memory_key_store.dart';
 import '../../support/shell_harness.dart';
 import '../../support/splits_app.dart';
 import '../../support/splits_harness.dart';
@@ -15,6 +20,18 @@ import '../../support/splits_harness.dart';
 FakeApi _api() =>
     splitsApi()
       ..on('POST', '/v1/settlements', (_) => FakeReply(201, settlementJson()));
+
+class _NoTries extends MemoryKeyStore {
+  @override
+  Future<List<int>?> read(String name) async =>
+      name == settleTriesKey ? throw StateError('locked') : super.read(name);
+
+  @override
+  Future<void> write(String name, List<int> value) async =>
+      name == settleTriesKey
+      ? throw StateError('locked')
+      : super.write(name, value);
+}
 
 List<Object?> _settlements(FakeApi api) => [
   for (final r in api.requests)
@@ -176,6 +193,126 @@ void main() {
       ];
       expect(ids.first, isNotNull);
       expect(ids.last, ids.first);
+    });
+
+    /// Opens Rohan's settle page from the person page, records, and returns
+    /// the client id that was sent.
+    Future<Object?> record(WidgetTester tester, FakeApi api) async {
+      if (find.byType(SettlePage).evaluate().isEmpty) {
+        // Lets a snack over the button go.
+        await tester.pump(const Duration(seconds: 10));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Settle up'));
+        await tester.pumpAndSettle();
+      }
+      await tester.tap(find.text('Record a payment I received'));
+      await tester.pumpAndSettle();
+      final sent = api.requests.lastWhere(
+        (r) => r.method == 'POST' && r.path == '/v1/settlements',
+      );
+      return (sent.body! as Map)['clientId'];
+    }
+
+    Future<void> close(WidgetTester tester) async {
+      await tester.pageBack();
+      await tester.pumpAndSettle();
+      expect(find.byType(SettlePage), findsNothing);
+    }
+
+    final saved = FakeReply(201, settlementJson());
+    const lost = FakeReply(500, {'error': 'x'});
+
+    shellTest('a reopened form repeats the id until the server answers', (
+      tester,
+    ) async {
+      final api = splitsApi()
+        ..reply('POST', '/v1/settlements', [lost, lost, saved, saved]);
+      final keys = await openSplits(tester, api, location: '/person/$rohanId');
+      final first = await record(tester, api);
+      await close(tester);
+      expect(await record(tester, api), first);
+      await close(tester);
+      // The app was killed in between: the id is on the device.
+      await tester.pumpWidget(const SizedBox());
+      await openSplits(tester, api, location: '/person/$rohanId', keys: keys);
+      expect(await record(tester, api), first);
+      // Answered: the next settle-up of the same amount is a new one.
+      expect(await record(tester, api), isNot(first));
+    });
+
+    for (final (status, code) in const [
+      (400, 'bad_request'),
+      (409, 'client_id_reused'),
+    ]) {
+      shellTest('a $status answers for the id: the next form has its own', (
+        tester,
+      ) async {
+        final api = splitsApi()
+          ..reply('POST', '/v1/settlements', [
+            lost,
+            FakeReply(status, {'error': code}),
+            saved,
+          ]);
+        await openSplits(tester, api, location: '/person/$rohanId');
+        final first = await record(tester, api);
+        await close(tester);
+        expect(await record(tester, api), first);
+        if (find.byType(SettlePage).evaluate().isNotEmpty) await close(tester);
+        expect(await record(tester, api), isNot(first));
+      });
+    }
+
+    // Refused before the server looked the id up: the first try may be saved.
+    for (final status in [408, 429]) {
+      shellTest('a $status does not answer for the id', (tester) async {
+        final api = splitsApi()
+          ..reply('POST', '/v1/settlements', [
+            lost,
+            FakeReply(status, const {'error': 'x'}),
+            FakeReply(status, const {'error': 'x'}),
+            saved,
+          ]);
+        await openSplits(tester, api, location: '/person/$rohanId');
+        final first = await record(tester, api);
+        await close(tester);
+        await record(tester, api);
+        await close(tester);
+        expect(await record(tester, api), first);
+      });
+    }
+
+    test('which failures answer for the id', () {
+      for (final status in [400, 403, 404, 409]) {
+        expect(answersClientId(ApiException(status)), isTrue);
+      }
+      for (final status in [0, 401, 408, 429, 500, 503]) {
+        expect(answersClientId(ApiException(status)), isFalse);
+      }
+    });
+
+    shellTest('wiping local data forgets the unanswered ids', (tester) async {
+      final api = splitsApi()..reply('POST', '/v1/settlements', [lost]);
+      final keys = await openSplits(tester, api, location: '/person/$rohanId');
+      await record(tester, api);
+      expect(keys.values[settleTriesKey], isNotEmpty);
+      final wipe = FutureProvider<void>(wipeLocalData);
+      final scope = ProviderScope.containerOf(
+        tester.element(find.byType(SettlePage)),
+      );
+      await tester.runAsync(() => scope.read(wipe.future));
+      expect(keys.values[settleTriesKey], isEmpty);
+    });
+
+    shellTest('a key store that fails does not stop a settle-up', (
+      tester,
+    ) async {
+      final keys = _NoTries()..values[dataOwnerKeyName] = meId.codeUnits;
+      final api = _api();
+      await openSplits(tester, api, location: '/settle/$rohanId', keys: keys);
+      await tester.tap(find.text('Record a payment I received'));
+      await tester.pumpAndSettle();
+      expect(_settlements(api), hasLength(1));
+      expect(find.byType(SettlePage), findsNothing);
     });
 
     shellTest('a form changed after a saved try says so and closes', (
