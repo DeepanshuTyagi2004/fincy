@@ -4680,6 +4680,10 @@
   "@saveErrorMessage": {
     "description": "Save more: error message."
   },
+  "saveNoFreeTips": "No free tips are left this month. They open again next month.",
+  "@saveNoFreeTips": {
+    "description": "Save more, Free plan: shown when every open place was used with Not for me this month."
+  },
   "saveEmptyTitle": "Nothing to suggest yet",
   "@saveEmptyTitle": {
     "description": "Save more: shown when there are no tips."
@@ -8168,6 +8172,10 @@
   "statementPreviewFailed": "Couldn't check this statement. Try again.",
   "@statementPreviewFailed": {
     "description": "Statement preview: error line when the counts could not be worked out."
+  },
+  "txnEditEntry": "Edit name and note",
+  "@txnEditEntry": {
+    "description": "Transaction More menu: change the name and note of a hand-added entry."
   },
   "txnDeleteEntry": "Delete entry",
   "@txnDeleteEntry": {

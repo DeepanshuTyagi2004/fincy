@@ -454,7 +454,9 @@ final class FincyEngine {
     final oldPatterns = await _db.hasPatternsWithoutIds();
     // Splits stored before cash entries existed (#203) get theirs once.
     final noCashYet = await _db.cursor(cashPartsAdded) == null;
+    final oldPairs = await _db.cursor(pairNamesChecked) == null;
     if (oldPatterns ||
+        oldPairs && await _db.hasTransferPairs() ||
         noCashYet && await _db.hasDecisionOfKind(decisionSplitShare) ||
         await _db.hasUnclassified() ||
         // A club stored with a split payment counts wrong until a run.
@@ -463,6 +465,7 @@ final class FincyEngine {
     }
     if (oldPatterns) await _db.markPatternsWithoutIds();
     if (noCashYet) await _db.setCursor(cashPartsAdded, 1);
+    if (oldPairs) await _db.setCursor(pairNamesChecked, 1);
     await keepManualCategories();
     _classifiedChecked = true;
   }
@@ -1903,7 +1906,8 @@ final class FincyEngine {
       excluded: await _excludedIds(),
       recurring: await recurring(nowUtc: nowUtc),
       dismissed: {
-        for (final d in await _db.select(_db.tipDismissals).get()) d.id,
+        for (final d in await _db.select(_db.tipDismissals).get())
+          d.id: d.dismissedAt,
       },
       nowUtc: nowUtc,
       settled: await isSettled(),
@@ -1911,13 +1915,14 @@ final class FincyEngine {
     );
   }
 
-  /// "Not for me": [id] (`SavingsTip.id`) never comes back.
-  Future<void> dismissTip(String id) => _db
+  /// "Not for me": [id] (`SavingsTip.id`) never comes back. [nowUtc] (default
+  /// now) dates the dismissal, which counts for its IST month (#211).
+  Future<void> dismissTip(String id, {DateTime? nowUtc}) => _db
       .into(_db.tipDismissals)
       .insert(
         TipDismissalsCompanion.insert(
           id: id,
-          dismissedAt: DateTime.now().toUtc(),
+          dismissedAt: nowUtc ?? DateTime.now().toUtc(),
         ),
         mode: InsertMode.insertOrIgnore,
       );
@@ -2241,6 +2246,39 @@ final class FincyEngine {
     } on Object {
       return;
     }
+  }
+
+  /// Renames a hand-added entry and replaces its note (an empty note removes
+  /// it). The category stays the entry's own. Throws [ArgumentError] for an
+  /// empty [label], and for anything but a hand-added entry: a row a message
+  /// made, the cash part of a split, or an unknown id.
+  Future<void> editManualEntry(
+    int txnId, {
+    required String label,
+    String? note,
+  }) async {
+    final name = label.trim();
+    if (name.isEmpty) throw ArgumentError.value(label, 'label', 'empty');
+    await _db.transaction(() async {
+      await _requireNotCashPart(txnId);
+      final events = await (_db.select(
+        _db.txnEvents,
+      )..where((e) => e.txnId.equals(txnId))).get();
+      final renamed = events.isNotEmpty
+          ? 0
+          : await (_db.update(_db.transactions)
+                  ..where((t) => t.id.equals(txnId)))
+                .write(TransactionsCompanion(counterparty: Value(name)));
+      if (renamed == 0) {
+        throw ArgumentError.value(txnId, 'txnId', 'not a hand-added entry');
+      }
+      await (_db.delete(_db.userDecisions)
+            ..where((d) => d.txnId.equals(txnId) & d.kind.equals(decisionNote)))
+          .go();
+      await _storeNote(txnId, note);
+    });
+    // The name feeds the merchant match and a split's cash part.
+    await _classifySaved();
   }
 
   /// Deletes a hand-added entry with everything keyed to it (#202): its

@@ -500,3 +500,7 @@ The cash part of a split share (#96) is a transaction with no events, the same s
 - **`total_changes` does not go back on rollback.** A result built inside a transaction and kept would show rolled-back rows. Reads in a transaction are never kept, and never join a build from outside (its queries wait for the transaction: deadlock). `FincyDatabase.transaction` marks its zone for this; `exclusively` does not, so do not read the ledger inside it.
 - **Both numbers are per connection.** A read pool (`readPool` on `NativeDatabase`) would break the sharing: two reads could ask different connections.
 - **The shared lists are unmodifiable.** Sort a copy, as `watchLedger` does.
+
+## "Cannot tell" is not the same answer for dedup and for transfers (2026-12-23, #208)
+
+`PayeeBook.conflict` asks whether two messages can be one payment, so a shop against a person is "cannot tell" and they merge. Self-transfer pairing needs the opposite bias: use `differentParties`. Its limits: one shared word is one party ("Ravi Kumar" and "Rajesh Kumar" still pair), so that a self-transfer spelt two ways is not broken; and an own UPI id with an unrelated handle pairs only when the other leg names the user. A classify rule change does not reach stored rows until something runs a full classify: an app with no user name and no new message never does, so add a one-off cursor in `_ensureClassified`.

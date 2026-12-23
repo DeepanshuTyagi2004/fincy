@@ -1,4 +1,5 @@
 import '../domain/money.dart';
+import '../domain/time.dart';
 import '../domain/transaction.dart';
 import '../recurring/recurring.dart';
 import '../store/database.dart';
@@ -73,6 +74,7 @@ final class SavingsReport {
     required this.settled,
     this.savingsRate,
     this.couldReach,
+    this.dismissedThisMonth = 0,
   });
 
   /// Open tips, biggest monthly saving first.
@@ -91,6 +93,10 @@ final class SavingsReport {
 
   /// False while the ledger is still being read; then there are no tips.
   final bool settled;
+
+  /// Tips dismissed this IST month: each keeps one of a Free user's open
+  /// places until the month ends (#211).
+  final int dismissedThisMonth;
 }
 
 // Every threshold below is a guess that errs towards saying nothing.
@@ -231,7 +237,7 @@ SavingsReport buildSavingsReport({
   required List<(TxnRow, ClassRow?)> rows,
   required Set<int> excluded,
   required List<RecurringPayment> recurring,
-  required Set<String> dismissed,
+  required Map<String, DateTime> dismissed,
   required DateTime nowUtc,
   required bool settled,
   Map<int, ScanRow> scans = const {},
@@ -268,11 +274,16 @@ SavingsReport buildSavingsReport({
   }
   final open = [
     for (final t in tips)
-      if (!dismissed.contains(t.id)) t,
+      if (!dismissed.containsKey(t.id)) t,
   ]..sort((a, b) => b.monthlySaving.value.compareTo(a.monthlySaving.value));
   final total = combinedSaving(open);
   final (rate, reach) = _rates(spend, rows, excluded, total, nowUtc);
+  final ist = nowUtc.toUtc().add(_istShift);
+  final monthStart = istMonthRangeUtc(ist.year, ist.month).fromUtc;
   return SavingsReport(
+    dismissedThisMonth: dismissed.values
+        .where((at) => !at.isBefore(monthStart))
+        .length,
     tips: open,
     totalMonthly: total,
     savingsRate: rate,

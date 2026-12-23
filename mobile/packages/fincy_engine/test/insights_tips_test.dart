@@ -700,6 +700,27 @@ void main() {
       expect((await read()).tips, isEmpty);
     });
 
+    test('the report counts the dismissals of the IST month', () async {
+      await netflix(engine);
+      Future<void> dismiss(String id, DateTime at) =>
+          engine.dismissTip(id, nowUtc: at);
+      // 1 Dec 00:00 IST is 30 Nov 18:30 UTC.
+      await dismiss('a', DateTime.utc(2026, 11, 30, 18, 29));
+      await dismiss('b', DateTime.utc(2026, 11, 30, 18, 30));
+      await dismiss('subscription:netflix', DateTime.utc(2026, 12, 9));
+      // Twice is one place, kept at its first date.
+      await dismiss('a', DateTime.utc(2026, 12, 9));
+      Future<int> used(DateTime now) async =>
+          (await engine.savingsTips(now)).dismissedThisMonth;
+      expect(await used(DateTime.utc(2026, 12, 31, 18, 29)), 2);
+      // 1 Jan 00:00 IST: the places are free again, the tips stay gone.
+      final january = await engine.savingsTips(
+        DateTime.utc(2026, 12, 31, 18, 30),
+      );
+      expect(january.dismissedThisMonth, 0);
+      expect(january.tips.map((t) => t.id), isNot(contains('b')));
+    });
+
     test('a dismissal survives closing and reopening the ledger', () async {
       final dir = Directory.systemTemp.createTempSync('fincy_tips');
       addTearDown(() => dir.deleteSync(recursive: true));

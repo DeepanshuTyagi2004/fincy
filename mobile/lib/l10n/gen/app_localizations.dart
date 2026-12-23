@@ -6369,6 +6369,12 @@ abstract class AppLocalizations {
   /// **'Something went wrong reading the data on this phone.'**
   String get saveErrorMessage;
 
+  /// Save more, Free plan: shown when every open place was used with Not for me this month.
+  ///
+  /// In en, this message translates to:
+  /// **'No free tips are left this month. They open again next month.'**
+  String get saveNoFreeTips;
+
   /// Save more: shown when there are no tips.
   ///
   /// In en, this message translates to:
@@ -9952,6 +9958,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Couldn\'t check this statement. Try again.'**
   String get statementPreviewFailed;
+
+  /// Transaction More menu: change the name and note of a hand-added entry.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit name and note'**
+  String get txnEditEntry;
 
   /// More sheet: delete an entry the user added by hand.
   ///

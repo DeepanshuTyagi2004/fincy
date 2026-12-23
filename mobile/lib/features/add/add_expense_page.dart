@@ -20,15 +20,12 @@ import '../../widgets/fincy_scaffold.dart';
 import '../../widgets/screen_header.dart';
 import '../categories/category_editor.dart';
 import '../shell/fincy_snack.dart';
+import 'entry_details_form.dart';
 import '../../widgets/fincy_card.dart';
 import '../../widgets/fincy_segmented.dart';
 import '../splits/split_calendar_picker.dart';
 
 const _paisePerRupee = 100;
-
-/// Longest name and note an entry takes.
-const _maxName = 40;
-const _maxNote = 200;
 
 /// Hours past an IST midnight: the time of day an entry dated by picking a day
 /// gets (12:00 IST), like a statement row with no time.
@@ -91,7 +88,7 @@ class _AddExpensePageState extends ConsumerState<AddExpensePage> {
   bool _saving = false;
 
   /// The optional words for this entry, trimmed; empty when not given.
-  ({String name, String note}) _details = (name: '', note: '');
+  EntryDetails _details = (name: '', note: '');
 
   /// The exact instant of the entry; null means now. Set by a prefill, or by
   /// picking another day.
@@ -146,10 +143,10 @@ class _AddExpensePageState extends ConsumerState<AddExpensePage> {
   }
 
   Future<void> _editDetails() async {
-    final edited = await showFincyBottomSheet<({String name, String note})>(
+    final edited = await showFincyBottomSheet<EntryDetails>(
       context,
       title: AppLocalizations.of(context).addDetailsTitle,
-      builder: (_) => _DetailsForm(details: _details),
+      builder: (_) => EntryDetailsForm(details: _details),
     );
     if (edited != null && mounted) setState(() => _details = edited);
   }
@@ -540,66 +537,6 @@ class _Pill extends StatelessWidget {
           ),
         ),
       ),
-    );
-  }
-}
-
-/// The name and note of an entry. Done hands both back; dismissing the sheet
-/// keeps what was there.
-class _DetailsForm extends StatefulWidget {
-  const _DetailsForm({required this.details});
-
-  final ({String name, String note}) details;
-
-  @override
-  State<_DetailsForm> createState() => _DetailsFormState();
-}
-
-class _DetailsFormState extends State<_DetailsForm> {
-  late final _name = TextEditingController(text: widget.details.name);
-  late final _note = TextEditingController(text: widget.details.note);
-
-  @override
-  void dispose() {
-    _name.dispose();
-    _note.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context);
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        TextField(
-          key: const ValueKey('add-name'),
-          controller: _name,
-          autofocus: true,
-          maxLength: _maxName,
-          textCapitalization: TextCapitalization.sentences,
-          textInputAction: TextInputAction.next,
-          decoration: InputDecoration(labelText: l10n.addNameLabel),
-        ),
-        TextField(
-          key: const ValueKey('add-note'),
-          controller: _note,
-          maxLength: _maxNote,
-          minLines: 1,
-          maxLines: AddTokens.noteLines,
-          textCapitalization: TextCapitalization.sentences,
-          decoration: InputDecoration(labelText: l10n.addNoteLabel),
-        ),
-        const SizedBox(height: Space.s8),
-        FincyButton(
-          key: const ValueKey('add-details-done'),
-          label: l10n.addDetailsDone,
-          onPressed: () => Navigator.pop(context, (
-            name: _name.text.trim(),
-            note: _note.text.trim(),
-          )),
-        ),
-      ],
     );
   }
 }

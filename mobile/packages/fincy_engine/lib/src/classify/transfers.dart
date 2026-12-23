@@ -2,6 +2,7 @@ import '../domain/accounts.dart';
 import '../domain/money.dart';
 import '../domain/transaction.dart';
 import '../parse/bundle.dart';
+import '../reconcile/payee.dart';
 import 'merchants.dart';
 
 /// Two own-account legs must be this close in time to pair without a shared
@@ -110,6 +111,7 @@ Map<int, TransferMark> findTransfers(
   String? userName,
 }) {
   final marks = <int, TransferMark>{};
+  final mine = userName == null ? const <String>[] : _userTokens(userName);
   for (final t in txns) {
     final bill =
         t.direction == Direction.debit && t.merchant?.transfer == 'cardBill';
@@ -117,10 +119,9 @@ Map<int, TransferMark> findTransfers(
       marks[t.id] = const TransferMark(TransferKind.cardBill);
     }
   }
-  _pair(txns, marks);
+  _pair(txns, marks, mine);
   _claimBills(txns, marks);
   if (userName != null) {
-    final mine = _userTokens(userName);
     for (final t in txns) {
       final who = t.counterparty;
       if (marks.containsKey(t.id) || t.merchant != null || who == null) {
@@ -138,12 +139,35 @@ Map<int, TransferMark> findTransfers(
 bool _sameReference(TransferTxn debit, TransferTxn credit) =>
     debit.reference != null && debit.reference == credit.reference;
 
-bool _linked(TransferTxn debit, TransferTxn credit) {
+/// Whether [t] names the user: by name, or by a UPI handle holding their
+/// first name.
+bool _namesUser(List<String> mine, TransferTxn t) {
+  if (mine.isEmpty) return false;
+  final who = t.counterparty;
+  if (who != null && _matchesTokens(mine, who)) return true;
+  final handle = t.upiId?.split('@').first.toUpperCase();
+  return handle != null &&
+      handle.replaceAll(_notLetters, '').contains(mine.first);
+}
+
+/// Whether the two legs name two different parties, neither of them the user:
+/// then they are two payments, not one transfer (#208).
+bool _namesDiffer(TransferTxn debit, TransferTxn credit, List<String> mine) =>
+    !_namesUser(mine, debit) &&
+    !_namesUser(mine, credit) &&
+    differentParties(
+      (name: debit.counterparty, upi: debit.upiId),
+      (name: credit.counterparty, upi: credit.upiId),
+      banks: {debit.bank.toLowerCase(), credit.bank.toLowerCase()},
+    );
+
+bool _linked(TransferTxn debit, TransferTxn credit, List<String> mine) {
   if (debit.amount != credit.amount) return false;
   if (debit.account == null || credit.account == null) return false;
   if (sameAccount(debit.account, credit.account)) return false;
   return _sameReference(debit, credit) ||
-      debit.at.difference(credit.at).abs() <= transferPairWindow;
+      debit.at.difference(credit.at).abs() <= transferPairWindow &&
+          !_namesDiffer(debit, credit, mine);
 }
 
 /// Shared reference first, then the smaller time gap, then lower ids.
@@ -161,7 +185,11 @@ int _byStrength((TransferTxn, TransferTxn) a, (TransferTxn, TransferTxn) b) {
   return debit != 0 ? debit : a.$2.id.compareTo(b.$2.id);
 }
 
-void _pair(List<TransferTxn> txns, Map<int, TransferMark> marks) {
+void _pair(
+  List<TransferTxn> txns,
+  Map<int, TransferMark> marks,
+  List<String> mine,
+) {
   final free = txns.where((t) => !marks.containsKey(t.id)).toList();
   // Credits by amount, in time order, so a debit looks only at the credits of
   // its amount inside the pair window (O(n log n)). A shared reference pairs
@@ -186,7 +214,7 @@ void _pair(List<TransferTxn> txns, Map<int, TransferMark> marks) {
     final ref = d.reference;
     final same = ref == null ? null : byReference[(d.amount.value, ref)];
     for (final c in {...near, ...?same}) {
-      if (_linked(d, c)) candidates.add((d, c));
+      if (_linked(d, c, mine)) candidates.add((d, c));
     }
   }
   candidates.sort(_byStrength);
