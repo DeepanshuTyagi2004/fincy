@@ -77,7 +77,7 @@ Google's policy on SMS-derived data, and how Fincy's design maps to it:
 **UPI ID category registry.** The registry shares data derived from SMS (a keyed identifier for a UPI ID and a category) across users. Fincy's position is that this serves a core feature inside the app (categorisation), which the policy allows. Keep it that way:
 
 - opt-in, with its own disclosure;
-- only general categories, shown only once at least 5 distinct users agree (`DECISIONS.md` #20, #24);
+- only general categories (never health or investments, #213), shown only once at least 5 distinct users agree (`DECISIONS.md` #20, #24);
 - no amounts, times or payer identities;
 - never used outside Fincy, never sold, never offered as a dataset or API to anyone else.
 
