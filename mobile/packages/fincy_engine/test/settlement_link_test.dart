@@ -265,4 +265,17 @@ void main() {
       expect((await engine.monthSummary(2026, 12)).income.value, 500000);
     });
   });
+
+  test('a copy of another payment takes no part of a settle-up', () async {
+    final a = await add('debit');
+    final b = await add('debit');
+    await engine.reclassify();
+    final linked = (await engine.linkSamePayment(a, b))!;
+    expect(await engine.settlementLeft(linked.copyId), Paise(0));
+    expect(await engine.settlementLeft(linked.keptId), Paise(500000));
+    await expectLater(
+      engine.setSettlementLinks('x1', {linked.copyId: Paise(1000)}),
+      throwsArgumentError,
+    );
+  });
 }

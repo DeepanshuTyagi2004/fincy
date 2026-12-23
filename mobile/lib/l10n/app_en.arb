@@ -8432,6 +8432,10 @@
   "@txnDeleteEntryMessage": {
     "description": "Confirm dialog body for deleting a hand-added entry."
   },
+  "txnDeleteEntryWithCopiesMessage": "It and the copies linked to it are removed from every screen and total.",
+  "@txnDeleteEntryWithCopiesMessage": {
+    "description": "Confirm dialog body for deleting a hand-added entry that has copies linked to it."
+  },
   "txnDeleteEntryConfirm": "Delete",
   "@txnDeleteEntryConfirm": {
     "description": "Confirm dialog button that deletes the entry."
@@ -8502,6 +8506,38 @@
         "type": "int"
       }
     }
+  },
+  "txnSamePayment": "Same as another payment",
+  "@txnSamePayment": {
+    "description": "More sheet: link another payment that is this same one."
+  },
+  "txnNotSamePayment": "Not the same payment",
+  "@txnNotSamePayment": {
+    "description": "More sheet: take back the link, so every copy counts again."
+  },
+  "samePaymentTitle": "Which one is the same payment?",
+  "@samePaymentTitle": {
+    "description": "Title of the sheet that picks the other reading of a payment."
+  },
+  "samePaymentNone": "No other payment of this amount within 7 days.",
+  "@samePaymentNone": {
+    "description": "Message in the same-payment sheet when there is nothing to pick."
+  },
+  "samePaymentPick": "Link as the same payment",
+  "@samePaymentPick": {
+    "description": "Spoken label and tooltip of the button that picks a payment."
+  },
+  "samePaymentLinked": "Linked. Counted once.",
+  "@samePaymentLinked": {
+    "description": "Snackbar after two payments are linked."
+  },
+  "samePaymentUnlinked": "They are separate payments again.",
+  "@samePaymentUnlinked": {
+    "description": "Snackbar after the link is taken back."
+  },
+  "samePaymentBothTied": "Both have a split, settle-up or linked group. Remove one first.",
+  "@samePaymentBothTied": {
+    "description": "Snackbar when two payments cannot be linked."
   },
   "categoryWithSubcategory": "{category} · {subcategory}",
   "@categoryWithSubcategory": {

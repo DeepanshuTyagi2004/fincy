@@ -33,8 +33,9 @@ class _Probe extends QueryInterceptor {
     String statement,
     List<Object?> args,
   ) async {
+    // The whole ledger: its only condition leaves out linked copies (#225).
     if (statement.contains('LEFT OUTER JOIN "txn_classification"') &&
-        !statement.contains('WHERE')) {
+        !statement.contains(' AND ')) {
       fullReads++;
     }
     if (statement.contains('FROM "user_decisions"')) {

@@ -17,6 +17,7 @@ import '../../app/theme/tokens.dart';
 import '../../l10n/gen/app_localizations.dart';
 import '../../app/dealt.dart';
 import '../../widgets/asking_card.dart';
+import '../../platform/contract.g.dart' show FincyHostApi;
 import '../../widgets/confirm_dialog.dart';
 import '../../widgets/entrance.dart';
 import '../../widgets/fincy_bottom_sheet.dart';
@@ -39,6 +40,7 @@ import '../splits/splits_repository.dart';
 import 'category_sheet.dart';
 import 'entry_display.dart';
 import 'payment_detail_parts.dart';
+import 'same_payment_sheet.dart';
 import 'swipe_to_split.dart';
 import 'transaction_row.dart';
 import '../shell/fincy_snack.dart';
@@ -55,7 +57,7 @@ class TransactionPage extends ConsumerWidget {
     final l10n = AppLocalizations.of(context);
     final ledger = ref.watch(ledgerProvider);
     // The More menu acts on the payment, so it shows only once there is one.
-    final found = ledger.value?.where((e) => e.id == id).firstOrNull;
+    final found = _find(ledger.value ?? const []);
     // A full-screen state keeps its button at the bottom, above the home
     // indicator, like the detail's own buttons.
     Widget pinned(Widget state) => FincyBottomBar(
@@ -77,8 +79,8 @@ class TransactionPage extends ConsumerWidget {
         ),
       ),
       data: (entries) {
-        final matches = entries.where((e) => e.id == id);
-        if (matches.isEmpty) {
+        final entry = _find(entries);
+        if (entry == null) {
           return pinned(
             ErrorState(
               title: l10n.txnNotFoundTitle,
@@ -91,13 +93,13 @@ class TransactionPage extends ConsumerWidget {
         }
         // A payment inside a clubbed group is reached from the group page:
         // show it as it reads on its own, not as the group's net (#105).
-        var shown = matches.first;
+        var shown = entry;
         if (shown.groupStatus == GroupStatus.clubbed) {
           final own = ref
               .watch(linkedGroupProvider(shown.groupId!))
               .value
               ?.members
-              .where((m) => m.id == id)
+              .where((m) => m.id == entry.id)
               .firstOrNull;
           if (own != null) shown = ownEntry(own);
         }
@@ -106,15 +108,15 @@ class TransactionPage extends ConsumerWidget {
           // A clubbed member is shown as its own payment, but it stays part of
           // the group: no split from it, and no payee card (the group's net is
           // what the month counts).
-          canSplit: canSwipeToSplit(matches.first),
-          splitLabel: _splitLabel(l10n, matches.first),
-          onOpenSplit: () => startSplit(context, matches.first),
-          clubbed: matches.first.groupStatus == GroupStatus.clubbed,
-          onChangeCategory: () => _changeCategory(context, ref, matches.first),
-          onLooksRight: () => _looksRight(context, ref, matches.first),
+          canSplit: canSwipeToSplit(entry),
+          splitLabel: _splitLabel(l10n, entry),
+          onOpenSplit: () => startSplit(context, entry),
+          clubbed: entry.groupStatus == GroupStatus.clubbed,
+          onChangeCategory: () => _changeCategory(context, ref, entry),
+          onLooksRight: () => _looksRight(context, ref, entry),
           onNotPayment: (excluded) =>
-              _setExcluded(context, ref, matches.first, excluded),
-          onEditEntry: () => _editEntry(context, ref, matches.first),
+              _setExcluded(context, ref, entry, excluded),
+          onEditEntry: () => _editEntry(context, ref, entry),
         );
       },
     );
@@ -159,6 +161,11 @@ bool _unsorted(LedgerEntry entry) =>
     entry.groupStatus != GroupStatus.clubbed;
 
 extension on TransactionPage {
+  /// The payment this page is for. After a link the id can be a copy's: the
+  /// page then shows the kept payment.
+  LedgerEntry? _find(List<LedgerEntry> entries) =>
+      entries.where((e) => e.id == id || e.copyIds.contains(id)).firstOrNull;
+
   Future<void> _more(
     BuildContext context,
     WidgetRef ref,
@@ -175,6 +182,7 @@ extension on TransactionPage {
           : null,
       manual: found.isManual,
       cashPart: found.cashPartOf != null,
+      copies: found.copyIds.isNotEmpty,
       // A hand-added entry is deleted instead; a clubbed one leaves its group
       // first.
       canExclude:
@@ -208,6 +216,10 @@ extension on TransactionPage {
         await _editEntry(context, ref, found);
       case MoreAction.deleteEntry:
         await _deleteEntry(context, ref, found);
+      case MoreAction.samePayment:
+        await _linkSamePayment(context, ref, found);
+      case MoreAction.notSamePayment:
+        await _unlinkSamePayment(context, ref, found);
     }
   }
 }
@@ -263,7 +275,9 @@ Future<void> _deleteEntry(
   final ok = await confirmDestructive(
     context,
     title: l10n.txnDeleteEntryTitle,
-    message: l10n.txnDeleteEntryMessage,
+    message: entry.copyIds.isEmpty
+        ? l10n.txnDeleteEntryMessage
+        : l10n.txnDeleteEntryWithCopiesMessage,
     confirmLabel: l10n.txnDeleteEntryConfirm,
     cancelLabel: l10n.cancel,
   );
@@ -278,7 +292,11 @@ Future<void> _deleteEntry(
   if (!context.mounted) return;
   switch (result) {
     case DeleteEntryResult.deleted:
-      await _dropAlert(ref, entry.id);
+      await _dropAlert(
+        ref.read(hostApiProvider),
+        ref.read(paymentAlertsProvider),
+        entry.id,
+      );
       if (!context.mounted) return;
       context.canPop() ? context.pop() : context.go('/home');
       showFincySnack(messenger, l10n.txnEntryDeleted);
@@ -296,13 +314,74 @@ Future<void> _deleteEntry(
   }
 }
 
-/// The deleted row's alert would stay on the lock screen pointing at nothing:
-/// cancel it (the host drops the summary with its last child), then sync.
-/// A failure here never undoes the delete.
-Future<void> _dropAlert(WidgetRef ref, int id) async {
+/// Asks which payment [entry] was read as twice and links the two, so it
+/// counts once.
+Future<void> _linkSamePayment(
+  BuildContext context,
+  WidgetRef ref,
+  LedgerEntry entry,
+) async {
+  final other = await showSamePaymentSheet(context, entry.id);
+  if (other == null || !context.mounted) return;
+  final l10n = AppLocalizations.of(context);
+  final messenger = ScaffoldMessenger.of(context);
+  final engine = ref.read(engineProvider);
+  // Read now: the page may close while the link is saved.
+  final host = ref.read(hostApiProvider);
+  final alerts = ref.read(paymentAlertsProvider);
+  final ({int keptId, int copyId})? linked;
   try {
-    await ref.read(hostApiProvider).cancelPaymentAlerts([id]);
-    await ref.read(paymentAlertsProvider).sync();
+    linked = await engine.linkSamePayment(entry.id, other);
+  } on Object {
+    showFincySnack(messenger, l10n.txnSaveFailed);
+    return;
+  }
+  if (linked == null) {
+    showFincySnack(messenger, l10n.samePaymentBothTied);
+    return;
+  }
+  final copyId = linked.copyId;
+  // Two quick taps both arrive before the snack is gone.
+  var undone = false;
+  showFincySnack(
+    messenger,
+    l10n.samePaymentLinked,
+    actionLabel: l10n.justPaidUndo,
+    // The page may be gone by the time of the tap: no context or ref here.
+    onAction: () async {
+      if (undone) return;
+      undone = true;
+      try {
+        await engine.unlinkSamePayment(copyId);
+      } on Object {
+        showFincySnack(messenger, l10n.txnSaveFailed);
+      }
+    },
+  );
+  await _dropAlert(host, alerts, copyId);
+}
+
+/// Takes back every link to [entry], all or none.
+Future<void> _unlinkSamePayment(
+  BuildContext context,
+  WidgetRef ref,
+  LedgerEntry entry,
+) async {
+  final l10n = AppLocalizations.of(context);
+  final messenger = ScaffoldMessenger.of(context);
+  final engine = ref.read(engineProvider);
+  final saved = await _save(context, () => engine.unlinkAllCopies(entry.id));
+  if (saved) showFincySnack(messenger, l10n.samePaymentUnlinked);
+}
+
+/// The alert of a deleted row, or of a copy, would stay on the lock screen
+/// pointing at a payment that is gone: cancel it (the host drops the summary
+/// with its last child), then sync.
+/// A failure here never undoes the delete or the link.
+Future<void> _dropAlert(FincyHostApi host, PaymentAlerts alerts, int id) async {
+  try {
+    await host.cancelPaymentAlerts([id]);
+    await alerts.sync();
   } on Object {
     // The next sync clears what it can.
   }

@@ -4,7 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../app/format.dart';
 import '../../app/import_controller.dart' show hostApiProvider;
-import '../../app/providers.dart' show engineProvider;
+import '../../app/providers.dart' show engineProvider, ledgerProvider;
 import '../../app/theme/fincy_colors.dart';
 import '../../app/theme/fincy_type.dart';
 import '../../app/theme/tokens.dart';
@@ -14,9 +14,14 @@ import '../../widgets/fincy_bottom_sheet.dart';
 
 /// Where the SMS behind a transaction sits in the inbox (id and time only),
 /// or null when no SMS event backs the payment (manual, email, notification).
-final sourceSmsProvider = FutureProvider.family<SourceSmsRef?, int>(
-  (ref, txnId) => ref.watch(engineProvider).sourceSmsOf(txnId),
-);
+final sourceSmsProvider = FutureProvider.family<SourceSmsRef?, int>((
+  ref,
+  txnId,
+) {
+  // A link or its undo moves messages between payments.
+  ref.watch(ledgerProvider);
+  return ref.watch(engineProvider).sourceSmsOf(txnId);
+});
 
 /// Opens a sheet with the original message, read from the inbox now. The text
 /// lives only in the sheet's state: it is never stored, cached or sent (#6).

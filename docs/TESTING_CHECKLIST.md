@@ -48,6 +48,7 @@ For each supported bank or provider template:
 
 ## Statement import (engine tests)
 - [ ] A statement row matches a ledger row of the same amount and direction on the same or an adjacent IST day; matching is one to one.
+- [ ] A row whose only candidate is taken makes the row that took it move to another candidate; nothing is added while a chain of moves can match both.
 - [ ] A UTR match wins over a closer date; a ledger row without an account on the same bank matches.
 - [ ] Added rows are `statement` payments with their balance, counted in the month; a re-import adds nothing.
 - [ ] An added missed credit closes the balance gap and sits after the same-day row it follows.
@@ -213,6 +214,14 @@ These behaviours depend on real OS and OEM behaviour that unit and integration t
 - [ ] Delete removes the row and its classification, decisions, prompt and group membership; a message-made row and an unknown id return `notManual`; a split or settlement link returns `hasSplit`.
 - [ ] Groups: clubbed of three keeps two; of two goes; a suggested one is dropped and found again; shrinking onto an existing member key (a `separate` set) still deletes.
 - [ ] Widget: confirm, cancel, a failed save, the alert cancel (and its failure) and the split-first dialog at 320 x 568 and text scale 2.
+
+## Same payment link (#225; unit and widget tests)
+
+- Two readings linked count once in the ledger, month, budgets and balance checks; the ledger still settles. Undo restores both rows exactly, chains included, and keeps what the user changed since.
+- The kept payment: a split, settle-up or clubbed group first, then not "not a payment", then read from a message, then the opened one. Both tied: nothing changes.
+- A rescan keeps the link; a later message near either reading joins it; a second real payment and a second statement row stay their own.
+- After any change to linking, undo or the email delete, run the random sequence test in `same_payment_test.dart` with more seeds (`SEEDS`, `SEED`). Seed 1200249 is known to fail on which link stores a filled value; rows and totals are the same.
+- The page of the copy's id shows the kept payment; the picker's empty and error states; undo from the snack and from More.
 
 ## Payment notification swipe (#169, #170)
 - [ ] Android 14+: one swipe on a payment notification confirms the shown category; a group swipe or "clear all" confirms nothing; a swipe while locked or at the self-clear time confirms nothing. Android 13 and older keep the Yes button.
