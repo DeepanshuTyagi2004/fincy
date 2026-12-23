@@ -1714,10 +1714,11 @@ final class FincyEngine {
                   ..where((g) => g.status.equals(groupSuggested))
                   ..orderBy([(g) => OrderingTerm.desc(g.id)]))
                 .get();
-        return [for (final g in groups) await _suggestionOf(g.id)];
+        return [for (final g in groups) ?await _suggestionOf(g.id)];
       });
 
-  /// One group with its payments, whatever its state; null for an unknown id.
+  /// One group with its payments, whatever its state; null for an unknown id,
+  /// or one whose payments are all copies now.
   Future<LinkSuggestion?> groupDetail(int id) async {
     final row = await (_db.select(
       _db.txnGroups,
@@ -1725,7 +1726,7 @@ final class FincyEngine {
     return row == null ? null : _suggestionOf(id);
   }
 
-  Future<LinkSuggestion> _suggestionOf(int id) async {
+  Future<LinkSuggestion?> _suggestionOf(int id) async {
     final memberIds = await (_db.select(
       _db.txnGroupMembers,
     )..where((m) => m.groupId.equals(id))).map((m) => m.txnId).get();
@@ -1736,6 +1737,8 @@ final class FincyEngine {
       final byTime = a.$1.occurredAt.compareTo(b.$1.occurredAt);
       return byTime != 0 ? byTime : a.$1.id.compareTo(b.$1.id);
     });
+    // Copies are not among the rows, and a group may hold nothing else.
+    if (rows.isEmpty) return null;
     final members = await _entriesOf(rows, original: true);
     var net = 0;
     for (final m in members) {
@@ -1801,15 +1804,16 @@ final class FincyEngine {
 
   /// Payments [editGroup] can add to group [id]: the same person, within 7
   /// days of its first or last payment, counting as spend or income, not
-  /// split or settled and not in a clubbed group. Oldest first; empty for an unknown id.
+  /// split or settled and not in a clubbed group. Oldest first; empty for an
+  /// unknown id, or a group whose payments are all copies now.
   Future<List<LedgerEntry>> groupCandidates(int id) async {
     final memberIds = await _memberIds(id);
-    if (memberIds.isEmpty) return const [];
     final all = await _db.classifiedTransactions();
     final members = [
       for (final r in all)
         if (memberIds.contains(r.$1.id)) r.$1,
     ];
+    if (members.isEmpty) return const [];
     final key = _payeeKey(members.first);
     final times = [for (final m in members) m.occurredAt.toUtc()]..sort();
     final linked = await linkedPaymentIds(_db);

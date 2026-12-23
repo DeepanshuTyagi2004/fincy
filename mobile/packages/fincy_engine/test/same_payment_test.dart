@@ -255,6 +255,48 @@ void main() {
     expect(await decision(a, 'looksRight'), isNull);
   });
 
+  group('a kept "not a payment" row linked to a counted one', () {
+    /// A split payment the user marked "not a payment", and a counted one.
+    Future<(int, int)> pair() async {
+      final split = await add();
+      await engine.setSplitShare(
+        split,
+        splitId: 's1',
+        myShare: const Paise(10000),
+      );
+      await engine.setExcluded(split, excluded: true);
+      return (split, await add());
+    }
+
+    test('counts, and undo marks it again', () async {
+      final (split, counted) = await pair();
+      final before = (await snapshot()).last;
+
+      expect(await engine.linkSamePayment(counted, split), (
+        keptId: split,
+        copyId: counted,
+      ));
+      expect(await spend(), const Paise(10000));
+      expect(await decision(split, 'exclude'), isNull);
+      expect(await decision(split, 'looksRight'), 'true');
+
+      await engine.unlinkSamePayment(counted);
+      expect((await snapshot()).last, before);
+      expect(await spend(), const Paise(45000));
+    });
+
+    test('stays marked when the user marks it again before undo', () async {
+      final (split, counted) = await pair();
+      await engine.linkSamePayment(counted, split);
+      await engine.setExcluded(split, excluded: true);
+
+      await engine.unlinkSamePayment(counted);
+
+      expect(await decision(split, 'exclude'), 'true');
+      expect((await entry(split)).excluded, isTrue);
+    });
+  });
+
   group('the kept payment', () {
     test('is the split one', () async {
       final a = await add();
@@ -332,6 +374,26 @@ void main() {
         paid,
         back,
       ]);
+    });
+
+    test('a group whose payments are all copies is gone', () async {
+      final (paid, back) = await pair();
+      final group = await groupId();
+      await engine.keepSeparate(group);
+      await engine.linkSamePayment(await add(), paid);
+      final other = await add(
+        rupees: 200,
+        direction: 'credit',
+        ledgerClass: 'income',
+      );
+      await engine.linkSamePayment(other, back);
+      expect((await entry(other)).copyIds, [back]);
+
+      expect(await engine.groupDetail(group), isNull);
+      expect(await engine.groupCandidates(group), isEmpty);
+      // The kept rows took the payee and are offered as a group of their own.
+      final offered = await engine.watchLinkSuggestions().first;
+      expect(offered.map((g) => g.id), isNot(contains(group)));
     });
 
     test('is not the excluded one', () async {

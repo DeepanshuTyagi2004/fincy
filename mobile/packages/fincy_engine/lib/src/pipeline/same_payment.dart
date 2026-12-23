@@ -84,12 +84,13 @@ Future<({int keptId, int copyId})?> linkCopy(
 
   final mine = decisions[kept] ?? const {};
   final theirs = decisions[copy] ?? const {};
+  // Linking says the payment is real, unless the user said both are none.
+  final real = mine[decisionExclude] == null || theirs[decisionExclude] == null;
+  final lifted = real ? mine[decisionExclude] : null;
   final copied = {
     for (final kind in const [decisionCategory, decisionNote, decisionTransfer])
       if (mine[kind] == null) kind: ?theirs[kind],
-    // Linking says the payment is real, unless the user said it is none.
-    if (mine[decisionLooksRight] == null && mine[decisionExclude] == null)
-      decisionLooksRight: 'true',
+    if (real && mine[decisionLooksRight] == null) decisionLooksRight: 'true',
   };
   final other = _blanksOf(rows[copy]!);
   final filled = {
@@ -106,6 +107,11 @@ Future<({int keptId, int copyId})?> linkCopy(
     TxnEventsCompanion(txnId: Value(kept)),
   );
   await leaveGroups(db, copy, onlyStatus: groupSuggested);
+  if (lifted != null) {
+    await (db.delete(db.userDecisions)
+          ..where((d) => d.txnId.equals(kept) & d.kind.equals(decisionExclude)))
+        .go();
+  }
   // The copy has no verdict. The kept row's goes too, so a link the app did
   // not live to classify is classified at the next open.
   await (db.delete(db.txnClassification)..where((c) => c.txnId.isIn(ids))).go();
@@ -127,6 +133,7 @@ Future<({int keptId, int copyId})?> linkCopy(
           'events': moved,
           'filled': filled,
           'decisions': copied,
+          'lifted': ?lifted,
         }),
         decidedAt: now,
       ),
@@ -136,7 +143,8 @@ Future<({int keptId, int copyId})?> linkCopy(
 });
 
 /// Undoes [linkCopy]: the copy gets back the messages the kept payment still
-/// holds, and what linking wrote on the kept row goes while it is unchanged.
+/// holds, what linking wrote on the kept row goes while it is unchanged, and a
+/// "not a payment" it lifted comes back.
 /// Throws [ArgumentError] unless [copyId] is a copy.
 Future<void> unlinkCopy(FincyDatabase db, int copyId) =>
     db.transaction(() async {
@@ -167,6 +175,21 @@ Future<void> unlinkCopy(FincyDatabase db, int copyId) =>
                   d.value.equals(value),
             ))
             .go();
+      }
+      final lifted = undo['lifted'] as String?;
+      if (lifted != null) {
+        // Ignored when the user has marked it again since.
+        await db
+            .into(db.userDecisions)
+            .insert(
+              UserDecisionsCompanion.insert(
+                txnId: kept,
+                kind: decisionExclude,
+                value: lifted,
+                decidedAt: DateTime.now().toUtc(),
+              ),
+              mode: InsertMode.insertOrIgnore,
+            );
       }
       final has = _blanksOf(await db.transactionById(kept));
       final filled = (undo['filled']! as Map).cast<String, String>();
