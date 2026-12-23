@@ -147,6 +147,13 @@ export async function signIn(
   }
 }
 
+/**
+ * One writer per refresh family at a time, taken before any row lock and held to the end of the transaction.
+ * A revoke takes it too: its UPDATE would not see the replacement a running refresh has yet to commit.
+ */
+const lockFamily = (em: EntityManager, familyId: string) =>
+  em.execute('select pg_advisory_xact_lock(hashtextextended(?, 0))', [`refresh:${familyId}`]);
+
 type RefreshOutcome = { ok: true; session: Session } | { ok: false; code: 'invalid_refresh' | 'refresh_reused' };
 
 /**
@@ -165,10 +172,10 @@ export async function refresh(
 ): Promise<Session> {
   const outcome = await em.fork().transactional<RefreshOutcome>(async (tem) => {
     const tokenHash = hashToken(presented);
-    // One refresh per family at a time, taken before any row lock: a retry holds the rotated row and needs
-    // its replacement, whose own refresh would otherwise hold that one and wait on the same user (deadlock).
+    // The family lock comes first: a retry holds the rotated row and needs its replacement, whose own
+    // refresh would otherwise hold that one and wait on the same user (deadlock).
     const known = (await tem.findOne(RefreshTokenSchema, { tokenHash } as never)) as any;
-    if (known !== null) await tem.execute('select pg_advisory_xact_lock(hashtextextended(?, 0))', [`refresh:${known.familyId}`]);
+    if (known !== null) await lockFamily(tem, known.familyId);
     const row = (await tem.findOne(
       RefreshTokenSchema,
       { tokenHash } as never,
@@ -221,9 +228,12 @@ export async function refresh(
 
 /** Revokes the family of one of the caller's own tokens. Unknown tokens are ignored (idempotent). */
 export async function logout(em: EntityManager, userId: string, presented: string): Promise<void> {
-  const row = (await em.findOne(RefreshTokenSchema, { tokenHash: hashToken(presented), user: userId } as never)) as any;
-  if (row === null) return;
-  await em.nativeUpdate(RefreshTokenSchema, { familyId: row.familyId, revokedAt: null } as never, { revokedAt: new Date() } as never);
+  await em.transactional(async (tem) => {
+    const row = (await tem.findOne(RefreshTokenSchema, { tokenHash: hashToken(presented), user: userId } as never)) as any;
+    if (row === null) return;
+    await lockFamily(tem, row.familyId);
+    await tem.nativeUpdate(RefreshTokenSchema, { familyId: row.familyId, revokedAt: null } as never, { revokedAt: new Date() } as never);
+  });
 }
 
 /** Soft delete: clears identifiers (so the number can sign up again), revokes every session and device. */
@@ -249,6 +259,9 @@ export async function deleteAccount(
 export async function logoutAll(em: EntityManager, userId: string): Promise<void> {
   await em.transactional(async (tem) => {
     const now = new Date();
+    // Sorted, so two sign-outs of one user take the family locks in the same order.
+    const live = (await tem.find(RefreshTokenSchema, { user: userId, revokedAt: null } as never)) as any[];
+    for (const familyId of [...new Set(live.map((t) => t.familyId as string))].sort()) await lockFamily(tem, familyId);
     await tem.nativeUpdate(RefreshTokenSchema, { user: userId, revokedAt: null } as never, { revokedAt: now } as never);
     await tem.nativeUpdate(DeviceSchema, { user: userId, revokedAt: null } as never, { revokedAt: now } as never);
     await tem.nativeDelete(PushTokenSchema, { user: userId } as never);
