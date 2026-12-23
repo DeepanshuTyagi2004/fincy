@@ -33,6 +33,17 @@ bool isNotConnected(Object e) =>
 bool isAlreadySaved(Object e) =>
     e is ApiException && e.status == 409 && e.code == 'client_id_reused';
 
+/// The words for a change the server refused because it would put someone who
+/// is out of the group in debt there (409 `left_member_owes`, or
+/// `deleted_group_owes` where nobody can be added back); null for any other
+/// error.
+String? outOfGroupMessage(AppLocalizations l10n, Object e) =>
+    switch (e is ApiException && e.status == 409 ? e.code : null) {
+      'left_member_owes' => l10n.splitsLeftMemberOwes,
+      'deleted_group_owes' => l10n.splitsDeletedGroupOwes,
+      _ => null,
+    };
+
 /// The network state for a failed server part of a screen, in a card of its
 /// own, so the device-only part beside it stays on screen.
 class ServerPartNotice extends StatelessWidget {

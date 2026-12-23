@@ -2683,6 +2683,14 @@
   "@splitsAlreadySaved": {
     "description": "Saving a split or settle-up again after editing the form: the first try had reached the server."
   },
+  "splitsLeftMemberOwes": "Nothing was changed: someone who left the group would owe money. Add them back to the group first.",
+  "@splitsLeftMemberOwes": {
+    "description": "The server refused a split, edit, delete or settle-up that would put someone who left the group in debt."
+  },
+  "splitsDeletedGroupOwes": "Nothing was changed: the group is deleted, and someone in it would owe money.",
+  "@splitsDeletedGroupOwes": {
+    "description": "The same refusal in a deleted group, where nobody can be added back."
+  },
   "splitsSaveFailed": "Could not save the split. Try again.",
   "@splitsSaveFailed": {
     "description": "Splits: Could not save the split. Try again."

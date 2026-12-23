@@ -177,7 +177,7 @@ describe('remove and leave', () => {
     await send('delete', `/v1/groups/${gid}/members/${b.id}`, b.id);
     expect((await send('post', `/v1/groups/${gid}/invites/users`, b.id, { userId: (await user()).id })).status).toBe(404);
     // Someone who was a member can still be settled with (old debts), but a stranger cannot.
-    const settlement = await send('post', '/v1/settlements', a.id, { withUserId: b.id, groupId: gid, paise: 100, direction: 'paid' });
+    const settlement = await send('post', '/v1/settlements', a.id, { withUserId: b.id, groupId: gid, paise: 100, direction: 'received' });
     expect(settlement.status).toBe(201);
     const outsider = await user();
     const refused = await send('post', '/v1/settlements', a.id, { withUserId: outsider.id, groupId: gid, paise: 100, direction: 'paid' });

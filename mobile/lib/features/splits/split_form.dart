@@ -164,8 +164,9 @@ class _SplitFormState extends ConsumerState<SplitForm> {
   PendingMember? _needsJoin;
   bool _notConnected = false;
 
-  /// Sent with every try of this form: a retry never saves a second split.
-  final _clientId = const Uuid().v4();
+  /// Sent with every try of this form: a retry never saves a second split. An
+  /// earlier form's takes its place when this is the same split, unanswered.
+  String _clientId = const Uuid().v4();
 
   /// The photos on the split: an edit starts from the ones it has. The row
   /// keeps the list; Save waits for its uploads.
@@ -540,6 +541,7 @@ class _SplitFormState extends ConsumerState<SplitForm> {
         request,
         editing: editing,
         clientId: _clientId,
+        onClientId: (id) => _clientId = id,
         txnId: _payment.txnId,
         meId: me,
         used: [
@@ -594,11 +596,13 @@ class _SplitFormState extends ConsumerState<SplitForm> {
       setState(() {
         _busy = false;
         _notConnected = notConnected;
-        _error = sent
-            ? l10n.splitsAlreadySaved
-            : stale
-            ? l10n.splitPeopleChanged
-            : l10n.splitsSaveFailed;
+        _error =
+            outOfGroupMessage(l10n, e) ??
+            (sent
+                ? l10n.splitsAlreadySaved
+                : stale
+                ? l10n.splitPeopleChanged
+                : l10n.splitsSaveFailed);
       });
     }
   }

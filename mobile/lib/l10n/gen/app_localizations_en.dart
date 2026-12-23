@@ -2349,6 +2349,14 @@ class AppLocalizationsEn extends AppLocalizations {
       'Your earlier try was saved. These changes were not.';
 
   @override
+  String get splitsLeftMemberOwes =>
+      'Nothing was changed: someone who left the group would owe money. Add them back to the group first.';
+
+  @override
+  String get splitsDeletedGroupOwes =>
+      'Nothing was changed: the group is deleted, and someone in it would owe money.';
+
+  @override
   String get splitsSaveFailed => 'Could not save the split. Try again.';
 
   @override

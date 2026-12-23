@@ -165,9 +165,10 @@ class _FormState extends ConsumerState<_Form> {
         setState(() {
           _busy = false;
           _notConnected = isNotConnected(e);
+          final l10n = AppLocalizations.of(context);
           _error = _notConnected
               ? null
-              : AppLocalizations.of(context).splitsSettleFailed;
+              : outOfGroupMessage(l10n, e) ?? l10n.splitsSettleFailed;
         });
       }
     }

@@ -296,6 +296,41 @@ export async function deleteGroup(em: EntityManager, blobs: BlobStore, userId: s
   await removeFilesQuietly(em, blobs, freed);
 }
 
+/** What `userId` owes each other person in the group. */
+async function debts(em: EntityManager, userId: string, groupId: string): Promise<Map<string, number>> {
+  const owed = (await balances(em, userId, groupId)).filter((b) => b.netPaise < 0);
+  return new Map(owed.map((b) => [b.userId, -b.netPaise]));
+}
+
+/**
+ * Runs a money change in a transaction and undoes all of it (409) when someone who is out of one of `groupIds`
+ * would owe a person there more than before (#209): they are told nothing about the group any more. Every
+ * member of a deleted group is out of it. A deleted account has no membership row, so its own rules apply.
+ *
+ * The group rows are locked, in id order, until commit: changes in one group, and members leaving or
+ * returning, run one at a time, so two changes that are each harmless cannot add up to a debt.
+ */
+async function sparingThoseOut(tx: EntityManager, groupIds: (string | null | undefined)[], change: () => Promise<unknown>): Promise<void> {
+  const before: { groupId: string; code: string; userId: string; owes: Map<string, number> }[] = [];
+  for (const groupId of [...new Set(groupIds)].filter((id) => typeof id === 'string').sort()) {
+    const [group] = await rows(tx, 'select deleted_at from groups where id = ? for update', [groupId]);
+    const closed = Boolean(group?.deleted_at);
+    const out = await rows(tx, `select user_id from group_members where group_id = ?${closed ? '' : ' and left_at is not null'}`, [groupId]);
+    const code = closed ? 'deleted_group_owes' : 'left_member_owes';
+    for (const r of out) {
+      const userId = r.user_id as string;
+      before.push({ groupId, code, userId, owes: await debts(tx, userId, groupId) });
+    }
+  }
+  await change();
+  await tx.flush();
+  for (const { groupId, code, userId, owes } of before) {
+    for (const [other, paise] of await debts(tx, userId, groupId)) {
+      if (paise > (owes.get(other) ?? 0)) throw new HttpError(409, code);
+    }
+  }
+}
+
 const GROUP_EXPENSES_LIMIT = 20;
 /** created_at is cut to milliseconds (the cursor precision) in both the sort and the keyset predicate. */
 const SPLIT_ORDER = "s.occurred_on desc, date_trunc('milliseconds', s.created_at) desc, s.id desc";
@@ -621,17 +656,19 @@ async function insertSplit(
       if (count >= FREE_DAILY_SPLITS_WITH_TICKET) throw new HttpError(402, 'split_limit', { splitsToday: count });
       await consumeTicket(tem, userId, day, input, now, count);
     }
-    const split = tem.create(SplitSchema, {
-      group: input.groupId ?? null,
-      createdBy: userId,
-      payer: input.payerUserId,
-      paise: input.paise,
-      note: input.note ?? null,
-      occurredOn,
-      ...stamp,
-    } as never);
-    for (const s of input.shares) tem.create(SplitShareSchema, { split: split.id, user: s.userId, paise: s.paise } as never);
-    await tem.flush();
+    let split!: { id: string };
+    await sparingThoseOut(tem, [input.groupId], async () => {
+      split = tem.create(SplitSchema, {
+        group: input.groupId ?? null,
+        createdBy: userId,
+        payer: input.payerUserId,
+        paise: input.paise,
+        note: input.note ?? null,
+        occurredOn,
+        ...stamp,
+      } as never);
+      for (const s of input.shares) tem.create(SplitShareSchema, { split: split.id, user: s.userId, paise: s.paise } as never);
+    });
     await attachFiles(tem, userId, input.fileIds ?? [], { splitId: split.id });
     await tem.execute('update split_counters set count = count + 1, updated_at = now() where user_id = ? and day = ?', [userId, day] as never[]);
     return (await toSplitDtos(tem, [split.id]))[0]!;
@@ -655,6 +692,16 @@ async function consumeTicket(em: EntityManager, userId: string, day: string, inp
 
 async function everMember(em: EntityManager, groupId: string, userId: string): Promise<boolean> {
   return (await rows(em, 'select 1 from group_members where group_id = ? and user_id = ?', [groupId, userId])).length > 0;
+}
+
+/**
+ * Whether `userId` may record a settle-up with `withUserId` in the group: they are in it, and the other person is
+ * or was. A person who left can still be settled with, so old debts can be cleared; `closing` pays down a
+ * deleted account, which has no membership.
+ */
+async function maySettleIn(em: EntityManager, groupId: string, userId: string, withUserId: string, closing: boolean): Promise<boolean> {
+  const members = await memberIds(em, groupId);
+  return members.has(userId) && (closing || members.has(withUserId) || (await everMember(em, groupId, withUserId)));
 }
 
 export interface SettlementDto {
@@ -812,13 +859,7 @@ async function insertSettlement(
     // A deleted account can only be paid down (#40): deletion removed its memberships and connections, so the
     // open balance is what allows the write, and nothing new can be owed by or to it.
     const closing = paysDown && !(await liveUserExists(tem, withUserId));
-    if (groupId !== undefined) {
-      const members = await memberIds(tem, groupId);
-      // A person who left can still be settled with, so old debts can be cleared (they were once a member).
-      if (!members.has(userId) || !(closing || members.has(withUserId) || (await everMember(tem, groupId, withUserId)))) {
-        throw new HttpError(403, 'forbidden');
-      }
-    }
+    if (groupId !== undefined && !(await maySettleIn(tem, groupId, userId, withUserId, closing))) throw new HttpError(403, 'forbidden');
     if (!closing) {
       if (withUserId === userId || !(await liveUserExists(tem, withUserId))) throw new HttpError(400, 'invalid_members');
       // Paying down an open balance needs no connection: someone who left a shared group still owes.
@@ -827,20 +868,22 @@ async function insertSettlement(
     const moves: [string | null, number][] = groupId === undefined ? divideSettleUp(parts, money) : [[groupId, money]];
     const leadId = crypto.randomUUID();
     const settleUpId = moves.length > 1 ? leadId : null;
-    for (const [i, [group, moved]] of moves.entries()) {
-      tem.create(SettlementSchema, {
-        ...(i === 0 ? { id: leadId, ...stamp } : {}),
-        settleUpId,
-        user: userId,
-        withUser: withUserId,
-        group,
-        paise: Math.abs(moved),
-        // Money that pays down what they owe was received; the other way it was paid.
-        direction: moved > 0 ? 'received' : 'paid',
-        occurredOn,
-        note,
-      } as never);
-    }
+    await sparingThoseOut(tem, moves.map(([group]) => group), async () => {
+      for (const [i, [group, moved]] of moves.entries()) {
+        tem.create(SettlementSchema, {
+          ...(i === 0 ? { id: leadId, ...stamp } : {}),
+          settleUpId,
+          user: userId,
+          withUser: withUserId,
+          group,
+          paise: Math.abs(moved),
+          // Money that pays down what they owe was received; the other way it was paid.
+          direction: moved > 0 ? 'received' : 'paid',
+          occurredOn,
+          note,
+        } as never);
+      }
+    });
     return leadId;
   });
   await events.settlement(em, userId, withUserId, paise, groupId);
@@ -914,14 +957,21 @@ export async function deleteSettlement(
   );
   if (found === undefined) throw new HttpError(404, 'not_found');
   const settleUp = found.settle_up as string;
-  const done = await rows(
-    em,
-    `update settlements set deleted_at = ?, deleted_by_id = ?, updated_at = now()
-      where deleted_at is null and (id = ? or settle_up_id = ?)
-      returning user_id, with_user_id, direction, paise, group_id`,
-    [now.toISOString(), userId, settleUp, settleUp],
-  );
-  if (done.length === 0) throw new HttpError(404, 'not_found');
+  const done = await em.transactional(async (tem) => {
+    const groups = await rows(tem, 'select group_id from settlements where id = ? or settle_up_id = ?', [settleUp, settleUp]);
+    let deleted: Row[] = [];
+    await sparingThoseOut(tem, groups.map((g) => g.group_id as string | null), async () => {
+      deleted = await rows(
+        tem,
+        `update settlements set deleted_at = ?, deleted_by_id = ?, updated_at = now()
+          where deleted_at is null and (id = ? or settle_up_id = ?)
+          returning user_id, with_user_id, direction, paise, group_id`,
+        [now.toISOString(), userId, settleUp, settleUp],
+      );
+      if (deleted.length === 0) throw new HttpError(404, 'not_found');
+    });
+    return deleted;
+  });
   const r = done[0]!;
   const counterpart = (r.user_id === userId ? r.with_user_id : r.user_id) as string;
   const paise = Math.abs(done.reduce((sum, x) => sum + (x.direction === 'paid' ? 1 : -1) * (x.paise as number), 0));
@@ -988,18 +1038,19 @@ export async function updateSplit(
     };
     // Only a real change to the money or the people is validated: a note or photo edit always goes through.
     if (moneyChanged(row, current, next)) await validateParticipants(tem, userId, next, before);
-    if (patch.paise !== undefined) row.paise = patch.paise;
-    if (patch.payerUserId !== undefined) row.payer = tem.getReference(UserSchema, patch.payerUserId);
-    if (patch.note !== undefined) row.note = patch.note;
-    if (patch.occurredOn !== undefined) row.occurredOn = patch.occurredOn;
-    row.updatedBy = tem.getReference(UserSchema, userId);
-    // Set by hand: a change to the shares alone leaves the split row's own columns as they were.
-    row.updatedAt = new Date();
-    if (patch.shares !== undefined) {
-      await tem.nativeDelete(SplitShareSchema, { split: splitId });
-      for (const sh of patch.shares) tem.create(SplitShareSchema, { split: splitId, user: sh.userId, paise: sh.paise } as never);
-    }
-    await tem.flush();
+    await sparingThoseOut(tem, [groupId], async () => {
+      if (patch.paise !== undefined) row.paise = patch.paise;
+      if (patch.payerUserId !== undefined) row.payer = tem.getReference(UserSchema, patch.payerUserId);
+      if (patch.note !== undefined) row.note = patch.note;
+      if (patch.occurredOn !== undefined) row.occurredOn = patch.occurredOn;
+      row.updatedBy = tem.getReference(UserSchema, userId);
+      // Set by hand: a change to the shares alone leaves the split row's own columns as they were.
+      row.updatedAt = new Date();
+      if (patch.shares !== undefined) {
+        await tem.nativeDelete(SplitShareSchema, { split: splitId });
+        for (const sh of patch.shares) tem.create(SplitShareSchema, { split: splitId, user: sh.userId, paise: sh.paise } as never);
+      }
+    });
     // `fileIds` sets the photo set exactly: new ones attach, the ones left out are detached and deleted after commit.
     if (patch.fileIds === undefined) return { detached: [], groupId, before };
     await attachFiles(tem, userId, patch.fileIds, { splitId });
@@ -1022,12 +1073,12 @@ export async function deleteSplit(
 ): Promise<void> {
   if (!(await canSeeSplit(em, userId, splitId))) throw new HttpError(404, 'not_found');
   const freed = await em.transactional(async (tem) => {
-    const done = await rows(
-      tem,
-      'update splits set deleted_at = ?, deleted_by_id = ?, updated_at = now() where id = ? and deleted_at is null returning id',
-      [now.toISOString(), userId, splitId],
+    // The split row first, then its group: the order an edit takes them.
+    const [split] = await rows(tem, 'select group_id from splits where id = ? and deleted_at is null for update', [splitId]);
+    if (split === undefined) throw new HttpError(404, 'not_found');
+    await sparingThoseOut(tem, [split.group_id as string | null], () =>
+      rows(tem, 'update splits set deleted_at = ?, deleted_by_id = ?, updated_at = now() where id = ?', [now.toISOString(), userId, splitId]),
     );
-    if (done.length === 0) throw new HttpError(404, 'not_found');
     return detachSplitFiles(tem, splitId);
   });
   await removeFilesQuietly(em, blobs, freed);
