@@ -967,7 +967,8 @@ void main() {
       expect(find.text('Balances cancel out'), findsOneWidget);
     });
 
-    shellTest('people on this phone count in the group hero and its row', (
+    // Their balance is not per group: it would count in each group they are in.
+    shellTest('people on this phone stay out of the group sums', (
       tester,
     ) async {
       final keys = await keysWithKabir(owes: 500);
@@ -985,11 +986,11 @@ void main() {
         splitsApi(detail: detail([]), breakdown: []),
         keys: keys,
       );
-      expect(find.text('You get back ₹5'), findsOneWidget);
+      expect(find.text('You get back ₹5'), findsNothing);
       await tester.tap(find.text('Flat 302'));
       await tester.pumpAndSettle();
-      expect(find.text('You get back'), findsOneWidget);
-      expect(find.text('Settled up'), findsNWidgets(2));
+      expect(find.text('You get back'), findsNothing);
+      expect(find.text('Settled up'), findsWidgets);
     });
 
     shellTest('a group row with debts both ways reads cancel out', (
