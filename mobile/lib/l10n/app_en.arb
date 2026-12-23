@@ -900,6 +900,10 @@
   "@budgetNewTitle": {
     "description": "Title of the new-budget screen."
   },
+  "budgetEditTitle": "Edit budget",
+  "@budgetEditTitle": {
+    "description": "Title of the budget form when the chosen category already has a budget."
+  },
   "budgetNewAmountLabel": "Monthly limit in rupees",
   "@budgetNewAmountLabel": {
     "description": "Label of the budget amount field."
@@ -1093,7 +1097,15 @@
       }
     }
   },
-  "profileRulesRing": "rules",
+  "profileRulesRing": "{count, plural, =1{rule} other{rules}}",
+  "@profileRulesRing": {
+    "description": "Caption under the rule count on the rules page.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "banksEmptyTitle": "No accounts yet",
   "banksEmptyMessage": "Accounts show up here as Fincy reads your bank messages.",
   "upiEmptyTitle": "No UPI IDs yet",
@@ -1112,11 +1124,19 @@
   "helpNew3Title": "Trends",
   "helpNew3Body": "A year of spending, month by month.",
   "helpFaq1Q": "Why does Fincy need SMS access?",
-  "helpFaq1A": "Bank alerts are the only place your payments are written down. Fincy reads transaction messages on your phone and ignores everything else.",
+  "helpFaq1A": "Bank alerts are where most payments are written down. Fincy reads transaction messages on your phone and ignores everything else.",
+  "helpFaq1QIos": "How does Fincy see my payments?",
+  "@helpFaq1QIos": {
+    "description": "Help question 1 on iPhone."
+  },
+  "helpFaq1AIos": "From bank emails if you link Gmail, bank statements you import and payments you add by hand.",
+  "@helpFaq1AIos": {
+    "description": "Help answer 1 on iPhone: only the sources that work there today."
+  },
   "helpFaq2Q": "Is my data uploaded?",
   "helpFaq2A": "Your payments and categories stay on this phone. Splits with people on Fincy, with their notes and photos, are kept on our server so everyone in them can see them.",
   "helpFaq3Q": "How are splits counted?",
-  "helpFaq3A": "Each expense you split counts once, however many people share it. Free includes 3 a day; Premium has no limit.",
+  "helpFaq3A": "Each expense you split counts once, however many people share it. Free includes 3 a day, and 2 more after a short wait; Premium has no limit.",
   "helpFaq4Q": "How do I cancel Premium?",
   "helpFaq4A": "Open Settings, then Plan, and choose Manage. You keep Premium until the end of the period you paid for.",
   "rulesIntro": "What Fincy learned from your corrections. Remove a rule and Fincy asks about it again.",
@@ -1184,12 +1204,12 @@
   "planManage": "Manage subscription",
   "planManageFailed": "Could not open the store page.",
   "planRestore": "Restore purchases",
-  "planRestoring": "Restoring...",
+  "planRestoring": "Restoring…",
   "planRestoreSuccess": "Premium restored.",
   "planRestoreNone": "No purchases found for this store account.",
   "planRestoreError": "Could not restore. Try again.",
   "planRestoreOwned": "That purchase belongs to another Fincy account.",
-  "notifyIntro": "Choose which notices Fincy puts in your inbox. Alerts on your lock screen follow your phone settings.",
+  "notifyIntro": "Choose what Fincy puts in your inbox and whether it sends split updates. Alerts on your lock screen follow your phone settings.",
   "notifyPayments": "Payments",
   "notifyPaymentsSub": "Money in and out, as Fincy reads it",
   "importSectionIntro": "Fincy re-reads all your messages: SMS on this phone, your linked email and payment notifications. It adds the payments it finds.",
@@ -1201,13 +1221,13 @@
   "@refreshHardTooSoon": {
     "description": "Pill text when a full re-read was asked for again too soon, so only new messages were checked."
   },
-  "importSectionIos": "An iPhone has no SMS inbox to read. Add payments by hand or with Shortcuts.",
-  "importSectionIdle": "No import has run in this session.",
-  "importSectionRunning": "Importing...",
+  "importSectionIos": "An iPhone has no SMS inbox to read. Add payments by hand, link Gmail or import a bank statement.",
+  "importSectionIdle": "Tap Read again to check all your messages.",
+  "importSectionRunning": "Importing…",
   "importAgain": "Read again",
   "exportIntro": "Save your ledger as a CSV file for a spreadsheet. Amounts are in rupees and dates are in IST.",
   "exportAction": "Export as CSV",
-  "exportBusy": "Preparing...",
+  "exportBusy": "Preparing…",
   "exportFailed": "Could not export. Try again.",
   "exportCount": "{count, plural, =0{No transactions to export} =1{1 transaction} other{{count} transactions}}",
   "@exportCount": {
@@ -1357,6 +1377,10 @@
   },
   "deleteDataRemainsTitle": "Account deleted",
   "deleteDataRemainsMessage": "Your account is deleted. We couldn't clear this phone's data. Open Settings, then Apps, then Fincy, then Clear storage, or reinstall the app.",
+  "deleteDataRemainsMessageIos": "Your account is deleted. We couldn't clear this phone's data. Delete Fincy from your iPhone and install it again.",
+  "@deleteDataRemainsMessageIos": {
+    "description": "iPhone: the account was deleted but the local wipe failed."
+  },
   "deleteDataRemainsContinue": "Continue",
   "homeSeeAll": "See all",
   "@homeSeeAll": {
@@ -2040,7 +2064,7 @@
   "@termsBody": {
     "description": "Placeholder body of the terms page."
   },
-  "paywallFallbackNote": "The store did not give prices. Standard prices are shown.",
+  "paywallFallbackNote": "Standard prices. Your store shows the final price before you pay. Cancel anytime in your store account.",
   "@paywallFallbackNote": {
     "description": "Shown when the store is unavailable."
   },
@@ -2160,7 +2184,7 @@
   "@yearLockedTitle": {
     "description": "Locked card title on the Year view and Profile."
   },
-  "yearLockedBenefit": "See every day of the year under or over budget.",
+  "yearLockedBenefit": "See each day of the last 7 months, under or over budget.",
   "@yearLockedBenefit": {
     "description": "Locked card benefit on the Year view and Profile."
   },
@@ -2205,6 +2229,10 @@
   "@trendsLeftOver": {
     "description": "Cash flow row."
   },
+  "trendsOverspent": "Overspent",
+  "@trendsOverspent": {
+    "description": "Trends: label when more was spent than received this month."
+  },
   "trendsLoading": "Loading your trends",
   "@trendsLoading": {
     "description": "Loading message on Trends."
@@ -2241,7 +2269,7 @@
   "@recurringEveryMonth": {
     "description": "Caption above the monthly total on Recurring."
   },
-  "recurringFound": "{count, plural, =1{1 subscription found} other{{count} subscriptions found}}",
+  "recurringFound": "{count, plural, =1{1 recurring payment found} other{{count} recurring payments found}}",
   "@recurringFound": {
     "description": "Count under the monthly total.",
     "placeholders": {
@@ -2253,6 +2281,15 @@
   "recurringNext": "Next {date}",
   "@recurringNext": {
     "description": "Row subtitle: when the payment is expected.",
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "recurringExpected": "Expected {date}",
+  "@recurringExpected": {
+    "description": "Recurring row whose next date has passed.",
     "placeholders": {
       "date": {
         "type": "String"
@@ -3086,6 +3123,10 @@
       }
     }
   },
+  "profileMoodSpent": "You've used your whole budget this month.",
+  "@profileMoodSpent": {
+    "description": "Profile line when this month spend equals the budget."
+  },
   "profileMoodOver": "You're {amount} over budget this month.",
   "@profileMoodOver": {
     "placeholders": {
@@ -3094,7 +3135,7 @@
       }
     }
   },
-  "profileMoodStarting": "Add a few payments and Fincy will read your month.",
+  "profileMoodStarting": "Fincy reads your money mood after a full month with money in and at least 5 payments.",
   "profileMoodSaver": "You kept a good share of what came in last month.",
   "profileMoodBalanced": "Money in and money out were close last month.",
   "profileMoodTight": "Last month was tight: most of what came in went out.",
@@ -3518,7 +3559,7 @@
       }
     }
   },
-  "banksUnread": "We saw messages from {count} senders we can't read yet.",
+  "banksUnread": "{count, plural, =1{We saw messages from 1 sender we can't read yet.} other{We saw messages from {count} senders we can't read yet.}}",
   "@banksUnread": {
     "description": "Shown when the inbox has bank-like senders that no bank covers.",
     "placeholders": {
@@ -6764,7 +6805,7 @@
   "@settingsPaymentAlertsContinue": {
     "description": "Button that continues to the system SMS permission prompt."
   },
-  "settingsPaymentAlertsNeedsSms": "Bank SMS need SMS permission",
+  "settingsPaymentAlertsNeedsSms": "Alerts for bank SMS need SMS permission",
   "@settingsPaymentAlertsNeedsSms": {
     "description": "Subtitle of the Payment alerts switch while alerts are on but the SMS receiver permission is missing, so bank SMS cannot raise an alert with the app closed."
   },

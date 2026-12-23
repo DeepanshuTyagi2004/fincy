@@ -6,6 +6,7 @@ import 'package:fincy_engine/fincy_engine.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../support/gmail_fakes.dart';
 import '../../support/memory_key_store.dart';
@@ -158,6 +159,17 @@ void main() {
           .set(NeedsReconnect('asha@example.com', _lastSync));
       await tester.pumpAndSettle();
       expect(find.textContaining('Gmail access has ended'), findsOneWidget);
+      // The Settings row says so too.
+      GoRouter.of(
+        tester.element(find.text('Reconnect Gmail').first),
+      ).go('/settings');
+      await tester.pumpAndSettle();
+      await see(tester, find.text('Reconnect Gmail'));
+      expect(find.text('Linked'), findsNothing);
+      GoRouter.of(
+        tester.element(find.text('Reconnect Gmail')),
+      ).go('/settings/email');
+      await tester.pumpAndSettle();
       expect(_button('Sync now'), findsNothing);
       await tester.tap(_button('Reconnect Gmail'));
       await _real(tester);

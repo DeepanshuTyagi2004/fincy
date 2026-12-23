@@ -37,6 +37,8 @@ void main() {
       await tester.drag(find.byType(ListView), const Offset(0, 2000));
       await tester.pumpAndSettle();
       expect(find.text('1 rule'), findsOneWidget);
+      // The ring's own caption, under the number.
+      expect(find.text('rule'), findsOneWidget);
       expect(find.text('swiggy'), findsOneWidget);
       final rules = (await tester.runAsync(engine.rules))!;
       expect(rules.single.category, 'groceries');
@@ -134,6 +136,26 @@ void main() {
       expect(find.text('December · 7 days'), findsOneWidget);
       expect(find.text('Longest streak'), findsOneWidget);
       expect(find.text('6 days'), findsOneWidget);
+    });
+
+    shellTest('with no day under budget no month is the best', (tester) async {
+      final rig = ProfileRig(FakeApi());
+      final engine = await openEngine(tester);
+      await tester.runAsync(() => engine.setBudget(monthlyPaise: 31000));
+      await rig.pump(
+        tester,
+        engine,
+        location: '/year',
+        overrides: [
+          _premium,
+          ledgerOf([
+            for (var d = 1; d <= 31; d++)
+              entry(id: d, paise: 5000, at: DateTime.utc(2026, 12, d, 6)),
+          ]),
+        ],
+      );
+      expect(find.text('–'), findsOneWidget);
+      expect(find.textContaining('· 0 days'), findsNothing);
     });
 
     shellTest('fits 320 dp at 200% text', (tester) async {
