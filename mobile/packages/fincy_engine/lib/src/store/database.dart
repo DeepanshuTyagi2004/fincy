@@ -457,8 +457,6 @@ class FincyDatabase extends _$FincyDatabase {
   Future<void> unlinkEvent(int eventId) =>
       (delete(txnEvents)..where((l) => l.eventId.equals(eventId))).go();
 
-  /// Deletes [ids] with their events, classification, decisions and scan
-  /// match. An event is only deleted with the transaction it belongs to.
   /// Whether any payment has a user decision of [kind].
   Future<bool> hasDecisionOfKind(String kind) async =>
       await (select(userDecisions)
@@ -467,6 +465,8 @@ class FincyDatabase extends _$FincyDatabase {
           .getSingleOrNull() !=
       null;
 
+  /// Deletes [ids] with their events, classification, decisions and scan
+  /// match. An event is only deleted with the transaction it belongs to.
   Future<void> deleteTransactions(List<int> ids) async {
     final eventIds = await (select(
       txnEvents,

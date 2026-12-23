@@ -474,7 +474,9 @@ class GmailSync {
         final got = await Future.wait([
           for (final id in batch) client.get(token, id),
         ]);
-        if (cancelled() || _ref.read(gmailStateProvider) is NotLinked) {
+        if (cancelled() ||
+            _ref.read(gmailStateProvider) is NotLinked ||
+            !await _mayWrite()) {
           return false;
         }
         // A deleted mail comes back null, and is not asked for again.

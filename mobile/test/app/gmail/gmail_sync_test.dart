@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:fincy/app/ledger_writes.dart';
 import 'package:fincy/app/clock.dart';
 import 'package:fincy/app/gmail/gmail_authorizer.dart';
 import 'package:fincy/app/gmail/gmail_client.dart';
@@ -289,6 +290,18 @@ void main() {
       await storedByOldApp();
       gmail.hold = (u) async {
         if (u.pathSegments.last == 'm1') unawaited(sync().cancel());
+      };
+      await sync().catchUp();
+      expect(await amount(), Paise(11932452));
+      expect(await engine.staleEmailIds(), ['m1']);
+    });
+
+    test('nothing is changed once the phone is wiped', () async {
+      await storedByOldApp();
+      gmail.hold = (u) async {
+        if (u.pathSegments.last == 'm1') {
+          await blockLedgerWrites(container.read(keyStoreProvider));
+        }
       };
       await sync().catchUp();
       expect(await amount(), Paise(11932452));

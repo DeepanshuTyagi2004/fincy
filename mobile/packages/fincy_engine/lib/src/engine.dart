@@ -269,10 +269,10 @@ final class LedgerEntry {
   final Paise? settledPaise;
 
   /// The settle-up this payment is linked to; null when it is not linked.
+  final String? settlementId;
+
   /// On the cash part of a split share (#203): the payment it belongs to.
   final int? cashPartOf;
-
-  final String? settlementId;
 
   /// What the bank took: the payment's original amount, before any split.
   Paise get paidAmount => _paidAmount ?? amount;
