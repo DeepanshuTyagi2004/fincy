@@ -146,6 +146,16 @@ void main() {
       expect(find.text('12 months'), findsOneWidget);
     });
 
+    shellTest('Premium: the twelve months are added up', (tester) async {
+      final months = _months();
+      await _open(tester, '/trends', months: months);
+      final total = months.fold(const Paise(0), (sum, m) => sum + m.spend);
+      expect(
+        find.text('Twelve months: ${formatRupees(total)}'),
+        findsOneWidget,
+      );
+    });
+
     shellTest('Premium: month initials sit under the line', (tester) async {
       await _open(tester, '/trends', months: _months());
       expect(find.text('J'), findsNWidgets(3));

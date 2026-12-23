@@ -52,9 +52,7 @@ Future<PremiumRig> _open(
 
 void main() {
   group('paywall', () {
-    shellTest('the close button scrolls away with the cover', (
-      tester,
-    ) async {
+    shellTest('the close button scrolls away with the cover', (tester) async {
       await _open(tester);
       final back = find.byKey(const ValueKey('premium-back'));
       final top = tester.getTopLeft(back).dy;
@@ -83,8 +81,8 @@ void main() {
       await _open(tester);
       expect(find.byType(PaywallPage), findsOneWidget);
       expect(find.text('Fincy Premium'), findsOneWidget);
-      expect(find.text('Yearly ₹749.00 · Save 33%'), findsOneWidget);
-      expect(find.text('Monthly ₹95.00'), findsOneWidget);
+      expect(find.text('₹749.00'), findsOneWidget);
+      expect(find.text('₹95.00'), findsOneWidget);
       expect(find.text('History beyond 3 months'), findsOneWidget);
       expect(find.text('Start 7-day free trial'), findsOneWidget);
       expect(find.text('Restore purchases'), findsOneWidget);
@@ -181,8 +179,8 @@ void main() {
 
     shellTest('falls back to 799 and 99 without the store', (tester) async {
       await _open(tester, storeUp: false);
-      expect(find.text('Yearly ₹799 · Save 33%'), findsOneWidget);
-      expect(find.text('Monthly ₹99'), findsOneWidget);
+      expect(find.text('₹799'), findsOneWidget);
+      expect(find.text('₹99'), findsOneWidget);
       expect(
         find.textContaining('Standard prices. Your store shows'),
         findsOneWidget,

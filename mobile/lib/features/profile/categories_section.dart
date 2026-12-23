@@ -1,9 +1,13 @@
 import 'package:fincy_engine/fincy_engine.dart' show CustomCategory;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../app/categories.dart';
 import '../../app/providers.dart';
+import '../../app/format.dart';
+import '../insights/compare_periods.dart';
+import '../transactions/transaction_filter.dart';
 import '../../app/routes.dart';
 import '../../app/theme/fincy_colors.dart';
 import '../../app/theme/tokens.dart';
@@ -45,6 +49,39 @@ class CategoriesSection extends ConsumerWidget {
     // Keeps the label lookup current while this screen is open.
     final mine =
         ref.watch(customCategoriesProvider).value ?? CustomCategories.all;
+    final entries = ref.watch(ledgerProvider).value;
+    final month = monthSoFarRange(ref.watch(nowProvider));
+    // The same filter as the list the count opens, so the two agree.
+    Widget counted(String key, Widget row) {
+      if (entries == null) return row;
+      final now = ref.read(nowProvider);
+      final route = periodListRoute(month, category: key);
+      final count = filterEntries(
+        entries,
+        TransactionFilter.fromQuery(Uri.parse(route).queryParameters),
+        now,
+      ).length;
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          row,
+          FincyButton(
+            key: ValueKey('count-$key'),
+            label: l10n.categoryPayments(
+              count,
+              monthName(
+                istNow(now).month,
+                Localizations.localeOf(context).toString(),
+              ),
+            ),
+            kind: FincyButtonKind.text,
+            expand: false,
+            onPressed: () => context.push(route),
+          ),
+        ],
+      );
+    }
+
     return ProfileFrame(
       title: l10n.settingsCategories,
       children: [
@@ -62,33 +99,36 @@ class CategoriesSection extends ConsumerWidget {
             for (final c in mine)
               // Three buttons are more than a row's trailing share: they sit
               // beside the row.
-              Row(
-                key: ValueKey('mine-${c.id}'),
-                children: [
-                  Expanded(
-                    child: ListRow(
-                      icon: categoryIcon(c.id),
-                      iconColor: categoryColor(context, c.id),
-                      title: c.name,
-                      onTap: () => showCategoryEditor(context, existing: c),
+              counted(
+                c.id,
+                Row(
+                  key: ValueKey('mine-${c.id}'),
+                  children: [
+                    Expanded(
+                      child: ListRow(
+                        icon: categoryIcon(c.id),
+                        iconColor: categoryColor(context, c.id),
+                        title: c.name,
+                        onTap: () => showCategoryEditor(context, existing: c),
+                      ),
                     ),
-                  ),
-                  IconButton(
-                    tooltip: l10n.subcategoryListTooltip(c.name),
-                    icon: const Icon(Icons.account_tree_outlined),
-                    onPressed: () => showSubcategories(context, c.id),
-                  ),
-                  IconButton(
-                    tooltip: l10n.categoryEditTooltip(c.name),
-                    icon: const Icon(Icons.edit_outlined),
-                    onPressed: () => showCategoryEditor(context, existing: c),
-                  ),
-                  IconButton(
-                    tooltip: l10n.categoryDeleteTooltip(c.name),
-                    icon: const Icon(Icons.delete_outline_rounded),
-                    onPressed: () => _delete(context, ref, c),
-                  ),
-                ],
+                    IconButton(
+                      tooltip: l10n.subcategoryListTooltip(c.name),
+                      icon: const Icon(Icons.account_tree_outlined),
+                      onPressed: () => showSubcategories(context, c.id),
+                    ),
+                    IconButton(
+                      tooltip: l10n.categoryEditTooltip(c.name),
+                      icon: const Icon(Icons.edit_outlined),
+                      onPressed: () => showCategoryEditor(context, existing: c),
+                    ),
+                    IconButton(
+                      tooltip: l10n.categoryDeleteTooltip(c.name),
+                      icon: const Icon(Icons.delete_outline_rounded),
+                      onPressed: () => _delete(context, ref, c),
+                    ),
+                  ],
+                ),
               ),
           ],
         ),
@@ -104,12 +144,15 @@ class CategoriesSection extends ConsumerWidget {
           title: l10n.categoryBuiltInTitle,
           rows: [
             for (final key in kCategories)
-              ListRow(
-                key: ValueKey('builtin-$key'),
-                title: categoryLabel(l10n, key),
-                icon: categoryIcon(key),
-                trailing: Icon(Icons.chevron_right, color: colors.text3),
-                onTap: () => showSubcategories(context, key),
+              counted(
+                key,
+                ListRow(
+                  key: ValueKey('builtin-$key'),
+                  title: categoryLabel(l10n, key),
+                  icon: categoryIcon(key),
+                  trailing: Icon(Icons.chevron_right, color: colors.text3),
+                  onTap: () => showSubcategories(context, key),
+                ),
               ),
           ],
         ),

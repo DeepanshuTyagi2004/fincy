@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -15,6 +17,7 @@ import '../../l10n/gen/app_localizations.dart';
 import '../../widgets/fincy_button.dart';
 import '../../widgets/fincy_icon_button.dart';
 import '../../widgets/silk_panel.dart';
+import 'plan_facts.dart';
 import '../shell/fincy_snack.dart';
 import '../../widgets/fincy_scaffold.dart';
 
@@ -57,13 +60,6 @@ class _PaywallPageState extends ConsumerState<PaywallPage> {
     final ent = ref.watch(entitlementProvider);
     final premium = ent.premium;
 
-    final features = [
-      l10n.paywallFeatureHistory,
-      l10n.paywallFeatureTrends,
-      l10n.paywallFeatureBudgets,
-      l10n.paywallFeatureRecurring,
-      l10n.paywallFeatureSplits,
-    ];
     final message = switch (state.progress) {
       PurchaseProgress.idle when ent.unconfirmed => l10n.paywallUnconfirmed,
       PurchaseProgress.idle =>
@@ -134,31 +130,7 @@ class _PaywallPageState extends ConsumerState<PaywallPage> {
                               ),
                             ),
                             const SizedBox(height: Space.s16),
-                            for (final f in features)
-                              Padding(
-                                padding: const EdgeInsets.symmetric(
-                                  vertical: Space.s4,
-                                ),
-                                child: Row(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    ExcludeSemantics(
-                                      child: Icon(
-                                        Icons.check_rounded,
-                                        size: Sizes.tileIcon,
-                                        color: ink,
-                                      ),
-                                    ),
-                                    const SizedBox(width: Space.s12),
-                                    Expanded(
-                                      child: Text(
-                                        f,
-                                        style: FincyType.p.copyWith(color: ink),
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ),
+                            FeatureTicks(ink: ink),
                           ],
                         );
                       },
@@ -169,19 +141,23 @@ class _PaywallPageState extends ConsumerState<PaywallPage> {
                     children: [
                       _PlanOption(
                         key: const ValueKey('plan-yearly'),
-                        title: l10n.paywallYearly(
-                          state.priceOf(PremiumPlan.yearly),
-                        ),
-                        note: l10n.paywallYearlyNote,
+                        name: l10n.paywallYearlyName,
+                        price: state.priceOf(PremiumPlan.yearly),
+                        note: l10n.paywallYearlySave,
+                        spoken:
+                            '${l10n.paywallYearly(state.priceOf(PremiumPlan.yearly))}'
+                            '. ${l10n.paywallYearlyNote}',
                         selected: state.plan == PremiumPlan.yearly,
                         onTap: () => controller.select(PremiumPlan.yearly),
                       ),
                       _PlanOption(
                         key: const ValueKey('plan-monthly'),
-                        title: l10n.paywallMonthly(
-                          state.priceOf(PremiumPlan.monthly),
-                        ),
+                        name: l10n.paywallMonthlyName,
+                        price: state.priceOf(PremiumPlan.monthly),
                         note: l10n.paywallMonthlyNote,
+                        spoken:
+                            '${l10n.paywallMonthly(state.priceOf(PremiumPlan.monthly))}'
+                            '. ${l10n.paywallMonthlyNote}',
                         selected: state.plan == PremiumPlan.monthly,
                         onTap: () => controller.select(PremiumPlan.monthly),
                       ),
@@ -195,14 +171,30 @@ class _PaywallPageState extends ConsumerState<PaywallPage> {
                     textAlign: TextAlign.center,
                     style: text.bodySmall!.copyWith(color: colors.soft),
                   ),
-                  Center(
-                    child: FincyButton(
-                      key: const ValueKey('paywall-terms'),
-                      label: l10n.paywallTerms,
-                      kind: FincyButtonKind.text,
-                      expand: false,
-                      onPressed: () => context.push(Routes.terms),
-                    ),
+                  Wrap(
+                    alignment: WrapAlignment.center,
+                    children: [
+                      FincyButton(
+                        key: const ValueKey('paywall-compare'),
+                        label: l10n.planCompareLink,
+                        kind: FincyButtonKind.text,
+                        expand: false,
+                        onPressed: () => unawaited(
+                          showPlanCompare(
+                            context,
+                            yearly: state.priceOf(PremiumPlan.yearly),
+                            monthly: state.priceOf(PremiumPlan.monthly),
+                          ),
+                        ),
+                      ),
+                      FincyButton(
+                        key: const ValueKey('paywall-terms'),
+                        label: l10n.paywallTerms,
+                        kind: FincyButtonKind.text,
+                        expand: false,
+                        onPressed: () => context.push(Routes.terms),
+                      ),
+                    ],
                   ),
                 ],
               ),
@@ -322,19 +314,25 @@ class _Plans extends StatelessWidget {
         );
 }
 
-/// A plan tile: title and billing note. The chosen one is filled. The whole
+/// A plan tile: name, price large, billing note. The chosen one is filled. The whole
 /// tile is the target; screen readers hear one selectable button.
 class _PlanOption extends StatelessWidget {
   const _PlanOption({
     super.key,
-    required this.title,
+    required this.name,
+    required this.price,
     required this.note,
+    required this.spoken,
     required this.selected,
     required this.onTap,
   });
 
-  final String title;
+  final String name;
+  final String price;
   final String note;
+
+  /// The whole tile as one sentence, for screen readers.
+  final String spoken;
   final bool selected;
   final VoidCallback onTap;
 
@@ -347,7 +345,7 @@ class _PlanOption extends StatelessWidget {
       button: true,
       inMutuallyExclusiveGroup: true,
       selected: selected,
-      label: '$title. $note',
+      label: spoken,
       excludeSemantics: true,
       onTap: onTap,
       child: Material(
@@ -365,7 +363,15 @@ class _PlanOption extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               mainAxisSize: MainAxisSize.min,
               children: [
-                Text(title, style: text.titleMedium!.copyWith(color: ink)),
+                Text(name, style: text.titleMedium!.copyWith(color: ink)),
+                const SizedBox(height: Space.s8),
+                FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text(
+                    price,
+                    style: FincyType.say34.copyWith(color: ink),
+                  ),
+                ),
                 const SizedBox(height: Space.s4),
                 Text(note, style: text.bodySmall!.copyWith(color: ink)),
               ],

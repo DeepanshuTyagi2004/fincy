@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:fincy_engine/fincy_engine.dart' show Paise;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -19,6 +20,14 @@ import '../onboarding/notification_permission.dart';
 import '../shell/fincy_nav_bar.dart' show tabLabels;
 import '../shell/fincy_snack.dart';
 import '../../app/routes.dart';
+import '../../app/format.dart';
+import '../../app/providers.dart';
+import '../budgets/budget_data.dart' show budgetViewsProvider;
+import '../premium/plan_facts.dart';
+import '../splits/pending_people.dart';
+import '../splits/splits_models.dart';
+import '../splits/splits_repository.dart';
+import '../transactions/transaction_filter.dart' show freeHistoryMonths;
 import '../../app/scan_to_pay.dart';
 import '../../app/tab_order.dart';
 import '../../app/theme/fincy_colors.dart';
@@ -1049,11 +1058,16 @@ class _PlanSectionState extends ConsumerState<_PlanSection> {
                       style: soft,
                     ),
                   ],
+                  if (!premium && !entitlement.unconfirmed) const _PlanUsage(),
                 ],
               );
             },
           ),
         ),
+        if (!entitlement.unconfirmed) ...[
+          const SizedBox(height: Space.s24),
+          PlanTable(premium: premium),
+        ],
         RowGroup(
           rows: [
             ListRow(
@@ -1097,6 +1111,176 @@ class _PlanSectionState extends ConsumerState<_PlanSection> {
 
 /// A full-screen confirmation: [confirm] asks a last time, then [action] runs
 /// and shows its failure here.
+/// What this Free plan is using. A line that is not known (offline, not read
+/// yet) is left out rather than guessed.
+class _PlanUsage extends ConsumerWidget {
+  const _PlanUsage();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
+    final colors = context.fincyColors;
+    final splits = ref.watch(_splitsTodayProvider).value;
+    final budgets = ref.watch(budgetViewsProvider).value;
+    // Budgets kept from Premium still work, so "one overall" would be wrong.
+    final onlyOverall =
+        budgets != null &&
+        budgets.every((b) => b.category == null && b.custom == null);
+    Widget row(String label, String value) => Container(
+      constraints: const BoxConstraints(minHeight: Sizes.pillHeight),
+      padding: const EdgeInsets.symmetric(vertical: Space.s8),
+      decoration: BoxDecoration(
+        border: Border(top: BorderSide(color: colors.line)),
+      ),
+      child: MergeSemantics(
+        child: Wrap(
+          alignment: WrapAlignment.spaceBetween,
+          spacing: Space.s12,
+          children: [
+            Text(label, style: FincyType.p.copyWith(color: colors.text)),
+            Text(value, style: FincyType.body.copyWith(color: colors.text)),
+          ],
+        ),
+      ),
+    );
+    return Padding(
+      padding: const EdgeInsets.only(top: Space.s16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          if (splits != null) ...[
+            row(
+              l10n.planUsageSplits,
+              l10n.planUsageOf(
+                splits,
+                splits <= freeDailySplits
+                    ? freeDailySplits
+                    : freeDailySplits + waitDailySplits,
+              ),
+            ),
+            // The free three; the count above says the rest.
+            ExcludeSemantics(
+              child: Row(
+                children: [
+                  for (var i = 0; i < freeDailySplits; i++)
+                    Expanded(
+                      child: Container(
+                        height: Space.s4,
+                        margin: const EdgeInsets.only(
+                          right: Space.s4,
+                          bottom: Space.s8,
+                        ),
+                        color: i < splits ? colors.text : colors.line,
+                      ),
+                    ),
+                ],
+              ),
+            ),
+          ],
+          row(l10n.planUsageHistory, l10n.planUsageLast(freeHistoryMonths)),
+          if (onlyOverall) row(l10n.planUsageBudgets, l10n.planUsageOne),
+        ],
+      ),
+    );
+  }
+}
+
+/// What is still open with friends, as the Splits overview counts it. Shown
+/// only when the server's totals are read (never a zero for "not known"), and
+/// it never stands in the way of deleting.
+class _OpenBalances extends ConsumerStatefulWidget {
+  const _OpenBalances();
+
+  @override
+  ConsumerState<_OpenBalances> createState() => _OpenBalancesState();
+}
+
+class _OpenBalancesState extends ConsumerState<_OpenBalances> {
+  BalanceSummary? _summary;
+  PendingState? _pending;
+
+  @override
+  void initState() {
+    super.initState();
+    unawaited(_read());
+  }
+
+  /// Read once, with no subscription: this page waits under the re-verify
+  /// page, and a provider resuming there would rebuild during a build.
+  Future<void> _read() async {
+    try {
+      final summary = await ref
+          .read(splitsRepositoryProvider)
+          .summary(istNow(ref.read(nowProvider)));
+      final pending = await ref.read(pendingPeopleProvider.future);
+      if (mounted) {
+        setState(() {
+          _summary = summary;
+          _pending = pending;
+        });
+      }
+    } on Object {
+      // Not known: the rows stay away.
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final colors = context.fincyColors;
+    final summary = _summary;
+    final pending = _pending;
+    if (summary == null || pending == null) return const SizedBox.shrink();
+    final owed = owedToYouTotal(summary, pending) ?? 0;
+    final owe = pending.members
+        .map((m) => pending.net(m.id))
+        .where((n) => n < 0)
+        .fold(summary.youOwe, (a, n) => a - n);
+    if (owed <= 0 && owe <= 0) return const SizedBox.shrink();
+    Widget line(String words) => Padding(
+      padding: const EdgeInsets.only(top: Space.s12),
+      child: Text(words, style: FincyType.p.copyWith(color: colors.soft)),
+    );
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        const SizedBox(height: Space.s12),
+        if (owed > 0) line(l10n.deleteOwed(formatRupees(Paise(owed)))),
+        if (owe > 0) line(l10n.deleteOwe(formatRupees(Paise(owe)))),
+        // Not a ListRow: this sits where the height is measured up front.
+        Wrap(
+          alignment: WrapAlignment.spaceBetween,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          spacing: Space.s12,
+          children: [
+            Text(
+              l10n.deleteSettleFirst,
+              style: FincyType.p.copyWith(color: colors.soft),
+            ),
+            FincyButton(
+              key: const ValueKey('delete-settle-first'),
+              label: l10n.deleteOpenSplits,
+              kind: FincyButtonKind.text,
+              expand: false,
+              onPressed: () => context.push(Routes.splitsOverview),
+            ),
+          ],
+        ),
+      ],
+    );
+  }
+}
+
+/// Splits made today (IST), as the server counts them; null when not known.
+final _splitsTodayProvider = FutureProvider.autoDispose<int?>((ref) async {
+  try {
+    final allowance = await ref.watch(splitsRepositoryProvider).allowance();
+    return allowance.splitsToday;
+  } on Object {
+    return null;
+  }
+});
+
 class _ConfirmScreen extends StatefulWidget {
   const _ConfirmScreen({
     required this.heading,
@@ -1360,6 +1544,7 @@ class _DeleteSectionState extends ConsumerState<_DeleteSection> {
             ),
           ],
         ],
+        const _OpenBalances(),
       ],
     );
   }

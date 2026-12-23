@@ -183,6 +183,9 @@ void main() {
             ),
         ],
       );
+      // The actions sit under the comparison table.
+      // A Premium page is read from the top; the rest taps what is below.
+      if (!premium) await see(tester, find.text('Restore purchases'));
       return opened;
     }
 
@@ -268,7 +271,7 @@ void main() {
         '/settings/plan',
         overrides: [storeServiceProvider.overrideWithValue(store)],
       );
-      await tester.tap(find.text('Restore purchases'));
+      await tapText(tester, 'Restore purchases');
       await settleReal(tester);
       expect(store.restores, 1);
       expect(

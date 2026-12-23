@@ -1,10 +1,13 @@
 import 'package:flutter/material.dart';
 
 import '../../app/theme/fincy_colors.dart';
+import '../../app/theme/fincy_type.dart';
+import '../../app/theme/pigments.dart';
 import '../../app/theme/tokens.dart';
 import '../../l10n/gen/app_localizations.dart';
 import '../../widgets/fincy_scaffold.dart';
 import '../../widgets/screen_header.dart';
+import '../../widgets/silk_panel.dart';
 
 /// In-app terms: static placeholder text, labelled as such, until the legal
 /// text is final. Opened from the paywall.
@@ -34,6 +37,35 @@ class TermsPage extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
+                  // Two sentences of the text below, in its own words.
+                  SilkPanel(
+                    pigment: Pigments.plain,
+                    child: Builder(
+                      builder: (context) {
+                        final card = context.fincyColors;
+                        return Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Semantics(
+                              header: true,
+                              child: Text(
+                                l10n.termsSummaryTitle,
+                                style: FincyType.body.copyWith(
+                                  color: card.soft,
+                                ),
+                              ),
+                            ),
+                            const SizedBox(height: Space.s48),
+                            Text(
+                              l10n.termsSummary,
+                              style: FincyType.say26.copyWith(color: card.text),
+                            ),
+                          ],
+                        );
+                      },
+                    ),
+                  ),
+                  const SizedBox(height: Space.s24),
                   Text(
                     l10n.termsPlaceholder,
                     style: text.labelLarge!.copyWith(color: colors.soft),

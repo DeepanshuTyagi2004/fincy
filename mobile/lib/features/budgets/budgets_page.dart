@@ -163,9 +163,7 @@ class _NoBudgetsState extends ConsumerState<_NoBudgets> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           AskingCard(
-            dealt:
-                ref.watch(dealDeckProvider).value?.of('budget:suggestion') ??
-                Dealt.derived('budget:suggestion'),
+            dealt: ref.dealt('budget:suggestion'),
             header: Text(l10n.budgetsSuggestedAll),
             title: amount,
             figure: Semantics(
@@ -252,10 +250,13 @@ class _BudgetList extends ConsumerWidget {
             const SizedBox(height: Space.s24),
             SectionHeader(
               title: l10n.budgetsCount(cards.length),
-              // Custom budgets overlap the category ones: no sum then.
-              total: hasCustom || left < 0
-                  ? null
-                  : l10n.budgetsLeft(formatRupees(Paise(left))),
+              // Custom budgets overlap the category ones, so there is no
+              // sum then: the month's own figure, or nothing.
+              total: !hasCustom && left >= 0
+                  ? l10n.budgetsLeft(formatRupees(Paise(left)))
+                  : overall != null && !overall.remaining.value.isNegative
+                  ? l10n.budgetsMonthLeft(formatRupees(overall.remaining))
+                  : null,
             ),
             const SizedBox(height: Space.s8),
             _Grid(cards, onOpen: open),
@@ -323,9 +324,7 @@ class _Today extends ConsumerWidget {
             l10n.budgetsLeftOf(limit),
           );
     final card = AskingCard(
-      dealt:
-          ref.watch(dealDeckProvider).value?.of('budget:month') ??
-          Dealt.derived('budget:month'),
+      dealt: ref.dealt('budget:month'),
       header: Text(head),
       title: figure,
       figure: Semantics(

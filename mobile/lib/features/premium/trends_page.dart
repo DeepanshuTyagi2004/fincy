@@ -189,12 +189,8 @@ class _TrendsDataState extends State<_TrendsData> {
                       diff == 0
                           ? l10n.trendsAtUsual
                           : diff < 0
-                          ? l10n.trendsBelowUsual(
-                              formatRupees(Paise(-diff), paise: false),
-                            )
-                          : l10n.trendsAboveUsual(
-                              formatRupees(Paise(diff), paise: false),
-                            ),
+                          ? l10n.trendsBelowUsual(formatRupees(Paise(-diff)))
+                          : l10n.trendsAboveUsual(formatRupees(Paise(diff))),
                       style: ink,
                     ),
                   ],
