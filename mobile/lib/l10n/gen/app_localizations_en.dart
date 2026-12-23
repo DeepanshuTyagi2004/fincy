@@ -402,7 +402,7 @@ class AppLocalizationsEn extends AppLocalizations {
       'Set a monthly limit and see what is left as you spend.';
 
   @override
-  String get splitsEmptyTitle => 'No splits yet';
+  String get splitsEmptyTitle => 'Nothing to settle';
 
   @override
   String get splitsEmptyMessage =>
@@ -2149,7 +2149,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get splitsDeviceOnlyNote =>
-      'These totals count only people not on Fincy yet.';
+      'The list below has only people not on Fincy yet.';
 
   @override
   String get splitsDeviceOnlyPeople =>
@@ -2246,6 +2246,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get splitsOwesYou => 'Owes you';
 
   @override
+  String get splitsRowLent => 'You lent';
+
+  @override
+  String get splitsRowBorrowed => 'You borrowed';
+
+  @override
   String get splitsYouOweThem => 'You owe';
 
   @override
@@ -2316,6 +2322,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get splitsHistory => 'History';
 
   @override
+  String get splitsHistoryFailed => 'Could not load the history.';
+
+  @override
   String splitsPendingPhone(String phone) {
     return 'Not on Fincy yet · $phone';
   }
@@ -2326,9 +2335,17 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String splitsSettledInGroup(String name) {
+    return 'You are settled up with $name in this group.';
+  }
+
+  @override
   String splitsCancelOut(String name) {
     return 'Balances with $name cancel out.';
   }
+
+  @override
+  String get splitsBalancesCancelOut => 'Balances cancel out';
 
   @override
   String splitsSettleTitle(String name) {
@@ -2354,7 +2371,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get splitsMarkSettled => 'Mark as settled';
 
   @override
-  String get splitsRecordPaid => 'Record a payment';
+  String get splitsRecordPaid => 'Record a payment I made';
 
   @override
   String get splitsAmountInvalid => 'Enter an amount above zero.';
@@ -2391,6 +2408,9 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get splitsPersonInvalid => 'Enter a name and a phone number.';
+
+  @override
+  String get addPersonBadNumber => 'Enter a valid Indian mobile number.';
 
   @override
   String get splitsPhoneLocal => 'Their number stays on this phone.';
@@ -2457,6 +2477,17 @@ class AppLocalizationsEn extends AppLocalizations {
   String get splitsWaitSeconds => 'seconds to go';
 
   @override
+  String splitsWaitSecondsToGo(int seconds) {
+    String _temp0 = intl.Intl.pluralLogic(
+      seconds,
+      locale: localeName,
+      other: 'seconds to go',
+      one: 'second to go',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String splitsWaitSemantics(int seconds) {
     String _temp0 = intl.Intl.pluralLogic(
       seconds,
@@ -2468,7 +2499,7 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get splitsWaitLoading => 'Getting your place in the queue';
+  String get splitsWaitLoading => 'Starting the countdown';
 
   @override
   String get splitsWaitErrorTitle => 'Could not start the countdown';
@@ -2515,6 +2546,10 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get splitsGroupFailed => 'Could not create the group. Try again.';
+
+  @override
+  String get splitsGroupInviteFailed =>
+      'The group was created, but not everyone was added. Try again.';
 
   @override
   String get splitsCategoryTitle => 'Choose a category';
@@ -2568,10 +2603,10 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get splitsNotConnected =>
-      'You can add people you share a group with. Invite others with a code.';
+      'You can only split with people in a group with you or who accepted your request. Create a group to invite them.';
 
   @override
-  String get splitsNotConnectedAction => 'Invite with a code';
+  String get splitsNotConnectedAction => 'Create a group';
 
   @override
   String get firstRunSampleBank => 'HDFC ••4821';
@@ -5701,6 +5736,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get splitsPendingInvites => 'Invited';
 
   @override
+  String get splitsCancelInvite => 'Cancel invite';
+
+  @override
   String get splitsLeaveGroup => 'Leave group';
 
   @override
@@ -5836,6 +5874,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get splitsPhotoPickFailed => 'Could not open that photo.';
 
   @override
+  String get splitsPhotoUploadFailed =>
+      'Could not upload that photo. Try again.';
+
+  @override
   String get splitsPhotoOpen => 'Open photo';
 
   @override
@@ -5880,8 +5922,17 @@ class AppLocalizationsEn extends AppLocalizations {
       'Could not open your contacts. Type the number instead.';
 
   @override
+  String get addPersonNoNumber =>
+      'That contact has no phone number. Type it instead.';
+
+  @override
   String addPersonInvited(String name) {
     return 'Invite sent to $name. They\'ll join once they accept.';
+  }
+
+  @override
+  String addPersonRequested(String name) {
+    return 'Request sent to $name. You can split once they accept.';
   }
 
   @override
@@ -5889,7 +5940,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String addPersonDeclined(String name) {
-    return '$name declined recently. Try again tomorrow.';
+    return 'You can invite $name again 24 hours after the last invite was declined or cancelled.';
   }
 
   @override
@@ -5927,7 +5978,12 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String inviteSendOn(String channel) {
-    return 'Send on $channel';
+    String _temp0 = intl.Intl.selectLogic(channel, {
+      'sms': 'Send by SMS',
+      'whatsApp': 'Send on WhatsApp',
+      'other': 'Send by email',
+    });
+    return '$_temp0';
   }
 
   @override
@@ -5963,7 +6019,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String invitesAddedYou(String inviter, String group) {
-    return '$inviter added you to $group';
+    return '$inviter invited you to $group';
   }
 
   @override
@@ -6068,9 +6124,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get splitsOnFincy => 'On Fincy';
 
   @override
-  String get splitsInviteTag => 'Invite';
-
-  @override
   String get splitsContactsTile => 'Contacts';
 
   @override
@@ -6082,13 +6135,13 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String splitsGroupYourShare(String amount) {
-    return 'your share $amount';
+  String splitsGroupBorrowed(String amount) {
+    return 'you borrowed $amount';
   }
 
   @override
-  String splitsGroupGetBack(String amount) {
-    return 'you get back $amount';
+  String splitsGroupLent(String amount) {
+    return 'you lent $amount';
   }
 
   @override
@@ -6175,7 +6228,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get settleSearchPayments => 'Search all payments';
 
   @override
-  String get settleNoPayments => 'No payments to pick. Type an amount below.';
+  String get settleNoPayments =>
+      'No recent payments. Search, or type an amount below.';
 
   @override
   String get settleNoMatch => 'No payment matches.';

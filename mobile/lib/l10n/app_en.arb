@@ -579,7 +579,7 @@
   "@budgetsEmptyMessage": {
     "description": "Message of the Budgets empty state."
   },
-  "splitsEmptyTitle": "No splits yet",
+  "splitsEmptyTitle": "Nothing to settle",
   "@splitsEmptyTitle": {
     "description": "Title of the Splits empty state."
   },
@@ -2412,7 +2412,7 @@
   "@splitsLoading": {
     "description": "Splits: Loading your splits"
   },
-  "splitsDeviceOnlyNote": "These totals count only people not on Fincy yet.",
+  "splitsDeviceOnlyNote": "The list below has only people not on Fincy yet.",
   "@splitsDeviceOnlyNote": {
     "description": "Under the Splits totals when the server's balances could not be loaded."
   },
@@ -2544,6 +2544,14 @@
   "@splitsOwesYou": {
     "description": "Splits: Owes you"
   },
+  "splitsRowLent": "You lent",
+  "@splitsRowLent": {
+    "description": "History row: the user lent this"
+  },
+  "splitsRowBorrowed": "You borrowed",
+  "@splitsRowBorrowed": {
+    "description": "History row: the user borrowed this"
+  },
   "splitsYouOweThem": "You owe",
   "@splitsYouOweThem": {
     "description": "Splits: You owe"
@@ -2651,6 +2659,10 @@
   "@splitsHistory": {
     "description": "Splits: History"
   },
+  "splitsHistoryFailed": "Could not load the history.",
+  "@splitsHistoryFailed": {
+    "description": "Person page: the history read failed"
+  },
   "splitsPendingPhone": "Not on Fincy yet · {phone}",
   "@splitsPendingPhone": {
     "description": "Splits: Not on Fincy yet · {phone}",
@@ -2669,6 +2681,15 @@
       }
     }
   },
+  "splitsSettledInGroup": "You are settled up with {name} in this group.",
+  "@splitsSettledInGroup": {
+    "description": "Nothing owed with a person in this group",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "splitsCancelOut": "Balances with {name} cancel out.",
   "@splitsCancelOut": {
     "description": "Splits: debts with this person in different groups add up to zero but are still open.",
@@ -2677,6 +2698,10 @@
         "type": "String"
       }
     }
+  },
+  "splitsBalancesCancelOut": "Balances cancel out",
+  "@splitsBalancesCancelOut": {
+    "description": "Totals that are zero while someone still owes"
   },
   "splitsSettleTitle": "Settle up with {name}",
   "@splitsSettleTitle": {
@@ -2711,7 +2736,7 @@
   "@splitsMarkSettled": {
     "description": "Settle up: button closing balances that cancel out."
   },
-  "splitsRecordPaid": "Record a payment",
+  "splitsRecordPaid": "Record a payment I made",
   "@splitsRecordPaid": {
     "description": "Splits: I already paid"
   },
@@ -2762,6 +2787,10 @@
   "splitsPersonInvalid": "Enter a name and a phone number.",
   "@splitsPersonInvalid": {
     "description": "Splits: Enter a name and a phone number."
+  },
+  "addPersonBadNumber": "Enter a valid Indian mobile number.",
+  "@addPersonBadNumber": {
+    "description": "A number that is not an Indian mobile number"
   },
   "splitsPhoneLocal": "Their number stays on this phone.",
   "@splitsPhoneLocal": {
@@ -2845,6 +2874,15 @@
   "@splitsWaitSeconds": {
     "description": "Splits: seconds to go"
   },
+  "splitsWaitSecondsToGo": "{seconds, plural, =1{second to go} other{seconds to go}}",
+  "@splitsWaitSecondsToGo": {
+    "description": "Under the countdown's big number",
+    "placeholders": {
+      "seconds": {
+        "type": "int"
+      }
+    }
+  },
   "splitsWaitSemantics": "{seconds, plural, =1{1 second to go} other{{seconds} seconds to go}}",
   "@splitsWaitSemantics": {
     "description": "Splits: {seconds, plural, =1{1 second to go} other{{seconds} seconds",
@@ -2854,7 +2892,7 @@
       }
     }
   },
-  "splitsWaitLoading": "Getting your place in the queue",
+  "splitsWaitLoading": "Starting the countdown",
   "@splitsWaitLoading": {
     "description": "Splits: Getting your place in the queue"
   },
@@ -2918,6 +2956,10 @@
   "@splitsGroupFailed": {
     "description": "Splits: Could not create the group. Try again."
   },
+  "splitsGroupInviteFailed": "The group was created, but not everyone was added. Try again.",
+  "@splitsGroupInviteFailed": {
+    "description": "New group: the group exists but an invite failed"
+  },
   "splitsCategoryTitle": "Choose a category",
   "@splitsCategoryTitle": {
     "description": "Splits: Choose a category"
@@ -2979,11 +3021,11 @@
   "@deleteManageSubscription": {
     "description": "Delete account: opens the App Store subscriptions page."
   },
-  "splitsNotConnected": "You can add people you share a group with. Invite others with a code.",
+  "splitsNotConnected": "You can only split with people in a group with you or who accepted your request. Create a group to invite them.",
   "@splitsNotConnected": {
     "description": "Splits: the server refused because the person shares no group with the user."
   },
-  "splitsNotConnectedAction": "Invite with a code",
+  "splitsNotConnectedAction": "Create a group",
   "@splitsNotConnectedAction": {
     "description": "Splits: opens the invite-code flow after not_connected."
   },
@@ -7423,6 +7465,10 @@
   "@splitsPendingInvites": {
     "description": "Splits: group settings, people invited but not joined"
   },
+  "splitsCancelInvite": "Cancel invite",
+  "@splitsCancelInvite": {
+    "description": "Group settings: withdraw a pending invite"
+  },
   "splitsLeaveGroup": "Leave group",
   "@splitsLeaveGroup": {
     "description": "Splits: group settings, leave the group"
@@ -7568,6 +7614,10 @@
   "@splitsPhotoPickFailed": {
     "description": "Splits: the picker or camera failed"
   },
+  "splitsPhotoUploadFailed": "Could not upload that photo. Try again.",
+  "@splitsPhotoUploadFailed": {
+    "description": "A picked photo that did not upload"
+  },
   "splitsPhotoOpen": "Open photo",
   "@splitsPhotoOpen": {
     "description": "Splits: a split's photo thumbnail (semantics); opens it full screen"
@@ -7624,9 +7674,22 @@
   "@addPersonPickFailed": {
     "description": "Add person sheet: contact picker failed"
   },
+  "addPersonNoNumber": "That contact has no phone number. Type it instead.",
+  "@addPersonNoNumber": {
+    "description": "A picked contact without a number"
+  },
   "addPersonInvited": "Invite sent to {name}. They'll join once they accept.",
   "@addPersonInvited": {
     "description": "Add person: shown after an invite or request was sent",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "addPersonRequested": "Request sent to {name}. You can split once they accept.",
+  "@addPersonRequested": {
+    "description": "After a connection request (no group)",
     "placeholders": {
       "name": {
         "type": "String"
@@ -7637,7 +7700,7 @@
   "@addPersonInvitedWaiting": {
     "description": "Add person: row note for someone a request or invite was sent to and who has not answered yet"
   },
-  "addPersonDeclined": "{name} declined recently. Try again tomorrow.",
+  "addPersonDeclined": "You can invite {name} again 24 hours after the last invite was declined or cancelled.",
   "@addPersonDeclined": {
     "description": "Add person: the person declined a day ago or less",
     "placeholders": {
@@ -7703,7 +7766,7 @@
   "@inviteViaCopy": {
     "description": "Invite to Fincy: channel tile that copies the message"
   },
-  "inviteSendOn": "Send on {channel}",
+  "inviteSendOn": "{channel, select, sms{Send by SMS} whatsApp{Send on WhatsApp} other{Send by email}}",
   "@inviteSendOn": {
     "description": "Invite to Fincy: send button; channel is SMS, WhatsApp or Email",
     "placeholders": {"channel": {"type": "String"}}
@@ -7750,7 +7813,7 @@
   "@splitNeedsJoinAction": {
     "description": "Split form: opens the invite sheet"
   },
-  "invitesAddedYou": "{inviter} added you to {group}",
+  "invitesAddedYou": "{inviter} invited you to {group}",
   "@invitesAddedYou": {
     "description": "Invites card row",
     "placeholders": {
@@ -7894,10 +7957,6 @@
   "@splitsOnFincy": {
     "description": "New group: tag under a person who is on Fincy"
   },
-  "splitsInviteTag": "Invite",
-  "@splitsInviteTag": {
-    "description": "New group: tag under a person not on Fincy yet, who gets an invite"
-  },
   "splitsContactsTile": "Contacts",
   "@splitsContactsTile": {
     "description": "New group: tile that adds a person from the contacts"
@@ -7915,8 +7974,8 @@
       }
     }
   },
-  "splitsGroupYourShare": "your share {amount}",
-  "@splitsGroupYourShare": {
+  "splitsGroupBorrowed": "you borrowed {amount}",
+  "@splitsGroupBorrowed": {
     "description": "Group page: what the user owes on an expense",
     "placeholders": {
       "amount": {
@@ -7924,9 +7983,9 @@
       }
     }
   },
-  "splitsGroupGetBack": "you get back {amount}",
-  "@splitsGroupGetBack": {
-    "description": "Group page: what the user gets back on an expense they paid",
+  "splitsGroupLent": "you lent {amount}",
+  "@splitsGroupLent": {
+    "description": "Group page: what the user is owed on an expense they paid",
     "placeholders": {
       "amount": {
         "type": "String"
@@ -8078,7 +8137,7 @@
   "@settleSearchPayments": {
     "description": "Settle page: search field label."
   },
-  "settleNoPayments": "No payments to pick. Type an amount below.",
+  "settleNoPayments": "No recent payments. Search, or type an amount below.",
   "@settleNoPayments": {
     "description": "Settle page: nothing to pick."
   },

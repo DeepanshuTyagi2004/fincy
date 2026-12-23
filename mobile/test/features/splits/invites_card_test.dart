@@ -56,7 +56,7 @@ void main() {
         tester,
         _api([_invite('i1', group: 'Goa trip'), _invite('i2')]),
       );
-      expect(find.text('Rohan Mehta added you to Goa trip'), findsOneWidget);
+      expect(find.text('Rohan Mehta invited you to Goa trip'), findsOneWidget);
       expect(find.text('Rohan Mehta wants to split with you'), findsOneWidget);
       expect(find.text('Accept'), findsNWidgets(2));
       expect(find.text('Reject'), findsNWidgets(2));
@@ -76,7 +76,7 @@ void main() {
       expect(api.count('POST', '/v1/invites/i1/accept'), 1);
       expect(api.count('GET', '/v1/groups'), greaterThan(groups));
       expect(api.count('GET', '/v1/balances'), greaterThan(balances));
-      expect(find.text('Rohan Mehta added you to Goa trip'), findsNothing);
+      expect(find.text('Rohan Mehta invited you to Goa trip'), findsNothing);
       expect(find.byType(SplitsPage), findsOneWidget);
     });
 
@@ -87,7 +87,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(api.count('POST', '/v1/invites/i1/reject'), 1);
       expect(find.text('Rohan Mehta wants to split with you'), findsNothing);
-      expect(find.text('Rohan Mehta added you to Goa trip'), findsOneWidget);
+      expect(find.text('Rohan Mehta invited you to Goa trip'), findsOneWidget);
     });
 
     shellTest('a failed answer keeps the row and says so', (tester) async {

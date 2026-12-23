@@ -52,7 +52,7 @@ void main() {
       expect(find.byType(SplitsPage), findsOneWidget);
       expect(find.text('Kabir Shah owes you ₹810'), findsOneWidget);
       expect(
-        find.text('These totals count only people not on Fincy yet.'),
+        find.text('The list below has only people not on Fincy yet.'),
         findsOneWidget,
       );
       expect(find.byType(OfflineState), findsOneWidget);

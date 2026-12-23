@@ -45,8 +45,18 @@ void main() {
     expect(find.text('Settled up'), findsNothing);
   });
 
-  shellTest('a zero net reads Settled up', (tester) async {
+  shellTest('a zero net with money both ways reads cancel out', (tester) async {
     await openSplits(tester, _api(owed: 35000, owe: 35000));
+    expect(find.text('Balances cancel out'), findsOneWidget);
+    expect(find.text('Settled up'), findsNothing);
+  });
+
+  shellTest('nothing either way reads Settled up', (tester) async {
+    await openSplits(
+      tester,
+      _api(owed: 0)
+        ..on('GET', '/v1/balances', (_) => const FakeReply(200, <Object?>[])),
+    );
     expect(find.text('Settled up'), findsOneWidget);
   });
 

@@ -739,7 +739,7 @@ abstract class AppLocalizations {
   /// Title of the Splits empty state.
   ///
   /// In en, this message translates to:
-  /// **'No splits yet'**
+  /// **'Nothing to settle'**
   String get splitsEmptyTitle;
 
   /// Message of the Splits empty state.
@@ -3655,7 +3655,7 @@ abstract class AppLocalizations {
   /// Under the Splits totals when the server's balances could not be loaded.
   ///
   /// In en, this message translates to:
-  /// **'These totals count only people not on Fincy yet.'**
+  /// **'The list below has only people not on Fincy yet.'**
   String get splitsDeviceOnlyNote;
 
   /// On the new-split screen when the server's people could not be loaded.
@@ -3808,6 +3808,18 @@ abstract class AppLocalizations {
   /// **'Owes you'**
   String get splitsOwesYou;
 
+  /// History row: the user lent this
+  ///
+  /// In en, this message translates to:
+  /// **'You lent'**
+  String get splitsRowLent;
+
+  /// History row: the user borrowed this
+  ///
+  /// In en, this message translates to:
+  /// **'You borrowed'**
+  String get splitsRowBorrowed;
+
   /// Splits: You owe
   ///
   /// In en, this message translates to:
@@ -3922,6 +3934,12 @@ abstract class AppLocalizations {
   /// **'History'**
   String get splitsHistory;
 
+  /// Person page: the history read failed
+  ///
+  /// In en, this message translates to:
+  /// **'Could not load the history.'**
+  String get splitsHistoryFailed;
+
   /// Splits: Not on Fincy yet · {phone}
   ///
   /// In en, this message translates to:
@@ -3934,11 +3952,23 @@ abstract class AppLocalizations {
   /// **'You are settled up with {name}.'**
   String splitsSettledWith(String name);
 
+  /// Nothing owed with a person in this group
+  ///
+  /// In en, this message translates to:
+  /// **'You are settled up with {name} in this group.'**
+  String splitsSettledInGroup(String name);
+
   /// Splits: debts with this person in different groups add up to zero but are still open.
   ///
   /// In en, this message translates to:
   /// **'Balances with {name} cancel out.'**
   String splitsCancelOut(String name);
+
+  /// Totals that are zero while someone still owes
+  ///
+  /// In en, this message translates to:
+  /// **'Balances cancel out'**
+  String get splitsBalancesCancelOut;
 
   /// Splits: Settle up with {name}
   ///
@@ -3985,7 +4015,7 @@ abstract class AppLocalizations {
   /// Splits: I already paid
   ///
   /// In en, this message translates to:
-  /// **'Record a payment'**
+  /// **'Record a payment I made'**
   String get splitsRecordPaid;
 
   /// Splits: Enter an amount above zero.
@@ -4059,6 +4089,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Enter a name and a phone number.'**
   String get splitsPersonInvalid;
+
+  /// A number that is not an Indian mobile number
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a valid Indian mobile number.'**
+  String get addPersonBadNumber;
 
   /// Splits: Their number stays on this phone.
   ///
@@ -4174,6 +4210,12 @@ abstract class AppLocalizations {
   /// **'seconds to go'**
   String get splitsWaitSeconds;
 
+  /// Under the countdown's big number
+  ///
+  /// In en, this message translates to:
+  /// **'{seconds, plural, =1{second to go} other{seconds to go}}'**
+  String splitsWaitSecondsToGo(int seconds);
+
   /// Splits: {seconds, plural, =1{1 second to go} other{{seconds} seconds
   ///
   /// In en, this message translates to:
@@ -4183,7 +4225,7 @@ abstract class AppLocalizations {
   /// Splits: Getting your place in the queue
   ///
   /// In en, this message translates to:
-  /// **'Getting your place in the queue'**
+  /// **'Starting the countdown'**
   String get splitsWaitLoading;
 
   /// Splits: Could not start the countdown
@@ -4276,6 +4318,12 @@ abstract class AppLocalizations {
   /// **'Could not create the group. Try again.'**
   String get splitsGroupFailed;
 
+  /// New group: the group exists but an invite failed
+  ///
+  /// In en, this message translates to:
+  /// **'The group was created, but not everyone was added. Try again.'**
+  String get splitsGroupInviteFailed;
+
   /// Splits: Choose a category
   ///
   /// In en, this message translates to:
@@ -4363,13 +4411,13 @@ abstract class AppLocalizations {
   /// Splits: the server refused because the person shares no group with the user.
   ///
   /// In en, this message translates to:
-  /// **'You can add people you share a group with. Invite others with a code.'**
+  /// **'You can only split with people in a group with you or who accepted your request. Create a group to invite them.'**
   String get splitsNotConnected;
 
   /// Splits: opens the invite-code flow after not_connected.
   ///
   /// In en, this message translates to:
-  /// **'Invite with a code'**
+  /// **'Create a group'**
   String get splitsNotConnectedAction;
 
   /// Sample bank account chip on a first-run ring.
@@ -9048,6 +9096,12 @@ abstract class AppLocalizations {
   /// **'Invited'**
   String get splitsPendingInvites;
 
+  /// Group settings: withdraw a pending invite
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel invite'**
+  String get splitsCancelInvite;
+
   /// Splits: group settings, leave the group
   ///
   /// In en, this message translates to:
@@ -9257,6 +9311,12 @@ abstract class AppLocalizations {
   /// **'Could not open that photo.'**
   String get splitsPhotoPickFailed;
 
+  /// A picked photo that did not upload
+  ///
+  /// In en, this message translates to:
+  /// **'Could not upload that photo. Try again.'**
+  String get splitsPhotoUploadFailed;
+
   /// Splits: a split's photo thumbnail (semantics); opens it full screen
   ///
   /// In en, this message translates to:
@@ -9341,11 +9401,23 @@ abstract class AppLocalizations {
   /// **'Could not open your contacts. Type the number instead.'**
   String get addPersonPickFailed;
 
+  /// A picked contact without a number
+  ///
+  /// In en, this message translates to:
+  /// **'That contact has no phone number. Type it instead.'**
+  String get addPersonNoNumber;
+
   /// Add person: shown after an invite or request was sent
   ///
   /// In en, this message translates to:
   /// **'Invite sent to {name}. They\'ll join once they accept.'**
   String addPersonInvited(String name);
+
+  /// After a connection request (no group)
+  ///
+  /// In en, this message translates to:
+  /// **'Request sent to {name}. You can split once they accept.'**
+  String addPersonRequested(String name);
 
   /// Add person: row note for someone a request or invite was sent to and who has not answered yet
   ///
@@ -9356,7 +9428,7 @@ abstract class AppLocalizations {
   /// Add person: the person declined a day ago or less
   ///
   /// In en, this message translates to:
-  /// **'{name} declined recently. Try again tomorrow.'**
+  /// **'You can invite {name} again 24 hours after the last invite was declined or cancelled.'**
   String addPersonDeclined(String name);
 
   /// Add person: already a member
@@ -9416,7 +9488,7 @@ abstract class AppLocalizations {
   /// Invite to Fincy: send button; channel is SMS, WhatsApp or Email
   ///
   /// In en, this message translates to:
-  /// **'Send on {channel}'**
+  /// **'{channel, select, sms{Send by SMS} whatsApp{Send on WhatsApp} other{Send by email}}'**
   String inviteSendOn(String channel);
 
   /// Invite to Fincy: opens the share sheet
@@ -9476,7 +9548,7 @@ abstract class AppLocalizations {
   /// Invites card row
   ///
   /// In en, this message translates to:
-  /// **'{inviter} added you to {group}'**
+  /// **'{inviter} invited you to {group}'**
   String invitesAddedYou(String inviter, String group);
 
   /// Invites card row
@@ -9653,12 +9725,6 @@ abstract class AppLocalizations {
   /// **'On Fincy'**
   String get splitsOnFincy;
 
-  /// New group: tag under a person not on Fincy yet, who gets an invite
-  ///
-  /// In en, this message translates to:
-  /// **'Invite'**
-  String get splitsInviteTag;
-
   /// New group: tile that adds a person from the contacts
   ///
   /// In en, this message translates to:
@@ -9680,14 +9746,14 @@ abstract class AppLocalizations {
   /// Group page: what the user owes on an expense
   ///
   /// In en, this message translates to:
-  /// **'your share {amount}'**
-  String splitsGroupYourShare(String amount);
+  /// **'you borrowed {amount}'**
+  String splitsGroupBorrowed(String amount);
 
-  /// Group page: what the user gets back on an expense they paid
+  /// Group page: what the user is owed on an expense they paid
   ///
   /// In en, this message translates to:
-  /// **'you get back {amount}'**
-  String splitsGroupGetBack(String amount);
+  /// **'you lent {amount}'**
+  String splitsGroupLent(String amount);
 
   /// Group page: title of the sheet that picks who to settle with
   ///
@@ -9818,7 +9884,7 @@ abstract class AppLocalizations {
   /// Settle page: nothing to pick.
   ///
   /// In en, this message translates to:
-  /// **'No payments to pick. Type an amount below.'**
+  /// **'No recent payments. Search, or type an amount below.'**
   String get settleNoPayments;
 
   /// Settle page: search found nothing.

@@ -80,7 +80,8 @@ void main() {
       await tester.pumpAndSettle();
       expect(
         find.text(
-          'You can add people you share a group with. Invite others with a code.',
+          'You can only split with people in a group with you or who accepted '
+          'your request. Create a group to invite them.',
         ),
         findsOneWidget,
       );
@@ -128,7 +129,7 @@ void main() {
           urlOpenerProvider.overrideWithValue((_) async => ++opened > 0),
         ],
       );
-      expect(find.text('Record a payment'), findsOneWidget);
+      expect(find.text('Record a payment I made'), findsOneWidget);
       expect(find.text('Pay via UPI'), findsNothing);
       expect(find.text('Their UPI ID'), findsNothing);
       expect(find.byType(TextField), findsNWidgets(3));
@@ -157,7 +158,7 @@ void main() {
           urlOpenerProvider.overrideWithValue((_) async => ++opened > 0),
         ],
       );
-      await tester.tap(find.text('Record a payment'));
+      await tester.tap(find.text('Record a payment I made'));
       await tester.pumpAndSettle();
       expect(_settlements(api), [
         {
@@ -179,10 +180,10 @@ void main() {
           FakeReply(201, settlementJson()),
         ]);
       await openSplits(tester, api, location: '/settle/$priyaId');
-      await tester.tap(find.text('Record a payment'));
+      await tester.tap(find.text('Record a payment I made'));
       await tester.pumpAndSettle();
       expect(find.text('Could not record this. Try again.'), findsOneWidget);
-      await tester.tap(find.text('Record a payment'));
+      await tester.tap(find.text('Record a payment I made'));
       await tester.pumpAndSettle();
       expect(api.count('POST', '/v1/settlements'), 2);
       expect(find.byType(SettlePage), findsNothing);
@@ -326,7 +327,7 @@ void main() {
       await openSplits(tester, api, location: '/person/$priyaId');
       await tester.tap(find.text('Settle up'));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Record a payment'));
+      await tester.tap(find.text('Record a payment I made'));
       await tester.pumpAndSettle();
       expect(find.byType(SettlePage), findsNothing);
       expect(
@@ -357,7 +358,7 @@ void main() {
     ) async {
       final keys = await keysWithKabir(owes: -20000);
       await openSplits(tester, _api(), location: '/settle/p-kabir', keys: keys);
-      await tester.tap(find.text('Record a payment'));
+      await tester.tap(find.text('Record a payment I made'));
       await tester.pumpAndSettle();
       final saved = jsonDecode(
         utf8.decode(keys.values['pending_people_$meId']!),
@@ -423,7 +424,7 @@ void main() {
         size: const Size(320, 568),
       );
       await tester.scrollUntilVisible(
-        find.text('Record a payment'),
+        find.text('Record a payment I made'),
         200,
         scrollable: find.byType(Scrollable).first,
       );

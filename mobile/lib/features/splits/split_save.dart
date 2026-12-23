@@ -135,6 +135,7 @@ class SplitSaver {
           paise: paid ? paise : -paise,
           note: null,
           at: _ref.read(nowProvider),
+          settlement: true,
         ),
       ]);
     } else {

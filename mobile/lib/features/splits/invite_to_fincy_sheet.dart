@@ -25,11 +25,12 @@ Future<void> showInviteToFincy(
   BuildContext context, {
   required String name,
   required String phone,
+  String? id,
 }) {
   return showFincyBottomSheet<void>(
     context,
     title: AppLocalizations.of(context).inviteToFincyTitle,
-    builder: (_) => InviteToFincySheet(name: name, phone: phone),
+    builder: (_) => InviteToFincySheet(name: name, phone: phone, id: id),
   );
 }
 
@@ -41,9 +42,13 @@ class InviteToFincySheet extends ConsumerWidget {
     super.key,
     required this.name,
     required this.phone,
+    this.id,
   });
 
   final String name;
+
+  /// The saved member's id, which colours their orb everywhere else.
+  final String? id;
 
   /// E.164, as saved on this phone.
   final String phone;
@@ -63,7 +68,7 @@ class InviteToFincySheet extends ConsumerWidget {
       me.isEmpty ? l10n.inviteSenderFallback : me,
       fincyInviteLink(referral.value?.code),
     );
-    return _InviteBody(name: name, phone: phone, message: text);
+    return _InviteBody(name: name, phone: phone, id: id, message: text);
   }
 }
 
@@ -72,9 +77,11 @@ class _InviteBody extends ConsumerStatefulWidget {
     required this.name,
     required this.phone,
     required this.message,
+    this.id,
   });
 
   final String name;
+  final String? id;
   final String phone;
   final String message;
 
@@ -199,7 +206,7 @@ class _InviteBodyState extends ConsumerState<_InviteBody> {
       children: [
         Row(
           children: [
-            PersonOrb(id: _e164, size: Space.s48),
+            PersonOrb(id: widget.id ?? _e164, size: Space.s48),
             const SizedBox(width: Space.s12),
             Expanded(
               child: Column(
@@ -258,7 +265,7 @@ class _InviteBodyState extends ConsumerState<_InviteBody> {
           kind: FincyButtonKind.outline,
           label: _channel == InviteChannel.copy
               ? l10n.inviteCopyMessage
-              : l10n.inviteSendOn(label(_channel)),
+              : l10n.inviteSendOn(_channel.name),
           onPressed: _send,
         ),
         const SizedBox(height: Space.s4),

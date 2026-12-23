@@ -19,6 +19,7 @@ import '../../widgets/rings.dart';
 import '../../widgets/states.dart';
 import '../shell/fincy_snack.dart';
 import 'pending_people.dart';
+import '../profile/profile_providers.dart';
 import 'people_repository.dart';
 import 'settle_payment_picker.dart';
 import 'person_view.dart';
@@ -271,7 +272,11 @@ class _FormState extends ConsumerState<_Form> {
                 RingSatellite(
                   angle: SplitsTokens.settleMeAngle,
                   ring: 1,
-                  child: PersonOrb(id: 'me', size: SplitsTokens.ringOrb),
+                  child: PersonOrb(
+                    id: 'me',
+                    hue: ref.watch(profileProvider).value?.orbHue.name,
+                    size: SplitsTokens.ringOrb,
+                  ),
                 ),
               ],
             ),
@@ -282,7 +287,9 @@ class _FormState extends ConsumerState<_Form> {
             cancelsOut
                 ? l10n.splitsCancelOut(person.name)
                 : net == 0
-                ? l10n.splitsSettledWith(person.name)
+                ? widget.groupId != null && !person.pending
+                      ? l10n.splitsSettledInGroup(person.name)
+                      : l10n.splitsSettledWith(person.name)
                 : _iOwe
                 ? l10n.splitsYouOweAmount(
                     person.name,
