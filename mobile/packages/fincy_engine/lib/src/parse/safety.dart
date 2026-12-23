@@ -13,7 +13,7 @@ final _balance = RegExp(
   r'(?:(?:avl|avail|available|total avail|clear)\.?\s*)?\bbal(?:ance)?\.?\s*'
   r'(?:(?:in|of)\s+(?:your\s+)?(?:a/c|acct|account)\s*[x*\d]*\s+is\s*)?'
   r'[:\-]?\s*(?:is\s*)?'
-  r'(?:rs\.?|inr|₹)\s*:?\s*(\d(?:[\d,]*\d)?(?:\.\d+)?)',
+  r'(?:rs\.?|inr|₹)\s*:?\s*(\d(?:[\d,]*\d)?(?:\.\d+)?|\.\d{1,2}(?!\d))',
   caseSensitive: false,
 );
 
@@ -68,7 +68,9 @@ final _owedSign = RegExp(r'[ \t]*\(?dr\b', caseSensitive: false);
 /// an account ("credited to a/c XX5678") may be the user's own, so a message
 /// that names one stays two-sided.
 Direction? verbDirection(String text, ParserBundle bundle) {
-  var own = _withoutBalanceSign(text);
+  // "from your A/c X to your A/c Y" moves the user's own money.
+  if (_betweenOwnAccounts.hasMatch(text)) return null;
+  var own = _withoutOtherLeg(_withoutBalanceSign(text), bundle);
   final payeeSide = _withoutPayeeCredit(own);
   if (bundle.debitWords.hasMatch(payeeSide)) own = payeeSide;
   final debit = bundle.debitWords.hasMatch(own);
@@ -77,14 +79,90 @@ Direction? verbDirection(String text, ParserBundle bundle) {
   return debit ? Direction.debit : Direction.credit;
 }
 
+final _betweenOwnAccounts = RegExp(
+  r'\bfrom\s+your\s+(?:[\w-]+\s+){0,3}(?:a/c|acct|account|ac)\b'
+  r'[^\n]{0,60}?\bto\s+your\s+(?:[\w-]+\s+){0,3}(?:a/c|acct|account|ac)\b',
+  caseSensitive: false,
+);
+
 /// [text] without the balance phrase and the CR/DR sign that may follow it
 /// ("Bal INR 10,000.00 CR").
-String _withoutBalanceSign(String text) {
+String _withoutBalanceSign(String raw) {
+  final text = raw.replaceAll(_signedBalance, ' ');
   final balance = balanceMatchIn(text);
   if (balance == null) return text;
   final sign = _balanceSign.matchAsPrefix(text, balance.end);
   return text.replaceRange(balance.start, sign?.end ?? balance.end, ' ');
 }
+
+/// A balance with its sign and no currency ("Bal 4100.00 CR").
+final _signedBalance = RegExp(
+  r'\bbal(?:ance)?\.?\s*:?\s*(?:(?:rs\.?|inr|₹)\s*)?[\d,]+\.\d{2}\s*'
+  r'\(?(?:cr|dr)\b\.?\)?',
+  caseSensitive: false,
+);
+
+/// [text] without the other account's side of a transfer: "a/c X is debited
+/// ... and credited to a/c Y" is a debit of X, and "credited ... and debited
+/// from a/c Y" a credit. The account named first decides, and only when it is
+/// the user's: never "RAMESH a/c", "a/c of RAMESH" or a payee with no account.
+/// "your" on the second side makes both the user's, so it stays two-sided.
+String _withoutOtherLeg(String text, ParserBundle bundle) {
+  for (final (leg, first, other) in [
+    (_creditLeg, bundle.debitWords, bundle.creditWords),
+    (_debitLeg, bundle.creditWords, bundle.debitWords),
+  ]) {
+    final m = leg.firstMatch(text);
+    if (m == null) continue;
+    if (_selfTransfer.hasMatch(text)) return text;
+    final before = text.substring(0, m.start);
+    if (!first.hasMatch(before) || other.hasMatch(before)) continue;
+    if (_your.hasMatch(m[0]!)) continue;
+    if (!_ownLeg.hasMatch(before) || _someoneElses.hasMatch(before)) continue;
+    return text.replaceRange(m.start, m.end, ' ');
+  }
+  return text;
+}
+
+/// A message that calls itself a move between the user's own accounts stays
+/// two-sided.
+final _selfTransfer = RegExp(r'\bself[\s-]?transfer\b', caseSensitive: false);
+final _your = RegExp(r'\b(?:your|ur)\b', caseSensitive: false);
+
+/// An account named by its number or as "your".
+final _ownLeg = RegExp(
+  r'\b(?:your|ur)\s+(?:[\w-]+\s+){0,3}(?:a/c|acct|account|ac)\b'
+  r'|\b(?:a/c|acct|account|acc|ac|card)\b\.?\s*(?:no\.?\s*)?'
+  r'(?:ending\s*(?:with\s*)?)?[x*.\d]',
+  caseSensitive: false,
+);
+
+/// "RAMESH a/c", "a/c XX12 of RAMESH", "a/c XX12 (RAMESH)", "by RAMESH from
+/// a/c": another person's account.
+final _someoneElses = RegExp(
+  r'\bfrom\s+(?!(?:your|ur|a/c|ac|acct|account)\b)[a-z]+(?:\s+[a-z]+){0,3}?'
+  r'\s+(?:a/c|acct|account|ac)\b'
+  r'|\b(?:a/c|acct|account|ac)\b\s*(?:no\.?\s*)?[x*.\d-]*\s+of\s+(?!yours\b)'
+  r'|\b(?:a/c|acct|account|ac)\b\s*(?:no\.?\s*)?[x*.\d-]+\s*'
+  r'\((?!\s*your\b)[a-z][a-z .]*\)'
+  r'|\bby\s+(?!(?:your|ur|a/c|ac|acct|account|neft|imps|rtgs|upi|transfer)\b)'
+  r'[a-z]+(?:\s+[a-z]+){0,3}?\s+from\s+(?:a/c|acct|account|ac)\b',
+  caseSensitive: false,
+);
+
+/// "and credited to a/c Y", "& Acct Y credited", "and UTIB A/c linked to Y is
+/// credited".
+final _creditLeg = RegExp(
+  r'(?:\band|&)\s+(?:credited\s+to\s+(?:your\s+)?(?:a/c|acct|account|ac)\b'
+  r'|(?:[a-z]{4}\s+)?(?:your\s+)?(?:a/c|acct|account|ac)\b'
+  r'(?:(?!\.\s)[^\n]){0,70}?\bcredited\b)',
+  caseSensitive: false,
+);
+final _debitLeg = RegExp(
+  r'(?:\band|&)\s+(?:is\s+)?debited\s+from\s+(?:your\s+)?'
+  r'(?:a/c|acct|account|ac)\b',
+  caseSensitive: false,
+);
 
 final _balanceSign = RegExp(r'\s*\(?(?:cr|dr)\b\.?\)?', caseSensitive: false);
 

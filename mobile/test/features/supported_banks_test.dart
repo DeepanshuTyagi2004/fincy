@@ -17,7 +17,7 @@ import '../support/pump_fincy.dart' show smallPhone;
 import '../support/shell_harness.dart';
 
 /// Tall enough that every row is built.
-const _tall = Size(390, 4000);
+const _tall = Size(390, 12000);
 
 final _requestButton = find.widgetWithText(FincyButton, "My bank isn't listed");
 

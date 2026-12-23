@@ -41,6 +41,25 @@ final class Parser {
   final Map<String, BankInfo> _byId;
   final Map<String, NotificationApp> _byPackage;
   final Set<String> _unknownBanks;
+
+  /// Every code of the banks each template names, so a new sender code is
+  /// added to the bank alone.
+  late final Map<BankTemplate, Set<String>> _bankCodes = {
+    for (final t in _bundle.templates)
+      t: {for (final s in t.senders) ...?_bySender[s]?.senders},
+  };
+
+  /// The templates for a message from [codes]: those naming one of them, then
+  /// the other templates of their banks.
+  Iterable<BankTemplate> _templatesFor(Set<String> codes) => _bundle.templates
+      .where((t) => t.senders.any(codes.contains))
+      .followedBy(
+        _bundle.templates.where(
+          (t) =>
+              !t.senders.any(codes.contains) &&
+              _bankCodes[t]!.any(codes.contains),
+        ),
+      );
   late final Set<String> _companionIds = {
     for (final t in _bundle.templates)
       if (t.companion) t.id,
@@ -51,7 +70,7 @@ final class Parser {
   /// in the bank list. A `bankSender` pattern with no capture group never
   /// matches a bank.
   String? senderCode(String sender) {
-    final raw = _rawCode(sender);
+    final raw = rawSenderCode(sender);
     return raw == null ? null : resolveBankCode(raw, _bySender);
   }
 
@@ -59,10 +78,12 @@ final class Parser {
   /// unlisted sender read by the generic fallback (#85).
   @internal
   String? eventSenderCode(String sender) =>
-      senderCode(sender) ?? _rawCode(sender);
+      senderCode(sender) ?? rawSenderCode(sender);
 
-  /// The upper-case code the `bankSender` pattern captures, listed or not.
-  String? _rawCode(String sender) {
+  /// The upper-case code the `bankSender` pattern captures, listed or not: an
+  /// event stored before the sender's bank was listed is keyed on it.
+  @internal
+  String? rawSenderCode(String sender) {
     final match = _bundle.bankSender.firstMatch(sender);
     if (match == null || match.groupCount < 1) return null;
     return match.group(1)?.toUpperCase();
@@ -85,7 +106,7 @@ final class Parser {
     final code = senderCode(sms.sender);
     final text = sms.body.reveal();
     // An unlisted sender is read only when the body clearly moves money (#85).
-    final unlisted = code == null ? _rawCode(sms.sender) : null;
+    final unlisted = code == null ? rawSenderCode(sms.sender) : null;
     if (code == null &&
         (unlisted == null || !_hasMoneyWord(text) || !hasAccountMask(text))) {
       return const NonFinancial(NonFinancialKind.notBankSender);
@@ -217,6 +238,14 @@ final class Parser {
     if (_matchesAny(_bundle.otp, text)) {
       return const NonFinancial(NonFinancialKind.otp);
     }
+    final footer = _footer.firstMatch(text);
+    if (footer != null &&
+        _onOwnAccount(text.substring(0, footer.start), _moved)) {
+      text = text.substring(0, footer.start);
+    }
+    if (_isNoPayment(text)) {
+      return const NonFinancial(NonFinancialKind.other);
+    }
     if (!_refundOrReversal.hasMatch(text) &&
         _matchesAny(_bundle.notCompleted, text)) {
       return const NonFinancial(NonFinancialKind.notCompleted);
@@ -231,17 +260,14 @@ final class Parser {
     // An SMS template is only tried on money wording. A notification or an
     // email template is specific enough to stand without it ("Paid ₹40 to X").
     if (!hasVerb && channel == Channel.sms) {
-      return NonFinancial(_nonTransactionKind(text));
+      return NonFinancial(_nonTransactionKind(text, receivedAt));
     }
     // A listed bank's own SMS may quote its amount with no currency
     // ("debited by 250.0"); an unlisted sender's never counts that way.
     final bareAmount = channel == Channel.sms && codes.isNotEmpty;
     final normalised = text.replaceAll('\r\n', '\n');
-    for (final template in _bundle.templates) {
-      if (!template.channels.contains(channel) ||
-          !template.senders.any(codes.contains)) {
-        continue;
-      }
+    for (final template in _templatesFor(codes)) {
+      if (!template.channels.contains(channel)) continue;
       final match = template.pattern.firstMatch(normalised);
       if (match != null) {
         return _extract(
@@ -257,7 +283,27 @@ final class Parser {
     }
     return hasVerb
         ? _readFallback(channel, bank, receivedAt, text, bareAmount: bareAmount)
-        : NonFinancial(_nonTransactionKind(text));
+        : NonFinancial(_nonTransactionKind(text, receivedAt));
+  }
+
+  /// Text that quotes an amount and a money word but moved none of the user's
+  /// money: no template and no generic reading may make a payment of it.
+  bool _isNoPayment(String text) {
+    if (_staffNotice.hasMatch(text)) return true;
+    if (_beneficiaryConfirm.hasMatch(text) &&
+        !_onOwnAccount(text, _debitMoved)) {
+      return true;
+    }
+    final entries = _drEntry.allMatches(text).take(2).toList();
+    return [
+          for (final rule in _noMovement) rule.firstMatch(text),
+          if (entries.length == 2) entries.first,
+        ].nonNulls.any(
+          (m) => !_onOwnAccount(text.substring(0, m.start), _moved),
+        ) ||
+        _voucherReceived.hasMatch(text) &&
+            !_bundle.debitWords.hasMatch(text) &&
+            accountLast4In(text) == null;
   }
 
   /// Text the generic reader must not read as a payment: a notice, unless a
@@ -301,12 +347,8 @@ final class Parser {
 
   /// The bank string [code]'s templates use, so generic and template rows
   /// match on (bank, account); the institution's name if it has no template.
-  String _bankNameOf(String code) {
-    for (final t in _bundle.templates) {
-      if (t.senders.contains(code)) return t.bank;
-    }
-    return _bySender[code]!.name;
-  }
+  String _bankNameOf(String code) =>
+      _templatesFor({code}).firstOrNull?.bank ?? _bySender[code]!.name;
 
   /// The generic reading (#85), for text no template read safely. Promotional,
   /// reminder and not-completed text is never read as a payment.
@@ -317,7 +359,7 @@ final class Parser {
     String text, {
     required bool bareAmount,
   }) {
-    final promo = _promoKind(text);
+    final promo = _promoKind(text, receivedAt);
     if (promo != null) return NonFinancial(promo);
     final facts =
         _matchesAny(_bundle.notCompleted, text) || _notAPayment(text, channel)
@@ -338,6 +380,10 @@ final class Parser {
         _confirmation.hasMatch(text);
     final billReceipt =
         facts.direction == Direction.credit && isCardBillReceipt(text);
+    final cash =
+        facts.direction == Direction.debit &&
+        facts.accountLast4 != null &&
+        isCashWithdrawal(text);
     return Parsed(
       facts,
       kind: billReceipt ? TemplateKind.cardPayment : TemplateKind.payment,
@@ -348,7 +394,11 @@ final class Parser {
             : confirmation
             ? genericConfirmationTemplateId
             : namesDebitCard(text)
-            ? genericDebitCardTemplateId
+            ? cash
+                  ? genericCashDebitCardTemplateId
+                  : genericDebitCardTemplateId
+            : cash
+            ? genericCashTemplateId
             : genericTemplateId,
         1,
       ),
@@ -449,15 +499,37 @@ final class Parser {
     );
   }
 
-  NonFinancialKind? _promoKind(String text) {
+  NonFinancialKind? _promoKind(String text, DateTime receivedAt) {
     if (_matchesAny(_bundle.loanAd, text)) return NonFinancialKind.loanAd;
-    if (_matchesAny(_bundle.promo, text)) return NonFinancialKind.promo;
-    if (_matchesAny(_bundle.reminder, text)) return NonFinancialKind.reminder;
+    if (_matchesAny(_bundle.promo, text) && !_cashbackPaid(text, receivedAt)) {
+      return NonFinancialKind.promo;
+    }
+    // "debited from a/c X for EMI due on 05-12": paid, so the due date after
+    // it is no reminder.
+    if (!_onOwnAccount(text, _hasBeenDebited) &&
+        _bundle.reminder.any((r) {
+          final m = r.firstMatch(text);
+          return m != null &&
+              !_onOwnAccount(text.substring(0, m.start), _moved);
+        })) {
+      return NonFinancialKind.reminder;
+    }
     return null;
   }
 
-  NonFinancialKind _nonTransactionKind(String text) {
-    final promo = _promoKind(text);
+  /// A cashback the message says has reached the account or card by now.
+  /// Offers name a condition, a promise or a date to come instead.
+  bool _cashbackPaid(String text, DateTime receivedAt) {
+    final m = _cashbackCredit.firstMatch(text);
+    return m != null &&
+        _cashback.hasMatch(text) &&
+        _cashbackArrived.hasMatch(text) &&
+        !_offerWords.hasMatch(text) &&
+        _datePassed(m, receivedAt);
+  }
+
+  NonFinancialKind _nonTransactionKind(String text, DateTime receivedAt) {
+    final promo = _promoKind(text, receivedAt);
     if (promo != null) return promo;
     if (_matchesAny(_bundle.balanceOnly, text) && !hasTransactionAmount(text)) {
       return NonFinancialKind.balanceOnly;
@@ -466,17 +538,162 @@ final class Parser {
   }
 }
 
+/// A notice to bank staff about a customer's account.
+final _staffNotice = RegExp(
+  r'\bcontact\s+(?:the\s+)?customer\s+to\s+explore\b',
+  caseSensitive: false,
+);
+
+/// The bank confirming that money already sent has arrived: not income.
+final _beneficiaryConfirm = RegExp(
+  r'\byour\s+(?:neft|imps|rtgs)\b[^\n]{0,120}?\bcredited\s+to\s+(?:the\s+)?'
+  r'(?:beneficiary\b|(?!your\b)[a-z]*\s*a/c\b[^\n]{0,40}?\bof\b(?!\s+yours))'
+  r'|\b(?:neft|imps|rtgs)\b[^\n]{0,100}?\bcredited\s+to\s+(?:the\s+)?'
+  r'beneficiary\b',
+  caseSensitive: false,
+);
+
+/// A footer about what may yet happen, or an offer. Under a finished movement
+/// it says nothing of that movement, so it is not read.
+final _footer = RegExp(
+  r'\bif\s+(?:the\s+)?(?:(?:txn|transaction|payment)\s+)?(?:is\s+)?'
+  r'(?:failed|fails)\b[^\n]{0,80}?\brevers'
+  r'|\boffer\s*:'
+  r'|\bto\s+convert\b'
+  r'|\bget\s+(?:\d{1,2}%|rs\.?\s*\d[\d,]*)\s+(?:cashback|off)\b',
+  caseSensitive: false,
+);
+
+/// "EMI due on 05-12 has been debited": paid, whatever the due date says.
+final _hasBeenDebited = RegExp(
+  r'\bhas been (?:debited|deducted)\b',
+  caseSensitive: false,
+);
+
+/// Wording that says no money of the user's moved. A completed movement of
+/// their own account that stands before it is still a payment: these are
+/// often footers.
+final _noMovement = [
+  RegExp(
+    r'\b(?:a/c|acct|account)(?:\s*(?:no\.?\s*)?[x*.\d]+)?\s+(?:is|has|was)\s+'
+    r'not\s+(?:been\s+)?debited\b',
+    caseSensitive: false,
+  ),
+  // A warning that quotes the alert a fraudster would send.
+  RegExp(
+    r'\b(?:fake|fraud(?:ulent)?|beware|do not trust)\b[^\n]{0,60}?'
+    r'\b(?:alerts?|sms(?:es)?|messages?)\s+(?:such as|like|stating|saying)\s*'
+    r'''[:\-"']*\s*(?:your\b|rs|inr|dear)''',
+    caseSensitive: false,
+  ),
+  RegExp(
+    r'\bfraudsters?\s+sends?\s+(?:sms(?:es)?|messages?)\b',
+    caseSensitive: false,
+  ),
+  // "You can convert your outstanding into SmartEMI".
+  RegExp(
+    r'\bconvert\s+your\b[^\n]{0,80}?\boutstanding\b[^\n]{0,80}?emi',
+    caseSensitive: false,
+  ),
+  // "If txn fails, Rs 500 gets reversed to your A/c".
+  RegExp(
+    r'\bif\b[^.\n]{0,40}?\bfail(?:s|ed)?\b[^\n]{0,60}?\brevers',
+    caseSensitive: false,
+  ),
+];
+
+/// A finished movement. "will be debited", "gets debited" and "not yet
+/// debited" are not one.
+const _notYet =
+    r'(?<!\b(?:not|be|never|get|gets|yet) )(?<!\bnot been )'
+    r'(?<!\b(?:be|get|gets) auto[ -])(?<![a-z])';
+final _debitMoved = RegExp(
+  '$_notYet(?:debited|deducted|spent|withdrawn|transferred|sent|paid)\\b'
+  r'|\bdr\s+(?:rs\.?\s*)?\d',
+  caseSensitive: false,
+);
+final _moved = RegExp(
+  '$_notYet(?:debited|deducted|spent|withdrawn|transferred|sent|paid|credited'
+  r'|deposited|received)\b|\bdr\s+(?:rs\.?\s*)?\d',
+  caseSensitive: false,
+);
+
+/// Whether [text] says [verb] happened to an account or card it names.
+bool _onOwnAccount(String text, RegExp verb) =>
+    verb.hasMatch(text) && accountLast4In(text) != null;
+
+final _voucherReceived = RegExp(
+  r'\breceived\b[^\n]{0,60}?\b(?:e-?)?(?:gift\s?)?voucher\b',
+  caseSensitive: false,
+);
+
+/// A dated line of a mini statement ("02/12/26: 100.00 DR"), or "DR 100.00".
+final _drEntry = RegExp(
+  r'\b\d{2}[-/](?:\d{2}|[a-z]{3})(?:[-/]\d{2,4})?:?\s*(?:[a-z]+\s+)?'
+  r'(?:dr\s+[\d,]+\.\d{2}|[\d,]+\.\d{2}\s*dr)\b',
+  caseSensitive: false,
+);
+
+final _cashback = RegExp(r'\bcash\s?back\b', caseSensitive: false);
+
+/// The cashback is said to have arrived, or names the user's account or card.
+final _cashbackArrived = RegExp(
+  r'\b(?:has been|is|was) credited\b'
+  r'|\b(?:your|credited (?:to|in))\b[^\n]{0,40}?\b(?:a/c|acct|account|card)\b',
+  caseSensitive: false,
+);
+
+/// "credited to your Card on 02-Dec-26": day, month and any year.
+final _cashbackCredit = RegExp(
+  r'\bcredited\b[^\n]{0,80}?\bon\s+(\d{1,2})[-/ ]?'
+  r'(?:(\d{1,2})(?!\d)|(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*)'
+  r"(?:[-/ ,']*(\d{4}|\d{2})(?![\d:]))?",
+  caseSensitive: false,
+);
+const _months = [
+  'jan', 'feb', 'mar', 'apr', 'may', 'jun', //
+  'jul', 'aug', 'sep', 'oct', 'nov', 'dec',
+];
+final _offerWords = RegExp(
+  r'\b(?:will|shall|can|may|get|earn|win|up ?to|offer|apply|avail|use|shop|'
+  r'spend)\b|t&c',
+  caseSensitive: false,
+);
+
+/// Whether the date [m] names has come by [receivedAt]. With no year it must
+/// be within the 45 days before.
+bool _datePassed(RegExpMatch m, DateTime receivedAt) {
+  final day = int.parse(m[1]!);
+  final month = m[2] != null
+      ? int.parse(m[2]!)
+      : _months.indexOf(m[3]!.toLowerCase()) + 1;
+  final year = int.tryParse(m[4] ?? '');
+  final latest = receivedAt.add(const Duration(days: 1));
+  if (year != null) {
+    final full = year < 100 ? 2000 + year : year;
+    return !DateTime.utc(full, month, day).isAfter(latest);
+  }
+  var date = DateTime.utc(receivedAt.year, month, day);
+  if (date.isAfter(latest)) {
+    date = DateTime.utc(receivedAt.year - 1, month, day);
+  }
+  return receivedAt.difference(date) <= const Duration(days: 45);
+}
+
 /// Future, unsuccessful, held or reversed wording. Templates are unaffected;
 /// only the generic fallback refuses text that matches (#85).
 final _unsure = RegExp(
   r'\b(?:to|shall|would|will) be (?:auto-?)?(?:debited|credited|deducted'
-  r'|charged|paid)\b'
+  r'|charged|paid)\b(?! to (?:the )?beneficiary\b)'
   r'|\bscheduled\b|\bnot successful\b|\bcould not\b|\bunable to\b'
   r'|\binsufficient\b|\bpending\b|\bon hold\b|\bupcoming\b'
   r'|\b(?:is|was|has been|been|are) blocked\b'
   // "if unsuccessful, the amount is refunded" closes a completed payment.
   r'|(?<!\bif (?:the (?:transaction|payment|txn) (?:is|was) )?)\bunsuccessful\b'
-  r'|\brevers(?:ed|al)\b(?![^\n]*\bcredited\b)'
+  // A reversal already made says where the money went, or "credited".
+  r'|(?<!\bcredited\b[^\n]{0,120})(?<!(?:will|shall|would|to) be )'
+  r'\brevers(?:ed|al)\b(?![^\n]*\bcredited\b)'
+  r'(?!\s+(?:back\s+)?(?:to|into|in)\s+(?:your\s+)?(?:a/c|acct|account|x{2}))'
   r'|\b(?:withdrawal|purchase|daily|transaction|txn|usage) limit\b'
   r'|\blimit (?:has been |is )?(?:set|changed|increased|enhanced|decreased'
   r'|reduced|enabled|updated|modified)\b|\benabled for\b'

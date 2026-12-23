@@ -424,6 +424,22 @@ A word learned from stored rows that include `learned` ones feeds itself: undoin
 
 - **Gate patterns compile on Android with ICU, not Dart (2026-12-11).** The OTP patterns travel to Kotlin (`applyGatePolicy`) and `java.util.regex` on Android is ICU, which refuses a lookbehind of unbounded length (`(?<!share\s+...)`). Dart and desktop Java accept it, so every test passed and the phone failed every import and rescan with `bad-gate-policy` ("Couldn't check new messages"). Fix: bound repeats inside lookbehinds (`\s{1,3}`); `gate_policy_test` now fails on any unbounded lookbehind in a wire pattern.
 
+- **A newer bundle improves only what is re-read on purpose (2026-12-23).** A rescan now also refreshes a generic reading's direction, account, payee and bank name (`_refreshGuess`), only for a payment of that one message that the user has not touched (`isUntouchedSingle`). The row keeps its id; a twin of the same amount in the window holds it in review.
+- **Listing a bank can change a stored sender code (2026-12-23).** An unlisted sender is fingerprinted under its raw code (`SIBSMSS` for a header with no hyphen), a listed one under the table's (`SIBSMS`). `ingest` checks both, or the same SMS becomes a second event.
+
+## Reading a two-sided bank message (2026-12-23)
+
+- "Your a/c debited and a/c Y credited" names both directions. The first-named own account decides; "your" on the second side, or "self transfer", leaves it unsure.
+- "received" is a credit word, so "call if cash not received" turned an ATM debit into unknown. Footers carry direction words: test a wording with its whole footer.
+- "credited to beneficiary A/c" confirms the other side of a transfer already debited. It is never income.
+- A mini statement lists dated DR lines; it is not a payment.
+
+## Three rules for reading and re-reading a message (2026-12-23)
+
+- **A "no payment" rule never beats a finished movement of the user's own account.** Footers quote offers, warnings, mini statements and due dates under a real payment. A rule counts only when no completed debit or credit of an account or card stands before its phrase (`_noMovement`, the reminder check).
+- **A rescan never deletes or flips a counted row on a newer bundle's word.** No payment now, or the other direction: hold it in review. The one delete left is a message that quotes only a limit or a balance.
+- **A two-sided sentence is decided only by the user's own account.** "a/c X" or "your a/c" may decide; "RAMESH a/c", "a/c of NAME" or a payee may not. "your" on both sides stays unknown.
+
 ## Same amount in the window is not always the same payment (2026-12-11)
 
 - **Trap:** cross-channel matching (#103) used to look only at amount, direction, bank, account and time, so a "paid to ZOMATO" SMS merged into an email-only SWIGGY row of the same amount: one row, one spend, a lost payment.
@@ -504,3 +520,11 @@ The cash part of a split share (#96) is a transaction with no events, the same s
 ## "Cannot tell" is not the same answer for dedup and for transfers (2026-12-23, #208)
 
 `PayeeBook.conflict` asks whether two messages can be one payment, so a shop against a person is "cannot tell" and they merge. Self-transfer pairing needs the opposite bias: use `differentParties`. Its limits: one shared word is one party ("Ravi Kumar" and "Rajesh Kumar" still pair), so that a self-transfer spelt two ways is not broken; and an own UPI id with an unrelated handle pairs only when the other leg names the user. A classify rule change does not reach stored rows until something runs a full classify: an app with no user name and no new message never does, so add a one-off cursor in `_ensureClassified`.
+
+## A payee rule also decides what counts
+
+- **Symptom:** ATM withdrawals that counted before were held in review after an update; a rescan took them out of spend.
+- **Cause:** a generic row counts only with a payee or a reference (#166). Refusing the machine's place as a payee left withdrawals with neither.
+- **Fix:** cash from a machine is marked by its template stamp and counts with no payee. When you tighten a payee rule, rescan a ledger built by `origin/main` and check every counted row.
+- **Also:** a payee deny list matches instruction phrases ("call us", "manage your"), never a first word: "Call A Cab" and "You Broadband" are shops.
+

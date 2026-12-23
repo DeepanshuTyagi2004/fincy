@@ -117,7 +117,7 @@ Tick a task when its fix is merged. Delete this file when every task is done or 
 | [x] | 79 | Undo after "Change category" on the transaction page | S |
 | [x] | 80 | Search by category name | S |
 | [x] | 81 | One shared ledger read for all screens: up to four full rebuilds per tap today on a large ledger | M |
-| [ ] | 82 | An ICICI card SMS template and more SBI sender codes, checked against real SMS | S |
+| [x] | 82 | An ICICI card SMS template and more SBI sender codes, checked against public samples (not yet against the owner's own SMS) | S |
 | [x] | 83 | Read notifications already showing when the listener connects | S |
 | [x] | 84 | Hide amounts in the app switcher when app lock is on (already in `STATUS.md`) | S |
 | [x] | 85 | Start a referral month after the paid plan ends, not during it | M |

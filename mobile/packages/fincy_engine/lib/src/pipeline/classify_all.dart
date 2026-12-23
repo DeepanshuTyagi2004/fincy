@@ -796,6 +796,7 @@ LedgerClass _ingestClassOf(
         reference: r.reference,
         creditHint: r.creditHint,
         fromPaymentApp: fromPaymentApp,
+        cashWithdrawal: templateIds.any(isCashTemplateId),
       )
       ? stored
       : LedgerClass.needsReview;

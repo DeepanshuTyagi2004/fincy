@@ -57,14 +57,27 @@ final _debitCard = RegExp(
 /// other card payment may be a credit card's.
 const debitCardTemplateIds = {
   genericDebitCardTemplateId,
+  genericCashDebitCardTemplateId,
   'hdfc_card_spent_debit',
   'hdfc_email_atm',
   'indusind_email_atm',
   'sbi_email_debit_card',
 };
 
+/// The stamps of a generic reading of completed cash from a machine: it has no
+/// payee to name, so it counts without one.
+const genericCashTemplateId = 'generic.cash';
+const genericCashDebitCardTemplateId = 'generic.cash_debit_card';
+
+/// Whether [templateId] marks a generic reading of a cash withdrawal.
+bool isCashTemplateId(String? templateId) =>
+    templateId == genericCashTemplateId ||
+    templateId == genericCashDebitCardTemplateId;
+
 /// The stamps of generic readings.
 const genericTemplateIds = {
+  genericCashTemplateId,
+  genericCashDebitCardTemplateId,
   genericTemplateId,
   genericDebitCardTemplateId,
   genericCardPaymentTemplateId,
@@ -79,7 +92,8 @@ bool isGenericTemplateId(String? templateId) =>
 /// (#166): one direction, the user's own account or card ending, and a payee
 /// or a reference. A credit whose wording names it ([creditHint]: interest,
 /// refund, salary, cashback, dividend) needs no payee: the bank itself is the
-/// payer. Anything less clear waits in review.
+/// payer, and cash from a machine ([cashWithdrawal]) has none. Anything less
+/// clear waits in review.
 ///
 /// A payment-app notification ([fromPaymentApp]) carries no account ending:
 /// the listed app stands in for the account, so that requirement is dropped.
@@ -91,17 +105,19 @@ bool genericCountsAlone({
   required String? reference,
   String? creditHint,
   bool fromPaymentApp = false,
+  bool cashWithdrawal = false,
 }) =>
     direction != Direction.unknown &&
     (fromPaymentApp || accountLast4 != null) &&
     (counterparty != null ||
         upiId != null ||
         reference != null ||
-        creditHint != null);
+        creditHint != null ||
+        cashWithdrawal);
 
 final _currency = RegExp(
   // A comma counts only between digits: "Rs 500, Info" is 500.
-  r'(?:\b(?:rs\.?|inr)|₹)\s*:?\s*(\d(?:[\d,]*\d)?(?:\.\d+)?)',
+  r'(?:\b(?:rs\.?|inr)|₹)\s*:?\s*(\d(?:[\d,]*\d)?(?:\.\d+)?|\.\d{1,2}(?!\d))',
   caseSensitive: false,
 );
 
@@ -113,9 +129,21 @@ final _bareAmount = RegExp(
   caseSensitive: false,
 );
 final _account = RegExp(
-  // "Ac" (PNB) only before a mask, so "AC" in a name is not an account.
-  r'(?:a/c|acct|account|card|\bac(?=\s*[x*]))(?:\s*no\.?)?\s*(?:bill\s+)?(?:ending(?:\s*with)?\s*)?'
-  r'[x*]*\s?(\d{3,6})(?!\d)',
+  // "Ac" (PNB) only before a mask, so "AC" in a name is not an account. The
+  // bare words ("Bank XX1001", "from XXXXXX9722") only before a mask too.
+  r'(?:(?:a/c|acct|account|card|\bacc\b|\bac(?=\s*[x*]))'
+  r'(?:\s*(?:no\.?|number))?\s*(?:bill\s+)?(?:ending(?:\s*with)?\s*)?'
+  r'|\bbank\s+(?=[x*]{2})|\b(?:from|your)\s+(?=[x*]{4})'
+  r'|\bequitas-(?=\d{4}\b)|\bsfb cc\s+)'
+  // Masked, whatever stands before the mask: "9xxx0001", "011-222***-333".
+  r'(?:(?:\d[\d-]{0,11})?(?:[x*]+|\.{3})[-x*]*\s?(\d{3,18})|(\d{3,6}))(?!\d)',
+  caseSensitive: false,
+);
+
+/// An account written in full after "a/c". Only [accountLast4In] reads it: it
+/// does not let an unlisted sender's message through, as a mask does.
+final _fullAccountNumber = RegExp(
+  r'\ba/c\s*(?:no\.?\s*)?(\d{9,18})(?!\d)',
   caseSensitive: false,
 );
 // "from your VPA x@y" is the user's own id, not the payee's.
@@ -124,6 +152,116 @@ final _vpa = RegExp(
   caseSensitive: false,
 );
 final _payees = [
+  // "Info- NEFT/ref/NAME" (Axis), "towards NEFT/ref/NAME" (IndusInd).
+  RegExp(
+    r'\b(?:info|towards)[-:\s]+(?:neft|imps|rtgs)/[a-z0-9]+/([^/.\n]+)',
+    caseSensitive: false,
+  ),
+  // "by NEFT NAME Avl Bal" (Union).
+  RegExp(
+    r'\bby (?:neft|imps|rtgs) (?!(?:ref|to|on|from|utr|rrn|txn|transfer)\b)'
+    r'([a-z][^,\n]*?)(?=\s+(?:avl|ref|on)\b|[.,;(]|\n|$)',
+    caseSensitive: false,
+  ),
+  // "Card X1234 @NAME 03-12-2026" (Yes).
+  RegExp(
+    r'\bcard\s+[x*]*\d+\s+@(?!upi_)\s*([a-z][^\n]*?)'
+    r'(?=\s+on\b|\s+\d{1,2}[-/]|\.(?:\s|$)|\n|$)',
+    caseSensitive: false,
+  ),
+  // The merchant on its own line, after the time (Axis card).
+  RegExp(r'\bist\n\s*([^\n]+?)\s*\n\s*avl\b', caseSensitive: false),
+  // "through NEFT with UTR X by NAME, INFO: ..." (SBI).
+  RegExp(
+    r'\bwith utr \S+ by\s+(.+?)(?=,\s|\s*-sbi\b|\.?\s*$|\n)',
+    caseSensitive: false,
+  ),
+  // "processed the payment of INR 10 for NAME, as per the Standing ..."
+  RegExp(
+    r'\bpayment of (?:rs\.?|inr)\s*[\d,.]+ for\s+(.+?),\s*as per the standing\b',
+    caseSensitive: false,
+  ),
+  // "Your txn of ₹10 at NAME on your ... card".
+  RegExp(
+    r'\btxn of (?:rs\.?|inr|₹)\s*[\d,.]+ at\s+(.+?)(?= on your )',
+    caseSensitive: false,
+  ),
+  // "; NAME credited" (ICICI, IDFC), "Bal Rs 400 NAME credited" (IDBI).
+  RegExp(r';\s*([^;\n]{2,40}?)\s+credited\b', caseSensitive: false),
+  RegExp(
+    r'\bbal\s+(?:rs\.?|inr)\s*[\d,]+(?:\.\d+)?\s+([a-z][^;\n]{1,40}?)\s+'
+    r'credited\b',
+    caseSensitive: false,
+  ),
+  // "for UPI-<ref>-NAME.", "at UPI-<ref>-NAME".
+  RegExp(
+    r'\bupi-\d{6,}-([^-\n]+?)(?=\.(?:\s|$)| on | avl |\n|$)',
+    caseSensitive: false,
+  ),
+  // "UPI/DR/<ref>/NAME/", "UPI/TGRB/<ref>/NAME".
+  RegExp(
+    r'\b(?:upi|imps)/[a-z]{2,4}/[a-z]?\d{6,}/\s*([^/\n]+?)'
+    r'(?=/| value | on \d|\s+\d{2}-\d{2}-\d{4}|\.(?:\s|$)|\n|$)',
+    caseSensitive: false,
+  ),
+  // "Info NEFT-ref-NAME.", "--NEFT/ref/NAME (CLR BAL".
+  RegExp(
+    r'\binfo[:\s-]*(?:neft|imps|rtgs)-[a-z0-9]+-([^-\n]+?)'
+    r'(?=\.(?:\s|$)|\n|$)',
+    caseSensitive: false,
+  ),
+  RegExp(
+    r'--(?:neft|imps|rtgs)/[a-z0-9]+/([^/(\n]+?)(?=\s*[(/\n])',
+    caseSensitive: false,
+  ),
+  // "BIL*INFT*001928*RENT": the name follows the channel and the number.
+  RegExp(r'bil\*(?:[a-z]+\*)?\d+\*\s*([^*.\n]+)', caseSensitive: false),
+  RegExp(
+    r'\b(?:info\s*(?:ach|nach|bil)|vin|ach)\*\s*([^*.\n]+)',
+    caseSensitive: false,
+  ),
+  RegExp(
+    r'\blinked to mobile \S+?\s*[-–]\s*([^(.\n]+?)(?=\s*\(|\.|\n|$)',
+    caseSensitive: false,
+  ),
+  RegExp(r'\bfor\s+(?:imps|neft|rtgs)\s+-([^-\n]+)-', caseSensitive: false),
+  // "NAME has received Rs 21 from your A/c".
+  RegExp(
+    r'(?:^|[,:]\s*)([^\n.,:]{3,60}?) has received (?:rs|inr)',
+    caseSensitive: false,
+  ),
+  RegExp(
+    r'\bfrom account [x*\d]+/([^(\n]+?)\s*(?=\(|\n|$)',
+    caseSensitive: false,
+  ),
+  RegExp(
+    r'\bdebit:rs\.?\s*[\d,.]+\s+([a-z][^\n]*?)\s+bal:',
+    caseSensitive: false,
+  ),
+  RegExp(r'\bused at\s+(.+?)\s+for (?:rs|inr)', caseSensitive: false),
+  RegExp(r'\bregistered against (.+?) for (?:rs|inr)', caseSensitive: false),
+  RegExp(r'@upi_(.+?)(?=\s+\d{2}-\d{2}-\d{4}|\.|\n|$)', caseSensitive: false),
+  RegExp(r'\bspent@\s*(.+?)(?= on \d|\.|\n|$)', caseSensitive: false),
+  RegExp(
+    r'\bby\s+mb\s+(?:ref(?:\s*no)?\s+)?\d+\s+([a-z][^,\n]*?)(?=,)',
+    caseSensitive: false,
+  ),
+  // "of NAME" after another bank's account: "from BANK A/c ***0001 of NAME".
+  RegExp(
+    r'\bfrom\s+\w+\s+a/c\s+\S+\s+of\s+(.+?)(?=\s*\.| on |\n|$)',
+    caseSensitive: false,
+  ),
+  // "on 02-Dec-26 on NAME. Avl Limit", "... at NAME. Avl Lmt".
+  RegExp(
+    r'\bon\s+\d{1,2}-[a-z]{3}-\d{2,4}\s+(?:on|at)\s+(.+?)'
+    r'(?=\.?\s+(?:avl|avb)\b|\.?\s*$)',
+    caseSensitive: false,
+  ),
+  // Initials keep their dots: "to M. K. STORES".
+  RegExp(
+    r'\bto\s+((?:[a-z]\.\s*){1,3}[a-z][a-z &]+?)(?=[.;,]| on | upi| ref|\n|$)',
+    caseSensitive: false,
+  ),
   // "NEFT Cr-IFSC0000001-PAYER-BENEFICIARY-REF": the payer is the first name.
   RegExp(
     r'\b(?:neft|imps|rtgs)\s*(?:cr|dr)?-[a-z0-9]+-(.+?)-',
@@ -138,16 +276,17 @@ final _payees = [
   // A dot ends the payee unless it sits inside a token holding an `@` (a UPI
   // id such as `ravi.k@okaxis`), which stays whole and is then skipped.
   RegExp(
-    r'\bto\s+(.+?)(?=[,(;]|\.(?!\S*@)(?<!@\S*)(?<!\b(?:dr|mr|mrs|ms)\.)| on | ref| upi| from | via |\n|$)',
+    // "Go to ... support" is an instruction, not a payee.
+    r'(?<!\bgo )\bto\s+(.+?)(?=[,(;]|\.(?!\S*@)(?<!@\S*)(?<!\b(?:dr|mr|mrs|ms)\.)| on | ref| upi| from | via | and debited\b| for (?:[\w-]+ ){0,3}due\b|\n|$)',
     caseSensitive: false,
   ),
   // A dot inside a web address ("at axisbank.com") does not end the name.
   RegExp(
-    r'\bat\s+(.+?)(?= on |[(\n]|\.(?!(?:com|in|net|org|co)\b))',
+    r'\bat\s+(.+?)(?= on | ref |[(\n]|\.(?!(?:com|in|net|org|co)\b))',
     caseSensitive: false,
   ),
   RegExp(
-    r'\bfrom\s+(.+?)(?= via | on | ref|[;(,\n]'
+    r'\bfrom\s+(?:beneficiary\s+)?(.+?)(?= via | on | ref| has been |/upi\b|[;(,\n]'
     r'|(?<!\b(?:dr|mr|mrs|ms))\.(?:\s|$)|$)',
     caseSensitive: false,
   ),
@@ -156,7 +295,7 @@ final _payees = [
     caseSensitive: false,
   ),
   RegExp(
-    r'\bby\s+(.+?)(?= on | ref| (?:neft|imps|rtgs|upi)\b|[,;.(\n]|$)',
+    r'\bby\s+(.+?)(?= on | ref| thru | (?:neft|imps|rtgs|upi)\b|[,;.(\n]|$)',
     caseSensitive: false,
   ),
 ];
@@ -185,7 +324,7 @@ final _ownAccount = RegExp(
 /// A payment channel, not a name ("credited by UPI").
 final _channelWord = RegExp(
   r'^(?:upi|neft|imps|rtgs|atm|nach|ecs|cheque|chq|cash|transfer|trf|mob'
-  r'|mobile|net ?banking|internet|clearing)\b',
+  r'|mobile|mb|net ?banking|internet|clearing)\b',
   caseSensitive: false,
 );
 
@@ -269,7 +408,19 @@ final _notThePayment = RegExp(
   caseSensitive: false,
 );
 
+/// "... autopay for Rs 15000 ... An initial amount of Rs 3 has been debited":
+/// the payment is the initial amount, never the mandate's limit.
+final _initialAmount = RegExp(
+  r'\binitial amount of\s+(?=(?:rs\.?|inr|₹)\s*[\d,.]+\s+(?:has been|is|was) '
+  r'debited)',
+  caseSensitive: false,
+);
+
 RegExpMatch? _transactionAmount(String text) {
+  final initial = _initialAmount.firstMatch(text);
+  if (initial != null) {
+    return _currency.allMatches(text, initial.end).firstOrNull;
+  }
   final skipped = [?balanceMatchIn(text), ..._notThePayment.allMatches(text)];
   for (final m in _currency.allMatches(text)) {
     if (!skipped.any((s) => m.start >= s.start && m.start < s.end)) return m;
@@ -277,8 +428,17 @@ RegExpMatch? _transactionAmount(String text) {
   return null;
 }
 
+/// A UPI id with no "VPA" label: "to name@okaxis". The handle has no dot, so
+/// an email address never matches.
+final _bareVpa = RegExp(
+  r'\b(?:to|from|linked to)\s+\**([\w.-]+@[a-z][a-z0-9]{1,})'
+  r'(?![\w@-]|\.[a-z])',
+  caseSensitive: false,
+);
+
 UpiId? _upiId(String text) {
-  final raw = _vpa.firstMatch(text)?.group(1);
+  final raw =
+      _vpa.firstMatch(text)?.group(1) ?? _bareVpa.firstMatch(text)?.group(1);
   return raw == null ? null : UpiId.tryParse(raw);
 }
 
@@ -286,11 +446,26 @@ UpiId? _upiId(String text) {
 /// account mask glued to "A/c" ("A/cX1234"), a footer ("To talk to us, drop
 /// an email"), a date ("08-Dec-26").
 final _notAName = RegExp(
-  r'^\d{1,2}:\d{2}|\.(?:com|in|net|org)\b|^www\.|^a/?c(?=\s*[x*\d])'
-  r'|^talk\s+to\b|^\d{1,2}[-/ ](?:[a-z]{3,9}|\d{1,2})[-/ ,]+\d{2,4}\b',
+  r'^\d{1,2}:\d{2}|\.(?:com|in|net|org)\b(?!\s+(?:ltd|limited|pvt)\b)'
+  r'|^www\.|^a/?c(?=\s*[x*\d])'
+  r'|^talk\s+to\b|^\d{1,2}[-/ ](?:[a-z]{3,9}|\d{1,2})[-/ ,]+\d{2,4}\b'
+  r'|^https?:|^error\b|^beneficiary\b|^report\b|^any\b|\bsubsequent\b'
+  r'|^calling\b|\b(?:rs|inr)\.?$|^[a-z]+-\d{3,}$',
   caseSensitive: false,
 );
 final _letterWord = RegExp('[a-z]{2,}');
+
+/// An instruction to the reader ("call 1800...", "manage your ..."), a batch
+/// id, or a value ending in the bank's own signature ("you-Federal Bank"):
+/// never a payee. A shop may open with the same word ("Call A Cab").
+final _notAPayee = RegExp(
+  r'^(?:you-|you$|call\s+(?:on\s+|us\b|\d)|contact\s+(?:us|customer|bank)\b'
+  r'|support(?:@|\s+(?:on|at)\b)|manage\s+your\b'
+  r'|explore\s+(?:more|possibility)\b|batchid\b)'
+  r'|^(?:late|annual|service|penalty|penal)\s+(?:fee|charge)s?$'
+  r'|-\s*(?:sbi|bob|pnb|iob|cboi|boi|(?:[a-z&]+\s){0,3}bank)\s*\.?$',
+  caseSensitive: false,
+);
 
 /// Words that carry no name ("if not done by you", "To dispute, call").
 const _fillerWords = {
@@ -335,7 +510,11 @@ bool _looksLikeName(String raw) {
 
 /// The account or card ending named in [text] (its last four digits), or null.
 String? accountLast4In(String text) {
-  final account = _account.firstMatch(text)?.group(1);
+  final masked = _account.firstMatch(text);
+  final account =
+      masked?.group(1) ??
+      masked?.group(2) ??
+      _fullAccountNumber.firstMatch(text)?.group(1);
   return account == null || account.length <= 4
       ? account
       : account.substring(account.length - 4);
@@ -346,11 +525,38 @@ String? referenceIn(String text) =>
     _reference.firstMatch(text)?.group(1) ??
     _railReference.firstMatch(text)?.group(1);
 
+final _cashWithdrawal = RegExp(
+  r'\bwithdrawn\b[^\n]*\batm\b|\batm\b[^\n]*\bwithdrawn\b'
+  r'|\bwithdrawn\b[\s\S]{0,60}?\b(?:debit card\b|bank card\s+x)'
+  r'|(?:\b|\bnfs)cash\s*(?:wdl|withdrawal)\b|\batm[\s*/-]*(?:wdl|withdrawal)\b'
+  // "thru card XX9239 ... ATM" (PNB).
+  r'|\b(?:thru|through)\s+(?:debit\s*)?card\s+[x*]*\d+[^\n]{0,60}?\batm\b'
+  // "debited ... thru ATM", never "by ATM annual fee".
+  r'|\bdebited\b[^\n]{0,80}?\b(?:thru|through|by) atm\b'
+  r'(?!\s+(?:annual|card|fee|charge))'
+  // SBI's "transaction number N for Rs.N by SBI Debit Card X at TERMINAL".
+  r'|\btransaction number \d+ for (?:rs\.?|inr)\s*[\d,.]+ by (?:[a-z]+ )?'
+  r'debit card\b',
+  caseSensitive: false,
+);
+
+/// Whether [text] tells of cash taken from a machine.
+bool isCashWithdrawal(String text) => _cashWithdrawal.hasMatch(text);
+
 /// The payee named in [text] by the first pattern that yields a real name.
 CounterpartyName? payeeIn(String text) {
+  // Cash from a machine has no payee.
+  if (_cashWithdrawal.hasMatch(text)) return null;
   for (final pattern in _payees) {
-    final name = payeeNameFrom(pattern.firstMatch(text)?.group(1));
-    if (name != null) return name;
+    // "credited by Rs2000 on ... by NAME": the last pattern looks past an
+    // amount to the next "by".
+    final matches = pattern == _payees.last
+        ? pattern.allMatches(text)
+        : pattern.allMatches(text).take(1);
+    for (final m in matches) {
+      final name = payeeNameFrom(m.group(1));
+      if (name != null) return name;
+    }
   }
   return null;
 }
@@ -361,6 +567,7 @@ CounterpartyName? payeeNameFrom(String? raw) {
   if (raw == null) return null;
   // A UPI id is kept in its own field, never as the payee's name.
   if (_ownAccount.hasMatch(raw.trim()) ||
+      _notAPayee.hasMatch(raw.trim()) ||
       _channelWord.hasMatch(raw.trim()) ||
       _amountInName.hasMatch(raw.trim()) ||
       !_looksLikeName(raw) ||

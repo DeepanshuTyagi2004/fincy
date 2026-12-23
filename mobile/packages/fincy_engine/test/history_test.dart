@@ -742,7 +742,7 @@ void main() {
         expect(upgraded.read<String>('outcome'), 'parsed');
         expect(upgraded.read<String?>('template_id'), isNotNull);
         expect(upgraded.read<int?>('amount_paise'), isNotNull);
-        expect(upgraded.read<int>('bundle_version'), 8);
+        expect(upgraded.read<int>('bundle_version'), 9);
         expect(upgraded.read<String?>('reason'), isNull);
         final linked = await column(
           e,
@@ -815,6 +815,292 @@ void main() {
           )
           .drain<void>();
       expect(await txnIds(engine), hasLength(2));
+    });
+
+    group('a bank that was not listed before', () {
+      // An older bundle: no South Indian Bank, so its sender is unlisted.
+      String before() {
+        final json = jsonDecode(bundleJson()) as Map<String, Object?>;
+        return jsonEncode({
+          ...json,
+          'version': 8,
+          'banks': [
+            for (final b in json['banks']! as List<Object?>)
+              if ((b! as Map<String, Object?>)['id'] != 'sib') b,
+          ],
+        });
+      }
+
+      IncomingSms paid({String sender = 'VM-SIBSMS', int? inboxId = 1}) =>
+          IncomingSms(
+            sender: sender,
+            body: RawText(
+              'Rs 310.00 debited from A/c XX4411 to VPA kirana@ybl. '
+              'UPI Ref 700000000031',
+            ),
+            receivedAt: DateTime.utc(2026, 12, 2, 10),
+            inboxId: inboxId,
+          );
+
+      Future<FakeArchive> readBefore({String? change}) async {
+        final archive = FakeArchive([(id: 1, sms: paid())]);
+        final old = await openOn(before());
+        await old.backfill(archive).drain<void>();
+        if (change != null) await old.database.customStatement(change);
+        await old.close();
+        return archive;
+      }
+
+      Future<List<Object?>> rows(String name) =>
+          column(engine, 'SELECT $name FROM transactions', name);
+
+      test('a rescan counts it once, under the bank name', () async {
+        final archive = await readBefore();
+        engine = await openOn(bundleJson());
+        await engine.rescan(archive).drain<void>();
+        expect(await rows('bank'), ['South Indian Bank']);
+        expect(await rows('ledger_class'), ['spend']);
+        expect(await column(engine, 'SELECT bank FROM source_events', 'bank'), [
+          'South Indian Bank',
+        ]);
+      });
+
+      test('a rescan gives an unsure row its direction', () async {
+        final archive = await readBefore(
+          change:
+              "UPDATE transactions SET direction = 'unknown', "
+              "ledger_class = 'needsReview'",
+        );
+        engine = await openOn(bundleJson());
+        await engine.rescan(archive).drain<void>();
+        expect(await rows('direction'), ['debit']);
+        expect(await rows('ledger_class'), ['spend']);
+      });
+
+      test('a row the user answered about is left as it is', () async {
+        final archive = await readBefore();
+        final old = await openOn(before());
+        await old.setExcluded(
+          (await txnIds(old)).single! as int,
+          excluded: true,
+        );
+        await old.close();
+        engine = await openOn(bundleJson());
+        await engine.rescan(archive).drain<void>();
+        expect(await rows('bank'), ['SIBSMS']);
+        expect(await txnIds(engine), hasLength(1));
+      });
+
+      test(
+        'it stays in review beside another payment of that amount',
+        () async {
+          final archive = await readBefore();
+          final old = await openOn(before());
+          await old.database.customStatement(
+            'INSERT INTO transactions (amount_paise, direction, ledger_class, '
+            'occurred_at, bank, method) SELECT amount_paise, direction, '
+            "'spend', occurred_at, 'Email', method FROM transactions",
+          );
+          await old.close();
+          engine = await openOn(bundleJson());
+          await engine.rescan(archive).drain<void>();
+          expect(
+            await column(
+              engine,
+              "SELECT ledger_class FROM transactions WHERE bank <> 'Email'",
+              'ledger_class',
+            ),
+            ['needsReview'],
+          );
+        },
+      );
+
+      test('a statement row of that payment keeps it in review', () async {
+        final archive = await readBefore();
+        final old = await openOn(before());
+        // The day before: further from the SMS than two SMS twins may be.
+        final day = DateTime.utc(2026, 12, 1);
+        await old.importStatement(
+          StatementReading(
+            bankId: 'sib',
+            accountLast4: '4411',
+            from: day,
+            to: day,
+            unreadable: 0,
+            rows: [
+              StatementRow(
+                day: day,
+                amount: const Paise(31000),
+                direction: Direction.debit,
+                balance: const Paise(100000),
+                payee: null,
+                reference: null,
+                positionInDay: 0,
+              ),
+            ],
+          ),
+          bank: 'South Indian Bank',
+          accountLast4: '4411',
+        );
+        await old.close();
+        engine = await openOn(bundleJson());
+        await engine.rescan(archive).drain<void>();
+        expect((await engine.monthSummary(2026, 12)).spend, const Paise(31000));
+      });
+
+      test('a twin with another reference is not a twin', () async {
+        String paidTo(String ref) =>
+            'Rs 20.00 debited from A/c XX4411 to VPA metro@ybl. UPI Ref $ref';
+        final archive = FakeArchive([
+          for (var i = 1; i <= 2; i++)
+            (
+              id: i,
+              sms: IncomingSms(
+                sender: 'VM-SIBSMS',
+                body: RawText(paidTo('70000000004$i')),
+                receivedAt: DateTime.utc(2026, 12, 2, 10 + 2 * i),
+                inboxId: i,
+              ),
+            ),
+        ]);
+        final old = await openOn(before());
+        await old.backfill(archive).drain<void>();
+        await old.close();
+        engine = await openOn(bundleJson());
+        await engine.rescan(archive).drain<void>();
+        expect(await rows('ledger_class'), ['spend', 'spend']);
+      });
+
+      test('the same message delivered again is not a second event', () async {
+        // Hyphenless: the raw code keeps its category letter, the listed one
+        // does not, and there is no inbox id to match on.
+        final sms = paid(sender: 'VMSIBSMSS', inboxId: null);
+        final old = await openOn(before());
+        await old.ingest([sms]);
+        await old.close();
+        engine = await openOn(bundleJson());
+        await engine.ingest([sms]);
+        expect(await txnIds(engine), hasLength(1));
+        expect(
+          await column(engine, 'SELECT id FROM source_events', 'id'),
+          hasLength(1),
+        );
+      });
+    });
+
+    test('a counted cash withdrawal stays counted after a rescan', () async {
+      final archive = FakeArchive([
+        (
+          id: 1,
+          sms: IncomingSms(
+            sender: 'VM-HDFCBK',
+            body: RawText(
+              'Withdrawn Rs.1700 From HDFC Bank Card x4411 At LAKE ROAD ATM On '
+              '2026-12-03:18:21:09',
+            ),
+            receivedAt: DateTime.utc(2026, 12, 3, 13),
+            inboxId: 1,
+          ),
+        ),
+      ]);
+      final json = jsonDecode(bundleJson()) as Map<String, Object?>;
+      final old = await openOn(jsonEncode({...json, 'version': 8}));
+      await old.backfill(archive).drain<void>();
+      // As an older app stored it: the machine's place as the payee.
+      for (final sql in [
+        "UPDATE source_events SET counterparty = 'LAKE ROAD ATM', "
+            "template_id = 'generic.debit_card'",
+        "UPDATE transactions SET counterparty = 'LAKE ROAD ATM', "
+            "ledger_class = 'spend'",
+      ]) {
+        await old.database.customStatement(sql);
+      }
+      await old.close();
+      engine = await openOn(bundleJson());
+      await engine.rescan(archive).drain<void>();
+      expect((await engine.monthSummary(2026, 12)).spend, const Paise(170000));
+    });
+
+    group('a counted row a newer bundle reads otherwise', () {
+      // An older bundle: one that lacks what [change] takes out of the
+      // classifier.
+      String before(void Function(Map<String, Object?> classifier) change) {
+        final json = jsonDecode(bundleJson()) as Map<String, Object?>;
+        change(json['classifier']! as Map<String, Object?>);
+        return jsonEncode({...json, 'version': 8});
+      }
+
+      Future<FakeArchive> readBefore(String old, String body) async {
+        final archive = FakeArchive([
+          (
+            id: 1,
+            sms: IncomingSms(
+              sender: 'VM-KOTAKB',
+              body: RawText(body),
+              receivedAt: DateTime.utc(2026, 12, 2, 10),
+              inboxId: 1,
+            ),
+          ),
+        ]);
+        final app = await openOn(old);
+        await app.backfill(archive).drain<void>();
+        expect(
+          await column(
+            app,
+            'SELECT ledger_class FROM transactions',
+            'ledger_class',
+          ),
+          ['spend'],
+        );
+        await app.close();
+        return archive;
+      }
+
+      Future<List<Object?>> rows(String name) =>
+          column(engine, 'SELECT $name FROM transactions', name);
+
+      /// A rescan, then the one of the next bundle.
+      Future<void> rescanTwice(FakeArchive archive) async {
+        for (final version in [9, 10]) {
+          final json = jsonDecode(bundleJson()) as Map<String, Object?>;
+          engine = await openOn(jsonEncode({...json, 'version': version}));
+          await engine.rescan(archive).drain<void>();
+          if (version == 9) await engine.close();
+        }
+      }
+
+      test('as no payment: held in review, never deleted', () async {
+        final old = before(
+          (c) => (c['notCompleted']! as List<Object?>).remove(
+            r'\brequested money\b',
+          ),
+        );
+        final archive = await readBefore(
+          old,
+          'SAMPLE SHOP requested money Rs 99.00 from your a/c XX4411, '
+          'debited on approval. Ref 700000000050',
+        );
+        await rescanTwice(archive);
+        expect(await rows('ledger_class'), ['needsReview']);
+        expect((await engine.monthSummary(2026, 12)).spend, const Paise(0));
+      });
+
+      test('the other way round: held in review, not flipped', () async {
+        final old = before((c) {
+          c['creditWords'] = [r'\bnothing\b'];
+          c['debitWords'] = [r'\bsent\b'];
+        });
+        final archive = await readBefore(
+          old,
+          'Rs 300.00 sent to your SBI A/c XX4411. UPI Ref 700000000051',
+        );
+        await rescanTwice(archive);
+        expect(await rows('direction'), ['debit']);
+        expect(await rows('ledger_class'), ['needsReview']);
+        final summary = await engine.monthSummary(2026, 12);
+        expect(summary.spend, const Paise(0));
+        expect(summary.income, const Paise(0));
+      });
     });
 
     group('repair of what an older bundle misread', () {

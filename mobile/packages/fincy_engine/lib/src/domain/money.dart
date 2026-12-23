@@ -8,7 +8,8 @@ extension type const Paise(int value) {
 
   /// Parses a rupee amount such as `1,00,000.00` or `499`; null if malformed.
   static Paise? tryParseRupees(String text) {
-    final match = _amount.firstMatch(text);
+    // Banks write fifty paise as ".50".
+    final match = _amount.firstMatch(text.startsWith('.') ? '0$text' : text);
     if (match == null) return null;
     // tryParse is null for digit strings beyond 64 bits.
     final rupees = int.tryParse(match.group(1)!.replaceAll(',', ''));

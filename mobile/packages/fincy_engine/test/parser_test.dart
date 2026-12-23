@@ -38,7 +38,7 @@ void main() {
           expect(outcome, isA<Parsed>());
           final parsed = outcome as Parsed;
           final facts = parsed.facts;
-          expect(parsed.stamp.bundleVersion, 8);
+          expect(parsed.stamp.bundleVersion, 9);
           expect(facts.amount.value, expected['amountPaise']);
           expect(facts.direction.name, expected['direction']);
           expect(
@@ -59,7 +59,7 @@ void main() {
           final rejected = outcome as Rejected;
           expect(rejected.reason.name, expected['reason']);
           expect(rejected.stamp.templateId, expected['templateId']);
-          expect(rejected.stamp.bundleVersion, 8);
+          expect(rejected.stamp.bundleVersion, 9);
           expect(rejected.stamp.templateRev, 1);
         case 'unknown':
           expect(outcome, isA<Unknown>());
@@ -279,6 +279,76 @@ void main() {
     expect(codes.toSet().length, codes.length);
   });
 
+  test('every sender code banks really use names its bank', () {
+    const codes = {
+      'sbi': ['CBSSBI', 'SBIBNK', 'SBINB', 'SBIPSG'],
+      'kotak': ['KOTAKD', 'KOTAKP', 'KBANKT'],
+      'federal': ['FEDSMS', 'FEDSCP'],
+      'indusind': ['INDUSIND', 'INDUSO'],
+      'idfc': ['IDFCBK'],
+      'bandhan': ['BDNSMS', 'BNDNBK'],
+      'slice': ['SLICEIT'],
+      'pnb': ['PNBCCD', 'PNBCRD'],
+      'bob': ['BOBBNK'],
+      'axis': ['AXISB'],
+      'yes': ['YESBCC'],
+      'rbl': ['RBLCRD'],
+      'hsbc': ['HSBCIN', 'HSBCIM'],
+      'scb': ['SCBANK', 'FROMSC'],
+      'sib': ['SIBSMS'],
+      'cub': ['CUBANK', 'CUBLTD', 'CUBUPI'],
+      'karnataka': ['KBLBNK', 'KARBNK', 'KTKBNK'],
+      'kvb': ['KVBANK', 'KVBUPI'],
+      'tmb': ['TMBANK', 'TMBSMS', 'TMBUPI'],
+      'dhanlaxmi': ['DHANBK'],
+      'csb': ['CSBBNK'],
+      'dcb': ['DCBANK', 'DCBBNK'],
+      'dbs': ['DBSBNK'],
+      'uco': ['UCOBNK'],
+      'iob': ['IOBANK', 'IOBBNK', 'IOBCHN'],
+      'bom': ['MAHABK'],
+      'psb': ['PSBANK'],
+      'jk': ['JKBANK'],
+      'equitas': ['EQUTAS', 'EQBANK'],
+      'ujjivan': ['UJJIVN'],
+      'jana': ['JANABK'],
+      'suryoday': ['SSFBNK', 'SSBFNK'],
+      'utkarsh': ['UTKSFB', 'UTKBNK'],
+      'esaf': ['ESAFSF'],
+      'saraswat': ['SARBNK'],
+      'svc': ['SVCBNK', 'SVCTXN'],
+      'ippb': ['IPBMSG'],
+      'dop': ['DOPBNK'],
+      'nsdl_pb': ['NSDLPB'],
+      'fino_pb': ['FINOBK', 'FINOPB'],
+      'citi': ['CITIBK'],
+      'kerala_gramin': ['KGBANK'],
+      'kerala': ['KELBNK'],
+    };
+    final parser = Parser(loadBundle());
+    for (final MapEntry(key: id, value: list) in codes.entries) {
+      for (final code in list) {
+        expect(parser.bankForSender('VM-$code-S')?.id, id, reason: code);
+      }
+    }
+  });
+
+  test('a template of a bank reads every sender code of that bank', () {
+    final parser = Parser(loadBundle());
+    const bodies = {
+      'CBSSBI':
+          'Dear UPI user A/C X1234 debited by Rs250.0 on date 04Dec26 trf to '
+          'ANITA RAO Refno 634500000001',
+      'KOTAKD':
+          'Sent Rs.51.00 from Kotak Bank AC X1234 to ravi@okaxis on '
+          '04-12-26. UPI Ref 634500000002.',
+    };
+    for (final MapEntry(key: code, value: body) in bodies.entries) {
+      final outcome = parser.parse(sms('VM-$code', body)) as Parsed;
+      expect(outcome.stamp.templateId, isNot('generic'), reason: code);
+    }
+  });
+
   group('bundle shapes that load but could break parsing', () {
     Parser parserFor({
       String bankSender = r'^[A-Z]{2}-([A-Z0-9]{3,9})$',
@@ -348,7 +418,7 @@ void main() {
 
   group('bundle loading', () {
     test('exposes the version', () {
-      expect(loadBundle().version, 8);
+      expect(loadBundle().version, 9);
     });
 
     test('rejects an invalid regex', () {
