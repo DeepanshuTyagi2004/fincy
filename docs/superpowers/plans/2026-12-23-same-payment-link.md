@@ -104,7 +104,7 @@ Behaviour:
 - `MoreAction.samePayment` for every payment but a cash part; `MoreAction.notSamePayment` only when `copyIds` is not empty.
 - Sheet rows: payee, date and time, short source label, amount; tapping the row opens the payment, a trailing 48 dp button picks it (`ValueKey('same-pick-<id>')`), following `_Candidates` in `linked_group_page.dart`. Loading, empty and error (with retry) states.
 - After linking: snack with Undo (`l10n.justPaidUndo` → `unlinkSamePayment(copyId)`), and the copy's alert is dropped with the existing `_dropAlert`. A failure shows `txnSaveFailed`; an Undo failure too.
-- Not the same payment: unlinks every id in `directCopyIds`, then the snack.
+- Not the same payment: unlinks every id in `copyIds`, those in `directCopyIds` first, then the snack.
 - The page finds its entry by `e.id == id || e.copyIds.contains(id)`, and uses the found entry's own id from there on.
 
 - [ ] **Step 1: Write failing widget tests** with a real engine (`openEngine`, `pumpApp`, `shellTest` as in `test/features/transaction_test.dart`): link from the page → one row left in the ledger and the snack; Undo → two rows; Not the same payment → two rows; the page of a copy's id shows the kept payment; both tied → message and nothing linked; empty state; error and retry; cash part has no such action; 320 × 568 at text scale 2.0 in dark theme with a long payee does not overflow.
