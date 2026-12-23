@@ -64,14 +64,6 @@
   "@chooserTitle": {
     "description": "Title of the + chooser card above the recent payments."
   },
-  "chooserSplit": "Split",
-  "@chooserSplit": {
-    "description": "Chooser action: start a split."
-  },
-  "chooserAddExpense": "Add expense",
-  "@chooserAddExpense": {
-    "description": "Chooser action: add an expense by hand."
-  },
   "chooserRecentLabel": "{payee}, {amount}",
   "@chooserRecentLabel": {
     "description": "Screen reader label of a recent payment chip. The amount is formatted, for example ₹250.",
@@ -103,18 +95,6 @@
   "notFoundAction": "Go home",
   "@notFoundAction": {
     "description": "Button on the not-found screen."
-  },
-  "homeGreetingMorning": "Good morning",
-  "@homeGreetingMorning": {
-    "description": "Home greeting before noon."
-  },
-  "homeGreetingAfternoon": "Good afternoon",
-  "@homeGreetingAfternoon": {
-    "description": "Home greeting from noon to 5 pm."
-  },
-  "homeGreetingEvening": "Good evening",
-  "@homeGreetingEvening": {
-    "description": "Home greeting from 5 pm."
   },
   "homeLoading": "Loading your transactions",
   "@homeLoading": {
@@ -186,14 +166,6 @@
       }
     }
   },
-  "heroSwapToReceived": "Show received",
-  "@heroSwapToReceived": {
-    "description": "Spoken label of the swap button while spent is shown."
-  },
-  "heroSwapToSpent": "Show spent",
-  "@heroSwapToSpent": {
-    "description": "Spoken label of the swap button while received is shown."
-  },
   "heroLess": "{percent}% less than the same days of {month}",
   "@heroLess": {
     "description": "Hero pill: spending fell against last month.",
@@ -243,18 +215,6 @@
         "type": "int"
       }
     }
-  },
-  "homeAdd": "Add",
-  "@homeAdd": {
-    "description": "Home action that adds an expense."
-  },
-  "homeSplit": "Split",
-  "@homeSplit": {
-    "description": "Home action that splits a payment."
-  },
-  "recentTitle": "Recent",
-  "@recentTitle": {
-    "description": "Title of the recent transactions list."
   },
   "txnDirectionSpent": "Spent",
   "@txnDirectionSpent": {
@@ -549,10 +509,6 @@
   "@txnNotFoundMessage": {
     "description": "Message when the transaction id is unknown."
   },
-  "insightsTabOverview": "Overview",
-  "@insightsTabOverview": {
-    "description": "Insights tab showing spent and received together."
-  },
   "insightsTabSpent": "Spent",
   "@insightsTabSpent": {
     "description": "Insights tab showing money spent."
@@ -560,18 +516,6 @@
   "insightsTabReceived": "Received",
   "@insightsTabReceived": {
     "description": "Insights tab showing money received."
-  },
-  "insightsOverviewTitle": "Spending overview",
-  "@insightsOverviewTitle": {
-    "description": "Insights section title on the Overview tab."
-  },
-  "insightsMonthOverviewTitle": "Month overview",
-  "@insightsMonthOverviewTitle": {
-    "description": "Insights section title on the Overview tab, over spent and received."
-  },
-  "insightsReceivedTitle": "Money received",
-  "@insightsReceivedTitle": {
-    "description": "Insights section title on the Received tab."
   },
   "insightsCategoriesTitle": "Nothing to show yet",
   "@insightsCategoriesTitle": {
@@ -839,10 +783,6 @@
   "@budgetsOverallTitle": {
     "description": "Title of the overall budget gauge."
   },
-  "budgetsCategoriesTitle": "By category",
-  "@budgetsCategoriesTitle": {
-    "description": "Section title above the category budgets."
-  },
   "budgetsOfLimit": "{spent} of {limit}",
   "@budgetsOfLimit": {
     "description": "Spent of the monthly limit, e.g. ₹400 of ₹1,000.",
@@ -864,30 +804,6 @@
       }
     }
   },
-  "budgetsOver": "{amount} over",
-  "@budgetsOver": {
-    "description": "How far a budget is exceeded.",
-    "placeholders": {
-      "amount": {
-        "type": "String"
-      }
-    }
-  },
-  "budgetsMonthProgress": "{month} · {day} of {days} days",
-  "@budgetsMonthProgress": {
-    "description": "Caption under the Budgets title: the month and how far through it we are, e.g. December · 26 of 31 days.",
-    "placeholders": {
-      "month": {
-        "type": "String"
-      },
-      "day": {
-        "type": "int"
-      },
-      "days": {
-        "type": "int"
-      }
-    }
-  },
   "budgetsLeftOf": "left of {limit}",
   "@budgetsLeftOf": {
     "description": "Under the big amount in the gauge: what is left of the monthly limit.",
@@ -905,22 +821,6 @@
         "type": "String"
       }
     }
-  },
-  "budgetsPerDay": "About {amount} a day for {days, plural, =1{1 day} other{{days} days}}",
-  "@budgetsPerDay": {
-    "description": "Pill under the gauge: how much can be spent each remaining day.",
-    "placeholders": {
-      "amount": {
-        "type": "String"
-      },
-      "days": {
-        "type": "int"
-      }
-    }
-  },
-  "budgetsOverPill": "Over budget",
-  "@budgetsOverPill": {
-    "description": "Pill under the gauge when the monthly limit is exceeded."
   },
   "budgetsLockedTitle": "Category budgets are on Premium",
   "@budgetsLockedTitle": {
@@ -998,10 +898,6 @@
   "budgetNewFailed": "Could not save the budget. Try again.",
   "@budgetNewFailed": {
     "description": "Error when saving a budget failed."
-  },
-  "budgetNewBack": "Back",
-  "@budgetNewBack": {
-    "description": "Back button of the new-budget screen."
   },
   "categoryFood": "Food",
   "@categoryFood": {
@@ -1155,7 +1051,6 @@
   "profileActionFailed": "That did not work. Try again.",
   "profileReauthPhone": "Confirm your phone number to delete the account.",
   "profileEditAction": "Edit profile",
-  "profileOrbLabel": "Your orb",
   "profilePersonalityStarting": "Getting started",
   "profilePersonalitySaver": "Steady saver",
   "profilePersonalityBalanced": "Balanced",
@@ -1163,12 +1058,7 @@
   "profilePersonalityOver": "Overspending",
   "planPremium": "Premium",
   "planFree": "Free",
-  "profileStatSavings": "Savings rate, last month",
-  "profileStatPayments": "Payments tracked",
-  "profileStatMonths": "Months tracked",
   "profileGroupYou": "You",
-  "profileGroupMoney": "Your money",
-  "profileGroupApp": "The app",
   "yearTitle": "Your year",
   "milestonesTitle": "Milestones",
   "inviteTitle": "Invite friends",
@@ -1180,30 +1070,12 @@
   "languageTitle": "Language",
   "helpTitle": "Help and what is new",
   "editProfileTitle": "Edit profile",
-  "editProfileOrbColour": "Orb colour",
   "editProfileName": "Name",
   "editProfileNameError": "Enter your name",
   "editProfileEmail": "Email (optional)",
   "editProfileEmailError": "Enter a valid email",
   "editProfileSave": "Save",
   "editProfileSaving": "Saving…",
-  "profileRingOf": "of {total}",
-  "@profileRingOf": {
-    "placeholders": {
-      "total": {
-        "type": "int"
-      }
-    }
-  },
-  "profileRulesRing": "{count, plural, =1{rule} other{rules}}",
-  "@profileRulesRing": {
-    "description": "Caption under the rule count on the rules page.",
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
   "banksEmptyTitle": "No accounts yet",
   "banksEmptyMessage": "Accounts show up here as Fincy reads your bank messages.",
   "upiEmptyTitle": "No UPI IDs yet",
@@ -1214,7 +1086,6 @@
   "inviteCopy": "Copy code",
   "inviteCopied": "Code copied",
   "helpWhatsNew": "What is new",
-  "helpQuestions": "Questions",
   "helpNew1Title": "New look",
   "helpNew1Body": "Big type and silk colour cards, in Paper and Ink.",
   "helpNew2Title": "Split limit",
@@ -1245,7 +1116,6 @@
   "yearEmptyTitle": "Set a budget first",
   "yearEmptyMessage": "Your year shows the days you stayed under your overall monthly budget.",
   "yearEmptyAction": "Open Budgets",
-  "yearLegend": "Teal dots are days under budget.",
   "milestoneTracked30": "30 days tracked",
   "milestoneTracked90": "90 days tracked",
   "milestonePayments100": "100 payments tracked",
@@ -1256,7 +1126,6 @@
   "milestonesGroupProgress": "In progress",
   "milestonesGroupTodo": "Not yet",
   "settingsAppearance": "Appearance",
-  "settingsTheme": "Theme",
   "settingsTabOrder": "Tab order",
   "@settingsTabOrder": {
     "description": "Settings row and page title: choose the order of the bottom tabs."
@@ -1279,7 +1148,6 @@
   "settingsNotifications": "Notifications",
   "settingsPrivacy": "Data and privacy",
   "settingsCategories": "Categories",
-  "settingsImport": "Re-read messages",
   "settingsExport": "Export data",
   "settingsPlan": "Plan",
   "settingsAccount": "Account",
@@ -1332,7 +1200,6 @@
       }
     }
   },
-  "privacyBody": "Your payments and categories stay on this phone. Splits with people on Fincy, with their notes and photos, are kept on our server so everyone in them can see them.",
   "planPremiumBody": "You have Premium.",
   "planFreeBody": "You are on the Free plan.",
   "planUpgrade": "Upgrade to Premium",
@@ -1475,10 +1342,6 @@
     "description": "iPhone: the account was deleted but the local wipe failed."
   },
   "deleteDataRemainsContinue": "Continue",
-  "homeSeeAll": "See all",
-  "@homeSeeAll": {
-    "description": "Action on the Recent header of Home: opens all transactions."
-  },
   "homeSearchLabel": "Search transactions",
   "@homeSearchLabel": {
     "description": "Spoken label of the search button on Home."
@@ -1508,10 +1371,6 @@
   "@transactionsSearchHint": {
     "description": "Hint of the search box on the all-transactions screen."
   },
-  "transactionsSearchLabel": "Search",
-  "@transactionsSearchLabel": {
-    "description": "Spoken label of the search box."
-  },
   "transactionsDirectionAll": "All",
   "@transactionsDirectionAll": {
     "description": "Filter chip: debits and credits."
@@ -1539,10 +1398,6 @@
   "transactionsDateLastMonth": "Last month",
   "@transactionsDateLastMonth": {
     "description": "Filter chip: the month before."
-  },
-  "transactionsCategoryAll": "All categories",
-  "@transactionsCategoryAll": {
-    "description": "Filter chip: every category."
   },
   "transactionsSubcategoryAll": "All {category}",
   "@transactionsSubcategoryAll": {
@@ -1628,23 +1483,6 @@
       }
     }
   },
-  "inboxTotalCount": "{count} total",
-  "@inboxTotalCount": {
-    "description": "Satellite chip on the inbox rings: how many notifications there are.",
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
-  "transactionsMonthSpent": "Spent this month",
-  "@transactionsMonthSpent": {
-    "description": "Label above the month's spent total on the All transactions summary card."
-  },
-  "transactionsMonthReceived": "Received this month",
-  "@transactionsMonthReceived": {
-    "description": "Label above the month's received total on the same card."
-  },
   "transactionsSummaryRange": "{from}–{to}",
   "@transactionsSummaryRange": {
     "description": "Days a filtered summary covers, e.g. 1-7 Dec or 28 Nov-4 Dec.",
@@ -1709,42 +1547,9 @@
       }
     }
   },
-  "transactionsMonthIn": "{amount} in",
-  "@transactionsMonthIn": {
-    "description": "Pill on the summary card: money received this month, amount with a plus sign.",
-    "placeholders": {
-      "amount": {
-        "type": "String"
-      }
-    }
-  },
-  "transactionsMonthPayments": "{count, plural, =1{1 payment} other{{count} payments}}",
-  "@transactionsMonthPayments": {
-    "description": "Pill on the summary card: how many payments this month.",
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
   "transactionsToday": "Today",
   "@transactionsToday": {
     "description": "Day header over today's transactions."
-  },
-  "transactionsMonthLabel": "{month}, day {day} of {days}",
-  "@transactionsMonthLabel": {
-    "description": "Spoken label of the month ring on the summary card.",
-    "placeholders": {
-      "month": {
-        "type": "String"
-      },
-      "day": {
-        "type": "int"
-      },
-      "days": {
-        "type": "int"
-      }
-    }
   },
   "inboxTitle": "Inbox",
   "@inboxTitle": {
@@ -1753,10 +1558,6 @@
   "inboxEmptyTitle": "All caught up",
   "@inboxEmptyTitle": {
     "description": "Title when there are no notifications."
-  },
-  "inboxEmptyMessage": "Payments and new patterns show up here.",
-  "@inboxEmptyMessage": {
-    "description": "Message when there are no notifications."
   },
   "inboxMarkAllRead": "Mark all read",
   "@inboxMarkAllRead": {
@@ -2065,10 +1866,6 @@
   "@notifNotNow": {
     "description": "Notifications step skip."
   },
-  "importFlowDone": "Finish",
-  "@importFlowDone": {
-    "description": "Import step: button that ends the first run."
-  },
   "lockBody": "Use your phone's screen lock to continue.",
   "@lockBody": {
     "description": "Lock screen body."
@@ -2104,10 +1901,6 @@
   "paywallTitle": "Fincy Premium",
   "@paywallTitle": {
     "description": "Title of the Premium paywall screen."
-  },
-  "paywallBack": "Back",
-  "@paywallBack": {
-    "description": "Spoken label of the back button on the Premium, Trends and Recurring screens."
   },
   "paywallYearly": "Yearly {price} · Save 33%",
   "@paywallYearly": {
@@ -2264,10 +2057,6 @@
   "@paywallDone": {
     "description": "Button that closes the paywall after a successful purchase."
   },
-  "insightsSeePayments": "See payments",
-  "@insightsSeePayments": {
-    "description": "Spending pies: button under the selected slice that opens the payments it sums."
-  },
   "insightsViewAll": "View all",
   "@insightsViewAll": {
     "description": "Text action on Insights that opens Trends (Premium)."
@@ -2315,14 +2104,6 @@
   "exportLockedBenefit": "Save your whole ledger as a CSV file for a spreadsheet.",
   "@exportLockedBenefit": {
     "description": "Locked card benefit on Export data."
-  },
-  "trendsSpentInYear": "Last 12 months",
-  "@trendsSpentInYear": {
-    "description": "Caption in the middle of the Trends rings."
-  },
-  "trendsEachMonth": "Spent each month",
-  "@trendsEachMonth": {
-    "description": "Title of the monthly bar card."
   },
   "trendsBarsLabel": "{count, plural, one{Spent this month} other{Spent each month for the last {count} months}}",
   "@trendsBarsLabel": {
@@ -2477,14 +2258,6 @@
   "@splitsEmptyAction": {
     "description": "Splits: Split a bill"
   },
-  "splitsGetBack": "You get back",
-  "@splitsGetBack": {
-    "description": "Splits: You get back"
-  },
-  "splitsOwedToYou": "Owed to you",
-  "@splitsOwedToYou": {
-    "description": "Splits header: what friends owe you"
-  },
   "splitsLentThisMonth": "Lent this month",
   "@splitsLentThisMonth": {
     "description": "Splits header: what you paid for others this month"
@@ -2497,10 +2270,6 @@
         "type": "String"
       }
     }
-  },
-  "splitsYouOwe": "You owe",
-  "@splitsYouOwe": {
-    "description": "Splits: You owe"
   },
   "splitsGroupsEmpty": "Make a group for trips, flats or anything you share.",
   "@splitsGroupsEmpty": {
@@ -2604,10 +2373,6 @@
   "splitsMembers": "Members",
   "@splitsMembers": {
     "description": "Splits: Members"
-  },
-  "splitsExpenses": "Expenses",
-  "@splitsExpenses": {
-    "description": "Splits: Expenses"
   },
   "splitsSettledUp": "Settled up",
   "@splitsSettledUp": {
@@ -2748,10 +2513,6 @@
   "@splitsNoMoney": {
     "description": "Settle up: shown instead of Paying or Receiving when balances cancel out."
   },
-  "splitsAmount": "Amount",
-  "@splitsAmount": {
-    "description": "Splits: Amount"
-  },
   "splitsRecordReceived": "Record a payment I received",
   "@splitsRecordReceived": {
     "description": "Splits: Record a payment I received"
@@ -2763,10 +2524,6 @@
   "splitsRecordPaid": "Record a payment I made",
   "@splitsRecordPaid": {
     "description": "Splits: I already paid"
-  },
-  "splitsAmountInvalid": "Enter an amount above zero.",
-  "@splitsAmountInvalid": {
-    "description": "Splits: Enter an amount above zero."
   },
   "splitsSettleFailed": "Could not record this. Try again.",
   "@splitsSettleFailed": {
@@ -2804,10 +2561,6 @@
   "@splitsPhoneLabel": {
     "description": "Splits: Phone number"
   },
-  "splitsPersonSave": "Add",
-  "@splitsPersonSave": {
-    "description": "Splits: Add"
-  },
   "splitsPersonInvalid": "Enter a name and a phone number.",
   "@splitsPersonInvalid": {
     "description": "Splits: Enter a name and a phone number."
@@ -2815,18 +2568,6 @@
   "addPersonBadNumber": "Enter a valid Indian mobile number.",
   "@addPersonBadNumber": {
     "description": "A number that is not an Indian mobile number"
-  },
-  "splitsPhoneLocal": "Their number stays on this phone.",
-  "@splitsPhoneLocal": {
-    "description": "Splits: Their number stays on this phone."
-  },
-  "splitsEqually": "Equally",
-  "@splitsEqually": {
-    "description": "Splits: Equally"
-  },
-  "splitsCustom": "Custom",
-  "@splitsCustom": {
-    "description": "Splits: Custom"
   },
   "splitsYou": "You",
   "@splitsYou": {
@@ -2893,15 +2634,6 @@
   "@splitsNeedAmount": {
     "description": "Splits: Enter the bill amount first."
   },
-  "splitsShareLabel": "Share of {name}",
-  "@splitsShareLabel": {
-    "description": "Splits: Share of {name}",
-    "placeholders": {
-      "name": {
-        "type": "String"
-      }
-    }
-  },
   "splitsWaitTitle": "One moment",
   "@splitsWaitTitle": {
     "description": "Splits: One moment"
@@ -2966,10 +2698,6 @@
   "splitsGroupNameInvalid": "Give the group a name.",
   "@splitsGroupNameInvalid": {
     "description": "Splits: Give the group a name."
-  },
-  "splitsGroupMembers": "Add people",
-  "@splitsGroupMembers": {
-    "description": "Splits: Add people"
   },
   "splitsGroupCreate": "Create group",
   "@splitsGroupCreate": {
@@ -3139,47 +2867,6 @@
   "profileMoodBalanced": "Money in and money out were close last month.",
   "profileMoodTight": "Last month was tight: most of what came in went out.",
   "profileMoodOver2": "You spent more than came in last month.",
-  "profileYearHead": "Month by month",
-  "profileYearHint": "Spend vs budget",
-  "profileYearStripLabel": "Your spending month by month against your budget. {spent} this month of {budget}.",
-  "@profileYearStripLabel": {
-    "placeholders": {
-      "spent": {
-        "type": "String"
-      },
-      "budget": {
-        "type": "String"
-      }
-    }
-  },
-  "profileYearSpent": "{amount} this month",
-  "@profileYearSpent": {
-    "placeholders": {
-      "amount": {
-        "type": "String"
-      }
-    }
-  },
-  "profileYearBudget": "Budget {amount}",
-  "@profileYearBudget": {
-    "placeholders": {
-      "amount": {
-        "type": "String"
-      }
-    }
-  },
-  "profileMilestonesHead": "Milestones",
-  "profileMilestonesCount": "{done} of {total}",
-  "@profileMilestonesCount": {
-    "placeholders": {
-      "done": {
-        "type": "int"
-      },
-      "total": {
-        "type": "int"
-      }
-    }
-  },
   "rulesHead": "What Fincy learned",
   "rulesFromYou": "{count} from you",
   "@rulesFromYou": {
@@ -3228,41 +2915,6 @@
   "upiSelfNote": "Payments between your own IDs are self-transfers, not spending.",
   "languagePreview": "Preview",
   "inviteOneMonth": "1 month",
-  "notificationsBody": "Fincy reads payment notifications only when you allow it in your phone settings.",
-  "exportSectionBody": "Data export is coming in a later update.",
-  "insightsSliceCount": "{count, plural, =1{1 category} other{{count} categories}}",
-  "@insightsSliceCount": {
-    "description": "Insights card: how many slices the ring has.",
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
-  "insightsPayerCount": "{count, plural, =1{1 payer} other{{count} payers}}",
-  "@insightsPayerCount": {
-    "description": "How many payers the Received pies hold.",
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
-  "insightsSliceLabel": "{name}, {percent} percent, {amount}",
-  "@insightsSliceLabel": {
-    "description": "Spoken label of one Insights slice row.",
-    "placeholders": {
-      "name": {
-        "type": "String"
-      },
-      "percent": {
-        "type": "int"
-      },
-      "amount": {
-        "type": "String"
-      }
-    }
-  },
   "addTitle": "Add expense",
   "@addTitle": {
     "description": "Title of the manual expense screen."
@@ -3313,14 +2965,6 @@
   "@addCategoryLabel": {
     "description": "Spoken label of the category chips on the Add screen."
   },
-  "addBackspace": "Delete last digit",
-  "@addBackspace": {
-    "description": "Keypad delete key."
-  },
-  "addSave": "Save",
-  "@addSave": {
-    "description": "Saves the typed expense."
-  },
   "addSaving": "Saving",
   "@addSaving": {
     "description": "Save button while the expense is written."
@@ -3337,10 +2981,6 @@
   "addSaveFailed": "Could not save this. Try again.",
   "@addSaveFailed": {
     "description": "Shown when writing the expense failed."
-  },
-  "addDetails": "Add name or note",
-  "@addDetails": {
-    "description": "Add form button that opens the optional name and note."
   },
   "addNoteAdded": "Note added",
   "@addNoteAdded": {
@@ -3424,30 +3064,6 @@
   "@importDoneBody": {
     "description": "Import screen, finished: line of the closing card."
   },
-  "insightsShareOfMonth": "{percent}% of {month}",
-  "@insightsShareOfMonth": {
-    "description": "Insights detail row: the lit slice's share of the month.",
-    "placeholders": {
-      "percent": {
-        "type": "int"
-      },
-      "month": {
-        "type": "String"
-      }
-    }
-  },
-  "insightsChange": "{percent}% vs same days of {month}",
-  "@insightsChange": {
-    "description": "Insights detail row: change against last month (short month name), after an arrow.",
-    "placeholders": {
-      "percent": {
-        "type": "int"
-      },
-      "month": {
-        "type": "String"
-      }
-    }
-  },
   "insightsChangeNone": "Nothing in the same days of {month}",
   "@insightsChangeNone": {
     "description": "Insights detail row: the slice had nothing last month (short month name).",
@@ -3456,47 +3072,6 @@
         "type": "String"
       }
     }
-  },
-  "insightsChangeUp": "Up {percent} percent on the same days of {month}",
-  "@insightsChangeUp": {
-    "description": "Spoken change: more than last month (full month name).",
-    "placeholders": {
-      "percent": {
-        "type": "int"
-      },
-      "month": {
-        "type": "String"
-      }
-    }
-  },
-  "insightsChangeDown": "Down {percent} percent on the same days of {month}",
-  "@insightsChangeDown": {
-    "description": "Spoken change: less than last month (full month name).",
-    "placeholders": {
-      "percent": {
-        "type": "int"
-      },
-      "month": {
-        "type": "String"
-      }
-    }
-  },
-  "insightsChangeSame": "Level with the same days of {month}",
-  "@insightsChangeSame": {
-    "description": "Spoken change: about the same as last month (full month name).",
-    "placeholders": {
-      "month": {
-        "type": "String"
-      }
-    }
-  },
-  "insightsPiesSpent": "Spending by category",
-  "@insightsPiesSpent": {
-    "description": "Spoken name of the Insights pie cluster on the Spent tab."
-  },
-  "insightsPiesReceived": "Income by payer",
-  "@insightsPiesReceived": {
-    "description": "Spoken name of the Insights pie cluster on the Received tab."
   },
   "banksSupportedTitle": "Make sure your bank is listed",
   "@banksSupportedTitle": {
@@ -3764,19 +3339,6 @@
       }
     }
   },
-  "txnCategoryJustThis": "Just this payment",
-  "@txnCategoryJustThis": {
-    "description": "Category sheet scope: only this payment."
-  },
-  "txnCategoryAlways": "Always for {payee}",
-  "@txnCategoryAlways": {
-    "description": "Category sheet scope: every payment to the payee.",
-    "placeholders": {
-      "payee": {
-        "type": "String"
-      }
-    }
-  },
   "txnCategorySheetNoteOne": "Only this payment changes. Others to the same payee keep their category.",
   "@txnCategorySheetNoteOne": {
     "description": "Category sheet note for the this-payment scope."
@@ -3981,40 +3543,9 @@
   "@patternStatusSuggested": {
     "description": "Pattern card status: waiting for Yes or Not this."
   },
-  "patternStatusConfirmed": "Auto-categorising",
-  "@patternStatusConfirmed": {
-    "description": "Pattern card status: the pattern is applied."
-  },
   "patternStatusOff": "Turned off",
   "@patternStatusOff": {
     "description": "Pattern card status: the pattern is no longer applied."
-  },
-  "patternTagGoesTo": "Detected · Goes to {category}",
-  "@patternTagGoesTo": {
-    "description": "Pattern card: grey tag above the title when the category is known.",
-    "placeholders": {
-      "category": {
-        "type": "String"
-      }
-    }
-  },
-  "patternTagKind": "Detected · {kind}",
-  "@patternTagKind": {
-    "description": "Pattern card: grey tag above the title when there is no category yet.",
-    "placeholders": {
-      "kind": {
-        "type": "String"
-      }
-    }
-  },
-  "patternKind": "{kind, select, rides{Rides} regularPayee{Regular payee} recurring{Recurring} foodDelivery{Food delivery} quickCommerce{Quick delivery} other{Daily routine}}",
-  "@patternKind": {
-    "description": "Pattern card: what kind of pattern it is, in the tag.",
-    "placeholders": {
-      "kind": {
-        "type": "String"
-      }
-    }
   },
   "patternReadCount": "Count",
   "@patternReadCount": {
@@ -4036,14 +3567,6 @@
   "@patternPickCategory": {
     "description": "Pattern card button: no category yet, so Yes opens the category list."
   },
-  "patternWeekdayInitials": "MTWTFSS",
-  "@patternWeekdayInitials": {
-    "description": "Pattern card: the seven weekday letters under the dots, Monday first. Exactly seven characters."
-  },
-  "patternYes": "Yes",
-  "@patternYes": {
-    "description": "Pattern card button: apply this pattern."
-  },
   "patternNotThis": "Not this",
   "@patternNotThis": {
     "description": "Pattern card button: dismiss this pattern."
@@ -4063,10 +3586,6 @@
   "patternsGroupHabits": "Habits",
   "@patternsGroupHabits": {
     "description": "Your patterns: group of insight-only habits."
-  },
-  "patternsViewAll": "View all ›",
-  "@patternsViewAll": {
-    "description": "Insights: opens the full list of patterns."
   },
   "patternYesCategory": "Yes, {category}",
   "@patternYesCategory": {
@@ -4300,10 +3819,6 @@
   "@compareTabFullMonth": {
     "description": "Compare tab: this month so far against all of last month."
   },
-  "compareTabMore": "More",
-  "@compareTabMore": {
-    "description": "Compare tab for the Premium periods."
-  },
   "comparePeriodAverage3": "3-month average",
   "@comparePeriodAverage3": {
     "description": "Compare period chip (Premium)."
@@ -4323,22 +3838,6 @@
   "compareCustomHelp": "Pick the dates",
   "@compareCustomHelp": {
     "description": "Title of the date range picker for a custom Compare period."
-  },
-  "compareLockedTitle": "More ways to compare are on Premium",
-  "@compareLockedTitle": {
-    "description": "Title of the locked card on the More tab of Compare."
-  },
-  "compareLockedBenefit": "Set this month against a 3 or 6-month average, the same month last year, or dates you pick.",
-  "@compareLockedBenefit": {
-    "description": "Benefit line of the locked card on the More tab of Compare."
-  },
-  "compareChipFree": "Last month",
-  "@compareChipFree": {
-    "description": "Free side of the comparison chips on the locked Compare card."
-  },
-  "compareChipPremium": "Averages and dates",
-  "@compareChipPremium": {
-    "description": "Premium side of the comparison chips on the locked Compare card."
   },
   "compareFilterCategories": "All categories",
   "@compareFilterCategories": {
@@ -4469,15 +3968,6 @@
       }
     }
   },
-  "compareRingVs": "vs {then}",
-  "@compareRingVs": {
-    "description": "Under the change in the ring: what it is against.",
-    "placeholders": {
-      "then": {
-        "type": "String"
-      }
-    }
-  },
   "compareNoEarlier": "No earlier spending to compare",
   "@compareNoEarlier": {
     "description": "Shown in the ring when the earlier period has no spending."
@@ -4533,23 +4023,6 @@
       }
     }
   },
-  "compareDayTitle": "Day by day",
-  "@compareDayTitle": {
-    "description": "Heading of the daily dot columns."
-  },
-  "compareDayDot": "each dot {amount}",
-  "@compareDayDot": {
-    "description": "What one dot stands for in the daily columns.",
-    "placeholders": {
-      "amount": {
-        "type": "String"
-      }
-    }
-  },
-  "compareDaySemantics": "Daily spend, this period and the earlier one",
-  "@compareDaySemantics": {
-    "description": "Spoken label of the daily dot columns."
-  },
   "compareCategoryTitle": "By category",
   "@compareCategoryTitle": {
     "description": "Heading of the category rows."
@@ -4557,18 +4030,6 @@
   "compareNew": "New",
   "@compareNew": {
     "description": "Change shown for a category with no spending in the earlier period."
-  },
-  "compareNowThen": "{now} now · {then} before",
-  "@compareNowThen": {
-    "description": "Amounts under a category row.",
-    "placeholders": {
-      "now": {
-        "type": "String"
-      },
-      "then": {
-        "type": "String"
-      }
-    }
   },
   "compareRowSemantics": "{category}, {change}, {now} now, {then} before",
   "@compareRowSemantics": {
@@ -4616,59 +4077,12 @@
   "@saveTitle": {
     "description": "Save more screen: title."
   },
-  "saveHeroLabel": "You could keep",
-  "@saveHeroLabel": {
-    "description": "Save more: small label over the monthly amount."
-  },
-  "saveHeroUnit": "/ month",
-  "@saveHeroUnit": {
-    "description": "Save more: after the monthly amount."
-  },
   "saveHeroSemantics": "You could keep {amount} a month",
   "@saveHeroSemantics": {
     "description": "Save more: screen-reader label of the dot-matrix amount.",
     "placeholders": {
       "amount": {
         "type": "String"
-      }
-    }
-  },
-  "saveGaugeNow": "from {percent}%",
-  "@saveGaugeNow": {
-    "description": "Save more gauge: the savings rate now, under the rate with the tips.",
-    "placeholders": {
-      "percent": {
-        "type": "int"
-      }
-    }
-  },
-  "saveGaugeOver": "{percent}% over",
-  "@saveGaugeOver": {
-    "description": "Savings gauge: still overspending after the changes.",
-    "placeholders": {
-      "percent": {
-        "type": "int"
-      }
-    }
-  },
-  "saveGaugeNowOver": "from {percent}% over",
-  "@saveGaugeNowOver": {
-    "description": "Savings gauge: overspend now, as a percent over income.",
-    "placeholders": {
-      "percent": {
-        "type": "int"
-      }
-    }
-  },
-  "saveGaugeSemantics": "Savings rate {now} percent now, {reach} percent with the changes",
-  "@saveGaugeSemantics": {
-    "description": "Save more gauge: screen-reader label.",
-    "placeholders": {
-      "now": {
-        "type": "int"
-      },
-      "reach": {
-        "type": "int"
       }
     }
   },
@@ -5009,31 +4423,9 @@
   "@insightsSaveEyebrow": {
     "description": "Label of the Save more card on Insights."
   },
-  "insightsSaveAmount": "{amount} / month",
-  "@insightsSaveAmount": {
-    "description": "Save more card: what could be kept each month.",
-    "placeholders": {
-      "amount": {
-        "type": "String"
-      }
-    }
-  },
-  "insightsSaveFrom": "{count, plural, =1{you could keep, from 1 small change} other{you could keep, from {count} small changes}}",
-  "@insightsSaveFrom": {
-    "description": "Save more card: how many tips the amount comes from.",
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
   "insightsSaveEmptyTitle": "No savings tips yet",
   "@insightsSaveEmptyTitle": {
     "description": "Save more card title when no tip is open."
-  },
-  "insightsSaveEmptyMessage": "No tips right now. Fincy looks at your last four weeks of payments.",
-  "@insightsSaveEmptyMessage": {
-    "description": "Save more card reason when no tip is open."
   },
   "insightsSaveRate": "Keeping {rate}% of last month's income, could reach {reach}%",
   "@insightsSaveRate": {
@@ -5046,10 +4438,6 @@
         "type": "int"
       }
     }
-  },
-  "insightsSaveOver": "over",
-  "@insightsSaveOver": {
-    "description": "Under the percent in the savings ring when more was spent than received."
   },
   "insightsSaveRateOnly": "Keeping {rate}% of last month's income",
   "@insightsSaveRateOnly": {
@@ -5097,18 +4485,6 @@
   "@insightsCompareTile": {
     "description": "Title of the Compare tile on Insights."
   },
-  "insightsCompareChange": "Spending {change} vs same days of {month}",
-  "@insightsCompareChange": {
-    "description": "Compare tile: the change in spending against last month. {change} is such as −13%.",
-    "placeholders": {
-      "change": {
-        "type": "String"
-      },
-      "month": {
-        "type": "String"
-      }
-    }
-  },
   "insightsCompareNone": "Nothing spent on the same days of {month} to compare",
   "@insightsCompareNone": {
     "description": "Compare tile reason when last month's same days have no spending.",
@@ -5122,10 +4498,6 @@
   "@insightsHabitsTile": {
     "description": "Title of the Your habits tile on Insights."
   },
-  "insightsHabitsSub": "When you spend",
-  "@insightsHabitsSub": {
-    "description": "Your habits tile subtitle."
-  },
   "insightsHabitsSubConfirm": "When you spend · {count} to confirm",
   "@insightsHabitsSubConfirm": {
     "description": "Your habits tile subtitle with patterns waiting for an answer.",
@@ -5138,15 +4510,6 @@
   "insightsHabitsEmpty": "No payments to chart yet",
   "@insightsHabitsEmpty": {
     "description": "Your habits tile reason when the heatmap has no spend."
-  },
-  "insightsHabitsBadge": "{count} to confirm",
-  "@insightsHabitsBadge": {
-    "description": "Spoken label of the habits tile badge.",
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
   },
   "habitsTitle": "Your habits",
   "@habitsTitle": {
@@ -5168,38 +4531,9 @@
   "@habitsHeatTitle": {
     "description": "Your habits: heatmap card heading."
   },
-  "habitsHeatRange": "last 3 months",
-  "@habitsHeatRange": {
-    "description": "Your habits: the heatmap covers this month and the two before."
-  },
   "habitsHeatEmpty": "No spending in the last 3 months yet.",
   "@habitsHeatEmpty": {
     "description": "Your habits: why the heatmap is empty."
-  },
-  "habitsAxisMorning": "6 am",
-  "@habitsAxisMorning": {
-    "description": "Heatmap axis label: first band."
-  },
-  "habitsAxisNoon": "Noon",
-  "@habitsAxisNoon": {
-    "description": "Heatmap axis label."
-  },
-  "habitsAxisEvening": "6 pm",
-  "@habitsAxisEvening": {
-    "description": "Heatmap axis label."
-  },
-  "habitsAxisMidnight": "12 am",
-  "@habitsAxisMidnight": {
-    "description": "Heatmap axis label."
-  },
-  "habitsHeatSemantics": "Spending by weekday and time of day. Peak: {when}.",
-  "@habitsHeatSemantics": {
-    "description": "Screen reader label of the heatmap.",
-    "placeholders": {
-      "when": {
-        "type": "String"
-      }
-    }
   },
   "habitsPeak": "Peak: {when} · mostly {category}",
   "@habitsPeak": {
@@ -5242,27 +4576,6 @@
   "@habitsSalaryEmpty": {
     "description": "Your habits: no salary found."
   },
-  "habitsSalarySemantics": "{percent} percent in the first week. {weeks}",
-  "@habitsSalarySemantics": {
-    "description": "Screen reader label of the after-salary card.",
-    "placeholders": {
-      "percent": {
-        "type": "int"
-      },
-      "weeks": {
-        "type": "String"
-      }
-    }
-  },
-  "habitsWeekLabel": "W{n}",
-  "@habitsWeekLabel": {
-    "description": "Short name of week n after salary.",
-    "placeholders": {
-      "n": {
-        "type": "int"
-      }
-    }
-  },
   "habitsWeekSemantics": "Week {n} {amount}",
   "@habitsWeekSemantics": {
     "description": "Screen reader text for one week after salary.",
@@ -5274,19 +4587,6 @@
         "type": "String"
       }
     }
-  },
-  "habitsPatternsConfirm": "{count} to confirm",
-  "@habitsPatternsConfirm": {
-    "description": "Your habits: how many patterns wait for an answer.",
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
-  "habitsPatternsViewAll": "View all",
-  "@habitsPatternsViewAll": {
-    "description": "Your habits: link to every pattern."
   },
   "habitsPatternsNone": "Nothing needs your OK right now.",
   "@habitsPatternsNone": {
@@ -5435,39 +4735,6 @@
       }
     }
   },
-  "calendarCardLabel": "{month}, {amount} spent. Opens the calendar",
-  "@calendarCardLabel": {
-    "description": "Screen reader label of the Home month card: the month, what was spent and what a tap does.",
-    "placeholders": {
-      "month": {
-        "type": "String"
-      },
-      "amount": {
-        "type": "String"
-      }
-    }
-  },
-  "calendarCardLabelMasked": "{month}. Opens the calendar",
-  "@calendarCardLabelMasked": {
-    "description": "Screen reader label of the Home month card while amounts are hidden.",
-    "placeholders": {
-      "month": {
-        "type": "String"
-      }
-    }
-  },
-  "calendarWeekSpan": "{start}–{end}",
-  "@calendarWeekSpan": {
-    "description": "Date span of a week row on the Home month card, such as 7–13 (en dash).",
-    "placeholders": {
-      "start": {
-        "type": "String"
-      },
-      "end": {
-        "type": "String"
-      }
-    }
-  },
   "calendarBusiestDate": "{weekday} {day} {month}",
   "@calendarBusiestDate": {
     "description": "Short date of the busiest day, such as Fri 4 Dec.",
@@ -5504,24 +4771,6 @@
       }
     }
   },
-  "calendarCardLabelBusiest": "{month}, {amount} spent. Busiest day {date}, {peak}. Opens the calendar",
-  "@calendarCardLabelBusiest": {
-    "description": "Screen reader label of the Home month card: the month, what was spent, the busiest day and its amount, and what a tap does.",
-    "placeholders": {
-      "month": {
-        "type": "String"
-      },
-      "amount": {
-        "type": "String"
-      },
-      "date": {
-        "type": "String"
-      },
-      "peak": {
-        "type": "String"
-      }
-    }
-  },
   "calendarPrevMonth": "Previous month",
   "@calendarPrevMonth": {
     "description": "Tooltip of the button that shows the previous month."
@@ -5549,36 +4798,6 @@
         "type": "String"
       },
       "month": {
-        "type": "String"
-      }
-    }
-  },
-  "calendarDaySpent": "{date}, {amount} spent",
-  "@calendarDaySpent": {
-    "description": "Screen reader label of a calendar day with spending.",
-    "placeholders": {
-      "date": {
-        "type": "String"
-      },
-      "amount": {
-        "type": "String"
-      }
-    }
-  },
-  "calendarDayNone": "{date}, no spending",
-  "@calendarDayNone": {
-    "description": "Screen reader label of a calendar day with no spending.",
-    "placeholders": {
-      "date": {
-        "type": "String"
-      }
-    }
-  },
-  "calendarDayHidden": "{date}",
-  "@calendarDayHidden": {
-    "description": "Screen reader label of a calendar day while amounts are hidden.",
-    "placeholders": {
-      "date": {
         "type": "String"
       }
     }
@@ -5800,15 +5019,6 @@
   "@emailUnlinkConfirm": {
     "description": "Settings: confirm button of the unlink sheet."
   },
-  "patternGoesTo": "Goes to {category}",
-  "@patternGoesTo": {
-    "description": "Pattern card: the category its payments get.",
-    "placeholders": {
-      "category": {
-        "type": "String"
-      }
-    }
-  },
   "txnTypeLinked": "Linked · {count} payments",
   "@txnTypeLinked": {
     "description": "Type label of a clubbed group of linked payments on a transaction row.",
@@ -5833,23 +5043,6 @@
   "linkedKeepSeparate": "Keep separate",
   "@linkedKeepSeparate": {
     "description": "Button that counts every payment of a suggested group on its own."
-  },
-  "linkedReviewPayments": "{count, plural, one{{count} payment} other{{count} payments}}",
-  "@linkedReviewPayments": {
-    "description": "Small line under Club while swiping a suggested group right: how many ticked payments it clubs.",
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
-  "linkedKeepSeparateSub": "Count on their own",
-  "@linkedKeepSeparateSub": {
-    "description": "Small line under Keep separate while swiping a suggested group left."
-  },
-  "linkedUnclub": "Unclub",
-  "@linkedUnclub": {
-    "description": "Button that undoes a club so each payment counts on its own again."
   },
   "linkedDeckSemantics": "{payee}, {count} payments that look like one, net {net}. Opens the group.",
   "@linkedDeckSemantics": {
@@ -5968,18 +5161,6 @@
       }
     }
   },
-  "linkedTagClubbed": "Linked · {count} payments · {days, plural, =1{1 day} other{{days} days}}",
-  "@linkedTagClubbed": {
-    "description": "Small capital tag on a clubbed group of linked payments: how many payments and over how many days. Shown in capitals.",
-    "placeholders": {
-      "count": {
-        "type": "int"
-      },
-      "days": {
-        "type": "int"
-      }
-    }
-  },
   "linkedNetReceived": "Net {amount} received",
   "@linkedNetReceived": {
     "description": "Net readout of linked payments when more came in than went out.",
@@ -6020,10 +5201,6 @@
   "@linkedPickTwo": {
     "description": "Hint on the suggestion card when fewer than two payments are ticked."
   },
-  "linkedAddPayment": "Add payment",
-  "@linkedAddPayment": {
-    "description": "Button on a clubbed group that adds a nearby payment with the same person."
-  },
   "linkedAddTitle": "Add a payment",
   "@linkedAddTitle": {
     "description": "Title of the sheet that lists nearby payments with the same person."
@@ -6052,18 +5229,6 @@
   "linkedAddSemantics": "Add this payment to the group",
   "@linkedAddSemantics": {
     "description": "Spoken label of a payment in the add-payment sheet."
-  },
-  "linkedCardTitle": "These look like one payment",
-  "@linkedCardTitle": {
-    "description": "Title of the card that suggests clubbing payments with one person."
-  },
-  "linkedNet": "Net",
-  "@linkedNet": {
-    "description": "Label before the net amount of a group of linked payments."
-  },
-  "linkedPaymentsHeader": "Payments",
-  "@linkedPaymentsHeader": {
-    "description": "Heading above the payments of a linked group."
   },
   "linkedCaptionReceived": "net received · {count, plural, =1{1 payment} other{{count} payments}} · {range}",
   "@linkedCaptionReceived": {
@@ -6268,14 +5433,6 @@
       }
     }
   },
-  "categoryIconTitle": "Icon",
-  "@categoryIconTitle": {
-    "description": "Header of the icon choices."
-  },
-  "categoryColourTitle": "Colour",
-  "@categoryColourTitle": {
-    "description": "Header of the colour choices."
-  },
   "categoryIconOption": "Icon {n}",
   "@categoryIconOption": {
     "description": "Spoken label of one icon choice.",
@@ -6361,18 +5518,6 @@
   "@linkedReviewButtonSemantics": {
     "description": "Spoken label of the Review button."
   },
-  "linkedReviewCounter": "{current} of {total}",
-  "@linkedReviewCounter": {
-    "description": "Review screen: which suggestion is on top.",
-    "placeholders": {
-      "current": {
-        "type": "int"
-      },
-      "total": {
-        "type": "int"
-      }
-    }
-  },
   "linkedReviewDoneTitle": "All linked payments reviewed",
   "@linkedReviewDoneTitle": {
     "description": "Review screen: shown when every suggestion has an answer."
@@ -6396,28 +5541,6 @@
   "justPaidTitle": "Just paid",
   "@justPaidTitle": {
     "description": "Home section and Full view: title of the payments Fincy asks about."
-  },
-  "justPaidLeft": "{n, plural, =1{1 card left} other{{n} cards left}}",
-  "@justPaidLeft": {
-    "description": "Just paid: how many cards are left. One card can hold several payments of one payee, so it never says payments.",
-    "placeholders": {
-      "n": {
-        "type": "int"
-      }
-    }
-  },
-  "justPaidFullView": "Full view",
-  "@justPaidFullView": {
-    "description": "Just paid: text action that opens the full-screen page."
-  },
-  "justPaidGuessTag": "Fincy's guess · {reason}",
-  "@justPaidGuessTag": {
-    "description": "Just paid card: small tag above the guessed category; reason says why.",
-    "placeholders": {
-      "reason": {
-        "type": "String"
-      }
-    }
   },
   "justPaidNoGuess": "No guess yet",
   "@justPaidNoGuess": {
@@ -6448,10 +5571,6 @@
   "@justPaidSplit": {
     "description": "Just paid card, Full view: opens a split of this payment with friends."
   },
-  "justPaidSplitThis": "Split this",
-  "@justPaidSplitThis": {
-    "description": "Just paid card, Home: screen-reader label of the icon-only split pill."
-  },
   "justPaidPick": "Pick a category",
   "@justPaidPick": {
     "description": "Just paid card: flips the card when there is no guess."
@@ -6464,36 +5583,11 @@
   "@justPaidLater": {
     "description": "Just paid card: left swipe label that moves the card to the back."
   },
-  "justPaidBackOfStack": "Back of the stack",
-  "@justPaidBackOfStack": {
-    "description": "Just paid card: second line of the left swipe preview."
-  },
-  "justPaidEveryPayee": "Every {payee} payment",
-  "@justPaidEveryPayee": {
-    "description": "Just paid card: right swipe preview for an always answer.",
-    "placeholders": {
-      "payee": {
-        "type": "String"
-      }
-    }
-  },
   "justPaidUseForEvery": "Use for every {payee} payment",
   "@justPaidUseForEvery": {
     "description": "Just paid card back: switch that makes the answer a rule.",
     "placeholders": {
       "payee": {
-        "type": "String"
-      }
-    }
-  },
-  "justPaidBackSubtitle": "{amount} · {when}",
-  "@justPaidBackSubtitle": {
-    "description": "Just paid card back, under the title: the amount, then when it was paid (for example '₹486.00 · Today, 1:12 pm').",
-    "placeholders": {
-      "amount": {
-        "type": "String"
-      },
-      "when": {
         "type": "String"
       }
     }
@@ -6552,10 +5646,6 @@
   "@justPaidUndo": {
     "description": "Snackbar action that takes back the answer."
   },
-  "justPaidSwipeHint": "Swipe right for yes, left for later",
-  "@justPaidSwipeHint": {
-    "description": "Just paid: hint under the card deck."
-  },
   "justPaidAllCaughtUp": "All caught up",
   "@justPaidAllCaughtUp": {
     "description": "Full view: title when every card is answered."
@@ -6581,38 +5671,6 @@
   "justPaidBackHome": "Back to Home",
   "@justPaidBackHome": {
     "description": "Full view: button that leaves the finished page."
-  },
-  "justPaidCloseLabel": "Close Just paid",
-  "@justPaidCloseLabel": {
-    "description": "Screen-reader label of the Full view close button."
-  },
-  "justPaidProgressLabel": "{answered} of {total} sorted",
-  "@justPaidProgressLabel": {
-    "description": "Screen-reader label of the Full view progress line.",
-    "placeholders": {
-      "answered": {
-        "type": "int"
-      },
-      "total": {
-        "type": "int"
-      }
-    }
-  },
-  "justPaidActionYes": "Yes, use Fincy's guess",
-  "@justPaidActionYes": {
-    "description": "Screen-reader action on a card: accepts the guess."
-  },
-  "justPaidActionLater": "Later, move to the back of the stack",
-  "@justPaidActionLater": {
-    "description": "Screen-reader action on a card: snoozes it."
-  },
-  "justPaidOpenHint": "Opens in Full view",
-  "@justPaidOpenHint": {
-    "description": "Screen-reader hint on a Just paid card: tapping it opens that question in Full view."
-  },
-  "justPaidActionChange": "Change the category",
-  "@justPaidActionChange": {
-    "description": "Screen-reader action on a card: flips it to pick a category."
   },
   "justPaidSubLine": "{bank} · {method} · {when}",
   "@justPaidSubLine": {
@@ -6752,22 +5810,6 @@
   "@alertChangeCategory": {
     "description": "Payment alerts: notification action that changes the payment's category."
   },
-  "todayTitle": "Today's transactions",
-  "@todayTitle": {
-    "description": "Home section and Full view: title of today's payments."
-  },
-  "todayCount": "{n} left · {amount}",
-  "@todayCount": {
-    "description": "Today's transactions header: how many of today's payments are still in the deck and their total.",
-    "placeholders": {
-      "n": {
-        "type": "int"
-      },
-      "amount": {
-        "type": "String"
-      }
-    }
-  },
   "todaySortedByFincy": "{category} · sorted by Fincy",
   "@todaySortedByFincy": {
     "description": "Today's card: a payment Fincy already sorted.",
@@ -6814,10 +5856,6 @@
         "type": "int"
       }
     }
-  },
-  "todayCloseLabel": "Close Today's transactions",
-  "@todayCloseLabel": {
-    "description": "Today's Full view: screen-reader label of the close button."
   },
   "settingsPaymentAlerts": "Payment alerts",
   "@settingsPaymentAlerts": {
@@ -6891,10 +5929,6 @@
   "@popupOpenFincy": {
     "description": "Payment popup: button that opens the app on the sign-in screen."
   },
-  "popupSaveFailed": "Could not save. Try again.",
-  "@popupSaveFailed": {
-    "description": "Payment popup: a category answer could not be written."
-  },
   "popupDone": "Done",
   "@popupDone": {
     "description": "Payment popup: screen-reader label of the check mark shown after the payment was saved."
@@ -6942,10 +5976,6 @@
   "@splitHowTitle": {
     "description": "Split step: title of the How to split screen."
   },
-  "splitPaidBy": "Paid by",
-  "@splitPaidBy": {
-    "description": "Split step: label above the chips that pick who paid."
-  },
   "splitHowYouEqually": "Paid by you · split equally",
   "@splitHowYouEqually": {
     "description": "Split sheet: summary of the default how-to-split choice."
@@ -6975,25 +6005,9 @@
   "@splitTypeAdjust": {
     "description": "Split summary: the type word for an equal split with adjustments."
   },
-  "splitTabEqually": "Equally",
-  "@splitTabEqually": {
-    "description": "Split step: screen-reader label of the = tab."
-  },
-  "splitTabExact": "Exact amounts",
-  "@splitTabExact": {
-    "description": "Split step: screen-reader label of the rupee tab."
-  },
-  "splitTabPercent": "Percentages",
-  "@splitTabPercent": {
-    "description": "Split step: screen-reader label of the percent tab."
-  },
   "splitTabShares": "Shares",
   "@splitTabShares": {
     "description": "Split step: label of the shares tab."
-  },
-  "splitTabAdjust": "Adjustments",
-  "@splitTabAdjust": {
-    "description": "Split step: screen-reader label of the plus-minus tab."
   },
   "splitLeftPaise": "{amount} left",
   "@splitLeftPaise": {
@@ -7075,16 +6089,6 @@
   "@splitAddsUp": {
     "description": "Split step: the meter above Done when the split adds up to the total.",
     "placeholders": {"amount": {"type": "String"}}
-  },
-  "splitLockRow": "Lock {name}'s amount",
-  "@splitLockRow": {
-    "description": "Split step: label of a row's lock button; a locked amount stays put when the others rebalance.",
-    "placeholders": {"name": {"type": "String"}}
-  },
-  "splitUnlockRow": "Unlock {name}'s amount",
-  "@splitUnlockRow": {
-    "description": "Split step: label of a locked row's lock button.",
-    "placeholders": {"name": {"type": "String"}}
   },
   "splitMoreWays": "More ways",
   "@splitMoreWays": {
@@ -7375,11 +6379,6 @@
   "@splitsSomeone": {
     "description": "Splits: a person whose name is not known"
   },
-  "splitsDetailPaidBy": "Paid by {name}",
-  "@splitsDetailPaidBy": {
-    "description": "Splits: split detail, who paid",
-    "placeholders": {"name": {"type": "String"}}
-  },
   "splitsDetailAddedBy": "Added by {name} \u00b7 {date}",
   "@splitsDetailAddedBy": {
     "description": "Splits: split detail, who added it and when",
@@ -7410,10 +6409,6 @@
   "splitsDetailDeleteMessage": "It is removed for everyone in it.",
   "@splitsDetailDeleteMessage": {
     "description": "Splits: delete split dialog text"
-  },
-  "splitsDetailTotal": "Total",
-  "@splitsDetailTotal": {
-    "description": "Splits: split detail receipt, total line"
   },
   "splitsDetailPhotos": "{count, plural, =1{1 photo} other{{count} photos}}",
   "@splitsDetailPhotos": {
@@ -7626,10 +6621,6 @@
   "@inviteViaEmail": {
     "description": "Invite to Fincy: channel tile"
   },
-  "inviteViaCopy": "Copy",
-  "@inviteViaCopy": {
-    "description": "Invite to Fincy: channel tile that copies the message"
-  },
   "inviteMoreWays": "More ways",
   "@inviteMoreWays": {
     "description": "Invite to Fincy: opens the share sheet"
@@ -7668,27 +6659,6 @@
   "@splitNeedsJoinAction": {
     "description": "Split form: opens the invite sheet"
   },
-  "invitesAddedYou": "{inviter} invited you to {group}",
-  "@invitesAddedYou": {
-    "description": "Invites card row",
-    "placeholders": {
-      "inviter": {
-        "type": "String"
-      },
-      "group": {
-        "type": "String"
-      }
-    }
-  },
-  "invitesWantsToSplit": "{inviter} wants to split with you",
-  "@invitesWantsToSplit": {
-    "description": "Invites card row",
-    "placeholders": {
-      "inviter": {
-        "type": "String"
-      }
-    }
-  },
   "invitesAccept": "Accept",
   "@invitesAccept": {
     "description": "Invites card"
@@ -7717,10 +6687,6 @@
   "splitsAddPeople": "Add people",
   "@splitsAddPeople": {
     "description": "Group settings button"
-  },
-  "splitsPersonSplitsHeader": "Splits",
-  "@splitsPersonSplitsHeader": {
-    "description": "Person page: server splits with this person"
   },
   "inviteSenderFallback": "A friend",
   "@inviteSenderFallback": {
@@ -7766,21 +6732,9 @@
   "@splitPaySearch": {
     "description": "Split drawer Payment step: search field hint"
   },
-  "splitPayRecent": "Recent payments",
-  "@splitPayRecent": {
-    "description": "Split drawer Payment step: title of the list of recent payments"
-  },
   "splitPayNone": "No recent payments to split.",
   "@splitPayNone": {
     "description": "Split drawer Payment step: no recent payment can be split"
-  },
-  "splitPayEnterAmount": "Enter an amount instead",
-  "@splitPayEnterAmount": {
-    "description": "Split drawer Payment step: switch to typing the amount by hand"
-  },
-  "splitPayPick": "Pick a payment instead",
-  "@splitPayPick": {
-    "description": "Split drawer Payment step: switch back to the list of payments"
   },
   "splitsWhosIn": "Who's in?",
   "@splitsWhosIn": {
@@ -8215,36 +7169,6 @@
   "@splitsRemovePersonConfirm": {
     "description": "Confirm button for removing someone kept only on this phone."
   },
-  "balanceGapReceived": "{amount} more in {bank} ••{account} than Fincy saw. Money received?",
-  "@balanceGapReceived": {
-    "description": "Balance gap notice and row: the account holds more than Fincy saw arrive. amount is a rupee figure, bank the bank name, account the last digits.",
-    "placeholders": {
-      "amount": {
-        "type": "String"
-      },
-      "bank": {
-        "type": "String"
-      },
-      "account": {
-        "type": "String"
-      }
-    }
-  },
-  "balanceGapSpent": "{amount} less in {bank} ••{account} than Fincy saw. Money spent?",
-  "@balanceGapSpent": {
-    "description": "Balance gap notice and row: the account holds less than Fincy saw leave. amount is a rupee figure, bank the bank name, account the last digits.",
-    "placeholders": {
-      "amount": {
-        "type": "String"
-      },
-      "bank": {
-        "type": "String"
-      },
-      "account": {
-        "type": "String"
-      }
-    }
-  },
   "balanceGapWindow": "Between {from} and {to}",
   "@balanceGapWindow": {
     "description": "Balance gap: the span between the two balance messages. from and to are an IST date and time such as 12 Dec, 3:10 pm.",
@@ -8349,10 +7273,6 @@
   "@statementAccountHint": {
     "description": "Statement preview: account field hint."
   },
-  "statementAccountLabel": "Account ending",
-  "@statementAccountLabel": {
-    "description": "Statement preview: account field label for screen readers."
-  },
   "statementPeriod": "{from} to {to}",
   "@statementPeriod": {
     "description": "Statement preview: the first and last day of the statement.",
@@ -8451,15 +7371,6 @@
   "txnOpenSplit": "Open split",
   "@txnOpenSplit": {
     "description": "Dialog button that opens the entry's split."
-  },
-  "budgetSuggestTitle": "Suggested: {amount} a month",
-  "@budgetSuggestTitle": {
-    "description": "Title of the Budgets empty state when a budget can be suggested.",
-    "placeholders": {
-      "amount": {
-        "type": "String"
-      }
-    }
   },
   "budgetSuggestBasis": "{months, plural, =1{Based on 1 month of your spending} other{Based on your last {months} months}}",
   "@budgetSuggestBasis": {
@@ -9229,8 +8140,6 @@
   "@categoryPageEmptyMessage": {},
   "insightsWeekdayPlural": "{weekday}s",
   "@insightsWeekdayPlural": {"placeholders": {"weekday": {"type": "String"}}},
-  "insightsPremiumTag": "Premium",
-  "@insightsPremiumTag": {},
   "insightsPageErrorTitle": "Insights did not load",
   "@insightsPageErrorTitle": {},
   "insightsPageErrorMessage": "Your payments are fine. This page is not.",
@@ -9581,10 +8490,6 @@
   "@yearCalmDays": {
     "description": "Calm days"
   },
-  "yearCalmHint": "days under budget",
-  "@yearCalmHint": {
-    "description": "days under budget"
-  },
   "yearCalmMonth": "{month}: {calm} of {days} days were calm.",
   "@yearCalmMonth": {
     "description": "{month}: {calm} of {days} days were calm.",
@@ -9817,7 +8722,6 @@
   "askCountAsOne": "Count as one",
   "askKeepApart": "Keep apart",
   "askSeeLinked": "See them",
-  "askSeeAllLinked": "All linked",
   "askGapReceived": "{amount} came in without a message",
   "@askGapReceived": {
     "placeholders": {
@@ -9995,7 +8899,6 @@
     }
   },
   "balanceEdit": "Edit",
-  "balanceEditLabel": "Edit the amount",
   "linkedCountedAsOne": "Counted as one",
   "linkedKeptApart": "Kept apart",
   "statementYourStatement": "Your statement",
@@ -10111,7 +9014,6 @@
   "splitsDateChip": "Date",
   "splitsAnyDate": "Any date",
   "splitsDayToday": "Today",
-  "splitsDayYesterday": "Yesterday",
   "splitsPickDates": "Pick dates",
   "splitsUnsettled": "Unsettled",
   "splitsClearFilters": "Clear filters",
