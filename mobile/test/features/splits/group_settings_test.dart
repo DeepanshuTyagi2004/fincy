@@ -148,7 +148,7 @@ void main() {
       await _openSettings(tester, api);
       // On the sheet and, behind it, on the group page.
       expect(find.text('Kabir Shah'), findsNWidgets(2));
-      await _tap(tester, find.widgetWithText(TextButton, 'Cancel'));
+      await _tap(tester, find.widgetWithText(TextButton, 'Cancel invite'));
       expect(api.count('DELETE', '/v1/invites/$_invite'), 1);
     });
 
@@ -185,7 +185,7 @@ void main() {
       await tester.enterText(find.byType(TextField), 'Flat 303');
       await tester.testTextInput.receiveAction(TextInputAction.done);
       await tester.pumpAndSettle();
-      expect(find.byType(ErrorState), findsWidgets);
+      expect(find.byType(UnreachableState), findsWidgets);
       await tester.tap(find.text('Try again').last);
       await tester.pumpAndSettle();
       expect(find.text('Delete group'), findsOneWidget);

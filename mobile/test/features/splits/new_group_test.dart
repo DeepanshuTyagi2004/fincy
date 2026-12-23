@@ -134,7 +134,6 @@ void main() {
       );
       await _fill(tester, 'Group name', 'Flat');
       await _tap(tester, find.text('Contacts'));
-      await _tap(tester, find.text('Pick from contacts'));
       // The invite message opens; close it.
       expect(find.text('Invite to Fincy'), findsOneWidget);
       await tester.tapAt(const Offset(10, 10));
@@ -143,7 +142,7 @@ void main() {
         tester.widget<PersonGridTile>(_person('Kabir Shah')).selected,
         isTrue,
       );
-      await _tap(tester, find.text('Create and invite 1'));
+      await _tap(tester, find.text('Create group'));
       final body = api.requests
           .singleWhere((r) => r.path == '/v1/groups' && r.method == 'POST')
           .body!;
@@ -196,7 +195,6 @@ void main() {
       );
       await _fill(tester, 'Group name', 'Goa trip');
       await _tap(tester, find.text('Contacts'));
-      await _tap(tester, find.text('Pick from contacts'));
       // Nothing is sent before the group exists.
       expect(api.count('POST', '/v1/groups/g-new/invites/users'), 0);
       expect(_person('Aditi Rao'), findsOneWidget);
@@ -254,7 +252,6 @@ void main() {
       await _fill(tester, 'Group name', 'Goa trip');
       for (var i = 0; i < 3; i++) {
         await _tap(tester, find.text('Contacts'));
-        await _tap(tester, find.text('Pick from contacts'));
       }
       expect(_person('Chirag Jha'), findsOneWidget);
       await _tap(tester, _person('Chirag Jha'));
@@ -293,13 +290,15 @@ void main() {
       await _fill(tester, 'Group name', 'Flat');
       await _tap(tester, _person('Kabir Shah'));
       keys.fail = true;
-      await _tap(tester, find.text('Create and invite 1'));
+      await _tap(tester, find.text('Create group'));
       expect(
-        find.text('Could not create the group. Try again.'),
+        find.text(
+          'The group was created, but not everyone was added. Try again.',
+        ),
         findsOneWidget,
       );
       keys.fail = false;
-      await _tap(tester, find.text('Create and invite 1'));
+      await _tap(tester, find.text('Create group'));
       expect(api.count('POST', '/v1/groups'), 1);
       expect(find.byType(GroupPage), findsOneWidget);
       final saved = jsonDecode(
@@ -321,14 +320,14 @@ void main() {
       expect(find.text('0 picked'), findsOneWidget);
       // On Fincy, or not yet: the second is faded until picked.
       expect(find.text('On Fincy'), findsNWidgets(2));
-      expect(find.text('Invite'), findsOneWidget);
+      expect(find.text('Not on Fincy yet'), findsOneWidget);
       Finder faded(String name) =>
           find.descendant(of: _person(name), matching: find.byType(Opacity));
       expect(faded('Kabir Shah'), findsOneWidget);
       await _tap(tester, _person('Kabir Shah'));
       await _tap(tester, _person('Rohan Mehta'));
       expect(find.text('2 picked'), findsOneWidget);
-      expect(find.text('Create and invite 2'), findsOneWidget);
+      expect(find.text('Create and invite 1'), findsOneWidget);
       expect(find.byIcon(Icons.check_rounded), findsNWidgets(2));
       expect(faded('Kabir Shah'), findsNothing);
       await _tap(tester, _person('Rohan Mehta'));
@@ -384,17 +383,63 @@ void main() {
       expect(before('Priya Nair', 'Rohan Mehta'), isTrue);
     });
 
-    shellTest('Contacts and Number both open the Add person flow', (
+    shellTest('Contacts opens the picker and Number the typed fields', (
       tester,
     ) async {
-      await openSplits(tester, _api(), location: '/groups/new');
+      var picks = 0;
+      await openSplits(
+        tester,
+        _api(),
+        location: '/groups/new',
+        overrides: [
+          contactPickerProvider.overrideWithValue(() async {
+            picks++;
+            return null;
+          }),
+        ],
+      );
       await _tap(tester, find.text('Number'));
       expect(find.text('Add someone'), findsOneWidget);
+      expect(find.widgetWithText(TextField, 'Phone number'), findsOneWidget);
+      expect(picks, 0);
       await tester.tapAt(const Offset(10, 10));
       await tester.pumpAndSettle();
       expect(find.text('Add someone'), findsNothing);
       await _tap(tester, find.text('Contacts'));
       expect(find.text('Add someone'), findsOneWidget);
+      expect(picks, 1);
+    });
+
+    shellTest('adding someone already listed picks their tile once', (
+      tester,
+    ) async {
+      final api = _api()
+        ..on(
+          'POST',
+          '/v1/people/lookup',
+          (_) => const FakeReply(200, {
+            'onFincy': true,
+            'userId': rohanId,
+            'name': 'Rohan Mehta',
+            'orbHue': 'cyan',
+          }),
+        );
+      await openSplits(
+        tester,
+        api,
+        location: '/groups/new',
+        overrides: [
+          contactPickerProvider.overrideWithValue(
+            () async => const PickedContact(
+              name: 'Rohan Mehta',
+              numbers: ['98765 43210'],
+            ),
+          ),
+        ],
+      );
+      await _tap(tester, find.text('Contacts'));
+      expect(_person('Rohan Mehta'), findsOneWidget);
+      expect(find.text('1 picked'), findsOneWidget);
     });
 
     shellTest('tapping the orb asks for a photo, and backing out keeps none', (

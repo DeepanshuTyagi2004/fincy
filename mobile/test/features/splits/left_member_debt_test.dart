@@ -90,7 +90,7 @@ void main() {
       final api = _api(settlements: [settlementJson(groupId: flatId)])
         ..on('DELETE', '/v1/settlements/st1', (_) => _refusal(code));
       await openSplits(tester, api, location: '/group/$flatId');
-      await _tap(tester, find.text('Settled ₹1,240 · 12 Dec'));
+      await _tap(tester, find.text('Settled ₹1,240 · 12 Dec 2026'));
       await _tap(tester, find.byKey(const ValueKey('settle-detail-delete')));
       await _tap(tester, find.text('Delete').last);
       expect(find.text(message), findsOneWidget);

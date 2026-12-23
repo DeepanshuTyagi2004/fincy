@@ -54,6 +54,9 @@ Future<Member?> lookupJoined(
   }
 }
 
+/// What the sheet does as it opens, for a button that names one way of adding.
+enum AddPersonStart { contacts, number }
+
 /// Opens the add-people sheet. With [groupId] a Fincy person gets a group
 /// invite; without, a connection request. With [deferInvite] nothing is sent:
 /// the Fincy person comes back as [FincyPerson] with `invited` false and the
@@ -66,6 +69,7 @@ Future<PickedPerson?> showAddPersonSheet(
   String? groupId,
   bool deferInvite = false,
   Member? joined,
+  AddPersonStart? start,
 }) => showFincyBottomSheet<PickedPerson>(
   context,
   title: AppLocalizations.of(context).addPersonTitle,
@@ -73,6 +77,7 @@ Future<PickedPerson?> showAddPersonSheet(
     groupId: groupId,
     deferInvite: deferInvite,
     joined: joined,
+    start: start,
   ),
 );
 
@@ -82,11 +87,13 @@ class AddPersonSheet extends ConsumerStatefulWidget {
     this.groupId,
     this.deferInvite = false,
     this.joined,
+    this.start,
   });
 
   final String? groupId;
   final bool deferInvite;
   final Member? joined;
+  final AddPersonStart? start;
 
   @override
   ConsumerState<AddPersonSheet> createState() => _AddPersonSheetState();
@@ -103,6 +110,10 @@ class _AddPersonSheetState extends ConsumerState<AddPersonSheet> {
   @override
   void initState() {
     super.initState();
+    _typing = widget.start == AddPersonStart.number;
+    if (widget.start == AddPersonStart.contacts) {
+      WidgetsBinding.instance.addPostFrameCallback((_) => _pickContact());
+    }
     final joined = widget.joined;
     if (joined == null) return;
     _busy = true;
@@ -143,7 +154,7 @@ class _AddPersonSheetState extends ConsumerState<AddPersonSheet> {
     if (contact.numbers.isEmpty) {
       setState(() {
         _busy = false;
-        _error = l10n.addPersonPickFailed;
+        _error = l10n.addPersonNoNumber;
       });
       return;
     }
@@ -185,7 +196,7 @@ class _AddPersonSheetState extends ConsumerState<AddPersonSheet> {
     final l10n = AppLocalizations.of(context);
     final phone = normalizeIndianPhone(rawPhone);
     if (phone == null) {
-      setState(() => _error = l10n.splitsPersonInvalid);
+      setState(() => _error = l10n.addPersonBadNumber);
       return;
     }
     setState(() {
@@ -250,7 +261,12 @@ class _AddPersonSheetState extends ConsumerState<AddPersonSheet> {
     }
     ref.invalidate(invitesProvider);
     ref.invalidate(groupDetailProvider);
-    showFincySnack(messenger, l10n.addPersonInvited(member.name));
+    showFincySnack(
+      messenger,
+      groupId == null
+          ? l10n.addPersonRequested(member.name)
+          : l10n.addPersonInvited(member.name),
+    );
     if (mounted) Navigator.of(context).pop(FincyPerson(member, invited: true));
   }
 
@@ -271,7 +287,12 @@ class _AddPersonSheetState extends ConsumerState<AddPersonSheet> {
         ? existing.first
         : await notifier.add(name, phone);
     if (!mounted) return;
-    await showInviteToFincy(context, name: member.name, phone: phone);
+    await showInviteToFincy(
+      context,
+      name: member.name,
+      phone: phone,
+      id: member.id,
+    );
     if (mounted) Navigator.of(context).pop(LocalPerson(member));
   }
 

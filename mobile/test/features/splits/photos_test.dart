@@ -303,6 +303,45 @@ void main() {
         overrides: rig.overrides,
       );
       await _tap(tester, find.text('Add photo'));
+      expect(
+        find.text('Could not upload that photo. Try again.'),
+        findsOneWidget,
+      );
+    });
+
+    shellTest('a group photo the picker cannot open says so', (tester) async {
+      final api = splitsApi();
+      final overrides = [
+        photoPickerProvider.overrideWithValue(
+          (context, {required square}) async => throw StateError('no camera'),
+        ),
+      ];
+      await openSplits(
+        tester,
+        api,
+        location: '/groups/new',
+        overrides: overrides,
+      );
+      await _tap(tester, find.text('Add photo'));
+      expect(find.text('Could not open that photo.'), findsOneWidget);
+    });
+
+    shellTest('settings say the picker failed, not the connection', (
+      tester,
+    ) async {
+      await openSplits(
+        tester,
+        splitsApi(),
+        location: '/group/$flatId',
+        overrides: [
+          photoPickerProvider.overrideWithValue(
+            (context, {required square}) async => throw StateError('no camera'),
+          ),
+        ],
+      );
+      await tester.tap(find.byTooltip('Group settings'));
+      await tester.pumpAndSettle();
+      await _tap(tester, find.text('Add photo'));
       expect(find.text('Could not open that photo.'), findsOneWidget);
     });
 

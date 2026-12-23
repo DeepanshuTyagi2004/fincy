@@ -41,6 +41,7 @@ class PendingEntry {
     required this.paise,
     required this.note,
     required this.at,
+    this.settlement = false,
   });
 
   factory PendingEntry.fromJson(Map<String, Object?> json) => PendingEntry(
@@ -48,6 +49,7 @@ class PendingEntry {
     paise: json['paise']! as int,
     note: json['note'] as String?,
     at: DateTime.parse(json['at']! as String),
+    settlement: json['settlement'] as bool? ?? false,
   );
 
   final String memberId;
@@ -55,11 +57,15 @@ class PendingEntry {
   final String? note;
   final DateTime at;
 
+  /// A settle-up, not an expense. False for entries saved before this.
+  final bool settlement;
+
   Map<String, Object?> toJson() => {
     'memberId': memberId,
     'paise': paise,
     'note': note,
     'at': at.toUtc().toIso8601String(),
+    'settlement': settlement,
   };
 }
 
