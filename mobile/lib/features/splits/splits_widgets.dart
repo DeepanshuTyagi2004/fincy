@@ -11,14 +11,14 @@ import '../../app/api/api_exception.dart';
 import '../../app/format.dart';
 import '../../app/routes.dart';
 import '../../app/theme/fincy_colors.dart';
-import '../../app/theme/orb_tokens.dart';
 import '../../app/theme/tokens.dart';
 import '../../l10n/gen/app_localizations.dart';
 import '../../widgets/amount_text.dart';
 import '../../widgets/fincy_button.dart';
 import '../../widgets/fincy_scaffold.dart';
 import '../../widgets/states.dart';
-import '../../widgets/orb.dart';
+import '../../widgets/app_tile.dart';
+import '../../widgets/screen_header.dart';
 import '../../widgets/fincy_card.dart';
 import '../../app/theme/splits_tokens.dart';
 import 'splits_repository.dart';
@@ -112,30 +112,41 @@ class NotConnectedNotice extends StatelessWidget {
 void leave(BuildContext context) =>
     context.canPop() ? context.pop() : context.go(Routes.splits);
 
-/// The orb hue the server stores for a user, by name; null falls back to the
-/// hue picked from the id.
-OrbHue? orbHueOf(String? name) {
-  for (final hue in OrbHue.values) {
-    if (hue.name == name) return hue;
-  }
-  return null;
-}
-
-/// A person's orb: the same one everywhere, from their id.
+/// A person's face: their initial in a circle, or a person icon where the
+/// caller has no name. Silent to screen readers: the words beside it name them.
 class PersonOrb extends StatelessWidget {
-  const PersonOrb({super.key, required this.id, this.hue, required this.size});
+  const PersonOrb({
+    super.key,
+    required this.id,
+    this.hue,
+    required this.size,
+    this.name,
+  });
 
   final String id;
+
+  /// The server's orb hue; no longer drawn.
   final String? hue;
   final double size;
+  final String? name;
 
   @override
-  Widget build(BuildContext context) =>
-      Orb(id: id, size: size, hue: orbHueOf(hue));
+  Widget build(BuildContext context) {
+    final name = this.name?.trim() ?? '';
+    final tile = name.isEmpty
+        ? const FincyAppTile.icon(Icons.person_outline_rounded)
+        : FincyAppTile.face(name);
+    return ExcludeSemantics(
+      child: SizedBox.square(
+        dimension: size,
+        child: FittedBox(child: tile),
+      ),
+    );
+  }
 }
 
-/// Back button, centred title and a slot balancing the back button; the
-/// header of the full screens.
+/// The top of the full Splits screens: a back button, an optional action and
+/// the large title under them.
 class SplitsHeader extends StatelessWidget {
   const SplitsHeader({super.key, required this.title, this.trailing});
 
@@ -144,41 +155,31 @@ class SplitsHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context);
+    void back() => context.canPop() ? context.pop() : context.go(Routes.splits);
+    if (title.isNotEmpty) {
+      return FincyScreenHeader(
+        title: title,
+        action: trailing,
+        backKey: const ValueKey('splits-back'),
+        onBack: back,
+        oneLine: true,
+      );
+    }
+    // A page whose art carries its name: only the controls.
     return Padding(
       padding: const EdgeInsets.symmetric(
-        horizontal: Space.screen,
+        horizontal: Space.s8,
         vertical: Space.s8,
       ),
       child: Row(
         children: [
-          FincyCard(
-            radius: Radii.pill,
-            child: SizedBox.square(
-              dimension: Space.minTarget,
-              child: IconButton(
-                key: const ValueKey('splits-back'),
-                tooltip: l10n.splitsBack,
-                icon: const Icon(Icons.arrow_back_ios_new_rounded),
-                onPressed: () => context.canPop()
-                    ? context.pop()
-                    : context.go(Routes.splits),
-              ),
-            ),
+          SizedBox.square(
+            key: const ValueKey('splits-back'),
+            dimension: Space.minTarget,
+            child: BackButton(color: context.fincyColors.text, onPressed: back),
           ),
-          Expanded(
-            child: Semantics(
-              header: true,
-              child: Text(
-                title,
-                textAlign: TextAlign.center,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: Theme.of(context).textTheme.titleLarge,
-              ),
-            ),
-          ),
-          trailing ?? const SizedBox.square(dimension: Space.minTarget),
+          const Spacer(),
+          ?trailing,
         ],
       ),
     );
@@ -229,23 +230,28 @@ String balanceCaption(AppLocalizations l10n, int net) => net > 0
     ? l10n.splitsYouOweThem
     : l10n.splitsSettledUp;
 
-/// A list row with a leading widget (an orb), title, subtitle and a trailing
+/// A list row with a leading widget (a face or a tile), title, subtitle and a trailing
 /// amount; the row of every Splits list.
 class OrbRow extends StatelessWidget {
   const OrbRow({
     super.key,
-    required this.leading,
+    this.leading,
     required this.title,
     this.subtitle,
     this.trailing,
     this.onTap,
     this.actions,
+    this.flush = false,
   });
+
+  /// No side padding, for an open list on the page rather than in a card.
+  final bool flush;
 
   /// Screen reader actions on the row's own node.
   final Map<CustomSemanticsAction, VoidCallback>? actions;
 
-  final Widget leading;
+  /// None in a list that marks its rows another way.
+  final Widget? leading;
   final String title;
   final String? subtitle;
   final Widget? trailing;
@@ -258,8 +264,8 @@ class OrbRow extends StatelessWidget {
     final row = ConstrainedBox(
       constraints: const BoxConstraints(minHeight: Space.minTarget),
       child: Padding(
-        padding: const EdgeInsets.symmetric(
-          horizontal: LitTokens.padX,
+        padding: EdgeInsets.symmetric(
+          horizontal: flush ? 0 : LitTokens.padX,
           vertical: Space.s12,
         ),
         child: LayoutBuilder(
@@ -278,8 +284,10 @@ class OrbRow extends StatelessWidget {
                   );
             return Row(
               children: [
-                ExcludeSemantics(child: leading),
-                const SizedBox(width: Space.s12),
+                if (leading != null) ...[
+                  ExcludeSemantics(child: leading),
+                  const SizedBox(width: Space.s12),
+                ],
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,

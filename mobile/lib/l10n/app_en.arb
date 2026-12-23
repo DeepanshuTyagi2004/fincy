@@ -818,11 +818,11 @@
   "@budgetsLoading": {
     "description": "Loading message of the Budgets tab."
   },
-  "budgetsErrorTitle": "Could not read your budgets",
+  "budgetsErrorTitle": "Budgets did not load",
   "@budgetsErrorTitle": {
     "description": "Title of the Budgets error state."
   },
-  "budgetsErrorMessage": "Something went wrong reading the data on this phone.",
+  "budgetsErrorMessage": "Your limits are safe.",
   "@budgetsErrorMessage": {
     "description": "Message of the Budgets error state."
   },
@@ -974,7 +974,7 @@
       }
     }
   },
-  "budgetRemoveMessage": "Your payments stay. Only the monthly limit is removed.",
+  "budgetRemoveMessage": "Your payments stay. Only the limit goes.",
   "@budgetRemoveMessage": {
     "description": "Confirm dialog body for removing a budget."
   },
@@ -1256,18 +1256,13 @@
   "@settingsTabOrder": {
     "description": "Settings row and page title: choose the order of the bottom tabs."
   },
-  "tabOrderHint": "Hold and drag a tab to move it. The first tab is where the app opens.",
+  "tabOrderHint": "Move a tab with the arrows. The first tab is where the app opens.",
   "@tabOrderHint": {
     "description": "Tab order page: how to reorder."
   },
   "tabOrderReset": "Reset to default",
   "@tabOrderReset": {
     "description": "Tab order page: button that puts the tabs back in the original order."
-  },
-  "tabOrderDragTooltip": "Drag to move {tab}",
-  "@tabOrderDragTooltip": {
-    "description": "Tab order page: screen reader label of a row's drag handle.",
-    "placeholders": {"tab": {"type": "String"}}
   },
   "themeSystem": "System",
   "themeDark": "Dark",
@@ -2523,10 +2518,6 @@
   "splitsAdd": "New split",
   "@splitsAdd": {
     "description": "Splits: New split"
-  },
-  "splitsBack": "Back",
-  "@splitsBack": {
-    "description": "Splits: Back"
   },
   "splitsLoading": "Loading your splits",
   "@splitsLoading": {
@@ -7912,11 +7903,6 @@
   "@inviteViaCopy": {
     "description": "Invite to Fincy: channel tile that copies the message"
   },
-  "inviteSendOn": "{channel, select, sms{Send by SMS} whatsApp{Send on WhatsApp} other{Send by email}}",
-  "@inviteSendOn": {
-    "description": "Invite to Fincy: send button; channel is SMS, WhatsApp or Email",
-    "placeholders": {"channel": {"type": "String"}}
-  },
   "inviteMoreWays": "More ways",
   "@inviteMoreWays": {
     "description": "Invite to Fincy: opens the share sheet"
@@ -7929,10 +7915,6 @@
   "inviteMessageLabel": "Message",
   "@inviteMessageLabel": {
     "description": "Invite to Fincy: the editable message field"
-  },
-  "inviteSendWith": "Send with",
-  "@inviteSendWith": {
-    "description": "Invite to Fincy: screen reader name of the channel group"
   },
   "inviteCopyMessage": "Copy message",
   "@inviteCopyMessage": {
@@ -10278,7 +10260,6 @@
   "splitsNothingUnsettled": "Nothing is unsettled in this group.",
   "splitsSearchOlder": "Search older splits",
   "splitsEveryoneSettled": "Everyone is settled up",
-  "splitsEmptyHeadline": "No open splits",
   "splitsEmptySplitSub": "From a payment, or type an amount",
   "splitsEmptyGroupSub": "Trips, flats, anything you share",
   "splitsEmptyInviteTitle": "Invite friends",
@@ -10311,5 +10292,129 @@
   "linkedSeeAllPayments": "See all payments",
   "@linkedSeeAllPayments": {"description": "Button of the empty linked page."},
   "linkedCountAsOneHint": "Count as one",
-  "@linkedCountAsOneHint": {"description": "Swipe-right hint on the review card."}
+  "@linkedCountAsOneHint": {"description": "Swipe-right hint on the review card."},
+  "budgetsCanSpend": "You can spend",
+  "budgetsPerDayUntil": "a day until {date} and stay inside your {limit}.",
+  "@budgetsPerDayUntil": {"placeholders": {"date": {"type": "String"}, "limit": {"type": "String"}}},
+  "budgetsOverBy": "You are over by",
+  "budgetsCount": "{count, plural, =1{1 budget} other{{count} budgets}}",
+  "@budgetsCount": {"placeholders": {"count": {"type": "int"}}},
+  "budgetsOverOf": "over of {limit}",
+  "@budgetsOverOf": {"placeholders": {"limit": {"type": "String"}}},
+  "budgetsWeek": "This week",
+  "budgetsFinished": "Finished",
+  "budgetsStartOne": "Or start with one category",
+  "budgetsSuggestedAll": "Suggested for everything",
+  "budgetsSuggestMonthly": "a month. {basis}.",
+  "@budgetsSuggestMonthly": {"placeholders": {"basis": {"type": "String"}}},
+  "budgetOpenHint": "Opens the budget",
+  "budgetNamed": "{name} budget",
+  "@budgetNamed": {"placeholders": {"name": {"type": "String"}}},
+  "budgetSaved": "Budget saved",
+  "budgetUndo": "Undo",
+  "budgetKeep": "Keep",
+  "budgetDetailOver": "over. {spent} spent of {limit}.",
+  "@budgetDetailOver": {"placeholders": {"spent": {"type": "String"}, "limit": {"type": "String"}}},
+  "budgetDetailLeft": "left. {spent} spent of {limit}.",
+  "@budgetDetailLeft": {"placeholders": {"spent": {"type": "String"}, "limit": {"type": "String"}}},
+  "budgetLimitLine": "Limit {limit}",
+  "@budgetLimitLine": {"placeholders": {"limit": {"type": "String"}}},
+  "budgetToday": "Today",
+  "budgetTouchLine": "Touch the line to see a day",
+  "budgetDaySpent": "{amount} that day",
+  "@budgetDaySpent": {"placeholders": {"amount": {"type": "String"}}},
+  "budgetDayNothing": "nothing that day",
+  "budgetPayments": "{count, plural, =1{1 payment} other{{count} payments}}",
+  "@budgetPayments": {"placeholders": {"count": {"type": "int"}}},
+  "budgetAllDays": "All days",
+  "budgetNoPaymentsDay": "No payments this day",
+  "budgetPace": "At this pace {period} ends near {amount}.",
+  "@budgetPace": {"placeholders": {"period": {"type": "String"}, "amount": {"type": "String"}}},
+  "budgetPaceWeek": "this week",
+  "budgetPaceDates": "the budget",
+  "budgetChangeLimit": "Change limit",
+  "budgetStarts": "Starts {date}",
+  "@budgetStarts": {"placeholders": {"date": {"type": "String"}}},
+  "budgetOlderHidden": "Older payments are part of Premium.",
+  "budgetGone": "This budget is gone",
+  "budgetGoneMessage": "It may have been removed.",
+  "budgetGoneAction": "See budgets",
+  "budgetUseSuggestion": "Use {amount}, {months, plural, =1{from your last month} other{from your last {months} months}}",
+  "@budgetUseSuggestion": {"placeholders": {"amount": {"type": "String"}, "months": {"type": "int"}}},
+  "budgetCustom": "Custom",
+  "budgetCustomTitle": "Custom budget",
+  "budgetName": "Name",
+  "budgetNameHint": "Eating out, Goa trip",
+  "budgetCovers": "What it covers",
+  "budgetAddPayees": "Add payees",
+  "budgetAddPayeesSub": "Shops or people you pay",
+  "budgetPayeesChosen": "{count, plural, =1{1 payee chosen} other{{count} payees chosen}}",
+  "@budgetPayeesChosen": {"placeholders": {"count": {"type": "int"}}},
+  "budgetHowLong": "How long",
+  "budgetWeekly": "Week",
+  "budgetMonthly": "Month",
+  "budgetDates": "Dates",
+  "budgetPickDates": "Pick the dates",
+  "budgetDatesSpan": "{from} to {to}",
+  "@budgetDatesSpan": {"placeholders": {"from": {"type": "String"}, "to": {"type": "String"}}},
+  "budgetSetAmount": "Set the amount",
+  "budgetNeedName": "Give the budget a name",
+  "budgetNeedCover": "Choose a category or a payee",
+  "budgetNeedDates": "Choose the dates",
+  "budgetDatesTooLong": "Choose a shorter run of dates",
+  "budgetNeedChoice": "Choose what it applies to",
+  "budgetAmountTitle": "Amount",
+  "budgetEveryWeek": "Every week",
+  "budgetEveryMonth": "Every month",
+  "budgetAlreadySpent": "{amount} already spent on these",
+  "@budgetAlreadySpent": {"placeholders": {"amount": {"type": "String"}}},
+  "budgetPayeeSearch": "Search payees",
+  "budgetChoosePayees": "Choose payees",
+  "budgetNoPayee": "No payee called “{query}”",
+  "@budgetNoPayee": {"placeholders": {"query": {"type": "String"}}},
+  "budgetNoPayeesYet": "No payments to pick a payee from yet",
+  "budgetDone": "Done",
+  "budgetDoneCount": "Done, {count} chosen",
+  "@budgetDoneCount": {"placeholders": {"count": {"type": "int"}}},
+  "budgetMeansLeft": "{amount} left, about {perDay} a day",
+  "@budgetMeansLeft": {"placeholders": {"amount": {"type": "String"}, "perDay": {"type": "String"}}},
+  "budgetMeansLeftOnly": "{amount} left",
+  "@budgetMeansLeftOnly": {"placeholders": {"amount": {"type": "String"}}},
+  "budgetMeansOver": "{amount} over already this month",
+  "@budgetMeansOver": {"placeholders": {"amount": {"type": "String"}}},
+  "budgetMoreCategories": "More",
+  "profileCardStats": "{months, plural, =1{1 month} other{{months} months}} tracked · {payments, plural, =1{1 payment} other{{payments} payments}}",
+  "@profileCardStats": {"placeholders": {"months": {"type": "int"}, "payments": {"type": "int"}}},
+  "profileCardSaved": "Saved {percent}% of last month's money in.",
+  "@profileCardSaved": {"placeholders": {"percent": {"type": "int"}}},
+  "profileBanksNote": "{count, plural, =0{None seen yet} =1{1 account} other{{count} accounts}}",
+  "@profileBanksNote": {"placeholders": {"count": {"type": "int"}}},
+  "profileRecurringNote": "What repeats",
+  "profileLinked": "Linked",
+  "profileLinkedNote": "Money that cancels",
+  "editProfilePhone": "Phone",
+  "editProfilePhoneNote": "You sign in with this number, so it cannot be changed here.",
+  "banksBalanceChecks": "Balance checks",
+  "banksBalanceChecksSub": "Money that moved without a message",
+  "banksSupportedRowSub": "What else Fincy can read",
+  "banksAddStatement": "Add a bank statement",
+  "premiumBrand": "Fincy Premium",
+  "helpHero": "What do you need a hand with?",
+  "tabOrderOpensOn": "Fincy opens on",
+  "tabOrderMoveUp": "Move {tab} up",
+  "@tabOrderMoveUp": {"placeholders": {"tab": {"type": "String"}}},
+  "tabOrderMoveDown": "Move {tab} down",
+  "@tabOrderMoveDown": {"placeholders": {"tab": {"type": "String"}}},
+  "settingsLook": "Look",
+  "settingsAlertsAndSafety": "Alerts and safety",
+  "importCardTitle": "A payment missing?",
+  "paywallClose": "Close",
+  "bankSampleIntro": "You can add one message from the bank. Account numbers, card numbers and amounts are turned into zeros on this phone, before anything is sent.",
+  "bankSampleField": "One message from the bank",
+  "bankSamplePaste": "Paste",
+  "bankSamplePreview": "What will be sent",
+  "bankSampleEmpty": "Nothing yet. Paste a message and it shows here with its numbers hidden.",
+  "bankSampleRefused": "This message cannot be sent. Codes and login messages stay on your phone.",
+  "bankSampleInclude": "Send this masked message with my request",
+  "bankSampleNote": "Names and UPI IDs are hidden where Fincy can spot them. Read the preview before you send."
 }

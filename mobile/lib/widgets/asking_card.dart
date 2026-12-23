@@ -24,6 +24,8 @@ class AskingCard extends StatelessWidget {
     this.header,
     this.body,
     this.actions = const [],
+    this.figure,
+    this.minHeight = AskingTokens.height,
   });
 
   final Dealt dealt;
@@ -36,6 +38,12 @@ class AskingCard extends StatelessWidget {
 
   /// The question, set large.
   final String title;
+
+  /// Stands in for [title] (a big amount); [title] is then not drawn.
+  final Widget? figure;
+
+  /// The least height when the card has no bounded one.
+  final double minHeight;
   final String? body;
 
   /// The answers, usually [AskingButton]s; they wrap when they do not fit.
@@ -49,9 +57,7 @@ class AskingCard extends StatelessWidget {
         child: ConstrainedBox(
           constraints: BoxConstraints(
             minWidth: double.infinity,
-            minHeight: box.hasBoundedHeight
-                ? box.maxHeight
-                : AskingTokens.height,
+            minHeight: box.hasBoundedHeight ? box.maxHeight : minHeight,
           ),
           child: Padding(
             padding: const EdgeInsets.all(Space.screen),
@@ -65,13 +71,16 @@ class AskingCard extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
                     const SizedBox(height: Space.s32),
-                    Semantics(
-                      header: true,
-                      child: Text(
-                        title,
-                        style: FincyType.say34.copyWith(color: colors.askInk),
-                      ),
-                    ),
+                    figure ??
+                        Semantics(
+                          header: true,
+                          child: Text(
+                            title,
+                            style: FincyType.say34.copyWith(
+                              color: colors.askInk,
+                            ),
+                          ),
+                        ),
                     if (body != null) ...[
                       const SizedBox(height: Space.s8),
                       Text(

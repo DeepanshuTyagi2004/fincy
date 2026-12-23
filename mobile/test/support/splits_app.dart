@@ -4,7 +4,7 @@ import 'package:fincy/app/local_data.dart';
 import 'package:fincy/features/splits/pending_people.dart';
 import 'package:fincy/platform/contract.g.dart' show FincyHostApi;
 import 'package:fincy_engine/fincy_engine.dart' show IncomingSms;
-import 'package:flutter/widgets.dart';
+import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/testing.dart';
@@ -81,4 +81,27 @@ Future<MemoryKeyStore> keysWithKabir({int owes = 81000}) async {
     ),
   );
   return keys;
+}
+
+/// The balance row (or the lead card) that reads [sentence]: who owes whom is
+/// said to a screen reader, and shown as name, amount and direction.
+Finder balanceRow(String sentence) => find.byWidgetPredicate(
+  (w) => w is Semantics && w.properties.label == sentence,
+  description: 'balance row "$sentence"',
+);
+
+/// Opens the overview from the Splits tab.
+Future<void> openOverview(WidgetTester tester) async {
+  await tester.ensureVisible(find.text('Overview'));
+  await tester.pumpAndSettle();
+  await tester.tap(find.text('Overview'));
+  await tester.pumpAndSettle();
+}
+
+/// Scrolls to the balance row that reads [sentence] and taps it.
+Future<void> tapRow(WidgetTester tester, String sentence) async {
+  await tester.ensureVisible(balanceRow(sentence));
+  await tester.pumpAndSettle();
+  await tester.tap(balanceRow(sentence));
+  await tester.pumpAndSettle();
 }

@@ -13,6 +13,8 @@ import '../features/add/add_expense_page.dart';
 import '../features/auth/otp_page.dart';
 import '../features/auth/sign_in_page.dart';
 import '../features/banks/supported_banks_page.dart';
+import '../features/budgets/budget_detail_page.dart';
+import '../features/budgets/budget_edit_page.dart';
 import '../features/budgets/budget_new_page.dart';
 import '../features/budgets/budgets_page.dart';
 import '../features/calendar/calendar_page.dart';
@@ -57,6 +59,8 @@ import '../features/shell/not_found_page.dart';
 import '../features/shell/shell_page.dart';
 import '../features/splits/countdown_page.dart';
 import '../features/splits/group_page.dart';
+import '../features/splits/invites_card.dart';
+import '../features/splits/splits_overview.dart';
 import '../features/splits/limit_page.dart';
 import '../features/splits/new_group_page.dart';
 import '../features/splits/new_split_page.dart';
@@ -243,7 +247,25 @@ GoRouter createRouter({
         prefill: AddPrefill.fromQuery(state.uri.queryParameters),
       ),
     ),
-    GoRoute(path: Routes.budgetNew, builder: (_, _) => const BudgetNewPage()),
+    GoRoute(
+      path: Routes.budgetNew,
+      builder: (_, state) => BudgetNewPage(
+        category: state.uri.queryParameters['category'],
+        customId: int.tryParse(state.uri.queryParameters['custom'] ?? ''),
+      ),
+    ),
+    GoRoute(
+      path: Routes.budgetDetailPath,
+      builder: (_, state) => BudgetDetailPage(
+        category: state.uri.queryParameters['category'],
+        customId: int.tryParse(state.uri.queryParameters['custom'] ?? ''),
+      ),
+    ),
+    GoRoute(
+      path: Routes.budgetEditPath,
+      builder: (_, state) =>
+          BudgetEditPage(category: state.uri.queryParameters['category']),
+    ),
     GoRoute(
       path: Routes.balanceChecks,
       builder: (_, _) => const BalanceChecksPage(),
@@ -287,6 +309,11 @@ GoRouter createRouter({
       ),
     ),
     GoRoute(path: Routes.groupNew, builder: (_, _) => const NewGroupPage()),
+    GoRoute(
+      path: Routes.splitsOverview,
+      builder: (_, _) => const SplitsOverviewPage(),
+    ),
+    GoRoute(path: Routes.invites, builder: (_, _) => const InvitesPage()),
     GoRoute(
       path: Routes.justPaid,
       builder: (_, state) => JustPaidPage(

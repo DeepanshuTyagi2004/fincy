@@ -1,6 +1,8 @@
 import 'dart:convert';
 
+import 'package:fincy/app/dealt.dart';
 import 'package:fincy/features/splits/contact_picker.dart';
+import 'package:fincy/features/splits/group_avatar.dart';
 import 'package:fincy/features/splits/new_group_page.dart';
 import 'package:fincy/features/splits/person_grid.dart';
 import 'package:fincy/features/splits/group_page.dart';
@@ -9,6 +11,7 @@ import 'package:fincy/features/splits/split_snapshot.dart';
 import 'package:fincy/features/splits/splits_page.dart';
 import 'package:fincy/widgets/states.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart' show ProviderScope;
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../support/fake_api.dart';
@@ -95,6 +98,22 @@ void main() {
       expect(find.byType(SplitsPage), findsOneWidget);
       expect(find.text('Goa trip'), findsOneWidget);
       expect(find.text('2 people'), findsOneWidget);
+    });
+
+    shellTest('the colour shown is the colour the group keeps', (tester) async {
+      await openSplits(tester, _api(), location: '/groups/new');
+      Dealt shown() => tester.widget<GroupArt>(find.byType(GroupArt)).dealt!;
+      final first = shown();
+      await _tap(tester, find.byKey(const ValueKey('new-group-colour')));
+      final picked = shown();
+      expect(picked.pigment, isNot(first.pigment));
+      await _fill(tester, 'Group name', 'Goa trip');
+      await _tap(tester, find.text('Create group'));
+      final kept = ProviderScope.containerOf(
+        tester.element(find.byType(GroupPage)),
+      ).read(groupDealtProvider('group:g-new'));
+      expect(kept.pigment, picked.pigment);
+      expect(kept.flow, picked.flow);
     });
 
     shellTest('a group of only the user is allowed', (tester) async {

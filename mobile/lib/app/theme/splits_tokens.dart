@@ -66,6 +66,9 @@ abstract final class SplitsTokens {
   static const int gridNoteLines = 2;
   static const double dimmed = .55;
 
+  /// Group settings: the cover's least height.
+  static const double settingsCover = 200;
+
   /// New group: the big avatar orb.
   static const double newGroupOrb = 96;
 

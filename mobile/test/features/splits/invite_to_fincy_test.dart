@@ -110,20 +110,24 @@ Future<_Phone> _open(
   return phone;
 }
 
-Future<void> _pick(WidgetTester tester, String channel) async {
-  await tester.tap(find.text(channel));
+/// The row that sends by [channel]: sms, whatsApp, email or copy.
+Finder _way(String channel) => find.byKey(ValueKey('invite-channel-$channel'));
+
+Future<void> _send(WidgetTester tester, String channel) async {
+  await tester.ensureVisible(_way(channel));
+  await tester.pumpAndSettle();
+  await tester.tap(_way(channel));
   await tester.pumpAndSettle();
 }
 
-Future<void> _send(WidgetTester tester, String channel) async {
-  await _pick(tester, channel);
-  await tester.tap(
-    find.text(
-      channel == 'WhatsApp'
-          ? 'Send on WhatsApp'
-          : 'Send by ${channel == 'SMS' ? channel : channel.toLowerCase()}',
-    ),
-  );
+/// Which of WhatsApp and SMS is listed first.
+bool _whatsAppLeads(WidgetTester tester) =>
+    tester.getTopLeft(_way('whatsApp')).dy < tester.getTopLeft(_way('sms')).dy;
+
+Future<void> _more(WidgetTester tester) async {
+  await tester.ensureVisible(find.text('More ways'));
+  await tester.pumpAndSettle();
+  await tester.tap(find.text('More ways'));
   await tester.pumpAndSettle();
 }
 
@@ -144,7 +148,9 @@ void main() {
           size: const Size(320, 568),
         );
         expect(tester.takeException(), isNull);
-        expect(find.text('Send on WhatsApp'), findsOneWidget);
+        for (final way in ['whatsApp', 'sms', 'email', 'copy']) {
+          expect(_way(way), findsOneWidget);
+        }
       });
     }
 
@@ -167,11 +173,12 @@ void main() {
       );
     });
 
-    shellTest('WhatsApp starts selected when it can open', (tester) async {
+    shellTest('WhatsApp leads when it can open, and sends at a tap', (
+      tester,
+    ) async {
       final phone = await _open(tester, _api());
-      expect(find.text('Send on WhatsApp'), findsOneWidget);
-      await tester.tap(find.text('Send on WhatsApp'));
-      await tester.pumpAndSettle();
+      expect(_whatsAppLeads(tester), isTrue);
+      await _send(tester, 'whatsApp');
       final uri = phone.opened.single;
       expect(uri.host, 'wa.me');
       expect(uri.path, '/919811111111');
@@ -179,11 +186,10 @@ void main() {
       expect(phone.shared, isEmpty);
     });
 
-    shellTest('SMS starts selected when WhatsApp cannot open', (tester) async {
+    shellTest('SMS leads when WhatsApp cannot open', (tester) async {
       final phone = await _open(tester, _api(), canOpen: false);
-      expect(find.text('Send by SMS'), findsOneWidget);
-      await tester.tap(find.text('Send by SMS'));
-      await tester.pumpAndSettle();
+      expect(_whatsAppLeads(tester), isFalse);
+      await _send(tester, 'sms');
       final uri = phone.opened.single;
       expect(uri.scheme, 'sms');
       expect(uri.path, _phone);
@@ -191,24 +197,11 @@ void main() {
       expect(uri.toString(), startsWith('sms:$_phone?body=Hi%20Kabir'));
     });
 
-    shellTest('a tile picks the channel and the button follows', (
-      tester,
-    ) async {
-      await _open(tester, _api());
-      await _pick(tester, 'SMS');
-      expect(find.text('Send by SMS'), findsOneWidget);
-      await _pick(tester, 'Email');
-      expect(find.text('Send by email'), findsOneWidget);
-      await _pick(tester, 'Copy');
-      expect(find.text('Copy message'), findsOneWidget);
-      expect(find.text('Send on Copy'), findsNothing);
-    });
-
     shellTest('Email opens mailto with the message as the body', (
       tester,
     ) async {
       final phone = await _open(tester, _api());
-      await _send(tester, 'Email');
+      await _send(tester, 'email');
       final uri = phone.opened.single;
       expect(uri.scheme, 'mailto');
       expect(uri.queryParameters['body'], _message);
@@ -220,10 +213,9 @@ void main() {
         find.byKey(const ValueKey('invite-message')),
         'Join us',
       );
-      await _send(tester, 'SMS');
+      await _send(tester, 'sms');
       expect(phone.opened.single.queryParameters['body'], 'Join us');
-      await tester.tap(find.text('More ways'));
-      await tester.pumpAndSettle();
+      await _more(tester);
       expect(phone.shared, ['Join us']);
     });
 
@@ -232,8 +224,7 @@ void main() {
     ) async {
       final phone = await _open(tester, _api());
       phone.canOpen = false;
-      await tester.tap(find.text('Send on WhatsApp'));
-      await tester.pumpAndSettle();
+      await _send(tester, 'whatsApp');
       expect(phone.opened, isEmpty);
       expect(phone.shared, [_message]);
     });
@@ -243,32 +234,30 @@ void main() {
     ) async {
       final phone = await _open(tester, _api());
       phone.opens = false;
-      await _send(tester, 'Email');
+      await _send(tester, 'email');
       expect(phone.shared, [_message]);
     });
 
-    shellTest('a failing availability check leaves SMS selected', (
-      tester,
-    ) async {
+    shellTest('a failing availability check leaves SMS first', (tester) async {
       await _open(tester, _api(), supportThrows: true);
-      expect(find.text('Send by SMS'), findsOneWidget);
+      expect(_whatsAppLeads(tester), isFalse);
     });
 
-    shellTest('a choice made before the check ends is kept', (tester) async {
+    shellTest('a way can be used before the check ends', (tester) async {
       final gate = Completer<void>();
-      await _open(tester, _api(), gate: gate.future);
-      await _pick(tester, 'Email');
+      final phone = await _open(tester, _api(), gate: gate.future);
+      await _send(tester, 'email');
+      expect(phone.opened.single.scheme, 'mailto');
       gate.complete();
       await tester.pumpAndSettle();
-      expect(find.text('Send by email'), findsOneWidget);
+      expect(_whatsAppLeads(tester), isTrue);
     });
 
     shellTest('More ways opens the share sheet with the message', (
       tester,
     ) async {
       final phone = await _open(tester, _api());
-      await tester.tap(find.text('More ways'));
-      await tester.pumpAndSettle();
+      await _more(tester);
       expect(phone.shared, [_message]);
       expect(phone.opened, isEmpty);
     });
@@ -276,17 +265,14 @@ void main() {
     shellTest('a share sheet that will not open says so', (tester) async {
       final phone = await _open(tester, _api());
       phone.shareFails = true;
-      await tester.tap(find.text('More ways'));
-      await tester.pumpAndSettle();
+      await _more(tester);
       expect(phone.shared, isEmpty);
       expect(find.text("Could not open that app."), findsOneWidget);
     });
 
     shellTest('Copy puts the message on the clipboard', (tester) async {
       final phone = await _open(tester, _api());
-      await _pick(tester, 'Copy');
-      await tester.tap(find.text('Copy message'));
-      await tester.pumpAndSettle();
+      await _send(tester, 'copy');
       expect(phone.clipboard, _message);
       expect(find.text('Message copied'), findsOneWidget);
     });
@@ -295,22 +281,21 @@ void main() {
       tester,
     ) async {
       final phone = await _open(tester, _api(), phoneNumber: '98111 11111');
-      await tester.tap(find.text('Send on WhatsApp'));
-      await tester.pumpAndSettle();
+      await _send(tester, 'whatsApp');
       expect(phone.opened.last.path, '/919811111111');
-      await _send(tester, 'SMS');
+      await _send(tester, 'sms');
       expect(phone.opened.last.path, _phone);
     });
 
     shellTest('a 0-prefixed legacy number is normalised too', (tester) async {
       final phone = await _open(tester, _api(), phoneNumber: '09811111111');
-      await _send(tester, 'SMS');
+      await _send(tester, 'sms');
       expect(phone.opened.single.path, _phone);
     });
 
     shellTest('iOS puts the sms body after an ampersand', (tester) async {
       final phone = await _open(tester, _api(), ios: true);
-      await _send(tester, 'SMS');
+      await _send(tester, 'sms');
       expect(
         phone.opened.single.toString(),
         startsWith('sms:$_phone&body=Hi%20Kabir'),

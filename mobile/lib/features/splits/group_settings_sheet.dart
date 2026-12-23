@@ -14,6 +14,7 @@ import '../../l10n/gen/app_localizations.dart';
 import '../../widgets/confirm_dialog.dart';
 import '../../widgets/fincy_bottom_sheet.dart';
 import '../../widgets/fincy_button.dart';
+import '../../widgets/fincy_icon_button.dart';
 import '../../widgets/fincy_card.dart';
 import '../../widgets/section_header.dart';
 import '../../widgets/states.dart';
@@ -21,6 +22,7 @@ import 'add_person_sheet.dart';
 import 'group_avatar.dart';
 import 'files_repository.dart';
 import 'people_repository.dart';
+import 'person_grid.dart';
 import 'photo_picker.dart';
 import 'splits_models.dart';
 import 'splits_repository.dart';
@@ -298,80 +300,81 @@ class _SettingsBodyState extends ConsumerState<_SettingsBody> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          FincyCard(
-            padding: FincyCard.inset,
-            child: Focus(
-              onFocusChange: (focused) {
-                if (!focused) _saveName();
-              },
-              child: TextField(
-                controller: _name,
-                enabled: !_busy,
-                textCapitalization: TextCapitalization.sentences,
-                textInputAction: TextInputAction.done,
-                onSubmitted: _rename,
-                decoration: InputDecoration(labelText: l10n.splitsGroupName),
+          GroupCover(
+            art: GroupArt(groupId: _group.id, photoFileId: _group.photoFileId),
+            height: SplitsTokens.settingsCover,
+            child: Semantics(
+              label: l10n.splitsGroupPhotoLabel,
+              container: true,
+              explicitChildNodes: true,
+              child: Padding(
+                padding: const EdgeInsets.all(Space.s12),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    const SizedBox(height: SplitsTokens.settingsCover / 2),
+                    Wrap(
+                      spacing: Space.s8,
+                      runSpacing: Space.s8,
+                      children: [
+                        GroupCoverButton(
+                          label: _group.photoFileId == null
+                              ? l10n.splitsGroupPhotoAdd
+                              : l10n.splitsGroupPhotoChange,
+                          icon: Icons.photo_camera_outlined,
+                          onPressed: _busy ? null : _changePhoto,
+                        ),
+                        if (_group.photoFileId != null)
+                          GroupCoverButton(
+                            label: l10n.splitsRemovePhoto,
+                            icon: Icons.delete_outline_rounded,
+                            onPressed: _busy ? null : _removePhoto,
+                          ),
+                      ],
+                    ),
+                  ],
+                ),
               ),
             ),
           ),
           const SizedBox(height: Space.s16),
-          Row(
+          Focus(
+            onFocusChange: (focused) {
+              if (!focused) _saveName();
+            },
+            child: TextField(
+              controller: _name,
+              enabled: !_busy,
+              textCapitalization: TextCapitalization.sentences,
+              textInputAction: TextInputAction.done,
+              onSubmitted: _rename,
+              decoration: InputDecoration(labelText: l10n.splitsGroupName),
+            ),
+          ),
+          const SizedBox(height: Space.s24),
+          SectionHeader(
+            title: l10n.splitsMembers,
+            total: '${_group.members.length}',
+          ),
+          const SizedBox(height: Space.s12),
+          Wrap(
+            spacing: Space.s8,
+            runSpacing: Space.s8,
             children: [
-              Semantics(
-                label: l10n.splitsGroupPhotoLabel,
-                child: GroupAvatar(
-                  groupId: _group.id,
-                  photoFileId: _group.photoFileId,
-                  size: SplitsTokens.personOrb,
+              for (final m in others)
+                _MemberFace(
+                  name: m.name,
+                  removeLabel: l10n.splitsRemoveMember(m.name),
+                  onRemove: _busy ? null : () => _removeMember(m),
                 ),
+              AddTile(
+                icon: Icons.add_rounded,
+                label: l10n.splitsAddPeople,
+                onTap: _busy ? () {} : _addPeople,
               ),
-              const SizedBox(width: Space.s16),
-              Expanded(
-                child: FincyButton(
-                  label: _group.photoFileId == null
-                      ? l10n.splitsGroupPhotoAdd
-                      : l10n.splitsGroupPhotoChange,
-                  kind: FincyButtonKind.secondary,
-                  onPressed: _busy ? null : _changePhoto,
-                ),
-              ),
-              if (_group.photoFileId != null) ...[
-                const SizedBox(width: Space.s12),
-                Expanded(
-                  child: FincyButton(
-                    label: l10n.splitsRemovePhoto,
-                    kind: FincyButtonKind.secondary,
-                    onPressed: _busy ? null : _removePhoto,
-                  ),
-                ),
-              ],
             ],
           ),
-          if (others.isNotEmpty) ...[
-            const SizedBox(height: Space.s24),
-            SectionHeader(title: l10n.splitsMembers),
-            const SizedBox(height: Space.s12),
-            FincyCard(
-              child: Column(
-                children: separated([
-                  for (final m in others)
-                    OrbRow(
-                      leading: PersonOrb(
-                        id: m.userId,
-                        hue: m.orbHue,
-                        size: SplitsTokens.rowOrb,
-                      ),
-                      title: m.name,
-                      trailing: IconButton(
-                        tooltip: l10n.splitsRemoveMember(m.name),
-                        icon: const Icon(Icons.person_remove_outlined),
-                        onPressed: _busy ? null : () => _removeMember(m),
-                      ),
-                    ),
-                ]),
-              ),
-            ),
-          ],
           if (_group.pendingInvites.isNotEmpty) ...[
             const SizedBox(height: Space.s24),
             SectionHeader(title: l10n.splitsPendingInvites),
@@ -383,7 +386,7 @@ class _SettingsBodyState extends ConsumerState<_SettingsBody> {
                     OrbRow(
                       leading: PersonOrb(
                         id: p.userId,
-                        hue: p.orbHue,
+                        name: p.name,
                         size: SplitsTokens.rowOrb,
                       ),
                       title: p.name,
@@ -396,13 +399,6 @@ class _SettingsBodyState extends ConsumerState<_SettingsBody> {
               ),
             ),
           ],
-          const SizedBox(height: Space.s16),
-          FincyButton(
-            label: l10n.splitsAddPeople,
-            icon: Icons.person_add_alt_1_rounded,
-            kind: FincyButtonKind.secondary,
-            onPressed: _busy ? null : _addPeople,
-          ),
           if (_error != null) ...[
             const SizedBox(height: Space.s16),
             Semantics(
@@ -429,4 +425,59 @@ class _SettingsBodyState extends ConsumerState<_SettingsBody> {
       ),
     );
   }
+}
+
+/// A member's face with a remove button on its corner.
+class _MemberFace extends StatelessWidget {
+  const _MemberFace({
+    required this.name,
+    required this.removeLabel,
+    required this.onRemove,
+  });
+
+  final String name;
+  final String removeLabel;
+  final VoidCallback? onRemove;
+
+  @override
+  Widget build(BuildContext context) => SizedBox(
+    width: SplitsTokens.gridTileWidth,
+    child: Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        SizedBox(
+          width: SplitsTokens.gridTileWidth,
+          height: SplitsTokens.gridOrb + Space.s16,
+          child: Stack(
+            children: [
+              Align(
+                alignment: Alignment.bottomCenter,
+                child: PersonOrb(
+                  id: name,
+                  name: name,
+                  size: SplitsTokens.gridOrb,
+                ),
+              ),
+              Align(
+                alignment: AlignmentDirectional.topEnd,
+                child: FincyIconButton(
+                  icon: Icons.cancel_rounded,
+                  label: removeLabel,
+                  onPressed: onRemove,
+                ),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: Space.s4),
+        Text(
+          name,
+          maxLines: 2,
+          overflow: TextOverflow.ellipsis,
+          textAlign: TextAlign.center,
+          style: Theme.of(context).textTheme.labelLarge,
+        ),
+      ],
+    ),
+  );
 }

@@ -1063,13 +1063,13 @@ abstract class AppLocalizations {
   /// Title of the Budgets error state.
   ///
   /// In en, this message translates to:
-  /// **'Could not read your budgets'**
+  /// **'Budgets did not load'**
   String get budgetsErrorTitle;
 
   /// Message of the Budgets error state.
   ///
   /// In en, this message translates to:
-  /// **'Something went wrong reading the data on this phone.'**
+  /// **'Your limits are safe.'**
   String get budgetsErrorMessage;
 
   /// Retry button of the Budgets error state.
@@ -1219,7 +1219,7 @@ abstract class AppLocalizations {
   /// Confirm dialog body for removing a budget.
   ///
   /// In en, this message translates to:
-  /// **'Your payments stay. Only the monthly limit is removed.'**
+  /// **'Your payments stay. Only the limit goes.'**
   String get budgetRemoveMessage;
 
   /// Confirm dialog button that removes the budget.
@@ -2011,7 +2011,7 @@ abstract class AppLocalizations {
   /// Tab order page: how to reorder.
   ///
   /// In en, this message translates to:
-  /// **'Hold and drag a tab to move it. The first tab is where the app opens.'**
+  /// **'Move a tab with the arrows. The first tab is where the app opens.'**
   String get tabOrderHint;
 
   /// Tab order page: button that puts the tabs back in the original order.
@@ -2019,12 +2019,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Reset to default'**
   String get tabOrderReset;
-
-  /// Tab order page: screen reader label of a row's drag handle.
-  ///
-  /// In en, this message translates to:
-  /// **'Drag to move {tab}'**
-  String tabOrderDragTooltip(String tab);
 
   /// No description provided for @themeSystem.
   ///
@@ -3795,12 +3789,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'New split'**
   String get splitsAdd;
-
-  /// Splits: Back
-  ///
-  /// In en, this message translates to:
-  /// **'Back'**
-  String get splitsBack;
 
   /// Splits: Loading your splits
   ///
@@ -9665,12 +9653,6 @@ abstract class AppLocalizations {
   /// **'Copy'**
   String get inviteViaCopy;
 
-  /// Invite to Fincy: send button; channel is SMS, WhatsApp or Email
-  ///
-  /// In en, this message translates to:
-  /// **'{channel, select, sms{Send by SMS} whatsApp{Send on WhatsApp} other{Send by email}}'**
-  String inviteSendOn(String channel);
-
   /// Invite to Fincy: opens the share sheet
   ///
   /// In en, this message translates to:
@@ -9688,12 +9670,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Message'**
   String get inviteMessageLabel;
-
-  /// Invite to Fincy: screen reader name of the channel group
-  ///
-  /// In en, this message translates to:
-  /// **'Send with'**
-  String get inviteSendWith;
 
   /// Invite to Fincy row
   ///
@@ -12857,12 +12833,6 @@ abstract class AppLocalizations {
   /// **'Everyone is settled up'**
   String get splitsEveryoneSettled;
 
-  /// No description provided for @splitsEmptyHeadline.
-  ///
-  /// In en, this message translates to:
-  /// **'No open splits'**
-  String get splitsEmptyHeadline;
-
   /// No description provided for @splitsEmptySplitSub.
   ///
   /// In en, this message translates to:
@@ -12988,6 +12958,594 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Count as one'**
   String get linkedCountAsOneHint;
+
+  /// No description provided for @budgetsCanSpend.
+  ///
+  /// In en, this message translates to:
+  /// **'You can spend'**
+  String get budgetsCanSpend;
+
+  /// No description provided for @budgetsPerDayUntil.
+  ///
+  /// In en, this message translates to:
+  /// **'a day until {date} and stay inside your {limit}.'**
+  String budgetsPerDayUntil(String date, String limit);
+
+  /// No description provided for @budgetsOverBy.
+  ///
+  /// In en, this message translates to:
+  /// **'You are over by'**
+  String get budgetsOverBy;
+
+  /// No description provided for @budgetsCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 budget} other{{count} budgets}}'**
+  String budgetsCount(int count);
+
+  /// No description provided for @budgetsOverOf.
+  ///
+  /// In en, this message translates to:
+  /// **'over of {limit}'**
+  String budgetsOverOf(String limit);
+
+  /// No description provided for @budgetsWeek.
+  ///
+  /// In en, this message translates to:
+  /// **'This week'**
+  String get budgetsWeek;
+
+  /// No description provided for @budgetsFinished.
+  ///
+  /// In en, this message translates to:
+  /// **'Finished'**
+  String get budgetsFinished;
+
+  /// No description provided for @budgetsStartOne.
+  ///
+  /// In en, this message translates to:
+  /// **'Or start with one category'**
+  String get budgetsStartOne;
+
+  /// No description provided for @budgetsSuggestedAll.
+  ///
+  /// In en, this message translates to:
+  /// **'Suggested for everything'**
+  String get budgetsSuggestedAll;
+
+  /// No description provided for @budgetsSuggestMonthly.
+  ///
+  /// In en, this message translates to:
+  /// **'a month. {basis}.'**
+  String budgetsSuggestMonthly(String basis);
+
+  /// No description provided for @budgetOpenHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Opens the budget'**
+  String get budgetOpenHint;
+
+  /// No description provided for @budgetNamed.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} budget'**
+  String budgetNamed(String name);
+
+  /// No description provided for @budgetSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Budget saved'**
+  String get budgetSaved;
+
+  /// No description provided for @budgetUndo.
+  ///
+  /// In en, this message translates to:
+  /// **'Undo'**
+  String get budgetUndo;
+
+  /// No description provided for @budgetKeep.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep'**
+  String get budgetKeep;
+
+  /// No description provided for @budgetDetailOver.
+  ///
+  /// In en, this message translates to:
+  /// **'over. {spent} spent of {limit}.'**
+  String budgetDetailOver(String spent, String limit);
+
+  /// No description provided for @budgetDetailLeft.
+  ///
+  /// In en, this message translates to:
+  /// **'left. {spent} spent of {limit}.'**
+  String budgetDetailLeft(String spent, String limit);
+
+  /// No description provided for @budgetLimitLine.
+  ///
+  /// In en, this message translates to:
+  /// **'Limit {limit}'**
+  String budgetLimitLine(String limit);
+
+  /// No description provided for @budgetToday.
+  ///
+  /// In en, this message translates to:
+  /// **'Today'**
+  String get budgetToday;
+
+  /// No description provided for @budgetTouchLine.
+  ///
+  /// In en, this message translates to:
+  /// **'Touch the line to see a day'**
+  String get budgetTouchLine;
+
+  /// No description provided for @budgetDaySpent.
+  ///
+  /// In en, this message translates to:
+  /// **'{amount} that day'**
+  String budgetDaySpent(String amount);
+
+  /// No description provided for @budgetDayNothing.
+  ///
+  /// In en, this message translates to:
+  /// **'nothing that day'**
+  String get budgetDayNothing;
+
+  /// No description provided for @budgetPayments.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 payment} other{{count} payments}}'**
+  String budgetPayments(int count);
+
+  /// No description provided for @budgetAllDays.
+  ///
+  /// In en, this message translates to:
+  /// **'All days'**
+  String get budgetAllDays;
+
+  /// No description provided for @budgetNoPaymentsDay.
+  ///
+  /// In en, this message translates to:
+  /// **'No payments this day'**
+  String get budgetNoPaymentsDay;
+
+  /// No description provided for @budgetPace.
+  ///
+  /// In en, this message translates to:
+  /// **'At this pace {period} ends near {amount}.'**
+  String budgetPace(String period, String amount);
+
+  /// No description provided for @budgetPaceWeek.
+  ///
+  /// In en, this message translates to:
+  /// **'this week'**
+  String get budgetPaceWeek;
+
+  /// No description provided for @budgetPaceDates.
+  ///
+  /// In en, this message translates to:
+  /// **'the budget'**
+  String get budgetPaceDates;
+
+  /// No description provided for @budgetChangeLimit.
+  ///
+  /// In en, this message translates to:
+  /// **'Change limit'**
+  String get budgetChangeLimit;
+
+  /// No description provided for @budgetStarts.
+  ///
+  /// In en, this message translates to:
+  /// **'Starts {date}'**
+  String budgetStarts(String date);
+
+  /// No description provided for @budgetOlderHidden.
+  ///
+  /// In en, this message translates to:
+  /// **'Older payments are part of Premium.'**
+  String get budgetOlderHidden;
+
+  /// No description provided for @budgetGone.
+  ///
+  /// In en, this message translates to:
+  /// **'This budget is gone'**
+  String get budgetGone;
+
+  /// No description provided for @budgetGoneMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'It may have been removed.'**
+  String get budgetGoneMessage;
+
+  /// No description provided for @budgetGoneAction.
+  ///
+  /// In en, this message translates to:
+  /// **'See budgets'**
+  String get budgetGoneAction;
+
+  /// No description provided for @budgetUseSuggestion.
+  ///
+  /// In en, this message translates to:
+  /// **'Use {amount}, {months, plural, =1{from your last month} other{from your last {months} months}}'**
+  String budgetUseSuggestion(String amount, int months);
+
+  /// No description provided for @budgetCustom.
+  ///
+  /// In en, this message translates to:
+  /// **'Custom'**
+  String get budgetCustom;
+
+  /// No description provided for @budgetCustomTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Custom budget'**
+  String get budgetCustomTitle;
+
+  /// No description provided for @budgetName.
+  ///
+  /// In en, this message translates to:
+  /// **'Name'**
+  String get budgetName;
+
+  /// No description provided for @budgetNameHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Eating out, Goa trip'**
+  String get budgetNameHint;
+
+  /// No description provided for @budgetCovers.
+  ///
+  /// In en, this message translates to:
+  /// **'What it covers'**
+  String get budgetCovers;
+
+  /// No description provided for @budgetAddPayees.
+  ///
+  /// In en, this message translates to:
+  /// **'Add payees'**
+  String get budgetAddPayees;
+
+  /// No description provided for @budgetAddPayeesSub.
+  ///
+  /// In en, this message translates to:
+  /// **'Shops or people you pay'**
+  String get budgetAddPayeesSub;
+
+  /// No description provided for @budgetPayeesChosen.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 payee chosen} other{{count} payees chosen}}'**
+  String budgetPayeesChosen(int count);
+
+  /// No description provided for @budgetHowLong.
+  ///
+  /// In en, this message translates to:
+  /// **'How long'**
+  String get budgetHowLong;
+
+  /// No description provided for @budgetWeekly.
+  ///
+  /// In en, this message translates to:
+  /// **'Week'**
+  String get budgetWeekly;
+
+  /// No description provided for @budgetMonthly.
+  ///
+  /// In en, this message translates to:
+  /// **'Month'**
+  String get budgetMonthly;
+
+  /// No description provided for @budgetDates.
+  ///
+  /// In en, this message translates to:
+  /// **'Dates'**
+  String get budgetDates;
+
+  /// No description provided for @budgetPickDates.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick the dates'**
+  String get budgetPickDates;
+
+  /// No description provided for @budgetDatesSpan.
+  ///
+  /// In en, this message translates to:
+  /// **'{from} to {to}'**
+  String budgetDatesSpan(String from, String to);
+
+  /// No description provided for @budgetSetAmount.
+  ///
+  /// In en, this message translates to:
+  /// **'Set the amount'**
+  String get budgetSetAmount;
+
+  /// No description provided for @budgetNeedName.
+  ///
+  /// In en, this message translates to:
+  /// **'Give the budget a name'**
+  String get budgetNeedName;
+
+  /// No description provided for @budgetNeedCover.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a category or a payee'**
+  String get budgetNeedCover;
+
+  /// No description provided for @budgetNeedDates.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose the dates'**
+  String get budgetNeedDates;
+
+  /// No description provided for @budgetDatesTooLong.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a shorter run of dates'**
+  String get budgetDatesTooLong;
+
+  /// No description provided for @budgetNeedChoice.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose what it applies to'**
+  String get budgetNeedChoice;
+
+  /// No description provided for @budgetAmountTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Amount'**
+  String get budgetAmountTitle;
+
+  /// No description provided for @budgetEveryWeek.
+  ///
+  /// In en, this message translates to:
+  /// **'Every week'**
+  String get budgetEveryWeek;
+
+  /// No description provided for @budgetEveryMonth.
+  ///
+  /// In en, this message translates to:
+  /// **'Every month'**
+  String get budgetEveryMonth;
+
+  /// No description provided for @budgetAlreadySpent.
+  ///
+  /// In en, this message translates to:
+  /// **'{amount} already spent on these'**
+  String budgetAlreadySpent(String amount);
+
+  /// No description provided for @budgetPayeeSearch.
+  ///
+  /// In en, this message translates to:
+  /// **'Search payees'**
+  String get budgetPayeeSearch;
+
+  /// No description provided for @budgetChoosePayees.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose payees'**
+  String get budgetChoosePayees;
+
+  /// No description provided for @budgetNoPayee.
+  ///
+  /// In en, this message translates to:
+  /// **'No payee called “{query}”'**
+  String budgetNoPayee(String query);
+
+  /// No description provided for @budgetNoPayeesYet.
+  ///
+  /// In en, this message translates to:
+  /// **'No payments to pick a payee from yet'**
+  String get budgetNoPayeesYet;
+
+  /// No description provided for @budgetDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Done'**
+  String get budgetDone;
+
+  /// No description provided for @budgetDoneCount.
+  ///
+  /// In en, this message translates to:
+  /// **'Done, {count} chosen'**
+  String budgetDoneCount(int count);
+
+  /// No description provided for @budgetMeansLeft.
+  ///
+  /// In en, this message translates to:
+  /// **'{amount} left, about {perDay} a day'**
+  String budgetMeansLeft(String amount, String perDay);
+
+  /// No description provided for @budgetMeansLeftOnly.
+  ///
+  /// In en, this message translates to:
+  /// **'{amount} left'**
+  String budgetMeansLeftOnly(String amount);
+
+  /// No description provided for @budgetMeansOver.
+  ///
+  /// In en, this message translates to:
+  /// **'{amount} over already this month'**
+  String budgetMeansOver(String amount);
+
+  /// No description provided for @budgetMoreCategories.
+  ///
+  /// In en, this message translates to:
+  /// **'More'**
+  String get budgetMoreCategories;
+
+  /// No description provided for @profileCardStats.
+  ///
+  /// In en, this message translates to:
+  /// **'{months, plural, =1{1 month} other{{months} months}} tracked · {payments, plural, =1{1 payment} other{{payments} payments}}'**
+  String profileCardStats(int months, int payments);
+
+  /// No description provided for @profileCardSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved {percent}% of last month\'s money in.'**
+  String profileCardSaved(int percent);
+
+  /// No description provided for @profileBanksNote.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =0{None seen yet} =1{1 account} other{{count} accounts}}'**
+  String profileBanksNote(int count);
+
+  /// No description provided for @profileRecurringNote.
+  ///
+  /// In en, this message translates to:
+  /// **'What repeats'**
+  String get profileRecurringNote;
+
+  /// No description provided for @profileLinked.
+  ///
+  /// In en, this message translates to:
+  /// **'Linked'**
+  String get profileLinked;
+
+  /// No description provided for @profileLinkedNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Money that cancels'**
+  String get profileLinkedNote;
+
+  /// No description provided for @editProfilePhone.
+  ///
+  /// In en, this message translates to:
+  /// **'Phone'**
+  String get editProfilePhone;
+
+  /// No description provided for @editProfilePhoneNote.
+  ///
+  /// In en, this message translates to:
+  /// **'You sign in with this number, so it cannot be changed here.'**
+  String get editProfilePhoneNote;
+
+  /// No description provided for @banksBalanceChecks.
+  ///
+  /// In en, this message translates to:
+  /// **'Balance checks'**
+  String get banksBalanceChecks;
+
+  /// No description provided for @banksBalanceChecksSub.
+  ///
+  /// In en, this message translates to:
+  /// **'Money that moved without a message'**
+  String get banksBalanceChecksSub;
+
+  /// No description provided for @banksSupportedRowSub.
+  ///
+  /// In en, this message translates to:
+  /// **'What else Fincy can read'**
+  String get banksSupportedRowSub;
+
+  /// No description provided for @banksAddStatement.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a bank statement'**
+  String get banksAddStatement;
+
+  /// No description provided for @premiumBrand.
+  ///
+  /// In en, this message translates to:
+  /// **'Fincy Premium'**
+  String get premiumBrand;
+
+  /// No description provided for @helpHero.
+  ///
+  /// In en, this message translates to:
+  /// **'What do you need a hand with?'**
+  String get helpHero;
+
+  /// No description provided for @tabOrderOpensOn.
+  ///
+  /// In en, this message translates to:
+  /// **'Fincy opens on'**
+  String get tabOrderOpensOn;
+
+  /// No description provided for @tabOrderMoveUp.
+  ///
+  /// In en, this message translates to:
+  /// **'Move {tab} up'**
+  String tabOrderMoveUp(String tab);
+
+  /// No description provided for @tabOrderMoveDown.
+  ///
+  /// In en, this message translates to:
+  /// **'Move {tab} down'**
+  String tabOrderMoveDown(String tab);
+
+  /// No description provided for @settingsLook.
+  ///
+  /// In en, this message translates to:
+  /// **'Look'**
+  String get settingsLook;
+
+  /// No description provided for @settingsAlertsAndSafety.
+  ///
+  /// In en, this message translates to:
+  /// **'Alerts and safety'**
+  String get settingsAlertsAndSafety;
+
+  /// No description provided for @importCardTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'A payment missing?'**
+  String get importCardTitle;
+
+  /// No description provided for @paywallClose.
+  ///
+  /// In en, this message translates to:
+  /// **'Close'**
+  String get paywallClose;
+
+  /// No description provided for @bankSampleIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'You can add one message from the bank. Account numbers, card numbers and amounts are turned into zeros on this phone, before anything is sent.'**
+  String get bankSampleIntro;
+
+  /// No description provided for @bankSampleField.
+  ///
+  /// In en, this message translates to:
+  /// **'One message from the bank'**
+  String get bankSampleField;
+
+  /// No description provided for @bankSamplePaste.
+  ///
+  /// In en, this message translates to:
+  /// **'Paste'**
+  String get bankSamplePaste;
+
+  /// No description provided for @bankSamplePreview.
+  ///
+  /// In en, this message translates to:
+  /// **'What will be sent'**
+  String get bankSamplePreview;
+
+  /// No description provided for @bankSampleEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing yet. Paste a message and it shows here with its numbers hidden.'**
+  String get bankSampleEmpty;
+
+  /// No description provided for @bankSampleRefused.
+  ///
+  /// In en, this message translates to:
+  /// **'This message cannot be sent. Codes and login messages stay on your phone.'**
+  String get bankSampleRefused;
+
+  /// No description provided for @bankSampleInclude.
+  ///
+  /// In en, this message translates to:
+  /// **'Send this masked message with my request'**
+  String get bankSampleInclude;
+
+  /// No description provided for @bankSampleNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Names and UPI IDs are hidden where Fincy can spot them. Read the preview before you send.'**
+  String get bankSampleNote;
 }
 
 class _AppLocalizationsDelegate

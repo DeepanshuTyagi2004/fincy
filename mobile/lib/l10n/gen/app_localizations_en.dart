@@ -604,11 +604,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get budgetsLoading => 'Reading your budgets';
 
   @override
-  String get budgetsErrorTitle => 'Could not read your budgets';
+  String get budgetsErrorTitle => 'Budgets did not load';
 
   @override
-  String get budgetsErrorMessage =>
-      'Something went wrong reading the data on this phone.';
+  String get budgetsErrorMessage => 'Your limits are safe.';
 
   @override
   String get budgetsErrorRetry => 'Try again';
@@ -708,8 +707,7 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get budgetRemoveMessage =>
-      'Your payments stay. Only the monthly limit is removed.';
+  String get budgetRemoveMessage => 'Your payments stay. Only the limit goes.';
 
   @override
   String get budgetRemoveConfirm => 'Remove';
@@ -1129,15 +1127,10 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get tabOrderHint =>
-      'Hold and drag a tab to move it. The first tab is where the app opens.';
+      'Move a tab with the arrows. The first tab is where the app opens.';
 
   @override
   String get tabOrderReset => 'Reset to default';
-
-  @override
-  String tabOrderDragTooltip(String tab) {
-    return 'Drag to move $tab';
-  }
 
   @override
   String get themeSystem => 'System';
@@ -2224,9 +2217,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get splitsAdd => 'New split';
-
-  @override
-  String get splitsBack => 'Back';
 
   @override
   String get splitsLoading => 'Loading your splits';
@@ -6079,16 +6069,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get inviteViaCopy => 'Copy';
 
   @override
-  String inviteSendOn(String channel) {
-    String _temp0 = intl.Intl.selectLogic(channel, {
-      'sms': 'Send by SMS',
-      'whatsApp': 'Send on WhatsApp',
-      'other': 'Send by email',
-    });
-    return '$_temp0';
-  }
-
-  @override
   String get inviteMoreWays => 'More ways';
 
   @override
@@ -6098,9 +6078,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get inviteMessageLabel => 'Message';
-
-  @override
-  String get inviteSendWith => 'Send with';
 
   @override
   String get inviteCopyMessage => 'Copy message';
@@ -8123,9 +8100,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get splitsEveryoneSettled => 'Everyone is settled up';
 
   @override
-  String get splitsEmptyHeadline => 'No open splits';
-
-  @override
   String get splitsEmptySplitSub => 'From a payment, or type an amount';
 
   @override
@@ -8206,4 +8180,398 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get linkedCountAsOneHint => 'Count as one';
+
+  @override
+  String get budgetsCanSpend => 'You can spend';
+
+  @override
+  String budgetsPerDayUntil(String date, String limit) {
+    return 'a day until $date and stay inside your $limit.';
+  }
+
+  @override
+  String get budgetsOverBy => 'You are over by';
+
+  @override
+  String budgetsCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count budgets',
+      one: '1 budget',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String budgetsOverOf(String limit) {
+    return 'over of $limit';
+  }
+
+  @override
+  String get budgetsWeek => 'This week';
+
+  @override
+  String get budgetsFinished => 'Finished';
+
+  @override
+  String get budgetsStartOne => 'Or start with one category';
+
+  @override
+  String get budgetsSuggestedAll => 'Suggested for everything';
+
+  @override
+  String budgetsSuggestMonthly(String basis) {
+    return 'a month. $basis.';
+  }
+
+  @override
+  String get budgetOpenHint => 'Opens the budget';
+
+  @override
+  String budgetNamed(String name) {
+    return '$name budget';
+  }
+
+  @override
+  String get budgetSaved => 'Budget saved';
+
+  @override
+  String get budgetUndo => 'Undo';
+
+  @override
+  String get budgetKeep => 'Keep';
+
+  @override
+  String budgetDetailOver(String spent, String limit) {
+    return 'over. $spent spent of $limit.';
+  }
+
+  @override
+  String budgetDetailLeft(String spent, String limit) {
+    return 'left. $spent spent of $limit.';
+  }
+
+  @override
+  String budgetLimitLine(String limit) {
+    return 'Limit $limit';
+  }
+
+  @override
+  String get budgetToday => 'Today';
+
+  @override
+  String get budgetTouchLine => 'Touch the line to see a day';
+
+  @override
+  String budgetDaySpent(String amount) {
+    return '$amount that day';
+  }
+
+  @override
+  String get budgetDayNothing => 'nothing that day';
+
+  @override
+  String budgetPayments(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count payments',
+      one: '1 payment',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get budgetAllDays => 'All days';
+
+  @override
+  String get budgetNoPaymentsDay => 'No payments this day';
+
+  @override
+  String budgetPace(String period, String amount) {
+    return 'At this pace $period ends near $amount.';
+  }
+
+  @override
+  String get budgetPaceWeek => 'this week';
+
+  @override
+  String get budgetPaceDates => 'the budget';
+
+  @override
+  String get budgetChangeLimit => 'Change limit';
+
+  @override
+  String budgetStarts(String date) {
+    return 'Starts $date';
+  }
+
+  @override
+  String get budgetOlderHidden => 'Older payments are part of Premium.';
+
+  @override
+  String get budgetGone => 'This budget is gone';
+
+  @override
+  String get budgetGoneMessage => 'It may have been removed.';
+
+  @override
+  String get budgetGoneAction => 'See budgets';
+
+  @override
+  String budgetUseSuggestion(String amount, int months) {
+    String _temp0 = intl.Intl.pluralLogic(
+      months,
+      locale: localeName,
+      other: 'from your last $months months',
+      one: 'from your last month',
+    );
+    return 'Use $amount, $_temp0';
+  }
+
+  @override
+  String get budgetCustom => 'Custom';
+
+  @override
+  String get budgetCustomTitle => 'Custom budget';
+
+  @override
+  String get budgetName => 'Name';
+
+  @override
+  String get budgetNameHint => 'Eating out, Goa trip';
+
+  @override
+  String get budgetCovers => 'What it covers';
+
+  @override
+  String get budgetAddPayees => 'Add payees';
+
+  @override
+  String get budgetAddPayeesSub => 'Shops or people you pay';
+
+  @override
+  String budgetPayeesChosen(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count payees chosen',
+      one: '1 payee chosen',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get budgetHowLong => 'How long';
+
+  @override
+  String get budgetWeekly => 'Week';
+
+  @override
+  String get budgetMonthly => 'Month';
+
+  @override
+  String get budgetDates => 'Dates';
+
+  @override
+  String get budgetPickDates => 'Pick the dates';
+
+  @override
+  String budgetDatesSpan(String from, String to) {
+    return '$from to $to';
+  }
+
+  @override
+  String get budgetSetAmount => 'Set the amount';
+
+  @override
+  String get budgetNeedName => 'Give the budget a name';
+
+  @override
+  String get budgetNeedCover => 'Choose a category or a payee';
+
+  @override
+  String get budgetNeedDates => 'Choose the dates';
+
+  @override
+  String get budgetDatesTooLong => 'Choose a shorter run of dates';
+
+  @override
+  String get budgetNeedChoice => 'Choose what it applies to';
+
+  @override
+  String get budgetAmountTitle => 'Amount';
+
+  @override
+  String get budgetEveryWeek => 'Every week';
+
+  @override
+  String get budgetEveryMonth => 'Every month';
+
+  @override
+  String budgetAlreadySpent(String amount) {
+    return '$amount already spent on these';
+  }
+
+  @override
+  String get budgetPayeeSearch => 'Search payees';
+
+  @override
+  String get budgetChoosePayees => 'Choose payees';
+
+  @override
+  String budgetNoPayee(String query) {
+    return 'No payee called “$query”';
+  }
+
+  @override
+  String get budgetNoPayeesYet => 'No payments to pick a payee from yet';
+
+  @override
+  String get budgetDone => 'Done';
+
+  @override
+  String budgetDoneCount(int count) {
+    return 'Done, $count chosen';
+  }
+
+  @override
+  String budgetMeansLeft(String amount, String perDay) {
+    return '$amount left, about $perDay a day';
+  }
+
+  @override
+  String budgetMeansLeftOnly(String amount) {
+    return '$amount left';
+  }
+
+  @override
+  String budgetMeansOver(String amount) {
+    return '$amount over already this month';
+  }
+
+  @override
+  String get budgetMoreCategories => 'More';
+
+  @override
+  String profileCardStats(int months, int payments) {
+    String _temp0 = intl.Intl.pluralLogic(
+      months,
+      locale: localeName,
+      other: '$months months',
+      one: '1 month',
+    );
+    String _temp1 = intl.Intl.pluralLogic(
+      payments,
+      locale: localeName,
+      other: '$payments payments',
+      one: '1 payment',
+    );
+    return '$_temp0 tracked · $_temp1';
+  }
+
+  @override
+  String profileCardSaved(int percent) {
+    return 'Saved $percent% of last month\'s money in.';
+  }
+
+  @override
+  String profileBanksNote(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count accounts',
+      one: '1 account',
+      zero: 'None seen yet',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get profileRecurringNote => 'What repeats';
+
+  @override
+  String get profileLinked => 'Linked';
+
+  @override
+  String get profileLinkedNote => 'Money that cancels';
+
+  @override
+  String get editProfilePhone => 'Phone';
+
+  @override
+  String get editProfilePhoneNote =>
+      'You sign in with this number, so it cannot be changed here.';
+
+  @override
+  String get banksBalanceChecks => 'Balance checks';
+
+  @override
+  String get banksBalanceChecksSub => 'Money that moved without a message';
+
+  @override
+  String get banksSupportedRowSub => 'What else Fincy can read';
+
+  @override
+  String get banksAddStatement => 'Add a bank statement';
+
+  @override
+  String get premiumBrand => 'Fincy Premium';
+
+  @override
+  String get helpHero => 'What do you need a hand with?';
+
+  @override
+  String get tabOrderOpensOn => 'Fincy opens on';
+
+  @override
+  String tabOrderMoveUp(String tab) {
+    return 'Move $tab up';
+  }
+
+  @override
+  String tabOrderMoveDown(String tab) {
+    return 'Move $tab down';
+  }
+
+  @override
+  String get settingsLook => 'Look';
+
+  @override
+  String get settingsAlertsAndSafety => 'Alerts and safety';
+
+  @override
+  String get importCardTitle => 'A payment missing?';
+
+  @override
+  String get paywallClose => 'Close';
+
+  @override
+  String get bankSampleIntro =>
+      'You can add one message from the bank. Account numbers, card numbers and amounts are turned into zeros on this phone, before anything is sent.';
+
+  @override
+  String get bankSampleField => 'One message from the bank';
+
+  @override
+  String get bankSamplePaste => 'Paste';
+
+  @override
+  String get bankSamplePreview => 'What will be sent';
+
+  @override
+  String get bankSampleEmpty =>
+      'Nothing yet. Paste a message and it shows here with its numbers hidden.';
+
+  @override
+  String get bankSampleRefused =>
+      'This message cannot be sent. Codes and login messages stay on your phone.';
+
+  @override
+  String get bankSampleInclude => 'Send this masked message with my request';
+
+  @override
+  String get bankSampleNote =>
+      'Names and UPI IDs are hidden where Fincy can spot them. Read the preview before you send.';
 }

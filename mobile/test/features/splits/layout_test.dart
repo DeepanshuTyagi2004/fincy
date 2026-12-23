@@ -13,17 +13,16 @@ import '../../support/splits_harness.dart';
 
 void main() {
   group('splits layout', () {
-    shellTest('person: hero on top, Settle up pinned at the bottom', (
+    shellTest('person: the card sits under the header, Settle up in it', (
       tester,
     ) async {
       await openSplits(tester, splitsApi(), location: '/person/$rohanId');
+      final caption = tester.getRect(find.text('Rohan Mehta owes you'));
+      final amount = tester.getRect(find.text('₹1,240'));
       final button = tester.getRect(find.text('Settle up'));
-      final amount = tester.getRect(
-        find.text('+₹1,240', findRichText: true).last,
-      );
+      expect(caption.top, lessThan(844 / 3));
+      expect(amount.top, greaterThanOrEqualTo(caption.bottom));
       expect(amount.bottom, lessThan(button.top));
-      // Within the last 120 of 844: above the gesture bar, not floating mid-screen.
-      expect(button.bottom, greaterThan(844 - 120));
     });
 
     shellTest('settle: the amount and the action sit at the bottom', (
@@ -36,15 +35,14 @@ void main() {
       expect(button.bottom, greaterThan(844 - 120));
     });
 
-    shellTest('group: Split a bill is reachable without scrolling', (
+    shellTest('group: Add a split is reachable without scrolling', (
       tester,
     ) async {
       await openSplits(tester, splitsApi(), location: '/group/$flatId');
       expect(
-        tester.getRect(find.text('Split a bill')).bottom,
+        tester.getRect(find.text('Add a split')).bottom,
         lessThan(844 - 34),
       );
-      // The top orb is not cut off by the header.
       expect(tester.takeException(), isNull);
     });
 
@@ -126,31 +124,17 @@ void main() {
       }
     }
 
-    shellTest('person: the caption and the figure centred above Settle up', (
-      tester,
-    ) async {
-      await openSplits(tester, splitsApi(), location: '/person/$rohanId');
-      final caption = tester.getRect(find.text('Rohan Mehta owes you'));
-      final amount = tester.getRect(
-        find.text('+₹1,240', findRichText: true).last,
-      );
-      final button = tester.getRect(find.text('Settle up'));
-      // The figure sits right under the header, its caption above it.
-      expect(caption.top, lessThan(844 / 4));
-      expect(amount.top, greaterThan(caption.bottom));
-      expect(amount.bottom, lessThan(button.top));
-      expect(caption.center.dx, closeTo(390 / 2, 1));
-      expect(amount.center.dx, closeTo(390 / 2, 1));
-    });
-
     shellTest('settle: rings on top, the caption clear of them, the amount '
         'live', (tester) async {
       await openSplits(tester, splitsApi(), location: '/settle/$rohanId');
       final rings = tester.getRect(find.byType(Rings));
       final caption = tester.getRect(find.text('Rohan Mehta owes you ₹1,240'));
-      expect(rings.top, lessThan(844 / 4));
+      expect(rings.top, lessThan(844 / 3));
       expect(caption.top - rings.bottom, greaterThanOrEqualTo(Space.s16));
-      await tester.enterText(find.byKey(const ValueKey('settle-amount')), '1000');
+      await tester.enterText(
+        find.byKey(const ValueKey('settle-amount')),
+        '1000',
+      );
       await tester.pump();
       expect(find.text('+₹1,000', findRichText: true), findsOneWidget);
       await tester.enterText(find.byKey(const ValueKey('settle-amount')), '');

@@ -62,7 +62,8 @@ void main() {
       expect(find.text('Added by you · 5 Dec 2026'), findsOneWidget);
       expect(find.text('Edited by Rohan Mehta'), findsOneWidget);
       expect(find.text('Paid by you'), findsOneWidget);
-      expect(find.text('5 Dec 2026'), findsOneWidget);
+      // On the sheet and, behind it, as the group's day heading.
+      expect(find.text('5 Dec 2026'), findsNWidgets(2));
       await tester.tap(find.text('Edit'));
       await tester.pumpAndSettle();
       expect(find.byType(SplitForm), findsOneWidget);

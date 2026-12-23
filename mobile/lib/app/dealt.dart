@@ -126,6 +126,19 @@ class DealDeck {
     return pick < last ? pick : pick + 1;
   }
 
+  /// A random silk that is not [avoid], stored nowhere: what a group will get,
+  /// shown before it exists. Store it with [keepAs].
+  Dealt draw({Dealt? avoid}) => Dealt(
+    _other(_dealtCategories.length, avoid?._colour),
+    _other(Dealt._flows.length, avoid?._flow),
+  );
+
+  /// Stores [dealt] as what [key] has, kept like a group's colour.
+  void keepAs(String key, Dealt dealt) {
+    _cards[stableHash(key)] = (dealt: dealt, keep: true);
+    _save();
+  }
+
   /// Finishes when the last deal is stored.
   Future<void> get saved => _saving;
 

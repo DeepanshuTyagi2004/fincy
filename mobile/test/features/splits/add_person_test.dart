@@ -2,7 +2,7 @@ import 'dart:convert';
 
 import 'package:fincy/features/splits/contact_picker.dart';
 import 'package:fincy/features/splits/phone_number.dart';
-import 'package:fincy/widgets/fincy_button.dart';
+import 'package:fincy/widgets/list_row.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -107,7 +107,7 @@ void main() {
         keys: await keysWithKabir(owes: 0),
       );
       await _tap(tester, find.text('Add person'));
-      await _tap(tester, find.widgetWithText(ListTile, 'Kabir Shah'));
+      await _tap(tester, find.widgetWithText(ListRow, 'Kabir Shah'));
       expect(
         api.requests.singleWhere((r) => r.path == '/v1/people/lookup').body,
         {'phone': '+919811111111'},
@@ -379,10 +379,8 @@ void main() {
       // The sheet is usable again.
       expect(
         tester
-            .widget<FincyButton>(
-              find.widgetWithText(FincyButton, 'Pick from contacts'),
-            )
-            .onPressed,
+            .widget<ListRow>(find.byKey(const ValueKey('add-person-contacts')))
+            .onTap,
         isNotNull,
       );
     });
@@ -522,8 +520,8 @@ void main() {
         'kab',
       );
       await tester.pumpAndSettle();
-      expect(find.widgetWithText(ListTile, 'Rohan Mehta'), findsNothing);
-      await _tap(tester, find.widgetWithText(ListTile, 'Kabir Shah'));
+      expect(find.widgetWithText(ListRow, 'Rohan Mehta'), findsNothing);
+      await _tap(tester, find.widgetWithText(ListRow, 'Kabir Shah'));
       // Back on the form with Kabir picked.
       expect(find.text('Which number?'), findsNothing);
       expect(
@@ -540,7 +538,7 @@ void main() {
       await tester.tap(find.byTooltip('Group settings'));
       await tester.pumpAndSettle();
       await _tap(tester, find.text('Add people'));
-      await _tap(tester, find.widgetWithText(ListTile, 'Rohan Mehta'));
+      await _tap(tester, find.widgetWithText(ListRow, 'Rohan Mehta'));
       expect(
         api.requests
             .singleWhere((r) => r.path == '/v1/groups/$flatId/invites/users')
@@ -555,7 +553,7 @@ void main() {
       final api = _api();
       await openSplits(tester, api, location: '/split/new');
       await _tap(tester, find.text('Add person'));
-      await _tap(tester, find.widgetWithText(ListTile, 'Rohan Mehta'));
+      await _tap(tester, find.widgetWithText(ListRow, 'Rohan Mehta'));
       expect(find.text('Pick from contacts'), findsNothing);
       expect(api.count('POST', '/v1/connections'), 0);
     });

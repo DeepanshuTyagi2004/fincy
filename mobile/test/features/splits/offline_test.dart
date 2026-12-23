@@ -50,7 +50,7 @@ void main() {
         offline: true,
       );
       expect(find.byType(SplitsPage), findsOneWidget);
-      expect(find.text('Kabir Shah owes you ₹810'), findsOneWidget);
+      expect(balanceRow('Kabir Shah owes you ₹810'), findsOneWidget);
       expect(
         find.text('The list below has only people not on Fincy yet.'),
         findsOneWidget,
@@ -80,7 +80,7 @@ void main() {
       final release = Completer<void>();
       api.gate = release.future;
       await openSplits(tester, api, keys: await keysWithKabir());
-      expect(find.text('Kabir Shah owes you ₹810'), findsOneWidget);
+      expect(balanceRow('Kabir Shah owes you ₹810'), findsOneWidget);
       expect(find.text('Loading your splits'), findsOneWidget);
       expect(find.byType(LoadingState), findsNothing);
       release.complete();
@@ -95,9 +95,8 @@ void main() {
         ..on('GET', '/v1/me', (_) => const FakeReply(500, {}));
       await openSplits(tester, api, keys: await keysWithKabir());
       expect(find.text('Flat 302'), findsOneWidget);
-      await tester.tap(find.text('Overview'));
-      await tester.pumpAndSettle();
-      expect(find.text('Kabir Shah owes you ₹810'), findsOneWidget);
+      await openOverview(tester);
+      expect(balanceRow('Kabir Shah owes you ₹810'), findsOneWidget);
     });
 
     shellTest('a phone with no saved owner asks /v1/me and saves it', (
@@ -108,9 +107,8 @@ void main() {
       keys.values.remove(dataOwnerKeyName);
       await openSplits(tester, api, keys: keys);
       expect(find.text('Flat 302'), findsOneWidget);
-      await tester.tap(find.text('Overview'));
-      await tester.pumpAndSettle();
-      expect(find.text('Kabir Shah owes you ₹810'), findsOneWidget);
+      await openOverview(tester);
+      expect(balanceRow('Kabir Shah owes you ₹810'), findsOneWidget);
       expect(String.fromCharCodes(keys.values[dataOwnerKeyName]!), meId);
     });
 
@@ -190,7 +188,7 @@ void main() {
     ) async {
       final api = splitsApi();
       await openSplits(tester, api, location: '/person/$rohanId');
-      expect(find.text('+₹1,240', findRichText: true), findsWidgets);
+      expect(find.text('₹1,240'), findsOneWidget);
       api.gate = Completer<void>().future;
       _container(
         tester,
@@ -199,7 +197,7 @@ void main() {
       await tester.pump();
       await tester.pump();
       expect(find.byType(LoadingState), findsOneWidget);
-      expect(find.text('+₹1,240', findRichText: true), findsNothing);
+      expect(find.text('₹1,240'), findsNothing);
     });
   });
 
@@ -293,14 +291,13 @@ void main() {
               : const FakeReply(200, []),
         );
       await openSplits(tester, api, keys: await keysWithKabir());
-      expect(find.text('Kabir Shah owes you ₹810'), findsOneWidget);
+      expect(balanceRow('Kabir Shah owes you ₹810'), findsOneWidget);
       expect(find.byType(UnreachableState), findsOneWidget);
       down = false;
       await _tap(tester, find.text('Try again'));
       expect(find.byType(UnreachableState), findsNothing);
-      await tester.tap(find.text('Overview'));
-      await tester.pumpAndSettle();
-      expect(find.text('Kabir Shah owes you ₹810'), findsOneWidget);
+      await openOverview(tester);
+      expect(balanceRow('Kabir Shah owes you ₹810'), findsOneWidget);
     });
 
     shellTest('a group split needs the group: its failure shows the state '

@@ -1,277 +1,372 @@
-import 'dart:async';
-
-import 'package:fincy_engine/fincy_engine.dart' show Paise;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
-import '../../app/format.dart';
+import '../../app/catch_up.dart';
+import '../../app/dealt.dart';
+import '../../app/refresh_actions.dart';
 import '../../app/routes.dart';
 import '../../app/theme/fincy_colors.dart';
+import '../../app/theme/fincy_type.dart';
 import '../../app/theme/splits_tokens.dart';
 import '../../app/theme/tokens.dart';
 import '../../l10n/gen/app_localizations.dart';
-import '../../widgets/fincy_bottom_sheet.dart';
-import '../../widgets/fincy_card.dart';
-import '../../widgets/list_row.dart';
-import '../../widgets/swipe_action.dart';
-import 'invite_to_fincy_sheet.dart';
+import '../../widgets/asking_card.dart';
+import '../../widgets/fincy_button.dart';
+import '../../widgets/fincy_refresh.dart';
+import '../../widgets/fincy_scaffold.dart';
+import '../../widgets/fincy_segmented.dart';
+import '../../widgets/section_header.dart';
+import '../../widgets/states.dart';
+import 'balance_rows.dart';
+import 'group_avatar.dart';
 import 'pending_people.dart';
-import 'remove_pending_person.dart';
+import 'splits_data.dart';
 import 'splits_models.dart';
+import 'splits_repository.dart';
 import 'splits_widgets.dart';
 
-/// One person on the Overview tab: their net with you and where it comes from.
-class _Person {
-  const _Person({
-    required this.id,
-    required this.name,
-    required this.hue,
-    required this.net,
-    required this.lines,
-    this.phone,
-    this.cancelsOut = false,
-  });
+/// Who owes whom: where you stand overall, then every open balance by person
+/// or by group. Server numbers, plus the people kept on this phone.
+class SplitsOverviewPage extends ConsumerStatefulWidget {
+  const SplitsOverviewPage({super.key});
 
-  final String id;
-  final String name;
-  final String? hue;
-  final int net;
-  final List<String> lines;
-
-  /// Set for someone kept only on this phone (they can be removed).
-  final String? phone;
-
-  /// Parts that are owed and add up to nothing.
-  final bool cancelsOut;
+  @override
+  ConsumerState<SplitsOverviewPage> createState() => _SplitsOverviewPageState();
 }
 
-/// The Overview tab: one row per person (Fincy users and phone-only people),
-/// largest amount first, each with its breakdown by group and one-to-one.
-/// [breakdown] is null while the server part has not loaded or failed (#95:
-/// never a stale figure); the phone-only people show regardless.
-class SplitsOverview extends StatelessWidget {
-  const SplitsOverview({
-    super.key,
-    required this.breakdown,
-    required this.pending,
-    required this.serverError,
-    required this.showServerNotice,
-    required this.onRetry,
-  });
-
-  /// False when the page already says the server part is missing.
-  final bool showServerNotice;
-
-  final List<BalanceBreakdown>? breakdown;
-  final PendingState pending;
-  final Object? serverError;
-  final VoidCallback onRetry;
+class _SplitsOverviewPageState extends ConsumerState<SplitsOverviewPage> {
+  /// People first.
+  int _tab = 0;
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final text = Theme.of(context).textTheme;
-    String signed(int paise) => formatRupees(
-      Paise(paise),
-      paise: paise % 100 != 0,
-      sign: paise > 0 ? AmountSign.income : AmountSign.spend,
-    );
-    final people = <_Person>[
-      for (final b in breakdown ?? const <BalanceBreakdown>[])
-        _Person(
-          id: b.userId,
-          // A deleted account has no name.
-          name: b.name.isEmpty ? l10n.splitsSomeone : b.name,
-          hue: b.orbHue,
-          net: b.netPaise,
-          cancelsOut: b.netPaise == 0 && b.parts.any((p) => p.netPaise != 0),
-          lines: [
-            for (final p in b.parts)
-              l10n.splitsPartLine(
-                p.groupId == null
-                    ? l10n.splitsJustYouTwo
-                    : p.groupName ?? l10n.splitsDeletedGroup,
-                signed(p.netPaise),
-              ),
-          ],
+    final data = SplitsData.watch(ref);
+    final pending = data.pending;
+
+    final Widget body;
+    if (!pending.hasValue ||
+        (!data.serverLoaded && pending.requireValue.members.isEmpty)) {
+      body = pending.hasError || data.serverError != null
+          ? networkErrorStateFor(
+              data.serverError ?? pending.error!,
+              onRetry: () {
+                ref.invalidate(pendingPeopleProvider);
+                refreshSplits(ref);
+              },
+              fallbackTitle: l10n.splitsErrorTitle,
+              fallbackMessage: l10n.splitsErrorMessage,
+            )
+          : LoadingState(message: l10n.splitsLoading);
+    } else {
+      body = FincyRefresh(
+        onRefresh: () async {
+          refreshSplits(ref);
+          await ref.read(catchUpProvider).pull();
+        },
+        onHardRefresh: () => hardRefreshWithNote(context, ref),
+        child: SingleChildScrollView(
+          physics: const AlwaysScrollableScrollPhysics(),
+          padding: EdgeInsets.fromLTRB(
+            Space.screen,
+            Space.s8,
+            Space.screen,
+            FincyContentInset.of(context) + Space.s24,
+          ),
+          child: _content(data, pending.requireValue),
         ),
-      for (final m in pending.members)
-        // Settled phone-only people have no row, like the server's.
-        if (pending.net(m.id) != 0)
-          _Person(
-            id: m.id,
-            name: m.name,
-            hue: null,
-            phone: m.phone,
-            net: pending.net(m.id),
-            lines: [
-              l10n.splitsPartLine(
-                l10n.splitsOnlyOnPhone,
-                signed(pending.net(m.id)),
-              ),
-            ],
-          ),
-    ]..sort((a, b) => b.net.abs().compareTo(a.net.abs()));
+      );
+    }
 
-    final notice = breakdown != null || !showServerNotice
-        ? null
-        : serverError == null
-        ? Text(
-            l10n.splitsLoading,
-            style: text.bodyMedium!.copyWith(color: context.fincyColors.text2),
-          )
-        : ServerPartNotice(error: serverError!, onRetry: onRetry);
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        if (notice != null) ...[
-          notice,
-          if (people.isNotEmpty) const SizedBox(height: Space.s12),
-        ],
-        if (people.isNotEmpty)
-          FincyCard(
-            child: Column(
-              children: separated([
-                for (final p in people) _OverviewRow(person: p),
-              ]),
-            ),
-          )
-        else if (notice == null && showServerNotice)
-          Text(
-            l10n.splitsOverviewEmpty,
-            style: text.bodyMedium!.copyWith(color: context.fincyColors.text2),
-          ),
-      ],
-    );
-  }
-}
-
-class _OverviewRow extends ConsumerWidget {
-  const _OverviewRow({required this.person});
-
-  final _Person person;
-
-  Future<void> _menu(BuildContext context, WidgetRef ref) {
-    final l10n = AppLocalizations.of(context);
-    return showFincyBottomSheet<void>(
-      context,
-      title: person.name,
-      builder: (sheet) => Column(
-        mainAxisSize: MainAxisSize.min,
+    return FincyScaffold(
+      body: Column(
         children: [
-          ListRow(
-            key: const ValueKey('overview-row-invite'),
-            icon: Icons.person_add_alt_1_rounded,
-            title: l10n.inviteToFincyTitle,
-            onTap: () {
-              Navigator.of(sheet).pop();
-              showInviteToFincy(
-                context,
-                name: person.name,
-                phone: person.phone!,
-                id: person.id,
-              );
-            },
-          ),
-          ListRow(
-            key: const ValueKey('overview-row-remove'),
-            icon: Icons.delete_outline_rounded,
-            iconColor: context.fincyColors.error,
-            title: l10n.splitsRemovePerson(person.name),
-            onTap: () {
-              Navigator.of(sheet).pop();
-              unawaited(_remove(context, ref));
-            },
-          ),
+          SplitsHeader(title: l10n.splitsOverview),
+          Expanded(child: body),
         ],
       ),
     );
   }
 
-  Future<void> _remove(BuildContext context, WidgetRef ref) =>
-      removePendingPerson(context, ref, id: person.id, name: person.name);
+  Widget _content(SplitsData data, PendingState pending) {
+    final l10n = AppLocalizations.of(context);
+    final colors = context.fincyColors;
+    final text = Theme.of(context).textTheme;
+    final groups = data.groups.value;
+    final deviceOnly = groups == null || data.balances.value == null;
+    final breakdown = data.shownBreakdown;
+    final people = openPeople(l10n, breakdown, pending);
+    final tab = deviceOnly ? 0 : _tab;
+
+    final Widget notice;
+    if (breakdown != null) {
+      notice = const SizedBox.shrink();
+    } else if (deviceOnly) {
+      notice = Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(
+            data.serverError == null
+                ? l10n.splitsLoading
+                : l10n.splitsDeviceOnlyNote,
+            style: text.bodyMedium!.copyWith(color: colors.text2),
+          ),
+          if (data.serverError != null) ...[
+            const SizedBox(height: Space.s16),
+            ServerPartNotice(
+              error: data.serverError!,
+              onRetry: () => refreshSplits(ref),
+            ),
+          ],
+        ],
+      );
+    } else {
+      notice = data.breakdown.error == null
+          ? Text(
+              l10n.splitsLoading,
+              style: text.bodyMedium!.copyWith(color: colors.text2),
+            )
+          : ServerPartNotice(
+              error: data.breakdown.error!,
+              onRetry: () => refreshSplits(ref),
+            );
+    }
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        _Total(data: data),
+        const SizedBox(height: Space.s16),
+        notice,
+        if (!deviceOnly) ...[
+          FincySegmented(
+            keyPrefix: 'splits-tab',
+            labels: [l10n.splitsPeople, l10n.splitsGroups],
+            selected: tab,
+            onChanged: (i) => setState(() => _tab = i),
+          ),
+        ],
+        const SizedBox(height: Space.s8),
+        if (tab == 0) ..._people(people, loaded: breakdown != null),
+        if (tab == 1) ..._groups(groups!, breakdown),
+      ],
+    );
+  }
+
+  List<Widget> _people(List<OpenPerson> people, {required bool loaded}) {
+    final l10n = AppLocalizations.of(context);
+    if (people.isEmpty) {
+      return [
+        if (loaded)
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: Space.s16),
+            child: Text(
+              l10n.splitsOverviewEmpty,
+              style: Theme.of(context).textTheme.bodyMedium!.copyWith(
+                color: context.fincyColors.text2,
+              ),
+            ),
+          ),
+      ];
+    }
+    final collect = [
+      for (final p in people)
+        if (p.net > 0) p,
+    ];
+    final pay = [
+      for (final p in people)
+        if (p.net < 0) p,
+    ];
+    final even = [
+      for (final p in people)
+        if (p.net == 0) p,
+    ];
+    return [
+      for (final (title, list) in [
+        (l10n.splitsToCollect, collect),
+        (l10n.splitsToPay, pay),
+        (l10n.splitsBalancesCancelOut, even),
+      ])
+        if (list.isNotEmpty) ...[
+          const SizedBox(height: Space.s16),
+          SectionHeader(title: title),
+          for (final p in list)
+            PersonBalanceRow(
+              key: ValueKey('balance-row-${p.id}'),
+              person: p,
+              detailed: true,
+              action: p.net < 0
+                  ? FincyButton(
+                      key: ValueKey('overview-settle-${p.id}'),
+                      label: l10n.splitsSettleUp,
+                      kind: FincyButtonKind.secondary,
+                      expand: false,
+                      onPressed: () => context.push(Routes.settleOf(p.id)),
+                    )
+                  : null,
+            ),
+        ],
+    ];
+  }
+
+  List<Widget> _groups(List<Group> groups, List<BalanceBreakdown>? breakdown) {
+    final l10n = AppLocalizations.of(context);
+    final colors = context.fincyColors;
+    if (groups.isEmpty) {
+      return [
+        const SizedBox(height: Space.s16),
+        Text(
+          l10n.splitsGroupsEmpty,
+          style: Theme.of(
+            context,
+          ).textTheme.bodyMedium!.copyWith(color: context.fincyColors.text2),
+        ),
+      ];
+    }
+    return [
+      for (final g in groups) ...[
+        const SizedBox(height: Space.s16),
+        OrbRow(
+          key: ValueKey('overview-group-${g.id}'),
+          flush: true,
+          leading: GroupAvatar(
+            groupId: g.id,
+            photoFileId: g.photoFileId,
+            size: SplitsTokens.rowOrb,
+          ),
+          title: g.name,
+          subtitle: l10n.splitsMembersCount(g.memberCount),
+          trailing: breakdown == null
+              ? null
+              : Text(
+                  groupBalanceLabel(l10n, breakdown, g.id),
+                  textAlign: TextAlign.end,
+                ),
+          onTap: () => context.push(Routes.groupOf(g.id)),
+        ),
+        for (final b in breakdown ?? const <BalanceBreakdown>[])
+          for (final p in b.parts)
+            if (p.groupId == g.id && p.netPaise != 0)
+              OrbRow(
+                key: ValueKey('overview-part-${g.id}-${b.userId}'),
+                flush: true,
+                leading: PersonOrb(
+                  id: b.userId,
+                  name: b.name,
+                  size: SplitsTokens.chipOrb,
+                ),
+                title: p.netPaise > 0
+                    ? l10n.splitsPersonOwesYou(
+                        b.name.isEmpty ? l10n.splitsSomeone : b.name,
+                      )
+                    : l10n.splitsPersonYouOwe(
+                        b.name.isEmpty ? l10n.splitsSomeone : b.name,
+                      ),
+                trailing: Text(
+                  plainRupees(p.netPaise),
+                  style: FincyType.amount.copyWith(color: colors.text),
+                ),
+                onTap: () =>
+                    context.push(Routes.personOf(b.userId, groupId: g.id)),
+              ),
+      ],
+    ];
+  }
+}
+
+/// What you get back (positive) or owe (negative) in one group: the sum of
+/// every person's part in it.
+int groupNet(List<BalanceBreakdown> breakdown, String groupId) => breakdown
+    .expand((b) => b.parts)
+    .where((p) => p.groupId == groupId)
+    .fold(0, (sum, p) => sum + p.netPaise);
+
+/// Your balance in a group, in words: the same on the tab, the overview and the
+/// group's cover.
+String groupBalanceLabel(
+  AppLocalizations l10n,
+  List<BalanceBreakdown> breakdown,
+  String groupId,
+) => balanceWords(
+  l10n,
+  groupNet(breakdown, groupId),
+  cancelsOut: breakdown.any(
+    (b) => b.parts.any((p) => p.groupId == groupId && p.netPaise != 0),
+  ),
+);
+
+/// `You get back ₹440`, `You owe ₹350`, or what a zero means.
+String balanceWords(
+  AppLocalizations l10n,
+  int net, {
+  required bool cancelsOut,
+}) => net > 0
+    ? l10n.splitsYouGetBack(plainRupees(net))
+    : net < 0
+    ? l10n.splitsGroupYouOwe(plainRupees(net))
+    : cancelsOut
+    ? l10n.splitsBalancesCancelOut
+    : l10n.splitsGroupSettled;
+
+/// Where you stand: the net with you, what is coming in and going out, and the
+/// month's lent line. Dashes until loaded (#95).
+class _Total extends ConsumerWidget {
+  const _Total({required this.data});
+
+  final SplitsData data;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
-    final colors = context.fincyColors;
-    final text = Theme.of(context).textTheme;
-    final net = person.net;
-    final sentence = person.cancelsOut
-        ? l10n.splitsCancelOut(person.name)
-        : net == 0
-        ? l10n.splitsSettledWith(person.name)
-        : net < 0
-        ? l10n.splitsYouOweAmount(
-            person.name,
-            formatRupees(Paise(-net), paise: net % 100 != 0),
-          )
-        : l10n.splitsOwesYouAmount(
-            person.name,
-            formatRupees(Paise(net), paise: net % 100 != 0),
-          );
-    final row = Semantics(
-      container: true,
-      button: true,
-      child: Material(
-        type: MaterialType.transparency,
-        child: InkWell(
-          onTap: () => context.push(Routes.personOf(person.id)),
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(minHeight: Space.minTarget),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(
-                horizontal: LitTokens.padX,
-                vertical: Space.s12,
-              ),
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  ExcludeSemantics(
-                    child: PersonOrb(
-                      id: person.id,
-                      hue: person.hue,
-                      size: SplitsTokens.rowOrb,
-                    ),
-                  ),
-                  const SizedBox(width: Space.s12),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(sentence, style: text.titleMedium),
-                        for (final line in person.lines)
-                          Text(
-                            line,
-                            style: text.bodySmall!.copyWith(
-                              color: colors.text3,
-                            ),
-                          ),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
+    final pending = data.pending.requireValue;
+    final summary = data.summary;
+    // The combined total needs both parts. Without the server part the total
+    // is the device part alone, with a note saying so.
+    // The shared figure (the Home chip reads it too); a dash until it loads,
+    // so the two screens never disagree.
+    final owed = owedToYouTotal(summary, pending);
+    final nets = [
+      for (final b in data.balances.value ?? const <Balance>[]) b.netPaise,
+      for (final m in pending.members) pending.net(m.id),
+    ];
+    final deviceOwe = [
+      for (final m in pending.members) pending.net(m.id),
+    ].where((n) => n < 0).fold<int>(0, (a, n) => a - n);
+    final owe = summary == null
+        ? nets.where((n) => n < 0).fold<int>(0, (a, n) => a - n)
+        : summary.youOwe + deviceOwe;
+    final lent = summary?.lentThisMonth;
+    final net = owed == null ? null : owed - owe;
+
+    final String line;
+    final String amount;
+    if (net == null) {
+      line = l10n.splitsNetWithYou;
+      amount = '–';
+    } else if (net == 0) {
+      line = l10n.splitsNetWithYou;
+      // Someone owes something, even when the net is zero.
+      amount = nets.any((n) => n != 0) || owe != 0 || owed != 0
+          ? l10n.splitsBalancesCancelOut
+          : l10n.splitsSettledUp;
+    } else {
+      line = net > 0 ? l10n.splitsOverallGet : l10n.splitsOverallOwe;
+      amount = plainRupees(net);
+    }
+    return AskingCard(
+      key: const ValueKey('splits-total'),
+      dealt: ref.watch(dealtProvider('splits:overview')),
+      minHeight: 0,
+      title: amount,
+      figure: AskFigure(line: line, amount: amount),
+      body: [
+        l10n.splitsComingGoing(
+          owed == null ? '–' : plainRupees(owed),
+          owed == null ? '–' : plainRupees(owe),
         ),
-      ),
-    );
-    if (person.phone == null) return row;
-    // Someone kept only on this phone: swipe left to remove, or long-press.
-    return GestureDetector(
-      behavior: HitTestBehavior.translucent,
-      onLongPress: () => unawaited(_menu(context, ref)),
-      child: SwipeAction(
-        key: ValueKey('overview-swipe-${person.id}'),
-        enabled: true,
-        onTrigger: () => unawaited(_remove(context, ref)),
-        icon: Icons.delete_outline_rounded,
-        label: l10n.splitsRemovePerson(person.name),
-        color: colors.error,
-        child: row,
-      ),
+        '${l10n.splitsLentThisMonth} ${lent == null ? '–' : plainRupees(lent)}',
+      ].join('\n'),
     );
   }
 }

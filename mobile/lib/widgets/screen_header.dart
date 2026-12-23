@@ -20,6 +20,8 @@ class FincyScreenHeader extends StatelessWidget {
     this.action,
     this.onBack,
     this.root = false,
+    this.backKey,
+    this.oneLine = false,
   });
 
   final String title;
@@ -32,6 +34,13 @@ class FincyScreenHeader extends StatelessWidget {
   final VoidCallback? onBack;
 
   final bool root;
+
+  /// The key of the back button's box.
+  final Key? backKey;
+
+  /// At large text, shrink the title to fit beside the back button rather than
+  /// wrap it: a second line costs a small phone too much of the page.
+  final bool oneLine;
 
   @override
   Widget build(BuildContext context) {
@@ -70,6 +79,7 @@ class FincyScreenHeader extends StatelessWidget {
       );
     }
     final back = SizedBox.square(
+      key: backKey,
       dimension: Space.minTarget,
       child: BackButton(
         color: colors.text,
@@ -94,7 +104,13 @@ class FincyScreenHeader extends StatelessWidget {
                   Expanded(
                     child: Padding(
                       padding: const EdgeInsets.symmetric(horizontal: Space.s8),
-                      child: heading,
+                      child: oneLine
+                          ? FittedBox(
+                              fit: BoxFit.scaleDown,
+                              alignment: AlignmentDirectional.centerStart,
+                              child: heading,
+                            )
+                          : heading,
                     ),
                   )
                 else

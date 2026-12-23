@@ -3,11 +3,11 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 
 import '../../app/theme/fincy_colors.dart';
+import '../../app/theme/fincy_type.dart';
 import '../../app/theme/splits_tokens.dart';
 import '../../app/theme/tokens.dart';
-import 'splits_widgets.dart' show PersonOrb;
 
-/// One person in an orb grid: the orb, the name and a small line under it.
+/// One person in a grid of faces: the face, the name and a small line under it.
 /// [selected] set draws a check on the orb (null: a plain, unchecked tile);
 /// [dimmed] fades the whole tile; [dashed] puts a dashed ring round the orb
 /// for someone who has not joined yet. A tile with [onTap] is a 48 dp target.
@@ -58,10 +58,28 @@ class PersonGridTile extends StatelessWidget {
                       child: CustomPaint(painter: _DashedRing(colors.rgLine)),
                     ),
                   ExcludeSemantics(
-                    child: PersonOrb(
-                      id: id,
-                      hue: hue,
-                      size: SplitsTokens.gridOrb,
+                    child: DecoratedBox(
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        color: (selected ?? false)
+                            ? colors.ink
+                            : colors.surface2,
+                      ),
+                      child: SizedBox.square(
+                        dimension: SplitsTokens.gridOrb,
+                        child: Center(
+                          child: MediaQuery.withNoTextScaling(
+                            child: Text(
+                              _initial,
+                              style: FincyType.heading.copyWith(
+                                color: (selected ?? false)
+                                    ? colors.page
+                                    : colors.text,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
                     ),
                   ),
                   if (selected ?? false)
@@ -132,6 +150,11 @@ class PersonGridTile extends StatelessWidget {
         ),
       ),
     );
+  }
+
+  String get _initial {
+    final trimmed = name.trim();
+    return trimmed.isEmpty ? '?' : trimmed.characters.first.toUpperCase();
   }
 
   String _label() => note == null ? name : '$name, $note';

@@ -1,13 +1,20 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../app/api/api_exception.dart';
+import '../../app/dealt.dart';
+import '../../app/format.dart';
+import '../../app/routes.dart';
 import '../../app/theme/fincy_colors.dart';
-import '../../app/theme/splits_tokens.dart';
 import '../../app/theme/tokens.dart';
 import '../../l10n/gen/app_localizations.dart';
-import '../../widgets/fincy_card.dart';
-import 'group_avatar.dart';
+import '../../app/theme/fincy_type.dart';
+import '../../widgets/app_tile.dart';
+import '../../widgets/asking_card.dart';
+import '../../widgets/fincy_scaffold.dart';
+import '../../widgets/list_row.dart';
+import '../../widgets/states.dart';
 import 'people_repository.dart';
 import 'splits_models.dart';
 import 'splits_repository.dart';
@@ -70,89 +77,109 @@ class _InvitesCardState extends ConsumerState<InvitesCard> {
       for (final i in incomingInvites(ref.watch(invitesProvider)))
         if (!_answered.contains(i.id)) i,
     ];
+    return Column(
+      key: const ValueKey('invites-card'),
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        for (final i in invites) ...[
+          AskingCard(
+            key: ValueKey('invite-${i.id}'),
+            dealt: i.groupId == null
+                ? ref.watch(dealtProvider('person:${i.inviter.userId}'))
+                : ref.watch(groupDealtProvider('group:${i.groupId}')),
+            minHeight: 0,
+            header: Text(
+              l10n.invitesByline(i.inviter.name, formatIstDate(i.createdAt)),
+              style: FincyType.body,
+            ),
+            title: i.groupName == null
+                ? l10n.invitesSplitWithMe
+                : l10n.invitesJoin(i.groupName!),
+            actions: [
+              AskingButton(
+                label: l10n.invitesAccept,
+                filled: true,
+                onPressed: _busy.contains(i.id)
+                    ? null
+                    : () => _answer(i, accept: true),
+              ),
+              AskingButton(
+                label: l10n.invitesReject,
+                onPressed: _busy.contains(i.id)
+                    ? null
+                    : () => _answer(i, accept: false),
+              ),
+            ],
+          ),
+          const SizedBox(height: Space.s12),
+        ],
+        if (_failed)
+          Semantics(
+            liveRegion: true,
+            child: Text(
+              _full ? l10n.invitesGroupFull : l10n.invitesFailed,
+              style: text.bodyMedium!.copyWith(color: colors.error),
+            ),
+          )
+        else if (invites.isEmpty)
+          SizedBox(
+            height: Sizes.emptyCardHeight,
+            child: EmptyState(
+              icon: Icons.mail_outline_rounded,
+              title: l10n.invitesEmptyTitle,
+              message: l10n.invitesEmptyMessage,
+            ),
+          ),
+      ],
+    );
+  }
+}
+
+/// The line on the Splits tab that leads to the invites; nothing when there
+/// are none.
+class InvitesRow extends ConsumerWidget {
+  const InvitesRow({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
+    final invites = incomingInvites(ref.watch(invitesProvider));
     if (invites.isEmpty) return const SizedBox.shrink();
     return Padding(
       padding: const EdgeInsets.only(bottom: Space.s16),
-      child: FincyCard(
-        key: const ValueKey('invites-card'),
-        child: Column(
-          children: [
-            ...separated([
-              for (final i in invites)
-                Padding(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: LitTokens.padX,
-                    vertical: Space.s12,
-                  ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      Row(
-                        children: [
-                          ExcludeSemantics(
-                            child: i.groupId == null
-                                ? PersonOrb(
-                                    id: i.inviter.userId,
-                                    hue: i.inviter.orbHue,
-                                    size: SplitsTokens.rowOrb,
-                                  )
-                                : GroupAvatar(
-                                    groupId: i.groupId!,
-                                    photoFileId: i.groupPhotoFileId,
-                                    size: SplitsTokens.rowOrb,
-                                  ),
-                          ),
-                          const SizedBox(width: Space.s12),
-                          Expanded(
-                            child: Text(
-                              i.groupName == null
-                                  ? l10n.invitesWantsToSplit(i.inviter.name)
-                                  : l10n.invitesAddedYou(
-                                      i.inviter.name,
-                                      i.groupName!,
-                                    ),
-                              style: text.bodyLarge,
-                            ),
-                          ),
-                        ],
-                      ),
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.end,
-                        children: [
-                          TextButton(
-                            onPressed: _busy.contains(i.id)
-                                ? null
-                                : () => _answer(i, accept: false),
-                            child: Text(l10n.invitesReject),
-                          ),
-                          TextButton(
-                            onPressed: _busy.contains(i.id)
-                                ? null
-                                : () => _answer(i, accept: true),
-                            child: Text(l10n.invitesAccept),
-                          ),
-                        ],
-                      ),
-                    ],
-                  ),
-                ),
-            ]),
-            if (_failed)
-              Padding(
-                padding: FincyCard.inset,
-                child: Semantics(
-                  liveRegion: true,
-                  child: Text(
-                    _full ? l10n.invitesGroupFull : l10n.invitesFailed,
-                    style: Theme.of(
-                      context,
-                    ).textTheme.bodyMedium!.copyWith(color: colors.error),
-                  ),
-                ),
-              ),
-          ],
-        ),
+      child: ListRow(
+        key: const ValueKey('invites-row'),
+        leading: FincyAppTile.face(invites.first.inviter.name),
+        title: l10n.splitsInvitesWaiting(invites.length),
+        titleMaxLines: 2,
+        chevron: true,
+        onTap: () => context.push(Routes.invites),
       ),
     );
   }
+}
+
+/// The invites on their own screen.
+class InvitesPage extends StatelessWidget {
+  const InvitesPage({super.key});
+
+  @override
+  Widget build(BuildContext context) => FincyScaffold(
+    body: Column(
+      children: [
+        SplitsHeader(title: AppLocalizations.of(context).invitesTitle),
+        const Expanded(
+          child: SingleChildScrollView(
+            padding: EdgeInsets.fromLTRB(
+              Space.screen,
+              Space.s8,
+              Space.screen,
+              Space.s24,
+            ),
+            child: InvitesCard(),
+          ),
+        ),
+      ],
+    ),
+  );
 }

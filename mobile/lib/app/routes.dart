@@ -199,6 +199,8 @@ abstract final class Routes {
   static String settleOf(String id, {String? groupId}) =>
       groupId == null ? '/settle/$id' : '/settle/$id?group=$groupId';
   static const groupNew = '/groups/new';
+  static const splitsOverview = '/splits/overview';
+  static const invites = '/splits/invites';
   static const splitNew = '/split/new';
   static const splitWait = '/split/wait';
   static const splitLimit = '/split/limit';
@@ -235,6 +237,32 @@ abstract final class Routes {
     },
   ).toString();
   static const budgetNew = '/budget/new';
+
+  /// [budgetNew] with [category] picked, or editing the custom budget [custom].
+  static String budgetNewFor(String? category, {int? custom}) => custom != null
+      ? '$budgetNew?custom=$custom'
+      : category == null
+      ? budgetNew
+      : '$budgetNew?category=${Uri.encodeQueryComponent(category)}';
+
+  static const budgetDetailPath = '/budget/detail';
+  static const budgetEditPath = '/budget/edit';
+
+  /// One budget's page: a custom one by id, else the monthly one of its
+  /// category (none for the overall budget).
+  static String budgetDetail(({String? category, int? custom}) ref) =>
+      _budget(budgetDetailPath, ref);
+
+  /// Changes the monthly limit of a category or the overall budget.
+  static String budgetEdit(String? category) =>
+      _budget(budgetEditPath, (category: category, custom: null));
+
+  static String _budget(String path, ({String? category, int? custom}) ref) =>
+      ref.custom != null
+      ? '$path?custom=${ref.custom}'
+      : ref.category == null
+      ? path
+      : '$path?category=${Uri.encodeQueryComponent(ref.category!)}';
 
   /// The newest open balance gap, with Add it, Not now and Import statement.
   static const balanceChecks = '/balance-checks';

@@ -276,14 +276,14 @@ void main() {
         overrides: rig.overrides,
       );
       await _fill(tester, 'Group name', 'Goa trip');
-      // No photo yet: a neutral camera placeholder, not a random orb.
+      // No photo yet: the cover shows the group's colour.
       expect(find.byIcon(Icons.photo_camera_outlined), findsOneWidget);
       expect(find.text('Change photo'), findsNothing);
       await _tap(tester, find.text('Add photo'));
       expect(rig.squares, [true]);
       expect(find.text('Change photo'), findsOneWidget);
       expect(find.text('Add photo'), findsNothing);
-      expect(find.byIcon(Icons.photo_camera_outlined), findsNothing);
+      expect(find.byKey(const ValueKey('group-photo')), findsOneWidget);
       await _tap(tester, find.text('Create group'));
       expect(api.requests.singleWhere((r) => r.method == 'POST').body, {
         'name': 'Goa trip',
