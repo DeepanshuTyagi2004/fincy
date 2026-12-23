@@ -755,16 +755,10 @@ final class FincyEngine {
   /// and asks for the email-only rows to go.
   Future<int> deleteEmailOnlyTransactions() async {
     final removed = await _db.transaction(() async {
-      final typed = await typedKept(_db);
       await _unlinkUnderEmailOnly();
-      final emailOnly = (await _db.emailOnlyTransactionIds()).toSet();
-      // A typed entry stays, without the mail a link gave it.
-      await (_db.delete(
-        _db.txnEvents,
-      )..where((e) => e.txnId.isIn(emailOnly.intersection(typed)))).go();
-      final ids = [...emailOnly.difference(typed)];
+      final ids = await _db.emailOnlyTransactionIds();
       await _db.deleteTransactions(ids);
-      await dropEmailCopies(_db, typed);
+      await dropEmailCopies(_db);
       await _db.deleteUnusedEmailEvents();
       return ids.length;
     });
@@ -778,7 +772,7 @@ final class FincyEngine {
   Future<void> _unlinkUnderEmailOnly() async {
     final emailOnly = (await _db.emailOnlyTransactionIds()).toSet();
     for (final copy in copiesUnder(await sameCopies(_db), emailOnly)) {
-      await unlinkCopy(_db, copy);
+      await unlinkCopy(_db, copy, isBank: _isBank);
     }
   }
 
@@ -2395,6 +2389,10 @@ final class FincyEngine {
     return (await cashParts(_db))[id] ?? id;
   }
 
+  /// Whether [bank] names a bank: not typed in, not a payment app's name.
+  bool _isBank(String bank) =>
+      bank != manualBank && !_parser.isUnknownBank(bank);
+
   /// The user says [txnId] and [otherId] are one payment. One is kept (see the
   /// same payment design), the other leaves every list and total until
   /// [unlinkSamePayment]. Null, with nothing changed, when both carry a split,
@@ -2406,12 +2404,7 @@ final class FincyEngine {
     int otherId,
   ) async {
     await _ensureClassified();
-    final linked = await linkCopy(
-      _db,
-      txnId,
-      otherId,
-      isBank: (bank) => bank != manualBank && !_parser.isUnknownBank(bank),
-    );
+    final linked = await linkCopy(_db, txnId, otherId, isBank: _isBank);
     if (linked != null) await reclassify();
     return linked;
   }
@@ -2419,7 +2412,7 @@ final class FincyEngine {
   /// Undoes [linkSamePayment] for [copyId]. Throws [ArgumentError] unless it
   /// is a copy.
   Future<void> unlinkSamePayment(int copyId) async {
-    await unlinkCopy(_db, copyId);
+    await unlinkCopy(_db, copyId, isBank: _isBank);
     await reclassify();
   }
 
@@ -2432,7 +2425,7 @@ final class FincyEngine {
         throw ArgumentError.value(keptId, 'keptId', 'has no copies');
       }
       for (final copy in copies) {
-        await unlinkCopy(_db, copy);
+        await unlinkCopy(_db, copy, isBank: _isBank);
       }
     });
     await reclassify();

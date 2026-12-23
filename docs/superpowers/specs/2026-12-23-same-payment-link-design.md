@@ -35,7 +35,9 @@ Non-goals: copies with different amounts or directions; Fincy suggesting duplica
 
 ## Mechanism (Claude's call)
 
-- One `user_decisions` row on the copy, kind `samePayment`, value JSON: `{"kept": id, "events": [ids], "filled": {column: value}, "decisions": {kind: value}}`, plus when they apply `"lifted"` (the "not a payment" linking removed), `"bank": [before, written]` and `"typed": true` (the kept row was typed in: by its events it no longer looks so). No schema change.
+- One `user_decisions` row on the copy, kind `samePayment`, value JSON: `{"kept": id, "events": [ids], "filled": {column: value}, "decisions": {kind: value}}`, plus when they apply `"lifted"` (the "not a payment" linking removed), `"bank": [before, written]` and `"typed": true` (the kept row was typed in: by its events it no longer looks so; the mark goes with the link). No schema change.
 - Linking moves the copy's `txn_events` to the kept row, so sources, re-reads, statement matching and balance checks work unchanged. The blanks filled and the decisions copied are written on the kept row and recorded.
-- Undo moves back the recorded events still on the kept row, and clears a filled value, the taken bank or a copied decision only while it is unchanged. Undoing all links of a payment is one transaction, direct copies first.
+- Undo moves back the recorded events still on the kept row, and clears a filled value or copied decision only while it is unchanged. The taken bank goes back only when unchanged and no message left on the kept row names a bank; else a remaining link takes over that record.
+- Undoing a link to a typed kept row also moves the events that joined the row since (no remaining link records them), so the row has none again. When the typed row is a copy by then, they stay on the payment above.
+- Events that leave a link (undone, or a deleted email copy's) are also taken out of the lists of every link above it. After the email delete, a typed row with no link left loses its email events. Undoing all links of a payment is one transaction, direct copies first.
 - The copy has no `txn_classification` row and is skipped by every reader of `transactions`. Statement matching reads its day: a line may carry the kept payment's day or a copy's.
