@@ -8239,7 +8239,7 @@
   "@importNoneTitle": {
     "description": "End of the SMS import when nothing was found."
   },
-  "importNoneBody": "There are no bank payment messages on this phone.",
+  "importNoneBody": "Fincy did not find any bank payment messages it can read on this phone.",
   "@importNoneBody": {
     "description": "Under the no-payments title."
   },

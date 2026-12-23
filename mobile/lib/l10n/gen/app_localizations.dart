@@ -10046,7 +10046,7 @@ abstract class AppLocalizations {
   /// Under the no-payments title.
   ///
   /// In en, this message translates to:
-  /// **'There are no bank payment messages on this phone.'**
+  /// **'Fincy did not find any bank payment messages it can read on this phone.'**
   String get importNoneBody;
 
   /// Heading over the next steps after an empty import.

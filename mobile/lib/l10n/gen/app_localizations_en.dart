@@ -6261,7 +6261,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get importNoneBody =>
-      'There are no bank payment messages on this phone.';
+      'Fincy did not find any bank payment messages it can read on this phone.';
 
   @override
   String get importNoneNext => 'What you can do next';
