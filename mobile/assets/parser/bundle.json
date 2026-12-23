@@ -2928,7 +2928,7 @@
       "direction": "credit",
       "method": "other",
       "verified": false,
-      "pattern": "^\\s*(?:dear [^,:\\n]{1,30}[,:]\\s*)?(?![\\s\\S]*\\b(?:fail(?:s|ed|ure)?|declined|rejected|revers(?:ed|al)|returned|unsuccessful|not successful|pending|cancell?ed|will be|to be|scheduled)\\b)Your A/c\\s+[x*]+(?<account>\\d{3,6})(?!\\d)\\s+has (?:a )?credit for\\s+(?:BY\\s+)?(?<counterparty>[^\\n]{2,40}?)\\s+of\\s+(?:rs\\.?|inr|₹)\\s*(?<amount>\\d[\\d,]*(?:\\.\\d{1,2})?)\\s+on\\s+\\d{2}/\\d{2}/\\d{2,4}(?!\\d)"
+      "pattern": "^\\s*(?:dear [^,:\\n]{1,30}[,:]\\s*)?(?![\\s\\S]*\\b(?:fail(?:s|ed|ure)?|declined|rejected|revers(?:ed|al)|returned|unsuccessful|not successful|pending|cancell?ed|will be|to be|scheduled)\\b)Your A/c\\s+[x*]+(?<account>\\d{3,6})(?!\\d)\\s+has (?:a )?credit for\\s+(?:BY\\s+)?(?:(?:NEFT|IMPS|RTGS|UPI|TRANSFER|TRF|CASH|CHEQUE|CHQ)(?:\\s+(?:TRANSFER|DEPOSIT|CREDIT|CR))?|(?<counterparty>[^\\n]{2,40}?))\\s+of\\s+(?:rs\\.?|inr|₹)\\s*(?<amount>\\d[\\d,]*(?:\\.\\d{1,2})?)\\s+on\\s+\\d{2}/\\d{2}/\\d{2,4}(?!\\d)"
     },
     {
       "id": "sbi_annual_charges",

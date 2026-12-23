@@ -196,6 +196,43 @@ void main() {
     }
   });
 
+  group('a payment channel is no payer', () {
+    for (final channel in [
+      'NEFT',
+      'IMPS',
+      'RTGS',
+      'UPI',
+      'TRANSFER',
+      'CASH',
+      'CHEQUE',
+      'BY NEFT TRANSFER',
+    ]) {
+      test(channel, () async {
+        final row = counted(
+          await read(
+            'SBIINB',
+            'Your A/C XXXXX5523 has credit for $channel of Rs 1,300.00 on '
+                '09/12/26. -SBI',
+          ),
+        ).single;
+        expect(row.direction, Direction.credit);
+        expect(row.amount, const Paise(130000));
+        expect(row.counterparty, isNull);
+      });
+    }
+  });
+
+  test('BoB keeps the UPI id a payment went to', () async {
+    final row = counted(
+      await read(
+        'BOBTXN',
+        'Rs.640 Dr. from A/C XXXXXX5522 and Cr. to tara.stores@ybl. '
+            'Ref:640812000021 -BoB',
+      ),
+    ).single;
+    expect(row.upiId, 'tara.stores@ybl');
+  });
+
   group('never counts', () {
     for (final (code, body) in [
       // HDFC money transfer
