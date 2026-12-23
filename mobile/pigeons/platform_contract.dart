@@ -378,6 +378,11 @@ abstract class FincyHostApi {
   /// (the paywall, a payment page), and closes the popup. iOS: no-op (the
   /// popup there is inside the app).
   void openAppAt(String route);
+
+  /// While [hide], the app switcher shows no picture of Fincy (the app lock is
+  /// on). Android 13 and newer; older Android and iOS: no-op, where only the
+  /// app's own cover over the screen applies.
+  void setHideInRecents(bool hide);
 }
 
 /// Signals from the platform to Dart while the app is open (#134). They carry

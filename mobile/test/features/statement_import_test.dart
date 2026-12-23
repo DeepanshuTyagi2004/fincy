@@ -342,7 +342,7 @@ void main() {
 
     test('a copy in the cache goes, with its emptied uuid folder', () {
       final file = pdfIn('1234-uuid');
-      discardPickedCopy(file.path, cacheDir: cache.path);
+      discardPickedCopy(file.path, cacheDirs: [cache.path]);
       expect(file.existsSync(), isFalse);
       expect(file.parent.existsSync(), isFalse);
       expect(cache.existsSync(), isTrue);
@@ -351,21 +351,21 @@ void main() {
     test('the folder stays while it holds something else', () {
       final file = pdfIn('1234-uuid');
       File('${file.parent.path}/other.txt').writeAsStringSync('y');
-      discardPickedCopy(file.path, cacheDir: cache.path);
+      discardPickedCopy(file.path, cacheDirs: [cache.path]);
       expect(file.existsSync(), isFalse);
       expect(file.parent.existsSync(), isTrue);
     });
 
     test('a deeper folder is emptied but never removed', () {
       final file = pdfIn('a/b');
-      discardPickedCopy(file.path, cacheDir: cache.path);
+      discardPickedCopy(file.path, cacheDirs: [cache.path]);
       expect(file.existsSync(), isFalse);
       expect(file.parent.existsSync(), isTrue);
     });
 
     test('a file directly in the cache goes, the cache stays', () {
       final file = File('${cache.path}/statement.pdf')..writeAsStringSync('x');
-      discardPickedCopy(file.path, cacheDir: cache.path);
+      discardPickedCopy(file.path, cacheDirs: [cache.path]);
       expect(file.existsSync(), isFalse);
       expect(cache.existsSync(), isTrue);
     });
@@ -374,7 +374,7 @@ void main() {
       final other = Directory.systemTemp.createTempSync('fincy_user');
       addTearDown(() => other.deleteSync(recursive: true));
       final file = File('${other.path}/statement.pdf')..writeAsStringSync('x');
-      discardPickedCopy(file.path, cacheDir: cache.path);
+      discardPickedCopy(file.path, cacheDirs: [cache.path]);
       expect(file.existsSync(), isTrue);
     });
 
@@ -383,7 +383,7 @@ void main() {
       addTearDown(() => sibling.deleteSync(recursive: true));
       final file = File('${sibling.path}/statement.pdf')
         ..writeAsStringSync('x');
-      discardPickedCopy(file.path, cacheDir: cache.path);
+      discardPickedCopy(file.path, cacheDirs: [cache.path]);
       expect(file.existsSync(), isTrue);
     });
 
@@ -394,12 +394,28 @@ void main() {
       final sneaky =
           '${cache.path}/../${other.path.split('/').last}/'
           'statement.pdf';
-      discardPickedCopy(sneaky, cacheDir: cache.path);
+      discardPickedCopy(sneaky, cacheDirs: [cache.path]);
       expect(file.existsSync(), isTrue);
     });
 
+    // #72: the iPhone picker copies into the app's temp folder, not its caches.
+    test('a copy in the temp folder goes, also by its linked path', () {
+      final inbox = Directory.systemTemp.createTempSync('com.fincy-Inbox');
+      addTearDown(() {
+        if (inbox.existsSync()) inbox.deleteSync(recursive: true);
+      });
+      final file = File('${inbox.path}/statement.pdf')..writeAsStringSync('x');
+      discardPickedCopy(
+        file.resolveSymbolicLinksSync(),
+        cacheDirs: pickedCopyRoots(cache.path),
+      );
+      expect(file.existsSync(), isFalse);
+      expect(inbox.existsSync(), isFalse);
+      expect(Directory.systemTemp.existsSync(), isTrue);
+    });
+
     test('a file already gone is no error', () {
-      discardPickedCopy('${cache.path}/x/gone.pdf', cacheDir: cache.path);
+      discardPickedCopy('${cache.path}/x/gone.pdf', cacheDirs: [cache.path]);
     });
   });
 }

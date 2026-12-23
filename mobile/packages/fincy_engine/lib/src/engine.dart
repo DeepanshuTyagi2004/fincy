@@ -2150,20 +2150,30 @@ final class FincyEngine {
     String label,
     String? bank,
     String? accountLast4,
-  ) => _db
-      .into(_db.transactions)
-      .insert(
-        TransactionsCompanion.insert(
-          amountPaise: amount.value,
-          direction: direction.name,
-          ledgerClass: ledgerClassOf(direction).name,
-          occurredAt: occurredAt.toUtc(),
-          bank: bank ?? manualBank,
-          accountLast4: Value(accountLast4),
-          method: PaymentMethod.other.name,
-          counterparty: Value(label.trim()),
-        ),
-      );
+  ) async {
+    final id = await _db
+        .into(_db.transactions)
+        .insert(
+          TransactionsCompanion.insert(
+            amountPaise: amount.value,
+            direction: direction.name,
+            ledgerClass: ledgerClassOf(direction).name,
+            occurredAt: occurredAt.toUtc(),
+            bank: bank ?? manualBank,
+            accountLast4: Value(accountLast4),
+            method: PaymentMethod.other.name,
+            counterparty: Value(label.trim()),
+          ),
+        );
+    // The user knows what they just typed: it counts as already told, so no
+    // notification is posted for it (and none is there to cancel).
+    final now = Value(DateTime.now().toUtc());
+    await _db.savePrompt(
+      id,
+      PaymentPromptsCompanion(notifiedAt: now, clearedAt: now),
+    );
+    return id;
+  }
 
   Future<MonthSummary> monthSummary(int year, int month) async {
     if (month < 1 || month > 12) {

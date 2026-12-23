@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../platform/android_bridge.dart';
 import '../platform/contract.g.dart';
 import 'auth/auth_state.dart';
+import 'ledger_writes.dart';
 import 'providers.dart';
 
 /// Where the SMS history import stands.
@@ -289,7 +290,9 @@ class ImportController extends Notifier<ImportStatus> {
       if (previous is ImportIdle && _quiet) _set(ImportDone(_noProgress));
       if (!_quiet) _set(ImportRunning(_base));
       // The native side may have been recreated since the last run.
-      bridge.newRun();
+      bridge.newRun(
+        mayWrite: await ledgerWriteGuard(ref.read(keyStoreProvider)),
+      );
       if (backfillDone) {
         await follow(engine.catchUp(bridge));
       } else {
@@ -301,6 +304,8 @@ class ImportController extends Notifier<ImportStatus> {
       if ((rescanAll && backfillDone) || await engine.needsRescan()) {
         await _rescan(engine, bridge, epoch);
       }
+    } on LedgerWiped {
+      if (epoch == _epoch) _set(const ImportIdle());
     } on SmsPermissionRevoked {
       if (epoch == _epoch) _set(const ImportPermissionMissing());
     } on Object catch (e, st) {

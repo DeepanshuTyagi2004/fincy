@@ -13,6 +13,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../support/fake_host_api.dart';
+import '../support/memory_key_store.dart';
 import '../support/shell_harness.dart';
 
 NotificationMsg _gpay(String key) => NotificationMsg(
@@ -274,6 +275,7 @@ void main() {
           initialAuthStateProvider.overrideWithValue(const Ready()),
           engineProvider.overrideWithValue(engine),
           hostApiProvider.overrideWithValue(host),
+          keyStoreProvider.overrideWithValue(MemoryKeyStore()),
           platformProvider.overrideWithValue(TargetPlatform.android),
         ],
       );

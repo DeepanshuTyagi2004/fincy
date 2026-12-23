@@ -713,6 +713,8 @@ void main() {
       // The first-run flag and the pending-people and saved-copy indexes are
       // read for the fresh-install wipe.
       expect(store.readNames, [
+        // A wipe the app was killed in is ended first (#69).
+        'wipe_mark',
         'onboarding_done',
         'pending_people_index',
         'split_snapshot_index',

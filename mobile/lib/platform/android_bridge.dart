@@ -20,6 +20,12 @@ final class SmsPermissionRevoked implements Exception {
   String toString() => 'SmsPermissionRevoked';
 }
 
+/// The phone was wiped while the inbox was being read: nothing more may be
+/// written.
+final class LedgerWiped implements Exception {
+  const LedgerWiped();
+}
+
 /// Reading the inbox failed for another reason. Recoverable: a later run
 /// resumes from the stored cursor. Carries only the platform error code,
 /// never message text.
@@ -40,10 +46,16 @@ class AndroidBridge implements SmsArchive, SmsInboxTop {
   final FincyHostApi _host;
   final GatePolicy _gate;
   bool _gateApplied = false;
+  Future<bool> Function()? _mayWrite;
 
   /// Call at the start of each import run: the gate is pushed again with the
   /// next page, in case the native side was recreated while Dart lived on.
-  void newRun() => _gateApplied = false;
+  /// A page is handed to the engine only while [mayWrite] answers true, else
+  /// the run ends with [LedgerWiped].
+  void newRun({Future<bool> Function()? mayWrite}) {
+    _gateApplied = false;
+    _mayWrite = mayWrite;
+  }
 
   Future<SmsPermissionStateMsg> permissionState() => _host.smsPermissionState();
 
@@ -84,11 +96,15 @@ class AndroidBridge implements SmsArchive, SmsInboxTop {
         : SmsTop(id: top.id, receivedAtMillis: top.receivedAtMillis);
   });
 
-  Future<SmsPage> _read(Future<InboxPageMsg> Function() page) =>
-      _guard(() async {
-        await _applyGate();
-        return _toPage(await page());
-      });
+  Future<SmsPage> _read(Future<InboxPageMsg> Function() page) async {
+    final read = await _guard(() async {
+      await _applyGate();
+      return _toPage(await page());
+    });
+    final mayWrite = _mayWrite;
+    if (mayWrite != null && !await mayWrite()) throw const LedgerWiped();
+    return read;
+  }
 
   /// Maps a platform failure to this bridge's errors.
   Future<T> _guard<T>(Future<T> Function() read) async {

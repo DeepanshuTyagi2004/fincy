@@ -16,7 +16,10 @@ final class ContractHost: FincyHostApi {
     completion(.success(false))
   }
 
-  func openAppSettings() throws {}
+  func openAppSettings() throws {
+    guard let url = URL(string: UIApplication.openSettingsURLString) else { return }
+    UIApplication.shared.open(url, options: [:], completionHandler: nil)
+  }
 
   /// Keeps the ledger out of iCloud and iTunes backups. A missing file is fine
   /// (a -wal or -shm side file exists only while SQLite has it open). The error
@@ -75,6 +78,8 @@ final class ContractHost: FincyHostApi {
   func ledgerChangedElsewhere() throws {}
   func closePopup() throws {}
   func openAppAt(route: String) throws {}
+  // iOS has no such switch: the app's own cover is in the switcher's picture.
+  func setHideInRecents(hide: Bool) throws {}
 
   func consumeLaunchRoute() throws -> String? { ScanLaunchFlag.consume() ?? PaymentAlerts.consumeRoute() }
 

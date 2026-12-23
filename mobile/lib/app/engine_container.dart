@@ -14,6 +14,7 @@ import 'auth/initial_auth.dart';
 import 'bootstrap.dart';
 import 'import_controller.dart' show hostApiProvider;
 import 'key_store.dart';
+import 'ledger_writes.dart';
 import 'onboarding_flag.dart';
 import 'providers.dart';
 import 'push.dart';
@@ -69,6 +70,8 @@ Future<OpenedContainer> openContainer({
     startOver: startOver,
     allowFreshStart: allowFreshStart,
   );
+  // Only the app's own start says so (see [allowFreshStart]).
+  if (allowFreshStart) await endInterruptedWipe(keys);
   final onboarded = await readOnboarded(keys);
   // The Keychain survives a reinstall: a first run starts without anyone's
   // leftover pending people. A background engine never does it: it may open
