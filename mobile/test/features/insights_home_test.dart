@@ -365,7 +365,7 @@ void main() {
     expect(txn(11), findsOneWidget);
     expect(txn(12), findsNothing);
     expect(txn(13), findsNothing);
-    expect(find.text('Spent at Blinkit 1-9 Dec'), findsOneWidget);
+    expect(find.text('Spent at Blinkit 1–9 Dec'), findsOneWidget);
     expect(find.textContaining('300'), findsWidgets);
     final chip = find.byKey(const ValueKey('transactions-linked-chip'));
     expect(find.text('Blinkit · Dec'), findsOneWidget);

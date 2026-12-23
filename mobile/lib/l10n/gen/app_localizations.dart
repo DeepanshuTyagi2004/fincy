@@ -613,14 +613,26 @@ abstract class AppLocalizations {
   /// Title of the payee strip for the current month.
   ///
   /// In en, this message translates to:
-  /// **'{payee} this month'**
+  /// **'To {payee} this month'**
   String txnPayeeThisMonth(String payee);
+
+  /// Title of the card summing this month's payments received from one payer.
+  ///
+  /// In en, this message translates to:
+  /// **'From {payee} this month'**
+  String txnPayerThisMonth(String payee);
 
   /// Title of the payee strip for an earlier month.
   ///
   /// In en, this message translates to:
-  /// **'{payee} in {month}'**
+  /// **'To {payee} in {month}'**
   String txnPayeeInMonth(String payee, String month);
+
+  /// Same, for an earlier month; month may carry the year.
+  ///
+  /// In en, this message translates to:
+  /// **'From {payee} in {month}'**
+  String txnPayerInMonth(String payee, String month);
 
   /// Total and count of payments to the payee.
   ///
@@ -2581,13 +2593,19 @@ abstract class AppLocalizations {
   /// Label above the month's spent total on the All transactions summary card.
   ///
   /// In en, this message translates to:
-  /// **'Month total'**
-  String get transactionsMonthTotal;
+  /// **'Spent this month'**
+  String get transactionsMonthSpent;
+
+  /// Label above the month's received total on the same card.
+  ///
+  /// In en, this message translates to:
+  /// **'Received this month'**
+  String get transactionsMonthReceived;
 
   /// Days a filtered summary covers, e.g. 1-7 Dec or 28 Nov-4 Dec.
   ///
   /// In en, this message translates to:
-  /// **'{from}-{to}'**
+  /// **'{from}–{to}'**
   String transactionsSummaryRange(String from, String to);
 
   /// Label of the summary card on the list opened from the Home to-review pill; the card counts the rows and shows no amount.
@@ -2605,8 +2623,38 @@ abstract class AppLocalizations {
   /// Label above the total on the All transactions summary while a filter narrows the list, e.g. Spent 1-7 Dec.
   ///
   /// In en, this message translates to:
-  /// **'{kind, select, spent{Spent {range}} received{Received {range}} other{Matching {range}}}'**
+  /// **'{kind, select, received{Received {range}} other{Spent {range}}}'**
   String transactionsSummarySlice(String kind, String range);
+
+  /// Period in a filtered summary label, after "Spent" or "Received".
+  ///
+  /// In en, this message translates to:
+  /// **'this month'**
+  String get transactionsPeriodThisMonth;
+
+  /// Same, for last month.
+  ///
+  /// In en, this message translates to:
+  /// **'last month'**
+  String get transactionsPeriodLastMonth;
+
+  /// Same, for the last 7 days.
+  ///
+  /// In en, this message translates to:
+  /// **'in the last 7 days'**
+  String get transactionsPeriodWeek;
+
+  /// Same, when no date filter is on.
+  ///
+  /// In en, this message translates to:
+  /// **'· all time'**
+  String get transactionsPeriodAll;
+
+  /// Same, on Free, which shows only the last 3 months.
+  ///
+  /// In en, this message translates to:
+  /// **'· last 3 months'**
+  String get transactionsPeriodFree;
 
   /// Label above the total on the All transactions summary when the list is one merchant's or payee's payments, e.g. Spent at Blinkit 1-9 Dec.
   ///
@@ -4999,7 +5047,7 @@ abstract class AppLocalizations {
   /// Shown when writing the expense failed.
   ///
   /// In en, this message translates to:
-  /// **'Could not save this expense. Try again.'**
+  /// **'Could not save this. Try again.'**
   String get addSaveFailed;
 
   /// Add form button that opens the optional name and note.
@@ -5356,6 +5404,12 @@ abstract class AppLocalizations {
   /// **'Not a self-transfer'**
   String get txnNotTransfer;
 
+  /// Action on a card bill: it is an ordinary payment.
+  ///
+  /// In en, this message translates to:
+  /// **'Not a card bill'**
+  String get txnNotCardBill;
+
   /// More sheet: mark a payment as a self-transfer.
   ///
   /// In en, this message translates to:
@@ -5380,11 +5434,23 @@ abstract class AppLocalizations {
   /// **'Fincy read this as money spent: {amount} to {payee}.'**
   String txnHeldSpent(String amount, String payee);
 
+  /// A held guess of money spent that names no payee.
+  ///
+  /// In en, this message translates to:
+  /// **'Fincy read this as money spent: {amount}.'**
+  String txnHeldSpentNoPayee(String amount);
+
   /// Unsure card on a held guess that read as a credit.
   ///
   /// In en, this message translates to:
   /// **'Fincy read this as money received: {amount} from {payee}.'**
   String txnHeldReceived(String amount, String payee);
+
+  /// A held guess of money received that names no payer.
+  ///
+  /// In en, this message translates to:
+  /// **'Fincy read this as money received: {amount}.'**
+  String txnHeldReceivedNoPayee(String amount);
 
   /// Button on a held guess read as a debit: confirm it and count it as spend.
   ///
@@ -5500,6 +5566,12 @@ abstract class AppLocalizations {
   /// **'This payment has no payee, so only this payment changes.'**
   String get txnCategorySheetNoteNoPayee;
 
+  /// Note in the category sheet for a hand-added entry.
+  ///
+  /// In en, this message translates to:
+  /// **'You added this yourself, so only this entry changes.'**
+  String get txnCategorySheetNoteManual;
+
   /// Confirmation after changing one payment category.
   ///
   /// In en, this message translates to:
@@ -5521,7 +5593,7 @@ abstract class AppLocalizations {
   /// Chip on the transactions list when a Received slice link limits the list to some payers.
   ///
   /// In en, this message translates to:
-  /// **'Payers'**
+  /// **'Selected payers'**
   String get transactionsPayersChip;
 
   /// Chip on the transactions list when a card link limits the list to the payments behind it and gives no card name.
@@ -7645,6 +7717,12 @@ abstract class AppLocalizations {
   /// **'Counted once, as the net.'**
   String get linkedClubbedNote;
 
+  /// Note on a group the user kept separate or unclubbed.
+  ///
+  /// In en, this message translates to:
+  /// **'Kept separate. Each payment counts on its own.'**
+  String get linkedSeparateNote;
+
   /// Message on the list of suggestions when every one has been answered.
   ///
   /// In en, this message translates to:
@@ -7782,6 +7860,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'settled · {count, plural, =1{1 payment} other{{count} payments}} · {range}'**
   String linkedCaptionSettled(int count, String range);
+
+  /// Caption under a suggested group when no payment is ticked.
+  ///
+  /// In en, this message translates to:
+  /// **'No payments ticked'**
+  String get linkedCaptionNone;
 
   /// Group page: label over the total that came in.
   ///
@@ -10070,7 +10154,7 @@ abstract class AppLocalizations {
   /// Statement import: shown while the PDF is read.
   ///
   /// In en, this message translates to:
-  /// **'Reading your statement...'**
+  /// **'Reading your statement…'**
   String get statementImportReading;
 
   /// Statement import: title when the PDF has no text.
@@ -10082,7 +10166,7 @@ abstract class AppLocalizations {
   /// Statement import: message when the PDF has no text layer.
   ///
   /// In en, this message translates to:
-  /// **'This PDF is a scan. Fincy can read only statements downloaded from your bank.'**
+  /// **'Fincy can read only statements downloaded from your bank.'**
   String get statementImportScan;
 
   /// Statement import: title when the PDF cannot be read as a statement.
@@ -10172,7 +10256,7 @@ abstract class AppLocalizations {
   /// Statement preview: rows that failed the balance check, appended to the counts line.
   ///
   /// In en, this message translates to:
-  /// **'{count} couldn\'t be read'**
+  /// **'{count, plural, =1{1 row couldn\'t be read} other{{count} rows couldn\'t be read}}'**
   String statementUnreadableRows(int count);
 
   /// Statement preview: message when no row is new.
@@ -10196,7 +10280,7 @@ abstract class AppLocalizations {
   /// Statement import: shown while rows are added.
   ///
   /// In en, this message translates to:
-  /// **'Adding payments...'**
+  /// **'Adding payments…'**
   String get statementImporting;
 
   /// Settings: statement import row, subtitle.

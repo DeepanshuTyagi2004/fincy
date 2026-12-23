@@ -1,4 +1,5 @@
 import 'package:fincy/features/transactions/insight_query.dart';
+import 'package:fincy/features/transactions/transaction_filter.dart';
 import 'package:fincy/features/premium/paywall_page.dart';
 import 'package:fincy/app/format.dart';
 import 'package:fincy/app/categories.dart';
@@ -60,6 +61,161 @@ final _entries = [
 ];
 
 void main() {
+  group('what the card and the chips say', () {
+    Future<void> open(
+      WidgetTester tester,
+      List<LedgerEntry> entries, {
+      String location = '/transactions',
+      List<Override> more = const [],
+    }) async {
+      final engine = await openEngine(tester);
+      await pumpApp(
+        tester,
+        engine,
+        reducedMotion: true,
+        initialLocation: location,
+        size: _tall,
+        overrides: [ledgerOf(entries), ...more],
+      );
+    }
+
+    Future<void> tapPill(WidgetTester tester, String label) async {
+      final pill = find.text(label).first;
+      await tester.ensureVisible(pill);
+      await tester.tap(pill);
+      await tester.pumpAndSettle();
+    }
+
+    Finder ring() => find.bySemanticsLabel(RegExp(r'^\w{3}, day \d+ of \d+$'));
+
+    shellTest('the month card names the direction', (tester) async {
+      await open(tester, _entries);
+      expect(find.text('Spent this month'), findsOneWidget);
+      await tapPill(tester, 'Received');
+      expect(find.text('Received this month'), findsOneWidget);
+    });
+
+    shellTest('a slice names what it sums and its period', (tester) async {
+      await open(tester, _entries);
+      for (final (pill, label) in [
+        ('Last month', 'Spent last month'),
+        ('This month', 'Spent this month'),
+        ('Last 7 days', 'Spent in the last 7 days'),
+      ]) {
+        await tapPill(tester, pill);
+        expect(find.text(label), findsOneWidget);
+        expect(ring(), findsOneWidget);
+      }
+      await tapPill(tester, 'Any date');
+      await tapPill(tester, 'Food');
+      expect(find.text('Spent · last 3 months'), findsOneWidget);
+      expect(ring(), findsNothing);
+    });
+
+    shellTest('Premium sums all time', (tester) async {
+      await open(
+        tester,
+        _entries,
+        location: '/transactions?category=food',
+        more: [_premium],
+      );
+      expect(find.text('Spent · all time'), findsOneWidget);
+    });
+
+    shellTest('one day reads as one date, another year says so', (
+      tester,
+    ) async {
+      await open(
+        tester,
+        [entry(at: DateTime.utc(2025, 12, 5, 6))],
+        location: '/transactions?from=2025-12-05&to=2025-12-05',
+        more: [_premium],
+      );
+      expect(find.text('Spent 5 Dec 2025'), findsOneWidget);
+      expect(find.text('5 Dec 2025'), findsOneWidget);
+      expect(find.text('Fri 5 Dec 2025'), findsOneWidget);
+      // A past range stands the ring on its own month.
+      expect(find.bySemanticsLabel('Dec, day 31 of 31'), findsOneWidget);
+    });
+
+    shellTest('a range across years names both years', (tester) async {
+      await open(
+        tester,
+        [entry(at: DateTime.utc(2025, 12, 30, 6))],
+        location: '/transactions?from=2025-12-28&to=2026-01-03',
+        more: [_premium],
+      );
+      expect(find.text('Spent 28 Dec 2025–3 Jan 2026'), findsOneWidget);
+      expect(find.text('28 Dec 2025 to 3 Jan 2026'), findsOneWidget);
+    });
+
+    shellTest('a past range across months stands on its last day', (
+      tester,
+    ) async {
+      await open(tester, [
+        entry(at: DateTime.utc(2026, 11, 1, 6)),
+      ], location: '/transactions?from=2026-10-28&to=2026-11-03');
+      expect(find.bySemanticsLabel('Nov, day 3 of 30'), findsOneWidget);
+    });
+
+    shellTest('one payee in one month of another year', (tester) async {
+      await open(
+        tester,
+        [entry(merchantId: 'swiggy', at: DateTime.utc(2025, 11, 5, 6))],
+        location: '/transactions?merchant=swiggy&from=2025-11-01&to=2025-11-30',
+        more: [_premium],
+      );
+      expect(find.textContaining('Nov 2025'), findsWidgets);
+    });
+
+    shellTest('the payer chip names one payer, else Selected payers', (
+      tester,
+    ) async {
+      for (final (payers, label) in [
+        ({''}, 'Selected payers'),
+        ({'Asha', 'Ravi'}, 'Selected payers'),
+      ]) {
+        await open(
+          tester,
+          _entries,
+          location: Uri(
+            path: '/transactions',
+            queryParameters: payersQuery(payers),
+          ).toString(),
+        );
+        expect(find.text(label), findsOneWidget);
+        await tester.pumpWidget(const SizedBox());
+      }
+    });
+
+    shellTest('Last 7 days starts at IST midnight six days back', (
+      tester,
+    ) async {
+      // Now is 9 Dec, 11:30 IST: the window starts 3 Dec, 00:00 IST.
+      await open(tester, [
+        entry(id: 1, at: DateTime.utc(2026, 12, 2, 18, 31)),
+        entry(id: 2, at: DateTime.utc(2026, 12, 2, 18, 29)),
+      ]);
+      await tapPill(tester, 'Last 7 days');
+      expect(_row(1), findsOneWidget);
+      expect(_row(2), findsNothing);
+    });
+
+    test('a spend category takes spend only', () {
+      bool food(LedgerClass c, [Direction d = Direction.debit]) =>
+          matchesCategory(
+            entry(category: 'food', ledgerClass: c, direction: d),
+            'food',
+          );
+      expect(food(LedgerClass.spend), isTrue);
+      expect(food(LedgerClass.needsReview), isTrue);
+      expect(food(LedgerClass.needsReview, Direction.credit), isFalse);
+      expect(food(LedgerClass.transfer), isFalse);
+      expect(food(LedgerClass.grouped), isFalse);
+      expect(food(LedgerClass.income, Direction.credit), isFalse);
+    });
+  });
+
   shellTest('search finds payments by category name, custom ones too', (
     tester,
   ) async {
@@ -227,7 +383,7 @@ void main() {
       size: _tall,
       overrides: [ledgerOf(_entries)],
     );
-    expect(find.text('Spent at Swiggy'), findsOneWidget);
+    expect(find.text('Spent at Swiggy · last 3 months'), findsOneWidget);
   });
 
   shellTest('an income category chip sums what was received', (tester) async {
@@ -267,7 +423,10 @@ void main() {
       findsOneWidget,
     );
     expect(
-      find.descendant(of: card, matching: find.text('Received')),
+      find.descendant(
+        of: card,
+        matching: find.text('Received · last 3 months'),
+      ),
       findsOneWidget,
     );
   });
@@ -420,7 +579,7 @@ void main() {
         expect(label, contains(part));
       }
       expect(label, contains('HDFC'));
-      expect(label, endsWith('Payers'));
+      expect(label, endsWith('Asha'));
       // Clearing the chip clears all of it.
       await tester.tap(find.byKey(const ValueKey('transactions-linked-chip')));
       await tester.pumpAndSettle();
@@ -521,7 +680,7 @@ void main() {
     // Day headers, and the month card above the list.
     expect(find.text('Tue 8 Dec'), findsWidgets);
     expect(find.text('Tue 1 Dec'), findsOneWidget);
-    expect(find.text('Month total'), findsOneWidget);
+    expect(find.text('Spent this month'), findsOneWidget);
     expect(find.text('Dec'), findsOneWidget);
     expect(find.textContaining('payments'), findsOneWidget);
     expect(
@@ -1203,8 +1362,8 @@ void main() {
       expect(_row(2), findsOneWidget);
       expect(_row(3), findsNothing);
       expect(_row(4), findsNothing);
-      expect(find.text('Month total'), findsNothing);
-      expect(find.text('Spent 1-7 Dec'), findsOneWidget);
+      expect(find.text('Spent this month'), findsNothing);
+      expect(find.text('Spent 1–7 Dec'), findsOneWidget);
       expect(find.text('−₹350'), findsOneWidget);
       expect(find.textContaining(RegExp(r' in\b')), findsNothing);
       expect(find.text('2 payments'), findsOneWidget);
@@ -1224,18 +1383,18 @@ void main() {
       );
       await tester.tap(find.text('Received'));
       await tester.pumpAndSettle();
-      expect(find.text('Received 1-7 Dec'), findsOneWidget);
+      expect(find.text('Received 1–7 Dec'), findsOneWidget);
       expect(find.text('+₹50,000'), findsNWidgets(2));
       await tester.tap(find.text('All'));
       await tester.pumpAndSettle();
-      expect(find.text('Matching 1-7 Dec'), findsOneWidget);
+      expect(find.text('Spent 1–7 Dec'), findsOneWidget);
     });
 
     for (final (query, label) in [
-      ('from=2026-11-28&to=2026-12-04', 'Spent 28 Nov-4 Dec'),
-      ('from=2026-12-02', 'Spent 2 Dec-…'),
-      ('to=2026-12-02', 'Spent …-2 Dec'),
-      ('category=food&from=2026-12-01&to=2026-12-31', 'Spent 1-31 Dec'),
+      ('from=2026-11-28&to=2026-12-04', 'Spent 28 Nov–4 Dec'),
+      ('from=2026-12-02', 'Spent 2 Dec–…'),
+      ('to=2026-12-02', 'Spent …–2 Dec'),
+      ('category=food&from=2026-12-01&to=2026-12-31', 'Spent 1–31 Dec'),
     ]) {
       shellTest('summary label for $query', (tester) async {
         final engine = await openEngine(tester);
@@ -1263,7 +1422,7 @@ void main() {
       );
       await tester.tap(find.byKey(const ValueKey('transactions-linked-chip')));
       await tester.pumpAndSettle();
-      expect(find.text('Month total'), findsOneWidget);
+      expect(find.text('Spent this month'), findsOneWidget);
     });
 
     shellTest('fits 320 dp at 200% text', (tester) async {
