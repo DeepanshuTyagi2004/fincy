@@ -99,11 +99,11 @@ Tick a task when its fix is merged. Delete this file when every task is done or 
 | [x] | 66 | Switching off the alert channel in Android does not stop background reads | S | Reviewer |
 | [x] | 67 | A background read can run before the SMS is in the inbox | S | Reviewer |
 | [x] | 68 | One failed read stops the "settled" stream until restart | S | Read |
-| [ ] | 69 | A background read can write rows back after a sign-out wipe | M | Reviewer |
+| [x] | 69 | A background read can write rows back after a sign-out wipe | M | Reviewer |
 | [x] | 70 | A generic card-bill receipt can count as income | S | Reviewer |
 | [x] | 71 | Statement rows with "-", signs or "(Dr)" are dropped without being reported | S | Reviewer |
-| [ ] | 72 | iPhone: "Open settings" does nothing; the statement copy may stay behind; two lock prompts can race | S | Reviewer |
-| [ ] | 73 | Alerts fire for entries the user just typed in | S | Reviewer |
+| [x] | 72 | iPhone: "Open settings" does nothing; the statement copy may stay behind; two lock prompts can race | S | Reviewer |
+| [x] | 73 | Alerts fire for entries the user just typed in | S | Reviewer |
 | [x] | 74 | A new custom category does not sort matching payees until later | S | Reviewer |
 | [x] | 75 | Wrong strong shop words: POWERHOUSE, HOSPITALITY CARE, SOFTWARE | S | Reviewer |
 | [x] | 76 | Polish: budget daily allowance skips today, Compare drops late days, CSV needs a BOM for Excel, "kept -40%", lower-case payee in the subscription tip, stale "last synced", Undo in Full view does not bring the card back, dismissed SMS prompt reads as denied | M | Reviewer |
@@ -113,20 +113,20 @@ Tick a task when its fix is merged. Delete this file when every task is done or 
 
 | Done | # | Improvement | Size |
 |---|---|---|---|
-| [ ] | 78 | An optional name and note on hand-added entries, so they are not all called "Food" (with #27) | M |
+| [x] | 78 | An optional name and note on hand-added entries, so they are not all called "Food" (with #27) | M |
 | [x] | 79 | Undo after "Change category" on the transaction page | S |
 | [x] | 80 | Search by category name | S |
-| [ ] | 81 | One shared ledger read for all screens: up to four full rebuilds per tap today on a large ledger | M |
+| [x] | 81 | One shared ledger read for all screens: up to four full rebuilds per tap today on a large ledger | M |
 | [ ] | 82 | An ICICI card SMS template and more SBI sender codes, checked against real SMS | S |
-| [ ] | 83 | Read notifications already showing when the listener connects | S |
-| [ ] | 84 | Hide amounts in the app switcher when app lock is on (already in `STATUS.md`) | S |
-| [ ] | 85 | Start a referral month after the paid plan ends, not during it | M |
+| [x] | 83 | Read notifications already showing when the listener connects | S |
+| [x] | 84 | Hide amounts in the app switcher when app lock is on (already in `STATUS.md`) | S |
+| [x] | 85 | Start a referral month after the paid plan ends, not during it | M |
 | [x] | 86 | A lock around database migrations at backend start | S |
 | [x] | 87 | Names for former and deleted members in group history; paise in balances | S |
 
-| [ ] | 88 | `npm test` fails on a machine whose default Java is 25 (Gradle 8.14 cannot run on it). Use Java 17 as CI does, or document it | S |
+| [x] | 88 | `npm test` fails on a machine whose default Java is 25 (Gradle 8.14 cannot run on it). Use Java 17 as CI does, or document it | S |
 | [x] | 89 | `npm audit` lists 11 moderate advisories through `firebase-admin` 14.0.0; 14.7.0 clears them | S |
-| [ ] | 90 | An email an older version stored with the credit limit as the spend is not corrected: only SMS are read again after an update. Fetch stored generic emails again and take the wrong ones back. Same gap: an email and an SMS of one payment more than 6 hours apart, joined only on a fake reference, become two payments, because the email's real reference is not known | M |
+| [x] | 90 | An email an older version stored with the credit limit as the spend is not corrected: only SMS are read again after an update. Fetch stored generic emails again and take the wrong ones back. Same gap: an email and an SMS of one payment more than 6 hours apart, joined only on a fake reference, become two payments, because the email's real reference is not known | M |
 
 ## 6. Found while fixing (2026-12-23)
 
@@ -136,10 +136,10 @@ Seen in reviews of the fixes above; none was reproduced with a test yet.
 |---|---|---|---|
 | [x] | 91 | After "sign out everywhere", another phone's access token (up to 15 minutes old) can register its push token again (after #15) | S |
 | [x] | 92 | Balances in SMS and email ignore "Dr", so gap checks on an overdraft account may be reversed (after #9, #33) | S |
-| [ ] | 93 | A bank message that arrives after a statement was imported can still be counted twice (after #8) | M |
+| [x] | 93 | A bank message that arrives after a statement was imported can still be counted twice (after #8) | M |
 | [x] | 94 | Restore on Android still acknowledges a purchase the server says another account owns (near #17, #19) | S |
-| [ ] | 95 | Two people who record the same settle-up at the same moment can overpay a deleted member; reopening the form after a lost reply starts a new id and can save twice (after #7, #40) | M |
-| [ ] | 96 | Part of your own share paid in cash is not counted when the split is larger than the payment (after #45) | M |
+| [x] | 95 | Two people who record the same settle-up at the same moment can overpay a deleted member; reopening the form after a lost reply starts a new id and can save twice (after #7, #40) | M |
+| [x] | 96 | Part of your own share paid in cash is not counted when the split is larger than the payment (after #45) | M |
 | [x] | 97 | A deletion follow-up job that fails for two weeks raises no alert (after #52) | S |
 | [x] | 98 | Rides drops a payee once it stops being "new" (near #54) | S |
 | [x] | 99 | Custom categories probably export to CSV as internal ids, not names (after #32) | S |
