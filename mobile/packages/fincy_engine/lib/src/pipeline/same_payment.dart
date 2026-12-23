@@ -33,9 +33,16 @@ Map<int, int> copiesIn(Iterable<DecisionRow> decisions) => {
 };
 
 /// What statement matching needs of the links: by copy, the payment it is a
-/// copy of and the messages that came to it; and the payments with copies
-/// that the user typed in.
-Future<({Map<int, int> copies, Map<int, Set<int>> events, Set<int> typed})>
+/// copy of and the messages that came to it; the payments with copies that the
+/// user typed in; and a row as it was before links filled its bank and account.
+Future<
+  ({
+    Map<int, int> copies,
+    Map<int, Set<int>> events,
+    Set<int> typed,
+    TxnRow Function(TxnRow row) unfilled,
+  })
+>
 sameReadings(FincyDatabase db) async {
   final links = await _Links.read(db);
   final copies = links.copies;
@@ -43,6 +50,25 @@ sameReadings(FincyDatabase db) async {
     copies: copies,
     events: {for (final copy in copies.keys) copy: links.recorded(copy)},
     typed: links.typed,
+    unfilled: (TxnRow row) {
+      var was = row;
+      for (final copy in links.copiesOf(row.id)) {
+        final filled = links.filled(copy);
+        if (filled['bank'] case [
+          final before?,
+          final written,
+        ] when row.bank == written) {
+          was = was.copyWith(bank: before);
+        }
+        if (filled['accountLast4'] case [
+          final before,
+          final written,
+        ] when row.accountLast4 == written) {
+          was = was.copyWith(accountLast4: Value(before));
+        }
+      }
+      return was;
+    },
   );
 }
 

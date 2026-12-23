@@ -1013,6 +1013,80 @@ void main() {
       // No reading of it is on this account.
       expect(await import('999', bank: 'Canara'), 1);
     });
+
+    // Another real payment of the same amount: it must be added.
+    test('but not another bank\'s, by a copy that names no bank', () async {
+      for (final (channel, bank) in [
+        (null, 'Manual'),
+        (Channel.notification, 'Google Pay'),
+      ]) {
+        final kept = await add(accountLast4: '111');
+        final copy = await add(channel: channel, bank: bank);
+        expect((await engine.linkSamePayment(kept, copy))!.keptId, kept);
+      }
+
+      expect(await import('333', bank: 'Canara'), 1);
+      expect(await import('222'), 1);
+      expect(await import('111'), 0);
+    });
+
+    test('but not by a bank or account the link filled', () async {
+      final entry = await typed();
+      final sms = await add();
+      expect((await engine.linkSamePayment(entry, sms))!.keptId, entry);
+      expect((await engine.database.transactionById(entry)).bank, 'HDFC');
+
+      expect(await import('333', bank: 'Canara'), 1);
+      expect(await import('111'), 0);
+    });
+
+    test('but not a card payment that names no account', () async {
+      for (final bank in ['Manual', 'HDFC']) {
+        final card = await add();
+        await engine.database.customStatement(
+          "UPDATE transactions SET method = 'card' WHERE id = $card",
+        );
+        final copy = await add(channel: null, bank: bank);
+        expect((await engine.linkSamePayment(card, copy))!.keptId, card);
+      }
+      final card = await add();
+      await engine.database.customStatement(
+        "UPDATE transactions SET method = 'card' WHERE id = $card",
+      );
+      final entry = await typed();
+      expect((await engine.linkSamePayment(entry, card))!.keptId, entry);
+
+      expect(await import('222'), 1);
+    });
+
+    test('but not by a typed bank with less than a message says', () async {
+      final sms = await add(accountLast4: '111');
+      final entry = await add(channel: null);
+      expect((await engine.linkSamePayment(sms, entry))!.keptId, sms);
+
+      expect(await import('222'), 1);
+      expect(await import('111'), 0);
+    });
+
+    test(
+      'but not another bank\'s, by a typed bank and a payment app',
+      () async {
+        final entry = await add(channel: null);
+        final app = await add(
+          channel: Channel.notification,
+          bank: 'Google Pay',
+        );
+        await engine.setSplitShare(
+          entry,
+          splitId: 's1',
+          myShare: const Paise(20000),
+        );
+        expect((await engine.linkSamePayment(entry, app))!.keptId, entry);
+
+        expect(await import('333', bank: 'Canara'), 1);
+        expect(await import('111'), 0);
+      },
+    );
   });
 
   group('a copied category keeps its subcategory', () {

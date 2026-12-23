@@ -7,6 +7,7 @@ import 'package:drift/drift.dart';
 import '../domain/accounts.dart';
 import '../domain/time.dart';
 import '../domain/transaction.dart';
+import '../engine.dart' show manualBank;
 import '../ingest/channel.dart';
 import '../parse/generic.dart';
 import '../pipeline/cash_parts.dart';
@@ -98,6 +99,25 @@ typedef BankMatch = ({
   bool Function(String bank) isUnknownBank,
 });
 
+/// One reading of a payment: its row, the templates of the messages that came
+/// to it, and whether the user typed it in.
+typedef _Reading = ({TxnRow row, List<String?> templates, bool typed});
+
+/// Whether [a] says all that [b] says of the bank and the account, and more; a
+/// message says more than a typed entry that names the same.
+bool _saysMore(_Reading a, _Reading b, BankMatch banks) {
+  bool names(_Reading r) =>
+      r.row.bank != manualBank && !banks.isUnknownBank(r.row.bank);
+  int weight(_Reading r) =>
+      (names(r) ? 2 : 0) +
+      (r.row.accountLast4 == null ? 0 : 2) +
+      (r.typed ? 0 : 1);
+  return weight(a) > weight(b) &&
+      (!names(b) || names(a) && banks.sameBank(a.row.bank, b.row.bank)) &&
+      (b.row.accountLast4 == null ||
+          sameAccount(a.row.accountLast4, b.row.accountLast4));
+}
+
 DateTime _istDay(DateTime utc) {
   final ist = utc.toUtc().add(_istOffset);
   return DateTime.utc(ist.year, ist.month, ist.day);
@@ -178,25 +198,34 @@ Future<List<_Planned>> _plan(
     ];
     // The messages of every copy are on the kept row: each reading is judged
     // by its own, and one is enough, since the user said they are one payment.
+    // One that another says more than has no say: a typed entry with no bank
+    // fits every statement, but its bank's own message only one.
     final brought = {for (final c in under) ...links.events[c.id]!};
-    final readings = [
-      (
-        t,
-        [
-          for (final MapEntry(:key, :value) in events.entries)
-            if (!brought.contains(key)) value,
-        ],
-      ),
+    _Reading reading(TxnRow row, List<String?> templates) => (
+      row: links.unfilled(row),
+      templates: templates,
+      typed: templates.isEmpty || links.typed.contains(row.id),
+    );
+    final all = [
+      reading(t, [
+        for (final MapEntry(:key, :value) in events.entries)
+          if (!brought.contains(key)) value,
+      ]),
       for (final c in under)
-        (c, [for (final e in links.events[c.id]!) events[e]]),
+        reading(c, [for (final e in links.events[c.id]!) events[e]]),
     ];
     _Ledger? byCard;
-    for (final (row, templates) in readings) {
-      final typed = templates.isEmpty || links.typed.contains(row.id);
+    for (final r in all) {
+      if (all.any((other) => _saysMore(other, r, banks))) continue;
+      final (:row, :templates, :typed) = r;
       final debitCard = templates.any(debitCardTemplateIds.contains);
       final sameBank = banks.sameBank(row.bank, bank);
+      // A typed bank is open only while no other reading is there to doubt it.
+      final anyBank =
+          banks.isUnknownBank(row.bank) ||
+          typed && (under.isEmpty || row.bank == manualBank);
       final onAccount =
-          (sameBank || banks.isUnknownBank(row.bank) || typed) &&
+          (sameBank || anyBank) &&
           (accountLast4 == null ||
               (row.accountLast4 == null
                   ? typed || debitCard || row.method != PaymentMethod.card.name
