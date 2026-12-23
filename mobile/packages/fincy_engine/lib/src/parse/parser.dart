@@ -136,7 +136,7 @@ final class Parser {
     final address = from.trim().toLowerCase();
     for (final b in _bundle.banks) {
       for (final s in b.emailSenders) {
-        if (address == s || (s.startsWith('@') && address.endsWith(s))) {
+        if (_sentBy(address, s)) {
           return EmailSender(b);
         }
       }
@@ -144,6 +144,18 @@ final class Parser {
     if (!userSenders.containsKey(address)) return null;
     return EmailSender(_byId[userSenders[address]]);
   }
+
+  /// Whether [address] is [entry], or is at the domain an `@domain` entry
+  /// names. A `.bank.in` entry also covers its subdomains: only a licensed
+  /// bank can hold such a domain, and alerts often come from one of its own
+  /// subdomains (`alerts.sbi.bank.in`). Any other domain is matched exactly.
+  static bool _sentBy(String address, String entry) =>
+      address == entry ||
+      entry.startsWith('@') &&
+          (address.endsWith(entry) ||
+              entry.endsWith('.bank.in') &&
+                  address.contains('@') &&
+                  address.endsWith('.${entry.substring(1)}'));
 
   /// Parses an email already matched to [sender] by [emailSender].
   ParseOutcome parseEmail(IncomingEmail email, EmailSender sender) {

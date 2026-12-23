@@ -44,6 +44,8 @@ Mistakes that are easy to make in this project and costly to fix later. Add new 
 
 ## Android and platform
 - **Assuming the manifest permission equals Play approval.** `READ_SMS` / `RECEIVE_SMS` are restricted. Without an approved declaration the app is rejected. Treat it as a release gate.
+- **A bank's app changes its package name.** HDFC moved from `com.snapwork.hdfc` to `com.hdfcbank.android.now`, and its notifications were silently ignored. Check every allowlisted package against Play before a release, and keep the old one while phones still have it.
+- **An app with no bank must not carry a bank's name.** Its name marks an "unknown bank" row that merges with any bank, so naming the app "MobiKwik" would make every MobiKwik wallet SMS merge with anything. `notification_apps_test.dart` checks it.
 - **Reading SMS through the notification listener.** Adding Google Messages or an OEM messaging app to the listener allowlist reads SMS without the SMS permission. Play bans deriving SMS data "using alternative methods", and it can cost the SMS exception. Allowlist bank and UPI apps only.
 - **SMS-derived data in third-party SDKs.** An analytics event like `txn_categorised {merchant: …}` or a crash breadcrumb holding an amount sends SMS-derived data to a third party. Play allows SMS data only for core features, never for analytics, ads or resale. Log enums and counts only.
 - **Heavy work in `BroadcastReceiver.onReceive`.** It has about 10 seconds and runs on the main thread. Use `goAsync()`, do only the gate and the encrypted queue append on a background executor, kick WorkManager, then `finish()`.

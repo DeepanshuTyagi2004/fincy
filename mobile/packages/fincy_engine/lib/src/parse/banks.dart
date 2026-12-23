@@ -23,7 +23,8 @@ final class BankInfo {
   final bool verified;
 
   /// Lower-case sender addresses (`alerts@hdfcbank.net`) or whole domains
-  /// (`@alerts.sbi.co.in`) the bank's alert emails come from.
+  /// (`@alerts.sbi.co.in`) the bank's alert emails come from. A `.bank.in`
+  /// domain covers its subdomains too.
   final List<String> emailSenders;
 
   /// True when [emailSenders] were seen on a real inbox.

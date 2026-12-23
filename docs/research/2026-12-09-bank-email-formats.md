@@ -123,3 +123,22 @@ Never read (tests assert no row): OTP, bill due reminders ("Due date for X", "�
 Safety check change: "sent you ₹N" and "sent ₹N to you" now count as credit wording, and "paid ₹N to X credit card" is not a debit verb (so a CRED card bill passes as `cardPayment`).
 
 Gaps: no notification text found for slice, SBI YONO, ICICI iMobile, Axis Mobile or Kotak; they fall to the generic reader (unsure rows). PhonePe titles vary (amount, generic, initials) and the name is sometimes missing, so counterparty may be empty. Paytm for Business has a different package, not listed. Confirm every format on a real device, then mark `verified: true`.
+
+## Update 2026-12-23: senders for the remaining banks (#221, #222)
+
+News reports say banks may stop SMS for electronic payments of ₹500 or less from 2027-01-01 (HDFC 1 January, ICICI 7 January, Axis 15 January; Canara keeps SMS for debits above ₹200 and credits above ₹500), while email alerts stay required for a customer with a registered address. The RBI text itself was not read. Sources: https://www.business-standard.com/finance/news/banks-stop-sms-alerts-transactions-500-or-less-january-2027-rbi-notice-126120900222_1.html, https://www.outlookmoney.com/banking/bank-sms-alerts-to-change-from-january-2027-what-customers-need-to-know
+
+This replaces "do not add senders" in section 3. Exact addresses found:
+
+| Bank | Sender | Grade | Source |
+|---|---|---|---|
+| Bank of Maharashtra | `mahaalert@mahabank.co.in` | confirmed (real mail in a public repo) | https://github.com/parkky21/panda |
+| HSBC India | `hsbc@hsbc.bank.in` | confirmed (real card alert) | https://github.com/bhatvikrant/unmoney/pull/50 |
+| HSBC India | `hsbc@mail.hsbc.co.in`, `alerts@mail.hsbc.co.in` | likely | https://github.com/Yolo-cell-hash/budgetify-email-engine |
+| DCB | `alerts@dcbbank.com` | likely (author says real, no header seen) | https://github.com/johnyrahul/income-expense-tracker |
+| DBS India | `digibankalerts@dbs.com`, `digibankconnect@dbs.com` | likely | https://github.com/dasAbhijit/jhapi |
+| OneCard | `no-reply@getonecard.app` | likely | https://github.com/nklmthr/mypersonalfinance |
+| Equitas | `esfb-alerts@equitasbank.com` | likely | https://github.com/KushuCon/vibemoney |
+| Paytm | `no-reply@paytm.com` | likely | https://github.com/VectorOmega99/daylog |
+
+Every other bank has only domains: seen on the bank's own pages, or with live mail records (MX) in DNS on 2026-12-23. No alert mail from them was seen, so a real inbox must still confirm them. Citi India has none: its consumer cards moved to Axis in 2024.
