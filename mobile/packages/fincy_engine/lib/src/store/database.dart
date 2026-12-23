@@ -74,7 +74,18 @@ int effectiveAmountOf(TxnRow row, ClassRow? cls) =>
     cls?.effectiveAmountPaise ?? row.amountPaise;
 
 /// The channels and templates of one transaction's events.
-typedef EventKinds = ({Set<Channel> channels, List<String?> templateIds});
+typedef EventKinds = ({
+  Set<Channel> channels,
+  List<String?> templateIds,
+  // The packages and times of its notifications.
+  List<({String app, DateTime at})> notified,
+  // Every message of it is a notification that names no account.
+  bool open,
+});
+
+/// The `reason` of a generic reading of a `strict` source that is not plainly
+/// one completed alert.
+const unclearReason = 'unclear';
 
 @DriftDatabase(
   tables: [
@@ -449,16 +460,35 @@ class FincyDatabase extends _$FincyDatabase {
             txnEvents.txnId,
             sourceEvents.channel,
             sourceEvents.templateId,
+            sourceEvents.sender,
+            sourceEvents.receivedAt,
+            sourceEvents.accountLast4,
           ])
           ..where(txnEvents.txnId.isIn(txnIds));
     final byTxn = <int, EventKinds>{};
     for (final row in await query.get()) {
-      byTxn.putIfAbsent(
-          row.read(txnEvents.txnId)!,
-          () => (channels: {}, templateIds: []),
-        )
-        ..channels.add(Channel.values.byName(row.read(sourceEvents.channel)!))
-        ..templateIds.add(row.read(sourceEvents.templateId));
+      final id = row.read(txnEvents.txnId)!;
+      final channel = Channel.values.byName(row.read(sourceEvents.channel)!);
+      final held =
+          byTxn[id] ??
+          (channels: {}, templateIds: [], notified: [], open: true);
+      held.channels.add(channel);
+      held.templateIds.add(row.read(sourceEvents.templateId));
+      if (channel == Channel.notification) {
+        held.notified.add((
+          app: row.read(sourceEvents.sender)!,
+          at: row.read(sourceEvents.receivedAt)!,
+        ));
+      }
+      byTxn[id] = (
+        channels: held.channels,
+        templateIds: held.templateIds,
+        notified: held.notified,
+        open:
+            held.open &&
+            channel == Channel.notification &&
+            row.read(sourceEvents.accountLast4) == null,
+      );
     }
     return byTxn;
   }

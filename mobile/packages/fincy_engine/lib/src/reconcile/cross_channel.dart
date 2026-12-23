@@ -9,6 +9,9 @@ const emailWindow = Duration(hours: 6);
 /// How far apart a notification and the payment's other message can be.
 const notificationWindow = Duration(minutes: 15);
 
+/// How far apart two apps' notifications of one payment can be.
+const twoAppsWindow = Duration(minutes: 2);
+
 /// The widest window of any channel: the candidate query uses it.
 const widestWindow = emailWindow;
 
@@ -57,6 +60,8 @@ final class CrossCandidate {
     this.debitCard = false,
     this.cash = false,
     this.creditCard = false,
+    this.notified = const [],
+    this.openBank = false,
   });
 
   /// The payment a message from [channel] tells of, which has no row yet.
@@ -73,6 +78,8 @@ final class CrossCandidate {
        counterparty = facts.counterparty?.value,
        upiId = facts.upiId?.value,
        reference = facts.reference,
+       notified = const [],
+       openBank = channel == Channel.notification && facts.accountLast4 == null,
        creditCard = !debitCard && facts.method == PaymentMethod.card;
 
   final int id;
@@ -98,6 +105,13 @@ final class CrossCandidate {
 
   /// Spent by a card not known to be a debit card.
   final bool creditCard;
+
+  /// The packages and times of the notifications it holds.
+  final List<({String app, DateTime at})> notified;
+
+  /// Only notifications naming no account tell of it: a bank's own app can
+  /// pay from another bank's account, so its bank is not known.
+  final bool openBank;
 
   /// Whether nothing it holds rules out cash from a machine: a UPI id or
   /// reference, a payee and a credit card all do.
@@ -189,9 +203,10 @@ final class NoMatch extends CrossDecision {
   const NoMatch();
 }
 
-/// Decides whether [facts], read from [channel], describe one of
-/// [candidates]. [candidates] already have the same amount and direction. A
-/// candidate counts when it holds no event of [channel] yet, its bank and
+/// Decides whether [facts], read from [channel] (a notification of the package
+/// [app]), describe one of [candidates]. [candidates] already have the same amount and direction. A
+/// candidate counts when it holds no event of [channel] yet (but for
+/// notifications of other apps, within [twoAppsWindow]), its bank and
 /// account are compatible (equal, or one side unknown or missing), it is
 /// inside a window of one of its channel pairings, and its payee does not
 /// confidently conflict with the message's ([PayeeBook.conflict]: a different
@@ -216,6 +231,7 @@ CrossDecision matchAcrossChannels({
   required bool Function(String bank) isUnknownBank,
   required bool Function(String a, String b) sameBank,
   required PayeeBook payees,
+  String? app,
   bool debitCard = false,
   bool cash = false,
 }) {
@@ -234,22 +250,28 @@ CrossDecision matchAcrossChannels({
   final byCard = <CrossCandidate>[];
   var doubt = false;
   for (final c in candidates) {
+    final twoApps =
+        channel == Channel.notification && c.channels.contains(channel);
     // No events: a typed-in entry, which no message describes.
     if (c.channels.isEmpty ||
-        c.channels.contains(channel) ||
-        !_bankFits(facts.bank, c, isUnknownBank, sameBank) ||
+        (twoApps
+            ? !_anotherApp(app, facts.occurredAt, c)
+            : c.channels.contains(channel)) ||
+        !_bankFits(own, c, isUnknownBank, sameBank) ||
         !_timeFits(channel, facts.occurredAt, c) ||
         !_referenceFits(facts.reference, c) ||
         _cashAgainstUpi(own, c) ||
         payees.conflict(
           incoming,
           payees.resolve((name: c.counterparty, upi: c.upiId)),
-          // A notification app shows the name from the user's contacts.
+          // A notification app shows the name from the user's contacts. Two
+          // apps still tell two people apart: a second payment is as likely.
           people:
+              twoApps ||
               channel != Channel.notification &&
-              (c.channels.contains(Channel.sms) ||
-                  c.channels.contains(Channel.email) ||
-                  isStatementOnly(c.channels)),
+                  (c.channels.contains(Channel.sms) ||
+                      c.channels.contains(Channel.email) ||
+                      isStatementOnly(c.channels)),
         )) {
       continue;
     }
@@ -273,16 +295,25 @@ CrossDecision matchAcrossChannels({
   };
 }
 
+/// Whether a notification of [app] may tell of the payment other apps'
+/// notifications made [c] of: two from one app are two payments.
+bool _anotherApp(String? app, DateTime at, CrossCandidate c) =>
+    app != null &&
+    c.notified.every((n) => n.app != app) &&
+    c.notified.any((n) => n.at.difference(at).abs() <= twoAppsWindow);
+
 bool _bankFits(
-  String incoming,
+  CrossCandidate incoming,
   CrossCandidate c,
   bool Function(String) isUnknownBank,
   bool Function(String, String) sameBank,
 ) =>
-    incoming == c.bank ||
-    isUnknownBank(incoming) ||
+    incoming.bank == c.bank ||
+    incoming.openBank ||
+    c.openBank ||
+    isUnknownBank(incoming.bank) ||
     isUnknownBank(c.bank) ||
-    isStatementOnly(c.channels) && sameBank(incoming, c.bank);
+    isStatementOnly(c.channels) && sameBank(incoming.bank, c.bank);
 
 /// A statement row is on a day; every other row is inside a channel window.
 bool _timeFits(Channel incoming, DateTime at, CrossCandidate c) =>

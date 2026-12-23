@@ -137,6 +137,7 @@ Future<List<_Planned>> _plan(
           ))
           .get();
   final stamps = await _stampsOf(db, [for (final t in inRange) t.id]);
+  final kinds = await db.eventKindsOf([for (final t in inRange) t.id]);
   // A row counts when it is on the statement's account: the same bank (by
   // bank, not spelling), a payment-app or unknown-bank row, or a row the user
   // typed in, and an account that is the same ending or not named. A debit
@@ -151,7 +152,10 @@ Future<List<_Planned>> _plan(
     final debitCard = events?.any(debitCardTemplateIds.contains) ?? false;
     final sameBank = banks.sameBank(t.bank, bank);
     final onAccount =
-        (sameBank || banks.isUnknownBank(t.bank) || typedIn) &&
+        (sameBank ||
+            banks.isUnknownBank(t.bank) ||
+            typedIn ||
+            (kinds[t.id]?.open ?? false)) &&
         (accountLast4 == null ||
             (t.accountLast4 == null
                 ? typedIn || debitCard || t.method != PaymentMethod.card.name

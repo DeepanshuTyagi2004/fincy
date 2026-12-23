@@ -73,6 +73,8 @@ Future<int> repairFakeReferences(
       channel: channel,
       unlisted: channel == Channel.sms && parser.senderCode(e.sender) == null,
       templateId: e.templateId!,
+      unclear: e.reason == unclearReason,
+      app: channel == Channel.notification ? e.sender : null,
     );
   }
   return joined.length;

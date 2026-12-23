@@ -85,7 +85,6 @@ object NotificationAllowlist {
         "com.freecharge.android", // Freecharge
         "in.gokiwi.kiwitpap", // Kiwi
         "com.popclub.android", // POP UPI
-        "com.myairtelapp", // Airtel app
         "in.jfs.jiofinance", // JioFinance
     )
 

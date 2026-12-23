@@ -211,6 +211,11 @@ final _payees = [
     caseSensitive: false,
   ),
   RegExp(r'\bfor\s+(?:imps|neft|rtgs)\s+-([^-\n]+)-', caseSensitive: false),
+  // "NAME paid you ₹20".
+  RegExp(
+    r'(?:^|[,:\n]\s*)([^\n.,:]{3,60}?) (?:has )?(?:paid|sent) you (?:₹|rs|inr)',
+    caseSensitive: false,
+  ),
   // "NAME has received Rs 21 from your A/c".
   RegExp(
     r'(?:^|[,:]\s*)([^\n.,:]{3,60}?) has received (?:rs|inr)',

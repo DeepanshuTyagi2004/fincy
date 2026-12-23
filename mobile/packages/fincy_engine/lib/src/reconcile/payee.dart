@@ -174,7 +174,7 @@ final class PayeeBook {
           !merchants.mentions(a.payee.name, mb) &&
           !merchants.mentions(b.payee.name, ma);
     }
-    final (ua, ub) = (_upi(a.payee.upi), _upi(b.payee.upi));
+    final (ua, ub) = (_upiOf(a.payee), _upiOf(b.payee));
     if (ua != null && ub != null && ua != ub) return true;
     if (!people || ma != null || mb != null) return false;
     final (na, nb) = (a.payee.name, b.payee.name);
@@ -190,3 +190,7 @@ String? _upi(String? upi) {
   final clean = upi?.replaceAll(RegExp(r'\s+'), '').toLowerCase();
   return clean == null || clean.isEmpty ? null : clean;
 }
+
+/// The UPI id of [p]: some readings hold it where the name goes.
+String? _upiOf(Payee p) =>
+    _upi(p.upi) ?? ((p.name?.contains('@') ?? false) ? _upi(p.name) : null);

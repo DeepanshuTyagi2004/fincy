@@ -71,4 +71,58 @@ void main() {
         if (r.ledgerClass == LedgerClass.needsReview) r.bank,
     ], isEmpty);
   });
+
+  group('a strict bank', () {
+    Future<List<LedgerEntry>> read(String from, String body) async {
+      final engine = await openTestEngine();
+      addTearDown(engine.close);
+      await engine.ingestEmails([emailOf(from: from, body: body, at: at)]);
+      return engine.watchLedger().first;
+    }
+
+    for (final (from, body) in [
+      (
+        'offers@dbs.com',
+        'Get Rs 5,00,000 credited to your account XX1234 from DBS instantly',
+      ),
+      (
+        'x@airtelbank.com',
+        'Insurance cover of Rs 2,00,000: premium Rs 20 paid from account '
+            'XX1234 to LIC every year. Enrol today',
+      ),
+    ]) {
+      test('holds "$body"', () async {
+        final rows = await read(from, body);
+        expect(
+          rows.where((e) => e.ledgerClass != LedgerClass.needsReview),
+          isEmpty,
+        );
+      });
+    }
+
+    test('counts an alert with a transaction date and no reference', () async {
+      final rows = await read(
+        'alerts@dbs.com',
+        'Rs 20 debited from your account XX1234 to Asha Rao on 23-Dec-26.',
+      );
+      expect(rows.single.ledgerClass, LedgerClass.spend);
+    });
+  });
+
+  test('payment companies send no bank mail', () {
+    for (final from in [
+      'no-reply@paytm.com',
+      'a@paytmbank.com',
+      'a@paytm.bank.in',
+      'a@mobikwik.com',
+    ]) {
+      expect(bankOf(from), isNull, reason: from);
+    }
+  });
+
+  test('a sender needs one @ and a full host', () {
+    for (final from in ['a@x@jkb.bank.in', 'a@.jkb.bank.in', '@jkb.bank.in@']) {
+      expect(bankOf(from), isNull, reason: from);
+    }
+  });
 }

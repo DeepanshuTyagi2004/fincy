@@ -76,6 +76,10 @@ Direction? verbDirection(
   Set<String> bankWords = const {},
   List<AccountMention>? found,
 ]) {
+  // "Asha paid you ₹20": the money came in, whatever "paid" says alone.
+  if (_toYou.hasMatch(text) && !_debited.hasMatch(text)) {
+    return Direction.credit;
+  }
   // "from your A/c X to your A/c Y" moves the user's own money.
   if (_fromYoursToYours.hasMatch(text)) return null;
   final accounts =
@@ -93,6 +97,12 @@ Direction? verbDirection(
   if (debit == credit || debit && _paysOwnAccount(accounts)) return null;
   return debit ? Direction.debit : Direction.credit;
 }
+
+final _toYou = RegExp(
+  r'\b(?:paid|sent) you (?:₹|rs\.?|inr)\s*\d',
+  caseSensitive: false,
+);
+final _debited = RegExp(r'\bdebited\b', caseSensitive: false);
 
 final _fromYoursToYours = RegExp(
   r'\bfrom\s+your\s+(?:[\w-]+\s+){0,3}(?:a/c|acct|account|ac)\b'

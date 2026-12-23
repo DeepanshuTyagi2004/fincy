@@ -16,6 +16,7 @@ import 'credit_hint.dart';
 import 'generic.dart';
 import 'outcome.dart';
 import 'safety.dart';
+import 'strict.dart';
 
 /// The `bank` of a payment read from an email whose sender names no bank.
 const unknownEmailBank = 'Email';
@@ -134,6 +135,7 @@ final class Parser {
   @internal
   EmailSender? emailSender(String from, Map<String, String?> userSenders) {
     final address = from.trim().toLowerCase();
+    if (!_address.hasMatch(address)) return null;
     for (final b in _bundle.banks) {
       for (final s in b.emailSenders) {
         if (_sentBy(address, s)) {
@@ -145,6 +147,9 @@ final class Parser {
     return EmailSender(_byId[userSenders[address]]);
   }
 
+  /// One `@`, and a host with no empty label.
+  static final _address = RegExp(r'^[^@]+@[^@.]+(?:\.[^@.]+)*$');
+
   /// Whether [address] is [entry], or is at the domain an `@domain` entry
   /// names. A `.bank.in` entry also covers its subdomains: only a licensed
   /// bank can hold such a domain, and alerts often come from one of its own
@@ -154,20 +159,42 @@ final class Parser {
       entry.startsWith('@') &&
           (address.endsWith(entry) ||
               entry.endsWith('.bank.in') &&
-                  address.contains('@') &&
                   address.endsWith('.${entry.substring(1)}'));
 
   /// Parses an email already matched to [sender] by [emailSender].
   ParseOutcome parseEmail(IncomingEmail email, EmailSender sender) {
     final bank = sender.bank;
-    return _read(
+    final text = '${email.subject.reveal()}\n${email.body.reveal()}';
+    final outcome = _read(
       Channel.email,
-      '${email.subject.reveal()}\n${email.body.reveal()}',
+      text,
       email.receivedAt,
       codes: bank == null ? const {} : bank.senders.toSet(),
       bank: bank == null ? unknownEmailBank : _bankNameOf(bank.senders.first),
     );
+    return bank == null || !bank.strict
+        ? outcome
+        : _heldUnless(outcome, (facts) => isPlainEmail(text, facts));
   }
+
+  /// [outcome], held for the user when it is a generic reading that [plain]
+  /// does not trust. A template reading is as sure as before.
+  ParseOutcome _heldUnless(
+    ParseOutcome outcome,
+    bool Function(TransactionFacts) plain,
+  ) =>
+      outcome is Parsed &&
+          isGenericTemplateId(outcome.stamp.templateId) &&
+          !plain(outcome.facts)
+      ? Parsed(
+          outcome.facts,
+          outcome.stamp,
+          kind: outcome.kind,
+          companion: outcome.companion,
+          doubted: outcome.doubted,
+          unclear: true,
+        )
+      : outcome;
 
   /// The app a notification from [package] comes from, or null when Fincy
   /// does not read that package.
@@ -177,12 +204,21 @@ final class Parser {
   /// Parses a notification already matched to [app].
   ParseOutcome parseNotification(IncomingNotification n, NotificationApp app) {
     final bank = app.bank == null ? null : _byId[app.bank];
-    return _read(
+    final outcome = _read(
       Channel.notification,
       '${n.title.reveal()}\n${n.text.reveal()}',
       n.postedAt,
       codes: {app.app.toUpperCase(), if (bank != null) ...bank.senders},
       bank: bank == null ? app.name : _bankNameOf(bank.senders.first),
+    );
+    if (!app.strict) return outcome;
+    final body = n.text.reveal().trim();
+    return _heldUnless(
+      outcome,
+      (facts) => isPlainAlert(body.isEmpty ? n.title.reveal() : body, facts, [
+        app.name,
+        if (bank != null) ...[bank.name, rowNameOf(bank)],
+      ]),
     );
   }
 
@@ -245,6 +281,7 @@ final class Parser {
       outcome.stamp,
       kind: outcome.kind,
       companion: outcome.companion,
+      doubted: outcome.doubted,
     );
   }
 
