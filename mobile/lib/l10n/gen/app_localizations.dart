@@ -4840,6 +4840,60 @@ abstract class AppLocalizations {
   /// **'Could not save this expense. Try again.'**
   String get addSaveFailed;
 
+  /// Add form button that opens the optional name and note.
+  ///
+  /// In en, this message translates to:
+  /// **'Add name or note'**
+  String get addDetails;
+
+  /// The same button once only a note was given.
+  ///
+  /// In en, this message translates to:
+  /// **'Note added'**
+  String get addNoteAdded;
+
+  /// Title of the sheet with the optional name and note.
+  ///
+  /// In en, this message translates to:
+  /// **'Name and note'**
+  String get addDetailsTitle;
+
+  /// Field label: what the entry is called.
+  ///
+  /// In en, this message translates to:
+  /// **'Name (optional)'**
+  String get addNameLabel;
+
+  /// Field label: a note on the entry.
+  ///
+  /// In en, this message translates to:
+  /// **'Note (optional)'**
+  String get addNoteLabel;
+
+  /// Closes the name and note sheet, keeping what was typed.
+  ///
+  /// In en, this message translates to:
+  /// **'Done'**
+  String get addDetailsDone;
+
+  /// Detail row label for the note on a hand-added entry.
+  ///
+  /// In en, this message translates to:
+  /// **'Note'**
+  String get txnNote;
+
+  /// A payment Fincy added for the part of the user's split share paid some other way than the bank payment: its card on the detail page, its source, and its name when the payment named no payee.
+  ///
+  /// In en, this message translates to:
+  /// **'Cash part of a split'**
+  String get txnCashPart;
+
+  /// Category sheet note on the cash part of a split: its category is the split payment's.
+  ///
+  /// In en, this message translates to:
+  /// **'This also changes the split payment it is part of.'**
+  String get txnCategorySheetNoteCashPart;
+
   /// Detail row value for a payment added from a bank statement.
   ///
   /// In en, this message translates to:

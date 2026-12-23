@@ -45,6 +45,7 @@ final class TodayPayment {
 bool isTodayPayment(LedgerEntry e, DateTime now) =>
     e.ledgerClass == LedgerClass.spend &&
     !e.excluded &&
+    e.cashPartOf == null &&
     !isClubbedMember(e) &&
     istDaysFrom(e.occurredAt, now) == 0;
 

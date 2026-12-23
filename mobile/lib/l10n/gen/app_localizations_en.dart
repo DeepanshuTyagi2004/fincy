@@ -2827,6 +2827,34 @@ class AppLocalizationsEn extends AppLocalizations {
   String get addSaveFailed => 'Could not save this expense. Try again.';
 
   @override
+  String get addDetails => 'Add name or note';
+
+  @override
+  String get addNoteAdded => 'Note added';
+
+  @override
+  String get addDetailsTitle => 'Name and note';
+
+  @override
+  String get addNameLabel => 'Name (optional)';
+
+  @override
+  String get addNoteLabel => 'Note (optional)';
+
+  @override
+  String get addDetailsDone => 'Done';
+
+  @override
+  String get txnNote => 'Note';
+
+  @override
+  String get txnCashPart => 'Cash part of a split';
+
+  @override
+  String get txnCategorySheetNoteCashPart =>
+      'This also changes the split payment it is part of.';
+
+  @override
   String get sourceStatement => 'Bank statement';
 
   @override

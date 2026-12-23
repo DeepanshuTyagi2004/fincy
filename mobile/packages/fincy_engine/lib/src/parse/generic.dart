@@ -63,12 +63,17 @@ const debitCardTemplateIds = {
   'sbi_email_debit_card',
 };
 
+/// The stamps of generic readings.
+const genericTemplateIds = {
+  genericTemplateId,
+  genericDebitCardTemplateId,
+  genericCardPaymentTemplateId,
+  genericConfirmationTemplateId,
+};
+
 /// Whether [templateId] marks a generic reading.
 bool isGenericTemplateId(String? templateId) =>
-    templateId == genericTemplateId ||
-    templateId == genericDebitCardTemplateId ||
-    templateId == genericCardPaymentTemplateId ||
-    templateId == genericConfirmationTemplateId;
+    genericTemplateIds.contains(templateId);
 
 /// Whether a generic reading is clear enough to count without the user
 /// (#166): one direction, the user's own account or card ending, and a payee

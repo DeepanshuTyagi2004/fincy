@@ -1120,6 +1120,116 @@ void main() {
         await engine.rescan(FakeArchive([limitAlert])).drain<void>();
         expect(await txnIds(engine), [id]);
       });
+
+      group('generic emails an older bundle read are read again', () {
+        IncomingEmail mail(
+          String body, {
+          String id = 'm1',
+          String from = 'alerts@hdfcbank.net',
+          DateTime? at,
+        }) => IncomingEmail(
+          messageId: id,
+          from: from,
+          subject: RawText('Transaction alert'),
+          body: RawText(body),
+          receivedAt: at ?? december,
+        );
+
+        const misread = 'Rs 1,19,324.52 debited from A/c XX0000 to SAMPLE SHOP';
+        const right = 'Rs 1,980.50 debited from A/c XX0000 to SAMPLE SHOP';
+
+        /// An older app stored [mails]; the current one then opens the ledger.
+        Future<void> storedByOldApp(List<IncomingEmail> mails) async {
+          final old = await openOn(oldBundle);
+          await old.ingestEmails(mails);
+          expect(await old.staleEmailIds(), isEmpty);
+          await old.close();
+          engine = await openOn(bundleJson());
+        }
+
+        Future<List<Object?>> amounts() => column(
+          engine,
+          'SELECT amount_paise FROM transactions ORDER BY amount_paise',
+          'amount_paise',
+        );
+
+        test('a wrong amount is corrected, once', () async {
+          await storedByOldApp([mail(misread)]);
+          expect(await engine.staleEmailIds(), ['m1']);
+          await engine.rereadEmails({'m1': mail(right)});
+          await engine.classifyIfDirty();
+          expect(await amounts(), [198050]);
+          expect(await engine.staleEmailIds(), isEmpty);
+          expect(await engine.knownEmailIds(['m1']), {'m1'});
+        });
+
+        test('a payment the email never made is removed', () async {
+          await storedByOldApp([mail(misread)]);
+          const alert =
+              'Your Kotak Credit Card XX0000 has been used for a transaction of '
+              'USD 23.60 at SAMPLE SHOP. The Available Credit Limit on your card '
+              'is INR 1,19,324.52.';
+          await engine.rereadEmails({'m1': mail(alert)});
+          expect(await amounts(), isEmpty);
+          expect(await engine.staleEmailIds(), isEmpty);
+          expect(await engine.knownEmailIds(['m1']), {'m1'});
+        });
+
+        test('a mail that is gone keeps its payment and is not asked for '
+            'again', () async {
+          await storedByOldApp([mail(misread)]);
+          await engine.rereadEmails({'m1': null});
+          expect(await amounts(), [11932452]);
+          expect(await engine.staleEmailIds(), isEmpty);
+        });
+
+        test('a sender the user removed takes nothing back', () async {
+          const from = 'alerts@mybank.example';
+          final old = await openOn(oldBundle);
+          await old.addEmailSender(from);
+          await old.ingestEmails([mail(misread, from: from)]);
+          await old.removeEmailSender(from);
+          await old.close();
+          engine = await openOn(bundleJson());
+          await engine.rereadEmails({'m1': mail(misread, from: from)});
+          expect(await amounts(), [11932452]);
+          expect(await engine.staleEmailIds(), isEmpty);
+        });
+
+        test('a payment the user answered about stays', () async {
+          await storedByOldApp([mail(misread)]);
+          final id = (await txnIds(engine)).single! as int;
+          await engine.confirmLooksRight(id);
+          await engine.rereadEmails({'m1': mail(right)});
+          expect(await txnIds(engine), [id]);
+          expect(await engine.staleEmailIds(), isEmpty);
+        });
+
+        test('an email and an SMS of one payment, hours apart, join on the '
+            'real reference', () async {
+          const text =
+              'Rs 199.00 debited from A/c XX1234 to HOTSTAR. '
+              'UPI Reference number 634511111111';
+          final late = december.add(const Duration(hours: 10));
+          final old = await openOn(oldBundle);
+          await old.ingestEmails([mail(text, at: late)]);
+          // As the repair of the fake reference left it.
+          for (final table in ['source_events', 'transactions']) {
+            await old.database.customStatement(
+              'UPDATE $table SET reference = NULL',
+            );
+          }
+          await old
+              .backfill(FakeArchive([entry(1, december, text)]))
+              .drain<void>();
+          await old.close();
+          engine = await openOn(bundleJson());
+          expect(await txnIds(engine), hasLength(2));
+
+          await engine.rereadEmails({'m1': mail(text, at: late)});
+          expect(await txnIds(engine), hasLength(1));
+        });
+      });
     });
 
     test('rescan does not count non-financial messages again', () async {

@@ -20,6 +20,7 @@ const ledgerCsvHeader = [
   'Account (last 4)',
   'Method',
   'Linked group',
+  'Note',
 ];
 
 /// The ledger as CSV (RFC 4180, CRLF line ends), one row per transaction. It
@@ -102,6 +103,7 @@ List<String> _row(
     e.accountLast4 ?? '',
     e.method.name,
     e.groupId == null ? '' : '${e.groupId} ${e.groupStatus!.name}',
+    e.note ?? '',
   ];
 }
 

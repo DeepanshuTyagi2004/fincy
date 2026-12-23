@@ -20,6 +20,7 @@ const maxSearchResults = 8;
 /// settle picker.
 bool canSplitOrSettle(LedgerEntry entry, {required Direction direction}) =>
     entry.direction == direction &&
+    entry.cashPartOf == null &&
     !entry.excluded &&
     entry.ledgerClass != LedgerClass.transfer &&
     entry.groupStatus == null &&

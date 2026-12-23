@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:fincy/app/ledger_writes.dart';
 import 'package:fincy/app/clock.dart';
 import 'package:fincy/app/gmail/gmail_authorizer.dart';
 import 'package:fincy/app/gmail/gmail_client.dart';
@@ -229,6 +230,89 @@ void main() {
     await run;
     expect(await engine.isSettled(), isTrue);
     expect(await ledger(), hasLength(1));
+  });
+
+  group('mail an older bundle read', () {
+    const misread = 'Rs 1,19,324.52 debited from A/c XX0000 to SAMPLE SHOP';
+    const right = 'Rs 1,980.50 debited from A/c XX0000 to SAMPLE SHOP';
+
+    /// A linked, up to date account whose mail `m1` an older bundle misread.
+    Future<void> storedByOldApp() async {
+      await linkStore(lastSync: _now.subtract(const Duration(hours: 1)));
+      await engine.ingestEmails([emailOf('m1', misread)]);
+      await engine.database.customStatement(
+        'UPDATE source_events SET bundle_version = 0',
+      );
+      gmail.add(gmailMessage('m1', plain: right));
+    }
+
+    Future<Paise> amount() async => (await ledger()).single.amount;
+
+    Iterable<Uri> gets() =>
+        gmail.requests.where((u) => u.pathSegments.last == 'm1');
+
+    test('is fetched again and corrected, once', () async {
+      await storedByOldApp();
+      // No new mail, so only the stale payment makes the poll read.
+      await container.read(gmailStoreProvider).saveHistoryId('h1');
+      container
+          .read(gmailStateProvider.notifier)
+          .set(Linked('asha@example.com', _now));
+      await sync().poll();
+      expect(await amount(), Paise(198050));
+      await sync().catchUp();
+      expect(gets(), hasLength(1));
+    });
+
+    test('is tried again after a run with no network', () async {
+      await storedByOldApp();
+      gmail.override = (u) =>
+          u.pathSegments.last == 'm1' ? http.Response('{}', 500) : null;
+      await sync().catchUp();
+      expect(state(), isA<Offline>());
+      expect(await amount(), Paise(11932452));
+      gmail.override = null;
+      await sync().poll();
+      expect(await amount(), Paise(198050));
+      expect(state(), isA<Linked>());
+    });
+
+    test('a mail since deleted is not asked for again', () async {
+      await storedByOldApp();
+      gmail.messages.remove('m1');
+      await sync().catchUp();
+      await sync().catchUp();
+      expect(await amount(), Paise(11932452));
+      expect(gets(), hasLength(1));
+    });
+
+    test('nothing is changed once the run is cancelled', () async {
+      await storedByOldApp();
+      gmail.hold = (u) async {
+        if (u.pathSegments.last == 'm1') unawaited(sync().cancel());
+      };
+      await sync().catchUp();
+      expect(await amount(), Paise(11932452));
+      expect(await engine.staleEmailIds(), ['m1']);
+    });
+
+    test('nothing is changed once the phone is wiped', () async {
+      await storedByOldApp();
+      gmail.hold = (u) async {
+        if (u.pathSegments.last == 'm1') {
+          await blockLedgerWrites(container.read(keyStoreProvider));
+        }
+      };
+      await sync().catchUp();
+      expect(await amount(), Paise(11932452));
+      expect(await engine.staleEmailIds(), ['m1']);
+    });
+
+    test('a background run leaves it for the open app', () async {
+      await storedByOldApp();
+      await sync().pollBackground();
+      expect(await amount(), Paise(11932452));
+    });
   });
 
   test('a catch-up that adds nothing classifies nothing', () async {
