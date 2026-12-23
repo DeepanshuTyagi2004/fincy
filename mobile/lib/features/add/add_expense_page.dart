@@ -586,7 +586,7 @@ class _DetailsFormState extends State<_DetailsForm> {
           controller: _note,
           maxLength: _maxNote,
           minLines: 1,
-          maxLines: 3,
+          maxLines: AddTokens.noteLines,
           textCapitalization: TextCapitalization.sentences,
           decoration: InputDecoration(labelText: l10n.addNoteLabel),
         ),
