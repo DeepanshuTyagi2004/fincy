@@ -14,6 +14,8 @@ Mistakes that are easy to make in this project and costly to fix later. Add new 
 ## Deduplication
 - **Merging on amount + time alone.** Two ₹50 chai payments a minute apart are two transactions. Prefer UTR or UPI reference, then account + direction + amount + time window + counterparty.
 - **Double counting SMS + notification.** One payment often produces both. Reconcile into one canonical transaction and keep both source events.
+- **One payment, two apps (2026-12-23).** A UPI app and the bank's app both post a notification for one payment. One channel does not mean one payment: a notification joins a row of other apps' notifications when the gap is at most 2 minutes and the payees agree. Two notifications of one app stay two payments.
+- **A bank app is not the paying bank (2026-12-23).** bob World or PNB ONE can pay from another bank's account. An alert that names no account has no known bank, so the SMS or email that names the account joins it and gives the row its bank.
 - **Refunds and reversals as income.** A refund should link to the original debit, not inflate income.
 - **Failed then retried payments.** "Transaction failed" followed by success means one debit, not two (and not zero).
 - **Attach-on-arrival matching.** Deciding "this event belongs to that transaction" when it arrives makes results depend on arrival order. A newest-first scan processes refunds before their purchases, which then never link. Re-derive the neighborhood from the set of events every time (`Reconciler.reconcile`).

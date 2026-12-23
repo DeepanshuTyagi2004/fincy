@@ -46,7 +46,7 @@
 
 ## 3. SMS or app-only issuers
 
-No evidence of per-transaction emails. Do not add senders for these; the SMS path covers them.
+No evidence of per-transaction emails. Do not add senders for these; the SMS path covers them. The [2026-12-23 update](#update-2026-12-23-senders-for-the-remaining-banks-221-222) replaces this advice.
 
 | Issuer | What the research found |
 |---|---|
@@ -142,3 +142,7 @@ This replaces "do not add senders" in section 3. Exact addresses found:
 | Paytm | `no-reply@paytm.com` | likely | https://github.com/VectorOmega99/daylog |
 
 Every other bank has only domains: seen on the bank's own pages, or with live mail records (MX) in DNS on 2026-12-23. No alert mail from them was seen, so a real inbox must still confirm them. Citi India has none: its consumer cards moved to Axis in 2024.
+
+Paytm Payments Bank and MobiKwik have no senders. They are payment companies, and their mail reports payments made from other banks, so reading it could count one payment twice.
+
+The senders added on 2026-12-23 are `strict` (#222): an email no template reads counts by itself only when it names the account and a reference or the transaction date.
