@@ -20,7 +20,7 @@ void main() {
       'Shree Chemist': ('health', 'Chemist'),
       'Bharat Petrol': ('fuel', 'Petrol'),
       'Sai Enterprises': ('shopping', 'Enterprises'),
-      'Style Salon': ('other', 'Salon'),
+      'Style Salon': ('personal_care', 'Salon'),
       'Anil Auto': ('transport', 'Auto'),
     };
     cases.forEach((name, expected) {
