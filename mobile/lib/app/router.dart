@@ -53,6 +53,7 @@ import '../features/profile/data_pages.dart';
 import '../features/profile/edit_profile_page.dart';
 import '../features/profile/list_pages.dart';
 import '../features/profile/profile_page.dart';
+import '../features/profile/account_deleted_page.dart';
 import '../features/profile/settings_pages.dart';
 import '../features/shell/fade_through_branches.dart';
 import '../features/shell/not_found_page.dart';
@@ -157,6 +158,16 @@ GoRouter createRouter({
     GoRoute(path: Routes.upi, builder: (_, _) => const UpiPage()),
     GoRoute(path: Routes.language, builder: (_, _) => const LanguagePage()),
     GoRoute(path: Routes.help, builder: (_, _) => const HelpPage()),
+    GoRoute(
+      path: Routes.helpTopic,
+      builder: (_, state) => HelpTopicPage(
+        topic: int.tryParse(state.pathParameters['topic']!) ?? -1,
+      ),
+    ),
+    GoRoute(
+      path: Routes.accountDeleted,
+      builder: (_, _) => const AccountDeletedPage(),
+    ),
     GoRoute(
       path: Routes.transactions,
       builder: (_, state) => TransactionsPage(

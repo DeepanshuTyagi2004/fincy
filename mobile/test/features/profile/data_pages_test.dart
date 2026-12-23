@@ -1,6 +1,7 @@
 import 'package:fincy/app/auth/entitlement.dart';
 import 'package:fincy/features/premium/paywall_page.dart';
 import 'package:fincy/features/profile/profile_providers.dart';
+import 'package:fincy/widgets/fincy_button.dart';
 import 'package:fincy/widgets/locked_card.dart';
 import 'package:fincy/widgets/states.dart';
 import 'package:fincy_engine/fincy_engine.dart';
@@ -34,6 +35,14 @@ Future<void> _pickForNewRule(
   await tap(chip ?? 'sub-just-$category');
 }
 
+/// Saves the open rule sheet (the add form has its own Save rule under it).
+Future<void> _saveSheet(WidgetTester tester) async {
+  final save = find.widgetWithText(FincyButton, 'Save rule').last;
+  await tester.ensureVisible(save);
+  await tester.pumpAndSettle();
+  await tester.tap(save);
+}
+
 void main() {
   group('rules', () {
     shellTest('empty, add a rule, remove it', (tester) async {
@@ -60,6 +69,15 @@ void main() {
       expect(rules.single.category, 'groceries');
 
       await tester.tap(find.byTooltip('Remove rule for swiggy'));
+      await tester.pumpAndSettle();
+      // Asked first; keeping it removes nothing.
+      expect(find.text('Forget this rule?'), findsOneWidget);
+      await tester.tap(find.text('Keep'));
+      await tester.pumpAndSettle();
+      expect((await tester.runAsync(engine.rules))!, hasLength(1));
+      await tester.tap(find.byTooltip('Remove rule for swiggy'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Forget'));
       await settleReal(tester);
       expect(find.text('0 rules'), findsOneWidget);
     });
@@ -94,6 +112,8 @@ void main() {
         await tester.ensureVisible(find.byKey(ValueKey(chip)));
         await tester.pumpAndSettle();
         await tester.tap(find.byKey(ValueKey(chip)));
+        await tester.pumpAndSettle();
+        await _saveSheet(tester);
         await settleReal(tester);
         final rules = (await tester.runAsync(engine.rules))!;
         expect(rules.single.pick, pick);
@@ -148,6 +168,8 @@ void main() {
       await rig.pump(tester, engine, location: '/rules');
       await tester.runAsync(engine.close);
       await tester.tap(find.byTooltip('Remove rule for x'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Forget'));
       await tester.pumpAndSettle();
       expect(find.text('That did not work. Try again.'), findsOneWidget);
     });

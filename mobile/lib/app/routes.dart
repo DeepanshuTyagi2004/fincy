@@ -125,6 +125,11 @@ abstract final class Routes {
 
   /// The supported-banks screen as a first-run step.
   static const supportedBanksStep = '/banks-step';
+
+  /// Shown once after a deletion; open while signed out.
+  static const accountDeleted = '/account-deleted';
+  static const helpTopic = '/help/:topic';
+  static String helpTopicOf(int topic) => '/help/$topic';
   static const settings = '/settings';
   static const settingsSection = '/settings/:section';
   static String settingsOf(String section) => '/settings/$section';

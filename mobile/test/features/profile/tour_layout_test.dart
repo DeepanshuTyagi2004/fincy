@@ -82,26 +82,23 @@ void main() {
   });
 
   group('settings', () {
-    shellTest('chosen theme told, switch rows wrap', (
-      tester,
-    ) async {
-      await _open(tester, '/settings');
-      // The chosen theme is told as selected.
-      expect(
-        tester
-            .getSemantics(find.byKey(const ValueKey('theme-0')))
-            .flagsCollection
-            .isSelected,
-        Tristate.isTrue,
-      );
-      expect(
-        tester
-            .getSemantics(find.byKey(const ValueKey('theme-1')))
-            .flagsCollection
-            .isSelected,
-        Tristate.isFalse,
-      );
+    shellTest('chosen theme told, switch rows wrap', (tester) async {
+      await _open(tester, '/settings/appearance');
+      // Following the phone is what is on; neither card is picked.
+      bool picked(String key) =>
+          tester
+              .getSemantics(find.byKey(ValueKey(key)))
+              .flagsCollection
+              .isSelected ==
+          Tristate.isTrue;
+      expect(picked('theme-paper'), isFalse);
+      expect(picked('theme-ink'), isFalse);
+      await tester.tap(find.byKey(const ValueKey('theme-ink')));
+      await settleReal(tester);
+      expect(picked('theme-ink'), isTrue);
+      expect(picked('theme-paper'), isFalse);
 
+      await see(tester, find.text('Shows ₹ •••• until you tap the total'));
       final sub = tester.widget<Text>(
         find.text('Shows ₹ •••• until you tap the total'),
       );
@@ -156,7 +153,7 @@ void main() {
     });
 
     shellTest('licences paint on the app background', (tester) async {
-      await _open(tester, '/settings');
+      await _open(tester, '/settings/about');
       final colors = _colors(tester);
       await see(tester, find.text('Open-source licences'));
       await tester.tap(find.text('Open-source licences'));
@@ -228,12 +225,10 @@ void main() {
       );
     });
 
-    shellTest('help: what-is-new items line up', (
-      tester,
-    ) async {
+    shellTest('help: what-is-new items line up', (tester) async {
       await _open(tester, '/help');
       final lefts = {
-        for (final t in ['Orbs', 'Split limit', 'Trends'])
+        for (final t in ['New look', 'Split limit', 'Trends'])
           tester.getRect(find.text(t)).left,
       };
       expect(lefts, hasLength(1));

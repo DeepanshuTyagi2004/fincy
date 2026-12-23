@@ -60,9 +60,8 @@ class _BudgetDetailPageState extends ConsumerState<BudgetDetailPage> {
         children: [
           FincyScreenHeader(
             title: view?.name(l10n) ?? l10n.tabBudgets,
-            onBack: () => context.canPop()
-                ? context.pop()
-                : context.go(Routes.budgets),
+            onBack: () =>
+                context.canPop() ? context.pop() : context.go(Routes.budgets),
             action: view == null
                 ? null
                 : FincyIconButton(
@@ -158,7 +157,11 @@ class _BudgetDetailPageState extends ConsumerState<BudgetDetailPage> {
             for (final e in visible)
               if (budgetDay(e.occurredAt) == dayAt(day)) e,
           ];
-    final total = rows.fold(0, (sum, e) => sum + e.amount.value);
+    // The graph's own figure, also where a Free plan lists fewer rows than
+    // were counted: the two never disagree.
+    final total = day == null
+        ? all.fold(0, (sum, e) => sum + e.amount.value)
+        : perDay[day];
     // Where the period ends if it goes on as it has.
     final pace = !view.isFinished && passed > 0 && view.spent.value > 0
         ? view.spent.value * days ~/ passed
@@ -228,7 +231,7 @@ class _BudgetDetailPageState extends ConsumerState<BudgetDetailPage> {
         ),
         for (final e in rows)
           TransactionRow(entry: e, now: now, swipeToSplit: false),
-        if (rows.isEmpty && day != null)
+        if (day != null && perDay[day] == 0)
           Padding(
             padding: const EdgeInsets.symmetric(vertical: Space.s24),
             child: Text(

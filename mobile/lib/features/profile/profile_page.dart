@@ -13,9 +13,9 @@ import '../../app/theme/fincy_type.dart';
 import '../../app/theme/pigments.dart';
 import '../../app/theme/tokens.dart';
 import '../../l10n/gen/app_localizations.dart';
+import '../../widgets/cover_card.dart';
 import '../../widgets/fincy_icon_button.dart';
 import '../../widgets/states.dart';
-import '../insights/silk_panel.dart';
 import 'ledger_insights.dart';
 import 'profile_frame.dart';
 import 'profile_providers.dart';
@@ -70,7 +70,7 @@ class ProfilePage extends ConsumerWidget {
         onPressed: () => context.push(Routes.profileEdit),
       ),
       children: [
-        InsightsSilkPanel(
+        CoverCard(
           pigment: Pigments.plain,
           child: Builder(
             builder: (context) {
@@ -80,23 +80,26 @@ class ProfilePage extends ConsumerWidget {
               return Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Wrap(
-                    spacing: Space.s12,
-                    runSpacing: Space.s4,
-                    alignment: WrapAlignment.spaceBetween,
-                    children: [
-                      Text(
-                        l10n.appName,
-                        style: FincyType.body.copyWith(color: ink),
-                      ),
-                      if (!entitlement.unconfirmed)
+                  SizedBox(
+                    width: double.infinity,
+                    child: Wrap(
+                      spacing: Space.s12,
+                      runSpacing: Space.s4,
+                      alignment: WrapAlignment.spaceBetween,
+                      children: [
                         Text(
-                          entitlement.premium
-                              ? l10n.planPremium
-                              : l10n.planFree,
+                          l10n.appName,
                           style: FincyType.body.copyWith(color: ink),
                         ),
-                    ],
+                        if (!entitlement.unconfirmed)
+                          Text(
+                            entitlement.premium
+                                ? l10n.planPremium
+                                : l10n.planFree,
+                            style: FincyType.body.copyWith(color: ink),
+                          ),
+                      ],
+                    ),
                   ),
                   if (entitlement.unconfirmed)
                     Text(

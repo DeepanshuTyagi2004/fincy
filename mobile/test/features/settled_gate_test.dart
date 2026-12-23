@@ -187,11 +187,11 @@ void main() {
     final settled = await _open(tester, '/budgets');
     await _set(tester, settled, false);
     expect(_reading, findsOneWidget);
-    expect(find.textContaining('left of'), findsNothing);
+    expect(find.bySemanticsLabel(RegExp('^Overall, .* of ')), findsNothing);
 
     await _set(tester, settled, true);
     expect(_reading, findsNothing);
-    expect(find.textContaining('left of'), findsOneWidget);
+    expect(find.bySemanticsLabel(RegExp('^Overall, .* of ')), findsOneWidget);
   });
 
   shellTest('Transactions: month card reads, rows still show', (tester) async {

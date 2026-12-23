@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:fincy_engine/fincy_engine.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -5,6 +7,8 @@ import 'package:go_router/go_router.dart';
 
 import '../../app/auth/entitlement.dart';
 import '../../app/categories.dart';
+import '../../app/category_order.dart';
+import '../../app/subcategories.dart';
 import '../../app/format.dart';
 import '../../app/providers.dart';
 import '../../app/routes.dart';
@@ -12,10 +16,13 @@ import '../../app/theme/insights_tokens.dart';
 import '../../app/theme/fincy_colors.dart';
 import '../../app/theme/fincy_type.dart';
 import '../../app/theme/pigments.dart';
+import '../../app/theme/profile_tokens.dart';
 import '../../app/theme/tokens.dart';
 import '../../l10n/gen/app_localizations.dart';
+import '../../widgets/cover_card.dart';
 import '../../widgets/amount_text.dart';
 import '../../widgets/app_tile.dart';
+import '../../widgets/confirm_dialog.dart';
 import '../../widgets/fincy_icon_button.dart';
 import '../../widgets/fincy_bottom_sheet.dart';
 import '../../widgets/fincy_button.dart';
@@ -25,8 +32,11 @@ import '../../widgets/section_header.dart';
 import '../../widgets/silk_columns.dart';
 import '../../widgets/states.dart';
 import '../../widgets/thread_meter.dart';
+import '../categories/category_editor.dart';
 import '../categories/category_picker.dart';
-import '../insights/silk_panel.dart';
+import '../categories/subcategory_chips.dart';
+import '../categories/subcategory_editor.dart';
+import '../../widgets/silk_panel.dart';
 import 'ledger_insights.dart';
 import 'profile_frame.dart';
 import 'profile_providers.dart';
@@ -83,17 +93,37 @@ class _RulesPageState extends ConsumerState<RulesPage> {
         },
       );
 
-  /// Asks for a new category and saves the rule under it.
+  /// The rule's sheet: a new category, or the way to forget the rule.
   Future<void> _edit(CategoryRule rule) async {
     final l10n = AppLocalizations.of(context);
-    final picked = await _pickCategory(
-      l10n.rulesEditTitle(rule.pattern),
-      rule.pick,
+    final picked = await showFincyBottomSheet<String>(
+      context,
+      title: l10n.rulesEditTitle(rule.pattern),
+      builder: (_) => _RuleEditSheet(rule: rule),
     );
     if (picked == null || picked == rule.pick || !mounted) return;
+    if (picked == _removeRule) return _forget(rule);
     final ok = await runGuarded(
       context,
       () => ref.read(engineProvider).upsertRule(rule.pattern, picked),
+    );
+    if (ok) ref.invalidate(rulesProvider);
+  }
+
+  /// Asks before a rule goes.
+  Future<void> _forget(CategoryRule rule) async {
+    final l10n = AppLocalizations.of(context);
+    final sure = await confirmDestructive(
+      context,
+      title: l10n.ruleForgetTitle,
+      message: l10n.ruleForgetMessage(rule.pattern),
+      confirmLabel: l10n.ruleForget,
+      cancelLabel: l10n.ruleKeep,
+    );
+    if (!sure || !mounted) return;
+    final ok = await runGuarded(
+      context,
+      () => ref.read(engineProvider).removeRule(rule.pattern),
     );
     if (ok) ref.invalidate(rulesProvider);
   }
@@ -113,7 +143,7 @@ class _RulesPageState extends ConsumerState<RulesPage> {
         return ProfileFrame(
           title: l10n.rulesTitle,
           children: [
-            InsightsSilkPanel(
+            CoverCard(
               pigment: Pigments.plain,
               child: Builder(
                 builder: (context) {
@@ -172,13 +202,7 @@ class _RulesPageState extends ConsumerState<RulesPage> {
                 _RuleRow(
                   rule: r,
                   onEdit: () => _edit(r),
-                  onRemove: () async {
-                    final ok = await runGuarded(
-                      context,
-                      () => ref.read(engineProvider).removeRule(r.pattern),
-                    );
-                    if (ok) ref.invalidate(rulesProvider);
-                  },
+                  onRemove: () => _forget(r),
                 ),
             ],
             const SizedBox(height: Space.s24),
@@ -213,6 +237,175 @@ class _RulesPageState extends ConsumerState<RulesPage> {
           ],
         );
       },
+    );
+  }
+}
+
+/// What [_RuleEditSheet] pops to forget the rule; no category is named so.
+const _removeRule = '';
+
+/// A rule's sheet: the sentence it will say, on the category's silk, above
+/// every category. Pops the pick on Save, [_removeRule] on Remove.
+class _RuleEditSheet extends ConsumerStatefulWidget {
+  const _RuleEditSheet({required this.rule});
+
+  final CategoryRule rule;
+
+  @override
+  ConsumerState<_RuleEditSheet> createState() => _RuleEditSheetState();
+}
+
+class _RuleEditSheetState extends ConsumerState<_RuleEditSheet> {
+  late String _pick = widget.rule.pick;
+
+  Future<void> _create() async {
+    final made = await showCategoryEditor(context);
+    // A category made here is what the rule was opened for: it is saved.
+    if (made != null && mounted) Navigator.pop(context, made.id);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final colors = context.fincyColors;
+    final category = splitPick(_pick).category;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        CoverCard(
+          pigment: Pigments.of(category),
+          child: Builder(
+            builder: (context) => Padding(
+              padding: const EdgeInsets.only(top: Space.s48),
+              child: Semantics(
+                liveRegion: true,
+                child: Text(
+                  l10n.rulePreview(
+                    widget.rule.pattern,
+                    categoryLabel(l10n, _pick),
+                  ),
+                  style: FincyType.say26.copyWith(
+                    color: context.fincyColors.text,
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+        const SizedBox(height: Space.s16),
+        LayoutBuilder(
+          builder: (context, box) {
+            // Five to a row; fewer when large text needs the room.
+            final large = MediaQuery.textScalerOf(context).scale(1) > 1;
+            final columns = large
+                ? ProfileTokens.ruleColumnsLarge
+                : ProfileTokens.ruleColumns;
+            return Wrap(
+              runSpacing: Space.s12,
+              children: [
+                for (final c in ref.watch(categoryOrderProvider))
+                  SizedBox(
+                    width: box.maxWidth / columns,
+                    child: _CategoryTile(
+                      key: ValueKey('rule-tile-$c'),
+                      category: c,
+                      selected: c == category,
+                      onTap: () => setState(() => _pick = c),
+                    ),
+                  ),
+              ],
+            );
+          },
+        ),
+        if (subcategoriesOf(category).isNotEmpty) ...[
+          const SizedBox(height: Space.s12),
+          SubcategoryChips(
+            category: category,
+            current: _pick,
+            onPick: (p) => setState(() => _pick = p),
+            onAdd: () => addSubcategory(
+              context,
+              category,
+              (p) => setState(() => _pick = p),
+            ),
+          ),
+        ],
+        Align(
+          alignment: Alignment.centerLeft,
+          child: FincyButton(
+            key: const ValueKey('cat-new'),
+            label: l10n.ruleNewCategory,
+            icon: Icons.add_rounded,
+            kind: FincyButtonKind.text,
+            expand: false,
+            onPressed: () => unawaited(_create()),
+          ),
+        ),
+        const SizedBox(height: Space.s12),
+        FincyButton(
+          label: l10n.rulesAdd,
+          onPressed: () => Navigator.pop(context, _pick),
+        ),
+        TextButton(
+          onPressed: () => Navigator.pop(context, _removeRule),
+          child: Text(l10n.ruleRemove, style: TextStyle(color: colors.error)),
+        ),
+      ],
+    );
+  }
+}
+
+class _CategoryTile extends StatelessWidget {
+  const _CategoryTile({
+    super.key,
+    required this.category,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final String category;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.fincyColors;
+    final label = categoryLabel(AppLocalizations.of(context), category);
+    final color = categoryColor(context, category);
+    return Semantics(
+      button: true,
+      selected: selected,
+      label: label,
+      excludeSemantics: true,
+      onTap: onTap,
+      child: InkWell(
+        onTap: onTap,
+        child: Column(
+          children: [
+            Container(
+              width: Space.minTarget,
+              height: Space.minTarget,
+              decoration: BoxDecoration(
+                color: selected ? colors.text : colors.category(category).tint,
+                borderRadius: BorderRadius.circular(Radii.card / 2),
+              ),
+              child: Icon(
+                categoryIcon(category),
+                color: selected ? colors.bg : color,
+              ),
+            ),
+            const SizedBox(height: Space.s4),
+            Text(
+              label,
+              maxLines: ProfileTokens.oneLine,
+              overflow: TextOverflow.ellipsis,
+              style: FincyType.s.copyWith(
+                color: selected ? colors.text : colors.soft,
+              ),
+            ),
+          ],
+        ),
+      ),
     );
   }
 }
@@ -608,7 +801,7 @@ class MilestonesPage extends ConsumerWidget {
         ),
         const SizedBox(height: Space.s16),
         if (latest != null)
-          InsightsSilkPanel(
+          SilkPanel(
             pigment: Pigments.plain,
             child: Builder(
               builder: (context) {

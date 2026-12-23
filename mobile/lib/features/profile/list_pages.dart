@@ -13,10 +13,11 @@ import '../../app/theme/fincy_type.dart';
 import '../../app/theme/pigments.dart';
 import '../../app/theme/tokens.dart';
 import '../../l10n/gen/app_localizations.dart';
+import '../../widgets/cover_card.dart';
 import '../../widgets/fincy_button.dart';
+import '../../widgets/fincy_chip.dart';
 import '../../widgets/list_row.dart';
 import '../../widgets/states.dart';
-import '../insights/silk_panel.dart';
 import '../shell/fincy_snack.dart';
 import '../splits/share_text.dart' show inviteSharerProvider;
 import 'ledger_insights.dart';
@@ -109,7 +110,7 @@ class UpiPage extends StatelessWidget {
     return ProfileFrame(
       title: l10n.upiTitle,
       children: [
-        InsightsSilkPanel(
+        CoverCard(
           pigment: Pigments.plain,
           child: Builder(
             builder: (context) {
@@ -128,7 +129,9 @@ class UpiPage extends StatelessWidget {
                   const SizedBox(height: Space.s8),
                   Text(
                     l10n.upiEmptyMessage,
-                    style: FincyType.p.copyWith(color: context.fincyColors.soft),
+                    style: FincyType.p.copyWith(
+                      color: context.fincyColors.soft,
+                    ),
                   ),
                 ],
               );
@@ -225,15 +228,15 @@ class LanguagePage extends ConsumerWidget {
               orElse: () => appLanguages.first,
             ),
           ),
-          RowGroup(
-            rows: [
+          const SizedBox(height: Space.s16),
+          Wrap(
+            spacing: Space.s8,
+            children: [
               for (final lang in appLanguages)
-                ListRow(
-                  title: lang.native,
-                  subtitle: lang.english,
-                  trailing: lang.code == user.language
-                      ? Icon(Icons.check, color: colors.text)
-                      : null,
+                FincyChip(
+                  label: lang.native,
+                  single: true,
+                  selected: lang.code == user.language,
                   semanticsLabel: lang.code == user.language
                       ? l10n.languageSelected(lang.english)
                       : lang.english,
@@ -279,8 +282,8 @@ class _LanguagePreview extends StatelessWidget {
     final l10n = AppLocalizations.of(context);
     return Semantics(
       container: true,
-      child: InsightsSilkPanel(
-        pigment: Pigments.plain,
+      child: CoverCard(
+        pigment: Pigments.of('utilities'),
         child: Builder(
           builder: (context) {
             final colors = context.fincyColors;
@@ -342,7 +345,7 @@ class InvitePage extends ConsumerWidget {
           ),
         ),
         children: [
-          InsightsSilkPanel(
+          CoverCard(
             pigment: Pigments.of('subscriptions'),
             child: Builder(
               builder: (context) {
@@ -420,36 +423,88 @@ class InvitePage extends ConsumerWidget {
   }
 }
 
-/// What is new and the common questions.
-class HelpPage extends ConsumerStatefulWidget {
+/// One question of Help: what it asks, the answer, the colour it wears and,
+/// where there is a screen to act on, the way there.
+typedef _Faq = ({
+  String question,
+  String topic,
+  String answer,
+  String category,
+  String? action,
+  String? route,
+});
+
+List<_Faq> _faqs(AppLocalizations l10n, {required bool ios}) => [
+  (
+    question: ios ? l10n.helpFaq1QIos : l10n.helpFaq1Q,
+    topic: l10n.helpTopic1,
+    answer: ios ? l10n.helpFaq1AIos : l10n.helpFaq1A,
+    category: 'transport',
+    action: l10n.helpSeeBanks,
+    route: Routes.supportedBanks,
+  ),
+  (
+    question: l10n.helpFaq2Q,
+    topic: l10n.helpTopic2,
+    answer: l10n.helpFaq2A,
+    category: 'subscriptions',
+    action: l10n.helpSeePrivacy,
+    route: Routes.settingsOf('privacy'),
+  ),
+  (
+    question: l10n.helpFaq3Q,
+    topic: l10n.helpTopic3,
+    answer: l10n.helpFaq3A,
+    category: 'groceries',
+    action: null,
+    route: null,
+  ),
+  (
+    question: l10n.helpFaq4Q,
+    topic: l10n.helpTopic4,
+    answer: l10n.helpFaq4A,
+    category: 'personal',
+    action: l10n.helpSeePlan,
+    route: Routes.settingsOf('plan'),
+  ),
+];
+
+/// A question's row, leading to its page.
+Widget _faqRow(BuildContext context, List<_Faq> faqs, int i) => ListRow(
+  title: faqs[i].question,
+  titleMaxLines: null,
+  chevron: true,
+  onTap: () => context.push(Routes.helpTopicOf(i)),
+);
+
+class HelpPage extends ConsumerWidget {
   const HelpPage({super.key});
 
-  @override
-  ConsumerState<HelpPage> createState() => _HelpPageState();
-}
+  /// A topic's button, read out as its whole question.
+  Widget _topic(BuildContext context, List<_Faq> faqs, int i) => Semantics(
+    button: true,
+    label: faqs[i].question,
+    excludeSemantics: true,
+    onTap: () => context.push(Routes.helpTopicOf(i)),
+    child: FincyButton(
+      label: faqs[i].topic,
+      kind: FincyButtonKind.secondary,
+      onPressed: () => context.push(Routes.helpTopicOf(i)),
+    ),
+  );
 
-class _HelpPageState extends ConsumerState<HelpPage> {
-  int? _open;
-
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
     final colors = context.fincyColors;
     final text = Theme.of(context).textTheme;
     final ios = ref.watch(platformProvider) == TargetPlatform.iOS;
-    final faqs = [
-      ios
-          ? (l10n.helpFaq1QIos, l10n.helpFaq1AIos)
-          : (l10n.helpFaq1Q, l10n.helpFaq1A),
-      (l10n.helpFaq2Q, l10n.helpFaq2A),
-      (l10n.helpFaq3Q, l10n.helpFaq3A),
-      (l10n.helpFaq4Q, l10n.helpFaq4A),
-    ];
+    final faqs = _faqs(l10n, ios: ios);
     return ProfileFrame(
-      title: l10n.helpTitle,
+      title: l10n.helpShortTitle,
       children: [
-        InsightsSilkPanel(
-          pigment: Pigments.plain,
+        CoverCard(
+          pigment: Pigments.of('entertainment'),
           child: Builder(
             builder: (context) => Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -461,6 +516,13 @@ class _HelpPageState extends ConsumerState<HelpPage> {
                     color: context.fincyColors.text,
                   ),
                 ),
+                for (var i = 0; i < faqs.length; i += 2) ...[
+                  const SizedBox(height: Space.s8),
+                  ButtonPair(
+                    secondary: _topic(context, faqs, i),
+                    primary: _topic(context, faqs, i + 1),
+                  ),
+                ],
               ],
             ),
           ),
@@ -483,48 +545,73 @@ class _HelpPageState extends ConsumerState<HelpPage> {
               ),
           ],
         ),
-        RowGroup(
-          title: l10n.helpQuestions,
-          rows: [
-            for (final (i, faq) in faqs.indexed)
-              Semantics(
-                expanded: _open == i,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    InkWell(
-                      onTap: () =>
-                          setState(() => _open = _open == i ? null : i),
-                      child: ConstrainedBox(
-                        constraints: const BoxConstraints(
-                          minHeight: Space.minTarget,
-                        ),
-                        child: Row(
-                          children: [
-                            Expanded(
-                              child: Text(faq.$1, style: text.titleMedium),
-                            ),
-                            Icon(
-                              _open == i
-                                  ? Icons.expand_less
-                                  : Icons.expand_more,
-                              color: colors.soft,
-                            ),
-                          ],
-                        ),
-                      ),
+      ],
+    );
+  }
+}
+
+/// One question: the start of the answer large on silk with a way to act on
+/// it, the rest under it, and the other questions.
+class HelpTopicPage extends ConsumerWidget {
+  const HelpTopicPage({super.key, required this.topic});
+
+  final int topic;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
+    final ios = ref.watch(platformProvider) == TargetPlatform.iOS;
+    final faqs = _faqs(l10n, ios: ios);
+    if (topic < 0 || topic >= faqs.length) return const HelpPage();
+    final faq = faqs[topic];
+    // The answer's own words: its first sentence leads, the rest follows.
+    final end = faq.answer.indexOf('. ');
+    final lead = end < 0 ? faq.answer : faq.answer.substring(0, end + 1);
+    final rest = end < 0 ? '' : faq.answer.substring(end + 2);
+    return ProfileFrame(
+      title: l10n.helpShortTitle,
+      children: [
+        CoverCard(
+          pigment: Pigments.of(faq.category),
+          child: Builder(
+            builder: (context) {
+              final ink = context.fincyColors.text;
+              return Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Semantics(
+                    header: true,
+                    child: Text(
+                      faq.question,
+                      style: FincyType.body.copyWith(color: ink),
                     ),
-                    if (_open == i)
-                      Padding(
-                        padding: const EdgeInsets.only(bottom: Space.s12),
-                        child: Text(
-                          faq.$2,
-                          style: text.bodyMedium!.copyWith(color: colors.soft),
-                        ),
-                      ),
+                  ),
+                  const SizedBox(height: Space.s48),
+                  Text(lead, style: FincyType.say34.copyWith(color: ink)),
+                  if (faq.action != null) ...[
+                    const SizedBox(height: Space.s24),
+                    FincyButton(
+                      label: faq.action!,
+                      onPressed: () => context.push(faq.route!),
+                    ),
                   ],
-                ),
-              ),
+                ],
+              );
+            },
+          ),
+        ),
+        if (rest.isNotEmpty) ...[
+          const SizedBox(height: Space.s16),
+          Text(
+            rest,
+            style: FincyType.p.copyWith(color: context.fincyColors.text),
+          ),
+        ],
+        RowGroup(
+          title: l10n.helpOther,
+          rows: [
+            for (var i = 0; i < faqs.length; i++)
+              if (i != topic) _faqRow(context, faqs, i),
           ],
         ),
       ],

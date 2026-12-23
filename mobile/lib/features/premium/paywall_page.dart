@@ -14,7 +14,7 @@ import '../../app/theme/tokens.dart';
 import '../../l10n/gen/app_localizations.dart';
 import '../../widgets/fincy_button.dart';
 import '../../widgets/fincy_icon_button.dart';
-import '../insights/silk_panel.dart';
+import '../../widgets/silk_panel.dart';
 import '../shell/fincy_snack.dart';
 import '../../widgets/fincy_scaffold.dart';
 
@@ -114,7 +114,7 @@ class _PaywallPageState extends ConsumerState<PaywallPage> {
                       ),
                     ),
                   ),
-                  InsightsSilkPanel(
+                  SilkPanel(
                     pigment: Pigments.plain,
                     child: Builder(
                       builder: (context) {
@@ -304,7 +304,11 @@ class _Plans extends StatelessWidget {
       MediaQuery.textScalerOf(context).scale(1) >= TextScaling.stackButtons
       ? Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [children.first, const SizedBox(height: Space.s8), children.last],
+          children: [
+            children.first,
+            const SizedBox(height: Space.s8),
+            children.last,
+          ],
         )
       : IntrinsicHeight(
           child: Row(

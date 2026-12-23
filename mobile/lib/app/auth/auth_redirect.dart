@@ -26,7 +26,9 @@ const _readyKeeps = {Routes.onboardingSms, Routes.onboardingImport};
 String? authRedirect(AuthState auth, String location) => switch (auth) {
   // The terms are linked from sign-in, so they open signed out too.
   SignedOut() =>
-    _signInPaths.contains(location) || location == Routes.terms
+    _signInPaths.contains(location) ||
+            location == Routes.terms ||
+            location == Routes.accountDeleted
         ? null
         : Routes.signIn,
   Onboarding(:final step) =>

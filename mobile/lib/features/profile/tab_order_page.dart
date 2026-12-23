@@ -10,7 +10,7 @@ import '../../l10n/gen/app_localizations.dart';
 import '../../widgets/fincy_button.dart';
 import '../../widgets/fincy_icon_button.dart';
 import '../../widgets/list_row.dart';
-import '../insights/silk_panel.dart';
+import '../../widgets/silk_panel.dart';
 import '../shell/fincy_nav_bar.dart' show tabIcons, tabLabels;
 import 'profile_frame.dart';
 
@@ -34,7 +34,7 @@ class TabOrderPage extends ConsumerWidget {
     return ProfileFrame(
       title: l10n.settingsTabOrder,
       children: [
-        InsightsSilkPanel(
+        SilkPanel(
           pigment: Pigments.plain,
           child: Builder(
             builder: (context) {

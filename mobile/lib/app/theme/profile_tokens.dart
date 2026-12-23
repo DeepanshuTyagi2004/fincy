@@ -1,5 +1,23 @@
 /// Sizes on the profile and settings screens.
 abstract final class ProfileTokens {
+  /// Room above the big words of the cards that fill more of the screen.
+  static const double farewellGap = 280;
+  static const double aboutGap = 200;
+
+  /// The rule sheet's category tiles to a row, and with large text.
+  static const int ruleColumns = 5;
+  static const int ruleColumnsLarge = 3;
+
+  static const int oneLine = 1;
+
+  /// Appearance: a theme's preview card and its outline.
+  static const double themeCardHeight = 160;
+  static const double themeStroke = 1;
+  static const double themeSelectedStroke = 2;
+
+  /// Data and privacy: one card's share of the width, so the next one peeks.
+  static const double privacyCardShare = 0.78;
+
   /// The Orbit rings on the profile and the orb inside them.
   static const double ringsSize = 300;
   static const double orbSize = 108;
@@ -66,9 +84,4 @@ abstract final class LineChartTokens {
 
   /// The legend's line sample (width) before "Budget".
   static const double legendDash = 14;
-}
-
-/// The Touch-to-unlock card on the lock screen (prototype `.bio`).
-abstract final class LockPageTokens {
-  static const double cardIcon = 64;
 }

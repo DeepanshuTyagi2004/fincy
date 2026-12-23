@@ -28,7 +28,7 @@ import '../../widgets/locked_card.dart';
 import '../../widgets/screen_header.dart';
 import '../../widgets/section_header.dart';
 import '../../widgets/states.dart';
-import '../insights/silk_panel.dart';
+import '../../widgets/silk_panel.dart';
 import '../sorting/uncategorised_line.dart';
 import 'premium_previews.dart';
 import 'trends_data.dart';
@@ -159,7 +159,7 @@ class _TrendsDataState extends State<_TrendsData> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        InsightsSilkPanel(
+        SilkPanel(
           pigment: Pigments.plain,
           child: Builder(
             builder: (context) {
@@ -189,8 +189,12 @@ class _TrendsDataState extends State<_TrendsData> {
                       diff == 0
                           ? l10n.trendsAtUsual
                           : diff < 0
-                          ? l10n.trendsBelowUsual(formatRupees(Paise(-diff)))
-                          : l10n.trendsAboveUsual(formatRupees(Paise(diff))),
+                          ? l10n.trendsBelowUsual(
+                              formatRupees(Paise(-diff), paise: false),
+                            )
+                          : l10n.trendsAboveUsual(
+                              formatRupees(Paise(diff), paise: false),
+                            ),
                       style: ink,
                     ),
                   ],
@@ -216,6 +220,16 @@ class _TrendsDataState extends State<_TrendsData> {
               );
             },
           ),
+        ),
+        const SizedBox(height: Space.s8),
+        Text(
+          l10n.trendsYearTotal(
+            formatRupees(
+              months.fold(const Paise(0), (sum, m) => sum + m.spend),
+            ),
+          ),
+          key: const ValueKey('trends-year-total'),
+          style: FincyType.s.copyWith(color: context.fincyColors.soft),
         ),
         const SizedBox(height: Space.s12),
         ListRow(

@@ -1,3 +1,4 @@
+import 'package:fincy/widgets/fincy_check.dart';
 import 'package:fincy/app/providers.dart';
 import 'package:fincy/app/theme/fincy_theme.dart';
 import 'package:fincy/features/linked/link_suggestion_card.dart';
@@ -113,12 +114,12 @@ void main() {
   ) async {
     await _group7(tester, GroupStatus.suggested);
     final check = find.byKey(const ValueKey('linked-check-1'));
-    expect(tester.widget<Checkbox>(check).value, isTrue);
+    expect(tester.widget<FincyCheck>(check).value, isTrue);
     expect(tester.getSize(check).width, greaterThanOrEqualTo(48));
     expect(tester.getSize(check).height, greaterThanOrEqualTo(48));
     await tester.tap(check);
     await tester.pump();
-    expect(tester.widget<Checkbox>(check).value, isFalse);
+    expect(tester.widget<FincyCheck>(check).value, isFalse);
     expect(find.textContaining('detail'), findsNothing);
 
     await tester.tap(_body('link-member', 2));
@@ -127,10 +128,10 @@ void main() {
 
     await _back(tester);
     await tester.pumpAndSettle();
-    expect(tester.widget<Checkbox>(check).value, isFalse);
+    expect(tester.widget<FincyCheck>(check).value, isFalse);
     expect(
       tester
-          .widget<Checkbox>(find.byKey(const ValueKey('linked-check-2')))
+          .widget<FincyCheck>(find.byKey(const ValueKey('linked-check-2')))
           .value,
       isTrue,
     );

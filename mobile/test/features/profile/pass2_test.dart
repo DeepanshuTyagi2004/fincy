@@ -1,3 +1,4 @@
+import 'package:fincy/widgets/fincy_button.dart';
 import 'package:fincy/app/auth/entitlement.dart';
 import 'package:fincy/features/premium/paywall_page.dart';
 import 'package:fincy/features/profile/ledger_insights.dart';
@@ -13,7 +14,6 @@ import '../../support/entries.dart';
 import '../../support/fake_api.dart';
 import '../../support/profile_harness.dart';
 import '../../support/shell_harness.dart';
-import '../../support/pick_just.dart';
 
 final _l10n = AppLocalizationsEn();
 final _december = DateTime.utc(2026, 12, 8);
@@ -21,6 +21,19 @@ final _december = DateTime.utc(2026, 12, 8);
 final _premium = entitlementProvider.overrideWithValue(
   const Entitlement(premium: true),
 );
+
+/// Picks [category] in the open rule sheet and saves.
+Future<void> _moveRule(WidgetTester tester, String category) async {
+  Future<void> tap(Finder f) async {
+    await tester.ensureVisible(f);
+    await tester.pumpAndSettle();
+    await tester.tap(f);
+    await tester.pumpAndSettle();
+  }
+
+  await tap(find.byKey(ValueKey('rule-tile-$category')));
+  await tap(find.widgetWithText(FincyButton, 'Save rule').last);
+}
 
 void main() {
   group('mood line', () {
@@ -136,7 +149,7 @@ void main() {
       await tester.tap(find.byTooltip('Change category for swiggy'));
       await tester.pumpAndSettle();
       expect(find.text('Move swiggy to'), findsOneWidget);
-      await pickJust(tester, 'groceries');
+      await _moveRule(tester, 'groceries');
       await settleReal(tester);
       final rules = (await tester.runAsync(engine.rules))!;
       expect(rules.single.category, 'groceries');
@@ -163,7 +176,7 @@ void main() {
       await tester.tap(find.byTooltip('Change category for swiggy'));
       await tester.pumpAndSettle();
       await tester.runAsync(engine.close);
-      await pickJust(tester, 'groceries');
+      await _moveRule(tester, 'groceries');
       await tester.pumpAndSettle();
       expect(find.text('That did not work. Try again.'), findsOneWidget);
     });

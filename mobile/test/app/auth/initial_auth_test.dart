@@ -1,4 +1,3 @@
-
 import 'package:fincy/app/api/session_store.dart';
 import 'package:fincy/app/auth/auth_state.dart';
 import 'package:fincy/app/auth/initial_auth.dart';

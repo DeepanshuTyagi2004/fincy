@@ -137,7 +137,10 @@ void main() {
           entitlementProvider.overrideWithValue(Entitlement.unconfirmedFree),
         ],
       );
-      await see(tester, find.byKey(const ValueKey('settings-plan-unconfirmed')));
+      await see(
+        tester,
+        find.byKey(const ValueKey('settings-plan-unconfirmed')),
+      );
       expect(
         find.byKey(const ValueKey('settings-plan-unconfirmed')),
         findsOneWidget,

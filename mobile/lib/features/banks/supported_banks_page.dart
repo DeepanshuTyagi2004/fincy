@@ -197,9 +197,7 @@ class _UnreadCard extends StatelessWidget {
     final colors = context.fincyColors;
     return Container(
       decoration: BoxDecoration(
-        border: Border.symmetric(
-          horizontal: BorderSide(color: colors.line),
-        ),
+        border: Border.symmetric(horizontal: BorderSide(color: colors.line)),
       ),
       padding: const EdgeInsets.symmetric(vertical: Space.s12),
       child: Column(
@@ -242,10 +240,7 @@ class _Section extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          SectionHeader(
-            title: title,
-            total: ticked ? null : '${banks.length}',
-          ),
+          SectionHeader(title: title, total: ticked ? null : '${banks.length}'),
           const SizedBox(height: Space.s8),
           for (final b in banks)
             ListRow(
@@ -254,10 +249,7 @@ class _Section extends StatelessWidget {
               titleMaxLines: null,
               semanticsLabel: ticked ? l10n.banksFoundTick(b.name) : null,
               trailing: ticked
-                  ? Icon(
-                      Icons.check_circle,
-                      color: context.fincyColors.text,
-                    )
+                  ? Icon(Icons.check_circle, color: context.fincyColors.text)
                   : null,
             ),
         ],

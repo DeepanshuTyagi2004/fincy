@@ -11,6 +11,8 @@ import 'package:fincy/features/onboarding/import_page.dart';
 import 'package:fincy/features/profile/email_section.dart';
 import 'package:fincy/platform/contract.g.dart';
 import 'package:fincy_engine/fincy_engine.dart';
+import 'package:fincy/l10n/gen/app_localizations_en.dart';
+import 'package:fincy/widgets/amount_calculator.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -69,8 +71,19 @@ ImportProgress _read({required bool done}) => ImportProgress(
 Future<List<Budget>> _budgets(WidgetTester tester, FincyEngine engine) async =>
     (await tester.runAsync(engine.budgets))!;
 
-TextField _amountField(WidgetTester tester) =>
-    tester.widget<TextField>(find.byType(TextField));
+/// The amount on the pad, in paise; null while it is empty.
+int? _amount(WidgetTester tester) =>
+    tester.widget<AmountReadout>(find.byType(AmountReadout)).calc.paise;
+
+Future<void> _type(WidgetTester tester, String digits) async {
+  for (final key in digits.split('')) {
+    final button = find.byKey(ValueKey('amount-key-$key'));
+    await tester.ensureVisible(button);
+    await tester.pumpAndSettle();
+    await tester.tap(button);
+    await tester.pumpAndSettle();
+  }
+}
 
 class _Running extends ImportController {
   @override
@@ -148,8 +161,12 @@ void main() {
         initialLocation: '/budgets',
         reducedMotion: true,
       );
-      expect(find.text('Suggested: ₹45,000 a month'), findsOneWidget);
-      expect(find.text('Based on 1 month of your spending'), findsOneWidget);
+      expect(find.text('Suggested for everything'), findsOneWidget);
+      expect(find.text('₹45,000'), findsOneWidget);
+      expect(
+        find.text('a month. Based on 1 month of your spending.'),
+        findsOneWidget,
+      );
       // Nothing is set until the tap.
       expect(await _budgets(tester, engine), isEmpty);
       await tester.tap(find.text('Set this budget'));
@@ -160,7 +177,7 @@ void main() {
       final set = (await _budgets(tester, engine)).single;
       expect(set.category, isNull);
       expect(set.monthlyLimit, const Paise(4500000));
-      expect(find.text('Suggested: ₹45,000 a month'), findsNothing);
+      expect(find.text('Suggested for everything'), findsNothing);
       expect(find.text('No budgets yet'), findsNothing);
     });
 
@@ -201,15 +218,14 @@ void main() {
         ],
       );
       await _tap(tester, 'Choose another amount');
-      expect(_amountField(tester).controller!.text, '45000');
+      expect(_amount(tester), 4500000);
       expect(find.text('Based on 1 month of your spending'), findsOneWidget);
       // The number is for the overall budget only.
       await _tap(tester, 'Food');
-      expect(_amountField(tester).controller!.text, isEmpty);
+      expect(_amount(tester), isNull);
       await _tap(tester, 'Overall');
-      expect(_amountField(tester).controller!.text, '45000');
-      await tester.enterText(find.byType(TextField), '30000');
-      await tester.pump();
+      expect(_amount(tester), 4500000);
+      await _type(tester, '30000');
       expect(find.text('Based on 1 month of your spending'), findsNothing);
       await _tap(tester, 'Save budget');
       expect(
@@ -227,7 +243,7 @@ void main() {
         initialLocation: '/budget/new',
         reducedMotion: true,
       );
-      expect(_amountField(tester).controller!.text, isEmpty);
+      expect(_amount(tester), isNull);
     });
 
     shellTest('no suggestion while history is still being read', (
@@ -293,12 +309,12 @@ void main() {
         ],
       );
       await _tap(tester, 'Save budget');
-      final error = _amountField(tester).decoration!.errorText;
-      expect(error, isNotNull);
+      final error = find.text(AppLocalizationsEn().budgetNewAmountInvalid);
+      expect(error, findsOneWidget);
       offer.complete(const BudgetSuggestion(amount: Paise(4500000), months: 1));
       await tester.pumpAndSettle();
-      expect(_amountField(tester).controller!.text, '45000');
-      expect(_amountField(tester).decoration!.errorText, isNull);
+      expect(_amount(tester), 4500000);
+      expect(error, findsNothing);
     });
 
     shellTest('the offer fits 320 dp at scale 2.0', (tester) async {

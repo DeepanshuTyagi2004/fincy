@@ -1,5 +1,4 @@
 import 'package:fincy/app/user_name.dart';
-import 'package:fincy/features/profile/profile_frame.dart';
 import 'package:fincy/app/auth/auth_state.dart';
 import 'package:fincy/app/auth/entitlement.dart';
 import 'package:fincy/app/fincy_config.dart';
@@ -17,6 +16,7 @@ import 'package:fincy/widgets/list_row.dart';
 import 'package:flutter/foundation.dart';
 import 'package:fincy/widgets/fincy_toggle.dart';
 import 'package:flutter/material.dart';
+import 'package:fincy/widgets/confirm_dialog.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../support/fake_api.dart';
@@ -36,10 +36,28 @@ Future<void> _seedPending(KeyStore keys) async {
   );
 }
 
-final _lockSwitch = find.descendant(
-  of: find.widgetWithText(SwitchRow, 'App lock'),
-  matching: find.byType(FincyToggle),
-);
+final _lockButton = find.byKey(const ValueKey('app-lock-toggle'));
+
+/// A button of the dialog that is open.
+Finder _inDialog(String label) =>
+    find.descendant(of: find.byType(SilkDialog), matching: find.text(label));
+
+Future<void> _tapDialog(WidgetTester tester, String label) async {
+  await tester.ensureVisible(_inDialog(label));
+  await tester.pumpAndSettle();
+  await tester.tap(_inDialog(label));
+  await tester.pumpAndSettle();
+}
+
+/// The delete page's button, then the last confirmation in the dialog.
+Future<void> _confirmDelete(WidgetTester tester) async {
+  await tester.tap(find.byKey(const ValueKey('delete-account')));
+  await tester.pumpAndSettle();
+  await tester.ensureVisible(_inDialog('Verify and delete'));
+  await tester.pumpAndSettle();
+  await tester.tap(_inDialog('Verify and delete'));
+  await tester.pumpAndSettle();
+}
 
 const _failed = 'That did not work. Try again.';
 
@@ -51,9 +69,11 @@ void main() {
       final keys = MemoryKeyStore();
       await rig.pump(tester, engine, location: '/settings', keys: keys);
       await see(tester, find.text('App lock'));
+      expect(find.text('App lock'), findsOneWidget);
       await tester.drag(find.byType(Scrollable).first, const Offset(0, 2000));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Dark'));
+      await tapText(tester, 'Appearance');
+      await tester.tap(find.byKey(const ValueKey('theme-ink')));
       await tester.pumpAndSettle();
       expect(containerOf(tester).read(themeChoiceProvider), ThemeChoice.dark);
       expect(String.fromCharCodes(keys.values['theme_choice']!), 'dark');
@@ -66,15 +86,16 @@ void main() {
       await rig.pump(
         tester,
         engine,
-        location: '/settings',
+        location: '/settings/security',
         overrides: [appLockSettingsProvider.overrideWithValue(lock)],
       );
-      await see(tester, _lockSwitch);
-      final toggle = _lockSwitch;
-      await tester.tap(toggle);
+      await tester.tap(_lockButton);
       await tester.pumpAndSettle();
       expect(lock.on, isTrue);
-      expect(tester.widget<FincyToggle>(toggle).value, isTrue);
+      expect(find.text('Turn lock off'), findsOneWidget);
+      await tester.tap(_lockButton);
+      await tester.pumpAndSettle();
+      expect(lock.on, isFalse);
     });
 
     shellTest('app lock failure says so and keeps the switch', (tester) async {
@@ -83,16 +104,15 @@ void main() {
       await rig.pump(
         tester,
         engine,
-        location: '/settings',
+        location: '/settings/security',
         overrides: [
           appLockSettingsProvider.overrideWithValue(FakeAppLock(fail: true)),
         ],
       );
-      await see(tester, _lockSwitch);
-      await tester.tap(_lockSwitch);
+      await tester.tap(_lockButton);
       await tester.pumpAndSettle();
       expect(find.text(_failed), findsOneWidget);
-      expect(tester.widget<FincyToggle>(_lockSwitch).value, isFalse);
+      expect(find.text('Turn lock on'), findsOneWidget);
     });
 
     shellTest('theme save failure is shown', (tester) async {
@@ -101,10 +121,10 @@ void main() {
       await rig.pump(
         tester,
         engine,
-        location: '/settings',
+        location: '/settings/appearance',
         keys: _ThrowingKeys(),
       );
-      await tester.tap(find.text('Light'));
+      await tester.tap(find.byKey(const ValueKey('theme-paper')));
       await tester.pumpAndSettle();
       expect(find.text(_failed), findsOneWidget);
     });
@@ -114,15 +134,15 @@ void main() {
       final engine = await openEngine(tester);
       await rig.pump(tester, engine, location: '/settings');
       for (final (row, title) in [
+        ('Appearance', 'Match the phone'),
+        ('Payment alerts', 'Know the moment you pay'),
         ('Notifications', 'Choose what Fincy puts'),
         ('Data and privacy', 'stay on this phone'),
         ('Categories', 'Groceries'),
-        ('Re-read messages', 'Fincy re-reads all your messages'),
-        ('Import statement', 'not kept or sent'),
-        ('Export data', 'Export is on Premium'),
+        ('Messages, statements, export', 'Fincy re-reads all your messages'),
         ('Plan', 'You are on the Free plan.'),
-        ('Sign out', 'Sign out?'),
-        ('Delete account', 'Delete your account?'),
+        ('About', 'Open-source licences'),
+        ('Delete account', 'This cannot be undone'),
       ]) {
         final tile = find.widgetWithText(ListRow, row);
         await see(tester, tile);
@@ -130,6 +150,21 @@ void main() {
         await settleReal(tester);
         expect(find.textContaining(title), findsWidgets, reason: row);
         await tester.tap(find.byType(BackButton));
+        await tester.pumpAndSettle();
+      }
+      // The data page leads on to the statement import and the export.
+      for (final (row, title) in [
+        ('Import statement', 'not kept or sent'),
+        ('Export data', 'Export is on Premium'),
+      ]) {
+        await tapText(tester, 'Messages, statements, export');
+        await see(tester, find.widgetWithText(ListRow, row));
+        await tester.tap(find.widgetWithText(ListRow, row));
+        await settleReal(tester);
+        expect(find.textContaining(title), findsWidgets, reason: row);
+        await tester.tap(find.byType(BackButton).last);
+        await tester.pumpAndSettle();
+        await tester.tap(find.byType(BackButton).last);
         await tester.pumpAndSettle();
       }
     });
@@ -145,7 +180,9 @@ void main() {
         location: '/settings',
         overrides: [platformProvider.overrideWithValue(TargetPlatform.iOS)],
       );
-      expect(find.widgetWithText(ListRow, 'Re-read messages'), findsNothing);
+      expect(find.text('Messages, statements, export'), findsNothing);
+      await tapText(tester, 'Statements and export');
+      expect(find.text('Read again'), findsNothing);
       final row = find.widgetWithText(ListRow, 'Import statement');
       await see(tester, row);
       await tester.tap(row);
@@ -174,9 +211,10 @@ void main() {
         await rig.pump(
           tester,
           engine,
-          location: '/settings/signout',
+          location: '/settings',
           overrides: [platformProvider.overrideWithValue(platform)],
         );
+        await tapText(tester, 'Sign out');
         expect(find.textContaining(says), findsOneWidget);
       });
     }
@@ -199,8 +237,8 @@ void main() {
             appVersionProvider.overrideWithValue('1.0.0'),
           ],
         );
-        await see(tester, find.text('Hide amounts on Home'));
-        await see(tester, find.text('Terms'));
+        await see(tester, find.text('Appearance'));
+        await see(tester, find.text('About'));
         await see(tester, find.text('Delete account'));
         expect(tester.takeException(), isNull);
       }
@@ -293,8 +331,7 @@ void main() {
 
     shellTest('signs this device out', (tester) async {
       final rig = await open(tester);
-      await tester.tap(find.widgetWithText(InkWell, 'Sign out'));
-      await tester.pumpAndSettle();
+      await _tapDialog(tester, 'Sign out');
       expect(rig.api.count('POST', '/v1/auth/logout'), 1);
       expect(rig.api.count('POST', '/v1/auth/logout-all'), 0);
       expect(containerOf(tester).read(authStateProvider), isA<SignedOut>());
@@ -326,8 +363,7 @@ void main() {
         (await tester.runAsync(() => engine.watchLedger().first) as List),
         isNotEmpty,
       );
-      await tester.tap(find.widgetWithText(InkWell, 'Sign out'));
-      await tester.pumpAndSettle();
+      await _tapDialog(tester, 'Sign out');
       await settleReal(tester);
       expect(
         (await tester.runAsync(() => engine.watchLedger().first) as List),
@@ -347,7 +383,7 @@ void main() {
       await rig.pump(tester, engine, location: '/settings');
       await tapText(tester, 'Sign out');
       await tester.runAsync(() => engine.close());
-      await tester.tap(find.widgetWithText(InkWell, 'Sign out'));
+      await _tapDialog(tester, 'Sign out');
       await settleReal(tester);
       expect(find.text(_failed), findsOneWidget);
       expect(rig.api.count('POST', '/v1/auth/logout'), 0);
@@ -360,8 +396,7 @@ void main() {
       keys.values['pending_settle'] = [1, 2];
       keys.values[savedUserNameKey] = 'Asha Rao'.codeUnits;
       await open(tester, keys: keys);
-      await tester.tap(find.widgetWithText(InkWell, 'Sign out'));
-      await tester.pumpAndSettle();
+      await _tapDialog(tester, 'Sign out');
       await settleReal(tester);
       expect((await PendingStore(keys, 'u1').read()).members, isEmpty);
       expect(await SplitSnapshotStore(keys, 'u1').read(), isNull);
@@ -369,10 +404,22 @@ void main() {
       expect(keys.values[savedUserNameKey], isEmpty);
     });
 
+    Future<void> everywhere(WidgetTester tester) async {
+      await tester.ensureVisible(find.byKey(const ValueKey('sign-out-all')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('sign-out-all')));
+      await tester.pumpAndSettle();
+      // Asked once more, with what it removes from this phone.
+      expect(
+        find.textContaining('removes your Fincy data from this phone'),
+        findsOneWidget,
+      );
+      await _tapDialog(tester, 'Sign out of all devices');
+    }
+
     shellTest('signs out of all devices, then this one', (tester) async {
       final rig = await open(tester);
-      await tapText(tester, 'Sign out of all devices');
-      await tester.pumpAndSettle();
+      await everywhere(tester);
       expect(rig.api.count('POST', '/v1/auth/logout-all'), 1);
       expect(rig.api.count('POST', '/v1/auth/logout'), 1);
       expect(rig.api.requests.first.authorization, 'Bearer old');
@@ -382,34 +429,25 @@ void main() {
     shellTest('all devices failing leaves the user signed in', (tester) async {
       final rig = await open(tester);
       rig.api.on('POST', '/v1/auth/logout-all', (_) => const FakeReply(500));
-      await tapText(tester, 'Sign out of all devices');
-      await tester.pumpAndSettle();
+      await everywhere(tester);
       expect(find.text(_failed), findsOneWidget);
       expect(rig.api.count('POST', '/v1/auth/logout'), 0);
       expect(containerOf(tester).read(authStateProvider), isA<Ready>());
-      // The buttons work again (once the message, which covers them, is gone).
+      // It can be tried again (once the message is gone).
       await tester.pump(const Duration(seconds: 6));
       await tester.pumpAndSettle();
       rig.api.on('POST', '/v1/auth/logout-all', (_) => const FakeReply(204));
-      await tapText(tester, 'Sign out of all devices');
-      await tester.pumpAndSettle();
+      await tapText(tester, 'Sign out');
+      await everywhere(tester);
       expect(containerOf(tester).read(authStateProvider), isA<SignedOut>());
     });
 
-    shellTest('actions sit at the foot of the screen', (tester) async {
-      await open(tester);
-      final screen = tester.view.physicalSize / tester.view.devicePixelRatio;
-      expect(
-        tester.getBottomLeft(find.text('Cancel')).dy,
-        greaterThan(screen.height * .8),
-      );
-    });
-
-    shellTest('cancel goes back', (tester) async {
-      await open(tester);
-      await tapText(tester, 'Cancel');
-      await tester.pumpAndSettle();
-      expect(find.text('Settings'), findsOneWidget);
+    shellTest('staying signed in calls nothing', (tester) async {
+      final rig = await open(tester);
+      await _tapDialog(tester, 'Stay signed in');
+      expect(find.byType(SilkDialog), findsNothing);
+      expect(rig.api.count('POST', '/v1/auth/logout'), 0);
+      expect(containerOf(tester).read(authStateProvider), isA<Ready>());
     });
   });
 
@@ -439,24 +477,40 @@ void main() {
         (await tester.runAsync(() => engine.watchLedger().first) as List)
             .length;
 
+    shellTest('actions sit at the foot of the screen', (tester) async {
+      await open(tester);
+      final screen = tester.view.physicalSize / tester.view.devicePixelRatio;
+      expect(
+        tester.getBottomLeft(find.text('Cancel')).dy,
+        greaterThan(screen.height * .8),
+      );
+    });
+
     shellTest('deletes on the server, then wipes the phone', (tester) async {
       final (rig, reauth, engine) = await open(tester);
       expect(await ledgerSize(tester, engine), greaterThan(0));
-      await tester.tap(find.text('Verify and delete'));
+      // Keeping the account deletes nothing and asks for no sign-in.
+      await tester.tap(find.byKey(const ValueKey('delete-account')));
       await tester.pumpAndSettle();
+      expect(find.textContaining('It cannot be undone'), findsOneWidget);
+      await _tapDialog(tester, 'Keep it');
+      expect(reauth.calls, 0);
+      expect(rig.api.count('DELETE', '/v1/me'), 0);
+      await _confirmDelete(tester);
       expect(reauth.calls, 1);
       final delete = rig.api.requests.firstWhere((r) => r.method == 'DELETE');
       expect(delete.body, {'recentIdToken': 'fresh-token'});
       expect(await ledgerSize(tester, engine), 0);
       expect(containerOf(tester).read(authStateProvider), isA<SignedOut>());
+      // The farewell, and the way back to the start.
+      expect(find.text('Go well.'), findsOneWidget);
     });
 
     shellTest('deleting the account wipes pending people too', (tester) async {
       final keys = MemoryKeyStore();
       await _seedPending(keys);
       await open(tester, keys: keys);
-      await tester.tap(find.text('Verify and delete'));
-      await tester.pumpAndSettle();
+      await _confirmDelete(tester);
       await settleReal(tester);
       expect((await PendingStore(keys, 'u1').read()).members, isEmpty);
       expect(await SplitSnapshotStore(keys, 'u1').read(), isNull);
@@ -496,6 +550,7 @@ void main() {
         expect(manage, ios ? findsOneWidget : findsNothing);
         if (ios) {
           await tester.ensureVisible(manage);
+          await tester.pumpAndSettle();
           await tester.tap(manage);
           await tester.pumpAndSettle();
           expect(opened.single.host, 'apps.apple.com');
@@ -526,8 +581,7 @@ void main() {
     shellTest('no fresh sign-in: nothing is deleted', (tester) async {
       final (rig, _, engine) = await open(tester, reauthFails: true);
       final before = await ledgerSize(tester, engine);
-      await tester.tap(find.text('Verify and delete'));
-      await tester.pumpAndSettle();
+      await _confirmDelete(tester);
       expect(find.text(_failed), findsOneWidget);
       expect(rig.api.count('DELETE', '/v1/me'), 0);
       expect(await ledgerSize(tester, engine), before);
@@ -538,8 +592,7 @@ void main() {
       final (rig, _, engine) = await open(tester);
       rig.api.on('DELETE', '/v1/me', (_) => const FakeReply(403));
       final before = await ledgerSize(tester, engine);
-      await tester.tap(find.text('Verify and delete'));
-      await tester.pumpAndSettle();
+      await _confirmDelete(tester);
       expect(find.text(_failed), findsOneWidget);
       expect(await ledgerSize(tester, engine), before);
       expect(containerOf(tester).read(authStateProvider), isA<Ready>());
@@ -548,8 +601,7 @@ void main() {
     shellTest('a wipe failure tells the user, then signs out', (tester) async {
       final (_, _, engine) = await open(tester);
       await tester.runAsync(() => engine.close());
-      await tester.tap(find.text('Verify and delete'));
-      await tester.pumpAndSettle();
+      await _confirmDelete(tester);
       expect(find.text('Account deleted'), findsWidgets);
       expect(find.textContaining('Clear storage'), findsOneWidget);
       expect(find.text(_failed), findsNothing);
@@ -564,8 +616,7 @@ void main() {
       addTearDown(() => debugDefaultTargetPlatformOverride = null);
       final (_, _, engine) = await open(tester);
       await tester.runAsync(() => engine.close());
-      await tester.tap(find.text('Verify and delete'));
-      await tester.pumpAndSettle();
+      await _confirmDelete(tester);
       expect(find.textContaining('from your iPhone'), findsOneWidget);
       expect(find.textContaining('Clear storage'), findsNothing);
       debugDefaultTargetPlatformOverride = null;

@@ -120,9 +120,12 @@ void main() {
   group('hide amounts', () {
     shellTest('the switch is saved and read back', (tester) async {
       final keys = MemoryKeyStore();
-      await _open(tester, '/settings', keys: keys);
+      await _open(tester, '/settings/appearance', keys: keys);
       final row = find.widgetWithText(SwitchRow, 'Hide amounts on Home');
-      final toggle = find.descendant(of: row, matching: find.byType(FincyToggle));
+      final toggle = find.descendant(
+        of: row,
+        matching: find.byType(FincyToggle),
+      );
       expect(tester.widget<FincyToggle>(toggle).value, isFalse);
       await tester.tap(toggle);
       await settleReal(tester);
@@ -310,7 +313,7 @@ void main() {
       var ok = true;
       await _open(
         tester,
-        '/settings',
+        '/settings/about',
         overrides: [
           urlOpenerProvider.overrideWithValue((uri) async {
             opened.add(uri);
@@ -336,7 +339,7 @@ void main() {
     });
 
     shellTest('Terms opens the in-app Terms page', (tester) async {
-      await _open(tester, '/settings');
+      await _open(tester, '/settings/about');
       await see(tester, find.text('Terms'));
       await tester.tap(find.text('Terms'));
       await settleReal(tester);
@@ -346,7 +349,7 @@ void main() {
     shellTest('a throwing opener shows the failed link', (tester) async {
       await _open(
         tester,
-        '/settings',
+        '/settings/about',
         overrides: [
           urlOpenerProvider.overrideWithValue(
             (_) async => throw StateError('x'),
@@ -369,9 +372,9 @@ void main() {
     });
 
     shellTest('no version row without a version', (tester) async {
-      await _open(tester, '/settings');
+      await _open(tester, '/settings/about');
       await see(tester, find.text('Privacy policy'));
-      expect(find.text('Version'), findsNothing);
+      expect(find.textContaining('Version'), findsNothing);
     });
 
     shellTest('a version shows its row and on the licence page', (
@@ -379,11 +382,10 @@ void main() {
     ) async {
       await _open(
         tester,
-        '/settings',
+        '/settings/about',
         overrides: [appVersionProvider.overrideWithValue('1.2.3')],
       );
-      await see(tester, find.text('Version'));
-      expect(find.text('1.2.3'), findsOneWidget);
+      await see(tester, find.text('Version 1.2.3'));
       await see(tester, find.text('Open-source licences'));
       await tester.tap(find.text('Open-source licences'));
       await tester.pumpAndSettle();
@@ -713,13 +715,5 @@ void main() {
         );
       }
     });
-  });
-
-  shellTest('a failed sign-out shows inline above the pinned buttons', (
-    tester,
-  ) async {
-    // The existing flow tests cover the message; here the snackbar is absent.
-    await _open(tester, '/settings/signout');
-    expect(find.byType(SnackBar), findsNothing);
   });
 }

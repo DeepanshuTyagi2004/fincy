@@ -29,6 +29,7 @@ class ProfileFrame extends StatelessWidget {
     this.children = const [],
     this.state,
     this.action,
+    this.banner,
     this.bottom,
     this.onRefresh,
     this.onHardRefresh,
@@ -41,6 +42,7 @@ class ProfileFrame extends StatelessWidget {
     required this.state,
   }) : children = const [],
        action = null,
+       banner = null,
        bottom = null,
        onRefresh = null,
        onHardRefresh = null;
@@ -49,6 +51,9 @@ class ProfileFrame extends StatelessWidget {
   final List<Widget> children;
   final Widget? state;
   final Widget? action;
+
+  /// Full width under the header, above the scrolling body.
+  final Widget? banner;
 
   /// Pinned under the scrolling body (the page's main action), above the
   /// gesture bar and the keyboard.
@@ -67,6 +72,7 @@ class ProfileFrame extends StatelessWidget {
       body: Column(
         children: [
           FincyScreenHeader(title: title, action: action),
+          ?banner,
           Expanded(
             child:
                 state ??

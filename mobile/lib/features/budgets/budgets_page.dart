@@ -163,7 +163,9 @@ class _NoBudgetsState extends ConsumerState<_NoBudgets> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           AskingCard(
-            dealt: ref.watch(dealtProvider('budget:suggestion')),
+            dealt:
+                ref.watch(dealDeckProvider).value?.of('budget:suggestion') ??
+                Dealt.derived('budget:suggestion'),
             header: Text(l10n.budgetsSuggestedAll),
             title: amount,
             figure: Semantics(
@@ -321,7 +323,9 @@ class _Today extends ConsumerWidget {
             l10n.budgetsLeftOf(limit),
           );
     final card = AskingCard(
-      dealt: ref.watch(dealtProvider('budget:month')),
+      dealt:
+          ref.watch(dealDeckProvider).value?.of('budget:month') ??
+          Dealt.derived('budget:month'),
       header: Text(head),
       title: figure,
       figure: Semantics(
@@ -343,7 +347,11 @@ class _Today extends ConsumerWidget {
     return Semantics(
       container: true,
       button: true,
-      label: '$head $figure $body',
+      // Spent and limit too: the card draws only what is left or a day's share.
+      label:
+          '${l10n.budgetsOverallTitle}, '
+          '${l10n.budgetsOfLimit(formatRupees(view.spent), limit)}. '
+          '$head $figure $body',
       hint: l10n.budgetOpenHint,
       excludeSemantics: true,
       onTap: open,
@@ -394,9 +402,7 @@ class _Card extends StatelessWidget {
     final tones = category == null ? null : colors.category(category);
     final dye = tones?.dye ?? colors.text;
     final name = view.name(l10n);
-    final amount = formatRupees(
-      Paise(view.remaining.value.abs()),
-    );
+    final amount = formatRupees(Paise(view.remaining.value.abs()));
     final limit = formatRupees(view.limit);
     final of = [
       view.isOver ? l10n.budgetsOverOf(limit) : l10n.budgetsLeftOf(limit),
@@ -410,9 +416,7 @@ class _Card extends StatelessWidget {
       hint: l10n.budgetOpenHint,
       onTap: onOpen,
       child: Material(
-        key: ValueKey(
-          'budget-card-${view.custom?.id ?? view.category}',
-        ),
+        key: ValueKey('budget-card-${view.custom?.id ?? view.category}'),
         color: view.isOver && tones != null ? tones.tint : colors.raised,
         borderRadius: BorderRadius.circular(Radii.card),
         child: InkWell(

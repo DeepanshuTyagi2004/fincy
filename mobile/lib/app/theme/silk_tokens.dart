@@ -1,5 +1,11 @@
 /// The silk and the paper grain (docs/design/mono).
 abstract final class SilkTokens {
+  /// A cover card: how far its silk leans to the deep colour and lifts toward
+  /// white, and its hairlines.
+  static const double coverShade = .25;
+  static const double coverLift = .3;
+  static const double coverLine = .27;
+
   /// Spending heights the shader takes.
   static const int heights = 8;
 

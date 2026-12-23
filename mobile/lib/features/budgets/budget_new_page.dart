@@ -66,6 +66,9 @@ class _BudgetNewPageState extends ConsumerState<BudgetNewPage> {
   late bool _chosen = widget.category != null;
 
   var _calc = AmountCalc(maxPaise: maxBudgetPaise);
+
+  /// The user used the pad: a suggestion no longer fills the amount.
+  bool _edited = false;
   final _name = TextEditingController();
   final _search = TextEditingController();
   final _categories = <String>{};
@@ -135,6 +138,7 @@ class _BudgetNewPageState extends ConsumerState<BudgetNewPage> {
         _leave();
       case _Step.build:
         _calc = AmountCalc(maxPaise: maxBudgetPaise);
+        _edited = false;
         _go(_Step.one);
       case _Step.payees || _Step.amount:
         _go(_Step.build);
@@ -149,9 +153,8 @@ class _BudgetNewPageState extends ConsumerState<BudgetNewPage> {
   };
 
   /// Null and false while nothing can be picked.
-  (String?, bool) get _picked => _chosen
-      ? (_category, true)
-      : (null, !_budgeted.contains(null));
+  (String?, bool) get _picked =>
+      _chosen ? (_category, true) : (null, !_budgeted.contains(null));
 
   void _pick(String? category) {
     if (category != null && !_premium) {
@@ -359,9 +362,8 @@ class _BudgetNewPageState extends ConsumerState<BudgetNewPage> {
       ..watch(budgetUsageProvider);
     final title = switch (_step) {
       _Step.one => l10n.budgetNewTitle,
-      _Step.build => widget.customId == null
-          ? l10n.budgetCustomTitle
-          : l10n.budgetEditTitle,
+      _Step.build =>
+        widget.customId == null ? l10n.budgetCustomTitle : l10n.budgetEditTitle,
       _Step.payees => l10n.budgetChoosePayees,
       _Step.amount => l10n.budgetAmountTitle,
     };
@@ -442,6 +444,7 @@ class _BudgetNewPageState extends ConsumerState<BudgetNewPage> {
     const SizedBox(height: Space.s8),
     AmountPad(
       onKey: (key) => setState(() {
+        _edited = true;
         _calc = _calc.press(key);
         _error = null;
       }),
@@ -458,6 +461,14 @@ class _BudgetNewPageState extends ConsumerState<BudgetNewPage> {
     final offer = chosen && picked == null && !budgeted.contains(null)
         ? suggestion
         : null;
+    // An untouched amount follows the offer, and empties when it stops
+    // applying (another category).
+    final filled = offer?.amount.value ?? 0;
+    if (!_edited && (_calc.paise ?? 0) != filled) {
+      _calc = AmountCalc(initialPaise: filled, maxPaise: maxBudgetPaise);
+      // The pinned error is drawn after the body, so it goes this frame.
+      _error = null;
+    }
     final open = [
       for (final c in customFirst(ref.watch(categoryOrderProvider)))
         if (!budgeted.contains(c)) c,
@@ -523,7 +534,11 @@ class _BudgetNewPageState extends ConsumerState<BudgetNewPage> {
         ],
         const SizedBox(height: Space.s16),
         ..._pad(),
-        if (offer != null)
+        if (offer != null && !_edited) ...[
+          const SizedBox(height: Space.s8),
+          Center(child: _quiet(l10n.budgetSuggestBasis(offer.months))),
+        ],
+        if (offer != null && _edited)
           Center(
             child: TextButton(
               key: const ValueKey('budget-use-suggestion'),

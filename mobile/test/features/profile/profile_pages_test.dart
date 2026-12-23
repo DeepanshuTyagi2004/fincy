@@ -1,3 +1,4 @@
+import 'package:fincy/features/banks/supported_banks_page.dart';
 import 'dart:async';
 
 import 'package:fincy/app/auth/auth_state.dart';
@@ -146,9 +147,7 @@ void main() {
       return rig;
     }
 
-    shellTest('saves name and email, then goes back', (
-      tester,
-    ) async {
+    shellTest('saves name and email, then goes back', (tester) async {
       final rig = await open(tester);
       rig.api.on('PATCH', '/v1/me', (r) {
         rig.user = userJson(name: 'Aarav S');
@@ -257,7 +256,7 @@ void main() {
       final rig = await _rig();
       final engine = await openEngine(tester);
       await rig.pump(tester, engine, location: '/language');
-      expect(find.byIcon(Icons.check), findsOneWidget);
+      expect(find.bySemanticsLabel('English, selected'), findsOneWidget);
       rig.api.on('PATCH', '/v1/me', (r) {
         rig.user = userJson(language: 'hi');
         return FakeReply(200, rig.user);
@@ -334,21 +333,24 @@ void main() {
       expect(find.text('No one has joined yet'), findsOneWidget);
     });
 
-    shellTest('help opens and closes a question', (tester) async {
+    shellTest('help opens a page for a question', (tester) async {
       final rig = await _rig();
       final engine = await openEngine(tester);
       await rig.pump(tester, engine, location: '/help');
-      expect(find.text('Orbs'), findsOneWidget);
-      await tapText(tester, 'Is my data uploaded?');
+      expect(find.text('New look'), findsOneWidget);
+      // No answer is open on the list itself.
+      expect(find.textContaining('kept on our server'), findsNothing);
+      await tapText(tester, 'Privacy');
       expect(find.textContaining('stay on this phone'), findsOneWidget);
       expect(find.textContaining('kept on our server'), findsOneWidget);
+      // The other questions lead on from there.
       await tapText(tester, 'How are splits counted?');
       expect(find.textContaining('stay on this phone'), findsNothing);
       expect(find.textContaining('counts once'), findsOneWidget);
-      await tapText(tester, 'How are splits counted?');
-      expect(find.textContaining('counts once'), findsNothing);
       await tapText(tester, 'Why does Fincy need SMS access?');
       expect(find.textContaining('most payments'), findsOneWidget);
+      await tapText(tester, 'See your banks');
+      expect(find.byType(SupportedBanksPage), findsOneWidget);
     });
 
     shellTest('iPhone help promises no SMS reading', (tester) async {
@@ -358,7 +360,11 @@ void main() {
       final engine = await openEngine(tester);
       await rig.pump(tester, engine, location: '/help');
       expect(find.textContaining('SMS'), findsNothing);
-      await tapText(tester, 'How does Fincy see my payments?');
+      expect(
+        find.bySemanticsLabel('How does Fincy see my payments?'),
+        findsOneWidget,
+      );
+      await tapText(tester, 'Messages');
       expect(find.textContaining('link Gmail'), findsOneWidget);
       debugDefaultTargetPlatformOverride = null;
     });

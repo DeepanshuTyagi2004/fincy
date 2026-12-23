@@ -201,6 +201,7 @@ void main() {
   group('senders', () {
     shellTest('add sender validates address', (tester) async {
       final rig = await _open(tester);
+      await see(tester, find.byType(TextField));
       await tester.enterText(find.byType(TextField), 'not an address');
       await tester.tap(find.byTooltip('Add'));
       await tester.pumpAndSettle();
@@ -220,6 +221,7 @@ void main() {
 
     shellTest('the keyboard action adds the sender too', (tester) async {
       final rig = await _open(tester);
+      await see(tester, find.byType(TextField));
       await tester.enterText(find.byType(TextField), 'a@b.co');
       await tester.testTextInput.receiveAction(TextInputAction.done);
       await _real(tester);
@@ -228,8 +230,10 @@ void main() {
 
     shellTest('remove sender', (tester) async {
       final rig = await _open(tester);
+      await see(tester, find.byType(TextField));
       await tester.runAsync(() => rig.engine.addEmailSender('a@b.co'));
       await _real(tester);
+      await see(tester, find.text('a@b.co'));
       expect(find.text('a@b.co'), findsOneWidget);
       await tester.tap(find.byTooltip('Remove a@b.co'));
       await _real(tester);
@@ -244,7 +248,7 @@ void main() {
       await tester.runAsync(
         () => rig.engine.ingestEmails([emailOf('m1', debitBody)]),
       );
-      await tester.ensureVisible(_button('Unlink Gmail'));
+      await see(tester, _button('Unlink Gmail'));
       await tester.tap(_button('Unlink Gmail'));
       await tester.pumpAndSettle();
       expect(find.text('Unlink Gmail?'), findsOneWidget);
@@ -268,7 +272,7 @@ void main() {
       await tester.runAsync(
         () => rig.engine.ingestEmails([emailOf('m1', debitBody)]),
       );
-      await tester.ensureVisible(_button('Unlink Gmail'));
+      await see(tester, _button('Unlink Gmail'));
       await tester.tap(_button('Unlink Gmail'));
       await tester.pumpAndSettle();
       await tester.tap(_button('Unlink'));
@@ -285,7 +289,7 @@ void main() {
     ) async {
       final rig = await _open(tester);
       rig.auth.revoked = false;
-      await tester.ensureVisible(_button('Unlink Gmail'));
+      await see(tester, _button('Unlink Gmail'));
       await tester.tap(_button('Unlink Gmail'));
       await tester.pumpAndSettle();
       await tester.tap(_button('Unlink'));
@@ -300,12 +304,12 @@ void main() {
       );
     });
 
-    shellTest('dismissing the sheet changes nothing', (tester) async {
+    shellTest('staying linked changes nothing', (tester) async {
       final rig = await _open(tester);
-      await tester.ensureVisible(_button('Unlink Gmail'));
+      await see(tester, _button('Unlink Gmail'));
       await tester.tap(_button('Unlink Gmail'));
       await tester.pumpAndSettle();
-      await tester.tapAt(const Offset(10, 10));
+      await tester.tap(_button('Keep linked'));
       await tester.pumpAndSettle();
       expect(rig.auth.revokes, 0);
       expect(rig.state(tester), isNot(isA<NotLinked>()));
@@ -313,13 +317,12 @@ void main() {
   });
 
   group('layout', () {
-    shellTest('long sender wraps and the note shows', (
-      tester,
-    ) async {
+    shellTest('long sender wraps and the note shows', (tester) async {
       const long = 'credit_cards_statements_alerts@icicibank.com';
       final rig = await _open(tester, size: const Size(320, 568), textScale: 2);
       await tester.runAsync(() => rig.engine.addEmailSender(long));
       await _real(tester);
+      await see(tester, find.text(long));
       expect(tester.takeException(), isNull);
       final title = tester.widget<Text>(find.text(long));
       expect(title.maxLines, isNull);
