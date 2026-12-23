@@ -464,6 +464,20 @@ describe('a session and a deletion or sign-out of every device at the same momen
     expect(await live(a.userId)).toBe(0);
   });
 
+  // Both have read the account before either holds it.
+  it('two first sign-ins linking one phone-only account to different identities: one is refused', async () => {
+    const u = await createUser(em());
+    const link = (uid: string) => () => fb(body({ idToken: fbToken({ uid, phoneNumber: u.phoneE164! }) })).then((r) => r);
+    const [first, second] = await interleave(
+      t.db,
+      { sql: 'select 1 from users where id = ? for update', params: [u.id] },
+      link(`link-a-${++n}`),
+      link(`link-b-${++n}`),
+    );
+    expect([first.status, second.status].sort()).toEqual([200, 409]);
+    expect([first.body.error, second.body.error]).toContain('identity_conflict');
+  });
+
   it('a sign-in during an account deletion opens a new account', async () => {
     const a = await account();
     const [, signedIn] = await interleave(t.db, a.devices, a.remove, () => fb({ ...a.b, deviceId: `late-${++n}` }).then((r) => r));
