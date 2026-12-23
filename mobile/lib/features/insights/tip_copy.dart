@@ -29,7 +29,7 @@ TipCopy tipCopy(AppLocalizations l10n, SavingsTip tip) {
       icon: Icons.toll_outlined,
     ),
     TipKind.subscription => (
-      title: l10n.saveTipSubscriptionTitle(tip.subject),
+      title: l10n.saveTipSubscriptionTitle(tip.label ?? tip.subject),
       why: l10n.saveTipSubscriptionWhy(money('amountPaise'), f['months']!),
       icon: Icons.subscriptions_outlined,
     ),

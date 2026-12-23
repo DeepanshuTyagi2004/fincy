@@ -185,17 +185,31 @@ void main() {
       expect(r.rig.api.count('POST', '/v1/purchases/google'), 0);
     });
 
-    test('409 purchase_owned shows owned and finishes the purchase', () async {
+    test('409 purchase_owned on iPhone shows owned and finishes it', () async {
+      final r = await _make(platform: TargetPlatform.iOS);
+      r.rig.api.on(
+        'POST',
+        '/v1/purchases/apple',
+        (_) => const FakeReply(409, {'error': 'purchase_owned'}),
+      );
+      r.store.emit(_bought(StorePurchaseStatus.restored));
+      await pumpEventQueue();
+      expect(r.state.progress, PurchaseProgress.owned);
+      expect(r.store.completed, hasLength(1));
+    });
+
+    test('409 purchase_owned on Android shows owned and does not acknowledge '
+        "another account's purchase", () async {
       final r = await _make();
       r.rig.api.on(
         'POST',
         '/v1/purchases/google',
         (_) => const FakeReply(409, {'error': 'purchase_owned'}),
       );
-      r.store.emit(_bought(StorePurchaseStatus.purchased));
+      r.store.emit(_bought(StorePurchaseStatus.restored));
       await pumpEventQueue();
       expect(r.state.progress, PurchaseProgress.owned);
-      expect(r.store.completed, hasLength(1));
+      expect(r.store.completed, isEmpty);
     });
 
     test('another 409 or a server or network error is a plain error', () async {
@@ -355,7 +369,7 @@ void main() {
     });
 
     test(
-      'an owned purchase redelivered at the next launch is finished again',
+      'an owned purchase seen again is still not acknowledged on Android',
       () async {
         final r = await _make();
         r.rig.api.on(
@@ -365,7 +379,7 @@ void main() {
         );
         r.store.emit(_bought(StorePurchaseStatus.purchased));
         await pumpEventQueue();
-        expect(r.store.completed, hasLength(1));
+        expect(r.store.completed, isEmpty);
       },
     );
 

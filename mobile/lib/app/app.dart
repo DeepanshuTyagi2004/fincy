@@ -188,7 +188,10 @@ class _FincyAppState extends ConsumerState<FincyApp>
     final push = ref.read(pushServiceProvider);
     push.ui = _AppPushUi(_router, () => mounted, _whenUnlocked);
     final auth = ref.read(authStateProvider);
-    if (auth is Ready) unawaited(push.start());
+    if (auth is Ready) {
+      unawaited(push.start());
+      unawaited(push.refreshShares());
+    }
     // A tap that found no session is nobody's: read it away, or it would open
     // for whoever signs in next.
     if (auth is SignedOut) {
@@ -262,6 +265,9 @@ class _FincyAppState extends ConsumerState<FincyApp>
     if (state != AppLifecycleState.resumed) return;
     _releaseHeld();
     unawaited(_openLaunched());
+    if (ref.read(authStateProvider) is Ready) {
+      unawaited(ref.read(pushServiceProvider).refreshShares());
+    }
   }
 
   Future<void> _openLaunched() async {
@@ -327,6 +333,7 @@ class _FincyAppState extends ConsumerState<FincyApp>
         _releaseHeld();
         unawaited(_askReceiveSms());
         unawaited(ref.read(pushServiceProvider).start());
+        unawaited(ref.read(pushServiceProvider).refreshShares());
       }
       // Any way out (own, forced, account delete): no session to call with, so
       // only the local token goes; the explicit sign-out did its server call.

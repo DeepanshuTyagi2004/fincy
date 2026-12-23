@@ -280,7 +280,12 @@ class _TransactionsPageState extends ConsumerState<TransactionsPage> {
     }
     final now = ref.watch(nowProvider);
     final premium = ref.watch(entitlementProvider).premium;
-    final matched = filterEntries(entries, _filter, now);
+    final matched = filterEntries(
+      entries,
+      _filter,
+      now,
+      categoryName: (category) => categoryLabel(l10n, category),
+    );
     final cutoff = freeHistoryStartUtc(now);
     final visible = premium
         ? matched

@@ -625,6 +625,32 @@ void main() {
       expect(find.text('Could not export. Try again.'), findsNothing);
     });
 
+    shellTest('a custom category exports by its name', (tester) async {
+      final shared = <String>[];
+      final engine = await openEngine(tester);
+      final made = (await tester.runAsync(
+        () => engine.createCategory(
+          name: 'Puppy things',
+          icon: 'pets',
+          colorIndex: 0,
+        ),
+      ))!;
+      await pumpApp(
+        tester,
+        engine,
+        initialLocation: '/settings/export',
+        overrides: [
+          _premium,
+          ledgerOf([entry(category: made.id)]),
+          csvSharerProvider.overrideWithValue((csv) async => shared.add(csv)),
+        ],
+      );
+      await tester.tap(find.text('Export as CSV'));
+      await settleReal(tester);
+      expect(shared.single, contains(',Puppy things,'));
+      expect(shared.single, isNot(contains(made.id)));
+    });
+
     shellTest('a failed share is shown inline and can be retried', (
       tester,
     ) async {

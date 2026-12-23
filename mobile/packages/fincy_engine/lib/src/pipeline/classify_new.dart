@@ -116,7 +116,7 @@ Future<bool> classifyNew(
       classify(
         i,
         patterns: confirmed,
-        payeeCounts: payeeCounts,
+        payeeCounts: payeeCounts[i.id] ?? const {},
         words: words,
         learned: learned.spend,
         learnedIncome: learned.income,
@@ -279,36 +279,36 @@ Future<Map<int, String?>> _scanCategories(
   return categoryOf;
 }
 
-/// How many spend payments each payee of [inputs] has: those of the ledger
-/// outside [rowIds] as stored, plus those among [inputs] as they classify now.
+/// For each of [inputs] with a payee, by id: how many spend payments that
+/// payee had up to and including it. The others are those of the ledger outside
+/// [rowIds] as stored, plus those among [inputs] as they classify now.
 // ponytail: the stored side matches payees by SQLite `lower(trim())`, so a
 // payee with doubled inner spaces or non-ASCII capitals is undercounted until
 // the full classify; only the "new payee" rule reads the count.
-Future<Map<String, int>> _payeeCounts(
+Future<Map<int, Map<String, int>>> _payeeCounts(
   FincyDatabase db,
   List<ClassInput> inputs,
   List<int> rowIds,
 ) async {
-  final keys = {
-    for (final i in inputs)
-      ?payeeKeyOf(upiId: i.upiId, counterparty: i.counterparty),
-  };
-  final counts = <String, int>{};
+  final paid = <String, List<({DateTime at, int id})>>{};
+  final mine = <({String key, DateTime at, int id})>[];
   for (final i in inputs) {
-    final t = patternTxnOf(i);
-    final key = t?.payeeKey;
-    if (key != null) counts.update(key, (n) => n + 1, ifAbsent: () => 1);
+    final key = patternTxnOf(i)?.payeeKey;
+    if (key == null) continue;
+    mine.add((key: key, at: i.occurredAt, id: i.id));
+    paid.putIfAbsent(key, () => []).add((at: i.occurredAt, id: i.id));
   }
-  if (keys.isEmpty) return counts;
+  if (mine.isEmpty) return const {};
+  final keys = paid.keys.toList();
   final rows = await db
       .customSelect(
         'SELECT lower(trim(coalesce(t.upi_id, t.counterparty))) AS k, '
-        'COUNT(*) AS n FROM transactions t '
+        't.id AS id, t.occurred_at AS at FROM transactions t '
         'JOIN txn_classification c ON c.txn_id = t.id '
         "WHERE c.ledger_class = 'spend' AND t.id NOT IN "
         '(${List.filled(rowIds.length, '?').join(',')}) '
         'AND lower(trim(coalesce(t.upi_id, t.counterparty))) IN '
-        '(${List.filled(keys.length, '?').join(',')}) GROUP BY k',
+        '(${List.filled(keys.length, '?').join(',')})',
         variables: [
           for (final id in rowIds) Variable.withInt(id),
           for (final k in keys) Variable.withString(k),
@@ -317,11 +317,21 @@ Future<Map<String, int>> _payeeCounts(
       )
       .get();
   for (final r in rows) {
-    counts.update(
-      r.read<String>('k'),
-      (n) => n + r.read<int>('n'),
-      ifAbsent: () => r.read<int>('n'),
-    );
+    paid[r.read<String>('k')]!.add((
+      at: r.read<DateTime>('at'),
+      id: r.read<int>('id'),
+    ));
   }
-  return counts;
+  return {
+    for (final m in mine)
+      m.id: {
+        m.key: paid[m.key]!
+            .where(
+              (p) =>
+                  p.at.isBefore(m.at) ||
+                  p.at.isAtSameMomentAs(m.at) && p.id <= m.id,
+            )
+            .length,
+      },
+  };
 }

@@ -211,6 +211,29 @@ void main() {
       );
     });
 
+    for (final (scope, always) in [('always', true), ('once', false)]) {
+      shellTest('Undo takes a category change back ($scope)', (tester) async {
+        final engine = await openEngine(tester, messages: sampleMessages);
+        await pumpApp(tester, engine, initialLocation: '/txn/3');
+        final before = await _decisions(tester, engine);
+        await tester.tap(find.text('Change category'));
+        await tester.pumpAndSettle();
+        if (!always) {
+          await tester.tap(find.text('Just this payment'));
+          await tester.pumpAndSettle();
+        }
+        await tester.tap(find.text('Groceries'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Undo'));
+        await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 300)),
+        );
+        await tester.pumpAndSettle();
+        expect((await tester.runAsync(engine.rules))!, isEmpty);
+        expect(await _decisions(tester, engine), before);
+      });
+    }
+
     shellTest('a payment with no payee or UPI ID changes only itself', (
       tester,
     ) async {

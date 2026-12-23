@@ -284,7 +284,12 @@ class _Gauge extends StatelessWidget {
         const SizedBox(width: Space.s16),
         Expanded(
           child: Text(
-            l10n.saveGaugeText(now, tipCount, reach),
+            // A loss is money spent over what came in, never "kept -40%".
+            now >= 0
+                ? l10n.saveGaugeText(now, tipCount, reach)
+                : reach < 0
+                ? l10n.saveGaugeTextCut(-now, tipCount, -reach)
+                : l10n.saveGaugeTextKeep(-now, tipCount, reach),
             style: text.bodyMedium!.copyWith(color: colors.text2),
           ),
         ),
@@ -305,7 +310,7 @@ class _LockedTips extends StatelessWidget {
     final l10n = AppLocalizations.of(context);
     final colors = context.fincyColors;
     final text = Theme.of(context).textTheme;
-    final sum = tips.fold(0, (s, t) => s + t.monthlySaving.value);
+    final sum = combinedSaving(tips);
     // The card's own colour over the blurred rows, so the text reads.
     final veil = colors.litCard.top.withValues(alpha: LockTokens.veilAlpha);
     return FincyCard(
@@ -365,10 +370,7 @@ class _LockedTips extends StatelessWidget {
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       Text(
-                        l10n.saveLockedSummary(
-                          tips.length,
-                          formatRupees(Paise(sum)),
-                        ),
+                        l10n.saveLockedSummary(tips.length, formatRupees(sum)),
                         textAlign: TextAlign.center,
                         style: text.titleMedium,
                       ),

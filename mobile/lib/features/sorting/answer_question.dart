@@ -30,6 +30,8 @@ ProviderListenable<AsyncValue<List<CategoryQuestion>>> questionsFor(
 /// [period] is the Full view's period, if it has one: the live question is
 /// then read from that period's list.
 ///
+/// [onUndo] runs once Undo has put everything back.
+///
 /// [q] is the question the user saw when they answered, not a fresh read: the
 /// answer applies only to it. "Just this payment" writes [q]'s shown payment,
 /// and only while that payment is still one of the live question's payments;
@@ -43,6 +45,7 @@ Future<bool> answerQuestion(
   String category, {
   required bool always,
   QuestionPeriod? period,
+  VoidCallback? onUndo,
 }) async {
   final live = ref
       .read(questionsFor(period))
@@ -73,7 +76,10 @@ Future<bool> answerQuestion(
         ? l10n.justPaidAnsweredAlways(payee, name)
         : l10n.justPaidAnsweredOnce(payee, name),
     actionLabel: l10n.justPaidUndo,
-    onAction: () => engine.restoreAnswer(before),
+    onAction: () async {
+      await engine.restoreAnswer(before);
+      onUndo?.call();
+    },
   );
   return true;
 }

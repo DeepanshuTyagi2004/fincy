@@ -226,10 +226,13 @@ class PurchaseController extends Notifier<PurchaseState> {
       final status = e is ApiException ? e.status : 0;
       final code = e is ApiException ? e.code : null;
       if (status == 409 && code == 'purchase_owned') {
-        // Another Fincy account already holds it: finish it so the store
-        // stops redelivering.
+        // Another Fincy account already holds it. iPhone: finish it so the
+        // store stops redelivering. Android: finishing is acknowledging, which
+        // is for its owner (or Play's refund), and Play does not redeliver.
         state = state.copyWith(progress: PurchaseProgress.owned);
-        await _complete(p);
+        if (ref.read(platformProvider) == TargetPlatform.iOS) {
+          await _complete(p);
+        }
       } else if (status == 400 && code == 'account_link_missing') {
         // Not completed: Play refunds an unacknowledged purchase after 3
         // days and StoreKit redelivers it at the next launch.
