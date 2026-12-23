@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 
+import '../app/theme/control_tokens.dart';
 import '../app/theme/fincy_colors.dart';
-import '../app/theme/fincy_motion.dart';
 import '../app/theme/tokens.dart';
-import 'fincy_card.dart';
+import 'control_tap.dart';
 
 enum FincyButtonKind { primary, secondary, outline, text, destructive }
 
@@ -12,8 +12,11 @@ enum FincyButtonKind { primary, secondary, outline, text, destructive }
 bool stackButtons(BuildContext context) =>
     MediaQuery.textScalerOf(context).scale(1) >= TextScaling.stackButtons;
 
-/// The Fincy button: a pill (`Sizes.button` tall) that scales on press
-/// (MOTION.md §2, none under reduced motion). A null [onPressed] disables it.
+/// The Fincy button: a pill ([ControlTokens.buttonHeight] tall) that scales on
+/// press (MOTION.md §2, none under reduced motion). Primary is filled ink,
+/// secondary a quiet outline, outline an ink outline, text bare and
+/// destructive a quiet outline with a red label. A null [onPressed] disables
+/// it.
 class FincyButton extends StatefulWidget {
   const FincyButton({
     super.key,
@@ -37,7 +40,7 @@ class FincyButton extends StatefulWidget {
   final Widget? leading;
 
   /// Show only the icon (or [leading]); [label] becomes what screen readers
-  /// say. The button is then a square [Sizes.button] wide.
+  /// say. The button is then a square [ControlTokens.buttonHeight] wide.
   final bool iconOnly;
 
   /// Fill the available width, as the design's buttons do. Set false inside a
@@ -56,8 +59,6 @@ class FincyButton extends StatefulWidget {
 }
 
 class _FincyButtonState extends State<FincyButton> {
-  bool _pressed = false;
-
   @override
   Widget build(BuildContext context) {
     final colors = context.fincyColors;
@@ -65,91 +66,88 @@ class _FincyButtonState extends State<FincyButton> {
     final enabled = widget.onPressed != null && !busy;
     final reduced = MediaQuery.disableAnimationsOf(context);
 
-    // Primary is the lit teal gradient and secondary a lit card (#80); outline
-    // is that card with an accent ring and label (#184); the text and
-    // destructive kinds stay clear.
-    final clear = colors.bg.withValues(alpha: 0);
-    final (lit, foreground, border) = switch (widget.kind) {
-      FincyButtonKind.primary => (colors.litButton, colors.onAccent, clear),
-      FincyButtonKind.secondary => (colors.litCard, colors.text, clear),
-      FincyButtonKind.outline => (
-        colors.litCard.withRing(colors.accent),
-        colors.accent,
-        clear,
-      ),
-      FincyButtonKind.text => (null, colors.accent, clear),
-      FincyButtonKind.destructive => (null, colors.error, colors.error),
+    final clear = colors.page.withValues(alpha: 0);
+    final (fill, foreground, border) = switch (widget.kind) {
+      FincyButtonKind.primary => (colors.text, colors.page, colors.text),
+      FincyButtonKind.secondary => (clear, colors.text, colors.faint),
+      FincyButtonKind.outline => (clear, colors.text, colors.text),
+      FincyButtonKind.text => (clear, colors.text, clear),
+      FincyButtonKind.destructive => (clear, colors.danger, colors.faint),
     };
-    final style = Theme.of(context).textTheme.labelLarge!.copyWith(
-      color: foreground,
-      fontWeight: FontWeight.w600,
-    );
+    final style = Theme.of(
+      context,
+    ).textTheme.labelLarge!.copyWith(color: foreground);
 
-    final button = Opacity(
-      opacity: enabled || busy ? 1 : Opacities.disabled,
-      child: AnimatedScale(
-        scale: _pressed && enabled && !reduced ? FincyMotion.pressScale : 1,
-        duration: reduced ? Duration.zero : FincyDurations.xs,
-        curve: FincyCurves.standard,
-        child: _Surface(
-          lit: lit,
-          border: border,
-          child: InkWell(
-            onTap: enabled ? widget.onPressed : null,
-            onHighlightChanged: (down) => setState(() => _pressed = down),
+    final button = ControlTap(
+      onTap: enabled ? widget.onPressed : null,
+      dim: !enabled && !busy,
+      radius: Radii.button,
+      child: DecoratedBox(
+        decoration: ShapeDecoration(
+          color: fill,
+          shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(Radii.button),
-            child: ConstrainedBox(
-              constraints: BoxConstraints(
-                minHeight: Sizes.button,
-                minWidth: widget.iconOnly ? Sizes.button : 0,
-              ),
-              child: Padding(
-                padding: EdgeInsets.symmetric(
-                  horizontal: widget.iconOnly ? Space.s12 : Space.s24,
-                  vertical: Space.s12,
-                ),
-                child: Row(
-                  mainAxisSize: widget.expand
-                      ? MainAxisSize.max
-                      : MainAxisSize.min,
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    if (busy && !reduced)
-                      ExcludeSemantics(
-                        child: SizedBox.square(
-                          dimension: Sizes.pillIcon,
-                          child: CircularProgressIndicator(
-                            strokeWidth: Sizes.spinnerStroke,
-                            color: foreground,
-                          ),
-                        ),
-                      )
-                    else if (widget.leading case final leading?)
-                      leading
-                    else if (widget.icon != null)
-                      Icon(widget.icon, color: foreground),
-                    if (!widget.iconOnly) ...[
-                      if ((busy && !reduced) ||
-                          widget.leading != null ||
-                          widget.icon != null)
-                        const SizedBox(width: Space.s8),
-                      Flexible(
-                        child: Text(
-                          widget.label,
-                          textAlign: TextAlign.center,
-                          style: style,
-                        ),
+            side: BorderSide(color: border),
+          ),
+        ),
+        child: ConstrainedBox(
+          constraints: BoxConstraints(
+            minHeight: ControlTokens.buttonHeight,
+            minWidth: widget.iconOnly ? ControlTokens.buttonHeight : 0,
+          ),
+          child: Padding(
+            padding: EdgeInsets.symmetric(
+              horizontal: widget.iconOnly
+                  ? Space.s12
+                  : widget.kind == FincyButtonKind.text
+                  ? Space.s8
+                  : ControlTokens.buttonPadding,
+              vertical: Space.s12,
+            ),
+            child: Row(
+              mainAxisSize: widget.expand ? MainAxisSize.max : MainAxisSize.min,
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                if (busy && !reduced)
+                  ExcludeSemantics(
+                    child: SizedBox.square(
+                      dimension: ControlTokens.smallIcon,
+                      child: CircularProgressIndicator(
+                        strokeWidth: Sizes.spinnerStroke,
+                        color: foreground,
                       ),
-                    ],
-                  ],
-                ),
-              ),
+                    ),
+                  )
+                else if (widget.leading case final leading?)
+                  leading
+                else if (widget.icon != null)
+                  Icon(
+                    widget.icon,
+                    size: ControlTokens.smallIcon,
+                    color: foreground,
+                  ),
+                if (!widget.iconOnly) ...[
+                  if ((busy && !reduced) ||
+                      widget.leading != null ||
+                      widget.icon != null)
+                    const SizedBox(width: Space.s8),
+                  Flexible(
+                    child: Text(
+                      widget.label,
+                      textAlign: TextAlign.center,
+                      style: style,
+                    ),
+                  ),
+                ],
+              ],
             ),
           ),
         ),
       ),
     );
-    if (!widget.iconOnly) return button;
+    if (!widget.iconOnly) {
+      return Semantics(button: true, enabled: enabled, child: button);
+    }
     return Semantics(
       button: true,
       enabled: enabled,
@@ -160,36 +158,5 @@ class _FincyButtonState extends State<FincyButton> {
         child: button,
       ),
     );
-  }
-}
-
-/// A lit box ([FincyCard] in [lit]'s colours) or, for the clear kinds, a
-/// transparent button outlined in [border], both with [Radii.button] corners.
-class _Surface extends StatelessWidget {
-  const _Surface({
-    required this.lit,
-    required this.border,
-    required this.child,
-  });
-
-  final LitStyle? lit;
-  final Color border;
-  final Widget child;
-
-  @override
-  Widget build(BuildContext context) {
-    final lit = this.lit;
-    final ink = Material(
-      type: MaterialType.transparency,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(Radii.button),
-        side: BorderSide(color: border),
-      ),
-      clipBehavior: Clip.antiAlias,
-      child: child,
-    );
-    return lit == null
-        ? ink
-        : FincyCard(style: lit, radius: Radii.button, child: ink);
   }
 }

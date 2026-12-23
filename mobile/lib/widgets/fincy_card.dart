@@ -3,13 +3,10 @@ import 'package:flutter/material.dart';
 import '../app/theme/fincy_colors.dart';
 import '../app/theme/tokens.dart';
 
-/// Every box in the app, in the "Lit edge" style (#80): a near-black gradient
-/// card, a hairline ring and light catching only the top edge. [selected] is
-/// the selected or primary card: a teal ring, a teal tint glowing down from
-/// the top and a soft teal glow behind. No backdrop blur, so a card is opaque
-/// and costs nothing to draw over moving content.
+/// Every box in the app: a flat raised fill, no outline or glow. [selected] is
+/// the chosen card and has an ink ring.
 ///
-/// [style] replaces the card's colours (the primary button's lit gradient).
+/// [style] replaces the card's colours (a pill's pressed fill).
 /// [onTap] makes the whole card one tap target with an ink response clipped to
 /// its shape. A [radius] of [Radii.pill] on a square child gives a circle.
 /// [flatBottom] squares the bottom corners, for a surface that runs off the

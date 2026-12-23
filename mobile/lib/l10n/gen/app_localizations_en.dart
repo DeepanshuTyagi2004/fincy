@@ -2047,6 +2047,9 @@ class AppLocalizationsEn extends AppLocalizations {
       'Totals appear when Fincy has read them all.';
 
   @override
+  String get stateLoadingTitle => 'One moment';
+
+  @override
   String get stateOfflineTitle => 'No internet';
 
   @override
@@ -7085,4 +7088,275 @@ class AppLocalizationsEn extends AppLocalizations {
   String stepNumeralLabel(int step, int total) {
     return 'Step $step of $total';
   }
+
+  @override
+  String get insightsOpenCalendar => 'Open the calendar';
+
+  @override
+  String insightsWaveLabel(String month) {
+    return 'Spending in $month, day by day';
+  }
+
+  @override
+  String insightsWaveDay(String date, String amount) {
+    return '$date, $amount';
+  }
+
+  @override
+  String get insightsWaveToday => 'Today';
+
+  @override
+  String get insightsWaveDaySee => 'See that day';
+
+  @override
+  String get insightsLookCloser => 'Look closer';
+
+  @override
+  String get insightsSaveToKeep => 'a month to keep';
+
+  @override
+  String insightsSaveChanges(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count changes',
+      one: '1 change',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String insightsCompareLess(String month) {
+    return 'less than $month';
+  }
+
+  @override
+  String insightsCompareMore(String month) {
+    return 'more than $month';
+  }
+
+  @override
+  String insightsCompareSameAs(String month) {
+    return 'the same as $month';
+  }
+
+  @override
+  String get insightsHabitsTopDay => 'cost the most';
+
+  @override
+  String get insightsTrendsUsual => 'a usual month';
+
+  @override
+  String get insightsTrendsSoon => 'Your months fill in here';
+
+  @override
+  String get insightsTrendsPremium => 'A year of spending, on Premium';
+
+  @override
+  String get insightsWhereItWent => 'Where it went';
+
+  @override
+  String insightsChangeOn(String change, String month) {
+    return '$change on $month';
+  }
+
+  @override
+  String insightsSameAs(String month) {
+    return 'same as $month';
+  }
+
+  @override
+  String get insightsAllPayments => 'All payments';
+
+  @override
+  String get insightsAlso => 'Also';
+
+  @override
+  String get insightsPatternsRow => 'Patterns';
+
+  @override
+  String insightsPatternsNeedOk(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count need your OK',
+      one: '1 needs your OK',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get insightsPatternsSub => 'Habits Fincy noticed';
+
+  @override
+  String get insightsYearSub => 'Days under budget, month by month';
+
+  @override
+  String get insightsMilestonesSub => 'What you have reached';
+
+  @override
+  String get insightsStillWithYou => 'Still with you';
+
+  @override
+  String get insightsOverIncome => 'Spent over what came in';
+
+  @override
+  String insightsKept(int percent, String amount, String month) {
+    return 'You kept $percent% of the $amount that came in in $month.';
+  }
+
+  @override
+  String insightsOverIncomeBody(String amount, String month) {
+    return '$amount came in in $month.';
+  }
+
+  @override
+  String get insightsCameIn => 'Came in';
+
+  @override
+  String get insightsWentOut => 'Went out';
+
+  @override
+  String get insightsByCategory => 'By category';
+
+  @override
+  String get insightsSpentRow => 'Spent';
+
+  @override
+  String insightsSaveMonthly(String amount) {
+    return '$amount a month';
+  }
+
+  @override
+  String insightsSourceCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count payments',
+      one: '1 payment',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get insightsOtherSources => 'Other';
+
+  @override
+  String get categoryPagePlaces => 'Places';
+
+  @override
+  String categoryPagePlaceMeta(int count, String amount) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count payments · about $amount each',
+      one: '1 payment',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get categoryPagePayments => 'Payments';
+
+  @override
+  String categoryPageAll(int count) {
+    return 'All $count';
+  }
+
+  @override
+  String get categoryPageSubcategories => 'By kind';
+
+  @override
+  String categoryPageBudget(String category) {
+    return '$category budget';
+  }
+
+  @override
+  String categoryPageBudgetLeft(String left, String limit) {
+    return '$left left of $limit';
+  }
+
+  @override
+  String categoryPageBudgetOver(String over, String limit) {
+    return '$over over $limit';
+  }
+
+  @override
+  String get categoryPageEmptyTitle => 'Nothing here this month';
+
+  @override
+  String get categoryPageEmptyMessage =>
+      'No spending of this kind in this month yet.';
+
+  @override
+  String insightsWeekdayPlural(String weekday) {
+    return '${weekday}s';
+  }
+
+  @override
+  String get insightsPremiumTag => 'Premium';
+
+  @override
+  String get insightsPageErrorTitle => 'Insights did not load';
+
+  @override
+  String get insightsPageErrorMessage =>
+      'Your payments are fine. This page is not.';
+
+  @override
+  String insightsChangeVs(String change, String month) {
+    return '$change vs same days of $month';
+  }
+
+  @override
+  String get comparePeriodTitle => 'Compare with';
+
+  @override
+  String comparePeriodMonthSub(String now, String then) {
+    return '$now against $then';
+  }
+
+  @override
+  String comparePeriodFullSub(String month) {
+    return 'So far against all of $month';
+  }
+
+  @override
+  String comparePeriodAverageSub(String from, String to) {
+    return 'Same days, $from to $to';
+  }
+
+  @override
+  String get comparePeriodCustomSub => 'Pick the dates';
+
+  @override
+  String get comparePremium => 'Premium';
+
+  @override
+  String compareLessNow(String amount) {
+    return '$amount less this period.';
+  }
+
+  @override
+  String compareMoreNow(String amount) {
+    return '$amount more this period.';
+  }
+
+  @override
+  String get compareSameNow => 'The same as before.';
+
+  @override
+  String get compareChartLabel =>
+      'Spending so far, day by day, against the earlier period';
+
+  @override
+  String compareSeeDay(String day) {
+    return 'See $day';
+  }
+
+  @override
+  String get compareNowBar => 'Now';
+
+  @override
+  String get compareThenBar => 'Before';
 }

@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
 
+import '../app/theme/control_tokens.dart';
 import '../app/theme/fincy_colors.dart';
+import '../app/theme/fincy_type.dart';
 import '../app/theme/tokens.dart';
 
-/// A section title (18/600) with an optional text action on the right
-/// ("See all"). The action is a 48 dp target; a long title wraps.
+/// A section title, large and light, with an optional [total] or text action on
+/// the right ("See all"). The action is a 48 dp target; a long title wraps.
 class SectionHeader extends StatelessWidget {
   const SectionHeader({
     super.key,
@@ -12,6 +14,7 @@ class SectionHeader extends StatelessWidget {
     this.actionLabel,
     this.onAction,
     this.actionColor,
+    this.total,
   }) : assert(
          (actionLabel == null) == (onAction == null),
          'actionLabel and onAction go together',
@@ -24,17 +27,59 @@ class SectionHeader extends StatelessWidget {
   /// The action's colour; secondary text when null.
   final Color? actionColor;
 
+  /// A formatted figure for the section, such as the day's spend.
+  final String? total;
+
   @override
   Widget build(BuildContext context) {
     final colors = context.fincyColors;
     final text = Theme.of(context).textTheme;
+    final actionTone = actionColor ?? colors.soft;
     return LayoutBuilder(
       builder: (context, box) => Row(
         children: [
           Expanded(
-            child: Semantics(
-              header: true,
-              child: Text(title, style: text.titleLarge),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.baseline,
+              textBaseline: TextBaseline.alphabetic,
+              children: [
+                Expanded(
+                  child: Semantics(
+                    header: true,
+                    child: Text(
+                      title,
+                      style: FincyType.sized(
+                        FincyType.say26,
+                        ControlTokens.sectionTitle,
+                      ).copyWith(color: colors.text),
+                    ),
+                  ),
+                ),
+                if (total != null) ...[
+                  const SizedBox(width: Space.s12),
+                  ConstrainedBox(
+                    constraints: BoxConstraints(
+                      maxWidth: box.maxWidth * SectionHeaderTokens.actionShare,
+                    ),
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Text(
+                        total!,
+                        style:
+                            FincyType.sized(
+                              FincyType.body,
+                              ControlTokens.sectionTotal,
+                            ).copyWith(
+                              color: colors.soft,
+                              fontFeatures: const [
+                                FontFeature.tabularFigures(),
+                              ],
+                            ),
+                      ),
+                    ),
+                  ),
+                ],
+              ],
             ),
           ),
           if (actionLabel != null) ...[
@@ -55,7 +100,9 @@ class SectionHeader extends StatelessWidget {
                   child: Text(
                     actionLabel!,
                     style: text.bodyMedium!.copyWith(
-                      color: actionColor ?? colors.text2,
+                      color: actionTone,
+                      decoration: TextDecoration.underline,
+                      decorationColor: colors.faint,
                     ),
                   ),
                 ),

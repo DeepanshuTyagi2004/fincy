@@ -27,7 +27,14 @@ class FincyPill extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = context.fincyColors;
+    // A flat pill one step above a card, so it shows on the page and on a card.
     final pill = FincyCard(
+      style: LitStyle(
+        top: colors.press,
+        bottom: colors.press,
+        ring: colors.page.withValues(alpha: 0),
+        edge: colors.page.withValues(alpha: 0),
+      ),
       radius: Radii.pill,
       onTap: onTap,
       child: ConstrainedBox(

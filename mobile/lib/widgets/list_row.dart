@@ -1,13 +1,13 @@
 import 'package:flutter/material.dart';
 
+import '../app/theme/control_tokens.dart';
 import '../app/theme/fincy_colors.dart';
 import '../app/theme/tokens.dart';
-import 'fincy_card.dart';
+import 'app_tile.dart';
 
-/// A list row (the prototype's `.tx`): round icon tile, title and subtitle that
-/// truncate with an ellipsis, and a trailing widget (usually an `AmountText`)
-/// that scales down rather than overflow. Grows with text size; at least 48 dp
-/// tall.
+/// An open list row: a tile, title and subtitle that truncate with an
+/// ellipsis, and a trailing widget (usually an `AmountText`) that scales down
+/// rather than overflow. No box or rule; grows with text size.
 class ListRow extends StatelessWidget {
   const ListRow({
     super.key,
@@ -22,6 +22,7 @@ class ListRow extends StatelessWidget {
     this.titleMaxLines = 1,
     this.expanded,
     this.selected,
+    this.chevron = false,
   });
 
   final String title;
@@ -31,7 +32,7 @@ class ListRow extends StatelessWidget {
   /// The icon's colour; the text colour when null.
   final Color? iconColor;
 
-  /// A widget in place of the round icon tile, such as an app's own icon.
+  /// A widget in place of the icon tile, such as a [FincyAppTile].
   final Widget? leading;
   final Widget? trailing;
   final VoidCallback? onTap;
@@ -52,13 +53,16 @@ class ListRow extends StatelessWidget {
   /// Null for a row that is not a choice.
   final bool? selected;
 
+  /// A chevron at the end, for a row that opens a page.
+  final bool chevron;
+
   @override
   Widget build(BuildContext context) {
     final colors = context.fincyColors;
     final text = Theme.of(context).textTheme;
 
     final row = ConstrainedBox(
-      constraints: const BoxConstraints(minHeight: Space.minTarget),
+      constraints: const BoxConstraints(minHeight: ControlTokens.rowHeight),
       child: Padding(
         padding: const EdgeInsets.symmetric(vertical: Space.s12),
         child: LayoutBuilder(
@@ -66,20 +70,10 @@ class ListRow extends StatelessWidget {
             children: [
               if (leading != null) ...[
                 leading!,
-                const SizedBox(width: Space.s12),
+                const SizedBox(width: ControlTokens.rowGap),
               ] else if (icon != null) ...[
-                FincyCard(
-                  radius: Radii.pill,
-                  child: SizedBox.square(
-                    dimension: Sizes.tile,
-                    child: Icon(
-                      icon,
-                      color: iconColor ?? colors.text,
-                      size: Sizes.tileIcon,
-                    ),
-                  ),
-                ),
-                const SizedBox(width: Space.s12),
+                FincyAppTile.icon(icon!, color: iconColor),
+                const SizedBox(width: ControlTokens.rowGap),
               ],
               Expanded(
                 child: Column(
@@ -96,7 +90,7 @@ class ListRow extends StatelessWidget {
                         subtitle!,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: text.bodySmall!.copyWith(color: colors.text3),
+                        style: text.bodySmall!.copyWith(color: colors.soft),
                       ),
                   ],
                 ),
@@ -108,6 +102,16 @@ class ListRow extends StatelessWidget {
                     maxWidth: box.maxWidth * Sizes.rowTrailingShare,
                   ),
                   child: trailing,
+                ),
+              ],
+              if (chevron) ...[
+                const SizedBox(width: Space.s8),
+                Icon(
+                  Directionality.of(context) == TextDirection.rtl
+                      ? Icons.chevron_left_rounded
+                      : Icons.chevron_right_rounded,
+                  size: ControlTokens.smallIcon,
+                  color: colors.soft,
                 ),
               ],
             ],

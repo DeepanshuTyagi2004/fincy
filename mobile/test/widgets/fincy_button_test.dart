@@ -1,7 +1,7 @@
 import 'package:fincy/app/theme/fincy_colors.dart';
 import 'package:fincy/widgets/fincy_button.dart';
-import 'package:fincy/widgets/fincy_card.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../support/pump_fincy.dart';
@@ -31,27 +31,67 @@ double _scale(WidgetTester tester) =>
 
 void main() {
   _busyTests();
-  testWidgets('outline is a lit dark box with an accent ring and label', (
+  for (final dark in [true, false]) {
+    final colors = dark ? FincyColors.dark : FincyColors.light;
+    final clear = colors.page.withValues(alpha: 0);
+    final looks = {
+      FincyButtonKind.primary: (colors.text, colors.text, colors.page),
+      FincyButtonKind.secondary: (clear, colors.faint, colors.text),
+      FincyButtonKind.outline: (clear, colors.text, colors.text),
+      FincyButtonKind.text: (clear, clear, colors.text),
+      FincyButtonKind.destructive: (clear, colors.faint, colors.danger),
+    };
+    for (final MapEntry(key: kind, value: (fill, line, ink)) in looks.entries) {
+      testWidgets('$kind fill, outline and label (dark: $dark)', (
+        tester,
+      ) async {
+        await pumpFincy(
+          tester,
+          _button(onPressed: () {}, kind: kind),
+          dark: dark,
+        );
+        final box = tester
+            .widgetList<DecoratedBox>(
+              find.descendant(
+                of: find.byType(FincyButton),
+                matching: find.byType(DecoratedBox),
+              ),
+            )
+            .map((d) => d.decoration)
+            .whereType<ShapeDecoration>()
+            .single;
+        expect(box.color, fill);
+        expect((box.shape as RoundedRectangleBorder).side.color, line);
+        expect(
+          tester.widget<Text>(find.text('Allow SMS access')).style!.color,
+          ink,
+        );
+      });
+    }
+  }
+
+  testWidgets('keyboard focus draws a ring and enter presses it', (
     tester,
   ) async {
-    await pumpFincy(
-      tester,
-      _button(onPressed: () {}, kind: FincyButtonKind.outline),
+    var taps = 0;
+    FocusManager.instance.highlightStrategy =
+        FocusHighlightStrategy.alwaysTraditional;
+    addTearDown(
+      () => FocusManager.instance.highlightStrategy =
+          FocusHighlightStrategy.automatic,
     );
-    final style = tester
-        .widget<FincyCard>(
-          find.descendant(
-            of: find.byType(FincyButton),
-            matching: find.byType(FincyCard),
-          ),
-        )
-        .style!;
-    expect(style.ring, FincyColors.dark.accent);
-    expect(style.top, FincyColors.dark.litCard.top);
-    expect(
-      tester.widget<Text>(find.text('Allow SMS access')).style!.color,
-      FincyColors.dark.accent,
-    );
+    await pumpFincy(tester, _button(onPressed: () => taps++));
+    Iterable<Border> rings() => tester
+        .widgetList<DecoratedBox>(find.byType(DecoratedBox))
+        .where((d) => d.position == DecorationPosition.foreground)
+        .map((d) => (d.decoration as BoxDecoration).border)
+        .whereType<Border>();
+    expect(rings(), isEmpty);
+    await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+    await tester.pumpAndSettle();
+    expect(rings().single.top.color, FincyColors.dark.text);
+    await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+    expect(taps, 1);
   });
 
   testWidgets('a disabled outline button is dimmed', (tester) async {
@@ -67,17 +107,17 @@ void main() {
       _button(onPressed: () {}, kind: FincyButtonKind.destructive),
     );
     final text = tester.widget<Text>(find.text('Allow SMS access'));
-    expect(text.style!.color, FincyColors.dark.error);
+    expect(text.style!.color, FincyColors.dark.danger);
   });
 
-  testWidgets('tap calls back; target is at least 56 dp tall', (tester) async {
+  testWidgets('tap calls back; target is at least 50 dp tall', (tester) async {
     var taps = 0;
     await pumpFincy(tester, _button(onPressed: () => taps++));
     await tester.tap(find.text('Allow SMS access'));
     expect(taps, 1);
     expect(
       tester.getSize(find.byType(FincyButton)).height,
-      greaterThanOrEqualTo(56),
+      greaterThanOrEqualTo(50),
     );
     expect(tester.getSize(find.byType(FincyButton)).width, 390);
   });

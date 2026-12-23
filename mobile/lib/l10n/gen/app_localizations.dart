@@ -3490,6 +3490,12 @@ abstract class AppLocalizations {
   /// **'Totals appear when Fincy has read them all.'**
   String get stateReadingMessage;
 
+  /// No description provided for @stateLoadingTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'One moment'**
+  String get stateLoadingTitle;
+
   /// Title when the phone has no connection.
   ///
   /// In en, this message translates to:
@@ -11332,6 +11338,390 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Step {step} of {total}'**
   String stepNumeralLabel(int step, int total);
+
+  /// No description provided for @insightsOpenCalendar.
+  ///
+  /// In en, this message translates to:
+  /// **'Open the calendar'**
+  String get insightsOpenCalendar;
+
+  /// No description provided for @insightsWaveLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Spending in {month}, day by day'**
+  String insightsWaveLabel(String month);
+
+  /// No description provided for @insightsWaveDay.
+  ///
+  /// In en, this message translates to:
+  /// **'{date}, {amount}'**
+  String insightsWaveDay(String date, String amount);
+
+  /// No description provided for @insightsWaveToday.
+  ///
+  /// In en, this message translates to:
+  /// **'Today'**
+  String get insightsWaveToday;
+
+  /// No description provided for @insightsWaveDaySee.
+  ///
+  /// In en, this message translates to:
+  /// **'See that day'**
+  String get insightsWaveDaySee;
+
+  /// No description provided for @insightsLookCloser.
+  ///
+  /// In en, this message translates to:
+  /// **'Look closer'**
+  String get insightsLookCloser;
+
+  /// No description provided for @insightsSaveToKeep.
+  ///
+  /// In en, this message translates to:
+  /// **'a month to keep'**
+  String get insightsSaveToKeep;
+
+  /// No description provided for @insightsSaveChanges.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 change} other{{count} changes}}'**
+  String insightsSaveChanges(int count);
+
+  /// No description provided for @insightsCompareLess.
+  ///
+  /// In en, this message translates to:
+  /// **'less than {month}'**
+  String insightsCompareLess(String month);
+
+  /// No description provided for @insightsCompareMore.
+  ///
+  /// In en, this message translates to:
+  /// **'more than {month}'**
+  String insightsCompareMore(String month);
+
+  /// No description provided for @insightsCompareSameAs.
+  ///
+  /// In en, this message translates to:
+  /// **'the same as {month}'**
+  String insightsCompareSameAs(String month);
+
+  /// No description provided for @insightsHabitsTopDay.
+  ///
+  /// In en, this message translates to:
+  /// **'cost the most'**
+  String get insightsHabitsTopDay;
+
+  /// No description provided for @insightsTrendsUsual.
+  ///
+  /// In en, this message translates to:
+  /// **'a usual month'**
+  String get insightsTrendsUsual;
+
+  /// No description provided for @insightsTrendsSoon.
+  ///
+  /// In en, this message translates to:
+  /// **'Your months fill in here'**
+  String get insightsTrendsSoon;
+
+  /// No description provided for @insightsTrendsPremium.
+  ///
+  /// In en, this message translates to:
+  /// **'A year of spending, on Premium'**
+  String get insightsTrendsPremium;
+
+  /// No description provided for @insightsWhereItWent.
+  ///
+  /// In en, this message translates to:
+  /// **'Where it went'**
+  String get insightsWhereItWent;
+
+  /// No description provided for @insightsChangeOn.
+  ///
+  /// In en, this message translates to:
+  /// **'{change} on {month}'**
+  String insightsChangeOn(String change, String month);
+
+  /// No description provided for @insightsSameAs.
+  ///
+  /// In en, this message translates to:
+  /// **'same as {month}'**
+  String insightsSameAs(String month);
+
+  /// No description provided for @insightsAllPayments.
+  ///
+  /// In en, this message translates to:
+  /// **'All payments'**
+  String get insightsAllPayments;
+
+  /// No description provided for @insightsAlso.
+  ///
+  /// In en, this message translates to:
+  /// **'Also'**
+  String get insightsAlso;
+
+  /// No description provided for @insightsPatternsRow.
+  ///
+  /// In en, this message translates to:
+  /// **'Patterns'**
+  String get insightsPatternsRow;
+
+  /// No description provided for @insightsPatternsNeedOk.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 needs your OK} other{{count} need your OK}}'**
+  String insightsPatternsNeedOk(int count);
+
+  /// No description provided for @insightsPatternsSub.
+  ///
+  /// In en, this message translates to:
+  /// **'Habits Fincy noticed'**
+  String get insightsPatternsSub;
+
+  /// No description provided for @insightsYearSub.
+  ///
+  /// In en, this message translates to:
+  /// **'Days under budget, month by month'**
+  String get insightsYearSub;
+
+  /// No description provided for @insightsMilestonesSub.
+  ///
+  /// In en, this message translates to:
+  /// **'What you have reached'**
+  String get insightsMilestonesSub;
+
+  /// No description provided for @insightsStillWithYou.
+  ///
+  /// In en, this message translates to:
+  /// **'Still with you'**
+  String get insightsStillWithYou;
+
+  /// No description provided for @insightsOverIncome.
+  ///
+  /// In en, this message translates to:
+  /// **'Spent over what came in'**
+  String get insightsOverIncome;
+
+  /// No description provided for @insightsKept.
+  ///
+  /// In en, this message translates to:
+  /// **'You kept {percent}% of the {amount} that came in in {month}.'**
+  String insightsKept(int percent, String amount, String month);
+
+  /// No description provided for @insightsOverIncomeBody.
+  ///
+  /// In en, this message translates to:
+  /// **'{amount} came in in {month}.'**
+  String insightsOverIncomeBody(String amount, String month);
+
+  /// No description provided for @insightsCameIn.
+  ///
+  /// In en, this message translates to:
+  /// **'Came in'**
+  String get insightsCameIn;
+
+  /// No description provided for @insightsWentOut.
+  ///
+  /// In en, this message translates to:
+  /// **'Went out'**
+  String get insightsWentOut;
+
+  /// No description provided for @insightsByCategory.
+  ///
+  /// In en, this message translates to:
+  /// **'By category'**
+  String get insightsByCategory;
+
+  /// No description provided for @insightsSpentRow.
+  ///
+  /// In en, this message translates to:
+  /// **'Spent'**
+  String get insightsSpentRow;
+
+  /// No description provided for @insightsSaveMonthly.
+  ///
+  /// In en, this message translates to:
+  /// **'{amount} a month'**
+  String insightsSaveMonthly(String amount);
+
+  /// No description provided for @insightsSourceCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 payment} other{{count} payments}}'**
+  String insightsSourceCount(int count);
+
+  /// No description provided for @insightsOtherSources.
+  ///
+  /// In en, this message translates to:
+  /// **'Other'**
+  String get insightsOtherSources;
+
+  /// No description provided for @categoryPagePlaces.
+  ///
+  /// In en, this message translates to:
+  /// **'Places'**
+  String get categoryPagePlaces;
+
+  /// No description provided for @categoryPagePlaceMeta.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 payment} other{{count} payments · about {amount} each}}'**
+  String categoryPagePlaceMeta(int count, String amount);
+
+  /// No description provided for @categoryPagePayments.
+  ///
+  /// In en, this message translates to:
+  /// **'Payments'**
+  String get categoryPagePayments;
+
+  /// No description provided for @categoryPageAll.
+  ///
+  /// In en, this message translates to:
+  /// **'All {count}'**
+  String categoryPageAll(int count);
+
+  /// No description provided for @categoryPageSubcategories.
+  ///
+  /// In en, this message translates to:
+  /// **'By kind'**
+  String get categoryPageSubcategories;
+
+  /// No description provided for @categoryPageBudget.
+  ///
+  /// In en, this message translates to:
+  /// **'{category} budget'**
+  String categoryPageBudget(String category);
+
+  /// No description provided for @categoryPageBudgetLeft.
+  ///
+  /// In en, this message translates to:
+  /// **'{left} left of {limit}'**
+  String categoryPageBudgetLeft(String left, String limit);
+
+  /// No description provided for @categoryPageBudgetOver.
+  ///
+  /// In en, this message translates to:
+  /// **'{over} over {limit}'**
+  String categoryPageBudgetOver(String over, String limit);
+
+  /// No description provided for @categoryPageEmptyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing here this month'**
+  String get categoryPageEmptyTitle;
+
+  /// No description provided for @categoryPageEmptyMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'No spending of this kind in this month yet.'**
+  String get categoryPageEmptyMessage;
+
+  /// No description provided for @insightsWeekdayPlural.
+  ///
+  /// In en, this message translates to:
+  /// **'{weekday}s'**
+  String insightsWeekdayPlural(String weekday);
+
+  /// No description provided for @insightsPremiumTag.
+  ///
+  /// In en, this message translates to:
+  /// **'Premium'**
+  String get insightsPremiumTag;
+
+  /// No description provided for @insightsPageErrorTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Insights did not load'**
+  String get insightsPageErrorTitle;
+
+  /// No description provided for @insightsPageErrorMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Your payments are fine. This page is not.'**
+  String get insightsPageErrorMessage;
+
+  /// No description provided for @insightsChangeVs.
+  ///
+  /// In en, this message translates to:
+  /// **'{change} vs same days of {month}'**
+  String insightsChangeVs(String change, String month);
+
+  /// No description provided for @comparePeriodTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Compare with'**
+  String get comparePeriodTitle;
+
+  /// No description provided for @comparePeriodMonthSub.
+  ///
+  /// In en, this message translates to:
+  /// **'{now} against {then}'**
+  String comparePeriodMonthSub(String now, String then);
+
+  /// No description provided for @comparePeriodFullSub.
+  ///
+  /// In en, this message translates to:
+  /// **'So far against all of {month}'**
+  String comparePeriodFullSub(String month);
+
+  /// No description provided for @comparePeriodAverageSub.
+  ///
+  /// In en, this message translates to:
+  /// **'Same days, {from} to {to}'**
+  String comparePeriodAverageSub(String from, String to);
+
+  /// No description provided for @comparePeriodCustomSub.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick the dates'**
+  String get comparePeriodCustomSub;
+
+  /// No description provided for @comparePremium.
+  ///
+  /// In en, this message translates to:
+  /// **'Premium'**
+  String get comparePremium;
+
+  /// No description provided for @compareLessNow.
+  ///
+  /// In en, this message translates to:
+  /// **'{amount} less this period.'**
+  String compareLessNow(String amount);
+
+  /// No description provided for @compareMoreNow.
+  ///
+  /// In en, this message translates to:
+  /// **'{amount} more this period.'**
+  String compareMoreNow(String amount);
+
+  /// No description provided for @compareSameNow.
+  ///
+  /// In en, this message translates to:
+  /// **'The same as before.'**
+  String get compareSameNow;
+
+  /// No description provided for @compareChartLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Spending so far, day by day, against the earlier period'**
+  String get compareChartLabel;
+
+  /// No description provided for @compareSeeDay.
+  ///
+  /// In en, this message translates to:
+  /// **'See {day}'**
+  String compareSeeDay(String day);
+
+  /// No description provided for @compareNowBar.
+  ///
+  /// In en, this message translates to:
+  /// **'Now'**
+  String get compareNowBar;
+
+  /// No description provided for @compareThenBar.
+  ///
+  /// In en, this message translates to:
+  /// **'Before'**
+  String get compareThenBar;
 }
 
 class _AppLocalizationsDelegate
