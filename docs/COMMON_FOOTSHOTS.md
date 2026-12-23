@@ -512,6 +512,10 @@ A word learned from stored rows that include `learned` ones feeds itself: undoin
 
 The cash part of a split share (#96) is a transaction with no events, the same shape as a hand-added entry. Anything that treats "no events" as "the user typed it" would then act on it: statement import matched a bank row to it (and dropped the real payment), recurring counted it as a second charge, Today and category questions asked about it, and the fast classify tier could pair it as a transfer. Check `cashParts` wherever rows are matched or counted as separate payments. A new one-off backfill that forces `reclassify` also reruns scan matching and expiry, so only force it when there is something to backfill.
 
+## A linked copy must stay out of every read of `transactions` (2026-12-23, #222)
+
+A payment linked as the copy of another keeps its row but gives its messages to the kept payment, so it has no events and no classification row. New code that reads `transactions` directly would count it, take it for a hand-added entry, or wait forever for its classification. Read through `classifiedTransactions`, or add the `notACopy` filter. Two more traps: a later message is compared with the time of the nearest linked reading, not only the kept one's; and Gmail's "delete email payments" undoes such links first, or an entry the user typed would go with the email.
+
 ## Sharing one ledger read between callers (audit #81)
 
 - **Do not key a cache on drift's table notifications.** They arrive as stream events, so a caller can run before the cache hears of a write. `_readLedger` asks SQLite (`total_changes`, `data_version`) at each call.
