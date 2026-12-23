@@ -2,10 +2,18 @@ import 'dart:convert';
 
 import 'package:drift/drift.dart';
 
+import '../domain/accounts.dart';
 import '../ingest/channel.dart';
 import '../store/database.dart';
 import 'cash_parts.dart';
 import 'classify_all.dart';
+
+/// How the engine judges bank names: [isBank] says a name is a bank's, not
+/// typed in or a payment app's; [sameBank] that two names are one bank.
+typedef Banks = ({
+  bool Function(String bank) isBank,
+  bool Function(String a, String b) sameBank,
+});
 
 /// The kept payment of each copy, by the copy's id: the direct link.
 Future<Map<int, int>> sameCopies(FincyDatabase db) async =>
@@ -152,10 +160,7 @@ final class _Links {
 ///
 /// What such a copy filled on a typed entry goes as on undo ([_refill]). The
 /// answers copied from it stay: the user gave them for this payment.
-Future<void> dropEmailCopies(
-  FincyDatabase db, {
-  required bool Function(String bank) isBank,
-}) async {
+Future<void> dropEmailCopies(FincyDatabase db, {required Banks banks}) async {
   final links = await _Links.read(db);
   final emails = {
     ...await (db.select(db.sourceEvents)
@@ -197,7 +202,7 @@ Future<void> dropEmailCopies(
       await (db.delete(db.txnEvents)..where((e) => e.eventId.isIn(own))).go();
     }
     // Any other payment keeps the emails, and with them what they say.
-    if (links.isTyped(kept)) await _refill(db, links, kept, filled, isBank);
+    if (links.isTyped(kept)) await _refill(db, links, kept, filled, banks);
   }
   await db.deleteTransactions(gone);
 }
@@ -206,8 +211,9 @@ Future<void> dropEmailCopies(
 /// copy, is skipped by every reader of `transactions`, and hands the kept row
 /// its messages. The copy's decision records what [unlinkCopy] puts back.
 ///
-/// A kept row whose bank [isBank] does not accept (typed in, or told only by
-/// a payment app) takes the copy's when that one is a bank.
+/// A kept row whose bank is none (typed in, or told only by a payment app)
+/// takes the copy's when that one is a bank. Bank and account ending are one
+/// pair ([_fitsPair]).
 ///
 /// Null, with nothing written, when both carry a split, a settle-up or a
 /// clubbed group. Throws [ArgumentError] unless the two are different payments
@@ -216,7 +222,7 @@ Future<({int keptId, int copyId})?> linkCopy(
   FincyDatabase db,
   int txnId,
   int otherId, {
-  required bool Function(String bank) isBank,
+  required Banks banks,
 }) => db.transaction(() async {
   final ids = [txnId, otherId];
   final rows = {
@@ -268,10 +274,13 @@ Future<({int keptId, int copyId})?> linkCopy(
       if (mine[kind] == null) kind: ?theirs[kind],
     if (real && mine[decisionLooksRight] == null) decisionLooksRight: 'true',
   };
-  final other = _knownOf(rows[copy]!, isBank);
+  final other = _knownOf(rows[copy]!, banks.isBank);
+  final known = _knownOf(rows[kept]!, banks.isBank);
   final filled = {
-    for (final MapEntry(:key, :value) in _knownOf(rows[kept]!, isBank).entries)
-      if (value == null && other[key] != null)
+    for (final MapEntry(:key, :value) in known.entries)
+      if (value == null &&
+          other[key] != null &&
+          _fitsPair(known, other, key, banks))
         key: [if (key == 'bank') rows[kept]!.bank else null, other[key]],
   };
   // Those of its own copies are in their links.
@@ -298,8 +307,16 @@ Future<({int keptId, int copyId})?> linkCopy(
   // not live to classify is classified at the next open.
   await (db.delete(db.txnClassification)..where((c) => c.txnId.isIn(ids))).go();
   // Marks what linking writes, for [unlinkCopy]. Times are kept in seconds: a
-  // second back, so an answer the user gives right after is never taken for it.
-  final stamp = DateTime.now().toUtc().subtract(const Duration(seconds: 1));
+  // second back, so an answer the user gives right after is never taken for it,
+  // and further back while another link has that second.
+  final taken = {
+    for (final r in await _linkRows(db))
+      r.decidedAt.millisecondsSinceEpoch ~/ 1000,
+  };
+  var stamp = DateTime.now().toUtc().subtract(const Duration(seconds: 1));
+  while (taken.contains(stamp.millisecondsSinceEpoch ~/ 1000)) {
+    stamp = stamp.subtract(const Duration(seconds: 1));
+  }
   await db.batch(
     (batch) => batch.insertAll(db.userDecisions, [
       for (final MapEntry(key: kind, :value) in copied.entries)
@@ -332,68 +349,71 @@ Future<({int keptId, int copyId})?> linkCopy(
 /// linking wrote on the kept row goes while it is unchanged and nothing else
 /// says the same ([_refill]), and a "not a payment" it lifted comes back.
 /// Throws [ArgumentError] unless [copyId] is a copy.
-Future<void> unlinkCopy(
-  FincyDatabase db,
-  int copyId, {
-  required bool Function(String bank) isBank,
-}) => db.transaction(() async {
-  final link = await (db.select(
-    db.userDecisions,
-  )..where((d) => _isLink(d, copyId))).getSingleOrNull();
-  if (link == null) {
-    throw ArgumentError.value(copyId, 'copyId', 'not a copy');
-  }
-  final undo = _valueOf(link);
-  final links = await _Links.read(db);
-  final kept = links.keptOf(copyId);
-  final filled = links.filled(copyId);
-  final joined = await links.joined(copyId);
-  await (db.update(db.txnEvents)..where(
-        // The kept payment may have become a copy since: they moved on.
-        (e) =>
-            e.txnId.equals(rootOf(links.copies, kept)) &
-            e.eventId.isIn({...links.brought(copyId), ...joined}),
-      ))
-      .write(TxnEventsCompanion(txnId: Value(copyId)));
-  await links.remove(copyId, joined);
-  if (!links.isTyped(copyId)) {
-    // As ingest does when a message joins a row that lacks what it says.
-    final has = _knownOf(await db.transactionById(copyId), isBank);
-    final told = await _toldBy(db, joined, isBank);
-    await _write(db, copyId, {
-      for (final key in has.keys)
-        if (has[key] == null)
-          key: ?told.map((t) => t[key]).nonNulls.firstOrNull,
+Future<void> unlinkCopy(FincyDatabase db, int copyId, {required Banks banks}) =>
+    db.transaction(() async {
+      final link = await (db.select(
+        db.userDecisions,
+      )..where((d) => _isLink(d, copyId))).getSingleOrNull();
+      if (link == null) {
+        throw ArgumentError.value(copyId, 'copyId', 'not a copy');
+      }
+      final undo = _valueOf(link);
+      final links = await _Links.read(db);
+      final kept = links.keptOf(copyId);
+      final filled = links.filled(copyId);
+      final joined = await links.joined(copyId);
+      await (db.update(db.txnEvents)..where(
+            // The kept payment may have become a copy since: they moved on.
+            (e) =>
+                e.txnId.equals(rootOf(links.copies, kept)) &
+                e.eventId.isIn({...links.brought(copyId), ...joined}),
+          ))
+          .write(TxnEventsCompanion(txnId: Value(copyId)));
+      await links.remove(copyId, joined);
+      if (!links.isTyped(copyId)) {
+        // As ingest does when a message joins a row that lacks what it says.
+        final has = _knownOf(await db.transactionById(copyId), banks.isBank);
+        final told = await _toldBy(db, joined, banks.isBank);
+        final takes = <String, String?>{};
+        for (final key in has.keys) {
+          if (has[key] != null) continue;
+          final value = told
+              .where((t) => t[key] != null && _fitsPair(has, t, key, banks))
+              .firstOrNull?[key];
+          if (value != null) takes[key] = has[key] = value;
+        }
+        await _write(db, copyId, takes);
+      }
+      // An answer linking copied carries the link's time; one the user has
+      // given since has its own, also when it says the same.
+      final copied = (undo['decisions']! as Map).cast<String, String>();
+      await (db.delete(db.userDecisions)..where(
+            (d) =>
+                d.txnId.equals(kept) &
+                d.kind.isIn(copied.keys) &
+                d.decidedAt.equals(link.decidedAt),
+          ))
+          .go();
+      final lifted = undo['lifted'] as String?;
+      if (lifted != null) {
+        // Ignored when the user has marked it again since.
+        await db
+            .into(db.userDecisions)
+            .insert(
+              UserDecisionsCompanion.insert(
+                txnId: kept,
+                kind: decisionExclude,
+                value: lifted,
+                decidedAt: DateTime.now().toUtc(),
+              ),
+              mode: InsertMode.insertOrIgnore,
+            );
+      }
+      await _refill(db, links, kept, filled, banks);
+      await (db.delete(
+        db.userDecisions,
+      )..where((d) => _isLink(d, copyId))).go();
     });
-  }
-  // An answer linking copied carries the link's time; one the user has
-  // given since has its own, also when it says the same.
-  final copied = (undo['decisions']! as Map).cast<String, String>();
-  await (db.delete(db.userDecisions)..where(
-        (d) =>
-            d.txnId.equals(kept) &
-            d.kind.isIn(copied.keys) &
-            d.decidedAt.equals(link.decidedAt),
-      ))
-      .go();
-  final lifted = undo['lifted'] as String?;
-  if (lifted != null) {
-    // Ignored when the user has marked it again since.
-    await db
-        .into(db.userDecisions)
-        .insert(
-          UserDecisionsCompanion.insert(
-            txnId: kept,
-            kind: decisionExclude,
-            value: lifted,
-            decidedAt: DateTime.now().toUtc(),
-          ),
-          mode: InsertMode.insertOrIgnore,
-        );
-  }
-  await _refill(db, links, kept, filled, isBank);
-  await (db.delete(db.userDecisions)..where((d) => _isLink(d, copyId))).go();
-});
 
 /// Judges again what links wrote on row [id], after a link to it that wrote
 /// [gone] was taken out. A written value stays while a linked copy has it or a
@@ -407,8 +427,9 @@ Future<void> _refill(
   _Links links,
   int id,
   Map<String, List<String?>> gone,
-  bool Function(String bank) isBank,
+  Banks banks,
 ) async {
+  final isBank = banks.isBank;
   final row = _knownOf(await db.transactionById(id), isBank);
   final messages = {...links.brought(id), ...await links.own(id)};
   final told = await _toldBy(db, messages, isBank);
@@ -422,20 +443,36 @@ Future<void> _refill(
       ? copies.keys.where((c) => links.brought(c).isNotEmpty).firstOrNull
       : null;
   final restored = <String, String?>{};
-  for (final (from, filled) in [
+  final fills = [
     (null, gone),
     for (final copy in copies.keys) (copy, {...records[copy]!}),
-  ]) {
-    for (final MapEntry(:key, value: [before, written]) in filled.entries) {
-      if (row[key] != written) continue;
+  ];
+  // [row] as judged so far: a bank and account that links wrote are open until
+  // judged, so that the pair comes from readings that go together.
+  final judged = {...row};
+  for (final (_, filled) in fills) {
+    for (final key in const ['bank', 'accountLast4']) {
+      if (filled[key] case [_, final written] when row[key] == written) {
+        judged[key] = null;
+      }
+    }
+  }
+  // Column by column, the bank first: the account has to fit it.
+  for (final key in row.keys) {
+    for (final (from, filled) in fills) {
+      final wrote = filled[key];
+      if (wrote == null || row[key] != wrote.last) continue;
+      final [before, written] = wrote;
       final known = [
-        for (final copy in [?from, ...copies.keys]) (copy, copies[copy]![key]),
-        for (final t in told) (carrier, t[key]),
-      ].where((k) => k.$2 != null);
-      final (holder, value) =
-          known.where((k) => k.$2 == written).firstOrNull ??
-          known.firstOrNull ??
-          (null, before);
+        for (final copy in [?from, ...copies.keys]) (copy, copies[copy]!),
+        for (final t in told) (carrier, t),
+      ].where((k) => k.$2[key] != null && _fitsPair(judged, k.$2, key, banks));
+      final backing =
+          known.where((k) => k.$2[key] == written).firstOrNull ??
+          known.firstOrNull;
+      final holder = backing?.$1;
+      final value = backing == null ? before : backing.$2[key];
+      judged[key] = key == 'bank' ? _bankOrNull(value, isBank) : value;
       if (holder == from && value == written) continue;
       if (value != written) restored[key] = value;
       records[from]?.remove(key);
@@ -447,7 +484,7 @@ Future<void> _refill(
     await links.change(copy, {'filled': filled});
   }
   if (links.isCopy(id)) {
-    await _refill(db, links, links.keptOf(id), const {}, isBank);
+    await _refill(db, links, links.keptOf(id), const {}, banks);
   }
 }
 
@@ -485,16 +522,51 @@ Future<Set<int>> _clubbed(FincyDatabase db, List<int> ids) async {
 }
 
 /// The columns of [row] a copy can fill when the kept row has none. A bank
-/// that is typed in or a payment app's name is none ([isBank]).
+/// that is typed in or a payment app's name is none ([isBank]). The bank comes
+/// first, so that what fills column by column judges the account against it.
 Map<String, String?> _knownOf(TxnRow row, bool Function(String bank) isBank) =>
     {
+      'bank': _bankOrNull(row.bank, isBank),
       'counterparty': row.counterparty,
       'upiId': row.upiId,
       'reference': row.reference,
       'accountLast4': row.accountLast4,
       'creditHint': row.creditHint,
-      'bank': _bankOrNull(row.bank, isBank),
     };
+
+/// Whether [reading] may give [row] its [key] and leave the bank and the
+/// account ending one account: no ending from another bank, and no bank from a
+/// reading with another ending. Both name a bank only when it is one.
+bool _fitsPair(
+  Map<String, String?> row,
+  Map<String, String?> reading,
+  String key,
+  Banks banks,
+) {
+  final (bank, account) = (row['bank'], row['accountLast4']);
+  final (other, ending) = (reading['bank'], reading['accountLast4']);
+  return switch (key) {
+    'bank' => account == null || ending == null || sameAccount(account, ending),
+    'accountLast4' =>
+      bank == null || other == null || banks.sameBank(bank, other),
+    _ => true,
+  };
+}
+
+/// A message that says [hint] joined payment [txnId]: a link that filled the
+/// same hint there no longer takes it back on undo, since messages keep no
+/// hint to tell of it later. What joins a typed payment is its copies', not
+/// its own.
+Future<void> keepSaidHint(FincyDatabase db, int txnId, String hint) async {
+  final links = await _Links.read(db);
+  if (links.isTyped(txnId)) return;
+  for (final copy in links.copiesOf(txnId)) {
+    final filled = links.filled(copy);
+    if (filled['creditHint']?.last == hint) {
+      await links.change(copy, {'filled': filled..remove('creditHint')});
+    }
+  }
+}
 
 /// Writes the columns that [values] names, of the [_knownOf] ones, onto row
 /// [id].

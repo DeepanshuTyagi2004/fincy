@@ -1039,6 +1039,8 @@ Future<int> recordTransaction(
       .insert(TxnEventsCompanion.insert(txnId: txnId, eventId: eventId));
   // Whichever path made or found the row, it keeps the first hint it had.
   await fillCreditHint(db, txnId, facts);
+  final hint = facts.creditHint;
+  if (hint != null) await keepSaidHint(db, txnId, hint.name);
   // Another payment of the same amount fits as well: Fincy cannot tell which
   // this one is, so the new row stays apart and is asked about.
   if (ambiguous) {

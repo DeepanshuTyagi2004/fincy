@@ -756,13 +756,24 @@ final class FincyEngine {
   /// email-only rows to go.
   Future<int> deleteEmailOnlyTransactions() async {
     final removed = await _db.transaction(() async {
-      await dropEmailCopies(_db, isBank: _isBank);
+      await dropEmailCopies(_db, banks: _linkBanks);
       final ids = await _db.emailOnlyTransactionIds();
-      // The copies left under them are typed entries: those stay.
-      for (final MapEntry(key: copy, value: kept) in (await sameCopies(
-        _db,
-      )).entries) {
-        if (ids.contains(kept)) await unlinkCopy(_db, copy, isBank: _isBank);
+      // The copies left under them are typed entries: those stay, and those of
+      // one payment stay one. A pair that both carry a split is left apart.
+      final copies = await sameCopies(_db);
+      for (final id in ids) {
+        final under = [
+          for (final MapEntry(key: copy, value: kept) in copies.entries)
+            if (kept == id) copy,
+        ];
+        for (final copy in under) {
+          await unlinkCopy(_db, copy, banks: _linkBanks);
+        }
+        var kept = under.firstOrNull;
+        for (final copy in under.skip(1)) {
+          final linked = await linkCopy(_db, kept!, copy, banks: _linkBanks);
+          kept = linked?.keptId ?? kept;
+        }
       }
       await _db.deleteTransactions(ids);
       await _db.deleteUnusedEmailEvents();
@@ -2274,10 +2285,10 @@ final class FincyEngine {
     if (text.isNotEmpty) await _storeDecision(txnId, decisionNote, text);
   }
 
-  /// Classifies after a hand-added entry was committed. Never inside its
-  /// transaction: a classify already going needs the database, and waiting for
-  /// it there would block both for good. The entry is saved whatever happens
-  /// here, so a failure is not the caller's: it leaves the ledger dirty (see
+  /// Classifies after a hand-added entry or a link was committed. Never inside
+  /// its transaction: a classify already going needs the database, and waiting
+  /// for it there would block both for good. The change is saved whatever
+  /// happens here, so a failure is not the caller's: it leaves the ledger dirty (see
   /// [_track]) and the next [classifyIfDirty] classifies it.
   Future<void> _classifySaved() async {
     try {
@@ -2389,6 +2400,8 @@ final class FincyEngine {
   bool _isBank(String bank) =>
       bank != manualBank && !_parser.isUnknownBank(bank);
 
+  Banks get _linkBanks => (isBank: _isBank, sameBank: _parser.sameBank);
+
   /// The user says [txnId] and [otherId] are one payment. One is kept (see the
   /// same payment design), the other leaves every list and total until
   /// [unlinkSamePayment]. Null, with nothing changed, when both carry a split,
@@ -2400,16 +2413,16 @@ final class FincyEngine {
     int otherId,
   ) async {
     await _ensureClassified();
-    final linked = await linkCopy(_db, txnId, otherId, isBank: _isBank);
-    if (linked != null) await reclassify();
+    final linked = await linkCopy(_db, txnId, otherId, banks: _linkBanks);
+    if (linked != null) await _classifySaved();
     return linked;
   }
 
   /// Undoes [linkSamePayment] for [copyId]. Throws [ArgumentError] unless it
   /// is a copy.
   Future<void> unlinkSamePayment(int copyId) async {
-    await unlinkCopy(_db, copyId, isBank: _isBank);
-    await reclassify();
+    await unlinkCopy(_db, copyId, banks: _linkBanks);
+    await _classifySaved();
   }
 
   /// Undoes every link under [keptId], all or none. Throws [ArgumentError]
@@ -2421,10 +2434,10 @@ final class FincyEngine {
         throw ArgumentError.value(keptId, 'keptId', 'has no copies');
       }
       for (final copy in copies) {
-        await unlinkCopy(_db, copy, isBank: _isBank);
+        await unlinkCopy(_db, copy, banks: _linkBanks);
       }
     });
-    await reclassify();
+    await _classifySaved();
   }
 
   /// The payments [txnId] can be linked with: the same amount and direction

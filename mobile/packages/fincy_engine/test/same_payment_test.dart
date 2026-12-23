@@ -789,6 +789,232 @@ void main() {
     });
   });
 
+  group('bank and account come as one pair', () {
+    Future<String?> account(int id) async =>
+        (await engine.database.transactionById(id)).accountLast4;
+    Future<String> bank(int id) async =>
+        (await engine.database.transactionById(id)).bank;
+
+    test('no account of another bank is filled, and its statement adds '
+        'nothing', () async {
+      final kept = await add();
+      final copy = await add(bank: 'Canara', accountLast4: '111');
+      await engine.linkSamePayment(kept, copy);
+      expect(await account(kept), isNull);
+
+      final added = await engine.importStatement(
+        StatementReading(
+          bankId: 'hdfc',
+          accountLast4: '222',
+          from: at(5),
+          to: at(5),
+          rows: [
+            StatementRow(
+              day: DateTime.utc(2026, 12, 5),
+              amount: const Paise(45000),
+              direction: Direction.debit,
+              balance: const Paise(100000),
+              payee: null,
+              reference: null,
+              positionInDay: 0,
+            ),
+          ],
+          unreadable: 0,
+        ),
+        bank: 'HDFC',
+        accountLast4: '222',
+      );
+      expect(added, 0);
+      expect(await spend(), const Paise(45000));
+    });
+
+    test('no bank is filled over another account', () async {
+      final kept = await add(
+        channel: null,
+        bank: 'Manual',
+        accountLast4: '222',
+      );
+      final before = await snapshot();
+      final copy = await add(channel: null, accountLast4: '111');
+      await engine.setExcluded(copy, excluded: true);
+      await engine.linkSamePayment(kept, copy);
+
+      expect((await bank(kept), await account(kept)), ('Manual', '222'));
+      await engine.unlinkSamePayment(copy);
+      expect((await snapshot()).first.first, before.first.single);
+    });
+
+    test('an account of the same bank, or of none, is filled', () async {
+      final kept = await add(bank: 'SBI');
+      await engine.linkSamePayment(
+        kept,
+        await add(bank: 'State Bank of India', accountLast4: '111'),
+      );
+      expect((await bank(kept), await account(kept)), ('SBI', '111'));
+
+      final other = await add(rupees: 90);
+      await engine.linkSamePayment(
+        other,
+        await add(rupees: 90, bank: 'Google Pay', accountLast4: '222'),
+      );
+      expect((await bank(other), await account(other)), ('HDFC', '222'));
+    });
+
+    test('undo takes no account of another bank from a copy left', () async {
+      final kept = await add();
+      final a = await add(accountLast4: '111');
+      final b = await add(bank: 'Canara', accountLast4: '222');
+      await engine.linkSamePayment(kept, a);
+      await engine.linkSamePayment(kept, b);
+
+      await engine.unlinkSamePayment(a);
+
+      expect((await bank(kept), await account(kept)), ('HDFC', null));
+    });
+
+    test('undo takes no bank over another account from a copy left', () async {
+      final kept = await add(
+        channel: null,
+        bank: 'Manual',
+        accountLast4: '222',
+      );
+      final a = await add(accountLast4: '222');
+      final b = await add(bank: 'Canara', accountLast4: '333');
+      // Marked "not a payment", so the typed entry is the one kept.
+      await engine.setExcluded(a, excluded: true);
+      await engine.setExcluded(b, excluded: true);
+      expect((await engine.linkSamePayment(kept, a))!.keptId, kept);
+      expect((await engine.linkSamePayment(kept, b))!.keptId, kept);
+
+      await engine.unlinkSamePayment(a);
+
+      expect((await bank(kept), await account(kept)), ('Manual', '222'));
+    });
+
+    test('undo gives the pair of the copy left', () async {
+      final kept = await add(channel: null, bank: 'Manual');
+      final a = await add(accountLast4: '111');
+      final b = await add(bank: 'Canara', accountLast4: '222');
+      await engine.setExcluded(a, excluded: true);
+      await engine.setExcluded(b, excluded: true);
+      expect((await engine.linkSamePayment(kept, a))!.keptId, kept);
+      expect((await engine.linkSamePayment(kept, b))!.keptId, kept);
+
+      await engine.unlinkSamePayment(a);
+
+      expect((await bank(kept), await account(kept)), ('Canara', '222'));
+      await engine.unlinkSamePayment(b);
+      expect((await bank(kept), await account(kept)), ('Manual', null));
+    });
+  });
+
+  test('undo of one of two links made in a second leaves the other\'s '
+      'answer', () async {
+    final kept = await add();
+    final first = await add();
+    final second = await add();
+    await engine.setCategory(first, 'food');
+    await engine.setCategory(second, 'food');
+    await engine.linkSamePayment(kept, first);
+    await engine.clearCategory(kept);
+    await engine.linkSamePayment(kept, second);
+
+    await engine.unlinkSamePayment(first);
+
+    expect(await decision(kept, 'category'), 'food');
+  });
+
+  group('a link that was saved is not an error when classify fails', () {
+    Future<void> breakClassify() => engine.database.customStatement(
+      'CREATE TRIGGER no_class BEFORE INSERT ON txn_classification '
+      "BEGIN SELECT RAISE(ABORT, 'classify broke'); END",
+    );
+
+    Future<void> repair() async {
+      await engine.database.customStatement('DROP TRIGGER no_class');
+      await engine.classifyIfDirty();
+      expect(await engine.isSettled(), isTrue);
+    }
+
+    test('linking', () async {
+      final a = await add();
+      final b = await add();
+      await breakClassify();
+
+      expect(await engine.linkSamePayment(a, b), (keptId: a, copyId: b));
+
+      expect((await ledger()).single.id, a);
+      expect(await spend(), const Paise(45000));
+      await repair();
+    });
+
+    test('undo, of one link and of all', () async {
+      final a = await add();
+      final b = await add();
+      await engine.linkSamePayment(a, b);
+      await breakClassify();
+
+      await engine.unlinkSamePayment(b);
+      expect(await spend(), const Paise(90000));
+      await repair();
+
+      await engine.linkSamePayment(a, b);
+      await breakClassify();
+      await engine.unlinkAllCopies(a);
+      expect(await spend(), const Paise(90000));
+      await repair();
+    });
+  });
+
+  group('the hint a link filled', () {
+    Future<(int, int)> linked() async {
+      await engine.ingest([
+        smsOf(
+          'Rs.450.00 credited to your HDFC Bank A/c XX1234 on 05-12-26. UPI '
+          'Ref No 634500000001.',
+          at(5),
+        ),
+      ]);
+      final kept = (await ledger()).single.id;
+      final copy = await add(
+        direction: 'credit',
+        ledgerClass: 'income',
+        creditHint: 'interest',
+      );
+      await engine.linkSamePayment(kept, copy);
+      return (kept, copy);
+    }
+
+    Future<String?> hint(int id) async =>
+        (await engine.database.transactionById(id)).creditHint;
+
+    test('goes on undo', () async {
+      final (kept, copy) = await linked();
+      expect(await hint(kept), 'interest');
+
+      await engine.unlinkSamePayment(copy);
+
+      expect(await hint(kept), isNull);
+    });
+
+    test('stays when a message on the kept row says it too', () async {
+      final (kept, copy) = await linked();
+      await engine.ingest([
+        smsOf(
+          'Interest of Rs.450.00 credited to your HDFC Bank A/c XX1234 on '
+          '05-12-26. UPI Ref No 634500000001.',
+          at(5),
+        ),
+      ]);
+      expect((await ledger()).single.id, kept);
+      expect(await rowsOf('SELECT 1 FROM txn_events'), hasLength(3));
+
+      await engine.unlinkSamePayment(copy);
+
+      expect(await hint(kept), 'interest');
+    });
+  });
+
   test('a later email near the copy joins the kept payment', () async {
     // Ten hours apart: the email fits only the copy's time.
     final (a, b) = await twice(first: 0);
@@ -1396,6 +1622,22 @@ void main() {
       expect(await spend(), const Paise(20000));
     });
 
+    test('and two copies of an email stay one payment', () async {
+      final mail = await add(channel: Channel.email);
+      final entry = await typed(split: false);
+      final other = await typed(split: false);
+      await engine.linkSamePayment(mail, entry);
+      await engine.linkSamePayment(mail, other);
+
+      await engine.deleteEmailOnlyTransactions();
+
+      final only = (await ledger()).single;
+      expect({only.id, ...only.copyIds}, {entry, other});
+      expect(await spend(), const Paise(45000));
+      await engine.unlinkAllCopies(only.id);
+      expect(await ledger(), hasLength(2));
+    });
+
     test('and takes the bank with it only once no copy holds it', () async {
       final (a, b) = await twice();
       final entry = await typed();
@@ -1892,13 +2134,37 @@ void main() {
             }
           }
           // The copies of a payment that went are copies of the one above it.
-          // Accepted: with none above, each is a payment again, also when two
-          // typed entries were linked to that email.
-          for (final id in gone) {
-            final above = linked.remove(id);
-            for (final copy in [...linked.keys]) {
-              if (linked[copy] != id) continue;
-              above == null ? linked.remove(copy) : linked[copy] = above;
+          // With none above they stay one payment: one is kept and the others
+          // are its copies, but for those with a split like its own.
+          final orphaned = <int, List<int>>{};
+          for (final id in [...linked.keys]) {
+            if (gone.contains(id) || !gone.contains(linked[id])) continue;
+            var above = linked[id]!;
+            while (gone.contains(above) && linked[above] != null) {
+              above = linked[above]!;
+            }
+            if (gone.contains(above)) {
+              linked.remove(id);
+              (orphaned[above] ??= []).add(id);
+            } else {
+              linked[id] = above;
+            }
+          }
+          linked.removeWhere((copy, _) => gone.contains(copy));
+          final now = await links();
+          for (final under in orphaned.values) {
+            final apart = [
+              for (final id in under)
+                if (now[id] == null) id,
+            ];
+            if (apart.length > 1) {
+              expect(split, containsAll(apart), reason: 'still one payment');
+            }
+            for (final id in under) {
+              if (now[id] case final kept?) {
+                expect(under, contains(kept), reason: 'linked among them');
+                linked[id] = kept;
+              }
             }
           }
           // An email the kept payment holds since is no longer its own.
