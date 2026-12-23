@@ -14,12 +14,38 @@ import '../support/pump_fincy.dart';
 
 /// A month of ₹42,380: shares 28, 24, 18, 11, 3 and 16 (Other) percent.
 const _slices = [
-  Slice(key: 'food', amount: Paise(1186600), previous: Paise(1059500)),
-  Slice(key: 'rent', amount: Paise(1017100), previous: Paise(1017100)),
-  Slice(key: 'shopping', amount: Paise(762800), previous: Paise(829100)),
-  Slice(key: 'travel', amount: Paise(466200), previous: Paise(355800)),
-  Slice(key: 'groceries', amount: Paise(145300)),
-  Slice(key: '', amount: Paise(660000), previous: Paise(1), isOther: true),
+  Slice(
+    key: 'food',
+    categories: {'food'},
+    amount: Paise(1186600),
+    previous: Paise(1059500),
+  ),
+  Slice(
+    key: 'rent',
+    categories: {'rent'},
+    amount: Paise(1017100),
+    previous: Paise(1017100),
+  ),
+  Slice(
+    key: 'shopping',
+    categories: {'shopping'},
+    amount: Paise(762800),
+    previous: Paise(829100),
+  ),
+  Slice(
+    key: 'travel',
+    categories: {'travel'},
+    amount: Paise(466200),
+    previous: Paise(355800),
+  ),
+  Slice(key: 'groceries', categories: {'groceries'}, amount: Paise(145300)),
+  Slice(
+    key: '',
+    categories: {'fuel', 'bills', 'other'},
+    amount: Paise(660000),
+    previous: Paise(1),
+    isOther: true,
+  ),
 ];
 
 Future<void> _pump(
@@ -287,7 +313,7 @@ void main() {
       for (var i = 0; i < _slices.length; i++) {
         expect(find.byKey(ValueKey('pie-$i')), findsOneWidget);
       }
-      expect(find.text('6 categories'), findsOneWidget);
+      expect(find.text('8 categories'), findsOneWidget);
       expect(find.text('₹42,380'), findsOneWidget);
 
       final colors = FincyColors.dark;
@@ -410,9 +436,9 @@ void main() {
         findsOneWidget,
       );
       await pick(4);
-      expect(_inDetail('Nothing in same days of Nov'), findsOneWidget);
+      expect(_inDetail('Nothing in the same days of Nov'), findsOneWidget);
       expect(
-        find.bySemanticsLabel(RegExp('Nothing in same days of Nov')),
+        find.bySemanticsLabel(RegExp('Nothing in the same days of Nov')),
         findsOneWidget,
       );
       handle.dispose();

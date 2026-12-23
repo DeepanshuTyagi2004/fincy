@@ -194,7 +194,10 @@ void main() {
       await _openFromGroup(tester, api, _aditi);
       await _tap(tester, find.text('Pick from contacts'));
       expect(
-        find.text('Aditi Rao declined recently. Try again tomorrow.'),
+        find.text(
+          'You can invite Aditi Rao again 24 hours after the last invite was '
+          'declined or cancelled.',
+        ),
         findsOneWidget,
       );
     });
@@ -214,7 +217,7 @@ void main() {
         {'userId': _aditiId},
       );
       expect(
-        find.text("Invite sent to Aditi Rao. They'll join once they accept."),
+        find.text('Request sent to Aditi Rao. You can split once they accept.'),
         findsOneWidget,
       );
     });
@@ -258,7 +261,7 @@ void main() {
         '12',
       );
       await _tap(tester, find.text('Check number'));
-      expect(find.text('Enter a name and a phone number.'), findsOneWidget);
+      expect(find.text('Enter a valid Indian mobile number.'), findsOneWidget);
       expect(api.count('POST', '/v1/people/lookup'), 0);
       await tester.enterText(
         find.widgetWithText(TextField, 'Phone number'),
@@ -351,7 +354,10 @@ void main() {
       expect(find.text(failed), findsOneWidget);
       await _tap(tester, find.text('Pick from contacts'));
       expect(calls, 2);
-      expect(find.text(failed), findsOneWidget);
+      expect(
+        find.text('That contact has no phone number. Type it instead.'),
+        findsOneWidget,
+      );
     });
 
     shellTest('closing the number choice looks nothing up', (tester) async {

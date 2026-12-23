@@ -1,5 +1,6 @@
 import 'package:fincy_engine/fincy_engine.dart';
 
+import '../../app/categories.dart';
 import '../../app/format.dart';
 import '../../app/theme/habits_tokens.dart';
 import '../transaction/entry_display.dart';
@@ -262,13 +263,17 @@ bool _inLinked(LedgerEntry e, TransactionFilter f) {
           f.band;
 }
 
+/// IST midnight of the first of the last seven days, today included.
+DateTime _weekStartUtc(DateTime nowUtc) {
+  final today = istNow(nowUtc);
+  return istDayStartUtc(today.year, today.month, today.day - _weekDays + 1);
+}
+
 bool _inDate(LedgerEntry e, DatePreset preset, DateTime nowUtc) {
   final at = e.occurredAt;
   return switch (preset) {
     DatePreset.any => true,
-    DatePreset.week => !at.isBefore(
-      nowUtc.subtract(const Duration(days: _weekDays)),
-    ),
+    DatePreset.week => !at.isBefore(_weekStartUtc(nowUtc)),
     DatePreset.thisMonth => !at.isBefore(istMonthStartUtc(nowUtc)),
     DatePreset.lastMonth =>
       !at.isBefore(istMonthStartUtc(nowUtc, monthsBack: 1)) &&
@@ -287,14 +292,20 @@ bool matchesDirection(LedgerEntry e, Direction? direction) =>
     };
 
 /// Whether [e] belongs under the category chip [category]; always true for
-/// null (All). The Other income chip also takes every received payment not
+/// null (All). A spend category takes only spend (held or not): transfers,
+/// card bills and settled groups carry a category no total counts. The Other income chip also takes every received payment not
 /// sorted into another income category, guessed or not (#173).
 bool matchesCategory(LedgerEntry e, String? category) => switch (category) {
   null => true,
   'other_income' =>
     e.txnKind == TxnKind.received &&
         (e.incomeCategory == null || e.incomeCategory == 'other_income'),
-  _ => e.category == category,
+  _ when kIncomeCategories.contains(category) => e.category == category,
+  _ =>
+    e.category == category &&
+        (e.ledgerClass == LedgerClass.spend ||
+            (e.ledgerClass == LedgerClass.needsReview &&
+                e.direction == Direction.debit)),
 };
 
 /// The entries that pass [filter], in their order. [nowUtc] anchors the date

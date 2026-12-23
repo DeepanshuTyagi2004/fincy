@@ -54,8 +54,8 @@ Future<void> _writeStep(KeyStore keys, OnboardingStep step) async {
 }
 
 /// Moves the first run from step to step. Steps that do not apply are
-/// skipped: the SMS, banks, notification-access and import steps are Android only, Shortcuts is iPhone
-/// only, and import also needs the SMS permission.
+/// skipped: the SMS, banks, notification-access and import steps are Android
+/// only, import also needs the SMS permission, and Shortcuts is off for now.
 class OnboardingFlow {
   OnboardingFlow(this._ref);
 
@@ -67,7 +67,9 @@ class OnboardingFlow {
       OnboardingStep.sms ||
       OnboardingStep.banks ||
       OnboardingStep.notifAccess => android,
-      OnboardingStep.shortcuts => !android,
+      // Its buttons promise an App Intent for SMS that is not built yet
+      // (#31, #34); the page and its route wait for it.
+      OnboardingStep.shortcuts => false,
       OnboardingStep.import =>
         android && _ref.read(smsPermissionGrantedProvider) == true,
       _ => true,

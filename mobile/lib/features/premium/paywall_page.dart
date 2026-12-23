@@ -31,6 +31,15 @@ class PaywallPage extends ConsumerStatefulWidget {
 }
 
 class _PaywallPageState extends ConsumerState<PaywallPage> {
+  /// A restore has come back, so finding nothing is said.
+  bool _restored = false;
+
+  Future<void> _restore() async {
+    setState(() => _restored = false);
+    await ref.read(purchaseControllerProvider.notifier).restore();
+    if (mounted) setState(() => _restored = true);
+  }
+
   @override
   void initState() {
     super.initState();
@@ -57,7 +66,9 @@ class _PaywallPageState extends ConsumerState<PaywallPage> {
       l10n.paywallFeatureSplits,
     ];
     final message = switch (state.progress) {
-      PurchaseProgress.idle => ent.unconfirmed ? l10n.paywallUnconfirmed : null,
+      PurchaseProgress.idle when ent.unconfirmed => l10n.paywallUnconfirmed,
+      PurchaseProgress.idle =>
+        _restored && !premium ? l10n.planRestoreNone : null,
       PurchaseProgress.pending => l10n.paywallPending,
       PurchaseProgress.verifying => l10n.paywallVerifying,
       PurchaseProgress.success => l10n.paywallSuccess,
@@ -294,7 +305,7 @@ class _PaywallPageState extends ConsumerState<PaywallPage> {
                       key: const ValueKey('paywall-restore'),
                       label: l10n.paywallRestore,
                       kind: FincyButtonKind.text,
-                      onPressed: state.busy ? null : controller.restore,
+                      onPressed: state.busy ? null : _restore,
                     ),
                   ],
                 ],

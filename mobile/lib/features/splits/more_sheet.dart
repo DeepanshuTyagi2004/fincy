@@ -20,8 +20,10 @@ enum MoreAction {
 
 /// The transaction "More" action list (a sheet: decision #75 keeps it one).
 /// Resolves with the chosen action, or null when dismissed.
-/// A [transfer] offers "Not a self-transfer", any other payment offers "Mark
-/// as self-transfer"; [unsure] adds "Looks right", or [looksRightLabel]
+/// A [transfer] offers "Not a self-transfer" ("Not a card bill" for a
+/// [cardBill]) and no category, as no total would show it; any other payment
+/// offers "Mark as self-transfer". [splitLabel] adds the split action, null
+/// when the payment can have none. [unsure] adds "Looks right", or [looksRightLabel]
 /// when given (a held guess confirms in words about its direction). A
 /// [manual] entry (added by hand) adds "Delete entry" (#202) and, unless it is
 /// the [cashPart] of a split, "Edit name and note". [canExclude] adds "Not a
@@ -32,6 +34,8 @@ Future<MoreAction?> showMoreSheet(
   BuildContext context, {
   required bool transfer,
   required bool unsure,
+  bool cardBill = false,
+  String? splitLabel,
   String? looksRightLabel,
   bool manual = false,
   bool cashPart = false,
@@ -44,26 +48,31 @@ Future<MoreAction?> showMoreSheet(
     title: l10n.splitsMoreTitle,
     builder: (sheet) => Column(
       children: [
-        ListRow(
-          icon: Icons.tag_rounded,
-          title: l10n.txnChangeCategory,
-          onTap: () => Navigator.of(sheet).pop(MoreAction.changeCategory),
-        ),
-        // A cash part is split and counted with its payment (#203).
-        if (!cashPart) ...[
+        if (!transfer)
+          ListRow(
+            icon: Icons.tag_rounded,
+            title: l10n.txnChangeCategory,
+            onTap: () => Navigator.of(sheet).pop(MoreAction.changeCategory),
+          ),
+        if (splitLabel != null)
           ListRow(
             icon: Icons.call_split_rounded,
-            title: l10n.txnSplitThis,
+            title: splitLabel,
             onTap: () => Navigator.of(sheet).pop(MoreAction.split),
           ),
+        // A cash part is counted with its payment (#203).
+        if (!cashPart)
           ListRow(
             icon: Icons.swap_horiz_rounded,
-            title: transfer ? l10n.txnNotTransfer : l10n.txnMarkTransfer,
+            title: !transfer
+                ? l10n.txnMarkTransfer
+                : cardBill
+                ? l10n.txnNotCardBill
+                : l10n.txnNotTransfer,
             onTap: () => Navigator.of(
               sheet,
             ).pop(transfer ? MoreAction.notTransfer : MoreAction.markTransfer),
           ),
-        ],
         if (unsure)
           ListRow(
             icon: Icons.check_circle_outline_rounded,

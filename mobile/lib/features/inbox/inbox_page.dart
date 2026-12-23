@@ -20,8 +20,8 @@ import '../transaction/pattern_label.dart';
 import '../transaction/txn_tile.dart';
 import 'inbox_store.dart';
 
-/// The notifications inbox: payments, budget alerts, splits and security
-/// notices, newest first, unread ones marked. Tapping one reads it.
+/// The notifications inbox: payments and new patterns (budget, split and
+/// security notices have no sender yet), newest first, unread ones marked. Tapping one reads it.
 class InboxPage extends ConsumerWidget {
   const InboxPage({super.key});
 
@@ -195,6 +195,22 @@ class _Hero extends StatelessWidget {
   }
 }
 
+/// What the payment is now: money moved between own accounts, a card bill, a
+/// linked group or a row to check was not "spent".
+String _paymentTitle(AppLocalizations l10n, LedgerEntry entry) {
+  final amount = formatRupees(entry.amount);
+  final payee = payeeLabelString(entry.payeeLabel, l10n);
+  return switch (entry.txnKind) {
+    TxnKind.spend => l10n.inboxPaymentSpent(amount, payee),
+    TxnKind.received => l10n.inboxPaymentReceived(amount, payee),
+    TxnKind.selfTransfer => l10n.inboxPaymentMoved(amount, payee),
+    TxnKind.cardBill => l10n.inboxPaymentCardBill(amount, payee),
+    TxnKind.linked => l10n.inboxPaymentLinked(amount, payee),
+    TxnKind.check when entry.excluded => l10n.inboxPaymentNot(amount, payee),
+    TxnKind.check => l10n.inboxPaymentCheck(amount, payee),
+  };
+}
+
 class _InboxRow extends StatelessWidget {
   const _InboxRow({
     super.key,
@@ -216,16 +232,7 @@ class _InboxRow extends StatelessWidget {
     final entry = this.entry;
     final pattern = item.pattern;
     final title = switch (item.kind) {
-      InboxKind.payment =>
-        entry?.ledgerClass == LedgerClass.income
-            ? l10n.inboxPaymentReceived(
-                formatRupees(entry!.amount),
-                payeeLabelString(entry.payeeLabel, l10n),
-              )
-            : l10n.inboxPaymentSpent(
-                formatRupees(entry!.amount),
-                payeeLabelString(entry.payeeLabel, l10n),
-              ),
+      InboxKind.payment => _paymentTitle(l10n, entry!),
       InboxKind.pattern => l10n.inboxPatternTitle(patternTitle(l10n, pattern!)),
       _ => item.title!,
     };

@@ -433,7 +433,7 @@ class _HomePageState extends ConsumerState<HomePage> {
                               gaps.first,
                               masked: AmountMask.of(context),
                             ),
-                            detail: balanceGapWindow(context, gaps.first),
+                            detail: balanceGapWindow(context, gaps.first, now),
                             actions: GapActions(
                               onAdd: () => addBalanceGap(context, gaps.first),
                               onNotNow: () =>
@@ -487,7 +487,9 @@ class _HomePageState extends ConsumerState<HomePage> {
                         key: const ValueKey('owed-chip'),
                         icon: Icons.call_split_rounded,
                         label: l10n.homeOwedToYou(
-                          formatRupees(Paise(owedToYou)),
+                          AmountMask.of(context)
+                              ? maskedAmount
+                              : formatRupees(Paise(owedToYou)),
                         ),
                         onTap: () => context.go(Routes.splits),
                       ),

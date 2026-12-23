@@ -95,9 +95,9 @@ void main() {
     expect(draft(shares: null).block, SplitBlock.notAddingUp);
   });
 
-  test('nobody: only me, or everyone else at 0', () {
+  test('nobody: only me; noOtherShare: everyone else at 0', () {
     expect(draft(ids: ['me'], shares: [1000]).block, SplitBlock.nobody);
-    expect(draft(shares: [1000, 0, 0]).block, SplitBlock.nobody);
+    expect(draft(shares: [1000, 0, 0]).block, SplitBlock.noOtherShare);
     expect(draft(ids: ['me'], shares: null).block, SplitBlock.nobody);
   });
 

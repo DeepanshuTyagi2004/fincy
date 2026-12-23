@@ -271,7 +271,7 @@ abstract class AppLocalizations {
   /// Message of the Home empty state on iPhone.
   ///
   /// In en, this message translates to:
-  /// **'SMS tracking on iPhone comes later.'**
+  /// **'Add a payment by hand, link Gmail or import a bank statement to start.'**
   String get homeEmptyIos;
 
   /// Title of the Home state when SMS access is missing.
@@ -613,14 +613,26 @@ abstract class AppLocalizations {
   /// Title of the payee strip for the current month.
   ///
   /// In en, this message translates to:
-  /// **'{payee} this month'**
+  /// **'To {payee} this month'**
   String txnPayeeThisMonth(String payee);
+
+  /// Title of the card summing this month's payments received from one payer.
+  ///
+  /// In en, this message translates to:
+  /// **'From {payee} this month'**
+  String txnPayerThisMonth(String payee);
 
   /// Title of the payee strip for an earlier month.
   ///
   /// In en, this message translates to:
-  /// **'{payee} in {month}'**
+  /// **'To {payee} in {month}'**
   String txnPayeeInMonth(String payee, String month);
+
+  /// Same, for an earlier month; month may carry the year.
+  ///
+  /// In en, this message translates to:
+  /// **'From {payee} in {month}'**
+  String txnPayerInMonth(String payee, String month);
 
   /// Total and count of payments to the payee.
   ///
@@ -676,6 +688,18 @@ abstract class AppLocalizations {
   /// **'Spending overview'**
   String get insightsOverviewTitle;
 
+  /// Insights section title on the Overview tab, over spent and received.
+  ///
+  /// In en, this message translates to:
+  /// **'Month overview'**
+  String get insightsMonthOverviewTitle;
+
+  /// Insights section title on the Received tab.
+  ///
+  /// In en, this message translates to:
+  /// **'Money received'**
+  String get insightsReceivedTitle;
+
   /// Title of the empty category chart card on Insights.
   ///
   /// In en, this message translates to:
@@ -685,8 +709,14 @@ abstract class AppLocalizations {
   /// Message of the empty category chart card on Insights.
   ///
   /// In en, this message translates to:
-  /// **'Where your money went shows here once this month has transactions.'**
+  /// **'Where your money went shows here once this month has spending.'**
   String get insightsCategoriesMessage;
+
+  /// Empty Received chart on Insights.
+  ///
+  /// In en, this message translates to:
+  /// **'Where your money came from shows here once this month has money received.'**
+  String get insightsCategoriesReceivedMessage;
 
   /// Shown while the Insights totals load.
   ///
@@ -721,7 +751,7 @@ abstract class AppLocalizations {
   /// Title of the Splits empty state.
   ///
   /// In en, this message translates to:
-  /// **'No splits yet'**
+  /// **'No open splits'**
   String get splitsEmptyTitle;
 
   /// Message of the Splits empty state.
@@ -1131,6 +1161,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'New budget'**
   String get budgetNewTitle;
+
+  /// Title of the budget form when the chosen category already has a budget.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit budget'**
+  String get budgetEditTitle;
 
   /// Label of the budget amount field.
   ///
@@ -1678,11 +1714,11 @@ abstract class AppLocalizations {
   /// **'of {total}'**
   String profileRingOf(int total);
 
-  /// No description provided for @profileRulesRing.
+  /// Caption under the rule count on the rules page.
   ///
   /// In en, this message translates to:
-  /// **'rules'**
-  String get profileRulesRing;
+  /// **'{count, plural, =1{rule} other{rules}}'**
+  String profileRulesRing(int count);
 
   /// No description provided for @banksEmptyTitle.
   ///
@@ -1795,8 +1831,20 @@ abstract class AppLocalizations {
   /// No description provided for @helpFaq1A.
   ///
   /// In en, this message translates to:
-  /// **'Bank alerts are the only place your payments are written down. Fincy reads transaction messages on your phone and ignores everything else.'**
+  /// **'Bank alerts are where most payments are written down. Fincy reads transaction messages on your phone and ignores everything else.'**
   String get helpFaq1A;
+
+  /// Help question 1 on iPhone.
+  ///
+  /// In en, this message translates to:
+  /// **'How does Fincy see my payments?'**
+  String get helpFaq1QIos;
+
+  /// Help answer 1 on iPhone: only the sources that work there today.
+  ///
+  /// In en, this message translates to:
+  /// **'From bank emails if you link Gmail, bank statements you import and payments you add by hand.'**
+  String get helpFaq1AIos;
 
   /// No description provided for @helpFaq2Q.
   ///
@@ -1819,7 +1867,7 @@ abstract class AppLocalizations {
   /// No description provided for @helpFaq3A.
   ///
   /// In en, this message translates to:
-  /// **'Each expense you split counts once, however many people share it. Free includes 3 a day; Premium has no limit.'**
+  /// **'Each expense you split counts once, however many people share it. Free includes 3 a day, and 2 more after a short wait; Premium has no limit.'**
   String get helpFaq3A;
 
   /// No description provided for @helpFaq4Q.
@@ -2119,7 +2167,7 @@ abstract class AppLocalizations {
   /// No description provided for @aboutTerms.
   ///
   /// In en, this message translates to:
-  /// **'Terms of use'**
+  /// **'Terms'**
   String get aboutTerms;
 
   /// No description provided for @aboutLinkFailed.
@@ -2149,7 +2197,7 @@ abstract class AppLocalizations {
   /// No description provided for @planRestoring.
   ///
   /// In en, this message translates to:
-  /// **'Restoring...'**
+  /// **'Restoring…'**
   String get planRestoring;
 
   /// No description provided for @planRestoreSuccess.
@@ -2179,7 +2227,7 @@ abstract class AppLocalizations {
   /// No description provided for @notifyIntro.
   ///
   /// In en, this message translates to:
-  /// **'Choose which notices Fincy puts in your inbox. Alerts on your lock screen follow your phone settings.'**
+  /// **'Choose what Fincy puts in your inbox and whether it sends split updates. Alerts on your lock screen follow your phone settings.'**
   String get notifyIntro;
 
   /// No description provided for @notifyPayments.
@@ -2215,19 +2263,19 @@ abstract class AppLocalizations {
   /// No description provided for @importSectionIos.
   ///
   /// In en, this message translates to:
-  /// **'An iPhone has no SMS inbox to read. Add payments by hand or with Shortcuts.'**
+  /// **'An iPhone has no SMS inbox to read. Add payments by hand, link Gmail or import a bank statement.'**
   String get importSectionIos;
 
   /// No description provided for @importSectionIdle.
   ///
   /// In en, this message translates to:
-  /// **'No import has run in this session.'**
+  /// **'Tap Read again to check all your messages.'**
   String get importSectionIdle;
 
   /// No description provided for @importSectionRunning.
   ///
   /// In en, this message translates to:
-  /// **'Importing...'**
+  /// **'Importing…'**
   String get importSectionRunning;
 
   /// No description provided for @importAgain.
@@ -2251,7 +2299,7 @@ abstract class AppLocalizations {
   /// No description provided for @exportBusy.
   ///
   /// In en, this message translates to:
-  /// **'Preparing...'**
+  /// **'Preparing…'**
   String get exportBusy;
 
   /// No description provided for @exportFailed.
@@ -2439,6 +2487,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Your account is deleted. We couldn\'t clear this phone\'s data. Open Settings, then Apps, then Fincy, then Clear storage, or reinstall the app.'**
   String get deleteDataRemainsMessage;
+
+  /// iPhone: the account was deleted but the local wipe failed.
+  ///
+  /// In en, this message translates to:
+  /// **'Your account is deleted. We couldn\'t clear this phone\'s data. Delete Fincy from your iPhone and install it again.'**
+  String get deleteDataRemainsMessageIos;
 
   /// No description provided for @deleteDataRemainsContinue.
   ///
@@ -2629,13 +2683,19 @@ abstract class AppLocalizations {
   /// Label above the month's spent total on the All transactions summary card.
   ///
   /// In en, this message translates to:
-  /// **'Month total'**
-  String get transactionsMonthTotal;
+  /// **'Spent this month'**
+  String get transactionsMonthSpent;
+
+  /// Label above the month's received total on the same card.
+  ///
+  /// In en, this message translates to:
+  /// **'Received this month'**
+  String get transactionsMonthReceived;
 
   /// Days a filtered summary covers, e.g. 1-7 Dec or 28 Nov-4 Dec.
   ///
   /// In en, this message translates to:
-  /// **'{from}-{to}'**
+  /// **'{from}–{to}'**
   String transactionsSummaryRange(String from, String to);
 
   /// Label of the summary card on the list opened from the Home to-review pill; the card counts the rows and shows no amount.
@@ -2653,8 +2713,38 @@ abstract class AppLocalizations {
   /// Label above the total on the All transactions summary while a filter narrows the list, e.g. Spent 1-7 Dec.
   ///
   /// In en, this message translates to:
-  /// **'{kind, select, spent{Spent {range}} received{Received {range}} other{Matching {range}}}'**
+  /// **'{kind, select, received{Received {range}} other{Spent {range}}}'**
   String transactionsSummarySlice(String kind, String range);
+
+  /// Period in a filtered summary label, after "Spent" or "Received".
+  ///
+  /// In en, this message translates to:
+  /// **'this month'**
+  String get transactionsPeriodThisMonth;
+
+  /// Same, for last month.
+  ///
+  /// In en, this message translates to:
+  /// **'last month'**
+  String get transactionsPeriodLastMonth;
+
+  /// Same, for the last 7 days.
+  ///
+  /// In en, this message translates to:
+  /// **'in the last 7 days'**
+  String get transactionsPeriodWeek;
+
+  /// Same, when no date filter is on.
+  ///
+  /// In en, this message translates to:
+  /// **'· all time'**
+  String get transactionsPeriodAll;
+
+  /// Same, on Free, which shows only the last 3 months.
+  ///
+  /// In en, this message translates to:
+  /// **'· last 3 months'**
+  String get transactionsPeriodFree;
 
   /// Label above the total on the All transactions summary when the list is one merchant's or payee's payments, e.g. Spent at Blinkit 1-9 Dec.
   ///
@@ -2701,7 +2791,7 @@ abstract class AppLocalizations {
   /// Message when there are no notifications.
   ///
   /// In en, this message translates to:
-  /// **'Payments, budget alerts, splits and security notices show up here.'**
+  /// **'Payments and new patterns show up here.'**
   String get inboxEmptyMessage;
 
   /// Action that marks every notification read.
@@ -2733,6 +2823,36 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Received {amount} from {payee}'**
   String inboxPaymentReceived(String amount, String payee);
+
+  /// A payment notification for money moved between the user's own accounts.
+  ///
+  /// In en, this message translates to:
+  /// **'Moved {amount} · {payee}'**
+  String inboxPaymentMoved(String amount, String payee);
+
+  /// A payment notification for a credit card bill; payee usually names the card bill.
+  ///
+  /// In en, this message translates to:
+  /// **'Paid {amount} · {payee}'**
+  String inboxPaymentCardBill(String amount, String payee);
+
+  /// A payment notification for a payment that is now linked with others.
+  ///
+  /// In en, this message translates to:
+  /// **'Linked · {amount} · {payee}'**
+  String inboxPaymentLinked(String amount, String payee);
+
+  /// Inbox row of a message the user marked as not a payment.
+  ///
+  /// In en, this message translates to:
+  /// **'Not a payment: {amount} · {payee}'**
+  String inboxPaymentNot(String amount, String payee);
+
+  /// A payment notification for a payment Fincy could not place.
+  ///
+  /// In en, this message translates to:
+  /// **'Check this: {amount} · {payee}'**
+  String inboxPaymentCheck(String amount, String payee);
 
   /// Sign-in tagline, first line.
   ///
@@ -2788,11 +2908,23 @@ abstract class AppLocalizations {
   /// **'Continue with Apple'**
   String get signInApple;
 
-  /// Legal line under the sign-in buttons.
+  /// Sign-in: the line under the buttons; {terms} and {privacy} are links.
   ///
   /// In en, this message translates to:
-  /// **'By continuing you agree to the Terms and Privacy Policy.'**
-  String get signInTerms;
+  /// **'By continuing you agree to the {terms} and {privacy}.'**
+  String signInTerms(String terms, String privacy);
+
+  /// Sign-in: the Terms link inside signInTerms.
+  ///
+  /// In en, this message translates to:
+  /// **'Terms'**
+  String get signInTermsLink;
+
+  /// Sign-in: the Privacy Policy link inside signInTerms.
+  ///
+  /// In en, this message translates to:
+  /// **'Privacy policy'**
+  String get signInPrivacyLink;
 
   /// Spoken while a sign-in request runs.
   ///
@@ -2815,7 +2947,7 @@ abstract class AppLocalizations {
   /// Sign-in error: provider not configured.
   ///
   /// In en, this message translates to:
-  /// **'This sign-in method is not available on this build.'**
+  /// **'This sign-in method is not available on this phone. Use another one.'**
   String get signInErrorUnavailable;
 
   /// Sign-in error: generic.
@@ -2950,6 +3082,12 @@ abstract class AppLocalizations {
   /// **'Fincy reads your bank SMS on this phone and sorts every payment. No typing, no spreadsheets.'**
   String get swipesBody1;
 
+  /// First run, first slide, body on iPhone, which has no SMS access.
+  ///
+  /// In en, this message translates to:
+  /// **'Fincy reads your bank emails and statements and sorts every payment.'**
+  String get swipesBody1Ios;
+
   /// Swipes page 2 title.
   ///
   /// In en, this message translates to:
@@ -2973,6 +3111,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Your messages are read on your phone. Their text never leaves it.'**
   String get swipesBody3;
+
+  /// First run, third slide, body on iPhone.
+  ///
+  /// In en, this message translates to:
+  /// **'Your emails and statements are read on your phone. Their text never leaves it.'**
+  String get swipesBody3Ios;
 
   /// Swipes page indicator, spoken.
   ///
@@ -3055,26 +3199,26 @@ abstract class AppLocalizations {
   /// Notifications point 1 title.
   ///
   /// In en, this message translates to:
-  /// **'Split prompts'**
+  /// **'Split updates'**
   String get notifSplit;
+
+  /// First run, notifications step: the payment alerts row and chip.
+  ///
+  /// In en, this message translates to:
+  /// **'Payment alerts'**
+  String get notifPayments;
+
+  /// First run, notifications step: what payment alerts do.
+  ///
+  /// In en, this message translates to:
+  /// **'Hear about new payments, with Split and Change category.'**
+  String get notifPaymentsBody;
 
   /// Notifications point 1 body.
   ///
   /// In en, this message translates to:
-  /// **'When a payment looks like one you share.'**
+  /// **'Invites, new splits and settlements from your people.'**
   String get notifSplitBody;
-
-  /// Notifications point 2 title.
-  ///
-  /// In en, this message translates to:
-  /// **'Unusual spending'**
-  String get notifUnusual;
-
-  /// Notifications point 2 body.
-  ///
-  /// In en, this message translates to:
-  /// **'A heads up before a bill surprises you.'**
-  String get notifUnusualBody;
 
   /// Notifications step allow button.
   ///
@@ -3103,7 +3247,7 @@ abstract class AppLocalizations {
   /// Lock screen body.
   ///
   /// In en, this message translates to:
-  /// **'Use your fingerprint, face or phone PIN to continue.'**
+  /// **'Use your phone\'s screen lock to continue.'**
   String get lockBody;
 
   /// Lock screen line under the title.
@@ -3115,7 +3259,7 @@ abstract class AppLocalizations {
   /// Lock screen card title above the unlock instructions.
   ///
   /// In en, this message translates to:
-  /// **'Touch to unlock'**
+  /// **'Locked'**
   String get lockCardTitle;
 
   /// Lock screen unlock button.
@@ -3123,12 +3267,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Unlock'**
   String get lockButton;
-
-  /// Lock screen alternative.
-  ///
-  /// In en, this message translates to:
-  /// **'Use phone PIN instead'**
-  String get lockUsePin;
 
   /// Lock screen: authentication failed.
   ///
@@ -3289,7 +3427,7 @@ abstract class AppLocalizations {
   /// Shown when the store is unavailable.
   ///
   /// In en, this message translates to:
-  /// **'The store did not give prices. Standard prices are shown.'**
+  /// **'Standard prices. Your store shows the final price before you pay. Cancel anytime in your store account.'**
   String get paywallFallbackNote;
 
   /// Status while a purchase is pending.
@@ -3469,7 +3607,7 @@ abstract class AppLocalizations {
   /// Locked card benefit on the Year view and Profile.
   ///
   /// In en, this message translates to:
-  /// **'See every day of the year under or over budget.'**
+  /// **'See each day of the last 7 months, under or over budget.'**
   String get yearLockedBenefit;
 
   /// Locked card title on Export data.
@@ -3525,6 +3663,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Left over'**
   String get trendsLeftOver;
+
+  /// Trends: label when more was spent than received this month.
+  ///
+  /// In en, this message translates to:
+  /// **'Overspent'**
+  String get trendsOverspent;
 
   /// Loading message on Trends.
   ///
@@ -3583,7 +3727,7 @@ abstract class AppLocalizations {
   /// Count under the monthly total.
   ///
   /// In en, this message translates to:
-  /// **'{count, plural, =1{1 subscription found} other{{count} subscriptions found}}'**
+  /// **'{count, plural, =1{1 recurring payment found} other{{count} recurring payments found}}'**
   String recurringFound(int count);
 
   /// Row subtitle: when the payment is expected.
@@ -3591,6 +3735,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Next {date}'**
   String recurringNext(String date);
+
+  /// Recurring row whose next date has passed.
+  ///
+  /// In en, this message translates to:
+  /// **'Expected {date}'**
+  String recurringExpected(String date);
 
   /// Empty state title on Recurring.
   ///
@@ -3649,13 +3799,13 @@ abstract class AppLocalizations {
   /// Under the Splits totals when the server's balances could not be loaded.
   ///
   /// In en, this message translates to:
-  /// **'These totals count only people not on Fincy yet.'**
+  /// **'The list below has only people not on Fincy yet.'**
   String get splitsDeviceOnlyNote;
 
   /// On the new-split screen when the server's people could not be loaded.
   ///
   /// In en, this message translates to:
-  /// **'You can split with people not on Fincy yet while this is down.'**
+  /// **'Splits can\'t be saved until Fincy\'s server answers.'**
   String get splitsDeviceOnlyPeople;
 
   /// Splits: Could not load your splits
@@ -3802,6 +3952,18 @@ abstract class AppLocalizations {
   /// **'Owes you'**
   String get splitsOwesYou;
 
+  /// History row: the user lent this
+  ///
+  /// In en, this message translates to:
+  /// **'You lent'**
+  String get splitsRowLent;
+
+  /// History row: the user borrowed this
+  ///
+  /// In en, this message translates to:
+  /// **'You borrowed'**
+  String get splitsRowBorrowed;
+
   /// Splits: You owe
   ///
   /// In en, this message translates to:
@@ -3916,6 +4078,12 @@ abstract class AppLocalizations {
   /// **'History'**
   String get splitsHistory;
 
+  /// Person page: the history read failed
+  ///
+  /// In en, this message translates to:
+  /// **'Could not load the history.'**
+  String get splitsHistoryFailed;
+
   /// Splits: Not on Fincy yet · {phone}
   ///
   /// In en, this message translates to:
@@ -3928,11 +4096,23 @@ abstract class AppLocalizations {
   /// **'You are settled up with {name}.'**
   String splitsSettledWith(String name);
 
+  /// Nothing owed with a person in this group
+  ///
+  /// In en, this message translates to:
+  /// **'You are settled up with {name} in this group.'**
+  String splitsSettledInGroup(String name);
+
   /// Splits: debts with this person in different groups add up to zero but are still open.
   ///
   /// In en, this message translates to:
   /// **'Balances with {name} cancel out.'**
   String splitsCancelOut(String name);
+
+  /// Totals that are zero while someone still owes
+  ///
+  /// In en, this message translates to:
+  /// **'Balances cancel out'**
+  String get splitsBalancesCancelOut;
 
   /// Splits: Settle up with {name}
   ///
@@ -3979,7 +4159,7 @@ abstract class AppLocalizations {
   /// Splits: I already paid
   ///
   /// In en, this message translates to:
-  /// **'Record a payment'**
+  /// **'Record a payment I made'**
   String get splitsRecordPaid;
 
   /// Splits: Enter an amount above zero.
@@ -4053,6 +4233,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Enter a name and a phone number.'**
   String get splitsPersonInvalid;
+
+  /// A number that is not an Indian mobile number
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a valid Indian mobile number.'**
+  String get addPersonBadNumber;
 
   /// Splits: Their number stays on this phone.
   ///
@@ -4132,6 +4318,12 @@ abstract class AppLocalizations {
   /// **'Pick at least one person to split with.'**
   String get splitsNeedPeople;
 
+  /// Split: others are picked but only the user has a share.
+  ///
+  /// In en, this message translates to:
+  /// **'Give someone else a share of this split.'**
+  String get splitsNeedOtherShare;
+
   /// Splits: Enter the bill amount first.
   ///
   /// In en, this message translates to:
@@ -4156,11 +4348,11 @@ abstract class AppLocalizations {
   /// **'Free plan: 3 splits a day without waiting'**
   String get splitsWaitBody;
 
-  /// Splits: seconds to go
+  /// Under the countdown's big number
   ///
   /// In en, this message translates to:
-  /// **'seconds to go'**
-  String get splitsWaitSeconds;
+  /// **'{seconds, plural, =1{second to go} other{seconds to go}}'**
+  String splitsWaitSecondsToGo(int seconds);
 
   /// Splits: {seconds, plural, =1{1 second to go} other{{seconds} seconds
   ///
@@ -4171,7 +4363,7 @@ abstract class AppLocalizations {
   /// Splits: Getting your place in the queue
   ///
   /// In en, this message translates to:
-  /// **'Getting your place in the queue'**
+  /// **'Starting the countdown'**
   String get splitsWaitLoading;
 
   /// Splits: Could not start the countdown
@@ -4209,12 +4401,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'2 after a wait'**
   String get splitsLimitWait;
-
-  /// Splits: Button in the split popup when the free splits are used up; opens Premium in the app
-  ///
-  /// In en, this message translates to:
-  /// **'See Premium'**
-  String get splitsSeePremium;
 
   /// Splits: Not now
   ///
@@ -4270,6 +4456,12 @@ abstract class AppLocalizations {
   /// **'Could not create the group. Try again.'**
   String get splitsGroupFailed;
 
+  /// New group: the group exists but an invite failed
+  ///
+  /// In en, this message translates to:
+  /// **'The group was created, but not everyone was added. Try again.'**
+  String get splitsGroupInviteFailed;
+
   /// Splits: Choose a category
   ///
   /// In en, this message translates to:
@@ -4291,7 +4483,7 @@ abstract class AppLocalizations {
   /// Re-verify screen: the masked number on the account.
   ///
   /// In en, this message translates to:
-  /// **'Your account number is {phone}.'**
+  /// **'The number on your account is {phone}.'**
   String reverifyHint(String phone);
 
   /// Re-verify screen: sends the code.
@@ -4357,13 +4549,13 @@ abstract class AppLocalizations {
   /// Splits: the server refused because the person shares no group with the user.
   ///
   /// In en, this message translates to:
-  /// **'You can add people you share a group with. Invite others with a code.'**
+  /// **'You can only split with people in a group with you or who accepted your request. Create a group to invite them.'**
   String get splitsNotConnected;
 
   /// Splits: opens the invite-code flow after not_connected.
   ///
   /// In en, this message translates to:
-  /// **'Invite with a code'**
+  /// **'Create a group'**
   String get splitsNotConnectedAction;
 
   /// Sample bank account chip on a first-run ring.
@@ -4420,6 +4612,12 @@ abstract class AppLocalizations {
   /// **'HDFCBK · SMS'**
   String get swipesSmsSource;
 
+  /// First run, first slide: where the sample message came from on iPhone.
+  ///
+  /// In en, this message translates to:
+  /// **'HDFC Bank · email'**
+  String get swipesSmsSourceIos;
+
   /// First swipe page: the sample SMS time.
   ///
   /// In en, this message translates to:
@@ -4459,7 +4657,7 @@ abstract class AppLocalizations {
   /// First swipe page: sample category chip.
   ///
   /// In en, this message translates to:
-  /// **'Bills'**
+  /// **'Utilities'**
   String get swipesCatBills;
 
   /// First swipe page: heading above two more sample payments.
@@ -4495,7 +4693,7 @@ abstract class AppLocalizations {
   /// First swipe page: sample category.
   ///
   /// In en, this message translates to:
-  /// **'Bills'**
+  /// **'Utilities'**
   String get swipesSampleBescomMeta;
 
   /// First swipe page: sample amount.
@@ -4558,23 +4756,17 @@ abstract class AppLocalizations {
   /// **'Bank SMS'**
   String get shortcutsChipSms;
 
-  /// Notifications screen: ring chip.
-  ///
-  /// In en, this message translates to:
-  /// **'Split prompts'**
-  String get notifChipSplit;
-
   /// Import screen: label under the count in the ring.
   ///
   /// In en, this message translates to:
-  /// **'messages read'**
-  String get importMessagesRead;
+  /// **'{count, plural, =1{message read} other{messages read}}'**
+  String importMessagesRead(int count);
 
   /// Import screen: label of the payments tile.
   ///
   /// In en, this message translates to:
-  /// **'payments found'**
-  String get importPaymentsFound;
+  /// **'{count, plural, =1{payment found} other{payments found}}'**
+  String importPaymentsFound(int count);
 
   /// Import screen: label of the duplicates tile.
   ///
@@ -4672,6 +4864,12 @@ abstract class AppLocalizations {
   /// **'Calm month. You\'re {amount} under budget.'**
   String profileMoodUnder(String amount);
 
+  /// Profile line when this month spend equals the budget.
+  ///
+  /// In en, this message translates to:
+  /// **'You\'ve used your whole budget this month.'**
+  String get profileMoodSpent;
+
   /// No description provided for @profileMoodOver.
   ///
   /// In en, this message translates to:
@@ -4681,7 +4879,7 @@ abstract class AppLocalizations {
   /// No description provided for @profileMoodStarting.
   ///
   /// In en, this message translates to:
-  /// **'Add a few payments and Fincy will read your month.'**
+  /// **'Fincy reads your money mood after a full month with money in and at least 5 payments.'**
   String get profileMoodStarting;
 
   /// No description provided for @profileMoodSaver.
@@ -4846,6 +5044,12 @@ abstract class AppLocalizations {
   /// **'{count, plural, =1{1 category} other{{count} categories}}'**
   String insightsSliceCount(int count);
 
+  /// How many payers the Received pies hold.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 payer} other{{count} payers}}'**
+  String insightsPayerCount(int count);
+
   /// Spoken label of one Insights slice row.
   ///
   /// In en, this message translates to:
@@ -4939,7 +5143,7 @@ abstract class AppLocalizations {
   /// Shown when writing the expense failed.
   ///
   /// In en, this message translates to:
-  /// **'Could not save this expense. Try again.'**
+  /// **'Could not save this. Try again.'**
   String get addSaveFailed;
 
   /// Add form button that opens the optional name and note.
@@ -5113,7 +5317,7 @@ abstract class AppLocalizations {
   /// Insights detail row: the slice had nothing last month (short month name).
   ///
   /// In en, this message translates to:
-  /// **'Nothing in same days of {month}'**
+  /// **'Nothing in the same days of {month}'**
   String insightsChangeNone(String month);
 
   /// Spoken change: more than last month (full month name).
@@ -5191,7 +5395,7 @@ abstract class AppLocalizations {
   /// Shown when the inbox has bank-like senders that no bank covers.
   ///
   /// In en, this message translates to:
-  /// **'We saw messages from {count} senders we can\'t read yet.'**
+  /// **'{count, plural, =1{We saw messages from 1 sender we can\'t read yet.} other{We saw messages from {count} senders we can\'t read yet.}}'**
   String banksUnread(int count);
 
   /// Button on the unread-senders card; opens the request sheet.
@@ -5296,6 +5500,12 @@ abstract class AppLocalizations {
   /// **'Not a self-transfer'**
   String get txnNotTransfer;
 
+  /// Action on a card bill: it is an ordinary payment.
+  ///
+  /// In en, this message translates to:
+  /// **'Not a card bill'**
+  String get txnNotCardBill;
+
   /// More sheet: mark a payment as a self-transfer.
   ///
   /// In en, this message translates to:
@@ -5320,11 +5530,23 @@ abstract class AppLocalizations {
   /// **'Fincy read this as money spent: {amount} to {payee}.'**
   String txnHeldSpent(String amount, String payee);
 
+  /// A held guess of money spent that names no payee.
+  ///
+  /// In en, this message translates to:
+  /// **'Fincy read this as money spent: {amount}.'**
+  String txnHeldSpentNoPayee(String amount);
+
   /// Unsure card on a held guess that read as a credit.
   ///
   /// In en, this message translates to:
   /// **'Fincy read this as money received: {amount} from {payee}.'**
   String txnHeldReceived(String amount, String payee);
+
+  /// A held guess of money received that names no payer.
+  ///
+  /// In en, this message translates to:
+  /// **'Fincy read this as money received: {amount}.'**
+  String txnHeldReceivedNoPayee(String amount);
 
   /// Button on a held guess read as a debit: confirm it and count it as spend.
   ///
@@ -5440,6 +5662,12 @@ abstract class AppLocalizations {
   /// **'This payment has no payee, so only this payment changes.'**
   String get txnCategorySheetNoteNoPayee;
 
+  /// Note in the category sheet for a hand-added entry.
+  ///
+  /// In en, this message translates to:
+  /// **'You added this yourself, so only this entry changes.'**
+  String get txnCategorySheetNoteManual;
+
   /// Confirmation after changing one payment category.
   ///
   /// In en, this message translates to:
@@ -5461,7 +5689,7 @@ abstract class AppLocalizations {
   /// Chip on the transactions list when a Received slice link limits the list to some payers.
   ///
   /// In en, this message translates to:
-  /// **'Payers'**
+  /// **'Selected payers'**
   String get transactionsPayersChip;
 
   /// Chip on the transactions list when a card link limits the list to the payments behind it and gives no card name.
@@ -5491,7 +5719,7 @@ abstract class AppLocalizations {
   /// Pattern name: rides in a window of the day, e.g. Weekday morning rides.
   ///
   /// In en, this message translates to:
-  /// **'{days, select, weekday{Weekday} weekend{Weekend} daily{Daily} other{Regular}} {part, select, morning{morning} other{evening}} rides'**
+  /// **'{days, select, weekday{Weekday} weekend{Weekend} daily{Daily} other{Regular}} {part, select, morning{morning} afternoon{afternoon} other{evening}} rides'**
   String patternTitleRides(String days, String part);
 
   /// Pattern name: the same person paid again and again (payee unknown).
@@ -6139,8 +6367,14 @@ abstract class AppLocalizations {
   /// Compare filter chip when the payment method is not narrowed.
   ///
   /// In en, this message translates to:
-  /// **'UPI and cards'**
+  /// **'Any method'**
   String get compareFilterMethod;
+
+  /// Compare payment method that is neither UPI nor card.
+  ///
+  /// In en, this message translates to:
+  /// **'Other methods'**
+  String get compareMethodOther;
 
   /// Compare filter chip when weekdays and weekends both count.
   ///
@@ -6357,6 +6591,12 @@ abstract class AppLocalizations {
   /// **'There is no spending in either period with these filters.'**
   String get compareEmptyMessage;
 
+  /// Compare empty state with no filter on.
+  ///
+  /// In en, this message translates to:
+  /// **'There is no spending in either period.'**
+  String get compareEmptyUnfilteredMessage;
+
   /// Empty state of Compare: no past month is covered in full, so there is no average.
   ///
   /// In en, this message translates to:
@@ -6368,6 +6608,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Comparing your spending'**
   String get compareLoading;
+
+  /// Compare failed to load.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not compare your spending'**
+  String get compareErrorTitle;
 
   /// Save more screen: title.
   ///
@@ -6398,6 +6644,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'from {percent}%'**
   String saveGaugeNow(int percent);
+
+  /// Savings gauge: still overspending after the changes.
+  ///
+  /// In en, this message translates to:
+  /// **'{percent}% over'**
+  String saveGaugeOver(int percent);
+
+  /// Savings gauge: overspend now, as a percent over income.
+  ///
+  /// In en, this message translates to:
+  /// **'from {percent}% over'**
+  String saveGaugeNowOver(int percent);
 
   /// Save more gauge: screen-reader label.
   ///
@@ -6522,7 +6780,7 @@ abstract class AppLocalizations {
   /// Save more tip: weekend spend reason.
   ///
   /// In en, this message translates to:
-  /// **'{weekend} on weekends against {weekday} on weekdays in the last 4 weeks.'**
+  /// **'About {weekend} a day on weekends against {weekday} a day on weekdays, over the last 4 weeks.'**
   String saveTipWeekendWhy(String weekend, String weekday);
 
   /// Save more tip: category above its average headline.
@@ -6638,6 +6896,12 @@ abstract class AppLocalizations {
   /// **'{category} · {count, plural, =1{1 payment} other{{count} payments}}'**
   String insightsTopSpendMeta(String category, int count);
 
+  /// Top spends row for payments with no payee name.
+  ///
+  /// In en, this message translates to:
+  /// **'Unnamed payments'**
+  String get insightsTopSpendUnnamed;
+
   /// Label of the Save more card on Insights.
   ///
   /// In en, this message translates to:
@@ -6665,7 +6929,7 @@ abstract class AppLocalizations {
   /// Save more card reason when no tip is open.
   ///
   /// In en, this message translates to:
-  /// **'Fincy needs about four weeks of payments to spot where you could save.'**
+  /// **'No tips right now. Fincy looks at your last four weeks of payments.'**
   String get insightsSaveEmptyMessage;
 
   /// Spoken label of the savings ring.
@@ -6673,6 +6937,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Keeping {rate}% of last month\'s income, could reach {reach}%'**
   String insightsSaveRate(int rate, int reach);
+
+  /// Under the percent in the savings ring when more was spent than received.
+  ///
+  /// In en, this message translates to:
+  /// **'over'**
+  String get insightsSaveOver;
 
   /// Spoken label of the savings ring without a target.
   ///
@@ -6707,7 +6977,7 @@ abstract class AppLocalizations {
   /// Compare tile: the change in spending against last month. {change} is such as −13%.
   ///
   /// In en, this message translates to:
-  /// **'{change} vs same days of {month}'**
+  /// **'Spending {change} vs same days of {month}'**
   String insightsCompareChange(String change, String month);
 
   /// Compare tile reason when last month's same days have no spending.
@@ -6839,7 +7109,7 @@ abstract class AppLocalizations {
   /// Your habits: caption under the first-week percentage. It is the latest salary cycle; date is when that salary came in.
   ///
   /// In en, this message translates to:
-  /// **'of the 4 weeks after your {date} salary went in the first week'**
+  /// **'of what you spent in the 4 weeks after your {date} salary went in the first week'**
   String habitsSalaryShare(String date);
 
   /// Your habits: no salary found.
@@ -7050,6 +7320,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'No spending'**
   String get calendarNoSpending;
+
+  /// Calendar day list for a day after today.
+  ///
+  /// In en, this message translates to:
+  /// **'This day is still to come'**
+  String get calendarDayFuture;
 
   /// Heading above the chosen day's transactions, for example Tuesday, 8 December.
   ///
@@ -7537,6 +7813,12 @@ abstract class AppLocalizations {
   /// **'Counted once, as the net.'**
   String get linkedClubbedNote;
 
+  /// Note on a group the user kept separate or unclubbed.
+  ///
+  /// In en, this message translates to:
+  /// **'Kept separate. Each payment counts on its own.'**
+  String get linkedSeparateNote;
+
   /// Message on the list of suggestions when every one has been answered.
   ///
   /// In en, this message translates to:
@@ -7674,6 +7956,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'settled · {count, plural, =1{1 payment} other{{count} payments}} · {range}'**
   String linkedCaptionSettled(int count, String range);
+
+  /// Caption under a suggested group when no payment is ticked.
+  ///
+  /// In en, this message translates to:
+  /// **'No payments ticked'**
+  String get linkedCaptionNone;
 
   /// Group page: label over the total that came in.
   ///
@@ -7981,10 +8269,10 @@ abstract class AppLocalizations {
   /// **'Just paid'**
   String get justPaidTitle;
 
-  /// Just paid: how many questions are left.
+  /// Just paid: how many cards are left. One card can hold several payments of one payee, so it never says payments.
   ///
   /// In en, this message translates to:
-  /// **'{n} left'**
+  /// **'{n, plural, =1{1 card left} other{{n} cards left}}'**
   String justPaidLeft(int n);
 
   /// Just paid: text action that opens the full-screen page.
@@ -8137,11 +8425,17 @@ abstract class AppLocalizations {
   /// **'All caught up'**
   String get justPaidAllCaughtUp;
 
-  /// Full view: summary when every card is answered.
+  /// Full view: summary when every card is answered and at least one answer was for one payment only.
+  ///
+  /// In en, this message translates to:
+  /// **'{n, plural, =0{Nothing left to sort.} =1{1 payment sorted.} other{{n} payments sorted.}}'**
+  String justPaidAllCaughtUpBody(int n);
+
+  /// Full view: summary when every answer made a rule for its payee.
   ///
   /// In en, this message translates to:
   /// **'{n, plural, =1{1 payment sorted. Fincy will sort new payments to these payees the same way.} other{{n} payments sorted. Fincy will sort new payments to these payees the same way.}}'**
-  String justPaidAllCaughtUpBody(int n);
+  String justPaidAllCaughtUpRules(int n);
 
   /// Full view: button that leaves the finished page.
   ///
@@ -8191,6 +8485,12 @@ abstract class AppLocalizations {
   /// **'{bank} · {method} · {when}'**
   String justPaidSubLine(String bank, String method, String when);
 
+  /// Like justPaidSubLine for a payment added by hand, which has no bank.
+  ///
+  /// In en, this message translates to:
+  /// **'{method} · {when}'**
+  String justPaidSubLineNoBank(String method, String when);
+
   /// Just paid card, second line when the payee has several payments to sort.
   ///
   /// In en, this message translates to:
@@ -8201,6 +8501,12 @@ abstract class AppLocalizations {
     String when,
     int count,
   );
+
+  /// Like justPaidSubLineMany for payments added by hand, which have no bank.
+  ///
+  /// In en, this message translates to:
+  /// **'{method} · {when} · {count, plural, =1{1 payment} other{{count} payments}}'**
+  String justPaidSubLineNoBankMany(String method, String when, int count);
 
   /// Just paid card: the day word for a payment made yesterday, before the time.
   ///
@@ -8316,10 +8622,10 @@ abstract class AppLocalizations {
   /// **'Today\'s transactions'**
   String get todayTitle;
 
-  /// Today's transactions header: how many payments today and their total.
+  /// Today's transactions header: how many of today's payments are still in the deck and their total.
   ///
   /// In en, this message translates to:
-  /// **'{n} · {amount}'**
+  /// **'{n} left · {amount}'**
   String todayCount(int n, String amount);
 
   /// Today's card: a payment Fincy already sorted.
@@ -8355,7 +8661,7 @@ abstract class AppLocalizations {
   /// Today's Full view: text under the all caught up title; n is how many payments were answered on this page.
   ///
   /// In en, this message translates to:
-  /// **'{n, plural, =0{Nothing left from today. New payments show up here.} =1{1 payment dealt with today. New payments show up here.} other{{n} payments dealt with today. New payments show up here.}}'**
+  /// **'{n, plural, =0{Nothing left from today. New payments show up here.} =1{1 payment sorted here. New payments show up here.} other{{n} payments sorted here. New payments show up here.}}'**
   String todayAllCaughtUpBody(int n);
 
   /// Today's Full view: screen-reader label of the close button.
@@ -8403,7 +8709,7 @@ abstract class AppLocalizations {
   /// Subtitle of the Payment alerts switch while alerts are on but the SMS receiver permission is missing, so bank SMS cannot raise an alert with the app closed.
   ///
   /// In en, this message translates to:
-  /// **'Bank SMS need SMS permission'**
+  /// **'Alerts for bank SMS need SMS permission'**
   String get settingsPaymentAlertsNeedsSms;
 
   /// Action under the Payment alerts subtitle that asks for the SMS receiver permission (a short disclosure first, then the system prompt).
@@ -8508,10 +8814,10 @@ abstract class AppLocalizations {
   /// **'Categorise {period}'**
   String justPaidPeriodTitle(String period);
 
-  /// The slim warning line under a screen header: how many cards (payees still to categorise, as in the Full view top bar) are left in the period shown.
+  /// The slim warning line under a screen header: how many payments are not categorised in the period shown.
   ///
   /// In en, this message translates to:
-  /// **'{count} left to categorise in {period}'**
+  /// **'{count, plural, =1{1 payment} other{{count} payments}} left to categorise in {period}'**
   String uncategorisedLineMessage(int count, String period);
 
   /// The uncategorised line: action that opens the Full view of the period's questions.
@@ -8775,7 +9081,7 @@ abstract class AppLocalizations {
   /// Split step: shown when someone not on Fincy has a share but another person is the payer.
   ///
   /// In en, this message translates to:
-  /// **'People not on Fincy can only be in splits you paid'**
+  /// **'People need to join Fincy before you can split with them.'**
   String get splitPayerNotOnFincy;
 
   /// Split step: button that confirms the how-to-split choice.
@@ -8817,7 +9123,7 @@ abstract class AppLocalizations {
   /// Shown when deleting a split from a list fails; the list is read again.
   ///
   /// In en, this message translates to:
-  /// **'Could not delete that split. It may already be gone.'**
+  /// **'Could not delete that split. Try again.'**
   String get splitDeleteFailed;
 
   /// Split popup header: the amount being split and who it was paid to.
@@ -8837,6 +9143,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{count, plural, =1{1 person} other{{count} people}} · {amount} each'**
   String splitEachLine(int count, String amount);
+
+  /// Split popup, pinned line for an equal split that does not divide evenly.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 person} other{{count} people}} · about {amount} each'**
+  String splitEachAboutLine(int count, String amount);
 
   /// Split popup, pinned line: what the others owe the user.
   ///
@@ -8957,6 +9269,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Invited'**
   String get splitsPendingInvites;
+
+  /// Group settings: withdraw a pending invite
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel invite'**
+  String get splitsCancelInvite;
 
   /// Splits: group settings, leave the group
   ///
@@ -9101,6 +9419,18 @@ abstract class AppLocalizations {
   /// **'{name}: {amount}'**
   String splitsShareLine(String name, String amount);
 
+  /// Splits shared as text: the sender's own share line when no name is saved.
+  ///
+  /// In en, this message translates to:
+  /// **'Me'**
+  String get splitsShareMe;
+
+  /// Splits shared as text: "Paid by me" when no name is saved.
+  ///
+  /// In en, this message translates to:
+  /// **'me'**
+  String get splitsShareMePayer;
+
   /// Splits: the user cannot leave a group with a balance
   ///
   /// In en, this message translates to:
@@ -9154,6 +9484,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Could not open that photo.'**
   String get splitsPhotoPickFailed;
+
+  /// A picked photo that did not upload
+  ///
+  /// In en, this message translates to:
+  /// **'Could not upload that photo. Try again.'**
+  String get splitsPhotoUploadFailed;
 
   /// Splits: a split's photo thumbnail (semantics); opens it full screen
   ///
@@ -9239,11 +9575,23 @@ abstract class AppLocalizations {
   /// **'Could not open your contacts. Type the number instead.'**
   String get addPersonPickFailed;
 
+  /// A picked contact without a number
+  ///
+  /// In en, this message translates to:
+  /// **'That contact has no phone number. Type it instead.'**
+  String get addPersonNoNumber;
+
   /// Add person: shown after an invite or request was sent
   ///
   /// In en, this message translates to:
   /// **'Invite sent to {name}. They\'ll join once they accept.'**
   String addPersonInvited(String name);
+
+  /// After a connection request (no group)
+  ///
+  /// In en, this message translates to:
+  /// **'Request sent to {name}. You can split once they accept.'**
+  String addPersonRequested(String name);
 
   /// Add person: row note for someone a request or invite was sent to and who has not answered yet
   ///
@@ -9254,7 +9602,7 @@ abstract class AppLocalizations {
   /// Add person: the person declined a day ago or less
   ///
   /// In en, this message translates to:
-  /// **'{name} declined recently. Try again tomorrow.'**
+  /// **'You can invite {name} again 24 hours after the last invite was declined or cancelled.'**
   String addPersonDeclined(String name);
 
   /// Add person: already a member
@@ -9314,7 +9662,7 @@ abstract class AppLocalizations {
   /// Invite to Fincy: send button; channel is SMS, WhatsApp or Email
   ///
   /// In en, this message translates to:
-  /// **'Send on {channel}'**
+  /// **'{channel, select, sms{Send by SMS} whatsApp{Send on WhatsApp} other{Send by email}}'**
   String inviteSendOn(String channel);
 
   /// Invite to Fincy: opens the share sheet
@@ -9374,7 +9722,7 @@ abstract class AppLocalizations {
   /// Invites card row
   ///
   /// In en, this message translates to:
-  /// **'{inviter} added you to {group}'**
+  /// **'{inviter} invited you to {group}'**
   String invitesAddedYou(String inviter, String group);
 
   /// Invites card row
@@ -9394,6 +9742,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Reject'**
   String get invitesReject;
+
+  /// Invites card: accepting failed because the group has the most members it can hold.
+  ///
+  /// In en, this message translates to:
+  /// **'This group is full. Ask someone in it to make room.'**
+  String get invitesGroupFull;
 
   /// Invites card error
   ///
@@ -9551,12 +9905,6 @@ abstract class AppLocalizations {
   /// **'On Fincy'**
   String get splitsOnFincy;
 
-  /// New group: tag under a person not on Fincy yet, who gets an invite
-  ///
-  /// In en, this message translates to:
-  /// **'Invite'**
-  String get splitsInviteTag;
-
   /// New group: tile that adds a person from the contacts
   ///
   /// In en, this message translates to:
@@ -9578,14 +9926,14 @@ abstract class AppLocalizations {
   /// Group page: what the user owes on an expense
   ///
   /// In en, this message translates to:
-  /// **'your share {amount}'**
-  String splitsGroupYourShare(String amount);
+  /// **'you borrowed {amount}'**
+  String splitsGroupBorrowed(String amount);
 
-  /// Group page: what the user gets back on an expense they paid
+  /// Group page: what the user is owed on an expense they paid
   ///
   /// In en, this message translates to:
-  /// **'you get back {amount}'**
-  String splitsGroupGetBack(String amount);
+  /// **'you lent {amount}'**
+  String splitsGroupLent(String amount);
 
   /// Group page: title of the sheet that picks who to settle with
   ///
@@ -9716,7 +10064,7 @@ abstract class AppLocalizations {
   /// Settle page: nothing to pick.
   ///
   /// In en, this message translates to:
-  /// **'No payments to pick. Type an amount below.'**
+  /// **'No recent payments. Search, or type an amount below.'**
   String get settleNoPayments;
 
   /// Settle page: search found nothing.
@@ -9866,13 +10214,13 @@ abstract class AppLocalizations {
   /// Balance checks page: title when no gap is open.
   ///
   /// In en, this message translates to:
-  /// **'No gaps'**
+  /// **'Nothing to check'**
   String get balanceChecksEmptyTitle;
 
   /// Balance checks page: message when no gap is open.
   ///
   /// In en, this message translates to:
-  /// **'Your balances add up with what Fincy has seen.'**
+  /// **'Fincy has no new balance gaps to show.'**
   String get balanceChecksEmpty;
 
   /// Settings row: opens the bank statement import.
@@ -9902,7 +10250,7 @@ abstract class AppLocalizations {
   /// Statement import: shown while the PDF is read.
   ///
   /// In en, this message translates to:
-  /// **'Reading your statement...'**
+  /// **'Reading your statement…'**
   String get statementImportReading;
 
   /// Statement import: title when the PDF has no text.
@@ -9914,7 +10262,7 @@ abstract class AppLocalizations {
   /// Statement import: message when the PDF has no text layer.
   ///
   /// In en, this message translates to:
-  /// **'This PDF is a scan. Fincy can read only statements downloaded from your bank.'**
+  /// **'Fincy can read only statements downloaded from your bank.'**
   String get statementImportScan;
 
   /// Statement import: title when the PDF cannot be read as a statement.
@@ -10004,7 +10352,7 @@ abstract class AppLocalizations {
   /// Statement preview: rows that failed the balance check, appended to the counts line.
   ///
   /// In en, this message translates to:
-  /// **'{count} couldn\'t be read'**
+  /// **'{count, plural, =1{1 row couldn\'t be read} other{{count} rows couldn\'t be read}}'**
   String statementUnreadableRows(int count);
 
   /// Statement preview: message when no row is new.
@@ -10028,7 +10376,7 @@ abstract class AppLocalizations {
   /// Statement import: shown while rows are added.
   ///
   /// In en, this message translates to:
-  /// **'Adding payments...'**
+  /// **'Adding payments…'**
   String get statementImporting;
 
   /// Settings: statement import row, subtitle.

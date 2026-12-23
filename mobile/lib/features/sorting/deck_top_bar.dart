@@ -9,7 +9,7 @@ import '../../l10n/gen/app_localizations.dart';
 import '../../widgets/fincy_card.dart';
 
 /// The only chrome of a Full view deck: a round close button, the progress
-/// line (answered of the count when the page opened) and "{n} left". Keys are
+/// line (answered of the count when the page opened) and "{n} cards left". Keys are
 /// `{keyPrefix}-close` and `{keyPrefix}-progress`.
 class DeckTopBar extends StatelessWidget {
   const DeckTopBar({
@@ -89,11 +89,19 @@ class DeckTopBar extends StatelessWidget {
             ),
           ),
           const SizedBox(width: Space.s16),
-          Text(
-            l10n.justPaidLeft(total - answered),
-            style: Theme.of(
-              context,
-            ).textTheme.labelMedium!.copyWith(color: colors.text2),
+          // Wraps at large text rather than push the bar off the screen.
+          ConstrainedBox(
+            constraints: BoxConstraints(
+              maxWidth:
+                  MediaQuery.sizeOf(context).width * Sizes.rowTrailingShare,
+            ),
+            child: Text(
+              l10n.justPaidLeft(total - answered),
+              textAlign: TextAlign.end,
+              style: Theme.of(
+                context,
+              ).textTheme.labelMedium!.copyWith(color: colors.text2),
+            ),
           ),
         ],
       ),

@@ -54,7 +54,7 @@ void main() {
       await _tap(tester, find.byKey(const ValueKey('splits-tab-1')));
       expect(find.text('Flat 302 · +₹300'), findsOneWidget);
 
-      await _tap(tester, find.text('You are settled up with Rohan Mehta.'));
+      await _tap(tester, find.text('Balances with Rohan Mehta cancel out.'));
       expect(find.byType(PersonPage), findsOneWidget);
       expect(
         find.text('Balances with Rohan Mehta cancel out.'),

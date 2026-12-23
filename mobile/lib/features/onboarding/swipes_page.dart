@@ -10,6 +10,7 @@ import '../../app/theme/fincy_motion.dart';
 import '../../app/theme/first_run_tokens.dart';
 import '../../app/theme/rings_tokens.dart';
 import '../../app/theme/tokens.dart';
+import '../../app/import_controller.dart' show platformProvider;
 import '../../l10n/gen/app_localizations.dart';
 import '../../widgets/fincy_button.dart';
 import '../../widgets/fincy_scaffold.dart';
@@ -59,10 +60,12 @@ class _SwipesPageState extends ConsumerState<SwipesPage> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final colors = context.fincyColors;
+    // iPhone has no SMS access: its copy names emails and statements.
+    final ios = ref.watch(platformProvider) == TargetPlatform.iOS;
     final slides = [
-      (l10n.swipesTitle1, l10n.swipesBody1),
+      (l10n.swipesTitle1, ios ? l10n.swipesBody1Ios : l10n.swipesBody1),
       (l10n.swipesTitle2, l10n.swipesBody2),
-      (l10n.swipesTitle3, l10n.swipesBody3),
+      (l10n.swipesTitle3, ios ? l10n.swipesBody3Ios : l10n.swipesBody3),
     ];
     final last = slides.length - 1;
     // Each page: rings and copy, then a small heading over two sample rows,
@@ -142,7 +145,9 @@ class _SwipesPageState extends ConsumerState<SwipesPage> {
                 slide(
                   0,
                   _SmsToPayment(
-                    source: l10n.swipesSmsSource,
+                    source: ios
+                        ? l10n.swipesSmsSourceIos
+                        : l10n.swipesSmsSource,
                     time: l10n.swipesSmsTime,
                     sms: l10n.swipesSmsText,
                     payee: l10n.firstRunSampleSpend,

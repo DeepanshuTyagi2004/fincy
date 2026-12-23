@@ -456,7 +456,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(
         _where(tester).toString(),
-        Routes.transactionsFiltered(ids: [1, 2, 3]),
+        Routes.transactionsFiltered(ids: [1, 2, 3], title: 'Save more'),
       );
     });
 
@@ -475,7 +475,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(
         _where(tester).toString(),
-        Routes.transactionsFiltered(ids: [1, 2, 3, 4, 5]),
+        Routes.transactionsFiltered(ids: [1, 2, 3, 4, 5], title: 'Save more'),
       );
     });
   });

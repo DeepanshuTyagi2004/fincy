@@ -7,6 +7,7 @@ import '../../app/theme/fincy_colors.dart';
 import '../../app/theme/splits_tokens.dart';
 import '../../app/theme/tokens.dart';
 import '../../l10n/gen/app_localizations.dart';
+import '../../widgets/states.dart';
 import '../shell/fincy_snack.dart';
 import 'files_repository.dart';
 import 'group_avatar.dart' show fileBytesProvider;
@@ -375,7 +376,8 @@ class _PhotoViewer extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
-    final bytes = ref.watch(fileBytesProvider(id)).value;
+    final file = ref.watch(fileBytesProvider(id));
+    final bytes = file.value;
     return Scaffold(
       appBar: AppBar(
         leading: IconButton(
@@ -385,7 +387,14 @@ class _PhotoViewer extends ConsumerWidget {
         ),
       ),
       body: Center(
-        child: bytes == null
+        child: file.hasError
+            ? ErrorState(
+                title: l10n.splitsErrorTitle,
+                message: l10n.splitsErrorMessage,
+                actionLabel: l10n.splitsErrorRetry,
+                onAction: () => ref.invalidate(fileBytesProvider(id)),
+              )
+            : bytes == null
             ? const CircularProgressIndicator()
             : InteractiveViewer(
                 key: const ValueKey('photo-viewer'),

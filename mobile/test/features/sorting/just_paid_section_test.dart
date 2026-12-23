@@ -152,7 +152,7 @@ void main() {
     final engine = await openEngine(t, messages: unbrandedMessages);
     await _mount(t, engine);
     expect(find.text('Just paid'), findsOneWidget);
-    expect(find.text('4 left'), findsOneWidget);
+    expect(find.text('4 cards left'), findsOneWidget);
     expect(find.text('Swipe right for yes, left for later'), findsOneWidget);
     await t.tap(find.byKey(const ValueKey('just-paid-full-view')));
     await t.pumpAndSettle();
@@ -184,7 +184,7 @@ void main() {
     final rules = (await t.runAsync(engine.rules))!;
     expect(rules.single.pattern, first.rulePattern);
     expect(rules.single.category, first.guess);
-    expect(find.text('3 left'), findsOneWidget);
+    expect(find.text('3 cards left'), findsOneWidget);
   });
 
   shellTest('the switch off answers just this payment', (t) async {
@@ -196,7 +196,7 @@ void main() {
     await t.pumpAndSettle();
     await t.tap(_inTop(find.text('Shopping')));
     await _settle(t);
-    expect(find.text('3 left'), findsOneWidget);
+    expect(find.text('3 cards left'), findsOneWidget);
     expect((await t.runAsync(engine.rules))!, isEmpty);
   });
 
@@ -264,7 +264,7 @@ void main() {
       await _settle(t);
       final rules = (await t.runAsync(engine.rules))!;
       expect(rules.single.category, 'shopping');
-      expect(find.text('3 left'), findsOneWidget);
+      expect(find.text('3 cards left'), findsOneWidget);
     });
 
     shellTest('$mode: Yes tapped twice answers once', (t) async {
@@ -277,7 +277,7 @@ void main() {
       await _settle(t);
       final rules = (await t.runAsync(engine.rules))!;
       expect(rules.single.category, first.guess);
-      expect(find.text('3 left'), findsOneWidget);
+      expect(find.text('3 cards left'), findsOneWidget);
     });
   }
 
@@ -325,13 +325,13 @@ void main() {
     await t.pump(const Duration(milliseconds: 20));
     await t.pump(const Duration(milliseconds: 100));
     expect(topDx(t), 0);
-    expect(find.text('4 left'), findsOneWidget);
+    expect(find.text('4 cards left'), findsOneWidget);
     final preview = t.widget<Opacity>(
       find.byKey(const ValueKey('swipeDeckPreviewRight')),
     );
     expect(preview.opacity, 1);
     await _settle(t);
-    expect(find.text('3 left'), findsOneWidget);
+    expect(find.text('3 cards left'), findsOneWidget);
     expect((await t.runAsync(engine.rules))!, hasLength(1));
   });
 
@@ -341,7 +341,7 @@ void main() {
     final first = t.widget<QuestionCard>(_top).question.key;
     await _swipe(t, -300);
     expect(t.widget<QuestionCard>(_top).question.key, isNot(first));
-    expect(find.text('4 left'), findsOneWidget);
+    expect(find.text('4 cards left'), findsOneWidget);
   });
 
   shellTest('swipe is disabled while flipped', (t) async {
@@ -350,7 +350,7 @@ void main() {
     await t.tap(_inTop(find.text('Change')));
     await _settle(t);
     await _swipe(t, 300);
-    expect(find.text('4 left'), findsOneWidget);
+    expect(find.text('4 cards left'), findsOneWidget);
     expect((await t.runAsync(engine.rules))!, isEmpty);
   });
 
@@ -373,7 +373,7 @@ void main() {
     await t.pump(const Duration(milliseconds: 100));
     expect(find.text('Pick a category first'), findsOneWidget);
     await t.pumpAndSettle(const Duration(seconds: 3));
-    expect(find.text('1 left'), findsOneWidget);
+    expect(find.text('1 card left'), findsOneWidget);
   });
 
   shellTest('the screen-reader right action flips a card with no guess', (
@@ -505,7 +505,7 @@ void main() {
     final done = _swipe(t, -300);
     await done;
     expect(find.byType(QuestionCard), findsOneWidget);
-    expect(find.text('1 left'), findsOneWidget);
+    expect(find.text('1 card left'), findsOneWidget);
   });
 
   shellTest('the deck hugs the front and grows for the back', (t) async {
@@ -807,7 +807,7 @@ void main() {
       expect(all[ids[1]]!.categorySource, CategorySource.none);
       // The card is back, showing the live payment, to be asked again.
       expect(t.widget<QuestionCard>(_top).question.shown.id, ids[1]);
-      expect(find.text('1 left'), findsOneWidget);
+      expect(find.text('1 card left'), findsOneWidget);
     });
 
     shellTest('on a flipped card the screen-reader yes takes the guess', (
@@ -844,7 +844,7 @@ void main() {
       final all = await ledger(t, engine);
       expect(all[ids[0]]!.categorySource, CategorySource.none);
       expect(all[ids[1]]!.categorySource, CategorySource.none);
-      expect(find.text('2 left'), findsOneWidget);
+      expect(find.text('2 cards left'), findsOneWidget);
     });
 
     shellTest('a pick commits its own card even if the list reorders', (
@@ -921,7 +921,7 @@ void main() {
     await _mount(t, engine);
     await _swipe(t, -300);
     expect(find.textContaining('full view page'), findsNothing);
-    expect(find.text('4 left'), findsOneWidget);
+    expect(find.text('4 cards left'), findsOneWidget);
   });
 
   shellTest('the card front tells a screen reader it opens Full view', (

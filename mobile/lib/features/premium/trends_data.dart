@@ -57,9 +57,11 @@ QuestionPeriod trendsRange(DateTime now) {
 /// the settled ledger changes.
 final recurringProvider = FutureProvider<List<RecurringPayment>>((ref) async {
   ref.watch(ledgerProvider);
+  // A payee drops off 35 days after its last payment, ledger change or not.
+  final now = ref.watch(nowProvider);
   final engine = ref.watch(engineProvider);
   await untilSettled(ref);
-  return engine.recurring();
+  return engine.recurring(nowUtc: now);
 });
 
 /// Dots lit of [dots] for [amount] against the larger flow [max] (prototype

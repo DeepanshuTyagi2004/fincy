@@ -1,3 +1,4 @@
+import 'package:fincy/app/user_name.dart';
 import 'package:fincy/app/providers.dart';
 import 'package:fincy/features/splits/share_text.dart';
 import 'package:fincy/features/splits/split_detail_sheet.dart';
@@ -58,9 +59,9 @@ void main() {
     ) async {
       await _open(tester, _api(_split(updatedBy: rohanId)));
       expect(find.byType(SplitDetailSheet), findsOneWidget);
-      expect(find.text('Added by You · 5 Dec 2026'), findsOneWidget);
+      expect(find.text('Added by you · 5 Dec 2026'), findsOneWidget);
       expect(find.text('Edited by Rohan Mehta'), findsOneWidget);
-      expect(find.text('Paid by You'), findsOneWidget);
+      expect(find.text('Paid by you'), findsOneWidget);
       expect(find.text('5 Dec 2026'), findsOneWidget);
       await tester.tap(find.text('Edit'));
       await tester.pumpAndSettle();
@@ -212,7 +213,7 @@ void main() {
       await tester.tap(find.text('Try again'));
       await tester.pumpAndSettle();
       expect(find.byType(ErrorState), findsNothing);
-      expect(find.text('Paid by You'), findsOneWidget);
+      expect(find.text('Paid by you'), findsOneWidget);
     });
 
     shellTest('an unknown adder shows as Someone', (tester) async {
@@ -257,7 +258,7 @@ void main() {
         matching: find.text(text),
       );
       expect(inReceipt('₹3,240'), findsNWidgets(2));
-      expect(find.text('Paid by You'), findsOneWidget);
+      expect(find.text('Paid by you'), findsOneWidget);
       expect(inReceipt('You'), findsOneWidget);
       expect(inReceipt('Rohan Mehta'), findsOneWidget);
       expect(inReceipt('₹1,620'), findsNWidgets(2));
@@ -301,8 +302,31 @@ void main() {
       await tester.tap(find.text('Share'));
       await tester.pumpAndSettle();
       expect(shared, [
-        'BESCOM electricity, ₹3,240. Paid by You on 5 Dec 2026.\n'
-            'You: ₹1,620\nRohan Mehta: ₹1,620',
+        'BESCOM electricity, ₹3,240. Paid by me on 5 Dec 2026.\n'
+            'Me: ₹1,620\nRohan Mehta: ₹1,620',
+      ]);
+    });
+
+    shellTest('the shared text names the user', (tester) async {
+      final shared = <String>[];
+      await openSplits(
+        tester,
+        _api(_split()),
+        location: '/group/$flatId',
+        overrides: [
+          inviteSharerProvider.overrideWithValue((t) async => shared.add(t)),
+          userNameProvider.overrideWithValue('Asha'),
+        ],
+      );
+      await tester.ensureVisible(find.text('BESCOM electricity'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('BESCOM electricity'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Share'));
+      await tester.pumpAndSettle();
+      expect(shared, [
+        'BESCOM electricity, ₹3,240. Paid by Asha on 5 Dec 2026.\n'
+            'Asha: ₹1,620\nRohan Mehta: ₹1,620',
       ]);
     });
 

@@ -53,6 +53,14 @@ class _InsightsPageState extends ConsumerState<InsightsPage> {
     final now = ref.watch(nowProvider);
     final ist = istNow(now);
     void openMonth() => context.push(Routes.calendarOf(ist.year, ist.month));
+    // The calendar shows spending only, so money received opens its list.
+    void openReceived() => context.push(
+      Routes.transactionsFiltered(
+        from: DateTime.utc(ist.year, ist.month),
+        to: DateTime.utc(ist.year, ist.month + 1, 0),
+        receivedOnly: true,
+      ),
+    );
     final month = monthName(ist.month, locale);
     // DateTime rolls month 0 back to December.
     final lastMonth = DateTime.utc(ist.year, ist.month - 1).month;
@@ -162,7 +170,9 @@ class _InsightsPageState extends ConsumerState<InsightsPage> {
                         child: EmptyState(
                           icon: Icons.donut_large_rounded,
                           title: l10n.insightsCategoriesTitle,
-                          message: l10n.insightsCategoriesMessage,
+                          message: received
+                              ? l10n.insightsCategoriesReceivedMessage
+                              : l10n.insightsCategoriesMessage,
                         ),
                       ),
                     );
@@ -200,14 +210,21 @@ class _InsightsPageState extends ConsumerState<InsightsPage> {
               Entrance(
                 index: 3,
                 // Trends is Premium (#70): Free taps through to the paywall.
+                // It charts spending only, so Received opens its payments.
                 child: SectionHeader(
-                  title: l10n.insightsOverviewTitle,
+                  title: switch (_tab) {
+                    _InsightTab.overview => l10n.insightsMonthOverviewTitle,
+                    _InsightTab.spent => l10n.insightsOverviewTitle,
+                    _InsightTab.received => l10n.insightsReceivedTitle,
+                  },
                   actionLabel: l10n.insightsViewAll,
-                  onAction: () => PremiumGate.run(
-                    context,
-                    ref,
-                    () => context.push(Routes.trends),
-                  ),
+                  onAction: received
+                      ? openReceived
+                      : () => PremiumGate.run(
+                          context,
+                          ref,
+                          () => context.push(Routes.trends),
+                        ),
                 ),
               ),
               const SizedBox(height: Space.s16),
@@ -247,7 +264,8 @@ class _InsightsPageState extends ConsumerState<InsightsPage> {
                                     child: _Total(
                                       caption: l10n.insightsTabReceived,
                                       amount: s.income,
-                                      onTap: openMonth,
+                                      onTap: openReceived,
+                                      opensList: true,
                                     ),
                                   ),
                                 ],
@@ -256,7 +274,8 @@ class _InsightsPageState extends ConsumerState<InsightsPage> {
                                 amount: _tab == _InsightTab.spent
                                     ? s.spend
                                     : s.income,
-                                onTap: openMonth,
+                                onTap: received ? openReceived : openMonth,
+                                opensList: received,
                               ),
                       ),
               ),
@@ -295,12 +314,18 @@ class _Reading extends StatelessWidget {
 /// An amount as a Geist ₹ and dot digits, scaled down to fit. The exact
 /// amount, paise included, is the spoken value.
 class _Total extends StatelessWidget {
-  const _Total({required this.amount, required this.onTap, this.caption});
+  const _Total({
+    required this.amount,
+    required this.onTap,
+    this.opensList = false,
+    this.caption,
+  });
 
   final Paise amount;
 
-  /// Opens this month's calendar (#106).
+  /// Opens this month's calendar (#106), or with [opensList] the payments.
   final VoidCallback onTap;
+  final bool opensList;
   final String? caption;
 
   @override
@@ -318,7 +343,7 @@ class _Total extends StatelessWidget {
       value: l10n.amountLabel(exact),
       excludeSemantics: true,
       button: true,
-      hint: l10n.chartOpensCalendar,
+      hint: opensList ? l10n.chartOpensPayments : l10n.chartOpensCalendar,
       onTap: onTap,
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,

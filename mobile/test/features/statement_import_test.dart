@@ -135,7 +135,7 @@ void main() {
       expect(find.text('••'), findsOneWidget);
       expect(find.text('1 Dec 2026 to 5 Dec 2026'), findsOneWidget);
       expect(
-        find.text('1 already in Fincy · 4 new · 1 couldn\'t be read'),
+        find.text('1 already in Fincy · 4 new · 1 row couldn\'t be read'),
         findsOneWidget,
       );
       await tester.tap(_add4);
@@ -195,10 +195,7 @@ void main() {
       await _open(tester, _FakePdf(['', '  \n ']));
       await _choose(tester);
       expect(
-        find.text(
-          'This PDF is a scan. Fincy can read only statements downloaded '
-          'from your bank.',
-        ),
+        find.text('Fincy can read only statements downloaded from your bank.'),
         findsOneWidget,
       );
       await tester.tap(find.text('Choose another PDF'));
@@ -246,7 +243,7 @@ void main() {
       await settleReal(tester);
       // The SMS row is on account 1234, so all five readable rows are new.
       expect(
-        find.text('0 already in Fincy · 5 new · 1 couldn\'t be read'),
+        find.text('0 already in Fincy · 5 new · 1 row couldn\'t be read'),
         findsOneWidget,
       );
       await tester.tap(find.text('Add 5 payments'));
@@ -268,7 +265,7 @@ void main() {
       await settleReal(tester);
       expect(find.text('HDFC Bank'), findsOneWidget);
       expect(
-        find.text('0 already in Fincy · 5 new · 1 couldn\'t be read'),
+        find.text('0 already in Fincy · 5 new · 1 row couldn\'t be read'),
         findsOneWidget,
       );
       await tester.tap(find.text('Add 5 payments'));
@@ -295,7 +292,7 @@ void main() {
       await tester.tap(_add5);
       await settleReal(tester);
       expect(find.text('Couldn\'t add the payments. Try again.'), findsOne);
-      expect(find.text('Adding payments...'), findsNothing);
+      expect(find.text('Adding payments…'), findsNothing);
       expect(_add5, findsOneWidget);
     });
 

@@ -91,6 +91,8 @@ Future<CategoryChoice?> showCategorySheet(
             Text(
               entry.cashPartOf != null
                   ? l10n.txnCategorySheetNoteCashPart
+                  : entry.isManual
+                  ? l10n.txnCategorySheetNoteManual
                   : !canRemember
                   ? l10n.txnCategorySheetNoteNoPayee
                   : credit

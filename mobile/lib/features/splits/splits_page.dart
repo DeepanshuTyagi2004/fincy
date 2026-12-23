@@ -188,6 +188,15 @@ class _ContentState extends State<_Content> {
   /// The chosen tab; Groups first.
   int? _tab;
 
+  /// One group row's balance.
+  Widget _groupBalance(List<BalanceBreakdown> breakdown, String groupId) =>
+      _GroupBalance(
+        net: groupNet(breakdown, groupId),
+        cancelsOut: breakdown.any(
+          (b) => b.parts.any((p) => p.groupId == groupId && p.netPaise != 0),
+        ),
+      );
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
@@ -237,6 +246,8 @@ class _ContentState extends State<_Content> {
             Entrance(
               index: 0,
               child: _Summary(
+                // Someone owes something, even when the net is zero.
+                open: nets.any((n) => n != 0),
                 owed: widget.owedToYou,
                 owe: owe,
                 lent: summary?.lentThisMonth,
@@ -354,9 +365,7 @@ class _ContentState extends State<_Content> {
                             subtitle: l10n.splitsMembersCount(g.memberCount),
                             trailing: widget.breakdown == null
                                 ? null
-                                : _GroupBalance(
-                                    net: groupNet(widget.breakdown!, g.id),
-                                  ),
+                                : _groupBalance(widget.breakdown!, g.id),
                             onTap: () => context.push(Routes.groupOf(g.id)),
                           ),
                       ]),
@@ -381,9 +390,12 @@ int groupNet(List<BalanceBreakdown> breakdown, String groupId) => breakdown
 
 /// Your balance in a group, at the end of its row.
 class _GroupBalance extends StatelessWidget {
-  const _GroupBalance({required this.net});
+  const _GroupBalance({required this.net, required this.cancelsOut});
 
   final int net;
+
+  /// Something is owed, for a [net] of zero.
+  final bool cancelsOut;
 
   @override
   Widget build(BuildContext context) {
@@ -395,7 +407,10 @@ class _GroupBalance extends StatelessWidget {
         ? (l10n.splitsYouGetBack(amount), colors.accent)
         : net < 0
         ? (l10n.splitsGroupYouOwe(amount), colors.text)
-        : (l10n.splitsGroupSettled, colors.text3);
+        : (
+            cancelsOut ? l10n.splitsBalancesCancelOut : l10n.splitsGroupSettled,
+            colors.text3,
+          );
     return Text(
       label,
       textAlign: TextAlign.end,
@@ -407,7 +422,14 @@ class _GroupBalance extends StatelessWidget {
 /// The hero: the net with you, big; owed to you and you owe, small; and the
 /// month's lent line. Dashes until loaded (#95).
 class _Summary extends StatelessWidget {
-  const _Summary({required this.owed, required this.owe, required this.lent});
+  const _Summary({
+    required this.open,
+    required this.owed,
+    required this.owe,
+    required this.lent,
+  });
+
+  final bool open;
 
   /// Null until the month's totals load: a dash, not a zero.
   final int? owed;
@@ -454,7 +476,12 @@ class _Summary extends StatelessWidget {
             if (net == null)
               Text('–', style: text.headlineMedium)
             else if (net == 0)
-              Text(l10n.splitsSettledUp, style: text.headlineMedium)
+              Text(
+                open || owe != 0 || owed != 0
+                    ? l10n.splitsBalancesCancelOut
+                    : l10n.splitsSettledUp,
+                style: text.headlineMedium,
+              )
             else
               AmountText(
                 Paise(net),
