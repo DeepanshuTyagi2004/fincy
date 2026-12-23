@@ -136,7 +136,9 @@ Banks _judge(BankMatch banks) => (
 /// Matches every row of [reading] to the ledger, one to one, and works out
 /// the time of each row to add. Deterministic: UTR matches first, then rows on
 /// the account, then debit card payments under the card's own ending; within
-/// each by closest day, then oldest ledger id; rows in statement order. A row
+/// each rows a message made before typed-in ones, then by closest day, then
+/// oldest ledger id; rows in statement order. A row then gives its ledger row
+/// up for another of its candidates when a row with no match needs it. A row
 /// that debit cards of two endings fit is ambiguous and matches neither.
 Future<List<_Planned>> _plan(
   FincyDatabase db,
@@ -270,6 +272,11 @@ Future<List<_Planned>> _plan(
     return ref != null && ref.isNotEmpty && l.row.reference == ref;
   }
 
+  // Two cards, one account: which of them is its card is unknown.
+  bool ambiguous(List<_Ledger> options) =>
+      options.every((l) => l.byCard) &&
+      {for (final l in options) l.card}.length > 1;
+
   // Two references are two payments, as when the statement comes first.
   bool otherReference(_Planned p, _Ledger l) {
     final line = p.row.reference ?? '';
@@ -289,28 +296,69 @@ Future<List<_Planned>> _plan(
           );
 
   void assign(bool Function(_Planned, _Ledger) wanted) {
+    // What each row could take in this pass, best first.
+    final candidates = <_Planned, List<_Ledger>>{};
     for (final p in planned) {
       if (p.present) continue;
       final options = [
         for (final l in ledger)
           if (fits(p, l) && samePayee(p, l) && wanted(p, l)) l,
       ];
-      if (options.isEmpty) continue;
-      // Two cards, one account: which of them is its card is unknown.
-      if (options.every((l) => l.byCard) &&
-          {for (final l in options) l.card}.length > 1) {
-        continue;
-      }
       options.sort((a, b) {
         // A row a message made is the likelier payment than one typed in.
         if (a.typedIn != b.typedIn) return a.typedIn ? 1 : -1;
         final byDay = a.daysFrom(p.row.day).compareTo(b.daysFrom(p.row.day));
         return byDay != 0 ? byDay : a.row.id.compareTo(b.row.id);
       });
-      final pick = options.first;
-      used.add(pick.row.id);
-      p.match = pick;
-      p.at = pick.row.occurredAt.toUtc();
+      candidates[p] = options;
+    }
+
+    final holders = <_Ledger, _Planned>{};
+    void take(_Planned p, _Ledger l) {
+      holders[l] = p;
+      used.add(l.row.id);
+      p.match = l;
+      p.at = l.row.occurredAt.toUtc();
+    }
+
+    for (final MapEntry(key: p, value: options) in candidates.entries) {
+      final free = [
+        for (final l in options)
+          if (!holders.containsKey(l)) l,
+      ];
+      if (free.isNotEmpty && !ambiguous(free)) take(p, free.first);
+    }
+
+    // Matches [unmatched] by moving rows to other candidates of theirs, the
+    // fewest that free one it fits (an augmenting path, breadth first).
+    void makeRoomFor(_Planned unmatched) {
+      final reachedFrom = <_Ledger, _Planned>{};
+      final queue = [unmatched];
+      for (var i = 0; i < queue.length; i++) {
+        for (final l in candidates[queue[i]]!) {
+          if (reachedFrom.containsKey(l)) continue;
+          reachedFrom[l] = queue[i];
+          final holder = holders[l];
+          if (holder != null) {
+            if (!ambiguous(candidates[holder]!)) queue.add(holder);
+            continue;
+          }
+          _Ledger? free = l;
+          while (free != null) {
+            final mover = reachedFrom[free]!;
+            final left = mover.match;
+            take(mover, free);
+            free = left;
+          }
+          return;
+        }
+      }
+    }
+
+    // A later row may fit only what an earlier one took: left as it is, it
+    // would be added as a second payment.
+    for (final MapEntry(key: p, value: options) in candidates.entries) {
+      if (!p.present && !ambiguous(options)) makeRoomFor(p);
     }
   }
 

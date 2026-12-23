@@ -48,6 +48,7 @@ For each supported bank or provider template:
 
 ## Statement import (engine tests)
 - [ ] A statement row matches a ledger row of the same amount and direction on the same or an adjacent IST day; matching is one to one.
+- [ ] A row whose only candidate is taken makes the row that took it move to another candidate; nothing is added while a chain of moves can match both.
 - [ ] A UTR match wins over a closer date; a ledger row without an account on the same bank matches.
 - [ ] Added rows are `statement` payments with their balance, counted in the month; a re-import adds nothing.
 - [ ] An added missed credit closes the balance gap and sits after the same-day row it follows.
