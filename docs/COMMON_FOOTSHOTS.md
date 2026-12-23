@@ -491,3 +491,9 @@ A word learned from stored rows that include `learned` ones feeds itself: undoin
 
 The cash part of a split share (#96) is a transaction with no events, the same shape as a hand-added entry. Anything that treats "no events" as "the user typed it" would then act on it: statement import matched a bank row to it (and dropped the real payment), recurring counted it as a second charge, Today and category questions asked about it, and the fast classify tier could pair it as a transfer. Check `cashParts` wherever rows are matched or counted as separate payments. A new one-off backfill that forces `reclassify` also reruns scan matching and expiry, so only force it when there is something to backfill.
 
+## Sharing one ledger read between callers (audit #81)
+
+- **Do not key a cache on drift's table notifications.** They arrive as stream events, so a caller can run before the cache hears of a write. `_readLedger` asks SQLite (`total_changes`, `data_version`) at each call.
+- **`total_changes` does not go back on rollback.** A result built inside a transaction and kept would show rolled-back rows. Reads in a transaction are never kept, and never join a build from outside (its queries wait for the transaction: deadlock). `FincyDatabase.transaction` marks its zone for this; `exclusively` does not, so do not read the ledger inside it.
+- **Both numbers are per connection.** A read pool (`readPool` on `NativeDatabase`) would break the sharing: two reads could ask different connections.
+- **The shared lists are unmodifiable.** Sort a copy, as `watchLedger` does.
