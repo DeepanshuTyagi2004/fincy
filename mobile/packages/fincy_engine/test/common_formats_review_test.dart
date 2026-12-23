@@ -3,6 +3,8 @@ import 'dart:io';
 
 import 'package:drift/native.dart';
 import 'package:fincy_engine/fincy_engine.dart';
+import 'package:fincy_engine/src/reconcile/cross_channel.dart'
+    show narrationCouldBeCash;
 import 'package:test/test.dart';
 
 import 'history_archive.dart';
@@ -45,6 +47,74 @@ void main() {
   }
 
   bool counts(LedgerEntry r) => r.ledgerClass != LedgerClass.needsReview;
+
+  test('a row that says how it was paid is never cash', () {
+    for (final way in ['POS', 'ACH', 'CHQ', 'EMI', 'NEFT']) {
+      expect(
+        narrationCouldBeCash('$way 4321 ATM ROAD WDL', '633813409040'),
+        isFalse,
+        reason: way,
+      );
+      expect(narrationCouldBeCash('$way CASH CORNER', null), isFalse);
+    }
+    expect(narrationCouldBeCash('ATM WDL SECTOR 12', '633813409040'), isTrue);
+    expect(narrationCouldBeCash(null, null), isTrue);
+  });
+
+  test('a machine word is cash beside a reference only where it starts', () {
+    const reference = '633813409041';
+    for (final cash in [
+      'ATM WDL SECTOR 9',
+      'NFS CASH SECTOR 9',
+      'NWD-SECTOR 9',
+    ]) {
+      expect(narrationCouldBeCash(cash, reference), isTrue, reason: cash);
+    }
+    for (final shop in [
+      'POS NFS STORES',
+      'CHEMIST NFS STORES',
+      'SECTOR 9 ATM ROAD DAIRY',
+    ]) {
+      expect(narrationCouldBeCash(shop, reference), isFalse, reason: shop);
+    }
+  });
+
+  // Bundles before version 9 held the second of two telling one payment.
+  for (final (name, second, spent) in [
+    ('another sender code of the bank stays held', 'VM-CBSSBI', 64000),
+    ('the same sender counts again', 'VM-SBIUPI', 128000),
+  ]) {
+    test('a held second telling by $name', () async {
+      const paid =
+          'Rs 640.00 debited from A/c XX5523 to TARA PILLAI on 03-12-26.';
+      final engine = await open();
+      final archive = FakeArchive([
+        (id: 1, sms: sms('VM-SBIUPI', paid)),
+        (
+          id: 2,
+          sms: IncomingSms(
+            sender: second,
+            body: RawText('$paid Thank you.'),
+            receivedAt: at.add(const Duration(minutes: 12)),
+            inboxId: 2,
+          ),
+        ),
+      ]);
+      await engine.backfill(archive).drain<void>();
+      // As the old app left them: the payee unread, the second one held.
+      for (final sql in [
+        'UPDATE source_events SET counterparty = NULL',
+        'UPDATE transactions SET counterparty = NULL',
+        "UPDATE transactions SET ledger_class = 'needsReview' "
+            'WHERE id = (SELECT MAX(id) FROM transactions)',
+      ]) {
+        await engine.database.customStatement(sql);
+      }
+      await engine.rescan(archive).drain<void>();
+      await engine.rescan(archive).drain<void>();
+      expect((await engine.monthSummary(2026, 12)).spend.value, spent);
+    });
+  }
 
   group('a failed, refunded or promised payment never counts', () {
     for (final (sender, body) in [

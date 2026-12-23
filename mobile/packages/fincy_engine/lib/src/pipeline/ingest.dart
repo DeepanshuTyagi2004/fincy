@@ -573,13 +573,34 @@ Future<void> _refreshGuess(
   final kinds = await db.eventKindsOf({
     for (final t in [...timed, ...dated]) t.id,
   });
-  final rival = [
-    ...timed,
-    for (final t in dated)
-      if (isStatementOnly(_kindsOf(kinds, t).channels)) t,
-  ].any((t) => mayBeOnePayment(own, _candidateOf(t, _kindsOf(kinds, t))));
+  final rival =
+      [
+        ...timed,
+        for (final t in dated)
+          if (isStatementOnly(_kindsOf(kinds, t).channels)) t,
+      ].any((t) {
+        final events = _kindsOf(kinds, t);
+        final other = _candidateOf(t, events);
+        if (!events.channels.contains(source.channel)) {
+          return mayBeOnePayment(own, other);
+        }
+        // As in a fresh import, a row its own channel told of is another payment,
+        // but for two kinds of SMS about one.
+        return source.channel == Channel.sms &&
+            mayBeOneSms(
+              own,
+              other,
+              sameKind: events.templateIds
+                  .map((id) => _smsKindOf(parser, id))
+                  .contains(_smsKindOf(parser, stamp.templateId)),
+            );
+      });
   var held =
       rival ||
+      await _toldByAnotherCode(db, parser, source, facts, [
+        for (final t in timed)
+          if (_kindsOf(kinds, t).templateIds.every(isGenericTemplateId)) t,
+      ]) ||
       _isUnsure(
         facts,
         source.channel,
@@ -704,6 +725,51 @@ bool _counted(TxnRow row, String? templateId, Channel channel) =>
       fromPaymentApp: channel == Channel.notification,
       cashWithdrawal: isCashTemplateId(templateId),
     );
+
+/// Whether this SMS and the generic one behind a row of [rows] came from two
+/// sender codes of the bank, telling one payment: bundles before version 9
+/// held the second. Not so when both quote a reference.
+Future<bool> _toldByAnotherCode(
+  FincyDatabase db,
+  Parser parser,
+  _Source source,
+  TransactionFacts facts,
+  List<TxnRow> rows,
+) async {
+  if (source.channel != Channel.sms) return false;
+  for (final row in rows) {
+    if (facts.reference != null && row.reference != null ||
+        row.accountLast4 != null && row.accountLast4 != facts.accountLast4 ||
+        row.occurredAt.difference(facts.occurredAt).abs() >
+            const Duration(minutes: 15)) {
+      continue;
+    }
+    final senders = await (db.select(db.sourceEvents).join([
+      innerJoin(
+        db.txnEvents,
+        db.txnEvents.eventId.equalsExp(db.sourceEvents.id),
+      ),
+    ])..where(db.txnEvents.txnId.equals(row.id))).get();
+    if (senders.any((e) {
+      final event = e.readTable(db.sourceEvents);
+      return event.channel == Channel.sms.name &&
+          parser.eventSenderCode(event.sender) != source.code;
+    })) {
+      return true;
+    }
+  }
+  return false;
+}
+
+enum _SmsKind { generic, companion, detailed }
+
+/// A payment has at most one SMS of each kind.
+_SmsKind _smsKindOf(Parser parser, String? templateId) =>
+    isGenericTemplateId(templateId)
+    ? _SmsKind.generic
+    : templateId != null && parser.isCompanionTemplate(templateId)
+    ? _SmsKind.companion
+    : _SmsKind.detailed;
 
 /// What of a stamp decides whether its row counts.
 (bool, bool, bool) _countingOf(String? templateId) => (

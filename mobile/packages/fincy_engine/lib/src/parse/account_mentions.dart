@@ -248,7 +248,7 @@ _Phrase _phraseEndingAt(List<String> chunks, int end) {
         ? null
         : chunks[at - 1].replaceAll(_notLetters, ''),
     possessive: possessive,
-    joined: words.any(_joins.contains),
+    joined: _joined(words),
   );
   var i = end - 1;
   for (; i >= 0 && words.length <= _longestName; i--) {
@@ -275,6 +275,14 @@ _Phrase _phraseEndingAt(List<String> chunks, int end) {
 final _capitals = RegExp(r"^[A-Z.'&]+$");
 const _greetings = {'dear', 'hi', 'hello'};
 const _joins = {'and', '&', 'of'};
+
+/// The "of" of "Bank of India" is part of a name.
+bool _joined(List<String> words) => words.indexed.any((w) {
+  final (i, word) = w;
+  final inBankName =
+      word == 'of' && i > 0 && words[i - 1] == 'bank' && i + 1 < words.length;
+  return _joins.contains(word) && !inBankName;
+});
 
 /// A name of more words than this is not one.
 const _longestName = 5;

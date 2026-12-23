@@ -544,12 +544,12 @@ The cash part of a split share (#96) is a transaction with no events, the same s
 - **Fix:** `accountMentions` (`parse/account_mentions.dart`) finds every account once and records only what the text states: the side of the payment, "your", a person's name, a loan or bill. Add a new wording there, never a regex in one caller. Where the text does not say, it says nothing, and the callers keep the plain reading (the first masked account).
 - **Names:** read the whole phrase before the account, never one word: "MOHAN S a/c", "ANAND MAHINDRA a/c". Only the sending bank's own words (`BankInfo.words`) are not a person, and "gold" or "royal" is an account type only after "your" or a bank word. "Your Airtel account" is not the user's bank account.
 - **Direction first, then the account:** in a credit the "to" account is the user's, in a debit the "from" account.
-- **Cash:** a withdrawal under a card's ending may be one payment only with something that could be cash (`cardAndAccount`, `narrationCouldBeCash`): never with a UPI id, a 12-digit reference, a shop or a credit card.
+- **Cash:** a withdrawal under a card's ending may be one payment only with something that could be cash (`cardAndAccount`, `narrationCouldBeCash`): never with a UPI id, a 12-digit reference, a shop or a credit card. "ATM" or "WDL" in a statement row is cash whatever its reference. A row starting POS, ACH, CHQ, EMI or NEFT is not cash, even with those words. A rescan must judge rivals as ingest does: two SMS of one kind are two payments.
 
 ## A rescan that finds payments can double what the user typed
 
 - **Symptom:** an alert was dropped or held, so the user added the payment by hand. A newer bundle reads it on the rescan, and the month counts it twice.
-- **Fix:** on a rescan only, a newly counted payment with a typed entry (no message made it, and it is not a split's cash part) of the same amount and direction within a day is held. The entry records the row it stands for (`holdsPayment`), so one entry holds one payment and a second rescan decides the same. A row the user confirmed stays counted.
+- **Fix:** on a rescan only, a newly counted payment with a typed entry (no message made it, and it is not a split's cash part) of the same amount and direction within a day is held. A `typed_hold:<id>` cursor on the entry records the row it stands for, so one entry holds one payment and a second rescan decides the same. It is not in `user_decisions`: the user decided nothing. A row the user confirmed stays counted, and a payment that counted before the rescan counts again when the rescan makes it again. Read the typed entries once per rescan (`typedEntries`): a day of one amount holds hundreds of rows.
 
 ## A template that reads only how a message opens
 

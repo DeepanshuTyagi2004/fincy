@@ -218,6 +218,19 @@ void main() {
             'HDFC Bank', '7781', 'ATM WDL PUNE', null, 300000,
           ),
           (
+            'its own row, named as cash with a reference', 'VM-HDFCBK', //
+            cardSms, 'hdfc', 'HDFC Bank', '7781', 'ATM WDL PUNE', //
+            '700000000612', 300000,
+          ),
+          (
+            'a shop with cash in its name', 'VM-HDFCBK', cardSms, 'hdfc', //
+            'HDFC Bank', '7781', 'CASH AND CARRY', '700000000613', 600000,
+          ),
+          (
+            'a UPI payment naming an ATM', 'VM-HDFCBK', cardSms, 'hdfc', //
+            'HDFC Bank', '7781', 'UPI-ATM REPAIRS', '700000000614', 600000,
+          ),
+          (
             'its own row, no name', 'VM-ICICIT', iciciCardSms, 'icici', //
             'ICICI Bank', '7781', null, null, 300000,
           ),
@@ -288,6 +301,66 @@ void main() {
       });
     }
   }
+
+  test('two held withdrawals of one amount count after a rescan, as in a '
+      'fresh import', () async {
+    final archive = FakeArchive([
+      (id: 1, sms: sms('VM-HDFCBK', accountSms)),
+      (
+        id: 3,
+        sms: sms(
+          'VM-HDFCBK',
+          accountSms.replaceFirst('8200', '5200'),
+          minute: 2,
+        ),
+      ),
+    ]);
+    final engine = await open();
+    await engine.backfill(archive).drain<void>();
+    expect(await spend(engine), const Paise(600000));
+    // As an older version stored them: no cash stamp, held for review.
+    await engine.database.customStatement(
+      "UPDATE source_events SET template_id = 'generic'",
+    );
+    await engine.database.customStatement(
+      "UPDATE transactions SET ledger_class = 'needsReview'",
+    );
+    await engine.rescan(archive).drain<void>();
+    expect(await spend(engine), const Paise(600000));
+  });
+
+  test("a held guess beside the bank's own alert stays held after a "
+      'rescan', () async {
+    final archive = FakeArchive([
+      (
+        id: 1,
+        sms: sms(
+          'VM-HDFCBK',
+          'Sent Rs.3000.00\nFrom HDFC Bank A/C *7781\nTo SAMPLE STORE\n'
+              'On 03/12/26\nRef 700000000605\nNot You?\nCall 18002586161',
+        ),
+      ),
+      (
+        id: 5,
+        sms: sms(
+          'VM-HDFCBK',
+          'Rs 3000 debited from A/c XX7781 to OTHER MART on 03-12-26.',
+          minute: 4,
+        ),
+      ),
+    ]);
+    final engine = await open();
+    await engine.backfill(archive).drain<void>();
+    expect(await spend(engine), const Paise(300000));
+    // The older version read another payee, so the rescan refreshes it.
+    await engine.database.customStatement(
+      "UPDATE source_events SET counterparty = 'X' WHERE template_id = "
+      "'generic'",
+    );
+    await engine.rescan(archive).drain<void>();
+    expect(await spend(engine), const Paise(300000));
+    expect((await engine.monthSummary(2026, 12)).needsReview, 1);
+  });
 
   test("a held debit of another person stays held after two rescans", () async {
     final archive = FakeArchive([

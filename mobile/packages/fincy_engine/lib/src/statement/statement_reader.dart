@@ -3,6 +3,7 @@ import '../domain/money.dart';
 import '../domain/transaction.dart';
 import '../parse/bundle.dart';
 import '../parse/generic.dart';
+import '../reconcile/cross_channel.dart' show notCashNarration;
 
 /// One row read from a bank statement. Holds a payee read from statement
 /// text, so it is a plain class: no `toString` or `==` that could print it.
@@ -317,17 +318,12 @@ StatementReading readStatement(List<String> pages, ParserBundle bundle) {
         payee: _upiPayee(text) ?? payeeIn(text),
         reference: referenceIn(text),
         positionInDay: position,
-        notCash: _notCashNarration.hasMatch(text.trim()),
+        notCash: notCashNarration.hasMatch(text.trim()),
       ),
     );
   }
   return (rows: rows, unreadable: unreadable);
 }
-
-final _notCashNarration = RegExp(
-  r'^(?:POS|ACH|CHQ|EMI|NEFT)\b',
-  caseSensitive: false,
-);
 
 // "UPI/DR/412345678901/NAME/BANK/id/note" and "UPI-NAME-id-...": the name is
 // the segment after the optional CR/DR and reference number.
