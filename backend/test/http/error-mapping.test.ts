@@ -45,7 +45,8 @@ describe('errorHandler', () => {
     const res = await request(appThrowing(err)).get('/x');
     expect(res.status).toBe(500);
     expect(log).toHaveBeenCalledWith('unhandled_error', expect.objectContaining({ code: '40P01' }));
-    expect(JSON.stringify(log.mock.calls)).not.toContain('abc');
+    // A word no random correlation id can hold.
+    expect(JSON.stringify(log.mock.calls)).not.toContain('deadlock detected');
   });
 
   it('survives a thrown non-error value', async () => {
