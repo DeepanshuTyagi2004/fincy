@@ -10763,6 +10763,12 @@ abstract class AppLocalizations {
   /// **'It is removed from every screen and total.'**
   String get txnDeleteEntryMessage;
 
+  /// Confirm dialog body for deleting a hand-added entry that has copies linked to it.
+  ///
+  /// In en, this message translates to:
+  /// **'It and the copies linked to it are removed from every screen and total.'**
+  String get txnDeleteEntryWithCopiesMessage;
+
   /// Confirm dialog button that deletes the entry.
   ///
   /// In en, this message translates to:
@@ -10846,6 +10852,54 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{count, plural, =1{1 sender could not be read. Ask for your bank} other{{count} senders could not be read. Ask for your bank}}'**
   String importUnreadLine(int count);
+
+  /// More sheet: link another payment that is this same one.
+  ///
+  /// In en, this message translates to:
+  /// **'Same as another payment'**
+  String get txnSamePayment;
+
+  /// More sheet: take back the link, so every copy counts again.
+  ///
+  /// In en, this message translates to:
+  /// **'Not the same payment'**
+  String get txnNotSamePayment;
+
+  /// Title of the sheet that picks the other reading of a payment.
+  ///
+  /// In en, this message translates to:
+  /// **'Which one is the same payment?'**
+  String get samePaymentTitle;
+
+  /// Message in the same-payment sheet when there is nothing to pick.
+  ///
+  /// In en, this message translates to:
+  /// **'No other payment of this amount within 7 days.'**
+  String get samePaymentNone;
+
+  /// Spoken label and tooltip of the button that picks a payment.
+  ///
+  /// In en, this message translates to:
+  /// **'Link as the same payment'**
+  String get samePaymentPick;
+
+  /// Snackbar after two payments are linked.
+  ///
+  /// In en, this message translates to:
+  /// **'Linked. Counted once.'**
+  String get samePaymentLinked;
+
+  /// Snackbar after the link is taken back.
+  ///
+  /// In en, this message translates to:
+  /// **'They are separate payments again.'**
+  String get samePaymentUnlinked;
+
+  /// Snackbar when two payments cannot be linked.
+  ///
+  /// In en, this message translates to:
+  /// **'Both have a split, settle-up or linked group. Remove one first.'**
+  String get samePaymentBothTied;
 
   /// A category and its subcategory, as shown on a payment.
   ///
