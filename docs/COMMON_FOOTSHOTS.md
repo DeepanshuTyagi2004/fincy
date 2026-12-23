@@ -233,6 +233,9 @@ The background read (`CatchUp.background()`) accepts Ready or Locked, but the li
 - **Fix:** use `allCategories()` for lists, `categoryLabel`, `categoryIcon` and `categoryColor` for display, and pass every outgoing category through `registryCategory` (null for a custom one). The engine lower-cases category keys on write (`setCategory`, `upsertRule`, `setBudget`); ids are lower-case hex, so they survive.
 - **Trap:** deleting a category must move its rules, pattern answers and budget too, or they point at a gone id; `budgets.category` is the primary key, so a clash with the target's own budget is resolved by keeping the target's (`insertOrIgnore`).
 
+- **Trap:** a new built-in category can carry the name of one the user already made; the name check then refused every edit of theirs, even of its icon.
+- **Fix:** the editor leaves the category's own current name out of the reserved names.
+
 ## A write from `runAsync` waits forever once the app is pumped (2026-12-09)
 
 A widget test that calls `tester.runAsync(() => engine.ingest(...))` after `pumpApp` hangs for real time (`--timeout 60s` does not catch it: it is measured on the fake clock). The app's drift watch queries run in the test's fake zone; the write's transaction waits for the database lock that a fake-zone query holds, and that query only finishes when the fake clock is pumped, which `runAsync` does not do. A single write without a transaction (`setBudget`) gets through, so the trap shows only on some calls.

@@ -43,12 +43,12 @@ void main() {
     await tester.tap(find.text('Change category'));
     await tester.pumpAndSettle();
     await _tap(tester, find.byKey(const ValueKey('cat-new')));
-    await _save(tester, 'Pets');
+    await _save(tester, 'Hobby');
 
     final made = (await tester.runAsync(engine.customCategories))!.single;
     final rules = (await tester.runAsync(engine.rules))!;
     expect(rules.single.category, made.id);
-    expect(find.textContaining('are now Pets'), findsOneWidget);
+    expect(find.textContaining('are now Hobby'), findsOneWidget);
     final entry = (await tester.runAsync(
       () => engine.watchLedger().first,
     ))!.firstWhere((e) => e.id == 3);
@@ -58,7 +58,7 @@ void main() {
   shellTest('transaction detail lists the user\'s categories', (tester) async {
     final engine = await openEngine(tester, messages: sampleMessages);
     final made = (await tester.runAsync(
-      () => engine.createCategory(name: 'Pets', icon: 'pets', colorIndex: 2),
+      () => engine.createCategory(name: 'Hobby', icon: 'pets', colorIndex: 2),
     ))!;
     await pumpApp(tester, engine, initialLocation: '/txn/3');
     await settleReal(tester);
@@ -145,12 +145,14 @@ void main() {
     final engine = await openEngine(tester);
     await ProfileRig(FakeApi()).pump(tester, engine, location: '/rules');
     await tester.enterText(find.byType(TextField), 'Vet');
+    // The focused field scrolls itself into view first.
+    await tester.pumpAndSettle();
     await _tap(tester, find.byKey(const ValueKey('rule-new-category')));
-    await _save(tester, 'Pets');
+    await _save(tester, 'Hobby');
     await tapText(tester, 'Save rule');
     final made = (await tester.runAsync(engine.customCategories))!.single;
     expect((await tester.runAsync(engine.rules))!.single.category, made.id);
-    expect(find.text('Pets'), findsWidgets);
+    expect(find.text('Hobby'), findsWidgets);
   });
 
   shellTest('rules: edit one into a new category', (tester) async {
@@ -160,7 +162,7 @@ void main() {
     await tester.tap(find.byTooltip('Change category for vet'));
     await settleReal(tester);
     await _tap(tester, find.byKey(const ValueKey('rule-edit-new-category')));
-    await _save(tester, 'Pets');
+    await _save(tester, 'Hobby');
     final made = (await tester.runAsync(engine.customCategories))!.single;
     expect((await tester.runAsync(engine.rules))!.single.category, made.id);
   });
@@ -187,7 +189,7 @@ void main() {
   shellTest('Home, filters and compare list a custom category', (tester) async {
     final engine = await openEngine(tester, messages: sampleMessages);
     final made = (await tester.runAsync(
-      () => engine.createCategory(name: 'Pets', icon: 'pets', colorIndex: 2),
+      () => engine.createCategory(name: 'Hobby', icon: 'pets', colorIndex: 2),
     ))!;
     await tester.runAsync(() => engine.setCategory(3, made.id));
     await pumpApp(

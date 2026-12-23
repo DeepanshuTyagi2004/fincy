@@ -16,7 +16,7 @@ import '../support/shell_harness.dart';
 Future<CustomCategory> _make(
   WidgetTester tester,
   FincyEngine engine, [
-  String name = 'Pets',
+  String name = 'Hobby',
 ]) async {
   final made = (await tester.runAsync(
     () => engine.createCategory(name: name, icon: 'pets', colorIndex: 1),
@@ -60,7 +60,7 @@ void main() {
 
       await tapText(tester, 'New category');
       expect(find.text('Name'), findsOneWidget);
-      await _type(tester, '  Pets  ');
+      await _type(tester, '  Hobby  ');
       await tester.tap(find.byKey(const ValueKey('cat-icon-gym')));
       await tester.tap(find.byKey(const ValueKey('cat-colour-3')));
       await tester.pump();
@@ -68,12 +68,12 @@ void main() {
 
       expect(find.textContaining('None yet'), findsNothing);
       await settleReal(tester);
-      expect(find.text('Pets', skipOffstage: false), findsOneWidget);
+      expect(find.text('Hobby', skipOffstage: false), findsOneWidget);
       final stored = (await tester.runAsync(engine.customCategories))!.single;
-      expect(stored.name, 'Pets');
+      expect(stored.name, 'Hobby');
       expect(stored.icon, 'gym');
       expect(stored.colorIndex, 3);
-      expect(categoryLabel(AppLocalizationsEn(), stored.id), 'Pets');
+      expect(categoryLabel(AppLocalizationsEn(), stored.id), 'Hobby');
       expect(categoryIcon(stored.id), Icons.fitness_center_outlined);
     });
 
@@ -86,7 +86,7 @@ void main() {
       await tapText(tester, 'Save');
       expect(find.text('Give it a name.'), findsOneWidget);
 
-      await _type(tester, 'pETs');
+      await _type(tester, 'hOBby');
       expect(find.text('Give it a name.'), findsNothing);
       await tapText(tester, 'Save');
       expect(
@@ -117,16 +117,32 @@ void main() {
       final engine = await openEngine(tester);
       final made = await _make(tester, engine);
       await _openSettings(tester, engine);
-      await tester.tap(find.byTooltip('Edit Pets'));
+      await tester.tap(find.byTooltip('Edit Hobby'));
       await settleReal(tester);
       expect(find.text('Edit category'), findsOneWidget);
-      await _type(tester, 'Pets and vets');
+      await _type(tester, 'Hobby and vets');
       await tester.tap(find.byKey(const ValueKey('cat-colour-5')));
       await tester.pump();
       await tapText(tester, 'Save');
-      expect(find.text('Pets and vets'), findsOneWidget);
+      expect(find.text('Hobby and vets'), findsOneWidget);
       final stored = (await tester.runAsync(engine.customCategories))!.single;
       expect(stored.id, made.id);
+      expect(stored.colorIndex, 5);
+    });
+
+    shellTest('a category named like a later built-in one can be restyled', (
+      tester,
+    ) async {
+      final engine = await openEngine(tester);
+      await _make(tester, engine, 'pets');
+      await _openSettings(tester, engine);
+      await tester.tap(find.byTooltip('Edit pets'));
+      await settleReal(tester);
+      await tester.tap(find.byKey(const ValueKey('cat-colour-5')));
+      await tester.pump();
+      await tapText(tester, 'Save');
+      final stored = (await tester.runAsync(engine.customCategories))!.single;
+      expect(stored.name, 'pets');
       expect(stored.colorIndex, 5);
     });
 
@@ -151,7 +167,7 @@ void main() {
       final engine = await openEngine(tester);
       await _openSettings(tester, engine);
       await tapText(tester, 'New category');
-      await _type(tester, 'Pets');
+      await _type(tester, 'Hobby');
       await tester.runAsync(engine.close);
       await tester.tap(find.text('Save'));
       await settleReal(tester);
@@ -163,7 +179,7 @@ void main() {
       final engine = await openEngine(tester);
       await _make(tester, engine);
       await _openSettings(tester, engine);
-      await tester.tap(find.text('Pets'));
+      await tester.tap(find.text('Hobby'));
       await settleReal(tester);
       expect(find.text('Edit category'), findsOneWidget);
     });
@@ -178,9 +194,9 @@ void main() {
         () => engine.setBudget(category: made.id, monthlyPaise: 100000),
       );
       await _openSettings(tester, engine);
-      await tester.tap(find.byTooltip('Delete Pets'));
+      await tester.tap(find.byTooltip('Delete Hobby'));
       await settleReal(tester);
-      expect(find.text('Delete Pets?'), findsOneWidget);
+      expect(find.text('Delete Hobby?'), findsOneWidget);
       expect(find.byKey(ValueKey('move-${made.id}')), findsNothing);
       await tapText(tester, 'Delete category');
 
@@ -201,7 +217,7 @@ void main() {
       final made = await _make(tester, engine);
       await tester.runAsync(() => engine.setCategory(3, made.id));
       await _openSettings(tester, engine);
-      await tester.tap(find.byTooltip('Delete Pets'));
+      await tester.tap(find.byTooltip('Delete Hobby'));
       await settleReal(tester);
       await tester.tap(find.byKey(const ValueKey('move-groceries')));
       await tester.pump();
@@ -216,11 +232,11 @@ void main() {
       final engine = await openEngine(tester);
       await _make(tester, engine);
       await _openSettings(tester, engine);
-      await tester.tap(find.byTooltip('Delete Pets'));
+      await tester.tap(find.byTooltip('Delete Hobby'));
       await settleReal(tester);
       await tester.tapAt(const Offset(10, 10));
       await settleReal(tester);
-      expect(find.text('Pets'), findsOneWidget);
+      expect(find.text('Hobby'), findsOneWidget);
       expect(await tester.runAsync(engine.customCategories), hasLength(1));
     });
 
@@ -228,14 +244,14 @@ void main() {
       final engine = await openEngine(tester);
       await _make(tester, engine);
       await _openSettings(tester, engine);
-      await tester.tap(find.byTooltip('Delete Pets'));
+      await tester.tap(find.byTooltip('Delete Hobby'));
       await settleReal(tester);
       await tester.runAsync(
         () => engine.database.customStatement('DROP TABLE category_rules'),
       );
       await tapText(tester, 'Delete category');
       expect(find.text('That did not work. Try again.'), findsOneWidget);
-      expect(find.text('Pets'), findsOneWidget);
+      expect(find.text('Hobby'), findsOneWidget);
     });
 
     shellTest('fits 320 dp at 200% text in the light theme', (tester) async {
