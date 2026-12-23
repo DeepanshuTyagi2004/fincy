@@ -23,3 +23,32 @@ Approaches: an inline keypad replacing the system keyboard everywhere (closest t
 - Applies to the drawer, the full page and the payment popup.
 
 Approach not taken: counting splits on the phone. It would be wrong with two devices and for splits saved offline.
+
+## C. Settling with several payments and part cash
+
+- One settle-up on the server, as today: one total, one `POST /v1/settlements`. The server never learns which payments were used (#187), so no backend change.
+- On the phone, any number of payments can carry a link to that settle-up, each with the part used. One payment can serve several settle-ups while something of it is left. The decision value grows from `<paise>:<settlementId>` to a comma separated list of the same; old values read unchanged and no schema change is needed.
+- Engine: `setSettlementLinks(settlementId, {txnId: paise})` writes all links in one transaction and rejects any part that is zero, negative or more than what is left. `payments for a settlement` returns all of them. `clearSettlementLinks(settlementId)` removes only that settle-up's parts.
+- Cash and "not in Fincy" parts are only described in the note and count toward the total.
+- More than is due: the user chooses to carry it on the balance, count only what is due, or say what the rest was for (goes into the note).
+- Deleting a settle-up releases every linked payment, on this phone and on a push from the other person.
+
+## D. Custom budgets
+
+- New encrypted local table `custom_budgets`: id, name, amount in paise, period (`week` from Monday, `month`, `dates` with first and last IST day), categories (list), payees (list of payee keys), created. Schema version 16 with a migration, a schema snapshot and an upgrade test. Existing category and overall budgets keep their table.
+- Spending counts exactly as budgets do today (effective spend, own share of splits, no transfers). A payment counts once if it matches any chosen category or payee.
+- Premium, like category budgets. Dates may lie in the future. A past dated budget stays visible as finished.
+
+## E. Photos
+
+Already in the app: one photo per group and up to four per split. Only the screens change (cover photo or random silk; the pile). The silk colour of a group is picked at random when it is created and kept on that phone; without a stored colour it is derived from the id, so it never changes by itself.
+
+## F. Bank request with a masked sample
+
+- Off by default behind a build flag (`FINCY_BANK_SAMPLE`), until the privacy policy and the Data safety form say so. With the flag off nothing changes in what is sent.
+- The user picks one unread bank message on the phone, sees exactly what will be sent, and must tick to include it. Masking happens on the phone: every digit becomes `0`, links, emails and UPI IDs become placeholders, and words that are not on an allow list of banking words become `Xxxx`. Nothing is stored on the phone.
+- Backend: optional `sample` (at most 500 characters) and `sender` (at most 12). The server refuses a sample with any digit other than 0, an `@` or a link. Deleted with the account, and after 180 days.
+
+## G. The Mono look
+
+Source of truth: `docs/design/mono/picks/<id>.ink.jpg` and `.paper.jpg`, drawn from the owner's picks (`choices.txt`), with exact markup in `docs/design/mono/studio/screens/*.js`, sizes in `kit.css` and `parts-css.js`. Sample data there is not real; the app's own data, wording rules, states and logic stay. See the plan for how it is built.

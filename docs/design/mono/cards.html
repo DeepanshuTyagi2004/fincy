@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="ink">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The asking card: four silks, dealt at random</title><link rel="icon" href="data:,">
+<link rel="stylesheet" href="studio/kit.css">
+<style>
+  html, body { height: auto; } body { overflow: auto; padding: 40px clamp(16px, 4vw, 56px) 64px; }
+  .head { display: flex; justify-content: space-between; align-items: center; gap: 16px; max-width: 804px; margin: 0 auto 36px; } .head h1 { font-size: 34px; font-weight: 300; letter-spacing: -.045em; line-height: 1.1; }
+  main { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 350px), 374px)); gap: 48px 56px; justify-content: center; }
+  .spot2 { position: relative; height: 312px; } .spot2 .mv { position: absolute; inset: 0; cursor: grab; touch-action: pan-y; } .spot2 .ask { height: 100%; } .under { position: absolute; inset: auto 14px -9px; height: 60px; border-radius: 0 0 var(--r-card) var(--r-card); background: var(--faint); }
+  figcaption { margin-top: 26px; } figcaption b { font-weight: 500; }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><linearGradient id="fg" x2="0" y2="1"><stop stop-color="#fff"/><stop offset="1" stop-color="#fff" stop-opacity=".08"/></linearGradient><mask id="fade" maskContentUnits="objectBoundingBox"><rect width="1" height="1" fill="url(#fg)"/></mask></svg>
+<div class="head"><div><h1>The asking card</h1><p class="p mt8">Four quiet silks that follow what you spent. The app uses all four at random, each with a random colour. Swipe one to see the next.</p></div><button class="btn" id="theme">Show on paper</button></div>
+<main id="cards"></main>
+<script src="data.js"></script><script src="studio/fixtures.js"></script><script src="studio/parts-css.js"></script><script src="studio/kit.js"></script><script src="studio/more.js"></script><script src="studio/dates.js"></script><script src="studio/mix.js"></script>
+<script>
+const ASKS = [
+  ['Groceries', 'Ramesh Kumar', 64000, 'Yesterday, 9:42 pm. Your last 4 payments to Ramesh were groceries.'], ['Transport', 'Imran Khan', 35000, 'Yesterday, 6:12 pm. Evening payments of this size are usually an auto ride home.'],
+  ['Shopping', 'Meena Tailor', 45000, 'Sat 5 Dec, 4:45 pm. Payments to Meena are usually clothes.'], ['Food', 'Swiggy', 24300, 'Today, 1:12 pm. Lunch from Swiggy is always food.'],
+];
+const LOOKS = [[5, 'Flowing ribbon', 'A ribbon of silk flows across the card, rising on dearer days.'], [6, 'Drape', 'Silk hangs from the top. Its hem falls lower on dearer days.'], [7, 'Veils', 'Three sheer layers drift over each other, each edge a stretch of the month.'], [8, 'Strands', 'Fine strands of silk gather and spread along the month.'], [9, 'All four, in use now', 'Each payment is dealt one of the four, and a colour, and keeps both. Swipe to see them change.']];
+const css = document.createElement('style'); css.textContent = PART_CSS; document.head.append(css); applyLook(); root.removeAttribute('data-c-ask');
+document.getElementById('cards').innerHTML = LOOKS.map(([n, name, note]) => `<figure data-c-ask="${n}" data-c-button="1"><div class="spot2"></div><figcaption><b>${name}</b><p class="p">${note}</p></figcaption></figure>`).join('');
+document.querySelectorAll('.spot2').forEach((spot, card) => {
+  let at = 0;
+  const paint = () => {
+    const [cat, who, paise, why] = ASKS[at % ASKS.length];
+    spot.innerHTML = `<div class="under"></div><div class="mv">${ui.ask(askColour(`${card}.${at}`, cat), `<div class="fx bt"><b class="b">${who}</b><span class="tag">4 to answer</span></div><h2 class="say grow" style="font-size:36px;padding-top:36px">${money(paise)} for ${cat.toLowerCase()}?</h2><p class="p mt8">${why}</p><div class="fx g8 mt16">${ui.btn('Yes', { kind: 'full', flex: 1, small: 1 })}${ui.btn('Change', { small: 1 })}${ui.btn('Split', { small: 1 })}</div>`)}</div>`;
+    const next = () => { at++; paint(); Silk.soon(); }, go = swipeAnswer(spot.querySelector('.mv'), { yes: next, no: next });
+    spot.querySelectorAll('.btn').forEach((b, i) => { b.onclick = i ? go.no : go.yes; });
+  };
+  paint();
+});
+document.getElementById('theme').onclick = e => { root.dataset.theme = isPaper() ? 'ink' : 'paper'; applyLook(); root.removeAttribute('data-c-ask'); e.target.textContent = isPaper() ? 'Show on black' : 'Show on paper'; for (const a of document.querySelectorAll('.ask')) a.style.cssText = dye(a.querySelector('canvas').dataset.silk); Silk.soon(); };
+Silk.run();
+</script>
+</body>
+</html>

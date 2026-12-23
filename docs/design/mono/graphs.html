@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="ink">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Eight graphs for Fincy</title><link rel="icon" href="data:,">
+<link rel="stylesheet" href="studio/kit.css">
+<style>
+  html, body { height: auto; } body { overflow: auto; padding: 40px clamp(16px, 4vw, 56px) 72px; }
+  .head { display: flex; justify-content: space-between; align-items: center; gap: 16px; max-width: 1202px; margin: 0 auto 40px; } .head h1 { font-size: 34px; font-weight: 300; letter-spacing: -.045em; line-height: 1.1; }
+  main { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 370px)); gap: 64px 46px; justify-content: center; }
+  figure { min-width: 0; } figcaption { margin-top: 18px; } figcaption b { font-weight: 500; font-size: 18px; letter-spacing: -.01em; }
+  .say2 { min-height: 64px; } .say2 .num { display: block; } .say2 p { font-size: 15px; color: var(--soft); margin-top: 6px; }
+  .g { position: relative; height: 260px; margin-top: 16px; touch-action: pan-y; cursor: pointer; user-select: none; } .g svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; } .g path, .g line { vector-effect: non-scaling-stroke; }
+  .g .off { opacity: .22; } .g path, .g rect, .g button { transition: opacity .2s; } .ax { display: flex; justify-content: space-between; font-size: 13px; color: var(--soft); margin-top: 8px; font-feature-settings: 'tnum'; }
+  .rule { position: absolute; top: 0; bottom: 0; border-left: 1.5px dotted var(--ink); pointer-events: none; }
+  .str { display: flex; flex-direction: column; gap: 2px; height: 100%; } .str button { position: relative; overflow: hidden; display: flex; align-items: center; justify-content: space-between; padding: 0 14px; font-size: 14px; font-weight: 500; color: #140a04; background: var(--dye2); min-height: 5px; flex-basis: 0; } .str button:first-child { border-radius: 14px 14px 3px 3px; } .str button:last-child { border-radius: 3px 3px 14px 14px; } .str canvas, .tm canvas { position: absolute; inset: 0; opacity: .3; } .str span, .tm span { position: relative; }
+  .tm button { position: absolute; overflow: hidden; border-radius: 10px; padding: 10px 12px; font-size: 13px; line-height: 1.25; font-weight: 500; color: #140a04; background: var(--dye2); display: flex; flex-direction: column; justify-content: space-between; align-items: flex-start; }
+  .bc { display: flex; height: 100%; gap: 1px; } .bc i { background: var(--dye, var(--soft)); min-width: 1px; flex-basis: 0; }
+  .cut { position: absolute; inset: 0; } .cut canvas { width: 100%; height: 100%; }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><linearGradient id="fg" x2="0" y2="1"><stop stop-color="#fff"/><stop offset="1" stop-color="#fff" stop-opacity=".08"/></linearGradient><mask id="fade" maskContentUnits="objectBoundingBox"><rect width="1" height="1" fill="url(#fg)"/></mask></svg>
+<div class="head"><div><h1>Eight graphs, one December</h1><p class="p mt8">Same sample payments in each. Tap or slide across any of them.</p></div><button class="btn" id="theme">Show on paper</button></div>
+<main id="all"></main>
+<script src="data.js"></script><script src="studio/fixtures.js"></script><script src="studio/parts-css.js"></script><script src="studio/kit.js"></script><script src="studio/more.js"></script><script src="studio/dates.js"></script><script src="studio/mix.js"></script>
+<script>
+const days = Array.from({ length: TODAY }, (_, i) => i + 1), P = (x, y) => `${x.toFixed(2)} ${y.toFixed(2)}`;
+const cats = BY_CATEGORY.filter(c => c.category), big = cats.slice(0, 5).map(c => c.category), tone = c => (c && dyeOf(c) ? dyeOf(c)[isPaper() ? 0 : 1] : 'var(--soft)'),
+  fade = (id, c, up) => `<linearGradient id="${id}" ${up ? 'x2="0" y2="1"' : 'x2="1" y2="0"'}><stop stop-color="${dyeOf(c)[1]}"/><stop offset="1" stop-color="${dyeOf(c)[up ? 1 : 0]}" stop-opacity="${up ? 0 : .75}"/></linearGradient>`;
+const round_ = p => money(Math.round(p / 100) * 100), on = d => `${dayName(d)} ${d} Dec`, spentCat = (c, d) => add(spentRows.filter(p => p.category === c && p.day === d));
+const svg = inner => `<svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">${inner}</svg>`;
+const blur = l => l.map((v, i) => (.5 * (l[i - 2] ?? v) + (l[i - 1] ?? v) + 1.4 * v + (l[i + 1] ?? v) + .5 * (l[i + 2] ?? v)) / 4.4);
+const axis = l => `<div class="ax">${l.map(t => `<span>${t}</span>`).join('')}</div>`, dayAxis = axis([1, 8, 15, 'Today']);
+/** Slides a dotted line over a chart whose left edge is day 1 and right edge is today. */
+const slide = (g, show) => { const at = e => { const r = g.getBoundingClientRect(), d = Math.max(1, Math.min(TODAY, Math.round((e.clientX - r.left) / r.width * (TODAY - 1)) + 1)); let l = g.querySelector('.rule'); if (!l) { l = document.createElement('i'); l.className = 'rule'; g.append(l); } l.style.left = (d - 1) / (TODAY - 1) * 100 + '%'; show(d); }; let down = false; g.onpointerdown = e => { down = true; g.setPointerCapture(e.pointerId); at(e); }; g.onpointermove = e => { if (down) at(e); }; g.onpointerup = g.onpointercancel = () => { down = false; }; };
+const total = [SPENT, 'Spent in December so far'];
+
+const GRAPHS = [
+  { name: 'Silk skyline', use: 'The month as one cut of silk; its top edge is what each day cost. Fits Home and Insights.', first: total,
+    draw: () => { const h = blur(days.map(d => dayTotal(d) ** .5)), top = Math.max(...h), line = smoothLine(h.map((v, i) => [i / (TODAY - 1) * 100, 96 - v / top * 90])), m = encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" preserveAspectRatio="none"><path d="${line}L100 100L0 100Z"/></svg>`); return `<div class="cut" style="-webkit-mask:url(&quot;data:image/svg+xml,${m}&quot;) 0 0/100% 100%;mask:url(&quot;data:image/svg+xml,${m}&quot;) 0 0/100% 100%">${ui.silk('Food')}</div>`; }, foot: dayAxis,
+    run: (g, say) => slide(g, d => say(dayTotal(d), on(d))) },
+  { name: 'River', use: 'Each category is a stream that widens when you spend on it. Fits Trends and the category page.', first: total,
+    draw: () => { const cols = big.filter(c => c !== 'Rent').map(c => [c, blur(blur(days.map(d => spentCat(c, d) ** .62)))]), sums = days.map((_, i) => cols.reduce((t, [, l]) => t + l[i], 0)), top = Math.max(...sums); let base = sums.map(s => 50 - s / top * 46); return svg(cols.map(([c, l]) => { const next = base.map((b, i) => b + l[i] / top * 92), x = i => i / (TODAY - 1) * 100, up = smoothLine(base.map((v, i) => [x(i), v + .5])), down = smoothLine(next.map((v, i) => [x(i), v - .5])).slice(1).split(/(?=[C])/); base = next;
+      const back = next.map((v, i) => [x(i), v - .5]).reverse(); return `${fade(`rv${c}`, c)}<path data-c="${c}" fill="url(#rv${c})" d="${up}L${back.map(p => P(...p)).join('L')}Z"/>`; }).join('')); }, foot: dayAxis,
+    run: (g, say) => { g.onclick = e => { const c = e.target.dataset?.c; for (const p of g.querySelectorAll('path')) p.classList.toggle('off', !!c && p.dataset.c !== c); c ? say(spentOn(c), `${c}, ${BY_CATEGORY.find(x => x.category === c).count} payments`) : say(...total); }; } },
+  { name: 'Ridges', use: 'One ridge for each week, Tuesday to Monday. Shows when in the week money goes. Fits Your habits.', first: total,
+    draw: () => svg([0, 1, 2, 3].map(w => { const l = Array.from({ length: 7 }, (_, i) => days.includes(w * 7 + i + 1) ? dayTotal(w * 7 + i + 1) ** .5 : null).filter(v => v !== null), top = 1183, y = 30 + w * 18, pts = l.map((v, i) => [i / 6 * 100, y - Math.min(1, v / 620) * 32]), line = smoothLine([[pts[0][0], pts[0][1]], ...pts.slice(1)]); const c = ['Transport', 'Subscriptions', 'Shopping', 'Food'][w]; return `<g data-w="${w}">${fade(`rg${w}`, c, 1)}<path d="${line}L${pts.at(-1)[0]} ${y + 16}L0 ${y + 16}Z" fill="var(--page)"/><path d="${line}L${pts.at(-1)[0]} ${y + 16}L0 ${y + 16}Z" fill="url(#rg${w})"/><path d="${line}" fill="none" stroke="${tone(c)}" stroke-width="2" vector-effect="non-scaling-stroke"/></g>`; }).join('')), foot: axis(['Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun', 'Mon']),
+    run: (g, say) => { g.onclick = e => { const w = e.target.closest('g')?.dataset.w; for (const p of g.querySelectorAll('g')) p.classList.toggle('off', w != null && p.dataset.w !== w); if (w == null) return say(...total); const a = w * 7 + 1, z = Math.min(TODAY, a + 6); say(add(spentRows.filter(p => p.day >= a && p.day <= z)), `${a} to ${z} December`); }; } },
+  { name: 'Strata', use: 'Layers of silk, as thick as their share. Reads like a list and a chart at once. Fits the category page.', first: total,
+    draw: () => `<div class="str">${cats.slice(0, 7).map(c => `<button data-c="${c.category}" style="${ui.dye(c.category)}flex-grow:${Math.max(c.share, .075)}" aria-label="${c.category}, ${round_(c.amount)}">${ui.silk(c.category)}<span>${c.category}</span><span class="tn">${Math.round(c.share * 100)}%</span></button>`).join('')}</div>`,
+    run: (g, say) => { g.onclick = e => { const c = e.target.closest('button')?.dataset.c; if (c) say(spentOn(c), `${c}, ${BY_CATEGORY.find(x => x.category === c).count} payments`); }; } },
+  { name: 'Barcode', use: 'Every payment is one stripe, as wide as its size, in the order you paid. Your month has its own pattern. Fits the month share card.', first: total,
+    draw: () => `<div class="bc">${spentRows.map((p, i) => `<i data-i="${i}" style="${p.category ? ui.dye(p.category) : ''}flex-grow:${(p.amount ** .5).toFixed(0)}"></i>`).join('')}</div>`, foot: axis(['1 Dec', 'Today']),
+    run: (g, say) => { let down = false; const at = e => { const i = document.elementFromPoint(e.clientX, e.clientY)?.dataset?.i; if (i == null) return; for (const s of g.querySelectorAll('i')) s.classList.toggle('off', s.dataset.i !== i); const p = spentRows[i]; say(p.amount, `${p.name}, ${on(p.day)}`); }; g.onpointerdown = e => { down = true; at(e); }; g.onpointermove = e => { if (down || e.pointerType === 'mouse') at(e); }; g.onpointerup = () => { down = false; }; g.onpointerleave = () => { down = false; for (const s of g.querySelectorAll('i')) s.classList.remove('off'); say(...total); }; } },
+  { name: 'Weave', use: 'Weeks across, weekdays down, like cloth. A thicker thread is a dearer day. Fits the calendar.', first: total,
+    draw: () => { const top = Math.max(...days.filter(d => d > 1).map(dayTotal)), cell = (d, x, y) => { const v = Math.min(1, (dayTotal(d) / top) ** .6), c = spentRows.filter(p => p.day === d).sort((a, b) => b.amount - a.amount)[0]?.category; return `<rect data-d="${d}" x="${x}" y="${y + 6.6 - (1 + v * 11.6) / 2}" width="19" height="${1 + v * 11.6}" rx="1" fill="${tone(c)}"/><rect data-d="${d}" x="${x}" y="${y}" width="20" height="13" fill="transparent"/>`; };
+      return svg(days.map(d => { const i = FIRST_WEEKDAY + d - 1; return cell(d, Math.floor(i / 7) * 20.2, (i % 7) * 14.3); }).join('')); }, foot: axis(['1 to 6', '7 to 13', '14 to 20', '21 to 27', '28 to 31']),
+    run: (g, say) => { g.onclick = e => { const d = +e.target.dataset?.d; for (const r of g.querySelectorAll('rect[fill^="#"], rect[fill^="var"]')) r.classList.toggle('off', !!d && +r.dataset.d !== d); d ? say(dayTotal(d), on(d)) : say(...total); }; } },
+  { name: 'Stairs', use: 'Every day adds a step towards your limit. The space left above is what you can still spend. Fits Budgets.', first: [1200000 - spentOn('Food'), 'Left of ₹12,000 for food'],
+    draw: () => { let t = 0; const w = 100 / DAYS, lim = 1200000, steps = days.map(d => { t += spentCat('Food', d); return t; }), y = v => 100 - v / lim * 92, fill = steps.map((v, i) => `${i ? 'L' : 'M'}${P(i * w, y(v))}L${P((i + 1) * w, y(v))}`).join(''), m = encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" preserveAspectRatio="none"><path d="${fill}V100H0Z"/></svg>`);
+      return `<div class="cut" style="-webkit-mask:url(&quot;data:image/svg+xml,${m}&quot;) 0 0/100% 100%;mask:url(&quot;data:image/svg+xml,${m}&quot;) 0 0/100% 100%">${ui.silk('Food')}</div>${svg(`<line x1="0" x2="100" y1="8" y2="8" stroke="var(--soft)" stroke-dasharray="4 4"/><line x1="${TODAY * w}" y1="${y(t)}" x2="100" y2="${y(t / TODAY * DAYS)}" stroke="var(--ink)" stroke-width="1.5" stroke-dasharray="2 4"/>`)}`; }, foot: axis([1, 8, 15, 23, 31]),
+    run: (g, say) => { const at = e => { const r = g.getBoundingClientRect(), d = Math.max(1, Math.min(TODAY, Math.ceil((e.clientX - r.left) / r.width * DAYS))); say(add(spentRows.filter(p => p.category === 'Food' && p.day <= d)), `Food by ${on(d)}`); }; let down = false; g.onpointerdown = e => { down = true; at(e); }; g.onpointermove = e => { if (down) at(e); }; g.onpointerup = () => { down = false; }; } },
+  { name: 'Mosaic', use: 'The month as silk tiles, sized by category. Bold enough for a share card or a year in review.', first: total,
+    draw: () => { const all = cats.slice(0, 7), out = []; (function lay(list, x, y, w, h) { if (list.length === 1) return out.push([list[0], x, y, w, h]); const sum = list.reduce((t, c) => t + c.amount, 0); let a = 0, k = 0; while (k < list.length - 1 && (a < sum / 2 || !k)) a += list[k++].amount; const f = a / sum; w * 1.4 > h ? (lay(list.slice(0, k), x, y, w * f, h), lay(list.slice(k), x + w * f, y, w * (1 - f), h)) : (lay(list.slice(0, k), x, y, w, h * f), lay(list.slice(k), x, y + h * f, w, h * (1 - f))); })(all, 0, 0, 100, 100);
+      return `<div class="tm">${out.map(([c, x, y, w, h]) => `<button data-c="${c.category}" aria-label="${c.category}, ${round_(c.amount)}" style="${ui.dye(c.category)}left:${x}%;top:${y}%;width:calc(${w}% - 3px);height:calc(${h}% - 3px)">${ui.silk(c.category)}${w > 21 && h > 15 ? `<span>${c.category}</span>${h > 26 ? `<span class="tn">${shortMoney(c.amount)}</span>` : ''}` : ''}</button>`).join('')}</div>`; },
+    run: (g, say) => { g.onclick = e => { const c = e.target.closest('button')?.dataset.c; if (c) say(spentOn(c), `${c}, ${BY_CATEGORY.find(x => x.category === c).count} payments`); }; } },
+];
+function paint() {
+  applyLook();
+  document.getElementById('all').innerHTML = GRAPHS.map(g => `<figure><div class="say2" role="status"></div><div class="g">${g.draw()}</div>${g.foot || ''}<figcaption><b>${g.name}</b><p class="p mt4">${g.use}</p></figcaption></figure>`).join('');
+  document.querySelectorAll('figure').forEach((f, i) => { const say = (paise, what) => { f.querySelector('.say2').innerHTML = `<span class="num n44">${round_(paise)}</span><p>${esc(what)}</p>`; }; say(...GRAPHS[i].first); GRAPHS[i].run(f.querySelector('.g'), say); });
+  Silk.soon();
+}
+paint(); Silk.run();
+document.getElementById('theme').onclick = e => { root.dataset.theme = isPaper() ? 'ink' : 'paper'; e.target.textContent = isPaper() ? 'Show on black' : 'Show on paper'; paint(); };
+</script>
+</body>
+</html>

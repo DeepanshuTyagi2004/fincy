@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="paper">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:,">
+<title>Fincy design studio</title>
+<style>
+  @font-face { font-family: Geist; src: url(fonts/Geist-Variable.woff2) format('woff2'); font-weight: 100 900; }
+  :root { --bg: #e6dfcf; --rail: #efe8d9; --ink: #1d1812; --soft: #655c4e; --line: #d3cab7; --hit: #ddd4c1; color-scheme: light; }
+  [data-theme=ink] { --bg: #1b1a18; --rail: #141312; --ink: #f2ede3; --soft: #a59d90; --line: #33302c; --hit: #292622; color-scheme: dark; }
+  * { box-sizing: border-box; margin: 0; } [hidden] { display: none !important; }
+  body { display: grid; grid-template-columns: 248px minmax(0, 1fr) calc(390px * var(--k) + 56px); height: 100vh; overflow: hidden; background: var(--bg); color: var(--ink); font: 400 14px/1.4 Geist, system-ui, sans-serif; }
+  button, input { font: inherit; color: inherit; background: none; border: 0; text-align: left; } button { cursor: pointer; padding: 0; } :focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+  .rail { background: var(--rail); display: flex; flex-direction: column; min-height: 0; border-right: 1px solid var(--line); }
+  .rail header { padding: 18px 16px 12px; } .rail h1 { font-size: 18px; font-weight: 500; letter-spacing: -.02em; } .rail input { width: 100%; height: 38px; border: 1px solid var(--line); border-radius: 10px; padding: 0 12px; margin-top: 12px; background: var(--bg); }
+  .fresh { display: flex; gap: 8px; margin-top: 10px; } .fresh .b { min-height: 34px; } .fresh [aria-pressed=true] { background: var(--ink); color: var(--rail); border-color: var(--ink); }
+  .list { overflow-y: auto; flex: 1; padding: 0 8px 24px; } .list h2 { font-size: 13px; font-weight: 600; padding: 18px 8px 4px; display: flex; justify-content: space-between; position: sticky; top: 0; background: var(--rail); } .list h2 span { font-weight: 400; color: var(--soft); }
+  .list button { scroll-margin: 48px 0 12px; display: flex; justify-content: space-between; gap: 8px; width: 100%; padding: 6px 8px; border-radius: 8px; color: var(--soft); } .list button:hover { background: var(--hit); } .list [aria-current] { background: var(--ink) !important; color: var(--rail); } .list b { font-weight: 500; font-size: 13px; white-space: nowrap; }
+  .rail footer { border-top: 1px solid var(--line); padding: 12px 16px; display: grid; gap: 8px; } .all { display: flex; align-items: center; gap: 4px; color: var(--soft); font-size: 13px; } .all span { margin-right: auto; } .all button { width: 30px; height: 30px; border-radius: 15px; text-align: center; color: var(--ink); } .all button:hover { background: var(--hit); } .all [aria-pressed=true] { background: var(--ink) !important; color: var(--rail); }
+  .rail footer p { color: var(--soft); font-size: 13px; }
+  .b { min-height: 38px; padding: 0 14px; border: 1px solid var(--soft); border-radius: 19px; font-weight: 500; text-align: center; white-space: nowrap; } .b:hover { background: var(--hit); } .b.full { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+  main { overflow-y: auto; padding: 20px 24px 40px; } .bar { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; margin-bottom: 18px; } .bar h2 { font-size: 30px; font-weight: 300; letter-spacing: -.045em; line-height: 1.1; } .bar p { color: var(--soft); margin-top: 4px; } .bar div:last-child { display: flex; gap: 8px; }
+  .four { display: grid; grid-template-columns: repeat(var(--cols), minmax(0, 1fr)); gap: 24px 20px; } .opt { display: block; width: 100%; align-self: start; } .shot { display: block; position: relative; width: 100%; aspect-ratio: 390 / 844; border-radius: calc(var(--w) * .125); overflow: hidden; box-shadow: 0 0 0 1px var(--line); } .opt[aria-pressed=true] .shot { box-shadow: 0 0 0 3px var(--bg), 0 0 0 6px var(--ink); } .shot iframe { width: 390px; height: 844px; border: 0; transform: scale(var(--s)); transform-origin: 0 0; pointer-events: none; }
+  .opt > span:last-child { display: grid; grid-template-columns: 1fr auto; gap: 2px 8px; padding: 14px 2px 0; } .opt strong { font-weight: 500; font-size: 16px; letter-spacing: -.01em; } .opt em { font-style: normal; font-weight: 500; font-size: 13px; } .opt small { grid-column: 1 / 3; font-size: 13px; color: var(--soft); }
+  .live { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; border-left: 1px solid var(--line); } .slot { width: calc(390px * var(--k)); height: calc(844px * var(--k)); } .slot iframe { width: 390px; height: 844px; border: 0; border-radius: 50px; transform: scale(var(--k)); transform-origin: 0 0; box-shadow: 0 0 0 1px var(--line); } .live nav { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; max-width: 100%; } @media (max-width: 1300px) { .live nav .b { padding: 0 10px; font-size: 13px; } }
+  #tip { position: fixed; bottom: 24px; left: 50%; translate: -50% 0; background: var(--ink); color: var(--bg); padding: 12px 18px; border-radius: 22px; font-weight: 500; }
+  .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; } .pair .b { padding: 0 6px; font-size: 13px; }
+  .tools { display: flex; flex-wrap: wrap; gap: 8px; margin: -4px 0 20px; }
+  .card2 { min-width: 0; } .acts { display: flex; gap: 14px; padding: 6px 2px 0; } .acts button { min-height: 32px; font-size: 13px; text-decoration: underline; text-underline-offset: 4px; }
+  .note { display: flex; flex-direction: column; justify-content: space-between; width: 100%; aspect-ratio: 390 / 844; border-radius: calc(var(--w) * .125); border: 1px dashed var(--soft); padding: 22px 18px; overflow: auto; } .note p { font-size: 15px; white-space: pre-wrap; overflow-wrap: anywhere; } .note span { color: var(--soft); font-size: 13px; padding-top: 12px; }
+  .mixer { border-block: 1px solid var(--line); padding: 14px 0 16px; margin-bottom: 20px; display: grid; gap: 12px; } .mixer .say { font-size: 16px; font-weight: 500; min-height: 22px; } .mixer .line { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; } .mixer .line > span { color: var(--soft); min-width: 74px; } .mixer .b { min-height: 34px; padding: 0 12px; font-size: 13px; } .mixer .b[disabled] { opacity: .4; pointer-events: none; }
+  .set { display: inline-flex; flex-wrap: wrap; gap: 2px; background: var(--hit); border-radius: 17px; padding: 2px; } .set button { min-height: 30px; padding: 0 12px; border-radius: 15px; font-size: 13px; } .set [aria-pressed=true] { background: var(--ink); color: var(--bg); } .looks { display: grid; grid-template-columns: max-content 1fr; gap: 8px 16px; align-items: center; } .looks > span { font-size: 14px; }
+  .mixer input { flex: 1; min-width: 150px; max-width: 280px; height: 36px; border: 1px solid var(--soft); border-radius: 10px; padding: 0 12px; } .mixing .four .shot iframe { pointer-events: auto; } .mixing .opt { cursor: default; } .mixing .rail .list, .mixing #all { opacity: .5; }
+  dialog { margin: auto; width: min(560px, calc(100vw - 32px)); border: 1px solid var(--line); border-radius: 20px; padding: 24px; background: var(--rail); color: var(--ink); } dialog::backdrop { background: #0008; } dialog h2 { font-size: 22px; font-weight: 400; letter-spacing: -.03em; } dialog p { color: var(--soft); margin-top: 6px; } textarea { font: inherit; color: inherit; width: 100%; height: 180px; margin-top: 14px; padding: 12px; border: 1px solid var(--soft); border-radius: 12px; background: var(--bg); resize: vertical; } .bad:not(:empty) { color: var(--ink); font-weight: 500; } .end { display: flex; justify-content: flex-end; gap: 8px; margin-top: 16px; }
+  @media (max-width: 900px) { /* one column: the phone, its options, then the list */
+    body { display: block; height: auto; overflow: auto; } .live { border: 0; padding: 20px 0; } .rail { border: 0; border-top: 1px solid var(--line); height: 80vh; }
+    body { display: flex; flex-direction: column; } .live { order: -2; min-width: 0; } .live nav { flex-wrap: wrap; justify-content: center; max-width: 100%; } .slot { overflow: hidden; } main { order: -1; overflow: visible !important; }
+  }
+</style>
+</head>
+<body>
+<aside class="rail">
+  <header><h1>Fincy design studio</h1><input id="find" type="search" placeholder="Find a screen or part" aria-label="Find a screen or part"><div class="fresh"><button class="b" id="new" aria-pressed="false"></button><button class="b" id="useNew" hidden>Use all new</button></div></header>
+  <div class="list" id="list"></div>
+  <footer><div class="all" id="all"><span>Screen style</span><button>1</button><button>2</button><button>3</button><button>4</button></div><p id="count"></p><button class="b full" id="copy">Copy my choices</button><div class="pair"><button class="b" id="paste">Paste choices</button><button class="b" id="reset">Start over</button></div></footer>
+</aside>
+<main id="main">
+  <div class="bar"><div><h2 id="title"></h2><p id="about"></p></div><div><button class="b" id="size">Larger</button><button class="b" id="prev">Previous</button><button class="b" id="next">Next</button></div></div>
+  <div class="tools" id="tools"><button class="b" id="mix">Mix and match</button><button class="b" id="idea">Add an idea</button></div>
+  <section class="mixer" id="mixer" aria-label="Mix and match" hidden></section>
+  <div class="four" id="four"></div>
+</main>
+<section class="live" aria-label="Live prototype">
+  <div class="slot"><iframe id="phone" src="studio/phone.html" title="Clickable prototype"></iframe></div>
+  <nav><button class="b" id="theme"></button><button class="b" id="home">Go to Home</button><button class="b" id="restart">From sign-up</button></nav>
+</section>
+<p id="tip" role="status" hidden></p>
+<dialog id="ask"><form method="dialog"><h2 id="askTitle"></h2><p id="askHelp"></p><textarea id="askText" aria-labelledby="askTitle"></textarea><p id="askError" class="bad" role="alert"></p><div class="end"><button class="b" value="no" formnovalidate>Cancel</button><button class="b full" value="yes" id="askYes"></button></div></form></dialog>
+<script src="data.js"></script><script src="studio/fixtures.js"></script><script src="studio/parts-css.js"></script><script src="studio/kit.js"></script><script src="studio/more.js"></script><script src="studio/dates.js"></script><script src="studio/mix.js"></script><script src="studio/templates.js"></script><script src="studio/items.js"></script>
+<script src="studio/drawn.js"></script><script src="studio/studio.js"></script>
+</body>
+</html>
