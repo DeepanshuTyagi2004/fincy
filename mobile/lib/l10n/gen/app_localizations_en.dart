@@ -6317,7 +6317,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get samePaymentLinked => 'Linked. Counted once.';
 
   @override
-  String get samePaymentUnlinked => 'Both payments count again.';
+  String get samePaymentUnlinked => 'They are separate payments again.';
 
   @override
   String get samePaymentBothTied =>

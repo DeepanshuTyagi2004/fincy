@@ -8301,7 +8301,7 @@
   "@samePaymentLinked": {
     "description": "Snackbar after two payments are linked."
   },
-  "samePaymentUnlinked": "Both payments count again.",
+  "samePaymentUnlinked": "They are separate payments again.",
   "@samePaymentUnlinked": {
     "description": "Snackbar after the link is taken back."
   },

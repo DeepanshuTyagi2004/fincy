@@ -10124,7 +10124,7 @@ abstract class AppLocalizations {
   /// Snackbar after the link is taken back.
   ///
   /// In en, this message translates to:
-  /// **'Both payments count again.'**
+  /// **'They are separate payments again.'**
   String get samePaymentUnlinked;
 
   /// Snackbar when two payments cannot be linked.

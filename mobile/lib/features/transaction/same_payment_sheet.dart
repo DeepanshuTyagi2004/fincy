@@ -15,9 +15,10 @@ import '../linked/open_payment_body.dart';
 import 'entry_display.dart';
 
 /// The payments that can be the same payment as this one, nearest first. Read
-/// again whenever the ledger changes.
-final samePaymentCandidatesProvider =
-    FutureProvider.family<List<LedgerEntry>, int>((ref, txnId) {
+/// again whenever the ledger changes, and dropped with the sheet: nothing of
+/// one account's payees is left for the next.
+final samePaymentCandidatesProvider = FutureProvider.autoDispose
+    .family<List<LedgerEntry>, int>((ref, txnId) {
       ref.watch(ledgerProvider);
       return ref.watch(engineProvider).samePaymentCandidates(txnId);
     }, retry: (_, _) => null);

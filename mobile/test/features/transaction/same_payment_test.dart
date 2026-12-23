@@ -1,7 +1,11 @@
+import 'dart:async';
+
 import 'package:fincy/features/transaction/same_payment_sheet.dart';
 import 'package:fincy_engine/fincy_engine.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../support/fake_host_api.dart';
 import '../../support/pump_fincy.dart' show smallPhone;
@@ -94,6 +98,12 @@ class _CancelFails extends FakeHostApi {
       throw StateError('cancel');
 }
 
+/// Leaves the payment's page for Home.
+Future<void> _leave(WidgetTester tester) async {
+  GoRouter.of(tester.element(find.byType(Scaffold).first)).go('/home');
+  await _load(tester);
+}
+
 const _same = 'Same as another payment';
 const _notSame = 'Not the same payment';
 
@@ -132,8 +142,98 @@ void main() {
     await _open(tester, engine, ids[0]);
     await _more(tester, _notSame);
 
-    expect(find.text('Both payments count again.'), findsOneWidget);
+    expect(find.text('They are separate payments again.'), findsOneWidget);
     expect(await _ledger(tester, engine), hasLength(3));
+  });
+
+  shellTest('Not the same payment is all or nothing', (tester) async {
+    final engine = await openEngine(
+      tester,
+      messages: [_sms(8), _sms(7), _sms(6)],
+    );
+    final ids = [for (final e in await _ledger(tester, engine)) e.id];
+    await tester.runAsync(() async {
+      await engine.linkSamePayment(ids[0], ids[1]);
+      await engine.linkSamePayment(ids[0], ids[2]);
+      await engine.database.customStatement(
+        'CREATE TRIGGER refuse BEFORE DELETE ON user_decisions '
+        "WHEN OLD.txn_id = ${ids[2]} BEGIN SELECT RAISE(ABORT, 'no'); END",
+      );
+    });
+    await _open(tester, engine, ids[0]);
+    await _more(tester, _notSame);
+
+    expect(find.text('Could not save that. Try again.'), findsOneWidget);
+    expect(await _ledger(tester, engine), hasLength(1));
+  });
+
+  shellTest('Undo works after leaving the page', (tester) async {
+    final (engine, opened, other) = await _pair(tester);
+    await _open(tester, engine, opened);
+    await _more(tester, _same);
+    await _tap(tester, find.byKey(ValueKey('same-pick-$other')));
+    await _leave(tester);
+
+    await _tap(tester, find.text('Undo'));
+
+    expect(await _ledger(tester, engine), hasLength(2));
+    expect(tester.takeException(), isNull);
+  });
+
+  shellTest('Undo tapped twice runs once', (tester) async {
+    final (engine, opened, other) = await _pair(tester);
+    await _open(tester, engine, opened);
+    await _more(tester, _same);
+    await _tap(tester, find.byKey(ValueKey('same-pick-$other')));
+
+    await tester.tap(find.text('Undo'));
+    await tester.tap(find.text('Undo'));
+    await _load(tester);
+
+    expect(find.text('Could not save that. Try again.'), findsNothing);
+    expect(await _ledger(tester, engine), hasLength(2));
+  });
+
+  shellTest("the copy's alert goes when the page closed while linking", (
+    tester,
+  ) async {
+    final (engine, opened, other) = await _pair(tester);
+    final host = FakeHostApi();
+    await _open(tester, engine, opened, host: host);
+    await _more(tester, _same);
+    // Holds the database, so the link is still waiting when the page closes.
+    final gate = Completer<void>();
+    late final Future<void> held;
+    await tester.runAsync(() async {
+      held = engine.database.transaction(() => gate.future);
+    });
+    await tester.tap(find.byKey(ValueKey('same-pick-$other')));
+    await _leave(tester);
+    expect(host.alertCalls, isNot(contains('cancel:$other')));
+
+    await tester.runAsync(() async {
+      gate.complete();
+      await held;
+    });
+    await _load(tester);
+
+    expect(await _ledger(tester, engine), hasLength(1));
+    expect(host.alertCalls, contains('cancel:$other'));
+  });
+
+  shellTest('the list is not kept once the sheet closes', (tester) async {
+    final (engine, opened, _) = await _pair(tester);
+    await _open(tester, engine, opened);
+    await _more(tester, _same);
+    final container = ProviderScope.containerOf(
+      tester.element(find.byType(Scaffold).first),
+    );
+    expect(container.exists(samePaymentCandidatesProvider(opened)), isTrue);
+
+    await tester.tapAt(const Offset(10, 10));
+    await _load(tester);
+
+    expect(container.exists(samePaymentCandidatesProvider(opened)), isFalse);
   });
 
   shellTest("a copy's page shows the kept payment and acts on it", (
@@ -231,7 +331,7 @@ void main() {
     expect(await _ledger(tester, engine), hasLength(1));
 
     await _more(tester, _notSame);
-    expect(find.text('Both payments count again.'), findsNothing);
+    expect(find.text('They are separate payments again.'), findsNothing);
     expect(await _ledger(tester, engine), hasLength(1));
   });
 
@@ -336,6 +436,47 @@ void main() {
     await _more(tester, _same);
     await _tap(tester, find.byKey(ValueKey('same-pick-${sms.id}')));
     expect(view, findsOneWidget);
+  });
+
+  shellTest('the empty list fits a small phone at large text', (tester) async {
+    final engine = await openEngine(tester, messages: [_sms(8)]);
+    final id = (await _ledger(tester, engine)).single.id;
+    await pumpApp(
+      tester,
+      engine,
+      initialLocation: '/txn/$id',
+      textScale: 2,
+      size: smallPhone,
+      settle: false,
+    );
+    await _load(tester);
+    await _more(tester, _same);
+    expect(
+      find.text('No other payment of this amount within 7 days.'),
+      findsOneWidget,
+    );
+    expect(tester.takeException(), isNull);
+  });
+
+  shellTest('the failed list fits a small phone at large text', (tester) async {
+    final (engine, opened, _) = await _pair(tester);
+    await pumpApp(
+      tester,
+      engine,
+      initialLocation: '/txn/$opened',
+      textScale: 2,
+      size: smallPhone,
+      settle: false,
+      overrides: [
+        samePaymentCandidatesProvider.overrideWith(
+          (ref, id) async => throw StateError('read'),
+        ),
+      ],
+    );
+    await _load(tester);
+    await _more(tester, _same);
+    await tester.ensureVisible(find.text('Try again'));
+    expect(tester.takeException(), isNull);
   });
 
   shellTest('the picker fits a small phone at large text', (tester) async {

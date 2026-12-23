@@ -14,6 +14,7 @@ import '../../app/providers.dart';
 import '../../app/theme/fincy_colors.dart';
 import '../../app/theme/tokens.dart';
 import '../../l10n/gen/app_localizations.dart';
+import '../../platform/contract.g.dart' show FincyHostApi;
 import '../../widgets/confirm_dialog.dart';
 import '../../widgets/entrance.dart';
 import '../../widgets/fincy_bottom_sheet.dart';
@@ -277,7 +278,11 @@ Future<void> _deleteEntry(
   if (!context.mounted) return;
   switch (result) {
     case DeleteEntryResult.deleted:
-      await _dropAlert(ref, entry.id);
+      await _dropAlert(
+        ref.read(hostApiProvider),
+        ref.read(paymentAlertsProvider),
+        entry.id,
+      );
       if (!context.mounted) return;
       context.canPop() ? context.pop() : context.go('/home');
       showFincySnack(messenger, l10n.txnEntryDeleted);
@@ -307,6 +312,9 @@ Future<void> _linkSamePayment(
   final l10n = AppLocalizations.of(context);
   final messenger = ScaffoldMessenger.of(context);
   final engine = ref.read(engineProvider);
+  // Read now: the page may close while the link is saved.
+  final host = ref.read(hostApiProvider);
+  final alerts = ref.read(paymentAlertsProvider);
   final ({int keptId, int copyId})? linked;
   try {
     linked = await engine.linkSamePayment(entry.id, other);
@@ -319,12 +327,16 @@ Future<void> _linkSamePayment(
     return;
   }
   final copyId = linked.copyId;
+  // Two quick taps both arrive before the snack is gone.
+  var undone = false;
   showFincySnack(
     messenger,
     l10n.samePaymentLinked,
     actionLabel: l10n.justPaidUndo,
     // The page may be gone by the time of the tap: no context or ref here.
     onAction: () async {
+      if (undone) return;
+      undone = true;
       try {
         await engine.unlinkSamePayment(copyId);
       } on Object {
@@ -332,11 +344,10 @@ Future<void> _linkSamePayment(
       }
     },
   );
-  if (context.mounted) await _dropAlert(ref, copyId);
+  await _dropAlert(host, alerts, copyId);
 }
 
-/// Takes back every link to [entry]. Those linked to it directly go first:
-/// each takes its own copies with it, to be unlinked next.
+/// Takes back every link to [entry], all or none.
 Future<void> _unlinkSamePayment(
   BuildContext context,
   WidgetRef ref,
@@ -345,11 +356,7 @@ Future<void> _unlinkSamePayment(
   final l10n = AppLocalizations.of(context);
   final messenger = ScaffoldMessenger.of(context);
   final engine = ref.read(engineProvider);
-  final saved = await _save(context, () async {
-    for (final copy in {...entry.directCopyIds, ...entry.copyIds}) {
-      await engine.unlinkSamePayment(copy);
-    }
-  });
+  final saved = await _save(context, () => engine.unlinkAllCopies(entry.id));
   if (saved) showFincySnack(messenger, l10n.samePaymentUnlinked);
 }
 
@@ -357,10 +364,10 @@ Future<void> _unlinkSamePayment(
 /// pointing at a payment that is gone: cancel it (the host drops the summary
 /// with its last child), then sync.
 /// A failure here never undoes the delete or the link.
-Future<void> _dropAlert(WidgetRef ref, int id) async {
+Future<void> _dropAlert(FincyHostApi host, PaymentAlerts alerts, int id) async {
   try {
-    await ref.read(hostApiProvider).cancelPaymentAlerts([id]);
-    await ref.read(paymentAlertsProvider).sync();
+    await host.cancelPaymentAlerts([id]);
+    await alerts.sync();
   } on Object {
     // The next sync clears what it can.
   }
