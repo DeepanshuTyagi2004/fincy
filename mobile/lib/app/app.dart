@@ -25,6 +25,7 @@ import 'bootstrap.dart' show KeyStoreUnavailable;
 import 'engine_container.dart';
 import 'catch_up.dart';
 import 'auth/auth_state.dart';
+import 'dealt.dart';
 import 'import_controller.dart' show smsPermissionGrantedProvider;
 import 'import_lifecycle.dart';
 import 'key_store.dart';
@@ -264,6 +265,9 @@ class _FincyAppState extends ConsumerState<FincyApp>
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state != AppLifecycleState.resumed) return;
+    // The popup over other apps deals colours in its own engine: read them
+    // again, so a payment has the same one here.
+    ref.invalidate(dealDeckProvider);
     _releaseHeld();
     unawaited(_openLaunched());
     if (ref.read(authStateProvider) is Ready) {

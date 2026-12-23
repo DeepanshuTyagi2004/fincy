@@ -9,7 +9,8 @@ import '../../app/theme/tokens.dart';
 import '../../l10n/gen/app_localizations.dart';
 import '../../widgets/fincy_bottom_sheet.dart';
 import '../transactions/transaction_filter.dart' show freeHistoryMonths;
-import '../../widgets/cover_card.dart';
+import '../../widgets/silk.dart';
+import '../../widgets/silk_panel.dart';
 
 /// What Free and Premium hold, for the Plan page and the comparison sheet.
 /// Every line stands for a gate in the code (or decision #65/#66): add one
@@ -78,8 +79,9 @@ Future<void> showPlanCompare(
       return Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          CoverCard(
+          SilkPanel(
             pigment: Pigments.plain,
+            flow: SilkFlow.veils,
             child: Builder(
               builder: (context) {
                 final ink = context.fincyColors.text;

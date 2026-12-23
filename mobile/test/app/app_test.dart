@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:drift/drift.dart' show driftRuntimeOptions;
 import 'package:fincy/app/api/session_store.dart';
 import 'package:fincy/app/app.dart';
+import 'package:fincy/app/dealt.dart';
 import 'package:fincy/app/import_controller.dart';
 import 'package:fincy/app/key_store.dart';
 import 'package:fincy/app/onboarding_flag.dart';
@@ -293,6 +294,36 @@ void main() {
     tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
     await tester.pumpAndSettle();
     expect(find.byType(ScanPage), findsOneWidget);
+    await _importSettles(tester);
+    await finish(tester);
+  });
+
+  testWidgets('a colour dealt by the popup is the one the app shows', (
+    tester,
+  ) async {
+    await markOnboarded(keys);
+    await run(tester, host: _denied());
+    final container = ProviderScope.containerOf(
+      tester.element(find.byType(FincyApp)),
+    );
+    await container.read(dealDeckProvider.future);
+    // The popup's own engine, writing to the same store.
+    final popup = await DealDeck.load(keys);
+    final dealt = popup.of('payment:1');
+    await popup.saved;
+    for (final state in const [
+      AppLifecycleState.inactive,
+      AppLifecycleState.hidden,
+      AppLifecycleState.paused,
+      AppLifecycleState.hidden,
+      AppLifecycleState.inactive,
+      AppLifecycleState.resumed,
+    ]) {
+      tester.binding.handleAppLifecycleStateChanged(state);
+    }
+    await tester.pumpAndSettle();
+    final deck = await container.read(dealDeckProvider.future);
+    expect(deck.peek('payment:1'), dealt);
     await _importSettles(tester);
     await finish(tester);
   });
