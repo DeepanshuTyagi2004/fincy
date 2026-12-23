@@ -37,6 +37,7 @@ object ContractWiring {
         leaseOwner: Any = Any(),
         onClosePopup: () -> Unit = {},
         onOpenApp: (String) -> Unit = {},
+        onHideInRecents: (Boolean) -> Unit = {},
     ) {
         val gate = IngestGate()
         val reader = InboxReader(ContentResolverInboxSource(context.contentResolver), gate)
@@ -59,6 +60,7 @@ object ContractWiring {
                 AndroidLeasePort(leaseOwner),
                 background = leaseWaiters,
                 mainThread = mainExecutor,
+                recents = onHideInRecents,
             ),
         )
     }

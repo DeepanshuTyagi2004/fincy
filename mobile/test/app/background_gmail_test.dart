@@ -8,6 +8,7 @@ import 'package:fincy/app/gmail/gmail_providers.dart';
 import 'package:fincy/app/gmail/gmail_state.dart';
 import 'package:fincy/app/gmail/gmail_sync.dart';
 import 'package:fincy/app/import_controller.dart';
+import 'package:fincy/app/ledger_writes.dart';
 import 'package:fincy/app/notification_ingest.dart';
 import 'package:fincy/app/providers.dart';
 import 'package:fincy/features/alerts/payment_alerts.dart';
@@ -151,6 +152,23 @@ void main() {
     expect(log, ['sync']);
     expect(host.alertCalls, ['acquire:15000', 'release']);
     expect(auth.links, 0, reason: 'never a screen');
+  });
+
+  // #69: the wipe cannot wait out this read, so the read checks itself.
+  test('a wipe while the mail is being fetched: nothing is ingested and no '
+      'sync time is saved', () async {
+    final c = open();
+    await link(c);
+    gmail.add(gmailMessage('m1', plain: debitBody));
+    final saved = await c.read(gmailStoreProvider).lastSync();
+    clockNow = _now.add(const Duration(seconds: 1));
+    gmail.hold = (uri) async {
+      if (uri.pathSegments.last == 'm1') await blockLedgerWrites(keys);
+    };
+    await c.read(catchUpProvider).background();
+    expect(await engine.watchLedger().first, isEmpty);
+    expect(await c.read(gmailStoreProvider).lastSync(), saved);
+    expect(await engine.knownEmailIds(['m1']), isEmpty);
   });
 
   test('Gmail not linked: no Gmail call, the local read still runs', () async {

@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../clock.dart';
 import '../format.dart';
+import '../ledger_writes.dart';
 import '../providers.dart';
 import 'gmail_authorizer.dart';
 import 'gmail_client.dart';
@@ -122,6 +123,10 @@ class GmailSync {
 
   /// The background poll that is going.
   Future<void>? _backgroundPolling;
+
+  /// Asked before the run that is going writes; false once the phone is
+  /// wiped (another engine's sign-out cannot [cancel] this one).
+  late Future<bool> Function() _mayWrite;
 
   /// The first run (12 months, newest first) or a catch-up from the last
   /// run minus [gmailOverlap]. Never throws: the outcome is the [GmailState].
@@ -389,6 +394,7 @@ class GmailSync {
     }
 
     final store = _ref.read(gmailStoreProvider);
+    _mayWrite = await ledgerWriteGuard(_ref.read(keyStoreProvider));
     final email = await store.email();
     if (email == null || cancelled()) return;
     final last = await store.lastSync();
@@ -586,6 +592,7 @@ class GmailSync {
       // One ingest per page, never classifying: the first run classifies at
       // the end of its external run, a catch-up once at its end.
       if (mails.isNotEmpty) {
+        if (!await _mayWrite()) return false;
         final report = await engine.ingestEmails(mails, classify: false);
         added.rows += report.parsed;
       }

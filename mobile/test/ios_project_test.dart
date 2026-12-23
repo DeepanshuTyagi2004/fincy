@@ -36,4 +36,15 @@ void main() {
     expect(targets, isNotEmpty);
     expect(targets, everyElement(greaterThanOrEqualTo(15)));
   });
+
+  // #72: the "Open settings" buttons call this; an empty body does nothing.
+  test('openAppSettings opens the app\'s page in Settings', () {
+    final host = File('ios/Runner/ContractHost.swift').readAsStringSync();
+    final body = RegExp(
+      r'func openAppSettings\(\) throws \{(.*?)\n  \}',
+      dotAll: true,
+    ).firstMatch(host)?[1];
+    expect(body, contains('UIApplication.openSettingsURLString'));
+    expect(body, contains('UIApplication.shared.open'));
+  });
 }
