@@ -37,12 +37,17 @@ final class Parsed extends ParseOutcome {
     this.stamp, {
     this.kind = TemplateKind.payment,
     this.companion = false,
+    this.doubted = false,
   });
 
   final TransactionFacts facts;
   final ParserStamp stamp;
   final TemplateKind kind;
   final bool companion;
+
+  /// The message says the money may not have moved: its row waits for the
+  /// user.
+  final bool doubted;
 }
 
 final class NonFinancial extends ParseOutcome {

@@ -30,21 +30,30 @@ final class BankInfo {
   final bool emailVerified;
 
   /// The words this bank calls itself in its messages, lower-case: its id, the
-  /// words of its name, the initials of the name ("jkb", "ubi"), and its
-  /// sender codes without the "bank" in them ("kbl" of KBLBNK).
+  /// words of its name, the initials of the name ("jkb", "ubi"), its sender
+  /// codes with and without the "bank" in them ("hdfcbk", "kbl" of KBLBNK),
+  /// and the id or a code spelt out with "bank" ("citibank", "mahabank").
   Set<String> get words {
     final named = name
         .toLowerCase()
         .split(RegExp('[^a-z]+'))
         .where((w) => w.length > 1)
         .toList();
+    final stems = [
+      for (final code in senders)
+        code.toLowerCase().replaceFirst(RegExp(r'(?:ba?nk|bk|b)$'), ''),
+    ];
     return {
       id,
+      '${id}bank',
+      for (final code in senders) code.toLowerCase(),
+      for (final stem in stems) '${stem}bank',
+      // Canara writes its IFSC letters.
+      if (id == 'canara') 'cnrb',
       ...named,
       named.map((w) => w[0]).join(),
       named.where((w) => w != 'of').map((w) => w[0]).join(),
-      for (final code in senders)
-        code.toLowerCase().replaceFirst(RegExp(r'(?:ba?nk|bk|b)$'), ''),
+      ...stems,
     }..removeWhere((w) => w.length < 2);
   }
 }
