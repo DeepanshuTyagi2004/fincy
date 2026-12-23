@@ -83,6 +83,8 @@ export async function runPushJob(em: EntityManager, port: PushPort, job: PushJob
  * Stores the token for this device (one row per user and device). A token seen on another account moves here.
  * Only a signed-in device may register (403 `device_signed_out`): an access token outlives "sign out
  * everywhere" by up to 15 minutes. The share lock on the device row orders this with that sign-out.
+ * The user row is locked first, as the insert's foreign key would lock it after the device: `refresh` and
+ * account deletion lock the user and then the device, so the two orders deadlock.
  */
 async function storePushToken(
   em: EntityManager,
@@ -92,6 +94,7 @@ async function storePushToken(
   platform: 'android' | 'ios',
 ): Promise<void> {
   await em.transactional(async (tx) => {
+    await tx.execute('select 1 from users where id = ? for key share', [userId] as never[]);
     const live = await rows(tx, 'select 1 from devices where user_id = ? and device_id = ? and revoked_at is null for share', [userId, deviceId]);
     if (live.length === 0) throw new HttpError(403, 'device_signed_out');
     await tx.execute('delete from push_tokens where token = ? and not (user_id = ? and device_id = ?)', [token, userId, deviceId] as never[]);

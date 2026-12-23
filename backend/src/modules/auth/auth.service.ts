@@ -82,6 +82,8 @@ async function findOrCreateUser(
   // Deleted while we waited for it: look again, and the number signs up anew.
   if (existing !== null && !(await lockLiveUser(em, existing.id))) return findOrCreateUser(em, identity);
   if (existing !== null) {
+    // Read before the lock: another sign-in may have linked an identity since.
+    await em.refresh(existing);
     // The number belongs to an account already linked to another Firebase identity.
     if (identity.firebaseUid && existing.firebaseUid && existing.firebaseUid !== identity.firebaseUid) {
       throw new HttpError(409, 'identity_conflict');
