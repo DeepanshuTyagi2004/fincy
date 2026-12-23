@@ -1,6 +1,7 @@
 import '../domain/counterparty.dart';
 import '../domain/money.dart';
 import '../domain/transaction.dart';
+import 'account_mentions.dart';
 import 'bundle.dart';
 import 'credit_hint.dart';
 import 'safety.dart';
@@ -69,6 +70,11 @@ const debitCardTemplateIds = {
 const genericCashTemplateId = 'generic.cash';
 const genericCashDebitCardTemplateId = 'generic.cash_debit_card';
 
+/// Whether a payment stamped [templateId] may name a card where another
+/// message of it names the account, or the reverse.
+bool isCardOrCashTemplateId(String? templateId) =>
+    debitCardTemplateIds.contains(templateId) || isCashTemplateId(templateId);
+
 /// Whether [templateId] marks a generic reading of a cash withdrawal.
 bool isCashTemplateId(String? templateId) =>
     templateId == genericCashTemplateId ||
@@ -126,32 +132,6 @@ final _currency = RegExp(
 final _bareAmount = RegExp(
   r'\b(?:debited|credited)\s+(?:by|with|for)\s+(\d[\d,]*\.\d{1,2})'
   r'(?![\w/:.-])',
-  caseSensitive: false,
-);
-final _account = RegExp(
-  // "Ac" (PNB) only before a mask, so "AC" in a name is not an account. The
-  // bare words ("Bank XX1001", "from XXXXXX9722") only before a mask too.
-  r'(?:(?:a/c|acct|account|card|\bacc\b|\bac(?=\s*[x*]))'
-  r'(?:\s*(?:no\.?|number))?\s*(?:bill\s+)?(?:ending(?:\s*with)?\s*)?'
-  r'|\bbank\s+(?=[x*]{2})|\b(?:from|your)\s+(?=[x*]{4})'
-  r'|\bequitas-(?=\d{4}\b)|\bsfb cc\s+)'
-  // Masked, whatever stands before the mask: "9xxx0001", "011-222***-333".
-  r'(?:(?:\d[\d-]{0,11})?(?:[x*]+|\.{3})[-x*]*\s?(\d{3,18})|(\d{3,6}))(?!\d)',
-  caseSensitive: false,
-);
-
-/// An account written in full after "a/c" or "your account". Only
-/// [accountLast4In] reads it: it does not let an unlisted sender's message
-/// through, as a mask does.
-final _fullAccountNumber = RegExp(
-  r'(?:\ba/c|\byour\s+(?:[\w-]+\s+){0,2}?(?:acct|account))'
-  r'\s*(?:no\.?\s*)?(\d{9,18})(?!\d)',
-  caseSensitive: false,
-);
-
-/// What stands before the account money went to.
-final _sentTo = RegExp(
-  r'\bto\s+(?:(?:the|beneficiary)\s+)?$',
   caseSensitive: false,
 );
 // "from your VPA x@y" is the user's own id, not the payee's.
@@ -347,7 +327,7 @@ final _card = RegExp('card', caseSensitive: false);
 
 /// Whether [text] names an account or card ending. A bare number of 7 or more
 /// digits (a consumer or policy number) is not one; a masked one (`XX1234`) is.
-bool hasAccountMask(String text) => _account.hasMatch(text);
+bool hasAccountMask(String text) => accountPattern.hasMatch(text);
 
 /// A best-effort reading of a bank SMS no template fits: the first amount that
 /// is not the balance, the direction from the wording (unknown if it names
@@ -381,7 +361,7 @@ TransactionFacts? readGeneric(
         : _card.hasMatch(text)
         ? PaymentMethod.card
         : PaymentMethod.other,
-    accountLast4: accountLast4In(text),
+    accountLast4: accountLast4In(text, bundle.bankWords),
     counterparty: payeeIn(text),
     upiId: _upiId(text),
     reference: referenceIn(text),
@@ -516,23 +496,18 @@ bool _looksLikeName(String raw) {
       _letterWord.allMatches(text).any((m) => !_fillerWords.contains(m[0]));
 }
 
-/// The account or card ending named in [text] (its last four digits), or null.
-String? accountLast4In(String text) {
-  final masked = _account.firstMatch(text);
-  final full = _fullAccountNumber.firstMatch(text);
-  // The account named first is the user's side of a transfer, whether it is
-  // written in full or masked; never the one the money went to.
-  final fullFirst =
-      full != null &&
-      (masked == null ||
-          full.start < masked.start &&
-              !_sentTo.hasMatch(text.substring(0, full.start)));
-  final account = fullFirst
-      ? full.group(1)
-      : masked?.group(1) ?? masked?.group(2);
-  return account == null || account.length <= 4
-      ? account
-      : account.substring(account.length - 4);
+/// The user's account or card ending named in [text] (its last four digits):
+/// the first that is not said to be someone or something else's, else the
+/// first. Null when none is numbered.
+String? accountLast4In(String text, [Set<String> bankWords = const {}]) {
+  final named = [
+    for (final m in accountMentions(text, bankWords))
+      if (m.ending != null) m,
+  ];
+  for (final m in named) {
+    if (m.role != AccountRole.other) return m.ending;
+  }
+  return named.firstOrNull?.ending;
 }
 
 /// The bank reference (UTR, RRN, UPI ref) named in [text], or null.
@@ -541,11 +516,12 @@ String? referenceIn(String text) =>
     _railReference.firstMatch(text)?.group(1);
 
 final _cashWithdrawal = RegExp(
-  r'\bwithdrawn\b[^\n]*\batm\b|\batm\b[^\n]*\bwithdrawn\b'
+  r'\bwithdrawn\b[^\n]{0,200}?\batm\b|\batm\b[^\n]{0,200}?\bwithdrawn\b'
   r'|\bwithdrawn\b[\s\S]{0,60}?\b(?:debit card\b|bank card\s+x)'
-  // Not "free cash withdrawals" or "ATM withdrawal limit" under a purchase.
+  // Not "free cash withdrawals", or a limit or charges said to apply.
   r'|(?<!\b(?:free|cardless) )(?:(?:\b|\bnfs)cash\s*|\batm[\s*/-]*)'
-  r'(?:wdl|withdrawal)\b(?!\s+(?:limit|charge|fee|facility))'
+  r'(?:wdl|withdrawal)\b(?!\s+(?:limit|facility'
+  r'|(?:charges?|fees?)\s+(?:apply|applicable|applies|may|will)))'
   // "thru card XX9239 ... ATM" (PNB).
   r'|\b(?:thru|through)\s+(?:debit\s*)?card\s+[x*]*\d+[^\n]{0,60}?\batm\b'
   // "debited ... thru ATM", never "by ATM annual fee".
@@ -553,8 +529,8 @@ final _cashWithdrawal = RegExp(
   r'(?!\s+(?:annual|card|fee|charge))'
   // SBI's "transaction number N for Rs.N by SBI Debit Card X at TERMINAL":
   // a machine's id, never a shop's name.
-  r'|\btransaction number \d+ for (?:rs\.?|inr)\s*[\d,.]+ by (?:[a-z]+ )?'
-  r'debit card\b[^\n]{0,30}?\bat\s+(?=[a-z0-9]*\d{6})[a-z0-9]+\b',
+  r'|\btransaction number \d+ for (?:rs\.?|inr)\s*[\d,.]{1,15} by '
+  r'(?:[a-z]+ )?debit card\b[^\n]{0,30}?\bat\s+(?=[a-z0-9]*\d{6})[a-z0-9]+\b',
   caseSensitive: false,
 );
 
@@ -563,7 +539,25 @@ final _cashWithdrawal = RegExp(
 bool isCashWithdrawal(String text) =>
     !_purchase.hasMatch(text) && _cashWithdrawal.hasMatch(text);
 
-final _purchase = RegExp(r'\b(?:spent|purchase)\b', caseSensitive: false);
+/// An amount spent, or a purchase named: never "you have spent 1".
+final _purchase = RegExp(
+  r'\bspent\s+(?:rs\.?|inr|₹|on\b|at\b|using\b|via\b)'
+  r'|(?:\b(?:rs\.?|inr)|₹)\s*:?\s*[\d,.]{1,15}\s+(?:(?:has been|was|is)\s+)?'
+  r'spent\b'
+  r'|\bpurchase (?:of|at)\b',
+  caseSensitive: false,
+);
+
+/// Whether cash in [text] came out by a bank card: a debit card's money,
+/// though the message does not say "debit card". Never a credit card's.
+bool namesBankCard(String text) =>
+    _bankCard.hasMatch(text) && !_creditCard.hasMatch(text);
+
+final _bankCard = RegExp(
+  r'(?:\b|debit)card\s*(?:no\.?\s*)?(?:ending(?:\s+with)?\s*)?[x*]*\d{3}',
+  caseSensitive: false,
+);
+final _creditCard = RegExp(r'\bcredit\s*card\b', caseSensitive: false);
 
 /// The payee named in [text] by the first pattern that yields a real name.
 CounterpartyName? payeeIn(String text) {

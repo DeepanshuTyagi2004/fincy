@@ -12,6 +12,7 @@ import '../privacy/raw_text.dart';
 import '../parse/generic.dart'
     show
         debitCardTemplateIds,
+        isCardOrCashTemplateId,
         isCashTemplateId,
         genericConfirmationTemplateId,
         genericCountsAlone,
@@ -535,7 +536,6 @@ Future<void> _refreshGuess(
       if (isStatementOnly(await db.channelsOf(t.id))) t,
   ];
   final reference = facts.reference;
-  final debitCard = debitCardTemplateIds.contains(stamp.templateId);
   var rival = false;
   for (final t in twins) {
     if (t.id == row.id ||
@@ -549,12 +549,13 @@ Future<void> _refreshGuess(
         !parser.sameBank(t.bank, facts.bank)) {
       continue;
     }
-    if (t.accountLast4 != null &&
-        facts.accountLast4 != null &&
-        !sameAccount(t.accountLast4, facts.accountLast4) &&
-        // A statement names the account where a debit card alert names the
-        // card.
-        !(debitCard && isStatementOnly(await db.channelsOf(t.id)))) {
+    if (!mayBeOneAccount(
+      t.accountLast4,
+      facts.accountLast4,
+      cardOrCash:
+          isCardOrCashTemplateId(stamp.templateId) ||
+          (await db.templateIdsOf(t.id)).any(isCardOrCashTemplateId),
+    )) {
       continue;
     }
     rival = true;
@@ -590,9 +591,10 @@ Future<void> _refreshGuess(
 }
 
 /// What of a stamp decides whether its row counts.
-(bool, bool) _countingOf(String? templateId) => (
+(bool, bool, bool) _countingOf(String? templateId) => (
   templateId != null && isGenericTemplateId(templateId),
   isCashTemplateId(templateId),
+  debitCardTemplateIds.contains(templateId),
 );
 
 Future<void> _hold(FincyDatabase db, int txnId) =>
@@ -750,6 +752,7 @@ Future<int> recordTransaction(
       facts,
       channel,
       debitCard: debitCardTemplateIds.contains(templateId),
+      cardOrCash: isCardOrCashTemplateId(templateId),
     )) {
       case MergeInto(:final txnId):
         crossed = txnId;
@@ -867,6 +870,7 @@ Future<CrossDecision> _crossChannelMatch(
   TransactionFacts facts,
   Channel channel, {
   required bool debitCard,
+  required bool cardOrCash,
 }) async {
   var near = await db.transactionsNearAnyBank(
     amountPaise: facts.amount.value,
@@ -905,6 +909,7 @@ Future<CrossDecision> _crossChannelMatch(
     sameBank: parser.sameBank,
     payees: payees,
     debitCard: debitCard,
+    cardOrCash: cardOrCash,
     candidates: [
       for (final row in rows)
         CrossCandidate(
@@ -917,6 +922,9 @@ Future<CrossDecision> _crossChannelMatch(
           counterparty: row.counterparty,
           upiId: row.upiId,
           reference: row.reference,
+          cardOrCash: (await db.templateIdsOf(
+            row.id,
+          )).any(isCardOrCashTemplateId),
         ),
     ],
   );

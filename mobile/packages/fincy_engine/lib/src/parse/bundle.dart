@@ -27,6 +27,27 @@ final class ParserBundle {
     required this.templates,
   });
 
+  /// The words that name a bank: of its id and name, its initials, and the
+  /// stems of its sender codes ("jkb" of JKBANK).
+  late final Set<String> bankWords = {
+    for (final bank in banks) ..._wordsOf(bank),
+  };
+
+  static Iterable<String> _wordsOf(BankInfo bank) sync* {
+    final words = '${bank.id} ${bank.name}'.toLowerCase().split(
+      RegExp('[^a-z]+'),
+    )..removeWhere((w) => w.isEmpty);
+    yield* words;
+    final name = bank.name.toLowerCase().split(RegExp('[^a-z]+'))
+      ..removeWhere((w) => w.isEmpty);
+    yield name.map((w) => w[0]).join();
+    for (final code in bank.senders) {
+      for (var i = 3; i <= code.length; i++) {
+        yield code.substring(0, i).toLowerCase();
+      }
+    }
+  }
+
   /// Throws [FormatException] on bad JSON, a missing or mistyped key, or an
   /// invalid regex.
   static ParserBundle fromJson(String json) {

@@ -393,7 +393,7 @@ final class Parser {
             ? genericCardPaymentTemplateId
             : confirmation
             ? genericConfirmationTemplateId
-            : namesDebitCard(text)
+            : namesDebitCard(text) || cash && namesBankCard(text)
             ? cash
                   ? genericCashDebitCardTemplateId
                   : genericDebitCardTemplateId
@@ -560,6 +560,8 @@ final _footer = RegExp(
   r'(?:failed|fails)\b[^\n]{0,80}?\brevers'
   r'|\boffer\s*:'
   r'|\bto\s+convert\b'
+  r'|\b(?:atm|daily)\s+(?:cash\s+)?withdrawal limit\b'
+  r'|\bfor\s+(?:purchase\s+)?limit change\b'
   r'|\bget\s+(?:\d{1,2}%|rs\.?\s*\d[\d,]*)\s+(?:cashback|off)\b',
   caseSensitive: false,
 );

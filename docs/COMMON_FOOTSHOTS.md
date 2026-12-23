@@ -534,3 +534,9 @@ The cash part of a split share (#96) is a transaction with no events, the same s
 - **Cause:** the rescan refreshed a guess only when bank, direction, account or payee changed. Counting also depends on the template stamp (`generic.cash`).
 - **Fix:** `_refreshGuess` compares what of the stamp decides counting. A new rule keyed on the stamp goes into `_countingOf`.
 
+
+## Whose account: read every account once
+
+- **Symptom:** each fix to one transfer wording broke a neighbouring one. A loan's number was stored as the user's account, "your Avl Bal" held a debit, and one ATM withdrawal told under a card and under an account counted twice.
+- **Cause:** direction, account ending and own-transfer each had their own regexes for "whose account is this".
+- **Fix:** `accountMentions` (`parse/account_mentions.dart`) finds every account once, with its role (own, other, unclear). Add a new wording there, never a regex in one caller. A bank's name or an account type before "A/c" is not a person (`_plainWords`, `ParserBundle.bankWords`). Two endings at one bank may be one payment when either side is a card or cash reading (`mayBeOneAccount`), for fresh ingest and rescan alike.

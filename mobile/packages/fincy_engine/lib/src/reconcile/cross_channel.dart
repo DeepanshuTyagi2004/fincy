@@ -54,6 +54,7 @@ final class CrossCandidate {
     this.counterparty,
     this.upiId,
     this.reference,
+    this.cardOrCash = false,
   });
 
   final int id;
@@ -70,7 +71,17 @@ final class CrossCandidate {
 
   /// The reference the transaction already holds, if any.
   final String? reference;
+
+  /// A message of it named a debit card or told of cash.
+  final bool cardOrCash;
 }
+
+/// Whether two readings of one amount at one bank may be one payment, by the
+/// endings they name. Different endings are two accounts, unless either side
+/// is a debit card or cash reading ([cardOrCash]): one message may name the
+/// card and the other the account.
+bool mayBeOneAccount(String? a, String? b, {required bool cardOrCash}) =>
+    cardOrCash || a == null || b == null || sameAccount(a, b);
 
 /// What to do with a message that has no reference match.
 sealed class CrossDecision {
@@ -118,6 +129,7 @@ CrossDecision matchAcrossChannels({
   required bool Function(String a, String b) sameBank,
   required PayeeBook payees,
   bool debitCard = false,
+  bool cardOrCash = false,
 }) {
   if (facts.direction == Direction.unknown) return const NoMatch();
   final incoming = payees.resolve((
@@ -126,6 +138,7 @@ CrossDecision matchAcrossChannels({
   ));
   final byAccount = <CrossCandidate>[];
   final byCard = <CrossCandidate>[];
+  var doubt = false;
   for (final c in candidates) {
     // No events: a typed-in entry, which no message describes.
     if (c.channels.isEmpty ||
@@ -151,11 +164,20 @@ CrossDecision matchAcrossChannels({
         isStatementOnly(c.channels) &&
         sameBank(facts.bank, c.bank)) {
       byCard.add(c);
+    } else if (mayBeOneAccount(
+          facts.accountLast4,
+          c.accountLast4,
+          cardOrCash: cardOrCash || c.cardOrCash,
+        ) &&
+        (facts.bank == c.bank || sameBank(facts.bank, c.bank))) {
+      // Perhaps this payment under its card's ending: not joined, not
+      // counted twice.
+      doubt = true;
     }
   }
   final fitting = byAccount.isEmpty ? byCard : byAccount;
   return switch (fitting.length) {
-    0 => const NoMatch(),
+    0 => doubt ? const Ambiguous() : const NoMatch(),
     1 => MergeInto(fitting.single.id),
     _ => const Ambiguous(),
   };
