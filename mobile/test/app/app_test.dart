@@ -26,6 +26,7 @@ import 'package:fincy/features/splits/split_detail_sheet.dart';
 import 'package:fincy/features/splits/splits_page.dart';
 import 'package:fincy/features/splits/split_snapshot.dart';
 import 'package:fincy/widgets/fincy_button.dart';
+import 'package:fincy/widgets/fincy_wave.dart';
 import 'package:fincy/platform/contract.g.dart' show SmsPermissionStateMsg;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -743,7 +744,7 @@ void main() {
           const FakeAccessibilityFeatures();
       await tester.pumpWidget(app);
       await tester.pump(const Duration(seconds: 1));
-      expect(find.byType(CircularProgressIndicator), findsNothing);
+      expect(find.byType(FincyWave), findsNothing);
       bool enabled(String label) =>
           tester
               .widget<FincyButton>(find.widgetWithText(FincyButton, label))
@@ -755,7 +756,7 @@ void main() {
       final hold = store.hold = Completer<void>();
       await tester.tap(find.text('Try again'));
       await tester.pump();
-      expect(find.byType(CircularProgressIndicator), findsOneWidget);
+      expect(find.byType(FincyWave), findsOneWidget);
       expect(enabled('Try again'), isFalse);
       expect(enabled('Start fresh'), isFalse);
       // A tap on a disabled Start fresh opens nothing.
@@ -769,7 +770,7 @@ void main() {
       );
       await tester.pump(const Duration(seconds: 1));
       // Still down: a new error screen, idle again.
-      expect(find.byType(CircularProgressIndicator), findsNothing);
+      expect(find.byType(FincyWave), findsNothing);
       expect(enabled('Try again'), isTrue);
     });
 

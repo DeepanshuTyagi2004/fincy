@@ -1,5 +1,4 @@
 import 'package:fincy/app/theme/fincy_colors.dart';
-import 'package:fincy/widgets/fincy_card.dart';
 import 'package:fincy/widgets/swipe_action.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -7,7 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 import '../support/pump_fincy.dart';
 
 void main() {
-  testWidgets('the revealed panel is an outline in the action colour', (
+  testWidgets('the revealed panel is a flat block in the action colour', (
     tester,
   ) async {
     const ring = Color(0xFFFF0000);
@@ -30,9 +29,17 @@ void main() {
     await gesture.moveBy(const Offset(-60, 0));
     await gesture.moveBy(const Offset(-40, 0));
     await tester.pump();
-    final card = tester.widget<FincyCard>(find.byType(FincyCard));
-    expect(card.style!.ring, FincyColors.dark.litCard.ring);
-    expect(card.style!.top, FincyColors.dark.litCard.top);
+    final block = tester.widget<ColoredBox>(
+      find
+          .ancestor(of: find.text('Delete'), matching: find.byType(ColoredBox))
+          .first,
+    );
+    expect(block.color, FincyColors.dark.press);
+    // The panel ends at the row's right edge and is as tall as the row.
+    expect(
+      tester.getCenter(find.text('Delete')).dy,
+      greaterThan(tester.getCenter(find.byType(Icon)).dy),
+    );
     expect(tester.widget<Text>(find.text('Delete')).style!.color, ring);
     expect(tester.widget<Icon>(find.byType(Icon)).color, ring);
     await gesture.up();
@@ -100,7 +107,6 @@ void main() {
     await tester.pumpAndSettle();
     expect(triggered, isFalse);
     expect(find.text('Split'), findsNothing);
-    expect(find.byType(FincyCard), findsNothing);
     expect(tester.getTopLeft(find.text('Row')).dx, 0);
   });
 
@@ -144,5 +150,28 @@ void main() {
     await pumpFincy(tester, row());
     expect(find.text('Split'), findsNothing);
     expect(tester.getTopLeft(find.text('Row')).dx, 0);
+  });
+
+  testWidgets('the panel fits a short row at 2.0 text on a small phone', (
+    tester,
+  ) async {
+    for (final dark in [true, false]) {
+      await pumpFincy(
+        tester,
+        row(),
+        dark: dark,
+        size: smallPhone,
+        textScale: 2,
+        disableAnimations: true,
+      );
+      final g = await tester.startGesture(tester.getCenter(find.text('Row')));
+      await g.moveBy(const Offset(-60, 0));
+      await g.moveBy(const Offset(-60, 0));
+      await tester.pump();
+      expect(tester.takeException(), isNull);
+      expect(find.text('Split'), findsOneWidget);
+      await g.cancel();
+      await tester.pumpAndSettle();
+    }
   });
 }

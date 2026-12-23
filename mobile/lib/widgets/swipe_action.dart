@@ -6,11 +6,11 @@ import 'package:flutter/physics.dart';
 import 'package:flutter/services.dart';
 
 import '../app/theme/fincy_colors.dart';
+import '../app/theme/frame_tokens.dart';
 import '../app/theme/tokens.dart';
-import 'fincy_card.dart';
 
-/// Swipe a row left to reveal an action panel (a plain lit dark box with
-/// [icon] and [label] in [color], #184, #190); past [commitFraction] of the width, or on a fast fling, it is
+/// Swipe a row left to reveal an action panel (a square block with [icon] over
+/// [label] in [color]); past [commitFraction] of the width, or on a fast fling, it is
 /// back at rest and calls [onTrigger]. A rightward or mostly vertical drag is
 /// left to the scroll view.
 class SwipeAction extends StatefulWidget {
@@ -174,45 +174,40 @@ class _SwipeActionState extends State<SwipeAction>
                               margin: EdgeInsets.symmetric(
                                 vertical: widget.verticalInset,
                               ),
-                              child: FincyCard(
-                                // Plain lit card, no coloured ring: only the
-                                // icon and label carry [color] (owner, device
-                                // check 2026-12-12).
-                                style: context.fincyColors.litCard,
-                                padding: const EdgeInsets.only(
-                                  right: Space.s24,
-                                ),
-                                child: Align(
-                                  alignment: Alignment.centerRight,
-                                  // Clipped to the panel and faded in with the
-                                  // drag, so a short swipe never leaves the
-                                  // label showing outside the panel.
-                                  child: Opacity(
-                                    opacity:
-                                        (_travel.value /
-                                                (_width *
-                                                    SwipeAction.commitFraction))
-                                            .clamp(0.0, 1.0),
-                                    child: ClipRect(
-                                      child: OverflowBox(
-                                        alignment: Alignment.centerRight,
-                                        minWidth: 0,
-                                        maxWidth: double.infinity,
-                                        child: Row(
+                              child: ColoredBox(
+                                color: context.fincyColors.press,
+                                // Clipped to the panel and faded in with the
+                                // drag, so a short swipe never leaves the label
+                                // showing outside the panel.
+                                child: Opacity(
+                                  opacity:
+                                      (_travel.value /
+                                              (_width *
+                                                  SwipeAction.commitFraction))
+                                          .clamp(0.0, 1.0),
+                                  child: ClipRect(
+                                    child: OverflowBox(
+                                      alignment: Alignment.centerRight,
+                                      minWidth: FrameTokens.swipePanel,
+                                      maxWidth: FrameTokens.swipePanel,
+                                      // Shrinks to a short row at large text.
+                                      child: FittedBox(
+                                        fit: BoxFit.scaleDown,
+                                        child: Column(
                                           mainAxisSize: MainAxisSize.min,
                                           children: [
                                             Icon(
                                               widget.icon,
                                               color: widget.color,
                                             ),
-                                            const SizedBox(width: Space.s8),
+                                            const SizedBox(height: Space.s4),
                                             Text(
                                               widget.label,
                                               maxLines: 1,
                                               softWrap: false,
                                               style: Theme.of(context)
                                                   .textTheme
-                                                  .labelLarge!
+                                                  .labelMedium!
                                                   .copyWith(
                                                     color: widget.color,
                                                   ),

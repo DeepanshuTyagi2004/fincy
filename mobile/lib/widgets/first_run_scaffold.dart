@@ -5,10 +5,12 @@ import 'package:flutter/rendering.dart';
 
 import '../app/theme/fincy_colors.dart';
 import '../app/theme/fincy_motion.dart';
+import '../app/theme/fincy_type.dart';
 import '../app/theme/first_run_tokens.dart';
 import '../app/theme/tokens.dart';
+import '../l10n/gen/app_localizations.dart';
+import 'app_tile.dart';
 import 'fincy_scaffold.dart';
-import 'fincy_card.dart';
 import 'rings.dart';
 import 'satellite.dart';
 
@@ -224,10 +226,10 @@ class _EdgeFade extends StatelessWidget {
   }
 }
 
-/// Rings with a centre object and satellites, then the headline: the hero of
-/// a first-run screen, centred on the rings' axis. The rings shrink to fit a
-/// narrow screen, and fold away while the keyboard is open. [wordmark] puts
-/// the dot-matrix "fincy" above the rings (Welcome, Sign-in).
+/// The screen's art, then the headline at the left margin: the hero of a
+/// first-run screen. The art shrinks to fit a narrow screen and folds away
+/// while the keyboard is open. [wordmark] puts "fincy" above it (Welcome,
+/// Sign-in).
 class FirstRunHero extends StatelessWidget {
   const FirstRunHero({
     super.key,
@@ -281,15 +283,11 @@ class FirstRunHero extends StatelessWidget {
           children: [
             Semantics(
               header: true,
-              child: Text(
-                title,
-                textAlign: TextAlign.center,
-                style: titleStyle ?? text.headlineLarge,
-              ),
+              child: Text(title, style: titleStyle ?? text.headlineLarge),
             ),
             if (subtitle != null) ...[
-              const SizedBox(height: Space.s8),
-              FirstRunText(subtitle!, centered: true),
+              const SizedBox(height: Space.s12),
+              FirstRunText(subtitle!),
             ],
           ],
         ),
@@ -441,72 +439,22 @@ class FirstRunLabel extends StatelessWidget {
   );
 }
 
-/// "fincy" in the 5x7 dot font, lit dots only (prototype `.wm`). Decoration:
-/// the headline under it names the app for screen readers.
+/// "fincy", set light. Decoration: the headline under it names the app for
+/// screen readers.
 class FirstRunWordmark extends StatelessWidget {
   const FirstRunWordmark({super.key});
 
-  /// The prototype's `G` glyphs for f, i, n, c and y.
-  static const _letters = [
-    ['00110', '01001', '01000', '11100', '01000', '01000', '01000'],
-    ['00100', '00000', '01100', '00100', '00100', '00100', '01110'],
-    ['00000', '00000', '10110', '11001', '10001', '10001', '10001'],
-    ['00000', '00000', '01110', '10000', '10000', '10001', '01110'],
-    ['00000', '00000', '10001', '10001', '01111', '00001', '01110'],
-  ];
-
-  static List<Offset> _dots() {
-    const step = FirstRunTokens.wordmarkStep;
-    const r = FirstRunTokens.wordmarkDot;
-    final dots = <Offset>[];
-    var x = 0.0;
-    for (final glyph in _letters) {
-      for (final (row, bits) in glyph.indexed) {
-        for (var col = 0; col < bits.length; col++) {
-          if (bits[col] == '1') {
-            dots.add(Offset(x + col * step + r, row * step + r));
-          }
-        }
-      }
-      x += (glyph.first.length + 1) * step;
-    }
-    return dots;
-  }
-
   @override
-  Widget build(BuildContext context) {
-    const step = FirstRunTokens.wordmarkStep;
-    const r = FirstRunTokens.wordmarkDot;
-    final columns = _letters.fold(0, (n, g) => n + g.first.length + 1) - 1;
-    final rows = _letters.first.length;
-    return ExcludeSemantics(
-      child: CustomPaint(
-        size: Size((columns - 1) * step + r + r, (rows - 1) * step + r + r),
-        painter: _WordmarkPainter(_dots(), context.fincyColors.text),
-      ),
-    );
-  }
+  Widget build(BuildContext context) => ExcludeSemantics(
+    child: Text(
+      AppLocalizations.of(context).appName,
+      textAlign: TextAlign.center,
+      style: FincyType.say26.copyWith(color: context.fincyColors.text),
+    ),
+  );
 }
 
-class _WordmarkPainter extends CustomPainter {
-  _WordmarkPainter(this.dots, this.color);
-
-  final List<Offset> dots;
-  final Color color;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final paint = Paint()..color = color;
-    for (final dot in dots) {
-      canvas.drawCircle(dot, FirstRunTokens.wordmarkDot, paint);
-    }
-  }
-
-  @override
-  bool shouldRepaint(_WordmarkPainter old) => old.color != color;
-}
-
-/// A satellite on a ring: the dot (teal for [teal]), [label] and [value].
+/// A satellite on a ring: the mark (ink for [teal]), [label] and [value].
 RingSatellite firstRunSatellite(
   double angle,
   String label, {
@@ -537,7 +485,7 @@ class _Dot extends StatelessWidget {
       child: DecoratedBox(
         decoration: BoxDecoration(
           shape: BoxShape.circle,
-          color: teal ? colors.accent : colors.text3,
+          color: teal ? colors.text : colors.soft,
         ),
       ),
     );
@@ -546,8 +494,7 @@ class _Dot extends StatelessWidget {
 
 enum FirstRunTone { accent, muted, warn }
 
-/// A glass disc holding one glyph: the centre of the permission screens
-/// (prototype `.fr-ic`).
+/// A round tile holding one glyph: the centre of the permission screens.
 class FirstRunDisc extends StatelessWidget {
   const FirstRunDisc({
     super.key,
@@ -564,16 +511,15 @@ class FirstRunDisc extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = context.fincyColors;
     final color = switch (tone) {
-      FirstRunTone.accent => colors.accent,
-      FirstRunTone.muted => colors.text2,
-      FirstRunTone.warn => colors.error,
+      FirstRunTone.accent => colors.text,
+      FirstRunTone.muted => colors.soft,
+      FirstRunTone.warn => colors.danger,
     };
     return ExcludeSemantics(
       child: SizedBox.square(
         dimension: diameter,
-        child: FincyCard(
-          radius: Radii.pill,
-          selected: tone == FirstRunTone.accent,
+        child: DecoratedBox(
+          decoration: BoxDecoration(shape: BoxShape.circle, color: colors.press),
           child: Icon(icon, size: FirstRunTokens.glyph, color: color),
         ),
       ),
@@ -581,8 +527,7 @@ class FirstRunDisc extends StatelessWidget {
   }
 }
 
-/// A glass row: an optional leading glyph tile, a bold [title] and a [body]
-/// line (prototype `.pt.gr`).
+/// An open row: a glyph or step number on a tile, a [title] and a [body] line.
 class FirstRunRow extends StatelessWidget {
   const FirstRunRow({
     super.key,
@@ -602,54 +547,40 @@ class FirstRunRow extends StatelessWidget {
     final colors = context.fincyColors;
     final text = Theme.of(context).textTheme;
     return Padding(
-      padding: const EdgeInsets.only(bottom: Space.s12),
-      child: FincyCard(
-        padding: FincyCard.inset,
-        child: Semantics(
-          container: true,
-          child: Row(
-            children: [
-              ExcludeSemantics(
-                child: SizedBox.square(
-                  dimension: Sizes.tile,
-                  child: DecoratedBox(
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      color: colors.accentSoft,
-                    ),
-                    child: Center(
-                      child: number == null
-                          ? Icon(
-                              icon,
-                              size: Sizes.tileIcon,
-                              color: colors.accent,
-                            )
-                          : Text(
-                              '$number',
-                              style: text.labelLarge!.copyWith(
-                                color: colors.accent,
-                              ),
-                            ),
-                    ),
-                  ),
-                ),
-              ),
-              const SizedBox(width: Space.s12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(title, style: text.titleMedium),
-                    if (body != null)
-                      Text(
-                        body!,
-                        style: text.bodyMedium!.copyWith(color: colors.text2),
+      padding: const EdgeInsets.only(bottom: Space.s16),
+      child: Semantics(
+        container: true,
+        child: Row(
+          children: [
+            ExcludeSemantics(
+              excluding: number == null,
+              child: number == null
+                  ? FincyAppTile.icon(icon ?? Icons.check_rounded)
+                  : SizedBox.square(
+                      dimension: Sizes.tile,
+                      child: Center(
+                        child: Text(
+                          '$number',
+                          style: FincyType.n32.copyWith(color: colors.text),
+                        ),
                       ),
-                  ],
-                ),
+                    ),
+            ),
+            const SizedBox(width: Space.s12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(title, style: text.titleMedium),
+                  if (body != null)
+                    Text(
+                      body!,
+                      style: text.bodyMedium!.copyWith(color: colors.soft),
+                    ),
+                ],
               ),
-            ],
-          ),
+            ),
+          ],
         ),
       ),
     );

@@ -116,7 +116,7 @@ void main() {
     container.invalidate(balanceSummaryProvider);
     await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('owed-chip')), findsNothing);
-    await tester.tap(find.text('Splits'));
+    await tester.tap(find.byTooltip('Splits'));
     await tester.pumpAndSettle();
     expect(find.byType(SplitsPage), findsOneWidget);
     expect(find.text('Owed to you'), findsOneWidget);

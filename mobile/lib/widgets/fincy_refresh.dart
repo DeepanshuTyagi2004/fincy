@@ -7,16 +7,17 @@ import 'package:flutter/services.dart';
 
 import '../app/theme/fincy_colors.dart';
 import '../app/theme/fincy_motion.dart';
+import '../app/theme/frame_tokens.dart';
 import '../app/theme/refresh_tokens.dart';
 import '../app/theme/tokens.dart';
 import '../l10n/gen/app_localizations.dart';
 
 /// Two-stage pull to refresh (#123, #124). Pulling the page down at the top
-/// moves the whole [child] down and opens a space above it with a glowing wave
-/// line and one line of text. Letting go past the first stage calls
+/// moves the whole [child] down and opens a space above it with a wave and one
+/// line of text. Letting go past the first stage calls
 /// [onRefresh]; past the second it calls [onHardRefresh] (or [onRefresh] when
 /// there is none). The page springs straight back up at once: the read has its
-/// own progress glow, so nothing rests or spins here.
+/// own progress wave, so nothing rests or spins here.
 ///
 /// [child] must scroll even when its content is short
 /// (`AlwaysScrollableScrollPhysics`), or nothing can be pulled. Overscroll is
@@ -293,8 +294,9 @@ class _FincyRefreshState extends State<FincyRefresh>
   }
 }
 
-/// The accent wave line with a blurred glow underneath, drawn across the full
-/// width. [visibility] (0 to 1) fades both in as the page opens.
+/// The wave of bars across the full width, taller the further the page is
+/// pulled. [visibility] (0 to 1) fades it in as the page opens; [hard] packs
+/// more swells into it.
 class RefreshWavePainter extends CustomPainter {
   const RefreshWavePainter({
     required this.color,
@@ -315,37 +317,18 @@ class RefreshWavePainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final base = size.height - RefreshTokens.waveBaseline;
-    final path = Path();
-    for (var x = 0.0; x <= size.width; x += RefreshTokens.waveStep) {
-      final y =
-          base +
-          amplitude * math.sin(x / size.width * math.pi * 2 * waves + phase);
-      x == 0 ? path.moveTo(x, y) : path.lineTo(x, y);
+    final paint = Paint()..color = color.withValues(alpha: visibility);
+    const step = FrameTokens.waveBarWidth + FrameTokens.waveGap;
+    for (var x = 0.0; x <= size.width; x += step) {
+      final half =
+          FrameTokens.waveBarWidth +
+          amplitude *
+              math.sin(x / size.width * math.pi * 2 * waves + phase).abs();
+      canvas.drawRect(
+        Rect.fromLTWH(x, base - half, FrameTokens.waveBarWidth, half * 2),
+        paint,
+      );
     }
-    final glowAlpha = hard
-        ? RefreshTokens.glowAlphaHard
-        : RefreshTokens.glowAlphaQuick;
-    canvas.drawPath(
-      path,
-      Paint()
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = hard
-            ? RefreshTokens.glowWidthHard
-            : RefreshTokens.glowWidthQuick
-        ..color = color.withValues(alpha: glowAlpha * visibility)
-        ..maskFilter = const MaskFilter.blur(
-          BlurStyle.normal,
-          RefreshTokens.glowSigma,
-        ),
-    );
-    canvas.drawPath(
-      path,
-      Paint()
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = RefreshTokens.lineWidth
-        ..strokeCap = StrokeCap.round
-        ..color = color.withValues(alpha: visibility),
-    );
   }
 
   @override

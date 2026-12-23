@@ -16,18 +16,23 @@ void main() {
         dark: dark,
       );
       expect(tester.getSize(find.byType(FullScreenGate)), const Size(390, 844));
-      final deco = tester
-          .widgetList<DecoratedBox>(
-            find.descendant(
+      final page = tester.widget<ColoredBox>(
+        find
+            .descendant(
               of: find.byType(FullScreenGate),
-              matching: find.byType(DecoratedBox),
-            ),
-          )
-          .map((d) => d.decoration)
-          .whereType<BoxDecoration>()
-          .first;
-      expect(deco.color, (dark ? FincyColors.dark : FincyColors.light).bg);
-      expect(deco.gradient, isA<RadialGradient>());
+              matching: find.byType(ColoredBox),
+            )
+            .first,
+      );
+      expect(page.color, (dark ? FincyColors.dark : FincyColors.light).bg);
+      // No glow: nothing in the gate draws a gradient.
+      expect(
+        find.descendant(
+          of: find.byType(FullScreenGate),
+          matching: find.byType(DecoratedBox),
+        ),
+        findsNothing,
+      );
     });
   }
 

@@ -7,7 +7,6 @@ import 'package:fincy/app/theme/home_tokens.dart';
 import 'package:fincy/features/shell/fincy_snack.dart';
 import 'package:fincy/features/sorting/just_paid_page.dart';
 import 'package:fincy/features/sorting/question_parts.dart';
-import 'package:fincy/widgets/fincy_card.dart';
 import 'package:fincy/features/sorting/full_question_card.dart';
 import 'package:fincy/features/sorting/sorting_providers.dart';
 import 'package:fincy/features/splits/split_form.dart';
@@ -580,7 +579,7 @@ void main() {
     );
     final save = find.descendant(
       of: find.byType(BottomSheet),
-      matching: find.text('Save'),
+      matching: find.text('Save category'),
     );
     await tester.ensureVisible(save);
     await tester.pump();
@@ -931,12 +930,7 @@ void main() {
         await tester.pump();
         await tester.pump(const Duration(seconds: 1));
         await tester.pump(const Duration(seconds: 1));
-        final snack = tester.getRect(
-          find.descendant(
-            of: find.byType(SnackBar),
-            matching: find.byType(FincyCard),
-          ),
-        );
+        final snack = tester.getRect(find.byKey(const ValueKey('snack-bar')));
         final after = tester.getRect(pills);
         // The deck (it clips the card) ends above the snack. At large text
         // the pills scroll with the card, so the deck is the bound.
@@ -948,8 +942,8 @@ void main() {
           expect(after.bottom, lessThanOrEqualTo(snack.top));
           expect(after.bottom, lessThanOrEqualTo(before.bottom));
         }
-        // It sits the token gap above the home indicator (34 dp).
-        expect(snack.bottom, c.$2.height - 34 - ShellTokens.snackGap);
+        // It sits on the home indicator (34 dp).
+        expect(snack.bottom, c.$2.height - 34);
         // The pills come back when the snack goes.
         await tester.pump(ShellTokens.snackActionDuration);
         await tester.pumpAndSettle();

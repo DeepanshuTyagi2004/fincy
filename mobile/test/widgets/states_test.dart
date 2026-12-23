@@ -1,4 +1,9 @@
 import 'package:fincy/app/api/api_exception.dart';
+import 'package:fincy/app/theme/frame_tokens.dart';
+import 'package:fincy/app/theme/tokens.dart';
+import 'package:fincy/widgets/fincy_button.dart';
+import 'package:fincy/widgets/fincy_scaffold.dart';
+import 'package:fincy/widgets/fincy_wave.dart';
 import 'package:fincy/widgets/states.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -6,7 +11,7 @@ import 'package:flutter_test/flutter_test.dart';
 import '../support/pump_fincy.dart';
 
 void main() {
-  testWidgets('LoadingState shows a spinner and its message', (tester) async {
+  testWidgets('LoadingState shows the wave and its message', (tester) async {
     await pumpFincy(
       tester,
       const Scaffold(body: LoadingState(message: 'Reading messages')),
@@ -14,7 +19,7 @@ void main() {
     );
     await tester.pump();
     expect(find.text('Reading messages'), findsOneWidget);
-    expect(find.byType(CircularProgressIndicator), findsOneWidget);
+    expect(find.byType(FincyWave), findsOneWidget);
   });
 
   testWidgets('LoadingState under reduced motion shows only the message', (
@@ -25,7 +30,7 @@ void main() {
       const Scaffold(body: LoadingState(message: 'Reading messages')),
       disableAnimations: true,
     );
-    expect(find.byType(CircularProgressIndicator), findsNothing);
+    expect(find.byType(FincyWave), findsNothing);
     expect(find.text('Reading messages'), findsOneWidget);
     expect(isStill(tester), isTrue);
   });
@@ -136,8 +141,8 @@ void main() {
       );
       final retry = tester.getTopLeft(find.text('Try again').last);
       final other = tester.getTopLeft(find.text('Start fresh'));
-      // Side by side at normal text, stacked from 1.25.
-      expect(retry.dy == other.dy, scale == 1);
+      // Stacked at every text size, the main action first.
+      expect(retry.dy, lessThan(other.dy));
       await tester.tap(find.text('Start fresh'));
       await tester.tap(find.text('Try again').last);
       expect([retries, others], [1, 1]);
@@ -160,6 +165,48 @@ void main() {
     expect(find.text('SMS access is off'), findsOneWidget);
     await tester.tap(find.text('Allow SMS access'));
     expect(taps, 1);
+  });
+
+  testWidgets('a full screen is a poster: words on top, buttons at the foot', (
+    tester,
+  ) async {
+    await pumpFincy(
+      tester,
+      const Scaffold(
+        body: EmptyState(
+          title: 'Nothing spent yet',
+          message: 'Your next payment shows up here by itself.',
+          actionLabel: 'Add a payment',
+          onAction: _noop,
+        ),
+      ),
+    );
+    final title = tester.getRect(find.text('Nothing spent yet'));
+    expect(title.left, Space.screen);
+    expect(title.top, lessThan(200));
+    expect(
+      tester.getRect(find.byType(FincyButton)).bottom,
+      844 - Space.s24,
+    );
+    expect(tester.widget<Text>(find.text('Nothing spent yet')).style!.fontSize,
+      FrameTokens.posterSize,
+    );
+  });
+
+  testWidgets('buttons clear the floating nav bar', (tester) async {
+    await pumpFincy(
+      tester,
+      const FincyScaffold(
+        body: EmptyState(
+          title: 'Empty',
+          message: 'Nothing.',
+          actionLabel: 'Add',
+          onAction: _noop,
+        ),
+        bottomNav: SizedBox(height: 80, width: double.infinity),
+      ),
+    );
+    expect(tester.getRect(find.byType(FincyButton)).bottom, 844 - 80);
   });
 
   for (final dark in [true, false]) {

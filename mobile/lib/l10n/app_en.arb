@@ -79,7 +79,7 @@
       }
     }
   },
-  "transactionTitle": "Transaction",
+  "transactionTitle": "Payment",
   "@transactionTitle": {
     "description": "Title of the transaction detail screen."
   },
@@ -1504,7 +1504,7 @@
   "@transactionsTitle": {
     "description": "Title of the all-transactions screen."
   },
-  "transactionsSearchHint": "Search payee, category, UPI ID or amount",
+  "transactionsSearchHint": "Payee, category or amount",
   "@transactionsSearchHint": {
     "description": "Hint of the search box on the all-transactions screen."
   },
@@ -5578,7 +5578,7 @@
       }
     }
   },
-  "habitFactsMedian": "your typical payment, in ₹",
+  "habitFactsMedian": "your typical payment",
   "@habitFactsMedian": {
     "description": "Habit card sentence under the typical (median) payment amount."
   },
@@ -9440,5 +9440,494 @@
   "compareNowBar": "Now",
   "@compareNowBar": {},
   "compareThenBar": "Before",
-  "@compareThenBar": {}
+  "@compareThenBar": {},
+  "txnTitleReceived": "Money received",
+  "@txnTitleReceived": {
+    "description": "Title of the detail page of money that came in."
+  },
+  "txnTitleUnsorted": "Not sorted",
+  "@txnTitleUnsorted": {
+    "description": "Title of the detail page of a payment with no category."
+  },
+  "txnCountInTotals": "Count in totals",
+  "@txnCountInTotals": {
+    "description": "Switch on the payment page: off leaves the payment out of every total."
+  },
+  "txnCountsAsIncome": "Counts as income",
+  "@txnCountsAsIncome": {
+    "description": "Beside the category of received money."
+  },
+  "txnUnsortedTitle": "What was {amount} for?",
+  "@txnUnsortedTitle": {
+    "description": "Question on the card of a payment with no category.",
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "txnUnsortedBody": "{when}, from {account}.",
+  "@txnUnsortedBody": {
+    "description": "Under the question: when the payment was made and from which account.",
+    "placeholders": {
+      "when": {
+        "type": "String"
+      },
+      "account": {
+        "type": "String"
+      }
+    }
+  },
+  "txnChooseCategory": "Choose category",
+  "@txnChooseCategory": {
+    "description": "Button on the card of a payment with no category."
+  },
+  "txnOwnMoney": "Your own money moving. It is not in your spending.",
+  "@txnOwnMoney": {
+    "description": "On the page of a self-transfer or a card bill."
+  },
+  "txnCountAsSpending": "Count it as spending",
+  "@txnCountAsSpending": {
+    "description": "Button: the transfer was a real payment after all."
+  },
+  "txnAddNote": "Add a note",
+  "@txnAddNote": {
+    "description": "Row on the page of a hand-added entry with no note."
+  },
+  "txnOriginalSms": "Original SMS",
+  "@txnOriginalSms": {
+    "description": "Short button beside Split this that shows the bank message."
+  },
+  "txnMonthReceived": "Received in {month}",
+  "@txnMonthReceived": {
+    "description": "Heading over the other money received that month.",
+    "placeholders": {
+      "month": {
+        "type": "String"
+      }
+    }
+  },
+  "saveBiggest": "Biggest saving",
+  "@saveBiggest": {
+    "description": "Biggest saving"
+  },
+  "saveSetBudget": "Set a budget",
+  "@saveSetBudget": {
+    "description": "Set a budget"
+  },
+  "saveAlsoWorth": "Also worth it",
+  "@saveAlsoWorth": {
+    "description": "Also worth it"
+  },
+  "saveAlsoTotal": "{amount} a month",
+  "@saveAlsoTotal": {
+    "description": "{amount} a month",
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "saveLockedBenefit": "Premium opens every tip and the payments behind it.",
+  "@saveLockedBenefit": {
+    "description": "Premium opens every tip and the payments behind it."
+  },
+  "catSheetIncomeTitle": "What was this money?",
+  "@catSheetIncomeTitle": {
+    "description": "Title of the category sheet of received money."
+  },
+  "catSheetCountsAsIncome": "Counts as income",
+  "@catSheetCountsAsIncome": {
+    "description": "Label over the income categories."
+  },
+  "catSheetRemember": "Remember for {payee}",
+  "@catSheetRemember": {
+    "description": "Switch: use the picked category for every payment to this payee.",
+    "placeholders": {
+      "payee": {
+        "type": "String"
+      }
+    }
+  },
+  "catSheetUseIt": "Use it",
+  "@catSheetUseIt": {
+    "description": "Beside Fincy’s guessed category: takes the guess."
+  },
+  "habitsPartMorning": "Morning",
+  "@habitsPartMorning": {
+    "description": "Morning"
+  },
+  "habitsPartNoon": "Noon",
+  "@habitsPartNoon": {
+    "description": "Noon"
+  },
+  "habitsPartEvening": "Evening",
+  "@habitsPartEvening": {
+    "description": "Evening"
+  },
+  "habitsPartNight": "Night",
+  "@habitsPartNight": {
+    "description": "Night"
+  },
+  "habitsAll": "All",
+  "@habitsAll": {
+    "description": "All"
+  },
+  "habitsOutlined": "Last 3 months. Outlined: your peak.",
+  "@habitsOutlined": {
+    "description": "Last 3 months. Outlined: your peak."
+  },
+  "habitsCellSemantics": "{day}, {part}: {amount}",
+  "@habitsCellSemantics": {
+    "description": "{day}, {part}: {amount}",
+    "placeholders": {
+      "day": {
+        "type": "String"
+      },
+      "part": {
+        "type": "String"
+      },
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "habitsWeekDays": "{from}–{to}",
+  "@habitsWeekDays": {
+    "description": "{from}–{to}",
+    "placeholders": {
+      "from": {
+        "type": "int"
+      },
+      "to": {
+        "type": "int"
+      }
+    }
+  },
+  "habitsWeekShare": "{percent}%",
+  "@habitsWeekShare": {
+    "description": "{percent}%",
+    "placeholders": {
+      "percent": {
+        "type": "int"
+      }
+    }
+  },
+  "habitsFacts": "Facts",
+  "@habitsFacts": {
+    "description": "Facts"
+  },
+  "habitsPatternsRow": "Patterns to confirm",
+  "@habitsPatternsRow": {
+    "description": "Patterns to confirm"
+  },
+  "patternIfYes": "If yes, new ones sort themselves as {category}.",
+  "@patternIfYes": {
+    "description": "If yes, new ones sort themselves as {category}.",
+    "placeholders": {
+      "category": {
+        "type": "String"
+      }
+    }
+  },
+  "patternReadDays": "Days",
+  "@patternReadDays": {
+    "description": "Days"
+  },
+  "patternSeeAll": "{count, plural, one{See {count} payment} other{See all {count} payments}}",
+  "@patternSeeAll": {
+    "description": "{count, plural, one{See {count} payment} other{See all {count} payments}}",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "patternChangeCategory": "Change category",
+  "@patternChangeCategory": {
+    "description": "Change category"
+  },
+  "categorySaveAction": "Save category",
+  "@categorySaveAction": {
+    "description": "Button that saves a new or edited category."
+  },
+  "categoryNameHint": "Up to {max} characters",
+  "@categoryNameHint": {
+    "description": "Hint in the empty category name field.",
+    "placeholders": {
+      "max": {
+        "type": "int"
+      }
+    }
+  },
+  "trendsSpentSoFar": "Spent in {month} so far",
+  "@trendsSpentSoFar": {
+    "description": "Spent in {month} so far",
+    "placeholders": {
+      "month": {
+        "type": "String"
+      }
+    }
+  },
+  "trendsSpentIn": "Spent in {month}",
+  "@trendsSpentIn": {
+    "description": "Spent in {month}",
+    "placeholders": {
+      "month": {
+        "type": "String"
+      }
+    }
+  },
+  "trendsBelowUsual": "{amount} below a usual month.",
+  "@trendsBelowUsual": {
+    "description": "{amount} below a usual month.",
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "trendsAboveUsual": "{amount} above a usual month.",
+  "@trendsAboveUsual": {
+    "description": "{amount} above a usual month.",
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "trendsAtUsual": "The same as a usual month.",
+  "@trendsAtUsual": {
+    "description": "The same as a usual month."
+  },
+  "trendsOpenMonth": "Open {month}",
+  "@trendsOpenMonth": {
+    "description": "Open {month}",
+    "placeholders": {
+      "month": {
+        "type": "String"
+      }
+    }
+  },
+  "recurringInDays": "{days, plural, =0{today} =1{in 1 day} other{in {days} days}}",
+  "@recurringInDays": {
+    "description": "{days, plural, =0{today} =1{in 1 day} other{in {days} days}}",
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "yearSpentIn": "Spent in the last {count} months",
+  "@yearSpentIn": {
+    "description": "Spent in the last {count} months",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "yearColumnsLabel": "Spending month by month",
+  "@yearColumnsLabel": {
+    "description": "Spending month by month"
+  },
+  "yearAboveUsual": "{amount} above a usual month of {usual}.",
+  "@yearAboveUsual": {
+    "description": "{amount} above a usual month of {usual}.",
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      },
+      "usual": {
+        "type": "String"
+      }
+    }
+  },
+  "yearBelowUsual": "{amount} below a usual month of {usual}.",
+  "@yearBelowUsual": {
+    "description": "{amount} below a usual month of {usual}.",
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      },
+      "usual": {
+        "type": "String"
+      }
+    }
+  },
+  "yearCalmDays": "Calm days",
+  "@yearCalmDays": {
+    "description": "Calm days"
+  },
+  "yearCalmHint": "days under budget",
+  "@yearCalmHint": {
+    "description": "days under budget"
+  },
+  "yearCalmMonth": "{month}: {calm} of {days} days were calm.",
+  "@yearCalmMonth": {
+    "description": "{month}: {calm} of {days} days were calm.",
+    "placeholders": {
+      "month": {
+        "type": "String"
+      },
+      "calm": {
+        "type": "int"
+      },
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "yearLowestLabel": "Lowest spend",
+  "@yearLowestLabel": {
+    "description": "Lowest spend"
+  },
+  "yearOpenTrends": "Open trends",
+  "@yearOpenTrends": {
+    "description": "Open trends"
+  },
+  "milestoneReached": "Reached",
+  "@milestoneReached": {
+    "description": "Reached"
+  },
+  "milestoneSeeRules": "See your rules",
+  "@milestoneSeeRules": {
+    "description": "See your rules"
+  },
+  "milestoneNext": "Next",
+  "@milestoneNext": {
+    "description": "Next"
+  },
+  "milestoneToGo": "{count} to go",
+  "@milestoneToGo": {
+    "description": "{count} to go",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "milestoneOfTarget": "of {target}",
+  "@milestoneOfTarget": {
+    "description": "of {target}",
+    "placeholders": {
+      "target": {
+        "type": "int"
+      }
+    }
+  },
+  "trendsByCategory": "By category",
+  "@trendsByCategory": {
+    "description": "By category"
+  },
+  "trendsOnUsual": "{percent} on usual",
+  "@trendsOnUsual": {
+    "description": "{percent} on usual",
+    "placeholders": {
+      "percent": {
+        "type": "String"
+      }
+    }
+  },
+  "trendsUsualNote": "Dashed line: a usual month.",
+  "@trendsUsualNote": {
+    "description": "Dashed line: a usual month."
+  },
+  "transactionsFilter": "Filter",
+  "@transactionsFilter": {
+    "description": "Button and sheet title for the filters of the list."
+  },
+  "transactionsFilterMoney": "Money",
+  "@transactionsFilterMoney": {
+    "description": "Label over All, Spent, Received in the filter sheet."
+  },
+  "transactionsFilterCategory": "Category",
+  "@transactionsFilterCategory": {
+    "description": "Label over the category chips in the filter sheet."
+  },
+  "transactionsPickDates": "Pick dates",
+  "@transactionsPickDates": {
+    "description": "Chip and button that opens the date range picker."
+  },
+  "transactionsOnlyUnsure": "Only unsure payments",
+  "@transactionsOnlyUnsure": {
+    "description": "Switch in the filter sheet."
+  },
+  "transactionsShowPayments": "{count, plural, =1{Show 1 payment} other{Show {count} payments}}",
+  "@transactionsShowPayments": {
+    "description": "Button that closes the filter sheet.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "transactionsPayments": "Payments",
+  "@transactionsPayments": {
+    "description": "Label over the count of payments on the month card."
+  },
+  "transactionsSpentIn": "Spent in {month}",
+  "@transactionsSpentIn": {
+    "description": "Label of the month card.",
+    "placeholders": {
+      "month": {
+        "type": "String"
+      }
+    }
+  },
+  "transactionsReceivedIn": "Received in {month}",
+  "@transactionsReceivedIn": {
+    "description": "Label of the month card on the Received tab.",
+    "placeholders": {
+      "month": {
+        "type": "String"
+      }
+    }
+  },
+  "transactionsAlmost": "Almost matched",
+  "@transactionsAlmost": {
+    "description": "Heading over payments that nearly match the filters."
+  },
+  "transactionsNearReceived": "{count, plural, =1{Nothing received, but 1 paid} other{Nothing received, but {count} paid}}",
+  "@transactionsNearReceived": {
+    "description": "Nothing matches Received but Spent payments do.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "transactionsNearSpent": "{count, plural, =1{Nothing spent, but 1 received} other{Nothing spent, but {count} received}}",
+  "@transactionsNearSpent": {
+    "description": "Nothing matches Spent but received payments do.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "transactionsShowThose": "Show those",
+  "@transactionsShowThose": {
+    "description": "Button that shows the near matches."
+  },
+  "categorySearchOnly": "Search categories",
+  "@categorySearchOnly": {
+    "description": "Search hint where no category can be created."
+  },
+  "addYesterday": "Yesterday",
+  "@addYesterday": {
+    "description": "Chip that dates the entry yesterday."
+  },
+  "addPickDate": "Pick a date",
+  "@addPickDate": {
+    "description": "Chip that opens the date picker."
+  },
+  "addWhat": "What was it, or a note",
+  "@addWhat": {
+    "description": "The line on the amount card that opens the name and note."
+  },
+  "addWhoFrom": "Who from, or a note",
+  "@addWhoFrom": {
+    "description": "The line on the received-money card that opens the name and note."
+  }
 }

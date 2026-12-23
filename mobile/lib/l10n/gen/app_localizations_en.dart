@@ -59,7 +59,7 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get transactionTitle => 'Transaction';
+  String get transactionTitle => 'Payment';
 
   @override
   String get freshStartNotice =>
@@ -1484,8 +1484,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get transactionsTitle => 'All transactions';
 
   @override
-  String get transactionsSearchHint =>
-      'Search payee, category, UPI ID or amount';
+  String get transactionsSearchHint => 'Payee, category or amount';
 
   @override
   String get transactionsSearchLabel => 'Search';
@@ -4401,7 +4400,7 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get habitFactsMedian => 'your typical payment, in ₹';
+  String get habitFactsMedian => 'your typical payment';
 
   @override
   String get habitFactsPeople => 'goes to people, not shops';
@@ -7359,4 +7358,335 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get compareThenBar => 'Before';
+
+  @override
+  String get txnTitleReceived => 'Money received';
+
+  @override
+  String get txnTitleUnsorted => 'Not sorted';
+
+  @override
+  String get txnCountInTotals => 'Count in totals';
+
+  @override
+  String get txnCountsAsIncome => 'Counts as income';
+
+  @override
+  String txnUnsortedTitle(String amount) {
+    return 'What was $amount for?';
+  }
+
+  @override
+  String txnUnsortedBody(String when, String account) {
+    return '$when, from $account.';
+  }
+
+  @override
+  String get txnChooseCategory => 'Choose category';
+
+  @override
+  String get txnOwnMoney =>
+      'Your own money moving. It is not in your spending.';
+
+  @override
+  String get txnCountAsSpending => 'Count it as spending';
+
+  @override
+  String get txnAddNote => 'Add a note';
+
+  @override
+  String get txnOriginalSms => 'Original SMS';
+
+  @override
+  String txnMonthReceived(String month) {
+    return 'Received in $month';
+  }
+
+  @override
+  String get saveBiggest => 'Biggest saving';
+
+  @override
+  String get saveSetBudget => 'Set a budget';
+
+  @override
+  String get saveAlsoWorth => 'Also worth it';
+
+  @override
+  String saveAlsoTotal(String amount) {
+    return '$amount a month';
+  }
+
+  @override
+  String get saveLockedBenefit =>
+      'Premium opens every tip and the payments behind it.';
+
+  @override
+  String get catSheetIncomeTitle => 'What was this money?';
+
+  @override
+  String get catSheetCountsAsIncome => 'Counts as income';
+
+  @override
+  String catSheetRemember(String payee) {
+    return 'Remember for $payee';
+  }
+
+  @override
+  String get catSheetUseIt => 'Use it';
+
+  @override
+  String get habitsPartMorning => 'Morning';
+
+  @override
+  String get habitsPartNoon => 'Noon';
+
+  @override
+  String get habitsPartEvening => 'Evening';
+
+  @override
+  String get habitsPartNight => 'Night';
+
+  @override
+  String get habitsAll => 'All';
+
+  @override
+  String get habitsOutlined => 'Last 3 months. Outlined: your peak.';
+
+  @override
+  String habitsCellSemantics(String day, String part, String amount) {
+    return '$day, $part: $amount';
+  }
+
+  @override
+  String habitsWeekDays(int from, int to) {
+    return '$from–$to';
+  }
+
+  @override
+  String habitsWeekShare(int percent) {
+    return '$percent%';
+  }
+
+  @override
+  String get habitsFacts => 'Facts';
+
+  @override
+  String get habitsPatternsRow => 'Patterns to confirm';
+
+  @override
+  String patternIfYes(String category) {
+    return 'If yes, new ones sort themselves as $category.';
+  }
+
+  @override
+  String get patternReadDays => 'Days';
+
+  @override
+  String patternSeeAll(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'See all $count payments',
+      one: 'See $count payment',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get patternChangeCategory => 'Change category';
+
+  @override
+  String get categorySaveAction => 'Save category';
+
+  @override
+  String categoryNameHint(int max) {
+    return 'Up to $max characters';
+  }
+
+  @override
+  String trendsSpentSoFar(String month) {
+    return 'Spent in $month so far';
+  }
+
+  @override
+  String trendsSpentIn(String month) {
+    return 'Spent in $month';
+  }
+
+  @override
+  String trendsBelowUsual(String amount) {
+    return '$amount below a usual month.';
+  }
+
+  @override
+  String trendsAboveUsual(String amount) {
+    return '$amount above a usual month.';
+  }
+
+  @override
+  String get trendsAtUsual => 'The same as a usual month.';
+
+  @override
+  String trendsOpenMonth(String month) {
+    return 'Open $month';
+  }
+
+  @override
+  String recurringInDays(int days) {
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: 'in $days days',
+      one: 'in 1 day',
+      zero: 'today',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String yearSpentIn(int count) {
+    return 'Spent in the last $count months';
+  }
+
+  @override
+  String get yearColumnsLabel => 'Spending month by month';
+
+  @override
+  String yearAboveUsual(String amount, String usual) {
+    return '$amount above a usual month of $usual.';
+  }
+
+  @override
+  String yearBelowUsual(String amount, String usual) {
+    return '$amount below a usual month of $usual.';
+  }
+
+  @override
+  String get yearCalmDays => 'Calm days';
+
+  @override
+  String get yearCalmHint => 'days under budget';
+
+  @override
+  String yearCalmMonth(String month, int calm, int days) {
+    return '$month: $calm of $days days were calm.';
+  }
+
+  @override
+  String get yearLowestLabel => 'Lowest spend';
+
+  @override
+  String get yearOpenTrends => 'Open trends';
+
+  @override
+  String get milestoneReached => 'Reached';
+
+  @override
+  String get milestoneSeeRules => 'See your rules';
+
+  @override
+  String get milestoneNext => 'Next';
+
+  @override
+  String milestoneToGo(int count) {
+    return '$count to go';
+  }
+
+  @override
+  String milestoneOfTarget(int target) {
+    return 'of $target';
+  }
+
+  @override
+  String get trendsByCategory => 'By category';
+
+  @override
+  String trendsOnUsual(String percent) {
+    return '$percent on usual';
+  }
+
+  @override
+  String get trendsUsualNote => 'Dashed line: a usual month.';
+
+  @override
+  String get transactionsFilter => 'Filter';
+
+  @override
+  String get transactionsFilterMoney => 'Money';
+
+  @override
+  String get transactionsFilterCategory => 'Category';
+
+  @override
+  String get transactionsPickDates => 'Pick dates';
+
+  @override
+  String get transactionsOnlyUnsure => 'Only unsure payments';
+
+  @override
+  String transactionsShowPayments(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Show $count payments',
+      one: 'Show 1 payment',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get transactionsPayments => 'Payments';
+
+  @override
+  String transactionsSpentIn(String month) {
+    return 'Spent in $month';
+  }
+
+  @override
+  String transactionsReceivedIn(String month) {
+    return 'Received in $month';
+  }
+
+  @override
+  String get transactionsAlmost => 'Almost matched';
+
+  @override
+  String transactionsNearReceived(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Nothing received, but $count paid',
+      one: 'Nothing received, but 1 paid',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String transactionsNearSpent(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Nothing spent, but $count received',
+      one: 'Nothing spent, but 1 received',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get transactionsShowThose => 'Show those';
+
+  @override
+  String get categorySearchOnly => 'Search categories';
+
+  @override
+  String get addYesterday => 'Yesterday';
+
+  @override
+  String get addPickDate => 'Pick a date';
+
+  @override
+  String get addWhat => 'What was it, or a note';
+
+  @override
+  String get addWhoFrom => 'Who from, or a note';
 }

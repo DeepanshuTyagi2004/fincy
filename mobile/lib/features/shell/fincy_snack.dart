@@ -1,10 +1,13 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
 import '../../app/theme/fincy_colors.dart';
 import '../../app/theme/fincy_motion.dart';
+import '../../app/theme/fincy_type.dart';
+import '../../app/theme/frame_tokens.dart';
 import '../../app/theme/home_tokens.dart';
 import '../../app/theme/tokens.dart';
-import '../../widgets/fincy_card.dart';
 import '../../widgets/fincy_scaffold.dart';
 import '../sorting/measure_size.dart';
 
@@ -12,9 +15,8 @@ import '../sorting/measure_size.dart';
 /// phone at large text still has room for it.
 const int snackMaxLines = 3;
 
-/// How much of the screen's bottom the showing snack takes, from the bottom of
-/// the scaffold up to the snack's top edge (its height plus the gap below it);
-/// 0 when none shows. A page with pinned bottom buttons (Full view) pads its
+/// How much of the screen's bottom the showing snack takes: its height, above
+/// the home indicator; 0 when none shows. A page with pinned bottom buttons (Full view) pads its
 /// content by it so the snack never covers them.
 final ValueNotifier<double> fincySnackClearance = ValueNotifier<double>(0);
 
@@ -49,14 +51,14 @@ class FincyBottomBar extends StatelessWidget {
   }
 }
 
-/// Shows [message] as the one Fincy snackbar: a lit card floating
-/// [ShellTokens.snackGap] above the bottom (above the home indicator, and
-/// above the floating nav bar on a tab). A page with pinned bottom buttons
+/// Shows [message] as the one Fincy snackbar: an ink bar across the bottom
+/// edge (its ink runs under the home indicator), or resting on the floating
+/// nav bar on a tab. A page with pinned bottom buttons
 /// wraps them in [FincyBottomBar], which makes room through
 /// [fincySnackClearance]. Swipe it sideways or down to
 /// dismiss it.
 ///
-/// [actionLabel] adds an accent text button (48 dp target) that runs
+/// [actionLabel] adds an underlined text button (48 dp target) that runs
 /// [onAction] and closes the snack. [showClose] adds a close icon instead for
 /// a notice that stays until dismissed. The snack stays 4 s, or 6 s with an
 /// action; [duration] overrides both.
@@ -69,6 +71,8 @@ void showFincySnack(
   bool showClose = false,
 }) {
   final hasAction = actionLabel != null;
+  final lift = fincySnackNavLift();
+  _hideIsland();
   messenger.hideCurrentSnackBar();
   messenger.showSnackBar(
     SnackBar(
@@ -85,15 +89,12 @@ void showFincySnack(
               ? ShellTokens.snackActionDuration
               : ShellTokens.snackDuration),
       // Above the floating nav bar when the page on top has one.
-      margin: EdgeInsets.only(
-        left: ShellTokens.snackGap,
-        right: ShellTokens.snackGap,
-        bottom: ShellTokens.snackGap + fincySnackNavLift(),
-      ),
+      margin: EdgeInsets.only(bottom: lift),
       content: _SwipeAway(
         messenger: messenger,
         child: _SnackCard(
           messenger: messenger,
+          toEdge: lift == 0,
           message: message,
           actionLabel: actionLabel,
           onAction: onAction,
@@ -126,7 +127,7 @@ class _SwipeAwayState extends State<_SwipeAway> {
 
   void _publish(double height) {
     _clearanceOwner = this;
-    fincySnackClearance.value = height + ShellTokens.snackGap;
+    fincySnackClearance.value = height;
   }
 
   /// Clears the clearance unless a newer snack has taken it over. A snack
@@ -161,6 +162,7 @@ class _SwipeAwayState extends State<_SwipeAway> {
 class _SnackCard extends StatelessWidget {
   const _SnackCard({
     required this.messenger,
+    required this.toEdge,
     required this.message,
     required this.actionLabel,
     required this.onAction,
@@ -168,6 +170,9 @@ class _SnackCard extends StatelessWidget {
   });
 
   final ScaffoldMessengerState messenger;
+
+  /// No nav bar under the snack: its ink goes on to the screen's edge.
+  final bool toEdge;
   final String message;
   final String? actionLabel;
   final VoidCallback? onAction;
@@ -176,45 +181,262 @@ class _SnackCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = context.fincyColors;
-    final body = Theme.of(context).textTheme.bodyMedium!;
     final label = actionLabel;
-    return FincyCard(
-      raised: true,
-      radius: ShellTokens.snackRadius,
-      padding: ShellTokens.snackPadding,
-      child: Row(
-        children: [
-          Expanded(
-            child: Text(
-              message,
-              maxLines: snackMaxLines,
-              overflow: TextOverflow.ellipsis,
-              style: body.copyWith(color: colors.text),
+    final under = toEdge ? MediaQuery.viewPaddingOf(context).bottom : 0.0;
+    final ink = colors.page;
+    return Stack(
+      clipBehavior: Clip.none,
+      children: [
+        // The home indicator sits on the bar's own ink.
+        if (under > 0)
+          Positioned(
+            left: 0,
+            right: 0,
+            bottom: -under,
+            height: under,
+            child: ColoredBox(color: colors.text),
+          ),
+        ColoredBox(
+          key: const ValueKey('snack-bar'),
+          color: colors.text,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(
+              horizontal: FrameTokens.snackPadX,
+              vertical: FrameTokens.snackPadY,
+            ),
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(minHeight: Space.minTarget),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      message,
+                      maxLines: snackMaxLines,
+                      overflow: TextOverflow.ellipsis,
+                      style: FincyType.body.copyWith(color: ink),
+                    ),
+                  ),
+                  if (label != null)
+                    _SnackAction(
+                      label: label,
+                      color: ink,
+                      onPressed: () {
+                        messenger.hideCurrentSnackBar();
+                        onAction?.call();
+                      },
+                    ),
+                  if (showClose)
+                    IconButton(
+                      tooltip: MaterialLocalizations.of(
+                        context,
+                      ).closeButtonTooltip,
+                      icon: Icon(Icons.close, color: ink),
+                      onPressed: messenger.hideCurrentSnackBar,
+                    ),
+                ],
+              ),
             ),
           ),
-          if (label != null)
-            TextButton(
-              style: TextButton.styleFrom(
-                foregroundColor: colors.accent,
-                minimumSize: const Size(Space.minTarget, Space.minTarget),
-              ),
-              onPressed: () {
-                messenger.hideCurrentSnackBar();
-                onAction?.call();
-              },
-              child: Text(label, style: body.copyWith(color: colors.accent)),
+        ),
+      ],
+    );
+  }
+}
+
+/// The underlined word beside a note, in a 48 dp target.
+class _SnackAction extends StatelessWidget {
+  const _SnackAction({
+    required this.label,
+    required this.color,
+    required this.onPressed,
+  });
+
+  final String label;
+  final Color color;
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) => TextButton(
+    style: TextButton.styleFrom(
+      foregroundColor: color,
+      minimumSize: const Size(Space.minTarget, Space.minTarget),
+    ),
+    onPressed: onPressed,
+    child: Text(
+      label,
+      style: FincyType.body.copyWith(
+        color: color,
+        fontWeight: FontWeight.w500,
+        decoration: TextDecoration.underline,
+        decorationColor: color,
+      ),
+    ),
+  );
+}
+
+/// The island on screen, if any: there is one at a time.
+OverlayEntry? _island;
+
+void _hideIsland() {
+  _island
+    ?..remove()
+    ..dispose();
+  _island = null;
+}
+
+/// Shows [message] in a small black island dropping from the top of the screen:
+/// the note after a payment is sorted. Take [overlay] before any await
+/// (`Overlay.of(context, rootOverlay: true)`). A new note or snack replaces it,
+/// a swipe up dismisses it, and it goes by itself after the snack's own time.
+void showFincyIsland(
+  OverlayState overlay,
+  String message, {
+  String? actionLabel,
+  VoidCallback? onAction,
+  Duration? duration,
+}) {
+  ScaffoldMessenger.maybeOf(overlay.context)?.hideCurrentSnackBar();
+  _hideIsland();
+  late final OverlayEntry entry;
+  entry = OverlayEntry(
+    builder: (_) => _Island(
+      message: message,
+      actionLabel: actionLabel,
+      onAction: onAction,
+      duration:
+          duration ??
+          (actionLabel == null
+              ? ShellTokens.snackDuration
+              : ShellTokens.snackActionDuration),
+      onGone: () {
+        if (identical(_island, entry)) _hideIsland();
+      },
+    ),
+  );
+  _island = entry;
+  overlay.insert(entry);
+}
+
+class _Island extends StatefulWidget {
+  const _Island({
+    required this.message,
+    required this.actionLabel,
+    required this.onAction,
+    required this.duration,
+    required this.onGone,
+  });
+
+  final String message;
+  final String? actionLabel;
+  final VoidCallback? onAction;
+  final Duration duration;
+  final VoidCallback onGone;
+
+  @override
+  State<_Island> createState() => _IslandState();
+}
+
+class _IslandState extends State<_Island> {
+  late final Timer _timer;
+
+  @override
+  void initState() {
+    super.initState();
+    _timer = Timer(widget.duration, widget.onGone);
+  }
+
+  @override
+  void dispose() {
+    _timer.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.fincyColors;
+    final label = widget.actionLabel;
+    // Black like the camera cut-out it drops from, in both themes.
+    final black = FincyColors.dark.page;
+    final white = FincyColors.dark.text;
+    final card = Semantics(
+      liveRegion: true,
+      container: true,
+      explicitChildNodes: true,
+      child: Material(
+        key: const ValueKey('island'),
+        color: black,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(FrameTokens.islandRadius),
+          // Without it a black island is lost on the black page.
+          side: BorderSide(color: colors.line),
+        ),
+        child: Padding(
+          padding: const EdgeInsetsDirectional.only(
+            start: FrameTokens.snackPadX,
+            end: Space.s8,
+            top: Space.s4,
+            bottom: Space.s4,
+          ),
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: Space.minTarget),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Flexible(
+                  child: Text(
+                    widget.message,
+                    maxLines: snackMaxLines,
+                    overflow: TextOverflow.ellipsis,
+                    style: FincyType.p.copyWith(
+                      fontWeight: FontWeight.w500,
+                      color: white,
+                    ),
+                  ),
+                ),
+                if (label == null)
+                  const SizedBox(width: Space.s12)
+                else
+                  _SnackAction(
+                    label: label,
+                    color: white,
+                    onPressed: () {
+                      widget.onGone();
+                      widget.onAction?.call();
+                    },
+                  ),
+              ],
             ),
-          if (showClose)
-            IconButton(
-              tooltip: MaterialLocalizations.of(context).closeButtonTooltip,
-              constraints: const BoxConstraints(
-                minWidth: Space.minTarget,
-                minHeight: Space.minTarget,
-              ),
-              icon: Icon(Icons.close, color: colors.text),
-              onPressed: messenger.hideCurrentSnackBar,
+          ),
+        ),
+      ),
+    );
+    return Positioned(
+      top: MediaQuery.viewPaddingOf(context).top + FrameTokens.islandTop,
+      left: Space.s16,
+      right: Space.s16,
+      child: Align(
+        alignment: Alignment.topCenter,
+        child: TweenAnimationBuilder<double>(
+          tween: Tween(
+            begin: MediaQuery.disableAnimationsOf(context) ? 1 : 0,
+            end: 1,
+          ),
+          duration: FincyDurations.s,
+          curve: FincyCurves.standard,
+          builder: (context, t, child) => Opacity(
+            opacity: t,
+            child: FractionalTranslation(
+              translation: Offset(0, t - 1),
+              child: child,
             ),
-        ],
+          ),
+          child: Dismissible(
+            key: const ValueKey('island-swipe'),
+            direction: DismissDirection.up,
+            onDismissed: (_) => widget.onGone(),
+            child: card,
+          ),
+        ),
       ),
     );
   }

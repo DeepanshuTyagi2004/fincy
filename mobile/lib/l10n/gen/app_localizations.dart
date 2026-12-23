@@ -181,7 +181,7 @@ abstract class AppLocalizations {
   /// Title of the transaction detail screen.
   ///
   /// In en, this message translates to:
-  /// **'Transaction'**
+  /// **'Payment'**
   String get transactionTitle;
 
   /// Plain notice shown once when the local database could not be opened.
@@ -2539,7 +2539,7 @@ abstract class AppLocalizations {
   /// Hint of the search box on the all-transactions screen.
   ///
   /// In en, this message translates to:
-  /// **'Search payee, category, UPI ID or amount'**
+  /// **'Payee, category or amount'**
   String get transactionsSearchHint;
 
   /// Spoken label of the search box.
@@ -7175,7 +7175,7 @@ abstract class AppLocalizations {
   /// Habit card sentence under the typical (median) payment amount.
   ///
   /// In en, this message translates to:
-  /// **'your typical payment, in ₹'**
+  /// **'your typical payment'**
   String get habitFactsMedian;
 
   /// Habit card sentence under the share of spend that goes to people.
@@ -11722,6 +11722,486 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Before'**
   String get compareThenBar;
+
+  /// Title of the detail page of money that came in.
+  ///
+  /// In en, this message translates to:
+  /// **'Money received'**
+  String get txnTitleReceived;
+
+  /// Title of the detail page of a payment with no category.
+  ///
+  /// In en, this message translates to:
+  /// **'Not sorted'**
+  String get txnTitleUnsorted;
+
+  /// Switch on the payment page: off leaves the payment out of every total.
+  ///
+  /// In en, this message translates to:
+  /// **'Count in totals'**
+  String get txnCountInTotals;
+
+  /// Beside the category of received money.
+  ///
+  /// In en, this message translates to:
+  /// **'Counts as income'**
+  String get txnCountsAsIncome;
+
+  /// Question on the card of a payment with no category.
+  ///
+  /// In en, this message translates to:
+  /// **'What was {amount} for?'**
+  String txnUnsortedTitle(String amount);
+
+  /// Under the question: when the payment was made and from which account.
+  ///
+  /// In en, this message translates to:
+  /// **'{when}, from {account}.'**
+  String txnUnsortedBody(String when, String account);
+
+  /// Button on the card of a payment with no category.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose category'**
+  String get txnChooseCategory;
+
+  /// On the page of a self-transfer or a card bill.
+  ///
+  /// In en, this message translates to:
+  /// **'Your own money moving. It is not in your spending.'**
+  String get txnOwnMoney;
+
+  /// Button: the transfer was a real payment after all.
+  ///
+  /// In en, this message translates to:
+  /// **'Count it as spending'**
+  String get txnCountAsSpending;
+
+  /// Row on the page of a hand-added entry with no note.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a note'**
+  String get txnAddNote;
+
+  /// Short button beside Split this that shows the bank message.
+  ///
+  /// In en, this message translates to:
+  /// **'Original SMS'**
+  String get txnOriginalSms;
+
+  /// Heading over the other money received that month.
+  ///
+  /// In en, this message translates to:
+  /// **'Received in {month}'**
+  String txnMonthReceived(String month);
+
+  /// Biggest saving
+  ///
+  /// In en, this message translates to:
+  /// **'Biggest saving'**
+  String get saveBiggest;
+
+  /// Set a budget
+  ///
+  /// In en, this message translates to:
+  /// **'Set a budget'**
+  String get saveSetBudget;
+
+  /// Also worth it
+  ///
+  /// In en, this message translates to:
+  /// **'Also worth it'**
+  String get saveAlsoWorth;
+
+  /// {amount} a month
+  ///
+  /// In en, this message translates to:
+  /// **'{amount} a month'**
+  String saveAlsoTotal(String amount);
+
+  /// Premium opens every tip and the payments behind it.
+  ///
+  /// In en, this message translates to:
+  /// **'Premium opens every tip and the payments behind it.'**
+  String get saveLockedBenefit;
+
+  /// Title of the category sheet of received money.
+  ///
+  /// In en, this message translates to:
+  /// **'What was this money?'**
+  String get catSheetIncomeTitle;
+
+  /// Label over the income categories.
+  ///
+  /// In en, this message translates to:
+  /// **'Counts as income'**
+  String get catSheetCountsAsIncome;
+
+  /// Switch: use the picked category for every payment to this payee.
+  ///
+  /// In en, this message translates to:
+  /// **'Remember for {payee}'**
+  String catSheetRemember(String payee);
+
+  /// Beside Fincy’s guessed category: takes the guess.
+  ///
+  /// In en, this message translates to:
+  /// **'Use it'**
+  String get catSheetUseIt;
+
+  /// Morning
+  ///
+  /// In en, this message translates to:
+  /// **'Morning'**
+  String get habitsPartMorning;
+
+  /// Noon
+  ///
+  /// In en, this message translates to:
+  /// **'Noon'**
+  String get habitsPartNoon;
+
+  /// Evening
+  ///
+  /// In en, this message translates to:
+  /// **'Evening'**
+  String get habitsPartEvening;
+
+  /// Night
+  ///
+  /// In en, this message translates to:
+  /// **'Night'**
+  String get habitsPartNight;
+
+  /// All
+  ///
+  /// In en, this message translates to:
+  /// **'All'**
+  String get habitsAll;
+
+  /// Last 3 months. Outlined: your peak.
+  ///
+  /// In en, this message translates to:
+  /// **'Last 3 months. Outlined: your peak.'**
+  String get habitsOutlined;
+
+  /// {day}, {part}: {amount}
+  ///
+  /// In en, this message translates to:
+  /// **'{day}, {part}: {amount}'**
+  String habitsCellSemantics(String day, String part, String amount);
+
+  /// {from}–{to}
+  ///
+  /// In en, this message translates to:
+  /// **'{from}–{to}'**
+  String habitsWeekDays(int from, int to);
+
+  /// {percent}%
+  ///
+  /// In en, this message translates to:
+  /// **'{percent}%'**
+  String habitsWeekShare(int percent);
+
+  /// Facts
+  ///
+  /// In en, this message translates to:
+  /// **'Facts'**
+  String get habitsFacts;
+
+  /// Patterns to confirm
+  ///
+  /// In en, this message translates to:
+  /// **'Patterns to confirm'**
+  String get habitsPatternsRow;
+
+  /// If yes, new ones sort themselves as {category}.
+  ///
+  /// In en, this message translates to:
+  /// **'If yes, new ones sort themselves as {category}.'**
+  String patternIfYes(String category);
+
+  /// Days
+  ///
+  /// In en, this message translates to:
+  /// **'Days'**
+  String get patternReadDays;
+
+  /// {count, plural, one{See {count} payment} other{See all {count} payments}}
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, one{See {count} payment} other{See all {count} payments}}'**
+  String patternSeeAll(int count);
+
+  /// Change category
+  ///
+  /// In en, this message translates to:
+  /// **'Change category'**
+  String get patternChangeCategory;
+
+  /// Button that saves a new or edited category.
+  ///
+  /// In en, this message translates to:
+  /// **'Save category'**
+  String get categorySaveAction;
+
+  /// Hint in the empty category name field.
+  ///
+  /// In en, this message translates to:
+  /// **'Up to {max} characters'**
+  String categoryNameHint(int max);
+
+  /// Spent in {month} so far
+  ///
+  /// In en, this message translates to:
+  /// **'Spent in {month} so far'**
+  String trendsSpentSoFar(String month);
+
+  /// Spent in {month}
+  ///
+  /// In en, this message translates to:
+  /// **'Spent in {month}'**
+  String trendsSpentIn(String month);
+
+  /// {amount} below a usual month.
+  ///
+  /// In en, this message translates to:
+  /// **'{amount} below a usual month.'**
+  String trendsBelowUsual(String amount);
+
+  /// {amount} above a usual month.
+  ///
+  /// In en, this message translates to:
+  /// **'{amount} above a usual month.'**
+  String trendsAboveUsual(String amount);
+
+  /// The same as a usual month.
+  ///
+  /// In en, this message translates to:
+  /// **'The same as a usual month.'**
+  String get trendsAtUsual;
+
+  /// Open {month}
+  ///
+  /// In en, this message translates to:
+  /// **'Open {month}'**
+  String trendsOpenMonth(String month);
+
+  /// {days, plural, =0{today} =1{in 1 day} other{in {days} days}}
+  ///
+  /// In en, this message translates to:
+  /// **'{days, plural, =0{today} =1{in 1 day} other{in {days} days}}'**
+  String recurringInDays(int days);
+
+  /// Spent in the last {count} months
+  ///
+  /// In en, this message translates to:
+  /// **'Spent in the last {count} months'**
+  String yearSpentIn(int count);
+
+  /// Spending month by month
+  ///
+  /// In en, this message translates to:
+  /// **'Spending month by month'**
+  String get yearColumnsLabel;
+
+  /// {amount} above a usual month of {usual}.
+  ///
+  /// In en, this message translates to:
+  /// **'{amount} above a usual month of {usual}.'**
+  String yearAboveUsual(String amount, String usual);
+
+  /// {amount} below a usual month of {usual}.
+  ///
+  /// In en, this message translates to:
+  /// **'{amount} below a usual month of {usual}.'**
+  String yearBelowUsual(String amount, String usual);
+
+  /// Calm days
+  ///
+  /// In en, this message translates to:
+  /// **'Calm days'**
+  String get yearCalmDays;
+
+  /// days under budget
+  ///
+  /// In en, this message translates to:
+  /// **'days under budget'**
+  String get yearCalmHint;
+
+  /// {month}: {calm} of {days} days were calm.
+  ///
+  /// In en, this message translates to:
+  /// **'{month}: {calm} of {days} days were calm.'**
+  String yearCalmMonth(String month, int calm, int days);
+
+  /// Lowest spend
+  ///
+  /// In en, this message translates to:
+  /// **'Lowest spend'**
+  String get yearLowestLabel;
+
+  /// Open trends
+  ///
+  /// In en, this message translates to:
+  /// **'Open trends'**
+  String get yearOpenTrends;
+
+  /// Reached
+  ///
+  /// In en, this message translates to:
+  /// **'Reached'**
+  String get milestoneReached;
+
+  /// See your rules
+  ///
+  /// In en, this message translates to:
+  /// **'See your rules'**
+  String get milestoneSeeRules;
+
+  /// Next
+  ///
+  /// In en, this message translates to:
+  /// **'Next'**
+  String get milestoneNext;
+
+  /// {count} to go
+  ///
+  /// In en, this message translates to:
+  /// **'{count} to go'**
+  String milestoneToGo(int count);
+
+  /// of {target}
+  ///
+  /// In en, this message translates to:
+  /// **'of {target}'**
+  String milestoneOfTarget(int target);
+
+  /// By category
+  ///
+  /// In en, this message translates to:
+  /// **'By category'**
+  String get trendsByCategory;
+
+  /// {percent} on usual
+  ///
+  /// In en, this message translates to:
+  /// **'{percent} on usual'**
+  String trendsOnUsual(String percent);
+
+  /// Dashed line: a usual month.
+  ///
+  /// In en, this message translates to:
+  /// **'Dashed line: a usual month.'**
+  String get trendsUsualNote;
+
+  /// Button and sheet title for the filters of the list.
+  ///
+  /// In en, this message translates to:
+  /// **'Filter'**
+  String get transactionsFilter;
+
+  /// Label over All, Spent, Received in the filter sheet.
+  ///
+  /// In en, this message translates to:
+  /// **'Money'**
+  String get transactionsFilterMoney;
+
+  /// Label over the category chips in the filter sheet.
+  ///
+  /// In en, this message translates to:
+  /// **'Category'**
+  String get transactionsFilterCategory;
+
+  /// Chip and button that opens the date range picker.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick dates'**
+  String get transactionsPickDates;
+
+  /// Switch in the filter sheet.
+  ///
+  /// In en, this message translates to:
+  /// **'Only unsure payments'**
+  String get transactionsOnlyUnsure;
+
+  /// Button that closes the filter sheet.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Show 1 payment} other{Show {count} payments}}'**
+  String transactionsShowPayments(int count);
+
+  /// Label over the count of payments on the month card.
+  ///
+  /// In en, this message translates to:
+  /// **'Payments'**
+  String get transactionsPayments;
+
+  /// Label of the month card.
+  ///
+  /// In en, this message translates to:
+  /// **'Spent in {month}'**
+  String transactionsSpentIn(String month);
+
+  /// Label of the month card on the Received tab.
+  ///
+  /// In en, this message translates to:
+  /// **'Received in {month}'**
+  String transactionsReceivedIn(String month);
+
+  /// Heading over payments that nearly match the filters.
+  ///
+  /// In en, this message translates to:
+  /// **'Almost matched'**
+  String get transactionsAlmost;
+
+  /// Nothing matches Received but Spent payments do.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Nothing received, but 1 paid} other{Nothing received, but {count} paid}}'**
+  String transactionsNearReceived(int count);
+
+  /// Nothing matches Spent but received payments do.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Nothing spent, but 1 received} other{Nothing spent, but {count} received}}'**
+  String transactionsNearSpent(int count);
+
+  /// Button that shows the near matches.
+  ///
+  /// In en, this message translates to:
+  /// **'Show those'**
+  String get transactionsShowThose;
+
+  /// Search hint where no category can be created.
+  ///
+  /// In en, this message translates to:
+  /// **'Search categories'**
+  String get categorySearchOnly;
+
+  /// Chip that dates the entry yesterday.
+  ///
+  /// In en, this message translates to:
+  /// **'Yesterday'**
+  String get addYesterday;
+
+  /// Chip that opens the date picker.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick a date'**
+  String get addPickDate;
+
+  /// The line on the amount card that opens the name and note.
+  ///
+  /// In en, this message translates to:
+  /// **'What was it, or a note'**
+  String get addWhat;
+
+  /// The line on the received-money card that opens the name and note.
+  ///
+  /// In en, this message translates to:
+  /// **'Who from, or a note'**
+  String get addWhoFrom;
 }
 
 class _AppLocalizationsDelegate
