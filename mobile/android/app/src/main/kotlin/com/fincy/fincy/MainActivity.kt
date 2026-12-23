@@ -119,7 +119,7 @@ class MainActivity : FlutterFragmentActivity() {
         grantResults: IntArray,
     ) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)
-        this.permissions.onResult(requestCode)
+        this.permissions.onResult(requestCode, answered = grantResults.isNotEmpty())
     }
 
     private companion object {
