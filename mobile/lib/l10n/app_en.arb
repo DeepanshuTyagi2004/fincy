@@ -474,7 +474,7 @@
   "@smsNote": {
     "description": "Privacy note under the original message."
   },
-  "txnPayeeThisMonth": "{payee} this month",
+  "txnPayeeThisMonth": "To {payee} this month",
   "@txnPayeeThisMonth": {
     "description": "Title of the payee strip for the current month.",
     "placeholders": {
@@ -483,9 +483,30 @@
       }
     }
   },
-  "txnPayeeInMonth": "{payee} in {month}",
+  "txnPayerThisMonth": "From {payee} this month",
+  "@txnPayerThisMonth": {
+    "description": "Title of the card summing this month's payments received from one payer.",
+    "placeholders": {
+      "payee": {
+        "type": "String"
+      }
+    }
+  },
+  "txnPayeeInMonth": "To {payee} in {month}",
   "@txnPayeeInMonth": {
     "description": "Title of the payee strip for an earlier month.",
+    "placeholders": {
+      "payee": {
+        "type": "String"
+      },
+      "month": {
+        "type": "String"
+      }
+    }
+  },
+  "txnPayerInMonth": "From {payee} in {month}",
+  "@txnPayerInMonth": {
+    "description": "Same, for an earlier month; month may carry the year.",
     "placeholders": {
       "payee": {
         "type": "String"
@@ -1511,11 +1532,15 @@
       }
     }
   },
-  "transactionsMonthTotal": "Month total",
-  "@transactionsMonthTotal": {
+  "transactionsMonthSpent": "Spent this month",
+  "@transactionsMonthSpent": {
     "description": "Label above the month's spent total on the All transactions summary card."
   },
-  "transactionsSummaryRange": "{from}-{to}",
+  "transactionsMonthReceived": "Received this month",
+  "@transactionsMonthReceived": {
+    "description": "Label above the month's received total on the same card."
+  },
+  "transactionsSummaryRange": "{from}–{to}",
   "@transactionsSummaryRange": {
     "description": "Days a filtered summary covers, e.g. 1-7 Dec or 28 Nov-4 Dec.",
     "placeholders": {
@@ -1535,7 +1560,7 @@
   "@transactionsSummaryUnsure": {
     "description": "Label of the summary card on the list opened from the Home unsure pill; the card counts the rows and shows no amount."
   },
-  "transactionsSummarySlice": "{kind, select, spent{Spent {range}} received{Received {range}} other{Matching {range}}}",
+  "transactionsSummarySlice": "{kind, select, received{Received {range}} other{Spent {range}}}",
   "@transactionsSummarySlice": {
     "description": "Label above the total on the All transactions summary while a filter narrows the list, e.g. Spent 1-7 Dec.",
     "placeholders": {
@@ -1546,6 +1571,26 @@
         "type": "String"
       }
     }
+  },
+  "transactionsPeriodThisMonth": "this month",
+  "@transactionsPeriodThisMonth": {
+    "description": "Period in a filtered summary label, after \"Spent\" or \"Received\"."
+  },
+  "transactionsPeriodLastMonth": "last month",
+  "@transactionsPeriodLastMonth": {
+    "description": "Same, for last month."
+  },
+  "transactionsPeriodWeek": "in the last 7 days",
+  "@transactionsPeriodWeek": {
+    "description": "Same, for the last 7 days."
+  },
+  "transactionsPeriodAll": "· all time",
+  "@transactionsPeriodAll": {
+    "description": "Same, when no date filter is on."
+  },
+  "transactionsPeriodFree": "· last 3 months",
+  "@transactionsPeriodFree": {
+    "description": "Same, on Free, which shows only the last 3 months."
   },
   "transactionsSummaryAt": "Spent at {name} {range}",
   "@transactionsSummaryAt": {
@@ -3285,7 +3330,7 @@
       }
     }
   },
-  "addSaveFailed": "Could not save this expense. Try again.",
+  "addSaveFailed": "Could not save this. Try again.",
   "@addSaveFailed": {
     "description": "Shown when writing the expense failed."
   },
@@ -3600,6 +3645,10 @@
   "@txnNotTransfer": {
     "description": "More sheet: undo a self-transfer."
   },
+  "txnNotCardBill": "Not a card bill",
+  "@txnNotCardBill": {
+    "description": "Action on a card bill: it is an ordinary payment."
+  },
   "txnMarkTransfer": "Mark as self-transfer",
   "@txnMarkTransfer": {
     "description": "More sheet: mark a payment as a self-transfer."
@@ -3624,6 +3673,15 @@
       }
     }
   },
+  "txnHeldSpentNoPayee": "Fincy read this as money spent: {amount}.",
+  "@txnHeldSpentNoPayee": {
+    "description": "A held guess of money spent that names no payee.",
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
   "txnHeldReceived": "Fincy read this as money received: {amount} from {payee}.",
   "@txnHeldReceived": {
     "description": "Unsure card on a held guess that read as a credit.",
@@ -3632,6 +3690,15 @@
         "type": "String"
       },
       "payee": {
+        "type": "String"
+      }
+    }
+  },
+  "txnHeldReceivedNoPayee": "Fincy read this as money received: {amount}.",
+  "@txnHeldReceivedNoPayee": {
+    "description": "A held guess of money received that names no payer.",
+    "placeholders": {
+      "amount": {
         "type": "String"
       }
     }
@@ -3750,6 +3817,10 @@
   "@txnCategorySheetNoteNoPayee": {
     "description": "Category sheet note when the payment has neither a payee nor a UPI ID."
   },
+  "txnCategorySheetNoteManual": "You added this yourself, so only this entry changes.",
+  "@txnCategorySheetNoteManual": {
+    "description": "Note in the category sheet for a hand-added entry."
+  },
   "txnCategoryChangedOne": "Saved. This payment is now {category}.",
   "@txnCategoryChangedOne": {
     "description": "Confirmation after changing one payment category.",
@@ -3772,7 +3843,7 @@
       }
     }
   },
-  "transactionsPayersChip": "Payers",
+  "transactionsPayersChip": "Selected payers",
   "@transactionsPayersChip": {
     "description": "Chip on the transactions list when a Received slice link limits the list to some payers."
   },
@@ -5905,6 +5976,10 @@
   "@linkedClubbedNote": {
     "description": "Note on the group screen once the payments are clubbed."
   },
+  "linkedSeparateNote": "Kept separate. Each payment counts on its own.",
+  "@linkedSeparateNote": {
+    "description": "Note on a group the user kept separate or unclubbed."
+  },
   "linkedNoSuggestions": "Nothing to decide right now.",
   "@linkedNoSuggestions": {
     "description": "Message on the list of suggestions when every one has been answered."
@@ -6061,6 +6136,10 @@
         "type": "String"
       }
     }
+  },
+  "linkedCaptionNone": "No payments ticked",
+  "@linkedCaptionNone": {
+    "description": "Caption under a suggested group when no payment is ticked."
   },
   "linkedTotalReceived": "Received",
   "@linkedTotalReceived": {
@@ -8042,7 +8121,7 @@
   "@statementImportPick": {
     "description": "Statement import: button that opens the file picker."
   },
-  "statementImportReading": "Reading your statement...",
+  "statementImportReading": "Reading your statement…",
   "@statementImportReading": {
     "description": "Statement import: shown while the PDF is read."
   },
@@ -8050,7 +8129,7 @@
   "@statementImportScanTitle": {
     "description": "Statement import: title when the PDF has no text."
   },
-  "statementImportScan": "This PDF is a scan. Fincy can read only statements downloaded from your bank.",
+  "statementImportScan": "Fincy can read only statements downloaded from your bank.",
   "@statementImportScan": {
     "description": "Statement import: message when the PDF has no text layer."
   },
@@ -8126,7 +8205,7 @@
       }
     }
   },
-  "statementUnreadableRows": "{count} couldn't be read",
+  "statementUnreadableRows": "{count, plural, =1{1 row couldn't be read} other{{count} rows couldn't be read}}",
   "@statementUnreadableRows": {
     "description": "Statement preview: rows that failed the balance check, appended to the counts line.",
     "placeholders": {
@@ -8157,7 +8236,7 @@
       }
     }
   },
-  "statementImporting": "Adding payments...",
+  "statementImporting": "Adding payments…",
   "@statementImporting": {
     "description": "Statement import: shown while rows are added."
   },

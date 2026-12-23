@@ -323,12 +323,22 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String txnPayeeThisMonth(String payee) {
-    return '$payee this month';
+    return 'To $payee this month';
+  }
+
+  @override
+  String txnPayerThisMonth(String payee) {
+    return 'From $payee this month';
   }
 
   @override
   String txnPayeeInMonth(String payee, String month) {
-    return '$payee in $month';
+    return 'To $payee in $month';
+  }
+
+  @override
+  String txnPayerInMonth(String payee, String month) {
+    return 'From $payee in $month';
   }
 
   @override
@@ -1482,11 +1492,14 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get transactionsMonthTotal => 'Month total';
+  String get transactionsMonthSpent => 'Spent this month';
+
+  @override
+  String get transactionsMonthReceived => 'Received this month';
 
   @override
   String transactionsSummaryRange(String from, String to) {
-    return '$from-$to';
+    return '$from–$to';
   }
 
   @override
@@ -1498,12 +1511,26 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String transactionsSummarySlice(String kind, String range) {
     String _temp0 = intl.Intl.selectLogic(kind, {
-      'spent': 'Spent $range',
       'received': 'Received $range',
-      'other': 'Matching $range',
+      'other': 'Spent $range',
     });
     return '$_temp0';
   }
+
+  @override
+  String get transactionsPeriodThisMonth => 'this month';
+
+  @override
+  String get transactionsPeriodLastMonth => 'last month';
+
+  @override
+  String get transactionsPeriodWeek => 'in the last 7 days';
+
+  @override
+  String get transactionsPeriodAll => '· all time';
+
+  @override
+  String get transactionsPeriodFree => '· last 3 months';
 
   @override
   String transactionsSummaryAt(String name, String range) {
@@ -2832,7 +2859,7 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get addSaveFailed => 'Could not save this expense. Try again.';
+  String get addSaveFailed => 'Could not save this. Try again.';
 
   @override
   String get addDetails => 'Add name or note';
@@ -3040,6 +3067,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get txnNotTransfer => 'Not a self-transfer';
 
   @override
+  String get txnNotCardBill => 'Not a card bill';
+
+  @override
   String get txnMarkTransfer => 'Mark as self-transfer';
 
   @override
@@ -3054,8 +3084,18 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String txnHeldSpentNoPayee(String amount) {
+    return 'Fincy read this as money spent: $amount.';
+  }
+
+  @override
   String txnHeldReceived(String amount, String payee) {
     return 'Fincy read this as money received: $amount from $payee.';
+  }
+
+  @override
+  String txnHeldReceivedNoPayee(String amount) {
+    return 'Fincy read this as money received: $amount.';
   }
 
   @override
@@ -3132,6 +3172,10 @@ class AppLocalizationsEn extends AppLocalizations {
       'This payment has no payee, so only this payment changes.';
 
   @override
+  String get txnCategorySheetNoteManual =>
+      'You added this yourself, so only this entry changes.';
+
+  @override
   String txnCategoryChangedOne(String category) {
     return 'Saved. This payment is now $category.';
   }
@@ -3145,7 +3189,7 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get transactionsPayersChip => 'Payers';
+  String get transactionsPayersChip => 'Selected payers';
 
   @override
   String get transactionsSelectedChip => 'Selected payments';
@@ -4556,6 +4600,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get linkedClubbedNote => 'Counted once, as the net.';
 
   @override
+  String get linkedSeparateNote =>
+      'Kept separate. Each payment counts on its own.';
+
+  @override
   String get linkedNoSuggestions => 'Nothing to decide right now.';
 
   @override
@@ -4674,6 +4722,9 @@ class AppLocalizationsEn extends AppLocalizations {
     );
     return 'settled · $_temp0 · $range';
   }
+
+  @override
+  String get linkedCaptionNone => 'No payments ticked';
 
   @override
   String get linkedTotalReceived => 'Received';
@@ -6102,14 +6153,14 @@ class AppLocalizationsEn extends AppLocalizations {
   String get statementImportPick => 'Choose PDF';
 
   @override
-  String get statementImportReading => 'Reading your statement...';
+  String get statementImportReading => 'Reading your statement…';
 
   @override
   String get statementImportScanTitle => 'This PDF is a scan';
 
   @override
   String get statementImportScan =>
-      'This PDF is a scan. Fincy can read only statements downloaded from your bank.';
+      'Fincy can read only statements downloaded from your bank.';
 
   @override
   String get statementImportUnreadableTitle =>
@@ -6162,7 +6213,13 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String statementUnreadableRows(int count) {
-    return '$count couldn\'t be read';
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count rows couldn\'t be read',
+      one: '1 row couldn\'t be read',
+    );
+    return '$_temp0';
   }
 
   @override
@@ -6192,7 +6249,7 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get statementImporting => 'Adding payments...';
+  String get statementImporting => 'Adding payments…';
 
   @override
   String get statementSettingsBody =>

@@ -109,7 +109,12 @@ void main() {
   });
 
   testWidgets('a manual entry shows only When and Source', (tester) async {
-    await _pump(tester, PaymentDetailRows(entry: entry(bank: manualBank, channels: const {})));
+    await _pump(
+      tester,
+      PaymentDetailRows(
+        entry: entry(bank: manualBank, channels: const {}),
+      ),
+    );
     expect(find.text('Method'), findsNothing);
     expect(find.text('Added by you'), findsOneWidget);
   });
@@ -169,7 +174,9 @@ void main() {
     testWidgets('hidden for a manual entry', (tester) async {
       await _pump(
         tester,
-        ViewOriginalSms(entry: entry(bank: manualBank, channels: const {})),
+        ViewOriginalSms(
+          entry: entry(bank: manualBank, channels: const {}),
+        ),
         overrides: on(TargetPlatform.android, source: sms),
       );
       expect(button, findsNothing);
@@ -188,7 +195,7 @@ void main() {
       ],
     );
     await tester.pumpAndSettle();
-    expect(find.text('Swiggy this month'), findsOneWidget);
+    expect(find.text('To Swiggy this month'), findsOneWidget);
     expect(find.textContaining('2 payments'), findsOneWidget);
   });
 

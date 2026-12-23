@@ -493,7 +493,7 @@ void main() {
       for (final id in [2, 3, 4, 5, 6]) {
         expect(row(id), findsNothing, reason: 'row $id');
       }
-      expect(find.text('Friday 8-10pm · Dec 1 to Dec 9'), findsOneWidget);
+      expect(find.text('Friday 8-10pm · 1 Dec to 9 Dec'), findsOneWidget);
       await tester.tap(chip);
       await tester.pumpAndSettle();
       expect(chip, findsNothing);
@@ -525,7 +525,7 @@ void main() {
       for (final id in [2, 3, 4]) {
         expect(row(id), findsNothing, reason: 'row $id');
       }
-      expect(find.text('Dec 1 to Dec 5'), findsOneWidget);
+      expect(find.text('1 Dec to 5 Dec'), findsOneWidget);
     });
 
     shellTest('a weekday alone names itself', (tester) async {
