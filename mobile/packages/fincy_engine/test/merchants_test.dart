@@ -225,7 +225,7 @@ void main() {
       expect(() => MerchantDirectory.fromJson('nope'), throwsFormatException);
       expect(() => MerchantDirectory.fromJson('{}'), throwsFormatException);
       expect(
-        () => MerchantDirectory.fromJson(directory({'category': 'pets'})),
+        () => MerchantDirectory.fromJson(directory({'category': 'unknown'})),
         throwsFormatException,
       );
       expect(

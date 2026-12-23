@@ -9,6 +9,7 @@ void main() {
       File('assets/parser/shop_words.json').readAsStringSync(),
     );
     expect(words.strongCategory('SHARMA GENERAL STORE'), 'groceries');
+    expect(words.weakOrStrongGuess('STYLE SALON')?.category, 'personal_care');
   });
 
   test('pubspec lists the shop-word asset', () {

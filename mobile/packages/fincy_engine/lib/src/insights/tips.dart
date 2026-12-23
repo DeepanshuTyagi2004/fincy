@@ -187,6 +187,13 @@ const _fixedCategories = {
   'investments',
   'health',
   'personal_transfer',
+  'phone_internet',
+  'education',
+  'household_help',
+  'donations',
+  'insurance',
+  'loan_emi',
+  'taxes_fees',
 };
 
 /// Two salaries show a pattern; one could be luck.

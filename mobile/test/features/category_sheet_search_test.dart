@@ -96,7 +96,7 @@ void main() {
       expect(hasExactCategory(l10n, 'food'), isTrue);
       expect(hasExactCategory(l10n, ' GYM '), isTrue);
       expect(hasExactCategory(l10n, 'fo'), isFalse);
-      expect(hasExactCategory(l10n, 'pets'), isFalse);
+      expect(hasExactCategory(l10n, 'hobby'), isFalse);
     });
   });
 

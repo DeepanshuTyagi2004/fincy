@@ -184,9 +184,9 @@ extension EntryDisplay on LedgerEntry {
     };
   }
 
+  /// What `TxnTile` shows for a payment with no name to take initials from.
   IconData get icon => switch (ledgerClass) {
     _ when isManual => Icons.edit_note_rounded,
-    LedgerClass.transfer => Icons.swap_horiz_rounded,
     LedgerClass.income => Icons.account_balance_wallet_outlined,
     _ => switch (method) {
       PaymentMethod.upi => Icons.north_east_rounded,

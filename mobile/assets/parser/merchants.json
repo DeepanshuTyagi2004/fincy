@@ -3988,7 +3988,7 @@
   {
    "id": "lic",
    "name": "LIC",
-   "category": "other",
+   "category": "insurance",
    "color": "#FFC20E",
    "aliases": [
     "LIC",
@@ -4004,7 +4004,7 @@
   {
    "id": "hdfclife",
    "name": "HDFC Life",
-   "category": "other",
+   "category": "insurance",
    "color": "#004C8F",
    "aliases": [
     "HDFC LIFE"
@@ -4016,7 +4016,7 @@
   {
    "id": "icicipru",
    "name": "ICICI Prudential Life",
-   "category": "other",
+   "category": "insurance",
    "color": "#F37021",
    "aliases": [
     "ICICI PRUDENTIAL",
@@ -4029,7 +4029,7 @@
   {
    "id": "sbilife",
    "name": "SBI Life",
-   "category": "other",
+   "category": "insurance",
    "color": "#1C69B0",
    "aliases": [
     "SBI LIFE"
@@ -4041,7 +4041,7 @@
   {
    "id": "maxlife",
    "name": "Max Life",
-   "category": "other",
+   "category": "insurance",
    "aliases": [
     "MAX LIFE",
     "AXIS MAX LIFE"
@@ -4053,7 +4053,7 @@
   {
    "id": "tataaia",
    "name": "Tata AIA",
-   "category": "other",
+   "category": "insurance",
    "aliases": [
     "TATA AIA"
    ],
@@ -4064,7 +4064,7 @@
   {
    "id": "bajajallianz",
    "name": "Bajaj Allianz",
-   "category": "other",
+   "category": "insurance",
    "aliases": [
     "BAJAJ ALLIANZ"
    ],
@@ -4075,7 +4075,7 @@
   {
    "id": "starhealth",
    "name": "Star Health",
-   "category": "health",
+   "category": "insurance",
    "color": "#1B5E9B",
    "aliases": [
     "STAR HEALTH"
@@ -4087,7 +4087,7 @@
   {
    "id": "carehealth",
    "name": "Care Health Insurance",
-   "category": "health",
+   "category": "insurance",
    "aliases": [
     "CARE HEALTH",
     "RELIGARE HEALTH"
@@ -4099,7 +4099,7 @@
   {
    "id": "niva",
    "name": "Niva Bupa",
-   "category": "health",
+   "category": "insurance",
    "aliases": [
     "NIVA BUPA",
     "MAX BUPA"
@@ -4111,7 +4111,7 @@
   {
    "id": "acko",
    "name": "Acko",
-   "category": "other",
+   "category": "insurance",
    "color": "#6B3FA0",
    "aliases": [
     "ACKO"
@@ -4124,7 +4124,7 @@
   {
    "id": "digit",
    "name": "Digit Insurance",
-   "category": "other",
+   "category": "insurance",
    "color": "#FF6600",
    "aliases": [
     "GO DIGIT",
@@ -4137,7 +4137,7 @@
   {
    "id": "policybazaar",
    "name": "PolicyBazaar",
-   "category": "other",
+   "category": "insurance",
    "color": "#0B6BD3",
    "aliases": [
     "POLICYBAZAAR",
@@ -4151,7 +4151,7 @@
   {
    "id": "newindia",
    "name": "New India Assurance",
-   "category": "other",
+   "category": "insurance",
    "aliases": [
     "NEW INDIA ASSURANCE"
    ],
@@ -4162,7 +4162,7 @@
   {
    "id": "hdfcergo",
    "name": "HDFC Ergo",
-   "category": "other",
+   "category": "insurance",
    "aliases": [
     "HDFC ERGO"
    ],
@@ -4173,7 +4173,7 @@
   {
    "id": "icicilombard",
    "name": "ICICI Lombard",
-   "category": "other",
+   "category": "insurance",
    "aliases": [
     "ICICI LOMBARD"
    ],
@@ -4184,7 +4184,7 @@
   {
    "id": "tataaig",
    "name": "Tata AIG",
-   "category": "other",
+   "category": "insurance",
    "aliases": [
     "TATA AIG"
    ],
@@ -4195,7 +4195,7 @@
   {
    "id": "insurance",
    "name": "Insurance premium",
-   "category": "other",
+   "category": "insurance",
    "aliases": [
     "INSURANCE PREMIUM"
    ],
@@ -9889,7 +9889,7 @@
    "id": "hdfc_life_insurance",
    "parent": "hdfclife",
    "name": "HDFC Life Insurance",
-   "category": "other",
+   "category": "insurance",
    "aliases": [
     "HDFC LIFE INSURANCE"
    ],
@@ -9899,7 +9899,7 @@
    "id": "icici_prudential_life",
    "parent": "icicipru",
    "name": "ICICI Prudential Life",
-   "category": "other",
+   "category": "insurance",
    "aliases": [
     "ICICI PRUDENTIAL LIFE"
    ],
@@ -9909,7 +9909,7 @@
    "id": "sbi_life_insurance",
    "parent": "sbilife",
    "name": "SBI Life Insurance",
-   "category": "other",
+   "category": "insurance",
    "aliases": [
     "SBI LIFE INSURANCE"
    ],
@@ -9918,7 +9918,7 @@
   {
    "id": "max_life_insurance",
    "name": "Max Life Insurance",
-   "category": "other",
+   "category": "insurance",
    "aliases": [
     "MAX LIFE INSURANCE"
    ],
@@ -9927,7 +9927,7 @@
   {
    "id": "tata_aia_life",
    "name": "Tata AIA Life",
-   "category": "other",
+   "category": "insurance",
    "aliases": [
     "TATA AIA LIFE"
    ],
@@ -9936,7 +9936,7 @@
   {
    "id": "bajaj_allianz_life",
    "name": "Bajaj Allianz Life",
-   "category": "other",
+   "category": "insurance",
    "aliases": [
     "BAJAJ ALLIANZ LIFE"
    ],
@@ -9945,7 +9945,7 @@
   {
    "id": "aditya_birla_sun_life_insurance",
    "name": "Aditya Birla Sun Life Insurance",
-   "category": "other",
+   "category": "insurance",
    "aliases": [
     "ADITYA BIRLA SUN LIFE INSURANCE"
    ],
@@ -9954,7 +9954,7 @@
   {
    "id": "kotak_life_insurance",
    "name": "Kotak Life Insurance",
-   "category": "other",
+   "category": "insurance",
    "aliases": [
     "KOTAK LIFE INSURANCE"
    ],
@@ -9963,7 +9963,7 @@
   {
    "id": "pnb_metlife",
    "name": "PNB MetLife",
-   "category": "other",
+   "category": "insurance",
    "aliases": [
     "PNB METLIFE"
    ],
@@ -9972,7 +9972,7 @@
   {
    "id": "canara_hsbc_life",
    "name": "Canara HSBC Life",
-   "category": "other",
+   "category": "insurance",
    "aliases": [
     "CANARA HSBC LIFE"
    ],
@@ -9981,7 +9981,7 @@
   {
    "id": "aviva_life",
    "name": "Aviva Life",
-   "category": "other",
+   "category": "insurance",
    "aliases": [
     "AVIVA LIFE"
    ],
@@ -9990,7 +9990,7 @@
   {
    "id": "reliance_nippon_life",
    "name": "Reliance Nippon Life",
-   "category": "other",
+   "category": "insurance",
    "aliases": [
     "RELIANCE NIPPON LIFE"
    ],
@@ -9999,7 +9999,7 @@
   {
    "id": "exide_life",
    "name": "Exide Life",
-   "category": "other",
+   "category": "insurance",
    "aliases": [
     "EXIDE LIFE"
    ],
@@ -10008,7 +10008,7 @@
   {
    "id": "indiafirst_life",
    "name": "IndiaFirst Life",
-   "category": "other",
+   "category": "insurance",
    "aliases": [
     "INDIAFIRST LIFE"
    ],
@@ -10017,7 +10017,7 @@
   {
    "id": "edelweiss_tokio_life",
    "name": "Edelweiss Tokio Life",
-   "category": "other",
+   "category": "insurance",
    "aliases": [
     "EDELWEISS TOKIO LIFE"
    ],
@@ -10026,7 +10026,7 @@
   {
    "id": "pramerica_life",
    "name": "Pramerica Life",
-   "category": "other",
+   "category": "insurance",
    "aliases": [
     "PRAMERICA LIFE"
    ],
@@ -10035,7 +10035,7 @@
   {
    "id": "bharti_axa_life",
    "name": "Bharti AXA Life",
-   "category": "other",
+   "category": "insurance",
    "aliases": [
     "BHARTI AXA LIFE"
    ],
@@ -10044,7 +10044,7 @@
   {
    "id": "star_union_dai_ichi",
    "name": "Star Union Dai-ichi",
-   "category": "other",
+   "category": "insurance",
    "aliases": [
     "STAR UNION DAI ICHI"
    ],
@@ -10053,7 +10053,7 @@
   {
    "id": "shriram_life",
    "name": "Shriram Life",
-   "category": "other",
+   "category": "insurance",
    "aliases": [
     "SHRIRAM LIFE"
    ],
@@ -10062,7 +10062,7 @@
   {
    "id": "future_generali",
    "name": "Future Generali",
-   "category": "other",
+   "category": "insurance",
    "aliases": [
     "FUTURE GENERALI"
    ],
@@ -10071,7 +10071,7 @@
   {
    "id": "sahara_life",
    "name": "Sahara Life",
-   "category": "other",
+   "category": "insurance",
    "aliases": [
     "SAHARA LIFE"
    ],
@@ -10080,7 +10080,7 @@
   {
    "id": "go_digit_general_insurance",
    "name": "Go Digit General Insurance",
-   "category": "other",
+   "category": "insurance",
    "aliases": [
     "GO DIGIT GENERAL INSURANCE"
    ],
@@ -10089,7 +10089,7 @@
   {
    "id": "care_health_insurance",
    "name": "Care Health Insurance",
-   "category": "other",
+   "category": "insurance",
    "aliases": [
     "CARE HEALTH INSURANCE"
    ],
@@ -10098,7 +10098,7 @@
   {
    "id": "star_health_insurance",
    "name": "Star Health Insurance",
-   "category": "other",
+   "category": "insurance",
    "aliases": [
     "STAR HEALTH INSURANCE"
    ],
@@ -10107,7 +10107,7 @@
   {
    "id": "manipal_cigna",
    "name": "Manipal Cigna",
-   "category": "other",
+   "category": "insurance",
    "aliases": [
     "MANIPAL CIGNA"
    ],
@@ -10116,7 +10116,7 @@
   {
    "id": "aditya_birla_health_insurance",
    "name": "Aditya Birla Health Insurance",
-   "category": "other",
+   "category": "insurance",
    "aliases": [
     "ADITYA BIRLA HEALTH INSURANCE"
    ],
@@ -10125,7 +10125,7 @@
   {
    "id": "manipalcigna_health",
    "name": "ManipalCigna Health",
-   "category": "other",
+   "category": "insurance",
    "aliases": [
     "MANIPALCIGNA HEALTH"
    ],
@@ -10134,7 +10134,7 @@
   {
    "id": "religare_health_insurance",
    "name": "Religare Health Insurance",
-   "category": "other",
+   "category": "insurance",
    "aliases": [
     "RELIGARE HEALTH INSURANCE"
    ],
@@ -10143,7 +10143,7 @@
   {
    "id": "bajaj_allianz_general",
    "name": "Bajaj Allianz General",
-   "category": "other",
+   "category": "insurance",
    "aliases": [
     "BAJAJ ALLIANZ GENERAL"
    ],
@@ -10152,7 +10152,7 @@
   {
    "id": "national_insurance",
    "name": "National Insurance",
-   "category": "other",
+   "category": "insurance",
    "aliases": [
     "NATIONAL INSURANCE"
    ],
@@ -10161,7 +10161,7 @@
   {
    "id": "united_india_insurance",
    "name": "United India Insurance",
-   "category": "other",
+   "category": "insurance",
    "aliases": [
     "UNITED INDIA INSURANCE"
    ],
@@ -10170,7 +10170,7 @@
   {
    "id": "oriental_insurance",
    "name": "Oriental Insurance",
-   "category": "other",
+   "category": "insurance",
    "aliases": [
     "ORIENTAL INSURANCE"
    ],
@@ -10179,7 +10179,7 @@
   {
    "id": "reliance_general_insurance",
    "name": "Reliance General Insurance",
-   "category": "other",
+   "category": "insurance",
    "aliases": [
     "RELIANCE GENERAL INSURANCE"
    ],
@@ -10188,7 +10188,7 @@
   {
    "id": "sbi_general_insurance",
    "name": "SBI General Insurance",
-   "category": "other",
+   "category": "insurance",
    "aliases": [
     "SBI GENERAL INSURANCE"
    ],
@@ -10197,7 +10197,7 @@
   {
    "id": "royal_sundaram",
    "name": "Royal Sundaram",
-   "category": "other",
+   "category": "insurance",
    "aliases": [
     "ROYAL SUNDARAM"
    ],
@@ -10206,7 +10206,7 @@
   {
    "id": "cholamandalam_ms",
    "name": "Cholamandalam MS",
-   "category": "other",
+   "category": "insurance",
    "aliases": [
     "CHOLAMANDALAM MS"
    ],
@@ -10215,7 +10215,7 @@
   {
    "id": "iffco_tokio",
    "name": "Iffco Tokio",
-   "category": "other",
+   "category": "insurance",
    "aliases": [
     "IFFCO TOKIO"
    ],
@@ -10224,7 +10224,7 @@
   {
    "id": "zuno_general",
    "name": "Zuno General",
-   "category": "other",
+   "category": "insurance",
    "aliases": [
     "ZUNO GENERAL"
    ],
@@ -10233,7 +10233,7 @@
   {
    "id": "kotak_general_insurance",
    "name": "Kotak General Insurance",
-   "category": "other",
+   "category": "insurance",
    "aliases": [
     "KOTAK GENERAL INSURANCE"
    ],
@@ -10242,7 +10242,7 @@
   {
    "id": "liberty_general",
    "name": "Liberty General",
-   "category": "other",
+   "category": "insurance",
    "aliases": [
     "LIBERTY GENERAL"
    ],
@@ -10251,7 +10251,7 @@
   {
    "id": "raheja_qbe",
    "name": "Raheja QBE",
-   "category": "other",
+   "category": "insurance",
    "aliases": [
     "RAHEJA QBE"
    ],
@@ -10260,7 +10260,7 @@
   {
    "id": "magma_hdi",
    "name": "Magma HDI",
-   "category": "other",
+   "category": "insurance",
    "aliases": [
     "MAGMA HDI"
    ],
@@ -10269,7 +10269,7 @@
   {
    "id": "universal_sompo",
    "name": "Universal Sompo",
-   "category": "other",
+   "category": "insurance",
    "aliases": [
     "UNIVERSAL SOMPO"
    ],
@@ -10278,7 +10278,7 @@
   {
    "id": "navi_general_insurance",
    "name": "Navi General Insurance",
-   "category": "other",
+   "category": "insurance",
    "aliases": [
     "NAVI GENERAL INSURANCE"
    ],
@@ -10287,7 +10287,7 @@
   {
    "id": "acko_general",
    "name": "Acko General",
-   "category": "other",
+   "category": "insurance",
    "aliases": [
     "ACKO GENERAL"
    ],
@@ -10296,7 +10296,7 @@
   {
    "id": "insurancedekho",
    "name": "Insurancedekho",
-   "category": "other",
+   "category": "insurance",
    "aliases": [
     "INSURANCEDEKHO"
    ],
@@ -10305,7 +10305,7 @@
   {
    "id": "coverfox",
    "name": "Coverfox",
-   "category": "other",
+   "category": "insurance",
    "aliases": [
     "COVERFOX"
    ],
@@ -10314,7 +10314,7 @@
   {
    "id": "turtlemint",
    "name": "Turtlemint",
-   "category": "other",
+   "category": "insurance",
    "aliases": [
     "TURTLEMINT"
    ],
@@ -10323,7 +10323,7 @@
   {
    "id": "renewbuy",
    "name": "Renewbuy",
-   "category": "other",
+   "category": "insurance",
    "aliases": [
     "RENEWBUY"
    ],
@@ -10332,7 +10332,7 @@
   {
    "id": "probus",
    "name": "Probus",
-   "category": "other",
+   "category": "insurance",
    "aliases": [
     "PROBUS"
    ],
@@ -10341,7 +10341,7 @@
   {
    "id": "insurance_samadhan",
    "name": "Insurance Samadhan",
-   "category": "other",
+   "category": "insurance",
    "aliases": [
     "INSURANCE SAMADHAN"
    ],
