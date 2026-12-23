@@ -80,8 +80,7 @@ class PaymentHero extends ConsumerWidget {
     final (directionLabel, directionIcon, _) = _classLabels(l10n, entry);
     final shown = entry.shownCategory;
     final guess = entry.incomeGuess;
-    // An income category has no subcategory, so its pick is itself.
-    final category = shown == null ? null : categoryLabel(l10n, entry.pick);
+    final category = shown == null ? null : categoryLabel(l10n, shown);
     final pattern = showPills && category != null
         ? ref
               .watch(patternsProvider)

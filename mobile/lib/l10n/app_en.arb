@@ -8349,6 +8349,10 @@
       }
     }
   },
+  "subcategoryNotSet": "Not set",
+  "@subcategoryNotSet": {
+    "description": "Transactions filter pill and spending breakdown row: the payments of a category that have no subcategory."
+  },
   "subcategoryJust": "Just {category}",
   "@subcategoryJust": {
     "description": "Chip that picks the category with no subcategory.",

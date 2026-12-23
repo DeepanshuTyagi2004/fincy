@@ -12,6 +12,7 @@ import '../../app/categories.dart';
 import '../../app/format.dart';
 import '../../app/providers.dart';
 import '../../app/routes.dart';
+import '../../app/subcategories.dart';
 import '../../app/theme/fincy_colors.dart';
 import '../../app/theme/habits_tokens.dart';
 import '../../app/theme/tokens.dart';
@@ -68,6 +69,7 @@ class _TransactionsPageState extends ConsumerState<TransactionsPage> {
   void _set({
     String? query,
     String? Function()? category,
+    String? Function()? subcategory,
     Direction? Function()? direction,
     DatePreset? date,
     bool? unsureOnly,
@@ -75,6 +77,7 @@ class _TransactionsPageState extends ConsumerState<TransactionsPage> {
     () => _filter = _filter.copyWith(
       query: query,
       category: category,
+      subcategory: subcategory,
       direction: direction,
       date: date,
       unsureOnly: unsureOnly,
@@ -370,6 +373,7 @@ class _TransactionsPageState extends ConsumerState<TransactionsPage> {
           subject: subject,
           onQuery: (q) => _set(query: q),
           onCategory: (c) => _set(category: () => c),
+          onSubcategory: (s) => _set(subcategory: () => s),
           onDirection: (d) => _set(direction: () => d),
           onDate: (d) => _set(date: d),
           onUnsure: (v) => _set(unsureOnly: v),
@@ -427,6 +431,7 @@ class _Filters extends StatelessWidget {
     required this.subject,
     required this.onQuery,
     required this.onCategory,
+    required this.onSubcategory,
     required this.onDirection,
     required this.onDate,
     required this.onUnsure,
@@ -448,6 +453,7 @@ class _Filters extends StatelessWidget {
   final String? subject;
   final ValueChanged<String> onQuery;
   final ValueChanged<String?> onCategory;
+  final ValueChanged<String?> onSubcategory;
   final ValueChanged<Direction?> onDirection;
   final ValueChanged<DatePreset> onDate;
   final ValueChanged<bool> onUnsure;
@@ -457,6 +463,10 @@ class _Filters extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final colors = context.fincyColors;
+    final category = filter.category;
+    final subcategories = category == null
+        ? const <String>[]
+        : subcategoriesOf(category);
     final field = OutlineInputBorder(
       borderRadius: BorderRadius.circular(TxInboxTokens.searchRadius),
       borderSide: BorderSide(color: colors.bg.withValues(alpha: 0)),
@@ -568,6 +578,28 @@ class _Filters extends StatelessWidget {
               onSelected: () => onCategory(c),
             ),
         ]),
+        if (subcategories.isNotEmpty)
+          pills([
+            FilterPill(
+              key: const ValueKey('sub-filter-all'),
+              label: l10n.transactionsDirectionAll,
+              selected: filter.subcategory == null,
+              onSelected: () => onSubcategory(null),
+            ),
+            for (final s in subcategories)
+              FilterPill(
+                key: ValueKey('sub-filter-$s'),
+                label: subcategoryLabel(l10n, category!, s),
+                selected: filter.subcategory == s,
+                onSelected: () => onSubcategory(s),
+              ),
+            FilterPill(
+              key: const ValueKey('sub-filter-none'),
+              label: l10n.subcategoryNotSet,
+              selected: filter.subcategory == '',
+              onSelected: () => onSubcategory(''),
+            ),
+          ]),
         const SizedBox(height: Space.s8),
       ],
     );
@@ -626,11 +658,18 @@ class _LinkedChip extends StatelessWidget {
       );
     }
     final insight = filter.insight;
+    final sub = filter.subcategory;
+    if (insight == null && filter.category == null && sub != null) {
+      // Without its category a key has no name of its own.
+      parts.add(
+        sub.isEmpty ? l10n.subcategoryNotSet : l10n.transactionsSelectedChip,
+      );
+    }
     if (insight != null) {
       final cats = insight.categories;
       parts.addAll([
         if (cats != null && cats.length == 1)
-          categoryLabel(l10n, cats.first)
+          _categoryPart(l10n, cats.first)
         else if (cats != null)
           l10n.transactionsCategoriesChip(cats.length),
         switch (insight.payeeKind) {
@@ -662,6 +701,17 @@ class _LinkedChip extends StatelessWidget {
     if (filter.payers != null) parts.add(l10n.transactionsPayersChip);
     return parts.where((p) => p.isNotEmpty).join(' · ');
   }
+
+  /// The slice's category, with the subcategory its link asked for.
+  String _categoryPart(AppLocalizations l10n, String category) =>
+      switch (filter.subcategory) {
+        null => categoryLabel(l10n, category),
+        '' => l10n.categoryWithSubcategory(
+          categoryLabel(l10n, category),
+          l10n.subcategoryNotSet,
+        ),
+        final sub => categoryLabel(l10n, pickOf(category, sub)),
+      };
 
   @override
   Widget build(BuildContext context) {

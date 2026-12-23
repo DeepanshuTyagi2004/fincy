@@ -1,4 +1,5 @@
 import 'package:fincy/app/categories.dart';
+import 'package:fincy/app/routes.dart';
 import 'package:fincy/app/subcategories.dart';
 import 'package:fincy/features/alerts/alert_accepts.dart';
 import 'package:fincy/features/alerts/payment_alerts.dart';
@@ -12,6 +13,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../support/entries.dart';
 import '../support/fake_api.dart';
 import '../support/profile_harness.dart' hide settleReal;
 import '../support/pump_fincy.dart';
@@ -91,6 +93,59 @@ Future<FincyEngine> _openSortedToday(WidgetTester tester) async {
 
 Finder _inCard(Finder f) =>
     find.descendant(of: find.byType(FullQuestionCard), matching: f);
+
+/// A month of Transport with two subcategories and one payment with none.
+final _rides = [
+  entry(
+    id: 1,
+    counterparty: 'Ravi',
+    paise: 40000,
+    category: 'transport',
+    subcategory: 'auto',
+  ),
+  entry(
+    id: 2,
+    counterparty: 'Uber',
+    paise: 90000,
+    category: 'transport',
+    subcategory: 'cab',
+  ),
+  entry(id: 3, counterparty: 'Toll', paise: 12000, category: 'transport'),
+  entry(id: 4, counterparty: 'Swiggy', paise: 5000, category: 'food'),
+];
+
+Finder _row(int id) => _key('txn-row-$id');
+
+List<int> _shownRows() => [
+  for (var id = 1; id <= 4; id++)
+    if (_row(id).evaluate().isNotEmpty) id,
+];
+
+Future<void> _openRides(
+  WidgetTester tester, {
+  String at = '/transactions',
+  List<LedgerEntry>? entries,
+  Size size = const Size(390, 2000),
+  double textScale = 1,
+}) async {
+  final engine = await openEngine(tester);
+  await pumpApp(
+    tester,
+    engine,
+    initialLocation: at,
+    reducedMotion: true,
+    size: size,
+    textScale: textScale,
+    overrides: [ledgerOf(entries ?? _rides)],
+  );
+  await settleReal(tester);
+}
+
+/// The payment count on the month card.
+Finder _count(int n) => find.descendant(
+  of: _key('transactions-month-card'),
+  matching: find.text(AppLocalizationsEn().transactionsMonthPayments(n)),
+);
 
 void main() {
   void clear() {
@@ -529,4 +584,143 @@ void main() {
     await tester.pumpAndSettle();
     expect(picked, 'food');
   });
+
+  shellTest('rows and the payment page read the category and subcategory', (
+    tester,
+  ) async {
+    final handle = tester.ensureSemantics();
+    await _openRides(tester);
+    expect(find.textContaining('Transport · Auto'), findsOneWidget);
+    expect(
+      find.bySemanticsLabel(RegExp('Ravi.*Transport · Auto')),
+      findsOneWidget,
+    );
+    await _tap(tester, _row(1));
+    expect(find.text('Transport · Auto'), findsOneWidget);
+    handle.dispose();
+  });
+
+  shellTest('a chosen category filters by subcategory, and another category '
+      'clears it', (tester) async {
+    final handle = tester.ensureSemantics();
+    await _openRides(tester);
+    expect(_key('sub-filter-all'), findsNothing);
+    await _tap(tester, _key('category-transport'));
+    expect(_shownRows(), [1, 2, 3]);
+    expect(
+      tester.getSemantics(_key('sub-filter-all')),
+      isSemantics(hasSelectedState: true, isSelected: true),
+    );
+    await _tap(tester, _key('sub-filter-auto'));
+    expect(_shownRows(), [1]);
+    expect(_count(1), findsOneWidget);
+    expect(
+      tester.getSemantics(_key('sub-filter-auto')),
+      isSemantics(hasSelectedState: true, isSelected: true),
+    );
+    expect(tester.getSize(_key('sub-filter-auto')).height, greaterThan(47));
+    await _tap(tester, _key('sub-filter-none'));
+    expect(_shownRows(), [3]);
+    await _tap(tester, _key('category-food'));
+    expect(_shownRows(), [4]);
+    await _tap(tester, _key('category-transport'));
+    expect(_shownRows(), [1, 2, 3]);
+    await _tap(tester, _key('sub-filter-auto'));
+    await _tap(tester, _key('sub-filter-all'));
+    expect(_shownRows(), [1, 2, 3]);
+    // A category with no subcategories has no third row.
+    handle.dispose();
+  });
+
+  shellTest('search finds a payment by its subcategory', (tester) async {
+    await _openRides(tester);
+    await tester.enterText(_key('transactions-search'), 'auto');
+    await tester.pumpAndSettle();
+    expect(_shownRows(), [1]);
+  });
+
+  shellTest('the breakdown splits a slice, and each row opens exactly its '
+      'payments', (tester) async {
+    await _openRides(tester, at: '/insights');
+    Finder line(String key) => _key('slice-sub-$key');
+    final tops = [
+      for (final k in ['cab', 'auto', 'none']) tester.getTopLeft(line(k)).dy,
+    ];
+    expect(tops, orderedEquals([...tops]..sort()));
+    for (final (key, name, money, rows) in [
+      ('cab', 'Cab', '₹900', [2]),
+      ('auto', 'Auto', '₹400', [1]),
+      ('none', 'Not set', '₹120', [3]),
+    ]) {
+      expect(
+        find.descendant(of: line(key), matching: find.text(name)),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(of: line(key), matching: find.text(money)),
+        findsOneWidget,
+      );
+      expect(tester.getSize(line(key)).height, greaterThanOrEqualTo(48));
+      await _tap(tester, line(key));
+      expect(_shownRows(), rows);
+      expect(find.textContaining('Transport · $name'), findsWidgets);
+      // The chip is the way out of the slice.
+      expect(_key('transactions-linked-chip'), findsOneWidget);
+      await _tap(tester, find.byType(BackButtonIcon).first);
+    }
+    // The Food pie has no subcategories, so no rows.
+    await _tap(tester, _key('pie-1'));
+    expect(line('none'), findsNothing);
+  });
+
+  shellTest('the chip clears a linked subcategory', (tester) async {
+    await _openRides(tester, at: Routes.transactionsFiltered(sub: 'auto'));
+    expect(_shownRows(), [1]);
+    await _tap(tester, _key('transactions-linked-chip'));
+    expect(_shownRows(), [1, 2, 3, 4]);
+  });
+
+  shellTest('a link for the payments with none says Not set', (tester) async {
+    await _openRides(tester, at: Routes.transactionsFiltered(sub: ''));
+    expect(_shownRows(), [3, 4]);
+    expect(
+      find.descendant(
+        of: _key('transactions-linked-chip'),
+        matching: find.text('Not set'),
+      ),
+      findsOneWidget,
+    );
+  });
+
+  for (final at in ['/transactions', '/insights', '/txn/1']) {
+    shellTest('$at fits a small phone at twice the text size', (tester) async {
+      await _openRides(
+        tester,
+        at: at == '/transactions'
+            ? Routes.transactionsFiltered(category: 'transport', sub: 'auto')
+            : at,
+        entries: [
+          entry(
+            id: 1,
+            counterparty: 'A very long auto driver name indeed',
+            paise: 123456789,
+            category: 'transport',
+            subcategory: 'bike_taxi',
+          ),
+        ],
+        size: smallPhone,
+        textScale: 2,
+      );
+      expect(tester.takeException(), isNull);
+      if (at == '/insights') {
+        await tester.scrollUntilVisible(
+          _key('slice-sub-bike_taxi'),
+          100,
+          scrollable: find.byType(Scrollable).first,
+        );
+        await settleReal(tester);
+        expect(tester.takeException(), isNull);
+      }
+    });
+  }
 }

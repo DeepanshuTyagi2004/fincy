@@ -304,4 +304,58 @@ void main() {
       isNull,
     );
   });
+
+  group('subcategory', () {
+    final entries = [
+      entry(id: 1, category: 'transport', subcategory: 'auto'),
+      entry(id: 2, category: 'transport', subcategory: 'cab'),
+      entry(id: 3, category: 'transport'),
+      // A deleted own subcategory counts as none.
+      entry(id: 4, category: 'transport', subcategory: 'custom:gone'),
+      entry(id: 5, category: 'food'),
+    ];
+    List<int> ids(TransactionFilter f) => [
+      for (final e in filterEntries(entries, f, _now)) e.id,
+    ];
+
+    test('keeps one subcategory, or the payments with none', () {
+      const transport = TransactionFilter(category: 'transport');
+      expect(ids(transport), [1, 2, 3, 4]);
+      expect(ids(transport.copyWith(subcategory: () => 'auto')), [1]);
+      expect(ids(transport.copyWith(subcategory: () => '')), [3, 4]);
+    });
+
+    test('changing the category clears it', () {
+      final auto = const TransactionFilter(
+        category: 'transport',
+      ).copyWith(subcategory: () => 'auto');
+      expect(auto.copyWith(query: 'a').subcategory, 'auto');
+      expect(auto.copyWith(category: () => 'transport').subcategory, 'auto');
+      expect(auto.copyWith(category: () => 'food').subcategory, isNull);
+      expect(auto.copyWith(category: () => null).subcategory, isNull);
+    });
+
+    test('a link keeps an empty `sub` apart from a missing one', () {
+      TransactionFilter read(String route) =>
+          TransactionFilter.fromQuery(Uri.parse(route).queryParameters);
+      final none = read(Routes.transactionsFiltered(sub: ''));
+      expect(none.subcategory, '');
+      expect(none.isActive, isTrue);
+      expect(none.narrowsMonth, isTrue);
+      expect(
+        read(Routes.transactionsFiltered(sub: 'auto')).subcategory,
+        'auto',
+      );
+      expect(read(Routes.transactionsFiltered()).subcategory, isNull);
+      // Without a category pill the chip is what shows and clears it.
+      expect(none.hasLinkedPart, isTrue);
+      expect(none.withoutLinkedPart().subcategory, isNull);
+      // Beside a category pill it belongs to the pills.
+      final both = read(
+        Routes.transactionsFiltered(category: 'transport', sub: 'auto'),
+      );
+      expect(both.hasLinkedPart, isFalse);
+      expect(both.withoutLinkedPart().subcategory, 'auto');
+    });
+  });
 }

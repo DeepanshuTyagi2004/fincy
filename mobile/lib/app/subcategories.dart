@@ -110,6 +110,16 @@ String subcategoryLabel(
   _ => CustomSubcategories.of(subcategory)?.name ?? l10n.categoryOther,
 };
 
+/// The subcategory a payment shows, or null: it has none, or the one it has is
+/// of another category or a deleted own one. Lists, the filter, the breakdown
+/// and the export all read it here, so they agree.
+extension ShownSubcategory on LedgerEntry {
+  String? get shownSubcategory {
+    final sub = subcategory;
+    return sub != null && subcategoriesOf(category).contains(sub) ? sub : null;
+  }
+}
+
 /// The user's own subcategories, as the app last read them from the engine,
 /// kept in step like `CustomCategories`.
 abstract final class CustomSubcategories {

@@ -17,6 +17,7 @@ typedef PeriodRange = ({DateTime fromUtc, DateTime toUtc});
 String periodListRoute(
   PeriodRange range, {
   String? category,
+  String? sub,
   String? merchantId,
   String? payee,
   InsightFilters? insight,
@@ -29,6 +30,7 @@ String periodListRoute(
     from: DateTime.utc(from.year, from.month, from.day),
     to: DateTime.utc(to.year, to.month, to.day),
     category: category,
+    sub: sub,
     weekday: weekday,
     spentOnly: payers == null,
     receivedOnly: payers != null,

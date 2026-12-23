@@ -1,6 +1,7 @@
 import 'package:fincy_engine/fincy_engine.dart';
 
 import '../../app/format.dart';
+import '../../app/subcategories.dart';
 import '../../app/theme/habits_tokens.dart';
 import '../transaction/entry_display.dart';
 import 'insight_query.dart';
@@ -16,6 +17,7 @@ class TransactionFilter {
   const TransactionFilter({
     this.query = '',
     this.category,
+    this.subcategory,
     this.direction,
     this.date = DatePreset.any,
     this.unsureOnly = false,
@@ -33,7 +35,8 @@ class TransactionFilter {
 
   /// The filter a link such as [Routes.transactionsFiltered] asks for: `from`
   /// and `to` are `YYYY-MM-DD` IST days (both included), `weekday` 1 (Monday)
-  /// to 7, `band` 0 to 11 (two hours each from 06:00 IST), `category` and
+  /// to 7, `band` 0 to 11 (two hours each from 06:00 IST), `category`, `sub`
+  /// (a subcategory of it; empty for none set) and
   /// `dir=spent` (spend only), `unsure=1`, and `merchant` (a merchant id) or
   /// `payee` (a normalised payee), the group a Top spends row stands for, and
   /// `ids` (a comma list of payment ids) with `title` (the card's name), the
@@ -53,6 +56,7 @@ class TransactionFilter {
 
     return TransactionFilter(
       category: q['category'],
+      subcategory: q['sub'],
       direction: switch (q['dir']) {
         'spent' => Direction.debit,
         'received' => Direction.credit,
@@ -80,6 +84,9 @@ class TransactionFilter {
 
   /// Null for every category.
   final String? category;
+
+  /// Null for any subcategory, '' for the payments with none.
+  final String? subcategory;
 
   /// [Direction.debit] shows spend only and [Direction.credit] income only, by
   /// the entry's effective class, so transfers and card bills (and rows still
@@ -131,7 +138,10 @@ class TransactionFilter {
       spendKey != null ||
       insight != null ||
       payers != null ||
-      ids != null;
+      ids != null ||
+      // With no category pill (a breakdown row's link), only the chip can show
+      // and clear it.
+      (subcategory != null && category == null);
 
   /// A part that makes the list a slice of the month, so the summary totals
   /// the rows shown instead of the whole month.
@@ -142,22 +152,31 @@ class TransactionFilter {
   TransactionFilter withoutLinkedPart() => TransactionFilter(
     query: query,
     category: category,
+    // Beside a category it is a pill's choice; alone it came with the link.
+    subcategory: category == null ? null : subcategory,
     direction: direction,
     date: date,
     unsureOnly: unsureOnly,
   );
 
   /// A copy with the given parts changed. [category] and [direction] are
-  /// wrapped so a caller can set them to null (All).
+  /// wrapped so a caller can set them to null (All), as is [subcategory].
+  /// Another category clears the subcategory.
   TransactionFilter copyWith({
     String? query,
     String? Function()? category,
+    String? Function()? subcategory,
     Direction? Function()? direction,
     DatePreset? date,
     bool? unsureOnly,
   }) => TransactionFilter(
     query: query ?? this.query,
     category: category == null ? this.category : category(),
+    subcategory: subcategory != null
+        ? subcategory()
+        : category == null || category() == this.category
+        ? this.subcategory
+        : null,
     direction: direction == null ? this.direction : direction(),
     date: date ?? this.date,
     unsureOnly: unsureOnly ?? this.unsureOnly,
@@ -177,6 +196,7 @@ class TransactionFilter {
       hasLinkedPart ||
       query.trim().isNotEmpty ||
       category != null ||
+      subcategory != null ||
       direction != null ||
       date != DatePreset.any ||
       unsureOnly;
@@ -198,8 +218,8 @@ String _plainAmount(String text) => text.replaceAll(RegExp(r'[₹,\s]'), '');
 /// card bill has none.
 String? _searchCategory(LedgerEntry e) => switch (e.ledgerClass) {
   LedgerClass.income => e.incomeCategory ?? 'other_income',
-  LedgerClass.spend => e.category,
-  LedgerClass.needsReview when e.direction == Direction.debit => e.category,
+  LedgerClass.spend => e.pick,
+  LedgerClass.needsReview when e.direction == Direction.debit => e.pick,
   _ => null,
 };
 
@@ -308,6 +328,8 @@ List<LedgerEntry> filterEntries(
 }) => [
   for (final e in entries)
     if (matchesCategory(e, filter.category) &&
+        (filter.subcategory == null ||
+            filter.subcategory == (e.shownSubcategory ?? '')) &&
         matchesDirection(e, filter.direction) &&
         (!filter.unsureOnly || e.showsUnsure) &&
         (!filter.needsReviewOnly || e.showsNeedsReview) &&

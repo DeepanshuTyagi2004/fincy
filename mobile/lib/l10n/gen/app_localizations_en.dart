@@ -6348,6 +6348,9 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get subcategoryNotSet => 'Not set';
+
+  @override
   String subcategoryJust(String category) {
     return 'Just $category';
   }

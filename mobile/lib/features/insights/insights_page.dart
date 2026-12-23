@@ -167,6 +167,20 @@ class _InsightsPageState extends ConsumerState<InsightsPage> {
                       ),
                     );
                   }
+                  // The month the pies sum, spend only (#106).
+                  void open(Slice slice, {String? sub}) => context.push(
+                    periodListRoute(
+                      (
+                        fromUtc: istMonthStartUtc(now),
+                        toUtc: istMonthStartUtc(now, monthsBack: -1),
+                      ),
+                      sub: sub,
+                      insight: received
+                          ? null
+                          : InsightFilters(categories: slice.categories),
+                      payers: received ? slice.payers : null,
+                    ),
+                  );
                   // Keyed by tab, so a new set of pies starts on its largest.
                   return CategoryBreakdown(
                     key: ValueKey(received),
@@ -176,19 +190,8 @@ class _InsightsPageState extends ConsumerState<InsightsPage> {
                     month: month,
                     lastMonth: monthName(lastMonth, locale),
                     lastMonthShort: monthShort(lastMonth, locale),
-                    // The month the pies sum, spend only (#106).
-                    onSeePayments: (slice) => context.push(
-                      periodListRoute(
-                        (
-                          fromUtc: istMonthStartUtc(now),
-                          toUtc: istMonthStartUtc(now, monthsBack: -1),
-                        ),
-                        insight: received
-                            ? null
-                            : InsightFilters(categories: slice.categories),
-                        payers: received ? slice.payers : null,
-                      ),
-                    ),
+                    onSeePayments: open,
+                    onSeeSubcategory: (slice, sub) => open(slice, sub: sub),
                   );
                 },
               ),

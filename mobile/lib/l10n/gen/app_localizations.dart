@@ -10181,6 +10181,12 @@ abstract class AppLocalizations {
   /// **'{category} · {subcategory}'**
   String categoryWithSubcategory(String category, String subcategory);
 
+  /// Transactions filter pill and spending breakdown row: the payments of a category that have no subcategory.
+  ///
+  /// In en, this message translates to:
+  /// **'Not set'**
+  String get subcategoryNotSet;
+
   /// Chip that picks the category with no subcategory.
   ///
   /// In en, this message translates to:

@@ -146,11 +146,13 @@ abstract final class Routes {
   /// the payments Fincy is unsure about and [needsReviewOnly] those waiting
   /// for review, the rows behind the Home counts (#121). [ids] keeps exactly
   /// those payments (the ones a habit, pattern or Save more card counted) and
-  /// [title] is the card's name shown on the chip.
+  /// [title] is the card's name shown on the chip. [sub] keeps one
+  /// subcategory, or with '' the payments with none.
   static String transactionsFiltered({
     DateTime? from,
     DateTime? to,
     String? category,
+    String? sub,
     int? weekday,
     int? band,
     bool spentOnly = false,
@@ -170,6 +172,7 @@ abstract final class Routes {
       if (from != null) 'from': day(from),
       if (to != null) 'to': day(to),
       'category': ?category,
+      'sub': ?sub,
       if (weekday != null) 'weekday': '$weekday',
       if (band != null) 'band': '$band',
       if (spentOnly) 'dir': 'spent' else if (receivedOnly) 'dir': 'received',
