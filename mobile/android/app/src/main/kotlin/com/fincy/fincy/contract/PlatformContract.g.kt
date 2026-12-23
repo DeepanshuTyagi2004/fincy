@@ -1162,6 +1162,12 @@ interface FincyHostApi {
    * popup there is inside the app).
    */
   fun openAppAt(route: String)
+  /**
+   * While [hide], the app switcher shows no picture of Fincy (the app lock is
+   * on). Android 13 and newer; older Android and iOS: no-op, where only the
+   * app's own cover over the screen applies.
+   */
+  fun setHideInRecents(hide: Boolean)
 
   companion object {
     /** The codec used by FincyHostApi. */
@@ -1757,6 +1763,24 @@ interface FincyHostApi {
             val routeArg = args[0] as String
             val wrapped: List<Any?> = try {
               api.openAppAt(routeArg)
+              listOf(null)
+            } catch (exception: Throwable) {
+              PlatformContractPigeonUtils.wrapError(exception)
+            }
+            reply.reply(wrapped)
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
+      run {
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.fincy.FincyHostApi.setHideInRecents$separatedMessageChannelSuffix", codec)
+        if (api != null) {
+          channel.setMessageHandler { message, reply ->
+            val args = message as List<Any?>
+            val hideArg = args[0] as Boolean
+            val wrapped: List<Any?> = try {
+              api.setHideInRecents(hideArg)
               listOf(null)
             } catch (exception: Throwable) {
               PlatformContractPigeonUtils.wrapError(exception)

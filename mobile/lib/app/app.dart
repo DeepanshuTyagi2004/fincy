@@ -14,6 +14,7 @@ import '../features/auth/sign_in_service.dart';
 import '../features/alerts/payment_popup.dart';
 import '../features/alerts/receive_sms.dart';
 import '../features/lock/app_lock.dart';
+import '../features/lock/privacy_cover.dart';
 import '../features/onboarding/notification_permission.dart';
 import '../features/shell/fincy_snack.dart';
 import '../features/splits/split_detail_sheet.dart' show showSplitDetail;
@@ -359,9 +360,11 @@ class _FincyAppState extends ConsumerState<FincyApp>
       GlobalCupertinoLocalizations.delegate,
     ],
     supportedLocales: AppLocalizations.supportedLocales,
-    builder: (context, child) => _FreshStartNotice(
-      show: widget.startedFresh,
-      child: PremiumLifecycle(child: _ReadGlowLayer(child: child!)),
+    builder: (context, child) => PrivacyCover(
+      child: _FreshStartNotice(
+        show: widget.startedFresh,
+        child: PremiumLifecycle(child: _ReadGlowLayer(child: child!)),
+      ),
     ),
   );
 }

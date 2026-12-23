@@ -139,6 +139,12 @@ class FakeHostApi extends FincyHostApi {
     return true;
   }
 
+  /// What [setHideInRecents] was told, in call order.
+  final hideInRecents = <bool>[];
+
+  @override
+  Future<void> setHideInRecents(bool hide) async => hideInRecents.add(hide);
+
   @override
   Future<void> openAppSettings() async => settingsOpened++;
 

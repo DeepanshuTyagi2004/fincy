@@ -40,6 +40,7 @@ Mistakes that are easy to make in this project and costly to fix later. Add new 
 - **Intent compiled into a plugin or pod.** It can go missing from the Shortcuts action list. Keep it in the main app target.
 - **Screen Unknown Senders on.** Bank SMS from business names are screened and the automation never runs. Setup must check for it.
 - **Queue file unavailable before first unlock.** With the default data protection class, writes fail after a restart until the user unlocks. Use a class that allows writes after first unlock.
+- **`getTemporaryDirectory()` is not where the iPhone picker copies a file.** It answers `Library/Caches`; `UIDocumentPicker` in import mode copies into `tmp/<bundle id>-Inbox` (`Directory.systemTemp`), and one of them may be named through `/private`. Check both roots and follow links before comparing paths (`pickedCopyRoots`, `discardPickedCopy`).
 
 ## Android and platform
 - **Assuming the manifest permission equals Play approval.** `READ_SMS` / `RECEIVE_SMS` are restricted. Without an approved declaration the app is rejected. Treat it as a release gate.
@@ -58,6 +59,7 @@ Mistakes that are easy to make in this project and costly to fix later. Add new 
 - **Ignoring revocation.** The user can revoke SMS or notification access at any time from system settings. Check on resume and degrade gracefully.
 - **Accessibility Service or default-SMS-app workarounds.** These are policy violations, not solutions. Do not use them.
 - **Platform channel drift.** Changing a method name or payload on one side only fails at runtime, not compile time. Keep the contract in one documented place and update both sides.
+- **Gradle 8.14 does not run on Java 25.** `npm test` runs its Gradle step through `tool/java17.sh`, which picks an installed Java 17 (CI's version). `/usr/libexec/java_home -v 17` answers a newer JDK when 17 is missing, so check the version it returns.
 
 ## Parsing engine
 - **One giant regex file.** It becomes unmaintainable within a few banks. Use per-bank templates, versioned and data-driven.
@@ -384,6 +386,7 @@ A normal `AnimationController` runs about 20 times faster under reduced motion, 
 - **Notification ids collide.** A child's id is the ledger id; the worker's foreground notification is 7001. Post and cancel children with tag `pay`.
 - **A payment handled inside the app must resync the alerts.** `ImportLifecycle` listens to `todayPaymentsProvider` and runs a debounced `sync()`; the engine's `upsertRule(handledTxnId)` marks every same-payee today payment `sorted`, and `clearCategory` clears only a `sorted` mark.
 - **Sign-out and data wipe stop the alerts.** `wipeLocalData` switches them off natively, cancels them, empties the flags (the key store cannot delete a key; empty means never chosen) and holds the ingest lease across the wipe.
+- **The ingest lease does not keep a long read out of a wipe.** `wipeLocalData` waits only 5 s for it, and a background read can run for a minute with a container that still says Ready. A wipe first calls `blockLedgerWrites` (`app/ledger_writes.dart`); every read takes `ledgerWriteGuard` when it starts and asks it before each write (SMS page, notification batch, Gmail page); a sign-in allows writes again. A new ingest path must do the same.
 - **Pending people are written by two engines.** Re-read the store before each write (`PendingNotifier._current`) and refresh on `ledgerChanged`; a write built on in-memory state loses the other engine's people. Background and popup engines never wipe pending people (`allowFreshStart`).
 - **Drift transactions begin deferred (not IMMEDIATE).** The two-engine rule above is only partly met: `busy_timeout=5000` covers a write that is the first statement, but a transaction that reads first and then writes can fail at once with `SQLITE_BUSY` when the other connection committed in between. Drift has no cheap per-transaction IMMEDIATE option here; the lease keeps ingest to one engine, and the popup's writes are short. Not changed; revisit if a popup save is seen to fail.
 - **"Today" is the IST date, never UTC and never the phone's zone.** `isTodayPayment` and `watchCategoryQuestions` compare the payment's IST day with the IST day of `now`. At IST midnight a today payment leaves the Today list and joins Just paid (#146), so anything that shows "today" must refresh then (the clock refresh in `import_lifecycle.dart`). Tests must pass `now`, and never use a payment 0 days ago against the real clock.

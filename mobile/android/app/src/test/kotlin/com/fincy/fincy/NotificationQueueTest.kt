@@ -84,6 +84,16 @@ class NotificationQueueTest {
         assertEquals(0, q.size())
     }
 
+    // A reconnect of the listener reads what is still showing: it is queued once.
+    @Test
+    fun `the same notification added again is not queued twice`() {
+        val q = NotificationQueue(tmp.root)
+        assertTrue(q.add(n(1)))
+        assertFalse(q.add(n(1)))
+        assertTrue(q.add(n(1).copy(postedAtMillis = 9_000L)))
+        assertEquals(2, q.size())
+    }
+
     @Test
     fun `clear empties the queue`() {
         val q = NotificationQueue(tmp.root)

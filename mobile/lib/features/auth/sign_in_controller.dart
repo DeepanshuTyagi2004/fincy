@@ -7,6 +7,7 @@ import '../../app/api/api_exception.dart';
 import '../../app/api/api_providers.dart';
 import '../../app/auth/auth_state.dart';
 import '../../app/import_controller.dart';
+import '../../app/ledger_writes.dart';
 import '../../app/local_data.dart';
 import '../../app/onboarding_flag.dart';
 import '../../app/providers.dart';
@@ -327,6 +328,14 @@ class SignInController extends Notifier<SignInState> {
         _fail(SignInFailureKind.ownerUnreadable);
         return;
       }
+    }
+    // A wipe (the sign-out before, or the one above) stopped every read.
+    try {
+      await allowLedgerWrites(keys);
+    } on Object {
+      await api.signOut();
+      _fail(SignInFailureKind.ownerUnreadable);
+      return;
     }
     if (isNew) {
       // A new account always gets the first-run steps, whatever an earlier

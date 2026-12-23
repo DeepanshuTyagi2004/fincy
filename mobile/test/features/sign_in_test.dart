@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:fincy/features/inbox/inbox_store.dart';
 import 'package:fincy/app/auth/auth_state.dart';
+import 'package:fincy/app/ledger_writes.dart';
 import 'package:fincy/app/onboarding_flag.dart';
 import 'package:fincy/features/auth/otp_page.dart';
 import 'package:fincy/features/auth/sign_in_controller.dart';
@@ -66,6 +67,13 @@ class _OwnerUnwritable extends MemoryKeyStore {
   @override
   Future<void> write(String name, List<int> value) =>
       broken && name == 'data_owner'
+      ? throw StateError('keystore')
+      : super.write(name, value);
+}
+
+class _MarkUnwritable extends MemoryKeyStore {
+  @override
+  Future<void> write(String name, List<int> value) => name == 'wipe_mark'
       ? throw StateError('keystore')
       : super.write(name, value);
 }
@@ -398,6 +406,9 @@ void main() {
         expect(f.container.read(dataClearedNoticeProvider), isTrue);
         expect(f.auth, isA<Onboarding>());
         expect(String.fromCharCodes((await f.keys.read('data_owner'))!), 'uB');
+        // The wipe stopped every read; the sign-in lets B's write again.
+        final mayWrite = await ledgerWriteGuard(f.keys);
+        expect(await mayWrite(), isTrue);
       });
 
       shellTest('user A again: the data stays', (tester) async {
@@ -526,6 +537,23 @@ void main() {
           find.text("Couldn't check this phone's data. Try again."),
           findsOneWidget,
         );
+        expect(keys.values['session'], isEmpty);
+      });
+
+      shellTest('reads that cannot be turned back on keep B out', (
+        tester,
+      ) async {
+        final keys = _MarkUnwritable();
+        final f = await pumpFlow(tester, keys: keys);
+        f.api.on(
+          'POST',
+          '/v1/auth/firebase',
+          (_) => FakeReply(200, reply('uB')),
+        );
+        await tester.tap(_button('Continue with Google'));
+        await tester.pumpAndSettle();
+        await settleReal(tester);
+        expect(f.auth, isA<SignedOut>());
         expect(keys.values['session'], isEmpty);
       });
 

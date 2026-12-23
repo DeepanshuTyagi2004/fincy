@@ -33,6 +33,7 @@ class ContractHost(
     private val lease: LeasePort = LeasePort.None,
     private val background: Executor = Executor { it.run() },
     private val mainThread: Executor = Executor { it.run() },
+    private val recents: (Boolean) -> Unit = {},
 ) : FincyHostApi {
     override fun applyGatePolicy(policy: GatePolicyWireMsg) {
         try {
@@ -128,6 +129,8 @@ class ContractHost(
     override fun closePopup() = alerts.closePopup()
 
     override fun openAppAt(route: String) = alerts.openAppAt(route)
+
+    override fun setHideInRecents(hide: Boolean) = recents(hide)
 
     override fun consumeLaunchRoute(): String? = launchRoute.consume()
 
