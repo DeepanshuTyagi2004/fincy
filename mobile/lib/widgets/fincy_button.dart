@@ -29,7 +29,12 @@ class FincyButton extends StatefulWidget {
     this.expand = true,
     this.busy = false,
     this.loading = false,
+    this.shown,
   });
+
+  /// Shorter words to draw where [label] does not fit; screen readers still
+  /// say [label].
+  final String? shown;
 
   final String label;
   final VoidCallback? onPressed;
@@ -133,7 +138,10 @@ class _FincyButtonState extends State<FincyButton> {
                     const SizedBox(width: Space.s8),
                   Flexible(
                     child: Text(
-                      widget.label,
+                      widget.shown ?? widget.label,
+                      semanticsLabel: widget.shown == null
+                          ? null
+                          : widget.label,
                       textAlign: TextAlign.center,
                       style: style,
                     ),

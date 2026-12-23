@@ -1789,13 +1789,13 @@ abstract class AppLocalizations {
   /// No description provided for @helpNew1Title.
   ///
   /// In en, this message translates to:
-  /// **'Orbs'**
+  /// **'New look'**
   String get helpNew1Title;
 
   /// No description provided for @helpNew1Body.
   ///
   /// In en, this message translates to:
-  /// **'Every person gets their own glass orb.'**
+  /// **'Big type and silk colour cards, in Paper and Ink.'**
   String get helpNew1Body;
 
   /// No description provided for @helpNew2Title.
@@ -2854,12 +2854,6 @@ abstract class AppLocalizations {
   /// **'Check this: {amount} · {payee}'**
   String inboxPaymentCheck(String amount, String payee);
 
-  /// Sign-in tagline, first line.
-  ///
-  /// In en, this message translates to:
-  /// **'Know where your money goes.'**
-  String get signInTagline1;
-
   /// Sign-in tagline, second line.
   ///
   /// In en, this message translates to:
@@ -2889,12 +2883,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Get OTP'**
   String get signInGetOtp;
-
-  /// Divider between phone and social sign-in.
-  ///
-  /// In en, this message translates to:
-  /// **'or'**
-  String get signInOr;
 
   /// Google sign-in button.
   ///
@@ -3058,72 +3046,6 @@ abstract class AppLocalizations {
   /// **'Next'**
   String get swipesNext;
 
-  /// Swipes: skip all.
-  ///
-  /// In en, this message translates to:
-  /// **'Skip'**
-  String get swipesSkip;
-
-  /// Swipes: last page button.
-  ///
-  /// In en, this message translates to:
-  /// **'Get started'**
-  String get swipesDone;
-
-  /// Swipes page 1 title.
-  ///
-  /// In en, this message translates to:
-  /// **'Tracks itself'**
-  String get swipesTitle1;
-
-  /// Swipes page 1 body.
-  ///
-  /// In en, this message translates to:
-  /// **'Fincy reads your bank SMS on this phone and sorts every payment. No typing, no spreadsheets.'**
-  String get swipesBody1;
-
-  /// First run, first slide, body on iPhone, which has no SMS access.
-  ///
-  /// In en, this message translates to:
-  /// **'Fincy reads your bank emails and statements and sorts every payment.'**
-  String get swipesBody1Ios;
-
-  /// Swipes page 2 title.
-  ///
-  /// In en, this message translates to:
-  /// **'Splits without typing'**
-  String get swipesTitle2;
-
-  /// Swipes page 2 body.
-  ///
-  /// In en, this message translates to:
-  /// **'Pick a payment and your friends. Fincy does the maths.'**
-  String get swipesBody2;
-
-  /// Swipes page 3 title.
-  ///
-  /// In en, this message translates to:
-  /// **'Private by design'**
-  String get swipesTitle3;
-
-  /// Swipes page 3 body.
-  ///
-  /// In en, this message translates to:
-  /// **'Your messages are read on your phone. Their text never leaves it.'**
-  String get swipesBody3;
-
-  /// First run, third slide, body on iPhone.
-  ///
-  /// In en, this message translates to:
-  /// **'Your emails and statements are read on your phone. Their text never leaves it.'**
-  String get swipesBody3Ios;
-
-  /// Swipes page indicator, spoken.
-  ///
-  /// In en, this message translates to:
-  /// **'Page {n} of {total}'**
-  String swipesPage(int n, int total);
-
   /// iPhone Shortcuts step title.
   ///
   /// In en, this message translates to:
@@ -3238,12 +3160,6 @@ abstract class AppLocalizations {
   /// **'Finish'**
   String get importFlowDone;
 
-  /// Lock screen title.
-  ///
-  /// In en, this message translates to:
-  /// **'Unlock Fincy'**
-  String get lockTitle;
-
   /// Lock screen body.
   ///
   /// In en, this message translates to:
@@ -3256,12 +3172,6 @@ abstract class AppLocalizations {
   /// **'Welcome back'**
   String get lockWelcome;
 
-  /// Lock screen card title above the unlock instructions.
-  ///
-  /// In en, this message translates to:
-  /// **'Locked'**
-  String get lockCardTitle;
-
   /// Lock screen unlock button.
   ///
   /// In en, this message translates to:
@@ -3273,24 +3183,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Could not unlock. Try again.'**
   String get lockFailed;
-
-  /// Lock screen chip.
-  ///
-  /// In en, this message translates to:
-  /// **'Locked'**
-  String get lockChipLocked;
-
-  /// Lock screen chip.
-  ///
-  /// In en, this message translates to:
-  /// **'On this phone'**
-  String get lockChipPhone;
-
-  /// Lock screen chip.
-  ///
-  /// In en, this message translates to:
-  /// **'Amounts hidden'**
-  String get lockChipHidden;
 
   /// Reason text shown in the system unlock prompt.
   ///
@@ -4636,204 +4528,6 @@ abstract class AppLocalizations {
   /// **'Create a group'**
   String get splitsNotConnectedAction;
 
-  /// Sample bank account chip on a first-run ring.
-  ///
-  /// In en, this message translates to:
-  /// **'HDFC ••4821'**
-  String get firstRunSampleBank;
-
-  /// Sample merchant chip on a first-run ring.
-  ///
-  /// In en, this message translates to:
-  /// **'Swiggy'**
-  String get firstRunSampleSpend;
-
-  /// Sample spend amount chip on a first-run ring.
-  ///
-  /// In en, this message translates to:
-  /// **'−₹486'**
-  String get firstRunSampleSpendAmount;
-
-  /// Sample friend chip on a first-run ring.
-  ///
-  /// In en, this message translates to:
-  /// **'Rohan'**
-  String get firstRunSampleFriend;
-
-  /// Second sample friend chip on a first-run ring.
-  ///
-  /// In en, this message translates to:
-  /// **'Priya'**
-  String get firstRunSampleFriend2;
-
-  /// Sample amount a friend owes, on a first-run ring.
-  ///
-  /// In en, this message translates to:
-  /// **'+₹1,240'**
-  String get firstRunSampleFriendAmount;
-
-  /// Sample split chip on a first-run ring.
-  ///
-  /// In en, this message translates to:
-  /// **'Split 3 ways'**
-  String get firstRunSampleSplit;
-
-  /// Second sample bank chip on a first-run ring.
-  ///
-  /// In en, this message translates to:
-  /// **'ICICI'**
-  String get firstRunSampleBank2;
-
-  /// First swipe page: the sample bank SMS header.
-  ///
-  /// In en, this message translates to:
-  /// **'HDFCBK · SMS'**
-  String get swipesSmsSource;
-
-  /// First run, first slide: where the sample message came from on iPhone.
-  ///
-  /// In en, this message translates to:
-  /// **'HDFC Bank · email'**
-  String get swipesSmsSourceIos;
-
-  /// First swipe page: the sample SMS time.
-  ///
-  /// In en, this message translates to:
-  /// **'8:42 PM'**
-  String get swipesSmsTime;
-
-  /// First swipe page: the sample bank SMS text.
-  ///
-  /// In en, this message translates to:
-  /// **'HDFC: Rs 486 debited from a/c ••4821 to VPA swiggy@icici.'**
-  String get swipesSmsText;
-
-  /// First swipe page: category and account of the sample parsed payment.
-  ///
-  /// In en, this message translates to:
-  /// **'Food · HDFC ••4821'**
-  String get swipesParsedMeta;
-
-  /// First swipe page: sample category chip.
-  ///
-  /// In en, this message translates to:
-  /// **'Fuel'**
-  String get swipesCatFuel;
-
-  /// First swipe page: sample category chip.
-  ///
-  /// In en, this message translates to:
-  /// **'Travel'**
-  String get swipesCatTravel;
-
-  /// First swipe page: sample category chip.
-  ///
-  /// In en, this message translates to:
-  /// **'Shopping'**
-  String get swipesCatShopping;
-
-  /// First swipe page: sample category chip.
-  ///
-  /// In en, this message translates to:
-  /// **'Utilities'**
-  String get swipesCatBills;
-
-  /// First swipe page: heading above two more sample payments.
-  ///
-  /// In en, this message translates to:
-  /// **'Also sorted today'**
-  String get swipesAlsoSorted;
-
-  /// First swipe page: sample merchant.
-  ///
-  /// In en, this message translates to:
-  /// **'Uber'**
-  String get swipesSampleUber;
-
-  /// First swipe page: sample category.
-  ///
-  /// In en, this message translates to:
-  /// **'Transport'**
-  String get swipesSampleUberMeta;
-
-  /// First swipe page: sample amount.
-  ///
-  /// In en, this message translates to:
-  /// **'−₹212'**
-  String get swipesSampleUberAmount;
-
-  /// First swipe page: sample merchant.
-  ///
-  /// In en, this message translates to:
-  /// **'BESCOM'**
-  String get swipesSampleBescom;
-
-  /// First swipe page: sample category.
-  ///
-  /// In en, this message translates to:
-  /// **'Utilities'**
-  String get swipesSampleBescomMeta;
-
-  /// First swipe page: sample amount.
-  ///
-  /// In en, this message translates to:
-  /// **'−₹2,430'**
-  String get swipesSampleBescomAmount;
-
-  /// Third swipe page: privacy chip.
-  ///
-  /// In en, this message translates to:
-  /// **'On this phone'**
-  String get swipesOnPhone;
-
-  /// Third swipe page: privacy chip.
-  ///
-  /// In en, this message translates to:
-  /// **'Amounts hidden'**
-  String get swipesAmountsHidden;
-
-  /// Third swipe page: privacy chip.
-  ///
-  /// In en, this message translates to:
-  /// **'Never uploaded'**
-  String get swipesNeverUploaded;
-
-  /// SMS disclosure: ring chip for the messages that are read.
-  ///
-  /// In en, this message translates to:
-  /// **'Bank alerts'**
-  String get disclosureChipBank;
-
-  /// SMS disclosure: ring chip for the messages that are not read.
-  ///
-  /// In en, this message translates to:
-  /// **'OTPs'**
-  String get disclosureChipOtp;
-
-  /// SMS disclosure: ring chip for the messages that are not read.
-  ///
-  /// In en, this message translates to:
-  /// **'Chats'**
-  String get disclosureChipChats;
-
-  /// SMS disclosure: heading of what is read.
-  ///
-  /// In en, this message translates to:
-  /// **'Reads'**
-  String get disclosureReadsHead;
-
-  /// SMS disclosure: heading of what is not read.
-  ///
-  /// In en, this message translates to:
-  /// **'Never reads'**
-  String get disclosureNeverHead;
-
-  /// Shortcuts screen: ring chip.
-  ///
-  /// In en, this message translates to:
-  /// **'Bank SMS'**
-  String get shortcutsChipSms;
-
   /// Import screen: label under the count in the ring.
   ///
   /// In en, this message translates to:
@@ -4852,18 +4546,6 @@ abstract class AppLocalizations {
   /// **'already saved'**
   String get importAlreadySaved;
 
-  /// Import failed: ring chip.
-  ///
-  /// In en, this message translates to:
-  /// **'Saved so far'**
-  String get importFailedChipSaved;
-
-  /// Import failed: ring chip.
-  ///
-  /// In en, this message translates to:
-  /// **'Retries on open'**
-  String get importFailedChipRetry;
-
   /// Import failed: the retry button while it runs.
   ///
   /// In en, this message translates to:
@@ -4881,18 +4563,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{message} · {time}'**
   String importStillFailedAt(String message, String time);
-
-  /// SMS access off: ring chip.
-  ///
-  /// In en, this message translates to:
-  /// **'SMS off'**
-  String get importChipOff;
-
-  /// SMS access off: ring chip.
-  ///
-  /// In en, this message translates to:
-  /// **'Android'**
-  String get importChipAndroid;
 
   /// SMS access off: heading of what still works.
   ///
@@ -5314,12 +4984,6 @@ abstract class AppLocalizations {
   /// **'Next time {payee} pays you, Fincy sorts it the same way.'**
   String txnCategorySheetNoteIncome(String payee);
 
-  /// OTP screen: the line over the big resend countdown.
-  ///
-  /// In en, this message translates to:
-  /// **'Resend code in'**
-  String get otpResendLabel;
-
   /// Import screen, finished: heading of the closing card.
   ///
   /// In en, this message translates to:
@@ -5331,54 +4995,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Your payments are ready. Welcome to Fincy.'**
   String get importDoneBody;
-
-  /// Swipe page 2: small heading over the sample balances.
-  ///
-  /// In en, this message translates to:
-  /// **'Owed to you'**
-  String get swipesOwedHead;
-
-  /// Swipe page 2: sample split reason for Rohan.
-  ///
-  /// In en, this message translates to:
-  /// **'Dinner'**
-  String get swipesSampleDinner;
-
-  /// Swipe page 2: sample split reason for Priya.
-  ///
-  /// In en, this message translates to:
-  /// **'Cab'**
-  String get swipesSampleCab;
-
-  /// Swipe page 3: small heading over the privacy rows.
-  ///
-  /// In en, this message translates to:
-  /// **'What stays private'**
-  String get swipesPrivacyHead;
-
-  /// Swipe page 3: row name, before the dot.
-  ///
-  /// In en, this message translates to:
-  /// **'Message text'**
-  String get swipesPrivacyRead;
-
-  /// Swipe page 3: row detail, after the dot.
-  ///
-  /// In en, this message translates to:
-  /// **'Stays on this phone'**
-  String get swipesPrivacyReadBody;
-
-  /// Swipe page 3: row name, before the dot.
-  ///
-  /// In en, this message translates to:
-  /// **'Amounts'**
-  String get swipesPrivacyHide;
-
-  /// Swipe page 3: row detail, after the dot.
-  ///
-  /// In en, this message translates to:
-  /// **'Hidden with one switch'**
-  String get swipesPrivacyHideBody;
 
   /// Insights detail row: the lit slice's share of the month.
   ///
@@ -7435,12 +7051,6 @@ abstract class AppLocalizations {
   /// **'Read payment notifications'**
   String get notifAccessTitle;
 
-  /// Notification-access disclosure: heading of what is read.
-  ///
-  /// In en, this message translates to:
-  /// **'Reads'**
-  String get notifAccessReadsHead;
-
   /// Which apps' notifications are read, as in NotificationAllowlist.kt; used in the onboarding disclosure and in Settings so both say the same.
   ///
   /// In en, this message translates to:
@@ -7452,12 +7062,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Fincy reads notifications from {apps}, to catch payments with no SMS.'**
   String notifAccessReads(String apps);
-
-  /// Notification-access disclosure: heading of what is not read.
-  ///
-  /// In en, this message translates to:
-  /// **'Never reads'**
-  String get notifAccessNeverHead;
 
   /// Notification-access disclosure: what is ignored.
   ///
@@ -7495,18 +7099,6 @@ abstract class AppLocalizations {
   /// **'Android opens a settings screen. Switch Fincy on there, then come back.'**
   String get notifAccessOpenNote;
 
-  /// Notification-access disclosure: ring chip for what is read.
-  ///
-  /// In en, this message translates to:
-  /// **'Payment apps'**
-  String get notifAccessChipPay;
-
-  /// Notification-access disclosure: ring chip for what is read.
-  ///
-  /// In en, this message translates to:
-  /// **'Bank apps'**
-  String get notifAccessChipBank;
-
   /// Settings row: notification access is on.
   ///
   /// In en, this message translates to:
@@ -7543,23 +7135,11 @@ abstract class AppLocalizations {
   /// **'Read bank emails on this phone'**
   String get emailTitle;
 
-  /// Gmail disclosure: heading of what is read.
-  ///
-  /// In en, this message translates to:
-  /// **'Reads'**
-  String get emailReadsHead;
-
   /// Gmail disclosure: what is read.
   ///
   /// In en, this message translates to:
   /// **'Only bank and card alert emails, found by the sender address. Your other mail is never opened.'**
   String get emailReads;
-
-  /// Gmail disclosure: heading of where the data stays.
-  ///
-  /// In en, this message translates to:
-  /// **'Stays here'**
-  String get emailStaysHead;
 
   /// Gmail disclosure: processing and storage.
   ///
@@ -11189,35 +10769,17 @@ abstract class AppLocalizations {
   /// **'Fincy did not find any bank payment messages it can read on this phone.'**
   String get importNoneBody;
 
-  /// Heading over the next steps after an empty import.
-  ///
-  /// In en, this message translates to:
-  /// **'What you can do next'**
-  String get importNoneNext;
-
   /// Next step: link Gmail.
   ///
   /// In en, this message translates to:
   /// **'Link Gmail'**
   String get importNoneGmail;
 
-  /// Under the Link Gmail next step.
-  ///
-  /// In en, this message translates to:
-  /// **'Bank alert emails can add your payments.'**
-  String get importNoneGmailBody;
-
   /// Next step: request a bank Fincy cannot read.
   ///
   /// In en, this message translates to:
   /// **'Ask for your bank'**
   String get importNoneBank;
-
-  /// Under the Ask for your bank next step.
-  ///
-  /// In en, this message translates to:
-  /// **'{count, plural, =1{1 sender could not be read.} other{{count} senders could not be read.}}'**
-  String importNoneBankBody(int count);
 
   /// Quiet link after an import that could not read some senders.
   ///
@@ -14536,6 +14098,384 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Your answer, {category} for {amount}, is still here.'**
   String popupFailedBody(String category, String amount);
+
+  /// No description provided for @settingsAlertsRowSub.
+  ///
+  /// In en, this message translates to:
+  /// **'New payments, as they happen'**
+  String get settingsAlertsRowSub;
+
+  /// No description provided for @settingsNotificationsSub.
+  ///
+  /// In en, this message translates to:
+  /// **'What lands in your inbox'**
+  String get settingsNotificationsSub;
+
+  /// No description provided for @settingsPrivacySub.
+  ///
+  /// In en, this message translates to:
+  /// **'What is read, what stays'**
+  String get settingsPrivacySub;
+
+  /// No description provided for @settingsCategoriesSub.
+  ///
+  /// In en, this message translates to:
+  /// **'Add, rename, remove'**
+  String get settingsCategoriesSub;
+
+  /// No description provided for @settingsData.
+  ///
+  /// In en, this message translates to:
+  /// **'Messages, statements, export'**
+  String get settingsData;
+
+  /// No description provided for @settingsDataIos.
+  ///
+  /// In en, this message translates to:
+  /// **'Statements and export'**
+  String get settingsDataIos;
+
+  /// No description provided for @settingsDataSub.
+  ///
+  /// In en, this message translates to:
+  /// **'Read again, import or export'**
+  String get settingsDataSub;
+
+  /// No description provided for @settingsDataSubIos.
+  ///
+  /// In en, this message translates to:
+  /// **'Import or export'**
+  String get settingsDataSubIos;
+
+  /// No description provided for @settingsAddPayment.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a payment'**
+  String get settingsAddPayment;
+
+  /// No description provided for @settingsAddPaymentSub.
+  ///
+  /// In en, this message translates to:
+  /// **'Cash or anything Fincy missed'**
+  String get settingsAddPaymentSub;
+
+  /// No description provided for @themePaper.
+  ///
+  /// In en, this message translates to:
+  /// **'Paper'**
+  String get themePaper;
+
+  /// No description provided for @themeInk.
+  ///
+  /// In en, this message translates to:
+  /// **'Ink'**
+  String get themeInk;
+
+  /// No description provided for @themeMatchPhone.
+  ///
+  /// In en, this message translates to:
+  /// **'Match the phone'**
+  String get themeMatchPhone;
+
+  /// No description provided for @themeMatchPhoneSub.
+  ///
+  /// In en, this message translates to:
+  /// **'Switches with light and dark mode'**
+  String get themeMatchPhoneSub;
+
+  /// No description provided for @themeMatchTime.
+  ///
+  /// In en, this message translates to:
+  /// **'Follow the time of day'**
+  String get themeMatchTime;
+
+  /// No description provided for @themeMatchTimeSub.
+  ///
+  /// In en, this message translates to:
+  /// **'Paper by day, Ink by night'**
+  String get themeMatchTimeSub;
+
+  /// No description provided for @alertsTurnOn.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn on alerts'**
+  String get alertsTurnOn;
+
+  /// No description provided for @alertsHead.
+  ///
+  /// In en, this message translates to:
+  /// **'Know the moment you pay'**
+  String get alertsHead;
+
+  /// No description provided for @alertsHeadSub.
+  ///
+  /// In en, this message translates to:
+  /// **'Split it or change its category right from the alert.'**
+  String get alertsHeadSub;
+
+  /// No description provided for @alertsTextStays.
+  ///
+  /// In en, this message translates to:
+  /// **'The message text never leaves this phone.'**
+  String get alertsTextStays;
+
+  /// No description provided for @securityLocked.
+  ///
+  /// In en, this message translates to:
+  /// **'Fincy is locked behind you'**
+  String get securityLocked;
+
+  /// No description provided for @securityOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'Fincy opens without a lock'**
+  String get securityOpen;
+
+  /// No description provided for @securityUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'This phone cannot lock Fincy'**
+  String get securityUnavailable;
+
+  /// No description provided for @securityTurnOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn lock off'**
+  String get securityTurnOff;
+
+  /// No description provided for @securityTurnOn.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn lock on'**
+  String get securityTurnOn;
+
+  /// No description provided for @securityAfter.
+  ///
+  /// In en, this message translates to:
+  /// **'With the lock on, Fincy asks again after a minute in the background.'**
+  String get securityAfter;
+
+  /// No description provided for @signOutStay.
+  ///
+  /// In en, this message translates to:
+  /// **'Stay signed in'**
+  String get signOutStay;
+
+  /// No description provided for @signOutAllTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign out everywhere?'**
+  String get signOutAllTitle;
+
+  /// No description provided for @signOutAllNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Every device is signed out.'**
+  String get signOutAllNote;
+
+  /// No description provided for @deleteHeading.
+  ///
+  /// In en, this message translates to:
+  /// **'This cannot be undone'**
+  String get deleteHeading;
+
+  /// No description provided for @deleteGoneTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Deleted for good'**
+  String get deleteGoneTitle;
+
+  /// No description provided for @deleteGoneAccount.
+  ///
+  /// In en, this message translates to:
+  /// **'Your account and everything stored on our servers'**
+  String get deleteGoneAccount;
+
+  /// No description provided for @deleteGonePhone.
+  ///
+  /// In en, this message translates to:
+  /// **'The payments on this phone'**
+  String get deleteGonePhone;
+
+  /// No description provided for @deleteKeep.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep it'**
+  String get deleteKeep;
+
+  /// No description provided for @accountDeletedHead.
+  ///
+  /// In en, this message translates to:
+  /// **'Account deleted'**
+  String get accountDeletedHead;
+
+  /// No description provided for @accountDeletedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Go well.'**
+  String get accountDeletedTitle;
+
+  /// No description provided for @accountDeletedBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Your account and everything on our servers are deleted, and the payments on this phone are cleared.'**
+  String get accountDeletedBody;
+
+  /// No description provided for @accountDeletedStart.
+  ///
+  /// In en, this message translates to:
+  /// **'Back to the start'**
+  String get accountDeletedStart;
+
+  /// No description provided for @privacyReadsHead.
+  ///
+  /// In en, this message translates to:
+  /// **'Fincy reads'**
+  String get privacyReadsHead;
+
+  /// No description provided for @privacyStaysHead.
+  ///
+  /// In en, this message translates to:
+  /// **'It stays here'**
+  String get privacyStaysHead;
+
+  /// No description provided for @privacyStays.
+  ///
+  /// In en, this message translates to:
+  /// **'Your payments and categories stay on this phone.'**
+  String get privacyStays;
+
+  /// No description provided for @privacySplitsHead.
+  ///
+  /// In en, this message translates to:
+  /// **'Only splits travel'**
+  String get privacySplitsHead;
+
+  /// No description provided for @privacySplits.
+  ///
+  /// In en, this message translates to:
+  /// **'Splits with people on Fincy, with their notes and photos, are kept on our server so everyone in them can see them.'**
+  String get privacySplits;
+
+  /// No description provided for @notifyInstant.
+  ///
+  /// In en, this message translates to:
+  /// **'Instant'**
+  String get notifyInstant;
+
+  /// No description provided for @dataInOut.
+  ///
+  /// In en, this message translates to:
+  /// **'Bring in or take out'**
+  String get dataInOut;
+
+  /// No description provided for @dataAddByHand.
+  ///
+  /// In en, this message translates to:
+  /// **'Add by hand'**
+  String get dataAddByHand;
+
+  /// No description provided for @gmailStoppedBanner.
+  ///
+  /// In en, this message translates to:
+  /// **'Gmail stopped sharing bank emails'**
+  String get gmailStoppedBanner;
+
+  /// No description provided for @gmailLinkAgain.
+  ///
+  /// In en, this message translates to:
+  /// **'Link again'**
+  String get gmailLinkAgain;
+
+  /// No description provided for @gmailLinked.
+  ///
+  /// In en, this message translates to:
+  /// **'Gmail linked'**
+  String get gmailLinked;
+
+  /// No description provided for @emailKeepLinked.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep linked'**
+  String get emailKeepLinked;
+
+  /// No description provided for @helpSeeBanks.
+  ///
+  /// In en, this message translates to:
+  /// **'See your banks'**
+  String get helpSeeBanks;
+
+  /// No description provided for @helpSeePrivacy.
+  ///
+  /// In en, this message translates to:
+  /// **'See data and privacy'**
+  String get helpSeePrivacy;
+
+  /// No description provided for @helpSeePlan.
+  ///
+  /// In en, this message translates to:
+  /// **'See your plan'**
+  String get helpSeePlan;
+
+  /// No description provided for @helpOther.
+  ///
+  /// In en, this message translates to:
+  /// **'Other questions'**
+  String get helpOther;
+
+  /// No description provided for @rulePreview.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} is {category}'**
+  String rulePreview(String name, String category);
+
+  /// No description provided for @ruleNewCategory.
+  ///
+  /// In en, this message translates to:
+  /// **'New category'**
+  String get ruleNewCategory;
+
+  /// No description provided for @ruleRemove.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove rule'**
+  String get ruleRemove;
+
+  /// No description provided for @ruleForgetTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Forget this rule?'**
+  String get ruleForgetTitle;
+
+  /// No description provided for @ruleForgetMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Payments to {name} may ask again. Ones you sorted one by one stay as they are.'**
+  String ruleForgetMessage(String name);
+
+  /// No description provided for @ruleForget.
+  ///
+  /// In en, this message translates to:
+  /// **'Forget'**
+  String get ruleForget;
+
+  /// No description provided for @ruleKeep.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep'**
+  String get ruleKeep;
+
+  /// No description provided for @emailFactReads.
+  ///
+  /// In en, this message translates to:
+  /// **'Only bank alert emails'**
+  String get emailFactReads;
+
+  /// No description provided for @emailFactStays.
+  ///
+  /// In en, this message translates to:
+  /// **'Stays on this phone'**
+  String get emailFactStays;
 }
 
 class _AppLocalizationsDelegate

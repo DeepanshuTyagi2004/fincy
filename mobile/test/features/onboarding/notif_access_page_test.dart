@@ -126,7 +126,7 @@ void main() {
       platform: TargetPlatform.iOS,
       initial: const Onboarding(OnboardingStep.swipes),
     );
-    await tester.tap(find.text('Skip'));
+    await tester.tap(find.text('Next'));
     await tester.pumpAndSettle();
     expect(find.byType(NotifAccessPage), findsNothing);
     expect(find.byType(SmsDisclosurePage), findsNothing);

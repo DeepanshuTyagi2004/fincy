@@ -8,16 +8,15 @@ import 'package:go_router/go_router.dart';
 
 import '../../app/import_controller.dart';
 import '../../app/routes.dart';
-import '../../app/providers.dart';
 import '../../app/theme/fincy_colors.dart';
+import '../../app/theme/fincy_type.dart';
 import '../../app/theme/first_run_tokens.dart';
 import '../../app/theme/tokens.dart';
 import '../../l10n/gen/app_localizations.dart';
 import '../../widgets/fincy_button.dart';
 import '../../widgets/first_run_scaffold.dart';
 import '../../widgets/google_mark.dart';
-import '../../widgets/orb.dart';
-import '../../widgets/rings.dart';
+import '../../widgets/silk.dart';
 import 'auth_widgets.dart';
 import 'sign_in_controller.dart';
 import '../../app/fincy_config.dart';
@@ -104,24 +103,61 @@ class _SignInPageState extends ConsumerState<SignInPage> {
       }
     });
     final l10n = AppLocalizations.of(context);
-    final text = Theme.of(context).textTheme;
     final colors = context.fincyColors;
     final state = ref.watch(signInControllerProvider);
     final controller = ref.read(signInControllerProvider.notifier);
     final error = signInErrorText(l10n, state.error);
     final enabled = !state.busy;
     final apple = ref.watch(platformProvider) == TargetPlatform.iOS;
+    // One button per way in besides the phone number.
+    final ways = <_Way>[
+      if (_truecaller)
+        (
+          method: _Method.truecaller,
+          full: l10n.signInTruecaller,
+          short: l10n.signInTruecallerShort,
+          icon: Icons.smartphone_outlined,
+          mark: null,
+          run: controller.truecaller,
+        ),
+      (
+        method: _Method.google,
+        full: l10n.signInGoogle,
+        short: l10n.signInGoogleShort,
+        icon: null,
+        mark: const GoogleMark(),
+        run: controller.google,
+      ),
+      if (apple)
+        (
+          method: _Method.apple,
+          full: l10n.signInApple,
+          short: l10n.signInAppleShort,
+          icon: Icons.apple,
+          mark: null,
+          run: controller.apple,
+        ),
+    ];
+    // Side by side only when there is more than one and the words fit.
+    final row = ways.length > 1 && !stackButtons(context);
+
+    VoidCallback? press(_Method method, VoidCallback action) => enabled
+        ? () {
+            setState(() => _pressed = method);
+            action();
+          }
+        : null;
+
     // The pressed button turns into its own progress; screen readers hear
     // "Signing in" once.
     Widget button(
       _Method method,
       String label,
       VoidCallback action, {
+      String? shown,
       IconData? icon,
       Widget? leading,
-      bool iconOnly = false,
       FincyButtonKind kind = FincyButtonKind.secondary,
-      bool expand = true,
     }) {
       final busy = state.busy && _pressed == method;
       return Semantics(
@@ -129,18 +165,12 @@ class _SignInPageState extends ConsumerState<SignInPage> {
         label: busy ? l10n.signInBusy : null,
         child: FincyButton(
           label: label,
+          shown: shown,
           icon: icon,
           leading: leading,
-          iconOnly: iconOnly,
           kind: kind,
-          expand: expand,
           busy: busy,
-          onPressed: enabled
-              ? () {
-                  setState(() => _pressed = method);
-                  action();
-                }
-              : null,
+          onPressed: press(method, action),
         ),
       );
     }
@@ -149,7 +179,7 @@ class _SignInPageState extends ConsumerState<SignInPage> {
       text: label,
       recognizer: tap,
       style: TextStyle(
-        color: colors.accent,
+        color: colors.text,
         decoration: TextDecoration.underline,
       ),
     );
@@ -157,123 +187,62 @@ class _SignInPageState extends ConsumerState<SignInPage> {
     const cut = '\u0000';
     final terms = l10n.signInTerms(cut, cut).split(cut);
 
-    final phone = Row(
-      children: [
-        Expanded(
-          child: AuthField(
-            controller: _phone,
-            hint: l10n.signInPhoneHint,
-            label: l10n.signInPhoneLabel,
-            prefix: '+91',
-            maxLength: phoneDigits,
-            keyboardType: TextInputType.phone,
-            autofillHints: const [AutofillHints.telephoneNumberNational],
-            formatters: [FilteringTextInputFormatter.digitsOnly],
-          ),
+    // Large text needs the room the silk would take.
+    final drop = stackButtons(context) ? 0.0 : FirstRunTokens.headlineDrop;
+
+    return FirstRunScaffold(
+      backdrop: const _Backdrop(),
+      hero: Padding(
+        padding: EdgeInsets.only(top: drop),
+        child: FirstRunHero(
+          title: l10n.signInTagline2,
+          titleStyle: FincyType.say48,
         ),
-        const SizedBox(width: Space.s8),
+      ),
+      body: [
+        AuthField(
+          controller: _phone,
+          hint: l10n.signInPhoneHint,
+          label: l10n.signInPhoneLabel,
+          placeholder: l10n.signInPhoneDigits,
+          prefix: '+91',
+          maxLength: phoneDigits,
+          keyboardType: TextInputType.phone,
+          autofillHints: const [AutofillHints.telephoneNumberNational],
+          formatters: [FilteringTextInputFormatter.digitsOnly],
+        ),
+        const SizedBox(height: Space.s16),
         button(
           _Method.otp,
           l10n.signInGetOtp,
           () => controller.sendOtp(_phone.text),
-          expand: false,
+          kind: FincyButtonKind.primary,
         ),
-      ],
-    );
-    final divider = Row(
-      children: [
-        Expanded(child: Divider(color: colors.glassLine)),
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: Space.s12),
-          child: Text(
-            l10n.signInOr,
-            style: text.bodyMedium!.copyWith(color: colors.text3),
-          ),
-        ),
-        Expanded(child: Divider(color: colors.glassLine)),
-      ],
-    );
-
-    return FirstRunScaffold(
-      hero: FirstRunHero(
-        wordmark: true,
-        title: l10n.signInTagline1,
-        titleStyle: text.headlineMedium,
-        subtitle: l10n.signInTagline2,
-        rings: Rings(
-          animate: ref.watch(ambientMotionProvider),
-          size: FirstRunTokens.signInRings,
-          center: Orb(
-            id: 'guest',
-            size: FirstRunTokens.signInOrb,
-            label: l10n.appName,
-          ),
-          satellites: [
-            firstRunSatellite(
-              FirstRunTokens.signInAngles[0],
-              l10n.firstRunSampleBank,
-              ring: 2,
-            ),
-            firstRunSatellite(
-              FirstRunTokens.signInAngles[1],
-              l10n.firstRunSampleSpend,
-              value: l10n.firstRunSampleSpendAmount,
-            ),
-            firstRunSatellite(
-              FirstRunTokens.signInAngles[2],
-              l10n.firstRunSampleFriend,
-              value: l10n.firstRunSampleFriendAmount,
-              teal: true,
-            ),
-            firstRunSatellite(
-              FirstRunTokens.signInAngles[3],
-              l10n.firstRunSampleSplit,
-            ),
-          ],
-        ),
-      ),
-      actions: [
-        phone,
-        divider,
-        // One-tap and Google share a row so the block stays short and the
-        // hero above never has to scroll.
-        if (_truecaller)
+        const SizedBox(height: Space.s12),
+        if (row)
           Row(
             children: [
-              Expanded(
-                child: button(
-                  _Method.truecaller,
-                  l10n.signInTruecaller,
-                  controller.truecaller,
-                  icon: Icons.smartphone_outlined,
-                  kind: FincyButtonKind.primary,
+              for (final (i, w) in ways.indexed) ...[
+                if (i > 0) const SizedBox(width: Space.s8),
+                Expanded(
+                  child: button(
+                    w.method,
+                    w.full,
+                    w.run,
+                    shown: w.short,
+                    icon: w.icon,
+                    leading: w.mark,
+                  ),
                 ),
-              ),
-              const SizedBox(width: Space.s8),
-              button(
-                _Method.google,
-                l10n.signInGoogle,
-                controller.google,
-                leading: const GoogleMark(),
-                iconOnly: true,
-                expand: false,
-              ),
+              ],
             ],
           )
         else
-          button(
-            _Method.google,
-            l10n.signInGoogle,
-            controller.google,
-            leading: const GoogleMark(),
-          ),
-        if (apple)
-          button(
-            _Method.apple,
-            l10n.signInApple,
-            controller.apple,
-            icon: Icons.apple,
-          ),
+          for (final (i, w) in ways.indexed) ...[
+            if (i > 0) const SizedBox(height: Space.s8),
+            button(w.method, w.full, w.run, icon: w.icon, leading: w.mark),
+          ],
+        const SizedBox(height: Space.s8),
         if (_referralShown)
           AuthField(
             controller: _referral,
@@ -283,7 +252,6 @@ class _SignInPageState extends ConsumerState<SignInPage> {
             formatters: [
               FilteringTextInputFormatter.allow(RegExp('[A-Za-z0-9]')),
             ],
-            textStyle: text.bodyLarge,
             onChanged: ref.read(referralInputProvider.notifier).set,
           )
         else
@@ -293,7 +261,12 @@ class _SignInPageState extends ConsumerState<SignInPage> {
             kind: FincyButtonKind.text,
             onPressed: () => setState(() => _referralShown = true),
           ),
-        if (error != null) AuthError(error),
+        if (error != null) ...[
+          const SizedBox(height: Space.s8),
+          AuthError(error),
+        ],
+      ],
+      actions: [
         Text.rich(
           TextSpan(
             children: [
@@ -305,9 +278,53 @@ class _SignInPageState extends ConsumerState<SignInPage> {
             ],
           ),
           textAlign: TextAlign.center,
-          style: text.bodySmall!.copyWith(color: colors.text3),
+          style: FincyType.s.copyWith(color: colors.soft),
         ),
       ],
+    );
+  }
+}
+
+typedef _Way = ({
+  _Method method,
+  String full,
+  String short,
+  IconData? icon,
+  Widget? mark,
+  VoidCallback run,
+});
+
+/// Quiet silk behind the headline, gone before the field.
+class _Backdrop extends StatelessWidget {
+  const _Backdrop();
+
+  @override
+  Widget build(BuildContext context) {
+    final page = context.fincyColors.page;
+    return Align(
+      alignment: Alignment.topCenter,
+      child: SizedBox(
+        height: FirstRunTokens.backdropHeight,
+        width: double.infinity,
+        child: Stack(
+          fit: StackFit.expand,
+          children: [
+            const Opacity(
+              opacity: FirstRunTokens.backdropOpacity,
+              child: Silk(cover: true),
+            ),
+            DecoratedBox(
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  colors: [page.withValues(alpha: 0), page],
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
     );
   }
 }

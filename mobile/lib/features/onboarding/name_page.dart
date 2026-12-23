@@ -5,16 +5,14 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../app/api/api_providers.dart';
 import '../../app/auth/auth_state.dart';
-import '../../app/providers.dart';
-import '../../app/theme/first_run_tokens.dart';
+import '../../app/theme/tokens.dart';
 import '../../l10n/gen/app_localizations.dart';
 import '../../widgets/fincy_button.dart';
 import '../../widgets/first_run_scaffold.dart';
-import '../../widgets/orb.dart';
-import '../../widgets/rings.dart';
 import '../auth/auth_widgets.dart';
 import '../auth/sign_in_controller.dart';
 import 'onboarding_flow.dart';
+import 'step_top.dart';
 
 /// The name step, pre-filled from the provider (or the server). Saving it can
 /// fail; the user can always skip it and set it later in the profile.
@@ -66,31 +64,10 @@ class _NamePageState extends ConsumerState<NamePage> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     return FirstRunScaffold(
-      hero: FirstRunHero(
-        title: l10n.nameTitle,
-        subtitle: l10n.nameBody,
-        rings: Rings(
-          animate: ref.watch(ambientMotionProvider),
-          size: FirstRunTokens.nameRings,
-          center: const Orb(id: 'guest', size: FirstRunTokens.nameOrb),
-          satellites: [
-            firstRunSatellite(
-              FirstRunTokens.nameAngles[0],
-              l10n.firstRunSampleFriend,
-              teal: true,
-            ),
-            firstRunSatellite(
-              FirstRunTokens.nameAngles[1],
-              l10n.firstRunSampleFriend2,
-            ),
-            firstRunSatellite(
-              FirstRunTokens.nameAngles[2],
-              l10n.firstRunSampleSplit,
-            ),
-          ],
-        ),
-      ),
-      actions: [
+      top: const StepTop(OnboardingStep.name),
+      foldTop: true,
+      hero: FirstRunHero(title: l10n.nameTitle, subtitle: l10n.nameBody),
+      body: [
         AuthField(
           controller: _name,
           hint: l10n.nameField,
@@ -99,7 +76,12 @@ class _NamePageState extends ConsumerState<NamePage> {
           autofillHints: const [AutofillHints.givenName],
           onChanged: (_) => setState(() => _failed = false),
         ),
-        if (_failed) AuthError(l10n.nameSaveFailed),
+        if (_failed) ...[
+          const SizedBox(height: Space.s8),
+          AuthError(l10n.nameSaveFailed),
+        ],
+      ],
+      actions: [
         FincyButton(
           label: l10n.nameContinue,
           busy: _busy,

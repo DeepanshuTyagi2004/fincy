@@ -87,7 +87,7 @@ void main() {
       );
       expect(find.byType(LockPage), findsOneWidget);
       expect(find.text('Could not unlock. Try again.'), findsOneWidget);
-      expect(find.text('Unlock Fincy'), findsOneWidget);
+      expect(find.text('Welcome back'), findsOneWidget);
       expect(f.auth, isA<Locked>());
       denied.result = UnlockResult.success;
       // One button: the phone's own prompt offers the PIN.

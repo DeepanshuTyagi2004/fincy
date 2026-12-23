@@ -3,14 +3,16 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../app/auth/auth_state.dart';
-import '../../app/providers.dart';
+import '../../app/theme/fincy_colors.dart';
+import '../../app/theme/fincy_type.dart';
 import '../../app/theme/first_run_tokens.dart';
-import '../../app/theme/rings_tokens.dart';
+import '../../app/theme/tokens.dart';
+import 'sample_toast.dart';
+import 'step_top.dart';
+import '../../app/auth/auth_state.dart';
 import '../../l10n/gen/app_localizations.dart';
 import '../../widgets/fincy_button.dart';
 import '../../widgets/first_run_scaffold.dart';
-import '../../widgets/rings.dart';
 import 'notification_permission.dart';
 import 'onboarding_flow.dart';
 
@@ -41,39 +43,27 @@ class _NotificationsPageState extends ConsumerState<NotificationsPage> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
+    final colors = context.fincyColors;
     return FirstRunScaffold(
-      hero: FirstRunHero(
-        title: l10n.notifTitle,
-        subtitle: l10n.notifBody,
-        rings: Rings(
-          animate: ref.watch(ambientMotionProvider),
-          size: FirstRunTokens.notifRings,
-          ringCount: RingTokens.minCount,
-          center: const FirstRunDisc(
-            icon: Icons.notifications_none,
-            diameter: FirstRunTokens.discNotif,
-          ),
-          satellites: [
-            firstRunSatellite(
-              FirstRunTokens.pairAngles[0],
-              l10n.notifSplit,
-              teal: true,
-            ),
-            firstRunSatellite(FirstRunTokens.pairAngles[1], l10n.notifPayments),
-          ],
-        ),
-      ),
+      top: const StepTop(OnboardingStep.notif),
+      hero: FirstRunHero(title: l10n.notifTitle, subtitle: l10n.notifBody),
       body: [
-        FirstRunRow(
-          icon: Icons.receipt_long_outlined,
-          title: l10n.notifPayments,
-          body: l10n.notifPaymentsBody,
+        // A lock screen, drawn: the two kinds Fincy would show on it.
+        ExcludeSemantics(
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text(
+              l10n.notifSampleClock,
+              style: FincyType.sized(
+                FincyType.n60,
+                FirstRunTokens.clock,
+              ).copyWith(color: colors.text),
+            ),
+          ),
         ),
-        FirstRunRow(
-          icon: Icons.group_outlined,
-          title: l10n.notifSplit,
-          body: l10n.notifSplitBody,
-        ),
+        const SizedBox(height: Space.s8),
+        SampleToast(title: l10n.notifPayments, body: l10n.notifPaymentsBody),
+        SampleToast(title: l10n.notifSplit, body: l10n.notifSplitBody),
       ],
       actions: [
         FincyButton(
@@ -83,7 +73,7 @@ class _NotificationsPageState extends ConsumerState<NotificationsPage> {
         ),
         FincyButton(
           label: l10n.notifNotNow,
-          kind: FincyButtonKind.secondary,
+          kind: FincyButtonKind.text,
           busy: _busy && !_asked,
           onPressed: _busy ? null : () => unawaited(_next(ask: false)),
         ),

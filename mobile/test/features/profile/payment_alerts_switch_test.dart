@@ -4,6 +4,7 @@ import 'package:fincy/app/import_controller.dart' show platformProvider;
 import 'package:fincy/features/onboarding/notification_permission.dart';
 import 'package:fincy/widgets/fincy_toggle.dart';
 import 'package:flutter/material.dart';
+import 'package:fincy/features/profile/profile_frame.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../support/fake_api.dart';
@@ -49,13 +50,10 @@ class _Perm extends FakeNotifications {
   }
 }
 
-Finder get _alertsSwitch => find.descendant(
-  of: find.ancestor(
-    of: find.text('Payment alerts'),
-    matching: find.byType(MergeSemantics),
-  ),
-  matching: find.byType(FincyToggle),
-);
+Finder get _alertsRow => find.widgetWithText(SwitchRow, 'Payment alerts');
+
+Finder get _alertsSwitch =>
+    find.descendant(of: _alertsRow, matching: find.byType(FincyToggle));
 
 Future<_Rig> _open(
   WidgetTester tester, {
@@ -73,7 +71,7 @@ Future<_Rig> _open(
   await rig.pump(
     tester,
     engine,
-    location: '/settings',
+    location: '/settings/alerts',
     keys: keys,
     host: host,
     smsGranted: smsGranted,
@@ -93,8 +91,10 @@ class _Rig {
 }
 
 Future<void> _tapSwitch(WidgetTester tester) async {
-  await see(tester, find.text('Payment alerts'));
-  await tester.tap(find.text('Payment alerts'));
+  await see(tester, _alertsRow);
+  await tester.tap(
+    find.descendant(of: _alertsRow, matching: find.text('Payment alerts')),
+  );
   await settleReal(tester);
 }
 
@@ -120,7 +120,7 @@ void main() {
       stored: 'on',
       receiveSms: true,
     );
-    await see(tester, find.text('Payment alerts'));
+    await see(tester, _alertsRow);
     expect(
       find.text('A notification for each payment, with Split and Change'),
       findsOneWidget,
@@ -132,7 +132,7 @@ void main() {
     tester,
   ) async {
     await _open(tester, perm: _Perm(granted: false));
-    await see(tester, find.text('Payment alerts'));
+    await see(tester, _alertsRow);
     expect(tester.widget<FincyToggle>(_alertsSwitch).value, isFalse);
   });
 
@@ -219,7 +219,7 @@ void main() {
     await see(tester, find.text('Not now'));
     await tester.tap(find.text('Not now'));
     await settleReal(tester);
-    await see(tester, find.text('Payment alerts'));
+    await see(tester, _alertsRow);
   }
 
   shellTest('with RECEIVE_SMS missing the switch stays on and the subtitle '
@@ -279,7 +279,7 @@ void main() {
       'once it is allowed', (tester) async {
     final perm = _Perm(granted: true);
     await _open(tester, perm: perm, stored: 'on', receiveSms: true);
-    await see(tester, find.text('Payment alerts'));
+    await see(tester, _alertsRow);
     expect(tester.widget<FincyToggle>(_alertsSwitch).value, isTrue);
     perm.granted = false;
     await _resume(tester);

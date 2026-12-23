@@ -5,27 +5,32 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../app/auth/auth_state.dart';
+import '../../app/categories.dart';
 import '../../app/clock.dart';
 import '../../app/format.dart';
 import '../../app/import_controller.dart' show hostApiProvider;
+import '../../app/mask_amounts.dart';
 import '../../app/providers.dart';
 import '../../app/routes.dart';
 import '../../app/theme/fincy_colors.dart';
 import '../../app/theme/fincy_motion.dart';
+import '../../app/theme/fincy_type.dart';
+import '../../app/theme/pigments.dart';
 import '../../app/theme/popup_tokens.dart';
 import '../../app/theme/tokens.dart';
 import '../../l10n/gen/app_localizations.dart';
+import '../../widgets/asking_card.dart';
 import '../../widgets/fincy_bottom_sheet.dart';
 import '../../widgets/fincy_button.dart';
 import '../../widgets/fincy_card.dart';
 import '../lock/app_lock.dart';
-import '../sorting/compact_category_back.dart';
 import '../sorting/question_when.dart';
 import '../splits/split_form.dart';
 import '../splits/split_form_popup.dart'
     show SplitChipPlaceholder, SplitPinnedBar;
 import '../transaction/entry_display.dart';
 import 'payment_alerts.dart';
+import 'popup_category.dart';
 
 /// What a payment notification's button asked for.
 enum PopupAction { split, change }
@@ -73,7 +78,12 @@ class _PaymentPopupState extends ConsumerState<PaymentPopup> {
   TodayPayment? _payment;
   bool _always = true;
   bool _busy = false;
-  bool _failed = false;
+
+  /// The category that did not save, kept for "Try again".
+  ({String category, bool always})? _unsaved;
+
+  /// The category that did save.
+  String? _picked;
   bool _closed = false;
 
   @override
@@ -128,7 +138,7 @@ class _PaymentPopupState extends ConsumerState<PaymentPopup> {
     final engine = ref.read(engineProvider);
     setState(() {
       _busy = true;
-      _failed = false;
+      _unsaved = null;
     });
     try {
       if (always && pattern != null) {
@@ -140,11 +150,12 @@ class _PaymentPopupState extends ConsumerState<PaymentPopup> {
       if (mounted) {
         setState(() {
           _busy = false;
-          _failed = true;
+          _unsaved = (category: category, always: always);
         });
       }
       return;
     }
+    _picked = category;
     await _saved();
   }
 
@@ -190,27 +201,17 @@ class _PaymentPopupState extends ConsumerState<PaymentPopup> {
           payee: widget.payee,
         );
       case _Stage.signedOut:
+        final split = widget.action == PopupAction.split;
         return _Panel(
           child: _SignedOut(
-            message: widget.action == PopupAction.split
-                ? l10n.popupSignInToSplit
-                : l10n.popupSignInToChange,
+            message: split ? l10n.popupSignInToSplit : l10n.popupSignInToChange,
+            why: split ? l10n.popupSignInWhy : null,
             onOpen: () => _openApp(Routes.home),
+            onNotNow: _close,
           ),
         );
       case _Stage.saved:
-        return _Panel(
-          child: Semantics(
-            label: l10n.popupDone,
-            child: Center(
-              child: Icon(
-                Icons.check_circle_rounded,
-                size: PopupTokens.checkSize,
-                color: c.accent,
-              ),
-            ),
-          ),
-        );
+        return _Panel(child: _savedPanel(l10n, c));
       case _Stage.ready:
         return widget.action == PopupAction.split
             ? SplitForm(
@@ -243,34 +244,135 @@ class _PaymentPopupState extends ConsumerState<PaymentPopup> {
     );
   }
 
-  Widget _change(BuildContext context, AppLocalizations l10n) {
-    final q = _payment!.question;
-    return _Panel(
+  String _amount(Paise amount) =>
+      formatRupees(amount, paise: amount.value % 100 != 0);
+
+  /// The check, and what was saved. It closes by itself.
+  Widget _savedPanel(AppLocalizations l10n, FincyColors c) {
+    final picked = _picked;
+    final shown = _payment!.entry;
+    final title = picked == null
+        ? l10n.popupDone
+        : l10n.popupSavedAs(categoryLabel(l10n, picked));
+    return Semantics(
+      container: true,
+      liveRegion: true,
       child: Column(
         mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          CompactCategoryBack(
-            question: q,
-            now: ref.read(clockSourceProvider)(),
-            always: _always,
-            onScope: (v) => setState(() => _always = v),
-            // The popup has no card behind the back: leaving closes it.
-            onBack: _close,
-            onAnswer: _answer,
+          Icon(
+            Icons.check_circle_rounded,
+            size: PopupTokens.checkSize,
+            color: c.text,
           ),
-          if (_failed) ...[
-            const SizedBox(height: Space.s12),
-            Text(
-              l10n.popupSaveFailed,
-              key: const ValueKey('popup-failed'),
-              style: Theme.of(context).textTheme.bodyMedium!.copyWith(
-                color: context.fincyColors.error,
-              ),
+          const SizedBox(height: Space.s16),
+          Text(
+            title,
+            textAlign: TextAlign.center,
+            style: FincyType.say26.copyWith(color: c.text),
+          ),
+          const SizedBox(height: Space.s8),
+          Text(
+            l10n.popupSavedLine(
+              AmountMask.of(context) ? maskedAmount : _amount(shown.paidAmount),
+              shown.payeeLabelText(l10n),
             ),
-          ],
+            textAlign: TextAlign.center,
+            style: FincyType.p.copyWith(color: c.soft),
+          ),
         ],
       ),
+    );
+  }
+
+  Widget _change(BuildContext context, AppLocalizations l10n) {
+    final q = _payment!.question;
+    final unsaved = _unsaved;
+    if (unsaved != null) {
+      return _Panel(
+        child: _SaveFailed(
+          answer: categoryLabel(l10n, unsaved.category),
+          amount: AmountMask.of(context)
+              ? maskedAmount
+              : _amount(q.shown.amount),
+          onRetry: () => unawaited(_answer(unsaved.category, unsaved.always)),
+          onClose: _close,
+        ),
+      );
+    }
+    return _Panel(
+      child: PopupCategory(
+        question: q,
+        now: ref.read(clockSourceProvider)(),
+        always: _always,
+        onScope: (v) => setState(() => _always = v),
+        onClose: _close,
+        onAnswer: _answer,
+      ),
+    );
+  }
+}
+
+/// The answer that did not save, on the card that asks.
+class _SaveFailed extends StatelessWidget {
+  const _SaveFailed({
+    required this.answer,
+    required this.amount,
+    required this.onRetry,
+    required this.onClose,
+  });
+
+  final String answer;
+  final String amount;
+  final VoidCallback onRetry;
+  final VoidCallback onClose;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final colors = context.fincyColors;
+    return Column(
+      key: const ValueKey('popup-failed'),
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Semantics(
+          liveRegion: true,
+          child: Container(
+            padding: const EdgeInsets.all(Space.screen),
+            decoration: BoxDecoration(
+              color: colors.ask,
+              borderRadius: BorderRadius.circular(Radii.card),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  l10n.popupFailedTitle,
+                  style: FincyType.say26.copyWith(color: colors.askInk),
+                ),
+                const SizedBox(height: Space.s8),
+                Text(
+                  l10n.popupFailedBody(answer, amount),
+                  style: FincyType.p.copyWith(color: colors.askSoft),
+                ),
+                const SizedBox(height: Space.s16),
+                AskingButton(
+                  label: l10n.stateRetry,
+                  filled: true,
+                  onPressed: onRetry,
+                ),
+              ],
+            ),
+          ),
+        ),
+        const SizedBox(height: Space.s8),
+        FincyButton(
+          label: l10n.popupClose,
+          kind: FincyButtonKind.text,
+          onPressed: onClose,
+        ),
+      ],
     );
   }
 }
@@ -454,25 +556,55 @@ class _Panel extends StatelessWidget {
 }
 
 class _SignedOut extends StatelessWidget {
-  const _SignedOut({required this.message, required this.onOpen});
+  const _SignedOut({
+    required this.message,
+    required this.onOpen,
+    required this.onNotNow,
+    this.why,
+  });
 
   final String message;
+  final String? why;
   final VoidCallback onOpen;
+  final VoidCallback onNotNow;
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
+    final why = this.why;
     return Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text(
-          message,
-          textAlign: TextAlign.center,
-          style: Theme.of(context).textTheme.titleLarge,
+        PopupSilk(
+          pigment: Pigments.plain,
+          children: [
+            const Align(
+              alignment: AlignmentDirectional.centerStart,
+              child: Icon(Icons.group_outlined),
+            ),
+            const SizedBox(height: Space.s16),
+            Semantics(
+              header: true,
+              child: Text(
+                message,
+                style: FincyType.say26.copyWith(color: Pigments.onBright),
+              ),
+            ),
+            if (why != null) ...[
+              const SizedBox(height: Space.s8),
+              Text(why, style: FincyType.p.copyWith(color: Pigments.onBright)),
+            ],
+          ],
         ),
-        const SizedBox(height: Space.s24),
+        const SizedBox(height: Space.s16),
         FincyButton(label: l10n.popupOpenFincy, onPressed: onOpen),
+        const SizedBox(height: Space.s4),
+        FincyButton(
+          label: l10n.disclosureNotNow,
+          kind: FincyButtonKind.text,
+          onPressed: onNotNow,
+        ),
       ],
     );
   }

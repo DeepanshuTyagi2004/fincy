@@ -90,73 +90,68 @@ void main() {
     });
   });
 
-  group('swipes', () {
-    shellTest('Next walks the three pages, then goes on to SMS (Android)', (
+  group('the practice card', () {
+    shellTest('shows the step, and Next goes on to SMS without a swipe', (
       tester,
     ) async {
-      await pumpFlow(
-        tester,
-        initial: const Onboarding(OnboardingStep.swipes),
-        textScale: 1,
-      );
-      expect(find.text('Tracks itself'), findsOneWidget);
-      await tester.tap(_button('Next'));
-      await tester.pumpAndSettle();
-      expect(find.text('Splits without typing'), findsOneWidget);
-      await tester.tap(_button('Next'));
-      await tester.pumpAndSettle();
-      expect(find.text('Private by design'), findsOneWidget);
-      expect(_button('Get started'), findsOneWidget);
-      await _tap(tester, 'Get started');
+      await pumpFlow(tester, initial: const Onboarding(OnboardingStep.swipes));
+      expect(find.bySemanticsLabel('Step 2 of 7'), findsOneWidget);
+      expect(find.text('₹640 for groceries?'), findsOneWidget);
+      expect(find.textContaining('Example'), findsOneWidget);
+      await _tap(tester, 'Next');
       expect(find.byType(SmsDisclosurePage), findsOneWidget);
     });
 
-    shellTest('Next animates when motion is allowed', (tester) async {
+    for (final (label, told) in [
+      ('Yes', 'That is a yes. Fincy saves it and learns.'),
+      ('Later', 'Left for later. Fincy asks again.'),
+    ]) {
+      shellTest('$label answers the card and says what it did', (tester) async {
+        final f = await pumpFlow(
+          tester,
+          initial: const Onboarding(OnboardingStep.swipes),
+        );
+        await _tap(tester, label);
+        expect(find.text(told), findsOneWidget);
+        expect(tester.widget<FincyButton>(_button(label)).onPressed, isNull);
+        // Practice only: still on this step, nothing sent.
+        expect(find.byType(SwipesPage), findsOneWidget);
+        expect(f.api.requests.where((r) => r.method != 'GET'), isEmpty);
+      });
+    }
+
+    shellTest('a swipe of the card answers it too', (tester) async {
       await pumpFlow(
         tester,
         initial: const Onboarding(OnboardingStep.swipes),
         reducedMotion: false,
       );
-      await tester.tap(_button('Next'));
-      await tester.pump();
-      await tester.pump(const Duration(seconds: 1));
-      await tester.pump(const Duration(seconds: 1));
-      expect(find.text('Splits without typing'), findsOneWidget);
+      await tester.fling(
+        find.text('₹640 for groceries?'),
+        const Offset(400, 0),
+        1000,
+      );
+      await tester.pumpAndSettle();
+      expect(find.textContaining('That is a yes'), findsOneWidget);
     });
 
-    shellTest(
-      'iPhone copy names no SMS; Skip goes on, with no Shortcuts step',
-      (tester) async {
-        await pumpFlow(
-          tester,
-          initial: const Onboarding(OnboardingStep.swipes),
-          platform: TargetPlatform.iOS,
-        );
-        expect(
-          find.textContaining('reads your bank emails and statements'),
-          findsOneWidget,
-        );
-        expect(find.text('HDFC Bank · email'), findsOneWidget);
-        expect(find.textContaining('SMS'), findsNothing);
-        await tester.fling(find.byType(PageView), const Offset(-400, 0), 1000);
-        await tester.pumpAndSettle();
-        expect(find.text('Splits without typing'), findsOneWidget);
-        await tester.fling(find.byType(PageView), const Offset(-400, 0), 1000);
-        await tester.pumpAndSettle();
-        expect(
-          find.textContaining('emails and statements are read on your phone'),
-          findsOneWidget,
-        );
-        await _tap(tester, 'Skip');
-        expect(find.byType(EmailPage), findsOneWidget);
-        await _tap(tester, 'Not now');
-        expect(find.byType(ShortcutsPage), findsNothing);
-        expect(find.byType(NotificationsPage), findsOneWidget);
-        expect(find.text('Payment alerts'), findsWidgets);
-        expect(find.text('Split updates'), findsWidgets);
-        expect(find.textContaining('Unusual'), findsNothing);
-      },
-    );
+    shellTest('iPhone names no SMS and has no Shortcuts step', (tester) async {
+      await pumpFlow(
+        tester,
+        initial: const Onboarding(OnboardingStep.swipes),
+        platform: TargetPlatform.iOS,
+      );
+      expect(find.textContaining('SMS'), findsNothing);
+      expect(find.bySemanticsLabel('Step 2 of 4'), findsOneWidget);
+      await _tap(tester, 'Next');
+      expect(find.byType(EmailPage), findsOneWidget);
+      await _tap(tester, 'Not now');
+      expect(find.byType(ShortcutsPage), findsNothing);
+      expect(find.byType(NotificationsPage), findsOneWidget);
+      expect(find.text('Payment alerts'), findsWidgets);
+      expect(find.text('Split updates'), findsWidgets);
+      expect(find.textContaining('Unusual'), findsNothing);
+    });
   });
 
   group('SMS and import (Android)', () {
@@ -205,6 +200,39 @@ void main() {
         expect(await readOnboarded(f.keys), isTrue);
       },
     );
+
+    for (final (inbox, title, ways) in [
+      (sampleInbox(), "You're all set", <String>[]),
+      (
+        <InboxSmsMsg>[],
+        'No bank payments found',
+        ['Link Gmail', 'Add payments yourself'],
+      ),
+    ]) {
+      shellTest('the sign-up import ends on "$title"', (tester) async {
+        final f = await pumpFlow(
+          tester,
+          initial: const Onboarding(OnboardingStep.sms),
+          host: FakeHostApi(inbox: inbox),
+        );
+        await _tap(tester, 'Allow SMS access');
+        await _tap(tester, 'Continue');
+        await _tap(tester, 'Not now');
+        await _tap(tester, 'Not now');
+        await _tap(tester, 'Not now');
+        await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 200)),
+        );
+        await tester.pumpAndSettle();
+        expect(find.byType(ImportPage), findsOneWidget);
+        expect(find.text(title), findsOneWidget);
+        for (final way in ways) {
+          expect(_button(way), findsOneWidget);
+        }
+        await _tap(tester, 'Continue to Home');
+        expect(f.auth, isA<Ready>());
+      });
+    }
 
     shellTest('permission granted in settings moves on from the disclosure', (
       tester,
@@ -364,7 +392,7 @@ void main() {
         tester,
         initial: const Onboarding(OnboardingStep.swipes),
       );
-      await _tap(tester, 'Skip');
+      await _tap(tester, 'Next');
       expect(await readOnboardingStep(f.keys), OnboardingStep.sms);
     });
 
@@ -409,7 +437,7 @@ void main() {
         initial: const Onboarding(OnboardingStep.swipes),
         keys: _Broken(),
       );
-      await _tap(tester, 'Skip');
+      await _tap(tester, 'Next');
       expect(find.byType(SmsDisclosurePage), findsOneWidget);
     });
   });

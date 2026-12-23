@@ -1210,8 +1210,8 @@
   "inviteCopied": "Code copied",
   "helpWhatsNew": "What is new",
   "helpQuestions": "Questions",
-  "helpNew1Title": "Orbs",
-  "helpNew1Body": "Every person gets their own glass orb.",
+  "helpNew1Title": "New look",
+  "helpNew1Body": "Big type and silk colour cards, in Paper and Ink.",
   "helpNew2Title": "Split limit",
   "helpNew2Body": "3 free splits a day, then a short wait.",
   "helpNew3Title": "Trends",
@@ -1842,10 +1842,6 @@
       }
     }
   },
-  "signInTagline1": "Know where your money goes.",
-  "@signInTagline1": {
-    "description": "Sign-in tagline, first line."
-  },
   "signInTagline2": "Split it without the maths.",
   "@signInTagline2": {
     "description": "Sign-in tagline, second line."
@@ -1865,10 +1861,6 @@
   "signInGetOtp": "Get OTP",
   "@signInGetOtp": {
     "description": "Button that sends the sign-in code."
-  },
-  "signInOr": "or",
-  "@signInOr": {
-    "description": "Divider between phone and social sign-in."
   },
   "signInGoogle": "Continue with Google",
   "@signInGoogle": {
@@ -1996,58 +1988,6 @@
   "@swipesNext": {
     "description": "Swipes: next page."
   },
-  "swipesSkip": "Skip",
-  "@swipesSkip": {
-    "description": "Swipes: skip all."
-  },
-  "swipesDone": "Get started",
-  "@swipesDone": {
-    "description": "Swipes: last page button."
-  },
-  "swipesTitle1": "Tracks itself",
-  "@swipesTitle1": {
-    "description": "Swipes page 1 title."
-  },
-  "swipesBody1": "Fincy reads your bank SMS on this phone and sorts every payment. No typing, no spreadsheets.",
-  "@swipesBody1": {
-    "description": "Swipes page 1 body."
-  },
-  "swipesBody1Ios": "Fincy reads your bank emails and statements and sorts every payment.",
-  "@swipesBody1Ios": {
-    "description": "First run, first slide, body on iPhone, which has no SMS access."
-  },
-  "swipesTitle2": "Splits without typing",
-  "@swipesTitle2": {
-    "description": "Swipes page 2 title."
-  },
-  "swipesBody2": "Pick a payment and your friends. Fincy does the maths.",
-  "@swipesBody2": {
-    "description": "Swipes page 2 body."
-  },
-  "swipesTitle3": "Private by design",
-  "@swipesTitle3": {
-    "description": "Swipes page 3 title."
-  },
-  "swipesBody3": "Your messages are read on your phone. Their text never leaves it.",
-  "@swipesBody3": {
-    "description": "Swipes page 3 body."
-  },
-  "swipesBody3Ios": "Your emails and statements are read on your phone. Their text never leaves it.",
-  "@swipesBody3Ios": {
-    "description": "First run, third slide, body on iPhone."
-  },
-  "swipesPage": "Page {n} of {total}",
-  "@swipesPage": {
-    "description": "Swipes page indicator, spoken.",
-    "placeholders": {
-      "n": {
-        "type": "int"
-      },
-      "total": {
-        "type": "int"
-      }
-    }
-  },
   "shortcutsTitle": "Set up Shortcuts",
   "@shortcutsTitle": {
     "description": "iPhone Shortcuts step title."
@@ -2124,10 +2064,6 @@
   "@importFlowDone": {
     "description": "Import step: button that ends the first run."
   },
-  "lockTitle": "Unlock Fincy",
-  "@lockTitle": {
-    "description": "Lock screen title."
-  },
   "lockBody": "Use your phone's screen lock to continue.",
   "@lockBody": {
     "description": "Lock screen body."
@@ -2136,10 +2072,6 @@
   "@lockWelcome": {
     "description": "Lock screen line under the title."
   },
-  "lockCardTitle": "Locked",
-  "@lockCardTitle": {
-    "description": "Lock screen card title above the unlock instructions."
-  },
   "lockButton": "Unlock",
   "@lockButton": {
     "description": "Lock screen unlock button."
@@ -2147,18 +2079,6 @@
   "lockFailed": "Could not unlock. Try again.",
   "@lockFailed": {
     "description": "Lock screen: authentication failed."
-  },
-  "lockChipLocked": "Locked",
-  "@lockChipLocked": {
-    "description": "Lock screen chip."
-  },
-  "lockChipPhone": "On this phone",
-  "@lockChipPhone": {
-    "description": "Lock screen chip."
-  },
-  "lockChipHidden": "Amounts hidden",
-  "@lockChipHidden": {
-    "description": "Lock screen chip."
   },
   "lockReason": "Unlock Fincy",
   "@lockReason": {
@@ -3152,138 +3072,6 @@
   "@splitsNotConnectedAction": {
     "description": "Splits: opens the invite-code flow after not_connected."
   },
-  "firstRunSampleBank": "HDFC ••4821",
-  "@firstRunSampleBank": {
-    "description": "Sample bank account chip on a first-run ring."
-  },
-  "firstRunSampleSpend": "Swiggy",
-  "@firstRunSampleSpend": {
-    "description": "Sample merchant chip on a first-run ring."
-  },
-  "firstRunSampleSpendAmount": "−₹486",
-  "@firstRunSampleSpendAmount": {
-    "description": "Sample spend amount chip on a first-run ring."
-  },
-  "firstRunSampleFriend": "Rohan",
-  "@firstRunSampleFriend": {
-    "description": "Sample friend chip on a first-run ring."
-  },
-  "firstRunSampleFriend2": "Priya",
-  "@firstRunSampleFriend2": {
-    "description": "Second sample friend chip on a first-run ring."
-  },
-  "firstRunSampleFriendAmount": "+₹1,240",
-  "@firstRunSampleFriendAmount": {
-    "description": "Sample amount a friend owes, on a first-run ring."
-  },
-  "firstRunSampleSplit": "Split 3 ways",
-  "@firstRunSampleSplit": {
-    "description": "Sample split chip on a first-run ring."
-  },
-  "firstRunSampleBank2": "ICICI",
-  "@firstRunSampleBank2": {
-    "description": "Second sample bank chip on a first-run ring."
-  },
-  "swipesSmsSource": "HDFCBK · SMS",
-  "@swipesSmsSource": {
-    "description": "First swipe page: the sample bank SMS header."
-  },
-  "swipesSmsSourceIos": "HDFC Bank · email",
-  "@swipesSmsSourceIos": {
-    "description": "First run, first slide: where the sample message came from on iPhone."
-  },
-  "swipesSmsTime": "8:42 PM",
-  "@swipesSmsTime": {
-    "description": "First swipe page: the sample SMS time."
-  },
-  "swipesSmsText": "HDFC: Rs 486 debited from a/c ••4821 to VPA swiggy@icici.",
-  "@swipesSmsText": {
-    "description": "First swipe page: the sample bank SMS text."
-  },
-  "swipesParsedMeta": "Food · HDFC ••4821",
-  "@swipesParsedMeta": {
-    "description": "First swipe page: category and account of the sample parsed payment."
-  },
-  "swipesCatFuel": "Fuel",
-  "@swipesCatFuel": {
-    "description": "First swipe page: sample category chip."
-  },
-  "swipesCatTravel": "Travel",
-  "@swipesCatTravel": {
-    "description": "First swipe page: sample category chip."
-  },
-  "swipesCatShopping": "Shopping",
-  "@swipesCatShopping": {
-    "description": "First swipe page: sample category chip."
-  },
-  "swipesCatBills": "Utilities",
-  "@swipesCatBills": {
-    "description": "First swipe page: sample category chip."
-  },
-  "swipesAlsoSorted": "Also sorted today",
-  "@swipesAlsoSorted": {
-    "description": "First swipe page: heading above two more sample payments."
-  },
-  "swipesSampleUber": "Uber",
-  "@swipesSampleUber": {
-    "description": "First swipe page: sample merchant."
-  },
-  "swipesSampleUberMeta": "Transport",
-  "@swipesSampleUberMeta": {
-    "description": "First swipe page: sample category."
-  },
-  "swipesSampleUberAmount": "−₹212",
-  "@swipesSampleUberAmount": {
-    "description": "First swipe page: sample amount."
-  },
-  "swipesSampleBescom": "BESCOM",
-  "@swipesSampleBescom": {
-    "description": "First swipe page: sample merchant."
-  },
-  "swipesSampleBescomMeta": "Utilities",
-  "@swipesSampleBescomMeta": {
-    "description": "First swipe page: sample category."
-  },
-  "swipesSampleBescomAmount": "−₹2,430",
-  "@swipesSampleBescomAmount": {
-    "description": "First swipe page: sample amount."
-  },
-  "swipesOnPhone": "On this phone",
-  "@swipesOnPhone": {
-    "description": "Third swipe page: privacy chip."
-  },
-  "swipesAmountsHidden": "Amounts hidden",
-  "@swipesAmountsHidden": {
-    "description": "Third swipe page: privacy chip."
-  },
-  "swipesNeverUploaded": "Never uploaded",
-  "@swipesNeverUploaded": {
-    "description": "Third swipe page: privacy chip."
-  },
-  "disclosureChipBank": "Bank alerts",
-  "@disclosureChipBank": {
-    "description": "SMS disclosure: ring chip for the messages that are read."
-  },
-  "disclosureChipOtp": "OTPs",
-  "@disclosureChipOtp": {
-    "description": "SMS disclosure: ring chip for the messages that are not read."
-  },
-  "disclosureChipChats": "Chats",
-  "@disclosureChipChats": {
-    "description": "SMS disclosure: ring chip for the messages that are not read."
-  },
-  "disclosureReadsHead": "Reads",
-  "@disclosureReadsHead": {
-    "description": "SMS disclosure: heading of what is read."
-  },
-  "disclosureNeverHead": "Never reads",
-  "@disclosureNeverHead": {
-    "description": "SMS disclosure: heading of what is not read."
-  },
-  "shortcutsChipSms": "Bank SMS",
-  "@shortcutsChipSms": {
-    "description": "Shortcuts screen: ring chip."
-  },
   "importMessagesRead": "{count, plural, =1{message read} other{messages read}}",
   "@importMessagesRead": {
     "description": "Import screen: label under the count in the ring.",
@@ -3297,14 +3085,6 @@
   "importAlreadySaved": "already saved",
   "@importAlreadySaved": {
     "description": "Import screen: label of the duplicates tile."
-  },
-  "importFailedChipSaved": "Saved so far",
-  "@importFailedChipSaved": {
-    "description": "Import failed: ring chip."
-  },
-  "importFailedChipRetry": "Retries on open",
-  "@importFailedChipRetry": {
-    "description": "Import failed: ring chip."
   },
   "importRetrying": "Trying again",
   "@importRetrying": {
@@ -3325,14 +3105,6 @@
         "type": "String"
       }
     }
-  },
-  "importChipOff": "SMS off",
-  "@importChipOff": {
-    "description": "SMS access off: ring chip."
-  },
-  "importChipAndroid": "Android",
-  "@importChipAndroid": {
-    "description": "SMS access off: ring chip."
   },
   "importStillWorks": "Still works without SMS",
   "@importStillWorks": {
@@ -3664,10 +3436,6 @@
       }
     }
   },
-  "otpResendLabel": "Resend code in",
-  "@otpResendLabel": {
-    "description": "OTP screen: the line over the big resend countdown."
-  },
   "importDoneHead": "You're all set",
   "@importDoneHead": {
     "description": "Import screen, finished: heading of the closing card."
@@ -3675,38 +3443,6 @@
   "importDoneBody": "Your payments are ready. Welcome to Fincy.",
   "@importDoneBody": {
     "description": "Import screen, finished: line of the closing card."
-  },
-  "swipesOwedHead": "Owed to you",
-  "@swipesOwedHead": {
-    "description": "Swipe page 2: small heading over the sample balances."
-  },
-  "swipesSampleDinner": "Dinner",
-  "@swipesSampleDinner": {
-    "description": "Swipe page 2: sample split reason for Rohan."
-  },
-  "swipesSampleCab": "Cab",
-  "@swipesSampleCab": {
-    "description": "Swipe page 2: sample split reason for Priya."
-  },
-  "swipesPrivacyHead": "What stays private",
-  "@swipesPrivacyHead": {
-    "description": "Swipe page 3: small heading over the privacy rows."
-  },
-  "swipesPrivacyRead": "Message text",
-  "@swipesPrivacyRead": {
-    "description": "Swipe page 3: row name, before the dot."
-  },
-  "swipesPrivacyReadBody": "Stays on this phone",
-  "@swipesPrivacyReadBody": {
-    "description": "Swipe page 3: row detail, after the dot."
-  },
-  "swipesPrivacyHide": "Amounts",
-  "@swipesPrivacyHide": {
-    "description": "Swipe page 3: row name, before the dot."
-  },
-  "swipesPrivacyHideBody": "Hidden with one switch",
-  "@swipesPrivacyHideBody": {
-    "description": "Swipe page 3: row detail, after the dot."
   },
   "insightsShareOfMonth": "{percent}% of {month}",
   "@insightsShareOfMonth": {
@@ -5871,10 +5607,6 @@
   "@notifAccessTitle": {
     "description": "Title of the notification-access disclosure screen shown before the system Notification access screen."
   },
-  "notifAccessReadsHead": "Reads",
-  "@notifAccessReadsHead": {
-    "description": "Notification-access disclosure: heading of what is read."
-  },
   "notifAccessApps": "payment, bank and shopping apps such as Google Pay, PhonePe, Paytm and Amazon",
   "@notifAccessApps": {
     "description": "Which apps' notifications are read, as in NotificationAllowlist.kt; used in the onboarding disclosure and in Settings so both say the same."
@@ -5887,10 +5619,6 @@
         "type": "String"
       }
     }
-  },
-  "notifAccessNeverHead": "Never reads",
-  "@notifAccessNeverHead": {
-    "description": "Notification-access disclosure: heading of what is not read."
   },
   "notifAccessIgnores": "It ignores all other apps, your chats and one-time passwords (OTPs). It does not read SMS this way.",
   "@notifAccessIgnores": {
@@ -5916,14 +5644,6 @@
   "@notifAccessOpenNote": {
     "description": "Notification-access disclosure: what happens after the button."
   },
-  "notifAccessChipPay": "Payment apps",
-  "@notifAccessChipPay": {
-    "description": "Notification-access disclosure: ring chip for what is read."
-  },
-  "notifAccessChipBank": "Bank apps",
-  "@notifAccessChipBank": {
-    "description": "Notification-access disclosure: ring chip for what is read."
-  },
   "settingsPaymentNotificationsOn": "On",
   "@settingsPaymentNotificationsOn": {
     "description": "Settings row: notification access is on."
@@ -5948,17 +5668,9 @@
   "@emailTitle": {
     "description": "Title of the Gmail disclosure screen shown before Google asks for consent."
   },
-  "emailReadsHead": "Reads",
-  "@emailReadsHead": {
-    "description": "Gmail disclosure: heading of what is read."
-  },
   "emailReads": "Only bank and card alert emails, found by the sender address. Your other mail is never opened.",
   "@emailReads": {
     "description": "Gmail disclosure: what is read."
-  },
-  "emailStaysHead": "Stays here",
-  "@emailStaysHead": {
-    "description": "Gmail disclosure: heading of where the data stays."
   },
   "emailStays": "Everything is processed on this phone. Only transaction details are kept; the email text never leaves it.",
   "@emailStays": {
@@ -8802,30 +8514,13 @@
   "@importNoneBody": {
     "description": "Under the no-payments title."
   },
-  "importNoneNext": "What you can do next",
-  "@importNoneNext": {
-    "description": "Heading over the next steps after an empty import."
-  },
   "importNoneGmail": "Link Gmail",
   "@importNoneGmail": {
     "description": "Next step: link Gmail."
   },
-  "importNoneGmailBody": "Bank alert emails can add your payments.",
-  "@importNoneGmailBody": {
-    "description": "Under the Link Gmail next step."
-  },
   "importNoneBank": "Ask for your bank",
   "@importNoneBank": {
     "description": "Next step: request a bank Fincy cannot read."
-  },
-  "importNoneBankBody": "{count, plural, =1{1 sender could not be read.} other{{count} senders could not be read.}}",
-  "@importNoneBankBody": {
-    "description": "Under the Ask for your bank next step.",
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
   },
   "importUnreadLine": "{count, plural, =1{1 sender could not be read. Ask for your bank} other{{count} senders could not be read. Ask for your bank}}",
   "@importUnreadLine": {
@@ -10663,5 +10358,70 @@
   "popupFailedTitle": "That did not save",
   "@popupFailedTitle": {"description": "The popup when the write failed."},
   "popupFailedBody": "Your answer, {category} for {amount}, is still here.",
-  "@popupFailedBody": {"description": "Under it.", "placeholders": {"category": {"type": "String"}, "amount": {"type": "String"}}}
+  "@popupFailedBody": {"description": "Under it.", "placeholders": {"category": {"type": "String"}, "amount": {"type": "String"}}},
+  "settingsAlertsRowSub": "New payments, as they happen",
+  "settingsNotificationsSub": "What lands in your inbox",
+  "settingsPrivacySub": "What is read, what stays",
+  "settingsCategoriesSub": "Add, rename, remove",
+  "settingsData": "Messages, statements, export",
+  "settingsDataIos": "Statements and export",
+  "settingsDataSub": "Read again, import or export",
+  "settingsDataSubIos": "Import or export",
+  "settingsAddPayment": "Add a payment",
+  "settingsAddPaymentSub": "Cash or anything Fincy missed",
+  "themePaper": "Paper",
+  "themeInk": "Ink",
+  "themeMatchPhone": "Match the phone",
+  "themeMatchPhoneSub": "Switches with light and dark mode",
+  "themeMatchTime": "Follow the time of day",
+  "themeMatchTimeSub": "Paper by day, Ink by night",
+  "alertsTurnOn": "Turn on alerts",
+  "alertsHead": "Know the moment you pay",
+  "alertsHeadSub": "Split it or change its category right from the alert.",
+  "alertsTextStays": "The message text never leaves this phone.",
+  "securityLocked": "Fincy is locked behind you",
+  "securityOpen": "Fincy opens without a lock",
+  "securityUnavailable": "This phone cannot lock Fincy",
+  "securityTurnOff": "Turn lock off",
+  "securityTurnOn": "Turn lock on",
+  "securityAfter": "With the lock on, Fincy asks again after a minute in the background.",
+  "signOutStay": "Stay signed in",
+  "signOutAllTitle": "Sign out everywhere?",
+  "signOutAllNote": "Every device is signed out.",
+  "deleteHeading": "This cannot be undone",
+  "deleteGoneTitle": "Deleted for good",
+  "deleteGoneAccount": "Your account and everything stored on our servers",
+  "deleteGonePhone": "The payments on this phone",
+  "deleteKeep": "Keep it",
+  "accountDeletedHead": "Account deleted",
+  "accountDeletedTitle": "Go well.",
+  "accountDeletedBody": "Your account and everything on our servers are deleted, and the payments on this phone are cleared.",
+  "accountDeletedStart": "Back to the start",
+  "privacyReadsHead": "Fincy reads",
+  "privacyStaysHead": "It stays here",
+  "privacyStays": "Your payments and categories stay on this phone.",
+  "privacySplitsHead": "Only splits travel",
+  "privacySplits": "Splits with people on Fincy, with their notes and photos, are kept on our server so everyone in them can see them.",
+  "notifyInstant": "Instant",
+  "dataInOut": "Bring in or take out",
+  "dataAddByHand": "Add by hand",
+  "gmailStoppedBanner": "Gmail stopped sharing bank emails",
+  "gmailLinkAgain": "Link again",
+  "gmailLinked": "Gmail linked",
+  "emailKeepLinked": "Keep linked",
+  "helpSeeBanks": "See your banks",
+  "helpSeePrivacy": "See data and privacy",
+  "helpSeePlan": "See your plan",
+  "helpOther": "Other questions",
+  "rulePreview": "{name} is {category}",
+  "@rulePreview": {"placeholders": {"name": {"type": "String"}, "category": {"type": "String"}}},
+  "ruleNewCategory": "New category",
+  "ruleRemove": "Remove rule",
+  "ruleForgetTitle": "Forget this rule?",
+  "ruleForgetMessage": "Payments to {name} may ask again. Ones you sorted one by one stay as they are.",
+  "@ruleForgetMessage": {"placeholders": {"name": {"type": "String"}}},
+  "ruleForget": "Forget",
+  "ruleKeep": "Keep",
+  "emailFactReads": "Only bank alert emails",
+  "emailFactStays": "Stays on this phone"
 }

@@ -1007,10 +1007,11 @@ class AppLocalizationsEn extends AppLocalizations {
   String get helpQuestions => 'Questions';
 
   @override
-  String get helpNew1Title => 'Orbs';
+  String get helpNew1Title => 'New look';
 
   @override
-  String get helpNew1Body => 'Every person gets their own glass orb.';
+  String get helpNew1Body =>
+      'Big type and silk colour cards, in Paper and Ink.';
 
   @override
   String get helpNew2Title => 'Split limit';
@@ -1690,9 +1691,6 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get signInTagline1 => 'Know where your money goes.';
-
-  @override
   String get signInTagline2 => 'Split it without the maths.';
 
   @override
@@ -1706,9 +1704,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get signInGetOtp => 'Get OTP';
-
-  @override
-  String get signInOr => 'or';
 
   @override
   String get signInGoogle => 'Continue with Google';
@@ -1804,46 +1799,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get swipesNext => 'Next';
 
   @override
-  String get swipesSkip => 'Skip';
-
-  @override
-  String get swipesDone => 'Get started';
-
-  @override
-  String get swipesTitle1 => 'Tracks itself';
-
-  @override
-  String get swipesBody1 =>
-      'Fincy reads your bank SMS on this phone and sorts every payment. No typing, no spreadsheets.';
-
-  @override
-  String get swipesBody1Ios =>
-      'Fincy reads your bank emails and statements and sorts every payment.';
-
-  @override
-  String get swipesTitle2 => 'Splits without typing';
-
-  @override
-  String get swipesBody2 =>
-      'Pick a payment and your friends. Fincy does the maths.';
-
-  @override
-  String get swipesTitle3 => 'Private by design';
-
-  @override
-  String get swipesBody3 =>
-      'Your messages are read on your phone. Their text never leaves it.';
-
-  @override
-  String get swipesBody3Ios =>
-      'Your emails and statements are read on your phone. Their text never leaves it.';
-
-  @override
-  String swipesPage(int n, int total) {
-    return 'Page $n of $total';
-  }
-
-  @override
   String get shortcutsTitle => 'Set up Shortcuts';
 
   @override
@@ -1906,31 +1861,16 @@ class AppLocalizationsEn extends AppLocalizations {
   String get importFlowDone => 'Finish';
 
   @override
-  String get lockTitle => 'Unlock Fincy';
-
-  @override
   String get lockBody => 'Use your phone\'s screen lock to continue.';
 
   @override
   String get lockWelcome => 'Welcome back';
 
   @override
-  String get lockCardTitle => 'Locked';
-
-  @override
   String get lockButton => 'Unlock';
 
   @override
   String get lockFailed => 'Could not unlock. Try again.';
-
-  @override
-  String get lockChipLocked => 'Locked';
-
-  @override
-  String get lockChipPhone => 'On this phone';
-
-  @override
-  String get lockChipHidden => 'Amounts hidden';
 
   @override
   String get lockReason => 'Unlock Fincy';
@@ -2726,106 +2666,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get splitsNotConnectedAction => 'Create a group';
 
   @override
-  String get firstRunSampleBank => 'HDFC ••4821';
-
-  @override
-  String get firstRunSampleSpend => 'Swiggy';
-
-  @override
-  String get firstRunSampleSpendAmount => '−₹486';
-
-  @override
-  String get firstRunSampleFriend => 'Rohan';
-
-  @override
-  String get firstRunSampleFriend2 => 'Priya';
-
-  @override
-  String get firstRunSampleFriendAmount => '+₹1,240';
-
-  @override
-  String get firstRunSampleSplit => 'Split 3 ways';
-
-  @override
-  String get firstRunSampleBank2 => 'ICICI';
-
-  @override
-  String get swipesSmsSource => 'HDFCBK · SMS';
-
-  @override
-  String get swipesSmsSourceIos => 'HDFC Bank · email';
-
-  @override
-  String get swipesSmsTime => '8:42 PM';
-
-  @override
-  String get swipesSmsText =>
-      'HDFC: Rs 486 debited from a/c ••4821 to VPA swiggy@icici.';
-
-  @override
-  String get swipesParsedMeta => 'Food · HDFC ••4821';
-
-  @override
-  String get swipesCatFuel => 'Fuel';
-
-  @override
-  String get swipesCatTravel => 'Travel';
-
-  @override
-  String get swipesCatShopping => 'Shopping';
-
-  @override
-  String get swipesCatBills => 'Utilities';
-
-  @override
-  String get swipesAlsoSorted => 'Also sorted today';
-
-  @override
-  String get swipesSampleUber => 'Uber';
-
-  @override
-  String get swipesSampleUberMeta => 'Transport';
-
-  @override
-  String get swipesSampleUberAmount => '−₹212';
-
-  @override
-  String get swipesSampleBescom => 'BESCOM';
-
-  @override
-  String get swipesSampleBescomMeta => 'Utilities';
-
-  @override
-  String get swipesSampleBescomAmount => '−₹2,430';
-
-  @override
-  String get swipesOnPhone => 'On this phone';
-
-  @override
-  String get swipesAmountsHidden => 'Amounts hidden';
-
-  @override
-  String get swipesNeverUploaded => 'Never uploaded';
-
-  @override
-  String get disclosureChipBank => 'Bank alerts';
-
-  @override
-  String get disclosureChipOtp => 'OTPs';
-
-  @override
-  String get disclosureChipChats => 'Chats';
-
-  @override
-  String get disclosureReadsHead => 'Reads';
-
-  @override
-  String get disclosureNeverHead => 'Never reads';
-
-  @override
-  String get shortcutsChipSms => 'Bank SMS';
-
-  @override
   String importMessagesRead(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
@@ -2851,12 +2691,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get importAlreadySaved => 'already saved';
 
   @override
-  String get importFailedChipSaved => 'Saved so far';
-
-  @override
-  String get importFailedChipRetry => 'Retries on open';
-
-  @override
   String get importRetrying => 'Trying again';
 
   @override
@@ -2866,12 +2700,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String importStillFailedAt(String message, String time) {
     return '$message · $time';
   }
-
-  @override
-  String get importChipOff => 'SMS off';
-
-  @override
-  String get importChipAndroid => 'Android';
 
   @override
   String get importStillWorks => 'Still works without SMS';
@@ -3143,37 +2971,10 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get otpResendLabel => 'Resend code in';
-
-  @override
   String get importDoneHead => 'You\'re all set';
 
   @override
   String get importDoneBody => 'Your payments are ready. Welcome to Fincy.';
-
-  @override
-  String get swipesOwedHead => 'Owed to you';
-
-  @override
-  String get swipesSampleDinner => 'Dinner';
-
-  @override
-  String get swipesSampleCab => 'Cab';
-
-  @override
-  String get swipesPrivacyHead => 'What stays private';
-
-  @override
-  String get swipesPrivacyRead => 'Message text';
-
-  @override
-  String get swipesPrivacyReadBody => 'Stays on this phone';
-
-  @override
-  String get swipesPrivacyHide => 'Amounts';
-
-  @override
-  String get swipesPrivacyHideBody => 'Hidden with one switch';
 
   @override
   String insightsShareOfMonth(int percent, String month) {
@@ -4581,9 +4382,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get notifAccessTitle => 'Read payment notifications';
 
   @override
-  String get notifAccessReadsHead => 'Reads';
-
-  @override
   String get notifAccessApps =>
       'payment, bank and shopping apps such as Google Pay, PhonePe, Paytm and Amazon';
 
@@ -4591,9 +4389,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String notifAccessReads(String apps) {
     return 'Fincy reads notifications from $apps, to catch payments with no SMS.';
   }
-
-  @override
-  String get notifAccessNeverHead => 'Never reads';
 
   @override
   String get notifAccessIgnores =>
@@ -4618,12 +4413,6 @@ class AppLocalizationsEn extends AppLocalizations {
       'Android opens a settings screen. Switch Fincy on there, then come back.';
 
   @override
-  String get notifAccessChipPay => 'Payment apps';
-
-  @override
-  String get notifAccessChipBank => 'Bank apps';
-
-  @override
   String get settingsPaymentNotificationsOn => 'On';
 
   @override
@@ -4644,14 +4433,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get emailTitle => 'Read bank emails on this phone';
 
   @override
-  String get emailReadsHead => 'Reads';
-
-  @override
   String get emailReads =>
       'Only bank and card alert emails, found by the sender address. Your other mail is never opened.';
-
-  @override
-  String get emailStaysHead => 'Stays here';
 
   @override
   String get emailStays =>
@@ -7084,27 +6867,10 @@ class AppLocalizationsEn extends AppLocalizations {
       'Fincy did not find any bank payment messages it can read on this phone.';
 
   @override
-  String get importNoneNext => 'What you can do next';
-
-  @override
   String get importNoneGmail => 'Link Gmail';
 
   @override
-  String get importNoneGmailBody => 'Bank alert emails can add your payments.';
-
-  @override
   String get importNoneBank => 'Ask for your bank';
-
-  @override
-  String importNoneBankBody(int count) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: '$count senders could not be read.',
-      one: '1 sender could not be read.',
-    );
-    return '$_temp0';
-  }
 
   @override
   String importUnreadLine(int count) {
@@ -9204,4 +8970,202 @@ class AppLocalizationsEn extends AppLocalizations {
   String popupFailedBody(String category, String amount) {
     return 'Your answer, $category for $amount, is still here.';
   }
+
+  @override
+  String get settingsAlertsRowSub => 'New payments, as they happen';
+
+  @override
+  String get settingsNotificationsSub => 'What lands in your inbox';
+
+  @override
+  String get settingsPrivacySub => 'What is read, what stays';
+
+  @override
+  String get settingsCategoriesSub => 'Add, rename, remove';
+
+  @override
+  String get settingsData => 'Messages, statements, export';
+
+  @override
+  String get settingsDataIos => 'Statements and export';
+
+  @override
+  String get settingsDataSub => 'Read again, import or export';
+
+  @override
+  String get settingsDataSubIos => 'Import or export';
+
+  @override
+  String get settingsAddPayment => 'Add a payment';
+
+  @override
+  String get settingsAddPaymentSub => 'Cash or anything Fincy missed';
+
+  @override
+  String get themePaper => 'Paper';
+
+  @override
+  String get themeInk => 'Ink';
+
+  @override
+  String get themeMatchPhone => 'Match the phone';
+
+  @override
+  String get themeMatchPhoneSub => 'Switches with light and dark mode';
+
+  @override
+  String get themeMatchTime => 'Follow the time of day';
+
+  @override
+  String get themeMatchTimeSub => 'Paper by day, Ink by night';
+
+  @override
+  String get alertsTurnOn => 'Turn on alerts';
+
+  @override
+  String get alertsHead => 'Know the moment you pay';
+
+  @override
+  String get alertsHeadSub =>
+      'Split it or change its category right from the alert.';
+
+  @override
+  String get alertsTextStays => 'The message text never leaves this phone.';
+
+  @override
+  String get securityLocked => 'Fincy is locked behind you';
+
+  @override
+  String get securityOpen => 'Fincy opens without a lock';
+
+  @override
+  String get securityUnavailable => 'This phone cannot lock Fincy';
+
+  @override
+  String get securityTurnOff => 'Turn lock off';
+
+  @override
+  String get securityTurnOn => 'Turn lock on';
+
+  @override
+  String get securityAfter =>
+      'With the lock on, Fincy asks again after a minute in the background.';
+
+  @override
+  String get signOutStay => 'Stay signed in';
+
+  @override
+  String get signOutAllTitle => 'Sign out everywhere?';
+
+  @override
+  String get signOutAllNote => 'Every device is signed out.';
+
+  @override
+  String get deleteHeading => 'This cannot be undone';
+
+  @override
+  String get deleteGoneTitle => 'Deleted for good';
+
+  @override
+  String get deleteGoneAccount =>
+      'Your account and everything stored on our servers';
+
+  @override
+  String get deleteGonePhone => 'The payments on this phone';
+
+  @override
+  String get deleteKeep => 'Keep it';
+
+  @override
+  String get accountDeletedHead => 'Account deleted';
+
+  @override
+  String get accountDeletedTitle => 'Go well.';
+
+  @override
+  String get accountDeletedBody =>
+      'Your account and everything on our servers are deleted, and the payments on this phone are cleared.';
+
+  @override
+  String get accountDeletedStart => 'Back to the start';
+
+  @override
+  String get privacyReadsHead => 'Fincy reads';
+
+  @override
+  String get privacyStaysHead => 'It stays here';
+
+  @override
+  String get privacyStays => 'Your payments and categories stay on this phone.';
+
+  @override
+  String get privacySplitsHead => 'Only splits travel';
+
+  @override
+  String get privacySplits =>
+      'Splits with people on Fincy, with their notes and photos, are kept on our server so everyone in them can see them.';
+
+  @override
+  String get notifyInstant => 'Instant';
+
+  @override
+  String get dataInOut => 'Bring in or take out';
+
+  @override
+  String get dataAddByHand => 'Add by hand';
+
+  @override
+  String get gmailStoppedBanner => 'Gmail stopped sharing bank emails';
+
+  @override
+  String get gmailLinkAgain => 'Link again';
+
+  @override
+  String get gmailLinked => 'Gmail linked';
+
+  @override
+  String get emailKeepLinked => 'Keep linked';
+
+  @override
+  String get helpSeeBanks => 'See your banks';
+
+  @override
+  String get helpSeePrivacy => 'See data and privacy';
+
+  @override
+  String get helpSeePlan => 'See your plan';
+
+  @override
+  String get helpOther => 'Other questions';
+
+  @override
+  String rulePreview(String name, String category) {
+    return '$name is $category';
+  }
+
+  @override
+  String get ruleNewCategory => 'New category';
+
+  @override
+  String get ruleRemove => 'Remove rule';
+
+  @override
+  String get ruleForgetTitle => 'Forget this rule?';
+
+  @override
+  String ruleForgetMessage(String name) {
+    return 'Payments to $name may ask again. Ones you sorted one by one stay as they are.';
+  }
+
+  @override
+  String get ruleForget => 'Forget';
+
+  @override
+  String get ruleKeep => 'Keep';
+
+  @override
+  String get emailFactReads => 'Only bank alert emails';
+
+  @override
+  String get emailFactStays => 'Stays on this phone';
 }

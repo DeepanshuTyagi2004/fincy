@@ -9,7 +9,8 @@ import 'package:fincy/app/auth/auth_state.dart' show OnboardingStep;
 import 'package:fincy/features/onboarding/sms_disclosure_page.dart';
 import 'package:fincy/features/onboarding/welcome_page.dart';
 import 'package:fincy/platform/contract.g.dart';
-import 'package:fincy/widgets/dot_arc.dart';
+import 'package:fincy/widgets/fincy_wave.dart';
+import 'package:fincy/widgets/month_wave.dart';
 import 'package:fincy_engine/fincy_engine.dart'
     show FincyEngine, ImportProgress, LedgerEntry;
 import 'package:flutter/material.dart';
@@ -107,8 +108,8 @@ void main() {
       importOnOpen: true,
       size: const Size(390, 2400),
     );
-    expect(find.text('Allow SMS access'), findsNWidgets(2));
-    await tester.tap(find.widgetWithText(InkWell, 'Allow SMS access'));
+    expect(find.text('Let Fincy read bank messages'), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('empty-allow-sms')));
     await tester.pumpAndSettle();
     expect(find.byType(SmsDisclosurePage), findsOneWidget);
     expect(host.requests, 0);
@@ -134,7 +135,7 @@ void main() {
     await tester.pump(const Duration(seconds: 1));
     expect(host.requests, 1);
     expect(find.byType(ImportPage), findsOneWidget);
-    expect(find.byType(DotArc), findsOneWidget);
+    expect(find.byType(FincyWave), findsOneWidget);
     expect(find.text('Reading your messages'), findsOneWidget);
     // The count tiles show at 0 from the first frame: no jump later.
     expect(find.bySemanticsLabel('0 payments found'), findsOneWidget);
@@ -147,6 +148,8 @@ void main() {
     expect(find.text('Reading finished'), findsOneWidget);
     expect(find.bySemanticsLabel('5 payments found'), findsOneWidget);
     expect(find.text("You're all set"), findsOneWidget);
+    expect(find.textContaining('Spent in '), findsOneWidget);
+    expect(find.byType(MonthWave), findsOneWidget);
     expect(find.text('Found on your phone'), findsOneWidget);
     expect(find.text('HDFC Bank'), findsOneWidget);
     expect(find.text('Slice'), findsNothing);

@@ -8,16 +8,16 @@ import '../../app/auth/auth_state.dart';
 import '../../app/import_controller.dart';
 import '../../app/onboarding_flag.dart';
 import '../../app/providers.dart';
-import '../../app/theme/fincy_colors.dart';
-import '../../app/theme/first_run_tokens.dart';
-import '../../app/theme/rings_tokens.dart';
 import '../../app/theme/tokens.dart';
 import '../../l10n/gen/app_localizations.dart';
 import '../../platform/contract.g.dart' show SmsPermissionStateMsg;
 import '../../widgets/fincy_button.dart';
 import '../../widgets/first_run_scaffold.dart';
-import '../../widgets/fincy_card.dart';
-import '../../widgets/rings.dart';
+import '../../app/theme/fincy_colors.dart';
+import '../../app/theme/fincy_type.dart';
+import '../../app/theme/first_run_tokens.dart';
+import 'notification_access_copy.dart' show DisclosureCopy;
+import 'step_top.dart';
 import 'onboarding_flow.dart';
 
 /// The prominent disclosure that comes right before the system SMS prompt
@@ -126,67 +126,38 @@ class _SmsDisclosurePageState extends ConsumerState<SmsDisclosurePage> {
         : _declined
         ? l10n.disclosureDeclined
         : null;
-    final text = Theme.of(context).textTheme;
-    final colors = context.fincyColors;
+    final step = widget.step;
     return FirstRunScaffold(
-      hero: FirstRunHero(
-        title: l10n.disclosureTitle,
-        titleStyle: text.headlineMedium,
-        rings: Rings(
-          animate: ref.watch(ambientMotionProvider),
-          size: FirstRunTokens.smsRings,
-          ringCount: RingTokens.minCount,
-          center: const FirstRunDisc(
-            icon: Icons.sms_outlined,
-            diameter: FirstRunTokens.discSms,
+      top: step == null ? null : StepTop(step),
+      hero: FirstRunSilkCard(
+        minHeight: FirstRunTokens.promiseCardHeight,
+        children: [
+          const Align(
+            alignment: AlignmentDirectional.centerStart,
+            child: Icon(Icons.shield_outlined, size: FirstRunTokens.cardGlyph),
           ),
-          satellites: [
-            firstRunSatellite(
-              FirstRunTokens.chipAngles[0],
-              l10n.disclosureChipBank,
-              teal: true,
-              ring: 2,
-            ),
-            firstRunSatellite(
-              FirstRunTokens.chipAngles[1],
-              l10n.disclosureChipOtp,
-              ring: 2,
-            ),
-            firstRunSatellite(
-              FirstRunTokens.chipAngles[2],
-              l10n.disclosureChipChats,
-              ring: 2,
-            ),
-            firstRunSatellite(
-              FirstRunTokens.chipAngles[3],
-              l10n.lockChipPhone,
-              teal: true,
-              ring: 2,
-            ),
-          ],
-        ),
+          const SizedBox(height: Space.s24),
+          FirstRunHero(
+            title: l10n.disclosurePromise,
+            color: FirstRunSilkCard.ink,
+          ),
+        ],
       ),
       body: [
-        DisclosurePoint(
-          Icons.check_circle_outline,
-          l10n.disclosureReadsHead,
-          l10n.disclosureReads,
-          colors.accent,
-        ),
-        DisclosurePoint(
-          Icons.block,
-          l10n.disclosureNeverHead,
-          l10n.disclosureIgnores,
-          colors.text2,
-        ),
-        FincyCard(
-          radius: Radii.tile,
-          padding: FincyCard.inset,
+        Semantics(
+          header: true,
           child: Text(
-            '${l10n.disclosureStays} ${l10n.disclosureLeaves} '
-            '${l10n.disclosureAlerts}',
-            style: text.bodySmall!.copyWith(color: colors.text2),
+            l10n.disclosureTitle,
+            style: FincyType.heading.copyWith(color: context.fincyColors.text),
           ),
+        ),
+        const SizedBox(height: Space.s8),
+        DisclosureCopy(
+          main: [l10n.disclosureReads, l10n.disclosureIgnores],
+          fine: [
+            '${l10n.disclosureStays} ${l10n.disclosureLeaves} '
+                '${l10n.disclosureAlerts}',
+          ],
         ),
         if (note != null) ...[
           const SizedBox(height: Space.s12),
@@ -213,57 +184,6 @@ class _SmsDisclosurePageState extends ConsumerState<SmsDisclosurePage> {
           onPressed: _notNow,
         ),
       ],
-    );
-  }
-}
-
-/// One disclosure group (shared with the notification-access and Gmail
-/// disclosures): a coloured glyph, a bold heading and a sentence, on glass.
-class DisclosurePoint extends StatelessWidget {
-  const DisclosurePoint(
-    this.icon,
-    this.head,
-    this.text,
-    this.tint, {
-    super.key,
-  });
-
-  final IconData icon;
-  final String head;
-  final String text;
-  final Color tint;
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = context.fincyColors;
-    final style = Theme.of(context).textTheme;
-    return Padding(
-      padding: const EdgeInsets.only(bottom: Space.s12),
-      child: FincyCard(
-        radius: Radii.tile,
-        padding: FincyCard.inset,
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            ExcludeSemantics(
-              child: Icon(icon, size: Sizes.tileIcon, color: tint),
-            ),
-            const SizedBox(width: Space.s12),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(head, style: style.titleMedium),
-                  Text(
-                    text,
-                    style: style.bodyMedium!.copyWith(color: colors.text2),
-                  ),
-                ],
-              ),
-            ),
-          ],
-        ),
-      ),
     );
   }
 }
