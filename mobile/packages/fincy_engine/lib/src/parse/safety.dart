@@ -67,43 +67,66 @@ final _owedSign = RegExp(r'[ \t]*\(?dr\b', caseSensitive: false);
 /// in a debit alert neither does the payee's side of it ("debited ... and
 /// credited to RAVI", "; RAVI credited", "Cr. to ravi@okaxis"). A credit to
 /// an account ("credited to a/c XX5678") may be the user's own, so a message
-/// that names one stays two-sided.
-Direction? verbDirection(String text, ParserBundle bundle) {
-  final accounts = accountMentions(text, bundle.bankWords);
+/// that names one stays two-sided. [bankWords] are the sending bank's own
+/// ([BankInfo.words]).
+Direction? verbDirection(
+  String text,
+  ParserBundle bundle, [
+  Set<String> bankWords = const {},
+]) {
   // "from your A/c X to your A/c Y" moves the user's own money.
-  if (_betweenOwnAccounts(accounts)) return null;
-  // "to your loan a/c X from A/c Y" pays the loan from Y, whatever says
-  // "to your".
-  if (_paysInto(accounts) && _moneyOut.hasMatch(text)) {
-    return Direction.debit;
-  }
-  var own = _withoutOtherLeg(_withoutBalanceSign(text), bundle);
+  if (_fromYoursToYours.hasMatch(text)) return null;
+  final accounts = accountMentions(
+    text,
+    bankWords: bankWords,
+    anyBank: bundle.bankWords,
+  );
+  // "transferred to your loan a/c X from A/c Y" pays the loan from Y, whatever
+  // says "to your".
+  if (_paysInto(accounts)) return Direction.debit;
+  var own = _withoutOtherLeg(_withoutBalanceSign(text), bundle, bankWords);
   final payeeSide = _withoutPayeeCredit(own);
   if (bundle.debitWords.hasMatch(payeeSide)) own = payeeSide;
   final debit = bundle.debitWords.hasMatch(own);
   final credit = bundle.creditWords.hasMatch(own);
-  if (debit == credit) return null;
+  // "debited from a/c X to your savings a/c Y" does too.
+  if (debit == credit || debit && _paysOwnAccount(accounts)) return null;
   return debit ? Direction.debit : Direction.credit;
 }
 
-final _moneyOut = RegExp(
-  r'\b(?:debited|transferred|sent|paid)\b',
+final _fromYoursToYours = RegExp(
+  r'\bfrom\s+your\s+(?:[\w-]+\s+){0,3}(?:a/c|acct|account|ac)\b'
+  r'[^\n]{0,60}?\bto\s+your\s+(?:[\w-]+\s+){0,3}(?:a/c|acct|account|ac)\b',
   caseSensitive: false,
 );
 
-bool _paysInto(List<AccountMention> accounts) =>
-    accounts.any((a) => a.purpose && a.moneyTo) &&
-    accounts.any((a) => !a.purpose && a.moneyFrom);
-
-bool _betweenOwnAccounts(List<AccountMention> accounts) {
+/// "debited from A/c X ... to your savings A/c Y".
+bool _paysOwnAccount(List<AccountMention> accounts) {
   int? from;
-  for (final m in accounts) {
-    if (m.role != AccountRole.own) continue;
-    if (m.moneyTo && from != null && m.at - from < 100) return true;
-    if (m.moneyFrom) from = m.at;
+  for (final a in accounts) {
+    if (a.side == MoneySide.out) {
+      from = a.at;
+    } else if (a.side == MoneySide.into &&
+        a.yours &&
+        a.masked &&
+        !a.card &&
+        !a.purpose &&
+        from != null &&
+        a.at - from < 100) {
+      return true;
+    }
   }
   return false;
 }
+
+bool _paysInto(List<AccountMention> accounts) =>
+    accounts.any(
+      (a) =>
+          a.purpose && a.side == MoneySide.into && _sentTo.contains(a.movedBy),
+    ) &&
+    accounts.any((a) => !a.purpose && !a.someones && a.side == MoneySide.out);
+
+const _sentTo = {'transferred', 'sent', 'paid'};
 
 /// [text] without the balance phrase and the CR/DR sign that may follow it
 /// ("Bal INR 10,000.00 CR").
@@ -124,11 +147,15 @@ final _signedBalance = RegExp(
 
 /// [text] without the other account's side of a transfer: "a/c X is debited
 /// ... and credited to a/c Y" is a debit of X, and "credited ... and debited
-/// from a/c Y" a credit. The account named first decides, and only when it may
-/// be the user's: never "RAMESH a/c", "a/c of RAMESH" or a payee with no
-/// account. A second account that is the user's too keeps it two-sided.
-String _withoutOtherLeg(String text, ParserBundle bundle) {
-  List<AccountMention>? accounts;
+/// from a/c Y" a credit. The account named first decides, and only when it is
+/// not said to be someone else's: never "from RAMESH a/c", "a/c of RAMESH" or
+/// a payee with no account. A second account that is the user's too keeps it
+/// two-sided.
+String _withoutOtherLeg(
+  String text,
+  ParserBundle bundle,
+  Set<String> bankWords,
+) {
   for (final (leg, first, other) in [
     (_creditLeg, bundle.debitWords, bundle.creditWords),
     (_debitLeg, bundle.creditWords, bundle.debitWords),
@@ -138,27 +165,29 @@ String _withoutOtherLeg(String text, ParserBundle bundle) {
     if (_selfTransfer.hasMatch(text)) return text;
     final before = text.substring(0, m.start);
     if (!first.hasMatch(before) || other.hasMatch(before)) continue;
-    accounts ??= accountMentions(text, bundle.bankWords);
-    var mine = false;
-    var plain = false;
-    var person = false;
-    AccountMention? second;
-    for (final a in accounts) {
-      if (a.at >= m.start) {
-        second = a;
-        break;
-      }
-      mine |= a.role == AccountRole.own;
-      person |= a.person;
-      plain |=
-          a.role == AccountRole.own ||
-          a.role == AccountRole.unclear && a.ending != null;
-    }
-    if (second?.role == AccountRole.own || !plain || person && !mine) continue;
+    if (_your.hasMatch(m[0]!) || !_ownLeg.hasMatch(before)) continue;
+    final accounts = accountMentions(
+      text,
+      bankWords: bankWords,
+      anyBank: bundle.bankWords,
+    );
+    final firstSide = accounts.where((a) => a.at < m.start);
+    final second = accounts.where((a) => a.at >= m.start).firstOrNull;
+    if (firstSide.any((a) => a.someones) || (second?.yours ?? false)) continue;
     return text.replaceRange(m.start, m.end, ' ');
   }
   return text;
 }
+
+final _your = RegExp(r'\b(?:your|ur)\b', caseSensitive: false);
+
+/// An account named by its number or as "your".
+final _ownLeg = RegExp(
+  r'\b(?:your|ur)\s+(?:[\w-]+\s+){0,3}(?:a/c|acct|account|ac)\b'
+  r'|\b(?:a/c|acct|account|acc|ac|card)\b\.?\s*(?:no\.?\s*)?'
+  r'(?:ending\s*(?:with\s*)?)?[x*.\d]',
+  caseSensitive: false,
+);
 
 /// A message that calls itself a move between the user's own accounts stays
 /// two-sided.
@@ -212,13 +241,14 @@ bool passesSafety(
   BankTemplate t,
   Paise amount,
   String text,
-  ParserBundle bundle,
-) {
+  ParserBundle bundle, [
+  Set<String> bankWords = const {},
+]) {
   if (!amountInRange(amount)) return false;
   if (balanceIn(text) == amount) return false;
   final own = t.kind == TemplateKind.cardPayment
       ? Direction.credit
       : t.direction;
-  final verb = verbDirection(text, bundle);
+  final verb = verbDirection(text, bundle, bankWords);
   return verb == null || verb == own;
 }

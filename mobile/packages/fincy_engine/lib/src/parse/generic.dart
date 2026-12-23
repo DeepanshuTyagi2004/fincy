@@ -70,15 +70,13 @@ const debitCardTemplateIds = {
 const genericCashTemplateId = 'generic.cash';
 const genericCashDebitCardTemplateId = 'generic.cash_debit_card';
 
-/// Whether a payment stamped [templateId] may name a card where another
-/// message of it names the account, or the reverse.
-bool isCardOrCashTemplateId(String? templateId) =>
-    debitCardTemplateIds.contains(templateId) || isCashTemplateId(templateId);
-
-/// Whether [templateId] marks a generic reading of a cash withdrawal.
+/// Whether [templateId] marks a reading of cash taken from a machine.
 bool isCashTemplateId(String? templateId) =>
     templateId == genericCashTemplateId ||
-    templateId == genericCashDebitCardTemplateId;
+    templateId == genericCashDebitCardTemplateId ||
+    templateId == 'hdfc_email_atm' ||
+    templateId == 'axis_email_atm' ||
+    templateId == 'indusind_email_atm';
 
 /// The stamps of generic readings.
 const genericTemplateIds = {
@@ -335,18 +333,20 @@ bool hasAccountMask(String text) => accountPattern.hasMatch(text);
 /// when there is no amount or it fails the #88 limits. The caller has already
 /// ruled out promo, reminder and not-completed text. With [bareAmount] (a
 /// listed bank's SMS) an amount with no currency after "debited by" counts.
+/// [bankWords] are the sending bank's own ([BankInfo.words]).
 TransactionFacts? readGeneric(
   String text, {
   required ParserBundle bundle,
   required String bank,
   required DateTime receivedAt,
   bool bareAmount = false,
+  Set<String> bankWords = const {},
 }) {
   final bare = bareAmount ? _bareAmount.firstMatch(text)?.group(1) : null;
   final amount =
       _firstAmount(text) ?? (bare == null ? null : Paise.tryParseRupees(bare));
   if (amount == null || !amountInRange(amount)) return null;
-  final direction = verbDirection(text, bundle) ?? Direction.unknown;
+  final direction = verbDirection(text, bundle, bankWords) ?? Direction.unknown;
   return TransactionFacts(
     amount: amount,
     direction: direction,
@@ -361,7 +361,7 @@ TransactionFacts? readGeneric(
         : _card.hasMatch(text)
         ? PaymentMethod.card
         : PaymentMethod.other,
-    accountLast4: accountLast4In(text, bundle.bankWords),
+    accountLast4: _movedAccount(text, direction, bundle, bankWords),
     counterparty: payeeIn(text),
     upiId: _upiId(text),
     reference: referenceIn(text),
@@ -496,18 +496,54 @@ bool _looksLikeName(String raw) {
       _letterWord.allMatches(text).any((m) => !_fillerWords.contains(m[0]));
 }
 
-/// The user's account or card ending named in [text] (its last four digits):
-/// the first that is not said to be someone or something else's, else the
-/// first. Null when none is numbered.
-String? accountLast4In(String text, [Set<String> bankWords = const {}]) {
+/// The first account or card ending named in [text] (its last four digits), a
+/// masked or short one before one written in full. Null when none is.
+String? accountLast4In(String text) {
+  final masked = accountPattern.firstMatch(text);
+  final account =
+      masked?[1] ?? masked?[2] ?? fullNumberPattern.firstMatch(text)?[1];
+  return account == null || account.length <= 4
+      ? account
+      : account.substring(account.length - 4);
+}
+
+/// The ending a payment of [direction] is stored under: [accountLast4In],
+/// unless the text puts that account on the other side of the payment (or it
+/// is a loan, a bill or a payee) and says which account is on this one.
+String? _movedAccount(
+  String text,
+  Direction direction,
+  ParserBundle bundle,
+  Set<String> bankWords,
+) {
+  final first = accountLast4In(text);
+  if (direction == Direction.unknown) return first;
+  final (mine, theirs) = direction == Direction.debit
+      ? (MoneySide.out, MoneySide.into)
+      : (MoneySide.into, MoneySide.out);
   final named = [
-    for (final m in accountMentions(text, bankWords))
-      if (m.ending != null) m,
+    for (final a in accountMentions(
+      text,
+      bankWords: bankWords,
+      anyBank: bundle.bankWords,
+    ))
+      if (a.ending != null) a,
   ];
-  for (final m in named) {
-    if (m.role != AccountRole.other) return m.ending;
+  final stored = named.where((a) => a.ending == first).firstOrNull;
+  if (stored == null) return first;
+  final notThisSide = stored.purpose
+      ? stored.side != mine
+      : stored.side == theirs && !stored.yours;
+  if (!notThisSide) return first;
+  for (final a in named) {
+    if (!a.purpose &&
+        !a.someones &&
+        !a.named &&
+        (a.side == mine || a.yours && a.side != theirs)) {
+      return a.ending;
+    }
   }
-  return named.firstOrNull?.ending;
+  return first;
 }
 
 /// The bank reference (UTR, RRN, UPI ref) named in [text], or null.
@@ -548,15 +584,19 @@ final _purchase = RegExp(
   caseSensitive: false,
 );
 
-/// Whether cash in [text] came out by a bank card: a debit card's money,
-/// though the message does not say "debit card". Never a credit card's.
-bool namesBankCard(String text) =>
-    _bankCard.hasMatch(text) && !_creditCard.hasMatch(text);
+/// Whether [ending], the one cash in [text] is stored under, is a bank card's
+/// and not the account's. "HDFC Bank Card x1190" is a debit card though the
+/// message does not say so; a credit card is not one.
+bool isBankCardEnding(String text, String ending) {
+  final named = accountPattern
+      .allMatches(text)
+      .where((m) => (m[1] ?? m[2])!.endsWith(ending))
+      .firstOrNull;
+  return named != null &&
+      named[0]!.toLowerCase().startsWith('card') &&
+      (namesDebitCard(text) || !_creditCard.hasMatch(text));
+}
 
-final _bankCard = RegExp(
-  r'(?:\b|debit)card\s*(?:no\.?\s*)?(?:ending(?:\s+with)?\s*)?[x*]*\d{3}',
-  caseSensitive: false,
-);
 final _creditCard = RegExp(r'\bcredit\s*card\b', caseSensitive: false);
 
 /// The payee named in [text] by the first pattern that yields a real name.

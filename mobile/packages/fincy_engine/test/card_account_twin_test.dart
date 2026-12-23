@@ -1,5 +1,6 @@
 import 'package:drift/native.dart';
 import 'package:fincy_engine/fincy_engine.dart';
+import 'package:fincy_engine/src/domain/counterparty.dart';
 import 'package:test/test.dart';
 
 import 'history_archive.dart';
@@ -142,6 +143,170 @@ void main() {
       accountLast4: '7781',
     );
     expect(await spend(engine), const Paise(300000));
+  });
+
+  Future<void> importRow(
+    FincyEngine engine, {
+    required String account,
+    String bankId = 'hdfc',
+    String bank = 'HDFC Bank',
+    String? payee,
+    String? reference,
+  }) {
+    final day = DateTime.utc(2026, 12, 3);
+    return engine.importStatement(
+      StatementReading(
+        bankId: bankId,
+        accountLast4: account,
+        from: day,
+        to: day,
+        unreadable: 0,
+        rows: [
+          StatementRow(
+            day: day,
+            amount: const Paise(300000),
+            direction: Direction.debit,
+            balance: const Paise(820000),
+            payee: payee == null ? null : CounterpartyName.tryFrom(payee),
+            reference: reference,
+            positionInDay: 0,
+          ),
+        ],
+      ),
+      bank: bank,
+      accountLast4: account,
+    );
+  }
+
+  const iciciCardSms =
+      'INR 3,000.00 withdrawn at ICICI Bank ATM by Debit Card XX1190 on '
+      '03-Dec-26.';
+  const pnbAccountSms =
+      'A/c XX0012 debited Rs.3000.00 on 03-12-26 thru ATM. Bal Rs.5100.00 CR';
+  const pnbCardToo =
+      'A/c XX0012 debited Rs.3000.00 on 03-12-26 thru card XX9239 at PNB ATM. '
+      'Bal Rs.5100.00 CR';
+  for (final statementFirst in [false, true]) {
+    for (final (name, sender, body, bankId, bank, account, payee, ref, total)
+        in [
+          (
+            'a card shop', 'VM-HDFCBK', cardSms, 'hdfc', 'HDFC Bank', '2210', //
+            'SWIGGY', null, 600000,
+          ),
+          (
+            'a UPI shop', 'VM-HDFCBK', cardSms, 'hdfc', 'HDFC Bank', '7781', //
+            'KIRANA STORE', null, 600000,
+          ),
+          (
+            'a UPI reference', 'VM-HDFCBK', cardSms, 'hdfc', 'HDFC Bank', //
+            '7781', null, '700000000611', 600000,
+          ),
+          (
+            'a card shop, ICICI', 'VM-ICICIT', iciciCardSms, 'icici', //
+            'ICICI Bank', '2210', 'SWIGGY', null, 600000,
+          ),
+          (
+            "another account's bill", 'VM-PNBSMS', pnbAccountSms, 'pnb', //
+            'Punjab National Bank', '7777', 'LIC', null, 600000,
+          ),
+          (
+            "another account's cash", 'VM-PNBSMS', pnbCardToo, 'pnb', //
+            'Punjab National Bank', '7777', null, null, 600000,
+          ),
+          (
+            'its own row, named as cash', 'VM-HDFCBK', cardSms, 'hdfc', //
+            'HDFC Bank', '7781', 'ATM WDL PUNE', null, 300000,
+          ),
+          (
+            'its own row, no name', 'VM-ICICIT', iciciCardSms, 'icici', //
+            'ICICI Bank', '7781', null, null, 300000,
+          ),
+          (
+            "its own account's row", 'VM-PNBSMS', pnbCardToo, 'pnb', //
+            'Punjab National Bank', '0012', null, null, 300000,
+          ),
+        ]) {
+      test('cash and a statement with $name, statement first: '
+          '$statementFirst', () async {
+        final engine = await open();
+        Future<void> statement() => importRow(
+          engine,
+          account: account,
+          bankId: bankId,
+          bank: bank,
+          payee: payee,
+          reference: ref,
+        );
+        if (statementFirst) await statement();
+        await engine.ingest([sms(sender, body)]);
+        if (!statementFirst) await statement();
+        expect(await spend(engine), Paise(total));
+      });
+    }
+  }
+
+  for (final (name, first, mail) in [
+    (
+      'a UPI payment from the account',
+      cardSms,
+      'Rs.3000.00 is debited from your HDFC Bank A/c XX7781 to VPA '
+          'blinkit@ybl on 03-12-26. UPI Ref 700000000601',
+    ),
+    (
+      'a UPI payment from the same account',
+      accountSms,
+      'Rs.3000.00 is debited from your HDFC Bank A/c XX7781 to VPA '
+          'blinkit@ybl on 03-12-26. UPI Ref 700000000602',
+    ),
+    (
+      'a credit card spend',
+      cardSms,
+      'Rs.3000.00 spent on your HDFC Bank Credit Card XX2210 at SWIGGY on '
+          '03-12-26.',
+    ),
+    (
+      "another account's cash",
+      accountSms,
+      'Rs 3,000.00 withdrawn from your HDFC Bank A/c XX5555 at ATM on '
+          '03-12-26.',
+    ),
+    (
+      'a UPI payment beside a debit card purchase',
+      'Rs.3000 spent on HDFC Bank Debit Card XX1190 at DMART on 03-12-26.',
+      'Rs.3000.00 is debited from your HDFC Bank A/c XX7781 by UPI on '
+          '03-12-26. UPI Ref 700000000603',
+    ),
+  ]) {
+    for (final mailFirst in [false, true]) {
+      test('$name is another payment, email first: $mailFirst', () async {
+        final engine = await open();
+        Future<void> read() async => engine.ingest([sms('VM-HDFCBK', first)]);
+        if (!mailFirst) await read();
+        await engine.ingestEmails([email('alerts@hdfcbank.net', mail)]);
+        if (mailFirst) await read();
+        expect(await spend(engine), const Paise(600000));
+      });
+    }
+  }
+
+  test("a held debit of another person stays held after two rescans", () async {
+    final archive = FakeArchive([
+      (
+        id: 1,
+        sms: sms(
+          'VM-HDFCBK',
+          'Rs 900 debited from MOHAN S a/c XX8890 and credited to a/c XX7781 '
+              'on 03-12-26 Ref 700000000604',
+        ),
+      ),
+    ]);
+    final engine = await open();
+    await engine.backfill(archive).drain<void>();
+    for (var i = 0; i < 2; i++) {
+      await engine.rescan(archive).drain<void>();
+      expect(await spend(engine), const Paise(0));
+      expect((await engine.monthSummary(2026, 12)).needsReview, 1);
+    }
   });
 
   for (final statementFirst in [false, true]) {

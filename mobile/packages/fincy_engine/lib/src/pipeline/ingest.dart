@@ -12,7 +12,6 @@ import '../privacy/raw_text.dart';
 import '../parse/generic.dart'
     show
         debitCardTemplateIds,
-        isCardOrCashTemplateId,
         isCashTemplateId,
         genericConfirmationTemplateId,
         genericCountsAlone,
@@ -536,6 +535,12 @@ Future<void> _refreshGuess(
       if (isStatementOnly(await db.channelsOf(t.id))) t,
   ];
   final reference = facts.reference;
+  final own = CrossCandidate.ofMessage(
+    facts,
+    source.channel,
+    debitCard: debitCardTemplateIds.contains(stamp.templateId),
+    cash: isCashTemplateId(stamp.templateId),
+  );
   var rival = false;
   for (final t in twins) {
     if (t.id == row.id ||
@@ -549,17 +554,10 @@ Future<void> _refreshGuess(
         !parser.sameBank(t.bank, facts.bank)) {
       continue;
     }
-    if (!mayBeOneAccount(
-      t.accountLast4,
-      facts.accountLast4,
-      cardOrCash:
-          isCardOrCashTemplateId(stamp.templateId) ||
-          (await db.templateIdsOf(t.id)).any(isCardOrCashTemplateId),
-    )) {
-      continue;
+    if (mayBeOnePayment(own, await _candidateOf(db, t, const {}))) {
+      rival = true;
+      break;
     }
-    rival = true;
-    break;
   }
   final held =
       rival ||
@@ -752,7 +750,7 @@ Future<int> recordTransaction(
       facts,
       channel,
       debitCard: debitCardTemplateIds.contains(templateId),
-      cardOrCash: isCardOrCashTemplateId(templateId),
+      cash: isCashTemplateId(templateId),
     )) {
       case MergeInto(:final txnId):
         crossed = txnId;
@@ -870,7 +868,7 @@ Future<CrossDecision> _crossChannelMatch(
   TransactionFacts facts,
   Channel channel, {
   required bool debitCard,
-  required bool cardOrCash,
+  required bool cash,
 }) async {
   var near = await db.transactionsNearAnyBank(
     amountPaise: facts.amount.value,
@@ -909,24 +907,38 @@ Future<CrossDecision> _crossChannelMatch(
     sameBank: parser.sameBank,
     payees: payees,
     debitCard: debitCard,
-    cardOrCash: cardOrCash,
+    cash: cash,
     candidates: [
       for (final row in rows)
-        CrossCandidate(
-          id: row.id,
-          bank: row.bank,
-          accountLast4: row.accountLast4,
-          // Drift reads DateTime columns back in local time.
-          occurredAt: row.occurredAt.toUtc(),
-          channels: channelsOfRow[row.id] ?? await db.channelsOf(row.id),
-          counterparty: row.counterparty,
-          upiId: row.upiId,
-          reference: row.reference,
-          cardOrCash: (await db.templateIdsOf(
-            row.id,
-          )).any(isCardOrCashTemplateId),
+        await _candidateOf(
+          db,
+          row,
+          channelsOfRow[row.id] ?? await db.channelsOf(row.id),
         ),
     ],
+  );
+}
+
+Future<CrossCandidate> _candidateOf(
+  FincyDatabase db,
+  TxnRow row,
+  Set<Channel> channels,
+) async {
+  final stamps = await db.templateIdsOf(row.id);
+  final debitCard = stamps.any(debitCardTemplateIds.contains);
+  return CrossCandidate(
+    id: row.id,
+    bank: row.bank,
+    accountLast4: row.accountLast4,
+    // Drift reads DateTime columns back in local time.
+    occurredAt: row.occurredAt.toUtc(),
+    channels: channels,
+    counterparty: row.counterparty,
+    upiId: row.upiId,
+    reference: row.reference,
+    debitCard: debitCard,
+    cash: stamps.any(isCashTemplateId),
+    creditCard: !debitCard && row.method == PaymentMethod.card.name,
   );
 }
 

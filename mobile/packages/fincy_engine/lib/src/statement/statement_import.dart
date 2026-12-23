@@ -9,6 +9,7 @@ import '../domain/transaction.dart';
 import '../ingest/channel.dart';
 import '../parse/generic.dart';
 import '../pipeline/cash_parts.dart';
+import '../reconcile/cross_channel.dart' show narrationCouldBeCash;
 import '../store/database.dart';
 import 'statement_reader.dart';
 
@@ -58,8 +59,12 @@ final class _Planned {
 }
 
 final class _Ledger {
-  _Ledger(this.row, {required this.typedIn, this.byCard = false})
-    : day = _istDay(row.occurredAt);
+  _Ledger(
+    this.row, {
+    required this.typedIn,
+    this.byCard = false,
+    this.cash = false,
+  }) : day = _istDay(row.occurredAt);
 
   final TxnRow row;
   final DateTime day;
@@ -69,6 +74,9 @@ final class _Ledger {
 
   /// A debit card payment of the statement's bank under the card's ending.
   final bool byCard;
+
+  /// Cash from a machine.
+  final bool cash;
 }
 
 /// How the engine tells whether a ledger row's bank is the statement's bank.
@@ -150,7 +158,12 @@ Future<List<_Planned>> _plan(
                 : sameAccount(t.accountLast4, accountLast4)));
     if (onAccount) return _Ledger(t, typedIn: typedIn);
     return debitCard && sameBank
-        ? _Ledger(t, typedIn: false, byCard: true)
+        ? _Ledger(
+            t,
+            typedIn: false,
+            byCard: true,
+            cash: events!.any(isCashTemplateId),
+          )
         : null;
   }
 
@@ -211,7 +224,12 @@ Future<List<_Planned>> _plan(
 
   assign(sameUtr);
   assign((_, l) => !l.byCard);
-  assign((_, l) => l.byCard);
+  // Another card's or account's purchase is never this card's cash.
+  assign(
+    (p, l) =>
+        l.byCard &&
+        (!l.cash || narrationCouldBeCash(p.row.payee?.value, p.row.reference)),
+  );
 
   // An added row sits just after the nearest earlier row of its day, else
   // just before the nearest later matched one, else at noon IST, so it falls

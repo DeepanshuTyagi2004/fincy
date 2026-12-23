@@ -54,8 +54,26 @@ final class CrossCandidate {
     this.counterparty,
     this.upiId,
     this.reference,
-    this.cardOrCash = false,
+    this.debitCard = false,
+    this.cash = false,
+    this.creditCard = false,
   });
+
+  /// The payment a message from [channel] tells of, which has no row yet.
+  CrossCandidate.ofMessage(
+    TransactionFacts facts,
+    Channel channel, {
+    required this.debitCard,
+    required this.cash,
+  }) : id = 0,
+       bank = facts.bank,
+       accountLast4 = facts.accountLast4,
+       occurredAt = facts.occurredAt,
+       channels = {channel},
+       counterparty = facts.counterparty?.value,
+       upiId = facts.upiId?.value,
+       reference = facts.reference,
+       creditCard = !debitCard && facts.method == PaymentMethod.card;
 
   final int id;
   final String bank;
@@ -72,16 +90,54 @@ final class CrossCandidate {
   /// The reference the transaction already holds, if any.
   final String? reference;
 
-  /// A message of it named a debit card or told of cash.
-  final bool cardOrCash;
+  /// Its ending is a debit card's, not the account's.
+  final bool debitCard;
+
+  /// A message of it told of cash from a machine.
+  final bool cash;
+
+  /// Spent by a card not known to be a debit card.
+  final bool creditCard;
+
+  /// Whether nothing it holds rules out cash from a machine: a UPI id or
+  /// reference, a payee and a credit card all do.
+  bool get couldBeCash =>
+      cash ||
+      upiId == null &&
+          !creditCard &&
+          narrationCouldBeCash(counterparty, reference);
 }
 
-/// Whether two readings of one amount at one bank may be one payment, by the
-/// endings they name. Different endings are two accounts, unless either side
-/// is a debit card or cash reading ([cardOrCash]): one message may name the
-/// card and the other the account.
-bool mayBeOneAccount(String? a, String? b, {required bool cardOrCash}) =>
-    cardOrCash || a == null || b == null || sameAccount(a, b);
+/// Whether a payment with this [payee] and [reference] could be cash.
+bool narrationCouldBeCash(String? payee, String? reference) =>
+    (payee == null || _cashNarration.hasMatch(payee)) &&
+    (reference == null || !_railReference.hasMatch(reference));
+
+final _railReference = RegExp(r'^\d{12}$');
+
+/// What a statement calls cash from a machine: "ATM CASH", "NFS", and HDFC's
+/// "ATW", "NWD" and "EAW".
+final _cashNarration = RegExp(
+  r'\b(?:atm|cash|wdl|withdrawal|cwdr|nfs|atw|nwd|eaw)\b',
+  caseSensitive: false,
+);
+
+/// Whether [a] and [b], one amount at one bank under two endings, may be one
+/// payment: one names a debit card and the other its account. Cash is only
+/// ever one payment with something that could be cash too.
+bool cardAndAccount(CrossCandidate a, CrossCandidate b) =>
+    a.debitCard != b.debitCard &&
+    (!a.cash && !b.cash || a.couldBeCash && b.couldBeCash);
+
+/// Whether one of [a] and [b] is cash and the other went to a UPI id.
+bool _cashAgainstUpi(CrossCandidate a, CrossCandidate b) =>
+    a.cash && !b.cash && b.upiId != null ||
+    b.cash && !a.cash && a.upiId != null;
+
+/// Whether [a] and [b], one amount at one bank, may be one payment.
+bool mayBeOnePayment(CrossCandidate a, CrossCandidate b) =>
+    !_cashAgainstUpi(a, b) &&
+    (_accountFits(a.accountLast4, b.accountLast4) || cardAndAccount(a, b));
 
 /// What to do with a message that has no reference match.
 sealed class CrossDecision {
@@ -120,7 +176,9 @@ final class NoMatch extends CrossDecision {
 /// A [debitCard] message names the card's ending and a statement the account's,
 /// so it also fits a statement-only payment of its bank under another ending,
 /// as the importer matches the two the other way round. Such a row is taken
-/// only when nothing fits by account.
+/// only when nothing fits by account. [cash] from a machine fits only what
+/// could be cash (see [cardAndAccount]); beside a message naming the other
+/// ending it is held, as the two may be one withdrawal.
 CrossDecision matchAcrossChannels({
   required TransactionFacts facts,
   required Channel channel,
@@ -129,13 +187,19 @@ CrossDecision matchAcrossChannels({
   required bool Function(String a, String b) sameBank,
   required PayeeBook payees,
   bool debitCard = false,
-  bool cardOrCash = false,
+  bool cash = false,
 }) {
   if (facts.direction == Direction.unknown) return const NoMatch();
   final incoming = payees.resolve((
     name: facts.counterparty?.value,
     upi: facts.upiId?.value,
   ));
+  final own = CrossCandidate.ofMessage(
+    facts,
+    channel,
+    debitCard: debitCard,
+    cash: cash,
+  );
   final byAccount = <CrossCandidate>[];
   final byCard = <CrossCandidate>[];
   var doubt = false;
@@ -146,6 +210,7 @@ CrossDecision matchAcrossChannels({
         !_bankFits(facts.bank, c, isUnknownBank, sameBank) ||
         !_timeFits(channel, facts.occurredAt, c) ||
         !_referenceFits(facts.reference, c) ||
+        _cashAgainstUpi(own, c) ||
         payees.conflict(
           incoming,
           payees.resolve((name: c.counterparty, upi: c.upiId)),
@@ -160,19 +225,14 @@ CrossDecision matchAcrossChannels({
     }
     if (_accountFits(facts.accountLast4, c.accountLast4)) {
       byAccount.add(c);
-    } else if (debitCard &&
-        isStatementOnly(c.channels) &&
-        sameBank(facts.bank, c.bank)) {
-      byCard.add(c);
-    } else if (mayBeOneAccount(
-          facts.accountLast4,
-          c.accountLast4,
-          cardOrCash: cardOrCash || c.cardOrCash,
-        ) &&
-        (facts.bank == c.bank || sameBank(facts.bank, c.bank))) {
-      // Perhaps this payment under its card's ending: not joined, not
-      // counted twice.
-      doubt = true;
+    } else if (cardAndAccount(own, c) && sameBank(facts.bank, c.bank)) {
+      if (debitCard && isStatementOnly(c.channels)) {
+        byCard.add(c);
+      } else if (cash || c.cash) {
+        // Perhaps this withdrawal under its card's ending: not joined, not
+        // counted twice.
+        doubt = true;
+      }
     }
   }
   final fitting = byAccount.isEmpty ? byCard : byAccount;
