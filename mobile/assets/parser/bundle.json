@@ -1,5 +1,5 @@
 {
-  "version": 11,
+  "version": 12,
   "gate": {
     "currency": "(?:rs\\.?|inr|₹)\\s*:?\\s*\\.?\\d|\\b(?:debited|credited)\\s+(?:by|with|for)\\s+\\d[\\d,]*\\.\\d{1,2}(?![\\w/:.-])"
   },

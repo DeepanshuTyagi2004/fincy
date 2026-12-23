@@ -11,6 +11,7 @@ enum MoreAction {
   markTransfer,
   notTransfer,
   looksRight,
+  notPayment,
   editEntry,
   deleteEntry,
   samePayment,
@@ -23,7 +24,8 @@ enum MoreAction {
 /// as self-transfer"; [unsure] adds "Looks right", or [looksRightLabel]
 /// when given (a held guess confirms in words about its direction). A
 /// [manual] entry (added by hand) adds "Delete entry" (#202) and, unless it is
-/// the [cashPart] of a split, "Edit name and note".
+/// the [cashPart] of a split, "Edit name and note". [canExclude] adds "Not a
+/// payment", so a row the user confirmed by mistake can still be taken out.
 /// Anything but a cash part offers "Same as another payment", and one with
 /// [copies] linked to it also "Not the same payment".
 Future<MoreAction?> showMoreSheet(
@@ -34,6 +36,7 @@ Future<MoreAction?> showMoreSheet(
   bool manual = false,
   bool cashPart = false,
   bool copies = false,
+  bool canExclude = false,
 }) {
   final l10n = AppLocalizations.of(context);
   return showFincyBottomSheet<MoreAction>(
@@ -66,6 +69,12 @@ Future<MoreAction?> showMoreSheet(
             icon: Icons.check_circle_outline_rounded,
             title: looksRightLabel ?? l10n.txnLooksRight,
             onTap: () => Navigator.of(sheet).pop(MoreAction.looksRight),
+          ),
+        if (canExclude)
+          ListRow(
+            icon: Icons.money_off_rounded,
+            title: l10n.txnNotPayment,
+            onTap: () => Navigator.of(sheet).pop(MoreAction.notPayment),
           ),
         if (!cashPart)
           ListRow(
