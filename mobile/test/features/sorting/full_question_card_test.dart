@@ -7,6 +7,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import '../../support/pump_fincy.dart';
 import '../../support/questions.dart';
+import '../../support/pick_just.dart';
 
 const _small = Size(320, 640);
 
@@ -147,7 +148,7 @@ void main() {
         ),
         findsOneWidget,
       );
-      await t.tap(find.byKey(const ValueKey('cat-groceries')));
+      await pickJust(t, 'groceries');
       expect(answers, [('groceries', false)]);
     });
 
@@ -162,7 +163,7 @@ void main() {
         find.text('This payment has no payee, so only this payment changes.'),
         findsOneWidget,
       );
-      await t.tap(find.byKey(const ValueKey('cat-food')));
+      await pickJust(t, 'food');
       expect(answers, [('food', false)]);
     });
 

@@ -1,6 +1,7 @@
 import 'package:fincy/app/categories.dart';
 import 'package:fincy/features/categories/category_search.dart';
 import 'package:fincy/features/transaction/category_sheet.dart';
+import 'package:fincy/features/transactions/filter_chip.dart';
 import 'package:fincy/l10n/gen/app_localizations.dart';
 import 'package:fincy_engine/fincy_engine.dart';
 import 'package:flutter/material.dart';
@@ -10,6 +11,7 @@ import '../support/entries.dart';
 import '../support/profile_harness.dart';
 import '../support/pump_fincy.dart';
 import '../support/shell_harness.dart';
+import '../support/pick_just.dart';
 
 /// Opens the category sheet for [e] from a button and records its answer.
 Future<void> _open(
@@ -148,11 +150,12 @@ void main() {
         findsOneWidget,
       );
       expect(
-        find.descendant(
-          of: row,
-          matching: find.byIcon(Icons.radio_button_checked),
-        ),
-        findsOneWidget,
+        tester
+            .widget<FilterPill>(
+              find.byKey(const ValueKey('sub-just-groceries')),
+            )
+            .selected,
+        isTrue,
       );
     });
 
@@ -164,13 +167,11 @@ void main() {
         entry(category: 'food', categorySource: CategorySource.userTxn),
         guess: 'groceries',
       );
-      final food = find.byKey(const ValueKey('cat-food'));
       expect(
-        find.descendant(
-          of: food,
-          matching: find.byIcon(Icons.radio_button_checked),
-        ),
-        findsOneWidget,
+        tester
+            .widget<FilterPill>(find.byKey(const ValueKey('sub-just-food')))
+            .selected,
+        isTrue,
       );
     });
 
@@ -189,7 +190,7 @@ void main() {
         find.text('This payment has no payee, so only this payment changes.'),
         findsOneWidget,
       );
-      await tester.tap(find.byKey(const ValueKey('cat-food')));
+      await pickJust(tester, 'food');
       await tester.pumpAndSettle();
       expect(answers.single, (category: 'food', always: false));
     });
@@ -197,7 +198,7 @@ void main() {
     testWidgets('always: false starts on "Just this payment"', (tester) async {
       final answers = <CategoryChoice?>[];
       await _open(tester, entry(), always: false, answers: answers);
-      await tester.tap(find.byKey(const ValueKey('cat-food')));
+      await pickJust(tester, 'food');
       await tester.pumpAndSettle();
       expect(answers.single, (category: 'food', always: false));
     });
@@ -207,7 +208,7 @@ void main() {
     ) async {
       final answers = <CategoryChoice?>[];
       await _open(tester, entry(), answers: answers);
-      await tester.tap(find.byKey(const ValueKey('cat-food')));
+      await pickJust(tester, 'food');
       await tester.pumpAndSettle();
       expect(answers.single, (category: 'food', always: true));
     });

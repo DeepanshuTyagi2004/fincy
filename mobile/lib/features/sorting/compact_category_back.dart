@@ -97,6 +97,7 @@ class _CompactCategoryBackState extends ConsumerState<CompactCategoryBack> {
             name,
             limit: _matchLimit,
             order: ref.watch(categoryOrderProvider),
+            subcategories: true,
           );
     final creates = name.isNotEmpty && !hasExactCategory(l10n, name);
     final chips = <Widget>[

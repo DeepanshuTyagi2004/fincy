@@ -80,9 +80,12 @@ void main() {
     await tester.scrollUntilVisible(
       find.byKey(const ValueKey('add-cat-new')),
       200,
-      scrollable: find.byWidgetPredicate(
-        (w) => w is Scrollable && w.axis == Axis.horizontal,
-      ),
+      // The category strip; the subcategory chips scroll sideways under it.
+      scrollable: find
+          .byWidgetPredicate(
+            (w) => w is Scrollable && w.axis == Axis.horizontal,
+          )
+          .first,
     );
     await _tap(tester, find.byKey(const ValueKey('add-cat-new')));
     await _save(tester, 'Gym');
@@ -91,9 +94,12 @@ void main() {
     await tester.scrollUntilVisible(
       find.byKey(ValueKey('add-cat-${made.id}')),
       -200,
-      scrollable: find.byWidgetPredicate(
-        (w) => w is Scrollable && w.axis == Axis.horizontal,
-      ),
+      // The category strip; the subcategory chips scroll sideways under it.
+      scrollable: find
+          .byWidgetPredicate(
+            (w) => w is Scrollable && w.axis == Axis.horizontal,
+          )
+          .first,
     );
     expect(find.byKey(ValueKey('add-cat-${made.id}')), findsOneWidget);
     await tester.tap(find.byKey(const ValueKey('key-5')));

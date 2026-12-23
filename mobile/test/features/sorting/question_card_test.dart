@@ -19,6 +19,7 @@ import '../../support/profile_harness.dart';
 import '../../support/pump_fincy.dart' show smallPhone;
 import '../../support/questions.dart';
 import '../../support/shell_harness.dart';
+import '../../support/pick_just.dart';
 
 class _Log {
   final answers = <(String, bool)>[];
@@ -331,7 +332,7 @@ void main() {
       await t.pumpAndSettle();
       expect(_t('Just this payment'), findsNothing);
       expect(find.byKey(const ValueKey('cat-scope-0')), findsNothing);
-      await t.tap(find.byKey(const ValueKey('cat-shopping')));
+      await pickJust(t, 'shopping');
       await t.pumpAndSettle();
       expect(log.answers, [('shopping', false)]);
     });
@@ -383,7 +384,7 @@ void main() {
       await t.tap(find.byKey(const ValueKey('back-more')));
       await t.pumpAndSettle();
       expect(_t('Choose a category'), findsOneWidget);
-      await t.tap(find.byKey(const ValueKey('cat-shopping')));
+      await pickJust(t, 'shopping');
       await t.pumpAndSettle();
       expect(log.answers, [('shopping', true)]);
       expect(log.scopes, [true]);
@@ -395,7 +396,7 @@ void main() {
       final log = await _mount(t, question(), flipped: true);
       await t.tap(find.byKey(const ValueKey('back-more')));
       await t.pumpAndSettle();
-      await t.tap(find.byKey(const ValueKey('cat-shopping')));
+      await pickJust(t, 'shopping');
       await t.pump();
       await t.pump(const Duration(milliseconds: 100));
       expect(find.byType(BottomSheet), findsOneWidget);
@@ -413,7 +414,7 @@ void main() {
       );
       await t.tap(find.byKey(const ValueKey('back-more')));
       await t.pumpAndSettle();
-      await t.tap(find.byKey(const ValueKey('cat-shopping')));
+      await pickJust(t, 'shopping');
       await t.pump();
       await t.pump(const Duration(milliseconds: 1));
       expect(log.answers, [('shopping', true)]);

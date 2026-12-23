@@ -237,7 +237,7 @@ class _RuleCard extends StatelessWidget {
               children: [
                 Text(rule.pattern, style: text.titleMedium),
                 const SizedBox(height: Space.s8),
-                FincyPill(label: categoryLabel(l10n, rule.category)),
+                FincyPill(label: categoryLabel(l10n, rule.pick)),
                 const SizedBox(height: Space.s8),
                 Row(
                   children: [

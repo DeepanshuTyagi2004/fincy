@@ -20,6 +20,7 @@ class ListRow extends StatelessWidget {
     this.onTap,
     this.semanticsLabel,
     this.titleMaxLines = 1,
+    this.expanded,
   });
 
   final String title;
@@ -41,6 +42,10 @@ class ListRow extends StatelessWidget {
   /// Lines the title may take before it truncates; null lets it wrap (an
   /// address or other text the user must read in full).
   final int? titleMaxLines;
+
+  /// For a row that opens and closes something under it: whether it is open,
+  /// as told to a screen reader. Null for any other row.
+  final bool? expanded;
 
   @override
   Widget build(BuildContext context) {
@@ -110,6 +115,7 @@ class ListRow extends StatelessWidget {
       container: true,
       label: semanticsLabel,
       button: onTap != null,
+      expanded: expanded,
       excludeSemantics: semanticsLabel != null,
       child: Material(
         type: MaterialType.transparency,

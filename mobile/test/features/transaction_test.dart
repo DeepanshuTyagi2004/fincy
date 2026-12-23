@@ -19,6 +19,7 @@ import '../support/entries.dart';
 import '../support/fake_host_api.dart';
 import '../support/pump_fincy.dart' show smallPhone;
 import '../support/shell_harness.dart';
+import '../support/pick_just.dart';
 
 Finder _rich(String text) => find.text(text, findRichText: true);
 
@@ -182,7 +183,7 @@ void main() {
         ),
         findsOneWidget,
       );
-      await tester.tap(find.text('Groceries'));
+      await pickJust(tester, 'groceries');
       await tester.pumpAndSettle();
       final rules = (await tester.runAsync(engine.rules))!;
       expect(rules, hasLength(1));
@@ -221,7 +222,7 @@ void main() {
           await tester.tap(find.text('Just this payment'));
           await tester.pumpAndSettle();
         }
-        await tester.tap(find.text('Groceries'));
+        await pickJust(tester, 'groceries');
         await tester.pumpAndSettle();
         await tester.tap(find.text('Undo'));
         await tester.runAsync(
@@ -254,7 +255,7 @@ void main() {
         find.text('This payment has no payee, so only this payment changes.'),
         findsOneWidget,
       );
-      await tester.tap(find.text('Food'));
+      await pickJust(tester, 'food');
       await tester.pumpAndSettle();
       expect(await _decisions(tester, engine), ['1:category=food']);
       expect((await tester.runAsync(engine.rules))!, isEmpty);
@@ -294,7 +295,7 @@ void main() {
       );
       await tester.tap(find.text('Change category'));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Groceries'));
+      await pickJust(tester, 'groceries');
       await tester.runAsync(
         () => Future<void>.delayed(const Duration(milliseconds: 100)),
       );
@@ -390,7 +391,7 @@ void main() {
       await tester.tap(find.text('Change category').last);
       await tester.pumpAndSettle();
       expect(find.text('Choose a category'), findsOneWidget);
-      await tester.tap(find.text('Food'));
+      await pickJust(tester, 'food');
       await tester.pumpAndSettle();
       expect((await tester.runAsync(engine.rules))!.single.category, 'food');
 
@@ -686,7 +687,7 @@ void main() {
         ]);
         await tester.tap(find.byKey(const ValueKey('txn-fix')));
         await tester.pumpAndSettle();
-        await tester.tap(find.text('Food'));
+        await pickJust(tester, 'food');
         await tester.pumpAndSettle();
         expect(await _decisions(tester, engine), ['1:category=food']);
       });
@@ -787,7 +788,7 @@ void main() {
         ]);
         await tester.tap(find.byKey(const ValueKey('txn-fix')));
         await tester.pumpAndSettle();
-        await tester.tap(find.text('Food'));
+        await pickJust(tester, 'food');
         await tester.pumpAndSettle();
         expect(await _decisions(tester, engine), [
           '1:category=food',
@@ -1038,7 +1039,7 @@ void main() {
           findsOneWidget,
         );
         expect(find.textContaining('Every payment to'), findsNothing);
-        await tester.tap(find.text('Groceries'));
+        await pickJust(tester, 'groceries');
         await tester.pumpAndSettle();
         expect(await _decisions(tester, engine), ['1:category=groceries']);
         expect((await tester.runAsync(engine.rules))!, isEmpty);
@@ -1060,7 +1061,7 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.textContaining(scope));
       await tester.pumpAndSettle();
-      await tester.tap(find.text(category).last);
+      await pickJust(tester, category.toLowerCase());
       await tester.runAsync(
         () => Future<void>.delayed(const Duration(milliseconds: 100)),
       );
@@ -1234,7 +1235,7 @@ void main() {
       await tester.tap(find.text('Change category'));
       await tester.pumpAndSettle();
       expect(find.textContaining('Always for'), findsNothing);
-      await tester.tap(find.text('Groceries').last);
+      await pickJust(tester, 'groceries');
       await tester.runAsync(
         () => Future<void>.delayed(const Duration(milliseconds: 100)),
       );

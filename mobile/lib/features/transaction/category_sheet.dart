@@ -41,9 +41,7 @@ Future<CategoryChoice?> showCategorySheet(
   var scopeAlways = scopeChoice && (always ?? true);
   final unsorted = entry.categorySource == CategorySource.none;
   // An unsorted credit is "no category", so nothing but the guess is marked.
-  final current = unsorted && (guess != null || credit)
-      ? guess
-      : entry.category;
+  final current = unsorted && (guess != null || credit) ? guess : entry.pick;
   var query = '';
   return showFincyBottomSheet<CategoryChoice>(
     context,
@@ -118,7 +116,8 @@ Future<CategoryChoice?> showCategorySheet(
 }
 
 /// Lets the user pick one category when there is no payment to show, such as
-/// for a pattern with no suggested category. Resolves with the category key,
+/// for a pattern with no suggested category. A pattern keeps a main category
+/// only, so no subcategories are offered. Resolves with the category key,
 /// or null when dismissed.
 Future<String?> showCategoryPicker(BuildContext context) {
   final l10n = AppLocalizations.of(context);
@@ -130,10 +129,12 @@ Future<String?> showCategoryPicker(BuildContext context) {
       children: [
         CustomCategoryPills(
           current: null,
+          subcategories: false,
           onPick: (category) => Navigator.of(sheet).pop(category),
         ),
         CategoryRows(
           current: null,
+          subcategories: false,
           onPick: (category) => Navigator.of(sheet).pop(category),
         ),
       ],

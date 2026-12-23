@@ -15,6 +15,15 @@ import '../../widgets/fincy_button.dart';
 import '../../widgets/fincy_card.dart';
 import '../../widgets/list_row.dart';
 
+/// Why a category or subcategory name was refused.
+String categoryProblemText(AppLocalizations l10n, CategoryProblem problem) =>
+    switch (problem) {
+      CategoryProblem.empty => l10n.categoryErrorEmpty,
+      CategoryProblem.tooLong => l10n.categoryErrorTooLong,
+      CategoryProblem.duplicate => l10n.categoryErrorDuplicate,
+      CategoryProblem.unknown => l10n.profileActionFailed,
+    };
+
 /// Opens the sheet that makes a category, or changes [existing]. Saves it
 /// itself, so a refused name is shown under the field. Resolves with the
 /// saved category, or null when dismissed. A new category starts with
@@ -75,14 +84,6 @@ class _CategoryEditorState extends ConsumerState<_CategoryEditor> {
     super.dispose();
   }
 
-  String _problemText(AppLocalizations l10n, CategoryProblem problem) =>
-      switch (problem) {
-        CategoryProblem.empty => l10n.categoryErrorEmpty,
-        CategoryProblem.tooLong => l10n.categoryErrorTooLong,
-        CategoryProblem.duplicate => l10n.categoryErrorDuplicate,
-        CategoryProblem.unknown => l10n.profileActionFailed,
-      };
-
   Future<void> _save() async {
     final l10n = AppLocalizations.of(context);
     final navigator = Navigator.of(context);
@@ -111,7 +112,7 @@ class _CategoryEditorState extends ConsumerState<_CategoryEditor> {
       if (mounted) {
         setState(() {
           _saving = false;
-          _error = _problemText(l10n, e.problem);
+          _error = categoryProblemText(l10n, e.problem);
         });
       }
     } on Object {

@@ -24,7 +24,11 @@ class FullCategoryBack extends StatefulWidget {
     required this.onScope,
     required this.onBack,
     required this.onPick,
+    this.sorted,
   });
+
+  /// The pick a sorted payment has, marked as current in place of the guess.
+  final String? sorted;
 
   final CategoryQuestion question;
 
@@ -98,7 +102,7 @@ class _FullCategoryBackState extends State<FullCategoryBack> {
             ),
             const SizedBox(height: Space.s12),
             CustomCategoryPills(
-              current: q.guess,
+              current: widget.sorted ?? q.guess,
               query: _query,
               onPick: widget.onPick,
             ),
@@ -124,7 +128,7 @@ class _FullCategoryBackState extends State<FullCategoryBack> {
             ),
             const SizedBox(height: Space.s8),
             CategoryRows(
-              current: q.guess,
+              current: widget.sorted ?? q.guess,
               guess: q.guess,
               query: _query,
               onPick: widget.onPick,

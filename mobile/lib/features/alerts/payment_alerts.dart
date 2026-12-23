@@ -4,6 +4,7 @@ import 'package:fincy_engine/fincy_engine.dart' show BalanceGap, Direction;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../app/categories.dart' show CustomCategories;
+import '../../app/subcategories.dart';
 import '../../app/clock.dart';
 import '../../app/format.dart';
 import '../../app/gmail/gmail_state.dart';
@@ -137,6 +138,9 @@ class PaymentAlerts {
     // while this read was in flight.
     for (final c in await engine.customCategories()) {
       CustomCategories.put(c);
+    }
+    for (final s in await engine.customSubcategories()) {
+      CustomSubcategories.put(s);
     }
     await host.postPaymentAlerts(
       buildAlertBatch(

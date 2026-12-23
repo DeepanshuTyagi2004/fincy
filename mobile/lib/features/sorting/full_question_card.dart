@@ -62,6 +62,7 @@ class FullQuestionCard extends StatelessWidget {
         onScope: onScope,
         onBack: () => onFlip(false),
         onPick: (category) => onAnswer(category, _every),
+        sorted: sortedCategory,
       ),
     );
   }

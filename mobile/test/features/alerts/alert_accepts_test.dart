@@ -46,7 +46,7 @@ void main() {
       final p = (await _today(rig)).single;
       expect(p.sorted, true);
       rig.host.accepts.add(
-        AlertAcceptMsg(txnId: p.entry.id, category: p.category),
+        AlertAcceptMsg(txnId: p.entry.id, category: p.entry.pick),
       );
       expect(await rig.container.read(_apply)(), true);
       expect(await _today(rig), isEmpty);

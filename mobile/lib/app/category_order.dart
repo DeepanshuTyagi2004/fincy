@@ -30,7 +30,9 @@ List<String> orderCategories(List<String> rank) {
 /// The order every category picker lists categories in: the user's own use
 /// first, the default order before any history.
 final categoryOrderProvider = Provider<List<String>>((ref) {
-  ref.watch(customCategoriesProvider);
+  ref
+    ..watch(customCategoriesProvider)
+    ..watch(customSubcategoriesProvider);
   final rank = ref.watch(categoryRankProvider).value ?? const <String>[];
   return orderCategories(rank);
 });
