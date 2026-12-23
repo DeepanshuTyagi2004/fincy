@@ -63,7 +63,7 @@ Phase 0 (architecture) was approved on 2026-11-09. The engine foundation, the ap
 
 ## In progress
 
-**Audit fixes, autonomous mode (2026-12-23).** One PR per task (small tasks grouped), merged to `main` when CI is green, then the branch is deleted. Ticks in `docs/audits/2026-12-22-full-audit.md` are what is merged: 98 of 99. The one left, #82, needs real ICICI and SBI messages from the owner. Deploy the backend before the app: the app needs its new settle-up and retry-id fields, and three migrations run with it.
+**Audit fixes, autonomous mode (2026-12-23).** One PR per task (small tasks grouped), merged to `main` when CI is green, then the branch is deleted. Ticks in `docs/audits/2026-12-22-full-audit.md` are what is merged: 98 of 99. The one left, #82, needs real ICICI and SBI messages from the owner. Deploy the backend before the app: the app needs its new settle-up and retry-id fields, and four migrations run with it.
 
 Branch `feat/missed-money` (#192-#195, from `main` 67534ab4): 10 tasks built and reviewed per task, final whole-branch review (Opus), one fix wave and its re-review, then the residual fix (a later message with a different UTR never merges into a statement-only row) and its re-review. Merged into `main` (with PRs #41-#42 merged in first) and pushed on 2026-12-13 at the owner's request, after a green full gate on the merged tree (app 3,773 tests 25,680/25,680 lines, engine 1,637 5,136/5,136, Gradle, backend 560). Next: owner device check (Waiting on owner).
 
