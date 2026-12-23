@@ -39,6 +39,7 @@ import {
   updateGroup,
   updateSplit,
   balanceSummary,
+  splitAllowance,
 } from './splits.service.js';
 
 export interface SplitsDeps {
@@ -186,6 +187,11 @@ export function splitsRouter(deps: SplitsRouterDeps): Router {
 
   router.post('/splits/ticket', rateLimit('split_ticket', 30, 60, (req) => req.userId!), async (req, res) => {
     res.json(await issueTicket(req.em, req.userId!, now()));
+  });
+
+  // Before `/splits/:id`, which would otherwise take `allowance` for a split id.
+  router.get('/splits/allowance', rateLimit('split_allowance', 30, 60, (req) => req.userId!), async (req, res) => {
+    res.json(await splitAllowance(req.em, req.userId!, entitlements, now()));
   });
 
   router.post('/splits', async (req, res) => {

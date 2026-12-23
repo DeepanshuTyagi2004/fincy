@@ -387,6 +387,7 @@ describe('purge', () => {
       await registerFileJobs(boss, t.db.orm, blobs);
       await boss.send(FILE_PURGE_QUEUE, {});
       await vi.waitFor(() => expect(info).toHaveBeenCalledWith('files_purge', { removed: expect.any(Number) }), { timeout: 10_000 });
+      expect(info).toHaveBeenCalledWith('bank_samples_purge', { cleared: 0 });
       expect((await boss.getSchedules()).map((s) => [s.name, s.cron])).toContainEqual([FILE_PURGE_QUEUE, FILE_PURGE_CRON]);
     } finally {
       info.mockRestore();

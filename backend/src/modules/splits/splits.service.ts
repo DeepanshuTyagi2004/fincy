@@ -23,6 +23,14 @@ export const FREE_DAILY_SPLITS_WITH_TICKET = 5;
 export const TICKET_MIN_AGE_MS = 10_000;
 const IST_OFFSET_MS = 5.5 * 60 * 60 * 1000;
 
+export type SplitStep = 'open' | 'wait' | 'limit';
+
+/** What the next save needs after `count` splits today: nothing, a countdown ticket, or Premium (#65). */
+function splitStep(count: number, premium: boolean): SplitStep {
+  if (premium || count < FREE_DAILY_SPLITS) return 'open';
+  return count < FREE_DAILY_SPLITS_WITH_TICKET ? 'wait' : 'limit';
+}
+
 /** IST calendar day (YYYY-MM-DD) of an instant. IST has no DST. */
 export function istDay(at: Date): string {
   return new Date(at.getTime() + IST_OFFSET_MS).toISOString().slice(0, 10);
@@ -524,6 +532,12 @@ export async function splitsToday(em: EntityManager, userId: string, day: string
   return found.length === 0 ? 0 : Number(found[0]!.count);
 }
 
+/** Advice for the app before it shows the split form (read-only; saving still enforces the limit). */
+export async function splitAllowance(em: EntityManager, userId: string, entitlements: EntitlementPort, now: Date) {
+  const count = await splitsToday(em, userId, istDay(now));
+  return { step: splitStep(count, await entitlements.isPremium(em, userId, now)), splitsToday: count };
+}
+
 export async function issueTicket(em: EntityManager, userId: string, now: Date) {
   const day = istDay(now);
   // Opportunistic purge: tickets only matter on their own IST day.
@@ -652,10 +666,9 @@ async function insertSplit(
     );
     const locked = await rows(tem, 'select count from split_counters where user_id = ? and day = ? for update', [userId, day]);
     const count = Number(locked[0]!.count);
-    if (!premium && count >= FREE_DAILY_SPLITS) {
-      if (count >= FREE_DAILY_SPLITS_WITH_TICKET) throw new HttpError(402, 'split_limit', { splitsToday: count });
-      await consumeTicket(tem, userId, day, input, now, count);
-    }
+    const step = splitStep(count, premium);
+    if (step === 'limit') throw new HttpError(402, 'split_limit', { splitsToday: count });
+    if (step === 'wait') await consumeTicket(tem, userId, day, input, now, count);
     let split!: { id: string };
     await sparingThoseOut(tem, [input.groupId], async () => {
       split = tem.create(SplitSchema, {
