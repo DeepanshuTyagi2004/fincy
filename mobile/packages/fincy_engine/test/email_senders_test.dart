@@ -125,4 +125,104 @@ void main() {
       expect(bankOf(from), isNull, reason: from);
     }
   });
+
+  group('a strict email in doubt is held', () {
+    for (final body in [
+      'You spent Rs 5,000 at Croma on 12-12-2026 with your card XX1234. '
+          'Convert it to easy EMI today.',
+      'Your transaction of Rs 5,000 at Croma on 12-12-2026 using card XX1234 '
+          'is eligible for EMI. Convert now.',
+      'In November you spent Rs 45,000 from A/c XX1234 at Croma and others. '
+          'Statement date 30-11-2026.',
+      'Cheque for Rs 5,000 deposited to A/c XX1234 on 23-12-2026 from Asha '
+          'Rao is in clearing.',
+      'Rs 500 debited from A/c XX1234 to Asha Rao on 01-12-2026. Ref no '
+          '634512345678.',
+      'Reminder: Rs 500 paid from A/c XX1234 to Asha Rao on 23-12-2026.',
+      'Get cashback: Rs 100 paid from A/c XX1234 to Asha Rao on 23-12-2026.',
+      'Rs 5,000 credited to your A/c XX1234 on 23-12-2026. Personal loan offer.',
+      'Total spends of Rs 5,000 debited from A/c XX1234 this month, on '
+          '23-12-2026.',
+      'Payment of Rs 500 from A/c XX1234 is pending. Ref no 634512345678.',
+      'Your EMI of Rs 500 paid from A/c XX1234 is due on 23-12-2026.',
+      'Summary of your transactions: Rs 500 debited from A/c XX1234 on '
+          '23-12-2026.',
+      'Rs 500 debited from A/c XX1234 to Asha Rao on Dec 12, 2026. Ref no '
+          '634512345678.',
+      'Request of Rs 500 paid from A/c XX1234 received on 23-12-2026.',
+      'Win big! Rs 500 paid from A/c XX1234 to Asha Rao on 23-12-2026.',
+    ]) {
+      test(body, () async {
+        final engine = await openTestEngine();
+        addTearDown(engine.close);
+        await engine.ingestEmails([
+          emailOf(from: 'alerts@dbs.com', body: body, at: at),
+        ]);
+        expect(
+          (await engine.watchLedger().first).where(
+            (e) => e.ledgerClass != LedgerClass.needsReview,
+          ),
+          isEmpty,
+        );
+      });
+    }
+
+    for (final body in [
+      'Rs 20 debited from your account XX1234 to Asha Rao on 22-12-2026.',
+      'Rs 20 debited from your account XX1234 to Asha Rao on Dec 23, 2026. '
+          'Ref no 634512345678. If not done by you, call us. Never share your '
+          'OTP.',
+    ]) {
+      test('a plain one counts: $body', () async {
+        final engine = await openTestEngine();
+        addTearDown(engine.close);
+        await engine.ingestEmails([
+          emailOf(from: 'alerts@dbs.com', body: body, at: at),
+        ]);
+        final rows = await engine.watchLedger().first;
+        expect(rows.single.ledgerClass, LedgerClass.spend);
+      });
+    }
+  });
+
+  test('a sender the user added is trusted, under its bank', () async {
+    final engine = await openTestEngine();
+    addTearDown(engine.close);
+    await engine.addEmailSender('alerts@dbs.com');
+    await engine.ingestEmails([
+      emailOf(
+        from: 'alerts@dbs.com',
+        body: 'Rs 20 debited from your account XX1234 to Asha Rao.',
+        at: at,
+      ),
+    ]);
+    final row = (await engine.watchLedger().first).single;
+    expect(row.ledgerClass, LedgerClass.spend);
+    expect(
+      row.bank,
+      parser.rowNameOf(bundle.banks.firstWhere((b) => b.id == 'dbs')),
+    );
+  });
+
+  test('a long run of gaps in an email is read in a moment', () {
+    final sender = parser.emailSender('alerts@dbs.com', const {})!;
+    final watch = Stopwatch()..start();
+    for (final gap in [
+      'on${' ' * 50000}x',
+      'date${' ' * 50000}x',
+      '\n' * 50000,
+      '\n ' * 25000,
+      '\r\n' * 25000,
+    ]) {
+      parser.parseEmail(
+        emailOf(
+          from: 'alerts@dbs.com',
+          body: 'Rs 20 debited from your account XX1234 $gap',
+          at: at,
+        ),
+        sender,
+      );
+    }
+    expect(watch.elapsed, lessThan(const Duration(seconds: 10)));
+  });
 }

@@ -136,15 +136,16 @@ final class Parser {
   EmailSender? emailSender(String from, Map<String, String?> userSenders) {
     final address = from.trim().toLowerCase();
     if (!_address.hasMatch(address)) return null;
+    // A sender the user added is trusted: the user chose it.
+    final added = userSenders.containsKey(address);
     for (final b in _bundle.banks) {
       for (final s in b.emailSenders) {
         if (_sentBy(address, s)) {
-          return EmailSender(b);
+          return EmailSender(b, strict: b.strict && !added);
         }
       }
     }
-    if (!userSenders.containsKey(address)) return null;
-    return EmailSender(_byId[userSenders[address]]);
+    return added ? EmailSender(_byId[userSenders[address]]) : null;
   }
 
   /// One `@`, and a host with no empty label.
@@ -172,9 +173,9 @@ final class Parser {
       codes: bank == null ? const {} : bank.senders.toSet(),
       bank: bank == null ? unknownEmailBank : _bankNameOf(bank.senders.first),
     );
-    return bank == null || !bank.strict
-        ? outcome
-        : _heldUnless(outcome, (facts) => isPlainEmail(text, facts));
+    return sender.strict
+        ? _heldUnless(outcome, (facts) => isPlainEmail(text, facts))
+        : outcome;
   }
 
   /// [outcome], held for the user when it is a generic reading that [plain]
@@ -212,10 +213,9 @@ final class Parser {
       bank: bank == null ? app.name : _bankNameOf(bank.senders.first),
     );
     if (!app.strict) return outcome;
-    final body = n.text.reveal().trim();
     return _heldUnless(
       outcome,
-      (facts) => isPlainAlert(body.isEmpty ? n.title.reveal() : body, facts, [
+      (facts) => isPlainNotification(n.title.reveal(), n.text.reveal(), facts, [
         app.name,
         if (bank != null) ...[bank.name, rowNameOf(bank)],
       ]),
@@ -977,7 +977,10 @@ bool _matchesAny(List<RegExp> patterns, String text) =>
 /// The sender of a bank email: the bank behind it, or null for a sender the
 /// user added without naming a bank.
 final class EmailSender {
-  const EmailSender(this.bank);
+  const EmailSender(this.bank, {this.strict = false});
 
   final BankInfo? bank;
+
+  /// Its mail counts by itself only when plain (see `strict.dart`).
+  final bool strict;
 }

@@ -1,19 +1,30 @@
 import '../domain/money.dart';
+import '../domain/time.dart';
 import '../domain/transaction.dart';
 
 /// What a `strict` source must say before a generic reading of it counts by
 /// itself: many of the newly listed apps and bank domains send offers and
 /// requests beside their alerts, so only a plain alert is trusted. Anything
-/// else is held for the user, never dropped.
+/// else, and anything in doubt, is held for the user, never dropped.
 
 const _amount = r'(?:₹|rs\.?|inr)\s*(?<amount>\d[\d,]*(?:\.\d{1,2})?)';
 const _money = r'(?:₹|rs\.?|inr)\s*-?\d[\d,]*(?:\.\d{1,2})?';
 
-/// A name: a few words with no sentence break and none of the words that
-/// would carry the sentence on ("last month", "worth", "in 5 minutes").
-const _word =
+/// Words that carry a sentence on ("last month", "worth", "in 5 minutes") or
+/// put it in doubt ("yesterday", "request", "reward"): none is part of a name.
+const _noName =
     r'(?!(?:in|on|at|to|from|for|of|is|was|will|your|you|if|when|after|worth'
-    r'|last|next|today|now|and|via|using|thru|through|ref|upi|rs|inr)(?![\w@.]))'
+    r'|last|next|today|tonight|now|and|via|using|thru|through|ref|upi|rs|inr'
+    r'|yesterday|tomorrow|ago|days?|week|month|year|earlier|again|soon|by|this'
+    r'|that|with|our|their|here|not|never|could|would|can|might|be|been|have'
+    r'|request|requested|pending|processing|awaiting|failed|declined|reversed'
+    r'|due|emi|loan|offer|rewards?|cashback|voucher|coupon|points|bonus|festive'
+    r'|season|instantly|win|won|claim|apply|accept|approve|verify|click|get'
+    r'|free|limit|pay|collect)(?![\w@.]))';
+
+/// A name: a few words with no sentence break and none of [_noName].
+const _word =
+    '$_noName'
     r'(?:(?:(?:dr|mr|mrs|ms|[a-z])\.)+'
     r'|[a-z0-9&()*][a-z0-9&()*_@/.\x27-]*[a-z0-9)*]|[a-z0-9&])';
 const _name = '$_word(?:\\s+$_word){0,5}';
@@ -42,7 +53,7 @@ String _tails(Iterable<String> names) {
       r'|(?:your\s+)?(?:av(?:ai)?l(?:able)?\.?\s*)?bal(?:ance)?\.?\s*(?:is\s*)?'
       '[:-]?\\s*$_money'
       r'|(?:via|using|thru|through)\s+upi'
-      '|(?:$known|(?:[a-z&]+\\s+){0,3}bank)'
+      '|(?:$known|(?:$_noName[a-z&]+\\s+){0,3}bank)'
       ')){0,$_mostTails}[\\s.!]*\$';
 }
 
@@ -83,16 +94,130 @@ bool isPlainAlert(String text, TransactionFacts facts, List<String> names) {
   });
 }
 
-final _transactionDate = RegExp(
-  '\\b(?:on|dated|date(?:\\s+and\\s+time)?)\\s*[:-]?\\s*'
-  r'(?:\d{4}-\d{2}-\d{2}'
-  r'|\d{1,2}[-/. ]?(?:\d{1,2}(?=[-/.])|(?:jan|feb|mar|apr|may|jun|jul|aug|sep'
-  r'|oct|nov|dec)[a-z]*)[-/., \x27]*\d{2,4}\b)',
+/// An offer, a reminder, a summary or money not moved yet.
+final _doubt = RegExp(
+  r'\b(?:emi|loan|offers?|cashback|rewards?|voucher|coupon|eligible|apply'
+  r'|claim|win|won|enroll?|pre-?approved|instantly|festive|season'
+  r'|convert (?:it|your|this|now|to)|avail (?:now|it|this|the)'
+  r'|clearing|cheque|chq|pending|processing|requested|request|reminder'
+  r'|scheduled|overdue|yesterday|tomorrow|ago|so far|summary'
+  r'|(?:will|shall|can) be|(?:is|amount|payment|bill) due|due (?:on|date|by)'
+  r'|statement (?:date|period|for|is|generated)|total spends?'
+  r'|(?:this|last|next) (?:week|month|year)'
+  r'|in (?:january|february|march|april|may|june|july|august|september'
+  r'|october|november|december))\b',
   caseSensitive: false,
 );
 
-/// Whether a bank email says enough to count: the account, and a reference or
-/// the day of the transaction.
+const _month =
+    r'(?<month>jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?'
+    r'|july?|aug(?:ust)?|sep(?:t(?:ember)?)?|oct(?:ober)?|nov(?:ember)?'
+    r'|dec(?:ember)?)\b';
+
+/// The ways a message writes a day. A number pair with no year counts only
+/// after "on" or "dated": "24/7" is no date. No gap is unbounded.
+final _dates = [
+  RegExp(r'\b(?<year>\d{4})-(?<number>\d{2})-(?<day>\d{2})\b'),
+  RegExp(
+    r'(?<![\d./-])(?<day>\d{1,2})[-/.](?<number>\d{1,2})[-/.]'
+    r'(?<year>\d{4}|\d{2})(?![\d/-])',
+  ),
+  RegExp(
+    r'\b(?:on|dated) (?<day>\d{1,2})[-/](?<number>\d{1,2})(?![\d./-])',
+    caseSensitive: false,
+  ),
+  RegExp(
+    r'(?<!\d)(?<day>\d{1,2})(?:st|nd|rd|th)?[- ]?' +
+        _month +
+        r"(?:[- ,']{0,2}(?<year>\d{4}|\d{2})(?![\d:]))?",
+    caseSensitive: false,
+  ),
+  RegExp(
+    r'\b' +
+        _month +
+        r" (?<day>\d{1,2})(?!\d)(?:st|nd|rd|th)?(?:,? (?<year>\d{4}))?",
+    caseSensitive: false,
+  ),
+];
+
+const _months = [
+  'jan', 'feb', 'mar', 'apr', 'may', 'jun', //
+  'jul', 'aug', 'sep', 'oct', 'nov', 'dec',
+];
+
+/// Whether each day [text] quotes is the IST day of [at] or the day before.
+/// An older or later one tells of another time than the alert's.
+bool _datesAreNow(String text, DateTime at) {
+  final ist = istWallClock(at);
+  final today = DateTime.utc(ist.year, ist.month, ist.day);
+  final days = [today, today.subtract(const Duration(days: 1))];
+  return _dates.every(
+    (pattern) => pattern.allMatches(text).every((m) {
+      String? group(String name) =>
+          m.groupNames.contains(name) ? m.namedGroup(name) : null;
+      final written = group('month');
+      final month = written == null
+          ? int.parse(group('number')!)
+          : _months.indexOf(written.substring(0, 3).toLowerCase()) + 1;
+      final year = int.tryParse(group('year') ?? '');
+      return days.any(
+        (d) =>
+            d.day == int.parse(group('day')!) &&
+            d.month == month &&
+            (year == null || d.year % 100 == year % 100),
+      );
+    }),
+  );
+}
+
+/// What a title may say beside a plain alert, besides the app's and bank's
+/// names. Any other word (an offer, a question, "processing") holds it.
+const _titleWords = {
+  'a', 'account', 'acct', 'alert', 'alerts', 'bank', 'c', 'complete', //
+  'completed', 'credit', 'credited', 'debit', 'debited', 'done', 'from', 'inr',
+  'money', 'of', 'paid', 'payment', 'received', 'rs', 'sent', 'success',
+  'successful', 'successfully', 'to', 'transaction', 'txn', 'upi', 'you',
+  'your',
+};
+
+final _words = RegExp('[a-z]+');
+
+bool _plainTitle(String title, TransactionFacts facts, List<String> names) {
+  if (title.isEmpty || isPlainAlert(title, facts, names)) return true;
+  if (title.length > _longestAlert || title.contains('?')) return false;
+  final known = {
+    ..._titleWords,
+    for (final n in names)
+      ..._words.allMatches(n.toLowerCase()).map((m) => m[0]!),
+  };
+  return _words
+      .allMatches(title.toLowerCase())
+      .every((m) => known.contains(m[0]));
+}
+
+/// Whether a notification is one completed-payment alert of its own day, with
+/// nothing in its title or body that puts it in doubt. With no body, the title
+/// is read as the alert.
+bool isPlainNotification(
+  String title,
+  String body,
+  TransactionFacts facts,
+  List<String> names,
+) {
+  final text = '$title\n$body';
+  return !_doubt.hasMatch(text) &&
+      _datesAreNow(text, facts.occurredAt) &&
+      (body.trim().isEmpty
+          ? isPlainAlert(title, facts, names)
+          : isPlainAlert(body, facts, names) &&
+                _plainTitle(title.trim(), facts, names));
+}
+
+/// Whether a bank email says enough to count: the account, a reference or the
+/// day of the transaction, no other day and nothing that puts it in doubt.
 bool isPlainEmail(String text, TransactionFacts facts) =>
     facts.accountLast4 != null &&
-    (facts.reference != null || _transactionDate.hasMatch(text));
+    (facts.reference != null ||
+        _dates.any((pattern) => pattern.hasMatch(text))) &&
+    !_doubt.hasMatch(text) &&
+    _datesAreNow(text, facts.occurredAt);
