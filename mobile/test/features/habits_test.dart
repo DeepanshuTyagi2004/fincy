@@ -478,11 +478,11 @@ void main() {
           ],
         );
         addTearDown(container.dispose);
-        final sub = container.listen(habitsProvider, (_, _) {});
-        addTearDown(sub.close);
-        final data = await tester.runAsync(
-          () => container.read(habitsProvider.future),
-        );
+        final data = await tester.runAsync(() {
+          // Listened to in real time: work started on the fake clock may never end.
+          addTearDown(container.listen(habitsProvider, (_, _) {}).close);
+          return container.read(habitsProvider.future);
+        });
         expect(data, isNotNull);
       });
     }
@@ -523,11 +523,11 @@ void main() {
         ],
       );
       addTearDown(container.dispose);
-      final sub = container.listen(spendHeatmapProvider, (_, _) {});
-      addTearDown(sub.close);
-      final mini = (await tester.runAsync(
-        () => container.read(spendHeatmapProvider.future),
-      ))!;
+      final mini = (await tester.runAsync(() {
+        // Listened to in real time: work started on the fake clock may never end.
+        addTearDown(container.listen(spendHeatmapProvider, (_, _) {}).close);
+        return container.read(spendHeatmapProvider.future);
+      }))!;
       int total(List<List<Paise>> h) =>
           h.expand((r) => r).fold(0, (a, p) => a + p.value);
       expect(total(habits.heat), entries.single.amount.value);
