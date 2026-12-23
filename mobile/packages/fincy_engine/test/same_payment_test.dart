@@ -66,6 +66,7 @@ void main() {
               receivedAt: when ?? at(5),
               outcome: 'parsed',
               bank: Value(bank),
+              accountLast4: Value(accountLast4),
               channel: Value(channel.name),
             ),
           );
@@ -78,7 +79,12 @@ void main() {
   }
 
   /// A message that reaches row [txnId] by itself.
-  Future<int> join(int txnId, Channel channel, {String? bank}) async {
+  Future<int> join(
+    int txnId,
+    Channel channel, {
+    String? bank,
+    String? accountLast4,
+  }) async {
     final db = engine.database;
     final event = await db
         .into(db.sourceEvents)
@@ -89,6 +95,7 @@ void main() {
             receivedAt: at(5),
             outcome: 'parsed',
             bank: Value(bank),
+            accountLast4: Value(accountLast4),
             channel: Value(channel.name),
           ),
         );
@@ -1224,6 +1231,127 @@ void main() {
       },
     );
 
+    test('and gives up what its deleted email copy filled', () async {
+      final entry = await typed();
+      await engine.ingestEmails([
+        emailOf(
+          body:
+              'Rs.450.00 is debited from your HDFC Bank Debit Card ending 1234 '
+              'at SWIGGY on 08 Dec, 2026 at 15:30:00.',
+          at: at(8, 10, 20),
+        ),
+      ]);
+      final mail = (await ledger()).singleWhere((e) => e.id != entry).id;
+      final before = await engine.database.transactionById(entry);
+      await engine.linkSamePayment(entry, mail);
+      final linked = await engine.database.transactionById(entry);
+      expect((linked.bank, linked.accountLast4), ('HDFC', '1234'));
+
+      await engine.deleteEmailOnlyTransactions();
+
+      expect(await engine.database.transactionById(entry), before);
+      final reading = StatementReading(
+        bankId: 'hdfc',
+        accountLast4: '9999',
+        from: DateTime.utc(2026, 12, 8),
+        to: DateTime.utc(2026, 12, 8),
+        rows: [
+          StatementRow(
+            day: DateTime.utc(2026, 12, 8),
+            amount: const Paise(45000),
+            direction: Direction.debit,
+            balance: const Paise(950000),
+            payee: CounterpartyName.tryFrom('SWIGGY'),
+            reference: null,
+            positionInDay: 0,
+          ),
+        ],
+        unreadable: 0,
+      );
+      await engine.importStatement(reading, bank: 'HDFC', accountLast4: '9999');
+      expect(await spend(), const Paise(20000));
+    });
+
+    test('and keeps what another copy also says, until its undo', () async {
+      final entry = await typed();
+      final before = await snapshot();
+      final mail = await add(
+        channel: Channel.email,
+        when: at(8),
+        accountLast4: '1234',
+      );
+      final sms = await add(when: at(8), accountLast4: '1234');
+      await engine.linkSamePayment(entry, mail);
+      await engine.linkSamePayment(entry, sms);
+
+      await engine.deleteEmailOnlyTransactions();
+
+      var row = await engine.database.transactionById(entry);
+      expect((row.bank, row.accountLast4), ('HDFC', '1234'));
+      await engine.unlinkSamePayment(sms);
+      row = await engine.database.transactionById(entry);
+      expect((row.bank, row.accountLast4), ('Manual', null));
+      expect((await snapshot()).first.first, before.first.single);
+    });
+
+    test('and so does one it is a copy of', () async {
+      final entry = await typed(split: false);
+      final mail = await add(
+        channel: Channel.email,
+        when: at(8),
+        accountLast4: '1234',
+      );
+      await engine.setExcluded(mail, excluded: true);
+      await engine.linkSamePayment(entry, mail);
+      final top = await typed();
+      final before = await engine.database.transactionById(top);
+      await engine.linkSamePayment(top, entry);
+      expect((await engine.database.transactionById(top)).bank, 'HDFC');
+
+      await engine.deleteEmailOnlyTransactions();
+
+      expect((await ledger()).single.copyIds, [entry]);
+      expect(await engine.database.transactionById(top), before);
+    });
+
+    test('and keeps the note given to its deleted email copy', () async {
+      final entry = await typed();
+      final mail = await add(channel: Channel.email, when: at(8));
+      final db = engine.database;
+      await db
+          .into(db.userDecisions)
+          .insert(
+            UserDecisionsCompanion.insert(
+              txnId: mail,
+              kind: 'note',
+              value: 'dinner',
+              decidedAt: at(8),
+            ),
+          );
+      await engine.linkSamePayment(entry, mail);
+
+      await engine.deleteEmailOnlyTransactions();
+
+      expect((await ledger()).single.note, 'dinner');
+    });
+
+    test('when it holds an email as the copy of a second SMS', () async {
+      final entry = await typed();
+      await engine.linkSamePayment(entry, await add(when: at(8)));
+      await join(entry, Channel.email);
+      await engine.clearSplitShare(entry);
+      final second = await add(when: at(8, 11));
+      expect(await engine.linkSamePayment(second, entry), (
+        keptId: second,
+        copyId: entry,
+      ));
+
+      await engine.deleteEmailOnlyTransactions();
+
+      expect(await exists(entry), isTrue);
+      expect((await ledger()).single.directCopyIds, [entry]);
+    });
+
     test('and two of them stay linked when their email goes', () async {
       final entry = await typed();
       final other = await typed(split: false);
@@ -1253,6 +1381,21 @@ void main() {
       await engine.unlinkSamePayment(b);
       expect(await bank(), 'Manual');
     });
+  });
+
+  test('undo of one copy leaves what the other fills', () async {
+    final kept = await add();
+    final before = await snapshot();
+    final tea = await add(counterparty: 'TEA');
+    final swiggy = await add(counterparty: 'SWIGGY');
+    await engine.linkSamePayment(kept, tea);
+    await engine.linkSamePayment(kept, swiggy);
+
+    await engine.unlinkSamePayment(tea);
+
+    expect((await entry(kept)).counterparty, 'SWIGGY');
+    await engine.unlinkSamePayment(swiggy);
+    expect((await snapshot()).first.first, before.first.single);
   });
 
   test('undo keeps a bank a message on the kept row names', () async {
@@ -1293,6 +1436,44 @@ void main() {
     await engine.unlinkSamePayment(mail);
 
     expect((await engine.database.transactionById(app)).bank, 'Canara');
+    expect(await engine.balanceGaps(now: at(13)), isEmpty);
+  });
+
+  test('a typed entry whose email copy went is in no balance check', () async {
+    await engine.balanceGaps(now: DateTime.utc(2026, 12));
+    IncomingSms canara(String kind, int rupees, int balance, DateTime when) =>
+        smsOf(
+          'An amount of INR $rupees.00 has been $kind to your account XXX111 '
+          'on ${when.day.toString().padLeft(2, '0')}/12/2026. Total Avail.bal '
+          'INR $balance.00.- Canara Bank',
+          when,
+          sender: 'VM-CANBNK',
+        );
+    await engine.ingest([canara('CREDITED', 10000, 10000, at(5))]);
+    await engine.ingestEmails([
+      emailOf(
+        from: 'canarabank@canarabank.com',
+        body:
+            'Dear Customer, Thanking you for banking with Canara Bank. An '
+            'amount of INR 500.00 has been DEBITED on 06/12/26 from your '
+            'account XXX111 to NAME with UPI Ref No.:123456789012.',
+        at: at(6, 10),
+      ),
+    ]);
+    final mail = (await ledger())
+        .singleWhere((e) => e.channels.contains(Channel.email))
+        .id;
+    final entry = await engine.addManualExpense(
+      amount: const Paise(50000),
+      occurredAt: at(6, 9),
+      label: 'tea',
+    );
+    await engine.setSplitShare(entry, splitId: 's1', myShare: const Paise(1));
+    await engine.linkSamePayment(entry, mail);
+
+    await engine.deleteEmailOnlyTransactions();
+    await engine.ingest([canara('DEBITED', 500, 9500, at(6, 10, 5))]);
+
     expect(await engine.balanceGaps(now: at(13)), isEmpty);
   });
 
@@ -1449,8 +1630,15 @@ void main() {
         r['id']! as int,
     };
 
-    final typed = <int>{};
+    // The bank and account each typed entry was added with.
+    final typed = <int, (String, String?)>{};
     final split = <int>{};
+    final emailRows = <int>{};
+    // What the steps should have made of it, kept apart from the engine's own
+    // links: the kept payment of each copy.
+    final linked = <int, int>{};
+    // Typed entries that a message joined while they named no account.
+    final named = <int>{};
     // The payment each message made. One that joined later has none.
     final made = <int, int>{};
     final emails = <int>{};
@@ -1461,12 +1649,17 @@ void main() {
       final kind = random.nextInt(5);
       final int id;
       if (kind < 2) {
+        final (bank, account) = random.nextInt(4) == 0
+            ? ('HDFC', '1234')
+            : ('Manual', null);
         id = await engine.addManualExpense(
           amount: const Paise(45000),
           occurredAt: at(8),
           label: 'tea',
+          bank: bank,
+          accountLast4: account,
         );
-        typed.add(id);
+        typed[id] = (bank, account);
         if (kind == 0) {
           split.add(id);
           await engine.setSplitShare(
@@ -1483,7 +1676,12 @@ void main() {
           inbox.add((id: inbox.length + 1, sms: sms));
           await engine.ingest([sms]);
         } else if (kind == 3) {
-          await add(channel: Channel.email, when: at(8));
+          await add(
+            channel: Channel.email,
+            // Days from the SMS, which would join it.
+            when: at(4),
+            accountLast4: pick([null, '1234', '9999']),
+          );
         } else {
           await add(
             channel: Channel.notification,
@@ -1495,7 +1693,10 @@ void main() {
             .singleWhere((e) => !before.containsKey(e.key));
         id = row;
         made[event] = row;
-        if (kind == 3) emails.add(event);
+        if (kind == 3) {
+          emails.add(event);
+          emailRows.add(id);
+        }
       }
       if (random.nextInt(8) == 0) {
         await engine.setExcluded(id, excluded: true);
@@ -1504,19 +1705,21 @@ void main() {
       steps.add('$id is $what');
     }
 
+    bool isUnder(int id, int top) =>
+        id == top || linked[id] != null && isUnder(linked[id]!, top);
+
     Future<void> check() async {
       final copies = await links();
       final held = await holders();
       final rows = await rowIds();
       final shown = await ledger();
-      // Each row is listed, or hidden under a payment that is.
+      expect(copies, linked, reason: 'links');
       expect(
-        {for (final e in shown) e.id, ...copies.keys},
-        rows,
+        {for (final e in shown) e.id},
+        rows.difference({...linked.keys}),
         reason: 'every row is shown or linked',
       );
-      expect(shown.map((e) => e.id), isNot(contains(isIn(copies.keys))));
-      expect(rows, containsAll(typed), reason: 'typed entries stay');
+      expect(rows, containsAll(typed.keys), reason: 'typed entries stay');
       for (final id in split) {
         expect(await decision(id, 'splitShare'), isNotNull, reason: 'split');
       }
@@ -1532,19 +1735,44 @@ void main() {
       );
       expect(
         held.values,
-        isNot(contains(isIn(typed.difference({...copies.values})))),
+        isNot(contains(isIn({...typed.keys}.difference({...linked.values})))),
         reason: 'a typed entry with no copy holds no message',
       );
       for (final MapEntry(key: event, value: row) in made.entries) {
-        expect(held[event], root(copies, row), reason: 'message $event');
+        expect(held[event], root(linked, row), reason: 'message $event');
       }
+      final counted = shown.where((e) => !e.excluded).map((e) => e.id);
       expect(
         (await spend()).value,
-        shown
-            .where((e) => !e.excluded && e.ledgerClass == LedgerClass.spend)
-            .fold(0, (sum, e) => sum + e.amount.value),
+        counted.fold(
+          0,
+          (sum, id) => sum + (split.contains(id) ? 20000 : 45000),
+        ),
         reason: 'total',
       );
+      // Without a copy that has messages, only another typed entry can have
+      // told a typed one its bank and account.
+      for (final MapEntry(key: id, value: (bank, account)) in typed.entries) {
+        final under = [
+          for (final copy in linked.keys)
+            if (copy != id && isUnder(copy, id)) copy,
+        ];
+        if (!under.every(typed.containsKey)) continue;
+        final row = await engine.database.transactionById(id);
+        final others = [for (final copy in under) typed[copy]!];
+        expect(
+          row.bank,
+          isIn([bank, if (bank == 'Manual') ...others.map((o) => o.$1)]),
+          reason: 'bank of $id',
+        );
+        // Accepted: the account a message gave a typed entry stays.
+        if ([id, ...under].any(named.contains)) continue;
+        expect(
+          row.accountLast4,
+          isIn([account, if (account == null) ...others.map((o) => o.$2)]),
+          reason: 'account of $id',
+        );
+      }
     }
 
     await check();
@@ -1552,31 +1780,36 @@ void main() {
       final copies = await links();
       final held = await holders();
       final shown = [for (final e in await ledger()) e.id]..sort();
-      switch (random.nextInt(10)) {
+      switch (random.nextInt(11)) {
         case < 4 when shown.length > 1:
           final a = pick(shown);
           final b = pick(shown.where((id) => id != a).toList());
           steps.add('link $a $b');
           final before = await state();
-          var linked = await engine.linkSamePayment(a, b);
-          if (linked != null) {
-            await engine.unlinkSamePayment(linked.copyId);
+          final pair = await engine.linkSamePayment(a, b);
+          expect(pair == null, split.containsAll([a, b]));
+          if (pair != null) {
+            await engine.unlinkSamePayment(pair.copyId);
             expect(await state(), before, reason: 'undo is exact');
-            linked = await engine.linkSamePayment(a, b);
+            expect(await engine.linkSamePayment(a, b), pair);
+            linked[pair.copyId] = pair.keptId;
           }
         case 4 when copies.isNotEmpty:
           final copy = pick(copies.keys.toList());
           steps.add('undo $copy');
           await engine.unlinkSamePayment(copy);
+          linked.remove(copy);
         case 5 when copies.isNotEmpty:
           final kept = root(copies, pick(copies.keys.toList()));
           steps.add('undo all of $kept');
           await engine.unlinkAllCopies(kept);
+          linked.removeWhere((copy, _) => isUnder(copy, kept));
         // Only a payment that holds a message is joined by another.
         case 6 || 7 when held.isNotEmpty:
-          final onTyped = held.values.where(typed.contains).toList();
+          final onTyped = held.values.where(typed.containsKey).toList();
           final row = pick(onTyped.isEmpty ? held.values.toList() : onTyped);
-          final own = (await engine.database.transactionById(row)).bank;
+          final TxnRow(bank: own, :accountLast4) = await engine.database
+              .transactionById(row);
           // As ingest: a row with no bank is joined only by a message that
           // names none, and one a payment app named takes the bank.
           final (channel, bank) = pick([
@@ -1591,7 +1824,23 @@ void main() {
               "UPDATE transactions SET bank = '$bank' WHERE id = $row",
             );
           }
-          final event = await join(row, channel, bank: bank);
+          // And one that names an account fits it, or gives the row its own.
+          final account = bank == 'HDFC' && random.nextBool()
+              ? accountLast4 ?? '1234'
+              : null;
+          if (account != null && accountLast4 == null) {
+            if (typed.containsKey(row)) named.add(row);
+            await engine.database.customStatement(
+              "UPDATE transactions SET account_last4 = '$account' "
+              'WHERE id = $row',
+            );
+          }
+          final event = await join(
+            row,
+            channel,
+            bank: bank,
+            accountLast4: account,
+          );
           steps.add('${channel.name} $event joins $row');
           joined.add(event);
           if (channel == Channel.email) emails.add(event);
@@ -1602,12 +1851,36 @@ void main() {
           steps.add('delete emails');
           final rows = await rowIds();
           await engine.deleteEmailOnlyTransactions();
-          expect(await engine.database.emailOnlyTransactionIds(), isEmpty);
+          final gone = rows.difference(await rowIds());
+          expect(emailRows, containsAll(gone), reason: 'only emails go');
+          // One stays when a payment it is linked to has another message: a
+          // copy only for one that joined, and could be told of by it alone.
+          final others = held.keys.where((e) => !emails.contains(e));
+          for (final id in emailRows.intersection(rows)) {
+            final top = root(linked, id);
+            final keeps = others.where((e) => held[e] == top);
+            if (keeps.every((e) => id != top && !joined.contains(e))) {
+              expect(gone, contains(id), reason: 'email $id goes');
+            }
+          }
+          // The copies of a payment that went are copies of the one above it.
+          // Accepted: with none above, each is a payment again, also when two
+          // typed entries were linked to that email.
+          for (final id in gone) {
+            final above = linked.remove(id);
+            for (final copy in [...linked.keys]) {
+              if (linked[copy] != id) continue;
+              above == null ? linked.remove(copy) : linked[copy] = above;
+            }
+          }
           // An email the kept payment holds since is no longer its own.
           made.removeWhere((event, _) => emails.contains(event));
           joined.removeAll(emails);
-          final gone = rows.difference(await rowIds());
-          expect(gone.intersection({...made.values}), isEmpty);
+        case 10 when split.any(shown.contains):
+          final id = pick(split.where(shown.contains).toList());
+          steps.add('clear split of $id');
+          await engine.clearSplitShare(id);
+          split.remove(id);
       }
       await check();
     }
@@ -1616,6 +1889,7 @@ void main() {
     for (var left = await links(); left.isNotEmpty; left = await links()) {
       await engine.unlinkAllCopies(root(left, left.keys.first));
     }
+    linked.clear();
     await check();
   }
 

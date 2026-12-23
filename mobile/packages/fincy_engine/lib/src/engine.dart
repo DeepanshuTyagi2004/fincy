@@ -756,7 +756,7 @@ final class FincyEngine {
   /// email-only rows to go.
   Future<int> deleteEmailOnlyTransactions() async {
     final removed = await _db.transaction(() async {
-      await dropEmailCopies(_db);
+      await dropEmailCopies(_db, isBank: _isBank);
       final ids = await _db.emailOnlyTransactionIds();
       // The copies left under them are typed entries: those stay.
       for (final MapEntry(key: copy, value: kept) in (await sameCopies(
