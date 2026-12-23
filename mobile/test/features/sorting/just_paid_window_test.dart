@@ -14,7 +14,8 @@ Future<void> _wait([int ms = 200]) =>
     Future<void>.delayed(Duration(milliseconds: ms));
 
 // Two fixtures, as the same fixture twice is one payment (a duplicate).
-IncomingSms _shop(DateTime at, String shop) => shop.startsWith('SEPT')
+IncomingSms _shop(DateTime at, String shop) =>
+    shop.startsWith('SEPT') || shop.startsWith('NOV')
     ? fixtureSms('sbi_upi_debit', receivedAt: at, rename: {'CHAI POINT': shop})
     : fixtureSms('hdfc_upi_sent', receivedAt: at, rename: {'SWIGGY': shop});
 
@@ -23,18 +24,18 @@ bool _same(Iterable<String> a, List<String> b) =>
 
 void main() {
   group('justPaidPeriod', () {
-    test('is this IST month and the 2 before it', () {
-      // 10 Dec 2026 11:30 IST: 1 Oct 2026 IST to 1 Jan 2027 IST.
+    test('is this IST month and the one before it', () {
+      // 10 Dec 2026 11:30 IST: 1 Nov 2026 IST to 1 Jan 2027 IST.
       expect(justPaidPeriod(DateTime.utc(2026, 12, 10, 6)), (
-        fromUtc: DateTime.utc(2026, 9, 30, 18, 30),
+        fromUtc: DateTime.utc(2026, 10, 31, 18, 30),
         toUtc: DateTime.utc(2026, 12, 31, 18, 30),
       ));
     });
 
     test('moves on at the next IST month', () {
-      // 15 Jan 2027: 1 Nov 2026 IST to 1 Feb 2027 IST.
+      // 15 Jan 2027: 1 Dec 2026 IST to 1 Feb 2027 IST.
       expect(justPaidPeriod(DateTime.utc(2027, 1, 15, 6)), (
-        fromUtc: DateTime.utc(2026, 10, 31, 18, 30),
+        fromUtc: DateTime.utc(2026, 11, 30, 18, 30),
         toUtc: DateTime.utc(2027, 1, 31, 18, 30),
       ));
     });
@@ -43,7 +44,7 @@ void main() {
       // 18:30 UTC on 30 Nov 2026 is already 1 Dec in IST.
       expect(
         justPaidPeriod(DateTime.utc(2026, 11, 30, 18, 30)).fromUtc,
-        DateTime.utc(2026, 9, 30, 18, 30),
+        DateTime.utc(2026, 10, 31, 18, 30),
       );
       expect(
         justPaidPeriod(DateTime.utc(2026, 11, 30, 18, 30)).toUtc,
@@ -54,7 +55,7 @@ void main() {
     test('the last second of an IST month is still that month', () {
       // 18:29:59 UTC on 30 Nov 2026 is 23:59:59 IST, still November.
       expect(justPaidPeriod(DateTime.utc(2026, 11, 30, 18, 29, 59)), (
-        fromUtc: DateTime.utc(2026, 8, 31, 18, 30),
+        fromUtc: DateTime.utc(2026, 9, 30, 18, 30),
         toUtc: DateTime.utc(2026, 11, 30, 18, 30),
       ));
     });
@@ -157,11 +158,11 @@ void main() {
 
     test('Just paid has no card for a payment before the window', () async {
       await open([
-        _shop(DateTime.utc(2026, 9, 30, 10), 'SEPT SHOP'),
-        _shop(DateTime.utc(2026, 10, 5, 10), 'OCT SHOP'),
+        _shop(DateTime.utc(2026, 10, 31, 10), 'OCT SHOP'),
+        _shop(DateTime.utc(2026, 11, 5, 10), 'NOV SHOP'),
       ], DateTime.utc(2026, 12, 10, 6));
       await _wait();
-      expect(keys(), ['oct shop']);
+      expect(keys(), ['nov shop']);
     });
 
     // Polls until the Just paid keys are [want], up to a few seconds.
@@ -173,17 +174,17 @@ void main() {
     }
 
     test('the window moves at the next IST midnight', () async {
-      // 0.1 s before 1 Nov 2026 IST: the window is Aug to Oct.
+      // 0.1 s before 1 Nov 2026 IST: the window is Sept and Oct.
       await open([
-        _shop(DateTime.utc(2026, 8, 10, 10), 'AUG SHOP'),
         _shop(DateTime.utc(2026, 9, 10, 10), 'SEPT SHOP'),
+        _shop(DateTime.utc(2026, 10, 10, 10), 'OCT SHOP'),
       ], DateTime.utc(2026, 10, 31, 18, 29, 59, 900));
       await _wait();
-      expect(keys(), unorderedEquals(['aug shop', 'sept shop']));
+      expect(keys(), unorderedEquals(['sept shop', 'oct shop']));
 
-      // The month turns: August leaves with no new write.
+      // The month turns: September leaves with no new write.
       clock = DateTime.utc(2026, 10, 31, 18, 30, 1);
-      await untilKeys(['sept shop']);
+      await untilKeys(['oct shop']);
     });
 
     test('the timer is armed again after a settled rebuild', () async {
@@ -191,15 +192,15 @@ void main() {
       addTearDown(settled.close);
       await open(
         [
-          _shop(DateTime.utc(2026, 8, 10, 10), 'AUG SHOP'),
           _shop(DateTime.utc(2026, 9, 10, 10), 'SEPT SHOP'),
+          _shop(DateTime.utc(2026, 10, 10, 10), 'OCT SHOP'),
         ],
         DateTime.utc(2026, 10, 31, 12),
         settledStream: settled.stream,
       );
       settled.add(true);
       await _wait();
-      expect(keys(), unorderedEquals(['aug shop', 'sept shop']));
+      expect(keys(), unorderedEquals(['sept shop', 'oct shop']));
 
       // A read ends: the provider rebuilds, now 0.5 s from midnight.
       settled.add(false);
@@ -208,7 +209,7 @@ void main() {
       settled.add(true);
       await _wait(100);
       clock = DateTime.utc(2026, 10, 31, 18, 30, 1);
-      await untilKeys(['sept shop']);
+      await untilKeys(['oct shop']);
     });
 
     test('a timer that comes due after dispose does nothing', () async {
