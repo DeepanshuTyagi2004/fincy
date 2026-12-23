@@ -11,6 +11,7 @@ import '../../app/theme/control_tokens.dart';
 import '../../app/theme/tokens.dart';
 import '../../l10n/gen/app_localizations.dart';
 import '../../widgets/control_tap.dart';
+import '../../widgets/fincy_chip.dart';
 import '../../widgets/fincy_bottom_sheet.dart';
 import '../../widgets/fincy_card.dart';
 import '../../widgets/list_row.dart';
@@ -251,7 +252,12 @@ class CategoryRows extends ConsumerStatefulWidget {
     this.choices,
     this.subcategories = true,
     this.markGuess = true,
+    this.chips = false,
   });
+
+  /// Chips in place of the grid, for the search-first sheet: the [guess] is
+  /// left to the card above, and "New category" to the foot below.
+  final bool chips;
 
   /// Whether the [guess] tile says so; off where a card above offers it.
   final bool markGuess;
@@ -267,15 +273,23 @@ class CategoryRows extends ConsumerStatefulWidget {
   ConsumerState<CategoryRows> createState() => _CategoryRowsState();
 }
 
+/// Makes a category and picks it.
+Future<void> createAndPick(
+  BuildContext context,
+  ValueChanged<String> onPick, {
+  String? initialName,
+}) async {
+  final reduced = MediaQuery.disableAnimationsOf(context);
+  final made = await showCategoryEditor(context, initialName: initialName);
+  if (made == null || !context.mounted) return;
+  // The pick may start a card flying: not behind a sheet still closing.
+  await sheetClosed(reduced: reduced);
+  if (context.mounted) onPick(made.id);
+}
+
 class _CategoryRowsState extends ConsumerState<CategoryRows> {
-  Future<void> _create(String? initialName) async {
-    final reduced = MediaQuery.disableAnimationsOf(context);
-    final made = await showCategoryEditor(context, initialName: initialName);
-    if (made == null || !mounted) return;
-    // The pick may start a card flying: not behind a sheet still closing.
-    await sheetClosed(reduced: reduced);
-    if (mounted) widget.onPick(made.id);
-  }
+  Future<void> _create(String? initialName) =>
+      createAndPick(context, widget.onPick, initialName: initialName);
 
   @override
   Widget build(BuildContext context) {
@@ -334,6 +348,48 @@ class _CategoryRowsState extends ConsumerState<CategoryRows> {
         ),
     ];
 
+    final createRow =
+        fixed == null && name.isNotEmpty && !hasExactCategory(l10n, name)
+        ? ListRow(
+            key: const ValueKey('cat-create'),
+            icon: Icons.add_rounded,
+            title: l10n.categoryCreateFromSearch(name),
+            onTap: () => _create(name),
+          )
+        : null;
+    if (widget.chips) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Wrap(
+            spacing: Space.s8,
+            children: [
+              for (final category in shown)
+                if (name.isNotEmpty || category != guess)
+                  FincyChip(
+                    key: ValueKey('cat-$category'),
+                    category: category,
+                    label: categoryLabel(l10n, category),
+                    single: true,
+                    selected: category == current || category == open.value,
+                    onTap: () => expands && _hasSubcategories(category)
+                        ? open.value = category == open.value ? null : category
+                        : widget.onPick(category),
+                  ),
+            ],
+          ),
+          if (expands && shown.contains(open.value))
+            SubcategoryChips(
+              category: open.value!,
+              current: widget.current,
+              onPick: widget.onPick,
+              onAdd: () => addSubcategory(context, open.value!, widget.onPick),
+            ),
+          ?createRow,
+        ],
+      );
+    }
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -378,13 +434,8 @@ class _CategoryRowsState extends ConsumerState<CategoryRows> {
             );
           },
         ),
-        if (fixed == null && name.isNotEmpty && !hasExactCategory(l10n, name))
-          ListRow(
-            key: const ValueKey('cat-create'),
-            icon: Icons.add_rounded,
-            title: l10n.categoryCreateFromSearch(name),
-            onTap: () => _create(name),
-          )
+        if (createRow != null)
+          createRow
         else if (fixed != null && shown.isEmpty)
           Padding(
             padding: const EdgeInsets.all(Space.s16),

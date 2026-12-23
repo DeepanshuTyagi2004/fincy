@@ -498,7 +498,7 @@ void main() {
       });
     }
 
-    testWidgets('clubbed bar: Unclub and Add side by side above the inset', (
+    testWidgets('clubbed bar: Add over Unclub, full width, above the inset', (
       tester,
     ) async {
       await _pump(
@@ -508,10 +508,11 @@ void main() {
       );
       final u = tester.getRect(find.byKey(const ValueKey('link-unclub')));
       final a = tester.getRect(find.byKey(const ValueKey('link-add')));
-      expect(u.height, a.height);
-      expect(u.top, a.top);
-      expect(u.right + 12, a.left);
-      expect(a.bottom, lessThanOrEqualTo(tester.view.physicalSize.height - 34));
+      expect(u.width, a.width);
+      expect(a.height, greaterThanOrEqualTo(48));
+      expect(u.height, greaterThanOrEqualTo(48));
+      expect(a.bottom, lessThanOrEqualTo(u.top));
+      expect(u.bottom, lessThanOrEqualTo(tester.view.physicalSize.height - 34));
     });
   });
 

@@ -134,6 +134,16 @@ final _add5 = find.text('Add 5 payments');
 
 void main() {
   group('Statement import', () {
+    shellTest('the first screen fits 320 x 568 at text scale 2', (
+      tester,
+    ) async {
+      tester.platformDispatcher.textScaleFactorTestValue = 2;
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      await _open(tester, _FakePdf([_statement]), size: const Size(320, 568));
+      expect(tester.takeException(), isNull);
+      expect(find.textContaining('not kept or sent'), findsOneWidget);
+    });
+
     shellTest('pick, preview and import', (tester) async {
       final (engine, pdf) = await _open(
         tester,

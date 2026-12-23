@@ -14,6 +14,7 @@ import '../../widgets/amount_text.dart';
 import '../../widgets/fincy_bottom_sheet.dart';
 import '../../widgets/fincy_button.dart';
 import '../../widgets/fincy_scaffold.dart';
+import '../../widgets/poster_text.dart';
 import '../../widgets/screen_header.dart';
 import '../../widgets/states.dart';
 import '../insights/pattern_rows.dart';
@@ -112,7 +113,15 @@ String linkedPaymentTitle(AppLocalizations l10n, LedgerEntry m, String name) =>
 
 /// The hero and the totals of [included], the payments that count.
 class LinkedSummary extends ConsumerWidget {
-  const LinkedSummary({super.key, required this.group, required this.included});
+  const LinkedSummary({
+    super.key,
+    required this.group,
+    required this.included,
+    this.note,
+  });
+
+  /// What the group does to the totals, said under the net.
+  final String? note;
 
   final LinkSuggestion group;
   final List<LedgerEntry> included;
@@ -144,6 +153,7 @@ class LinkedSummary extends ConsumerWidget {
                   Direction.unknown => l10n.linkedCaptionSettled(count, range),
                 },
         ),
+        if (note case final note?) _Note(note),
         const SizedBox(height: Space.s16),
         LinkedTotals(received: received, paid: paid),
         const SizedBox(height: Space.s24),
@@ -191,7 +201,6 @@ class _Note extends StatelessWidget {
     padding: const EdgeInsets.only(top: Space.s12),
     child: Text(
       text,
-      textAlign: TextAlign.center,
       style: Theme.of(
         context,
       ).textTheme.bodySmall!.copyWith(color: context.fincyColors.text2),
@@ -364,26 +373,37 @@ class _ClubbedBodyState extends ConsumerState<_ClubbedBody>
     final l10n = AppLocalizations.of(context);
     return _Layout(
       content: [
-        LinkedSummary(group: group, included: group.members),
+        LinkedSummary(
+          group: group,
+          included: group.members,
+          note: l10n.linkedClubbedNote,
+        ),
+        PosterText(
+          l10n.linkedPaymentsIn,
+          style: Theme.of(context).textTheme.headlineMedium!,
+        ),
+        const SizedBox(height: Space.s8),
         for (final m in group.members)
           _gap(
             LinkedPaymentRow(
               key: ValueKey('linked-member-${m.id}'),
               entry: m,
               title: linkedPaymentTitle(l10n, m, group.counterparty),
+              tiled: true,
             ),
           ),
-        _Note(l10n.linkedClubbedNote),
       ],
       bar: LinkedBottomBar(
-        ghost: LinkedOutlineButton(
+        stacked: true,
+        ghost: FincyButton(
           key: const ValueKey('link-unclub'),
           label: l10n.linkedCountSeparately,
-          onTap: answering
+          kind: FincyButtonKind.text,
+          onPressed: answering
               ? null
               : () => answer(group.id, (e) => e.unclub(group.id)),
         ),
-        primary: LinkedSilverButton(
+        primary: LinkedOutlineButton(
           key: const ValueKey('link-add'),
           label: l10n.linkedAddOrRemove,
           onTap: answering ? null : _members,
@@ -427,12 +447,7 @@ class _Members extends StatelessWidget {
         for (final m in group.members)
           Row(
             children: [
-              Expanded(
-                child: LinkedPaymentRow(
-                  entry: m,
-                  title: linkedPaymentTitle(l10n, m, group.counterparty),
-                ),
-              ),
+              Expanded(child: _Member(entry: m)),
               const SizedBox(width: Space.s8),
               Semantics(
                 container: true,
@@ -462,6 +477,54 @@ class _Members extends StatelessWidget {
         const SizedBox(height: Space.s8),
         _Candidates(groupId: group.id),
       ],
+    );
+  }
+}
+
+/// A member in the sheet: the amount, then which way and when. A tap opens
+/// the payment (#130).
+class _Member extends StatelessWidget {
+  const _Member({required this.entry});
+
+  final LedgerEntry entry;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final text = Theme.of(context).textTheme;
+    final received = entry.direction == Direction.credit;
+    final when = l10n.linkedMemberWhen(
+      received ? l10n.linkedTotalReceived : l10n.linkedTotalPaid,
+      formatIstDate(entry.occurredAt),
+      formatIstTime(entry.occurredAt),
+    );
+    return OpenPaymentBody(
+      id: entry.id,
+      label:
+          '${formatRupees(entry.amount, sign: received ? AmountSign.income : AmountSign.spend)}, $when',
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: Space.minTarget),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: Space.s8),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              AmountText(
+                entry.amount,
+                size: AmountSize.small,
+                sign: received ? AmountSign.income : AmountSign.spend,
+                alignment: AlignmentDirectional.centerStart,
+              ),
+              Text(
+                when,
+                style: text.bodySmall!.copyWith(
+                  color: context.fincyColors.soft,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
     );
   }
 }

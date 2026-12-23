@@ -160,6 +160,19 @@ void main() {
     expect(_row(1), findsNothing);
   });
 
+  shellTest('the sheet from here searches first and offers the guess', (
+    tester,
+  ) async {
+    await _open(tester, _feed([_q(1)]));
+    await _tap(tester, _key('change-payee1'));
+    expect(_text('What was it?'), findsWidgets);
+    expect(_text('Yes, food'), findsOneWidget);
+    expect(_text('Or something else'), findsOneWidget);
+    expect(_key('cat-food'), findsNothing);
+    await _tap(tester, _key('cat-split'));
+    expect(find.byType(SplitForm), findsWidgets);
+  });
+
   shellTest('closing the categories answers nothing', (tester) async {
     final engine = await _open(tester, _feed([_q(1)]));
     await _tap(tester, _key('change-payee1'));

@@ -516,6 +516,30 @@ void main() {
           );
           expect(tester.takeException(), isNull);
           expect(find.byType(AddExpensePage), findsOneWidget);
+          if (scale == 2) {
+            // The keys are below the fold, so the card opens them.
+            await tester.tap(find.byKey(const ValueKey('add-open-pad')));
+            await tester.pumpAndSettle();
+            final sheet = find.byKey(const ValueKey('add-pad-sheet'));
+            final key = find.descendant(
+              of: sheet,
+              matching: find.byKey(const ValueKey('amount-key-7')),
+            );
+            await tester.tap(key);
+            await tester.pumpAndSettle();
+            await tester.ensureVisible(
+              find.byKey(const ValueKey('add-pad-done')),
+            );
+            await tester.tap(find.byKey(const ValueKey('add-pad-done')));
+            await tester.pumpAndSettle();
+            expect(
+              tester
+                  .widget<Text>(find.byKey(const ValueKey('amount-total')))
+                  .data,
+              '₹7',
+            );
+            expect(tester.takeException(), isNull);
+          }
           // The longest name and note still fit, on the form and in the sheet.
           await tester.ensureVisible(find.byKey(const ValueKey('add-details')));
           await fillDetails(tester, name: 'W' * 40, note: 'W ' * 100);

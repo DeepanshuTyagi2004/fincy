@@ -105,14 +105,19 @@ String askDetail(AppLocalizations l10n, CategoryQuestion q, DateTime now) => [
 ].where((part) => part.isNotEmpty).join(' · ');
 
 /// The category sheet for [q]: the choice and its scope, or null.
+/// Just paid passes [why] and [onSplit] for the search-first sheet.
 Future<CategoryChoice?> pickCategory(
   BuildContext context,
-  CategoryQuestion q,
-) => showCategorySheet(
+  CategoryQuestion q, {
+  String? why,
+  VoidCallback? onSplit,
+}) => showCategorySheet(
   context,
   q.shown,
   guess: q.guess,
   always: q.rulePattern != null,
+  why: why,
+  onSplit: onSplit,
 );
 
 /// "Count these as one? Net ₹600 received.", without the net where Home hides

@@ -13,6 +13,7 @@ import '../../widgets/app_tile.dart';
 import '../../widgets/fincy_button.dart';
 import '../../widgets/fincy_check.dart';
 import '../../widgets/day_heading.dart';
+import '../transaction/txn_tile.dart';
 import 'link_suggestion_card.dart';
 import 'open_payment_body.dart';
 
@@ -124,7 +125,7 @@ class LinkedHero extends StatelessWidget {
             key: const ValueKey('linked-hero-net'),
             net: net,
             direction: direction,
-            size: AmountSize.large,
+            size: AmountSize.hero,
             alignment: AlignmentDirectional.centerStart,
           ),
         ],
@@ -230,7 +231,11 @@ class LinkedPaymentRow extends ConsumerWidget {
     this.onToggle,
     this.ticked,
     this.trailing,
+    this.tiled = false,
   });
+
+  /// The payee's tile before the row.
+  final bool tiled;
 
   final LedgerEntry entry;
   final String title;
@@ -260,6 +265,10 @@ class LinkedPaymentRow extends ConsumerWidget {
     );
     final body = Row(
       children: [
+        if (tiled) ...[
+          ExcludeSemantics(child: TxnTile(entry: entry, asPayee: true)),
+          const SizedBox(width: Space.s12),
+        ],
         Expanded(
           child: Padding(
             padding: const EdgeInsets.symmetric(vertical: Space.s8),
@@ -387,14 +396,18 @@ class LinkedOutlineButton extends StatelessWidget {
 
 /// The buttons under the page, over the screen's bottom inset. [ghost] and
 /// [primary] sit side by side; with [stackOnLargeText], large text puts the
-/// primary over the ghost, so neither label wraps letter by letter.
+/// primary over the ghost, so neither label wraps letter by letter. [stacked]
+/// does that at every size.
 class LinkedBottomBar extends StatelessWidget {
   const LinkedBottomBar({
     super.key,
     required this.ghost,
     required this.primary,
     this.stackOnLargeText = false,
+    this.stacked = false,
   });
+
+  final bool stacked;
 
   final Widget ghost;
   final Widget primary;
@@ -410,9 +423,10 @@ class LinkedBottomBar extends StatelessWidget {
         Space.s12 + MediaQuery.paddingOf(context).bottom,
       ),
       child:
-          stackOnLargeText &&
-              MediaQuery.textScalerOf(context).scale(1) >
-                  _GroupTokens.stackTextScale
+          stacked ||
+              stackOnLargeText &&
+                  MediaQuery.textScalerOf(context).scale(1) >
+                      _GroupTokens.stackTextScale
           ? Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [

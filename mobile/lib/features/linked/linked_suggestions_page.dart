@@ -216,23 +216,32 @@ class _Nothing extends StatelessWidget {
               ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
-                mainAxisAlignment: MainAxisAlignment.end,
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  PosterText(
-                    l10n.linkedNoSuggestions,
-                    style: text.headlineMedium!.copyWith(color: ink),
+                  const Align(
+                    alignment: AlignmentDirectional.centerStart,
+                    child: Icon(Icons.link, color: ink),
                   ),
-                  const SizedBox(height: Space.s12),
-                  Text(
-                    l10n.linkedAsksHere,
-                    style: text.bodyMedium!.copyWith(color: ink),
-                  ),
-                  const SizedBox(height: Space.s24),
-                  Builder(
-                    builder: (context) => FincyButton(
-                      label: l10n.linkedSeeAllPayments,
-                      onPressed: onSee,
-                    ),
+                  Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      PosterText(
+                        l10n.linkedNoSuggestions,
+                        style: text.displaySmall!.copyWith(color: ink),
+                      ),
+                      const SizedBox(height: Space.s12),
+                      Text(
+                        l10n.linkedAsksHere,
+                        style: text.bodyMedium!.copyWith(color: ink),
+                      ),
+                      const SizedBox(height: Space.s24),
+                      Builder(
+                        builder: (context) => FincyButton(
+                          label: l10n.linkedSeeAllPayments,
+                          onPressed: onSee,
+                        ),
+                      ),
+                    ],
                   ),
                 ],
               ),

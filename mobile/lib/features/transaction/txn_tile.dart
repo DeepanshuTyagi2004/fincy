@@ -32,9 +32,14 @@ class TxnTile extends StatelessWidget {
     this.bundledLogos,
     this.fullLogos,
     this.size = AppTileSize.normal,
+    this.asPayee = false,
   });
 
   final LedgerEntry entry;
+
+  /// The payee's own tile even for a linked payment: on its group's page the
+  /// link mark would say nothing.
+  final bool asPayee;
 
   /// Merchants with a bundled logo; a test passes its own.
   final Set<String>? bundledLogos;
@@ -49,7 +54,12 @@ class TxnTile extends StatelessWidget {
     final name = entry.payeeLabel.name;
 
     Widget icon(IconData data) => FincyAppTile.icon(data, size: size);
-    return switch (entry.txnKind) {
+    final kind = asPayee && entry.txnKind == TxnKind.linked
+        ? entry.direction == Direction.debit
+              ? TxnKind.spend
+              : TxnKind.received
+        : entry.txnKind;
+    return switch (kind) {
       TxnKind.spend => _spend(context, colors, name),
       TxnKind.received =>
         initialsOf(name) == null

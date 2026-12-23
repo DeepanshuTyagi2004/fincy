@@ -230,6 +230,47 @@ class _AddExpensePageState extends ConsumerState<AddExpensePage> {
     );
   }
 
+  /// The number pad in a sheet, with the amount it makes above it.
+  Future<void> _openPad() {
+    final l10n = AppLocalizations.of(context);
+    return showFincyBottomSheet<void>(
+      context,
+      title: l10n.addAmountLabel,
+      builder: (sheet) => StatefulBuilder(
+        builder: (sheet, redraw) => Column(
+          key: const ValueKey('add-pad-sheet'),
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: AlignmentDirectional.centerStart,
+              child: Text(
+                _calc.hasSum
+                    ? '${_calc.sumText} = ${_calc.totalText}'
+                    : _calc.totalText,
+                maxLines: 1,
+                style: FincyType.n44,
+              ),
+            ),
+            const SizedBox(height: Space.s8),
+            AmountPad(
+              onKey: (key) {
+                _press(key);
+                redraw(() {});
+              },
+            ),
+            const SizedBox(height: Space.s8),
+            FincyButton(
+              key: const ValueKey('add-pad-done'),
+              label: l10n.dateDone,
+              onPressed: () => Navigator.of(sheet).pop(),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
@@ -306,12 +347,13 @@ class _AddExpensePageState extends ConsumerState<AddExpensePage> {
       ),
       const SizedBox(height: Space.s8),
     ];
-    final card = _AmountCard(
+    Widget card({VoidCallback? onPad}) => _AmountCard(
       category: category,
       received: _received,
       calc: _calc,
       details: _details,
       onDetails: _editDetails,
+      onPad: onPad,
     );
     final pad = Padding(
       padding: const EdgeInsets.only(bottom: Space.s8),
@@ -351,7 +393,9 @@ class _AddExpensePageState extends ConsumerState<AddExpensePage> {
                       inset(Wrap(spacing: Space.s8, children: direction)),
                       const SizedBox(height: Space.s8),
                     ],
-                    if (pin) Expanded(child: card) else card,
+                    // Unpinned, the keys are further down: the card opens
+                    // them over the page.
+                    if (pin) Expanded(child: card()) else card(onPad: _openPad),
                     for (final choice in choices) inset(choice),
                   ];
                   if (!pin) {
@@ -423,7 +467,11 @@ class _AmountCard extends StatelessWidget {
     required this.calc,
     required this.details,
     required this.onDetails,
+    this.onPad,
   });
+
+  /// Opens the number pad over the page, where the fixed one is out of view.
+  final VoidCallback? onPad;
 
   final String category;
   final bool received;
@@ -465,9 +513,23 @@ class _AmountCard extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
-          Text(
-            categoryLabel(l10n, category),
-            style: text.bodyMedium!.copyWith(color: ink),
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  categoryLabel(l10n, category),
+                  style: text.bodyMedium!.copyWith(color: ink),
+                ),
+              ),
+              if (onPad != null)
+                IconButton(
+                  key: const ValueKey('add-open-pad'),
+                  tooltip: l10n.addOpenPad,
+                  color: ink,
+                  icon: const Icon(Icons.dialpad),
+                  onPressed: onPad,
+                ),
+            ],
           ),
           Semantics(
             container: true,

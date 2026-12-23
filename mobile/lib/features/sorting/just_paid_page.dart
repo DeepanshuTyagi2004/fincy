@@ -151,7 +151,13 @@ class _JustPaidPageState extends ConsumerState<JustPaidPage> {
 
   /// [below] is under the row's mask, so the sheet hides what the row hides.
   Future<void> _change(BuildContext below, CategoryQuestion q) async {
-    final choice = await pickCategory(below, q);
+    final l10n = AppLocalizations.of(context);
+    final choice = await pickCategory(
+      below,
+      q,
+      why: q.guess == null ? l10n.justPaidNoGuess : guessWhy(l10n, q),
+      onSplit: () => splitFromQuestion(context, q),
+    );
     if (choice == null || !mounted) return;
     await _answer(q, choice.category, always: choice.always);
   }

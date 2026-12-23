@@ -207,9 +207,14 @@ class _StatementImportPageState extends ConsumerState<StatementImportPage> {
           ),
         );
       case _Phase.pick:
+        // Large text has no room for the note above the button.
+        final scrolls = stackButtons(context);
         return _frame(
-          body: _FileTarget(onTap: _choose),
-          note: l10n.statementPrivacy,
+          body: _FileTarget(
+            onTap: _choose,
+            note: scrolls ? l10n.statementPrivacy : null,
+          ),
+          note: scrolls ? null : l10n.statementPrivacy,
           button: FincyButton(
             label: l10n.statementImportPick,
             onPressed: _choose,
@@ -510,9 +515,10 @@ class _TextAction extends StatelessWidget {
 
 /// The outline of a file in the middle of the screen: a tap chooses one.
 class _FileTarget extends StatelessWidget {
-  const _FileTarget({required this.onTap});
+  const _FileTarget({required this.onTap, this.note});
 
   final VoidCallback onTap;
+  final String? note;
 
   @override
   Widget build(BuildContext context) {
@@ -522,44 +528,56 @@ class _FileTarget extends StatelessWidget {
     return Center(
       child: SingleChildScrollView(
         padding: const EdgeInsets.symmetric(horizontal: Space.screen),
-        child: MergeSemantics(
-          child: Semantics(
-            button: true,
-            child: ControlTap(
-              key: const ValueKey('statement-file'),
-              onTap: onTap,
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Container(
-                    width: TxnTokens.fileWidth,
-                    height: TxnTokens.fileHeight,
-                    decoration: BoxDecoration(
-                      border: Border.all(color: colors.text),
-                      borderRadius: BorderRadius.circular(Radii.control),
-                    ),
-                    child: Icon(
-                      Icons.upload_outlined,
-                      size: Space.s48,
-                      color: colors.text,
-                    ),
+        child: Column(
+          children: [
+            MergeSemantics(
+              child: Semantics(
+                button: true,
+                child: ControlTap(
+                  key: const ValueKey('statement-file'),
+                  onTap: onTap,
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Container(
+                        width: TxnTokens.fileWidth,
+                        height: TxnTokens.fileHeight,
+                        decoration: BoxDecoration(
+                          border: Border.all(color: colors.text),
+                          borderRadius: BorderRadius.circular(Radii.control),
+                        ),
+                        child: Icon(
+                          Icons.upload_outlined,
+                          size: Space.s48,
+                          color: colors.text,
+                        ),
+                      ),
+                      const SizedBox(height: Space.s24),
+                      PosterText(
+                        l10n.statementYourStatement,
+                        textAlign: TextAlign.center,
+                        style: text.headlineMedium!,
+                      ),
+                      const SizedBox(height: Space.s8),
+                      Text(
+                        l10n.statementTapToChoose,
+                        textAlign: TextAlign.center,
+                        style: text.bodyMedium!.copyWith(color: colors.soft),
+                      ),
+                    ],
                   ),
-                  const SizedBox(height: Space.s24),
-                  PosterText(
-                    l10n.statementYourStatement,
-                    textAlign: TextAlign.center,
-                    style: text.headlineMedium!,
-                  ),
-                  const SizedBox(height: Space.s8),
-                  Text(
-                    l10n.statementTapToChoose,
-                    textAlign: TextAlign.center,
-                    style: text.bodyMedium!.copyWith(color: colors.soft),
-                  ),
-                ],
+                ),
               ),
             ),
-          ),
+            if (note case final note?) ...[
+              const SizedBox(height: Space.s24),
+              Text(
+                note,
+                textAlign: TextAlign.center,
+                style: text.bodySmall!.copyWith(color: colors.soft),
+              ),
+            ],
+          ],
         ),
       ),
     );

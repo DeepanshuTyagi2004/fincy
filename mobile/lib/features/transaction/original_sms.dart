@@ -7,6 +7,7 @@ import '../../app/import_controller.dart' show hostApiProvider;
 import '../../app/providers.dart' show engineProvider, ledgerProvider;
 import '../../app/theme/fincy_colors.dart';
 import '../../app/theme/fincy_type.dart';
+import '../../app/theme/frame_tokens.dart';
 import '../../app/theme/tokens.dart';
 import '../../app/theme/txn_tokens.dart';
 import '../../l10n/gen/app_localizations.dart';
@@ -92,8 +93,15 @@ class _OriginalSmsState extends ConsumerState<_OriginalSms> {
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            // ignore: invalid_use_of_internal_member
-            SelectableText(sms.body.reveal(), style: FincyType.say26),
+            SelectableText(
+              // ignore: invalid_use_of_internal_member
+              sms.body.reveal(),
+              style: FincyType.say26,
+              // Already large: it grows only as far as the other big words.
+              textScaler: MediaQuery.textScalerOf(
+                context,
+              ).clamp(maxScaleFactor: FrameTokens.posterMaxScale),
+            ),
             const SizedBox(height: Space.s16),
             Divider(height: 1, color: colors.line),
             const SizedBox(height: Space.s12),
