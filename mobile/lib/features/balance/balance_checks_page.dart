@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../app/async_keep.dart';
+import '../../app/providers.dart';
 import '../../app/routes.dart';
 import '../../app/theme/tokens.dart';
 import '../../l10n/gen/app_localizations.dart';
@@ -86,7 +87,10 @@ class _GapRow extends ConsumerWidget {
         children: [
           Text(balanceGapMessage(l10n, gap), style: text.bodyMedium),
           const SizedBox(height: Space.s4),
-          Text(balanceGapWindow(context, gap), style: text.bodySmall),
+          Text(
+            balanceGapWindow(context, gap, ref.watch(nowProvider)),
+            style: text.bodySmall,
+          ),
           const SizedBox(height: Space.s12),
           GapActions(
             onAdd: () => addBalanceGap(context, gap),

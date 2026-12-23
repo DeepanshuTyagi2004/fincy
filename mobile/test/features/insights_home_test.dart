@@ -365,7 +365,7 @@ void main() {
     expect(txn(11), findsOneWidget);
     expect(txn(12), findsNothing);
     expect(txn(13), findsNothing);
-    expect(find.text('Spent at Blinkit 1-9 Dec'), findsOneWidget);
+    expect(find.text('Spent at Blinkit 1–9 Dec'), findsOneWidget);
     expect(find.textContaining('300'), findsWidgets);
     final chip = find.byKey(const ValueKey('transactions-linked-chip'));
     expect(find.text('Blinkit · Dec'), findsOneWidget);
@@ -418,7 +418,7 @@ void main() {
     expect(find.text('₹4,200 / month'), findsOneWidget);
     expect(find.text('you could keep, from 9 small changes'), findsOneWidget);
     expect(find.text('26%'), findsOneWidget);
-    expect(find.text('−13% vs same days of Nov'), findsOneWidget);
+    expect(find.text('Spending −13% vs same days of Nov'), findsOneWidget);
     expect(find.text('Your habits'), findsOneWidget);
     expect(find.text('When you spend · 3 to confirm'), findsOneWidget);
     // The badge is a dot with a spoken label, no number.
@@ -589,7 +589,7 @@ void main() {
     await _open(tester, heat: _heat(spent: false));
     await _see(tester, find.byKey(const ValueKey('entry-habits')));
     expect(find.text('No savings tips yet'), findsOneWidget);
-    expect(find.textContaining('about four weeks'), findsOneWidget);
+    expect(find.textContaining('your last four weeks'), findsOneWidget);
     expect(find.text('No payments to chart yet'), findsOneWidget);
     // No ring, and no badge dot (the tile holds its title and subtitle only).
     expect(find.text('0%'), findsNothing);
@@ -601,6 +601,27 @@ void main() {
       ),
       findsNWidgets(2),
     );
+  });
+
+  shellTest('top spends: payments with no payee are not "Unknown"', (
+    tester,
+  ) async {
+    await _open(tester, top: [_top('Unknown', 40000, 2, 7)]);
+    await _see(tester, find.text('Unnamed payments'));
+    expect(find.text('Unknown'), findsNothing);
+  });
+
+  shellTest('entry tiles: an overspent ring says over, not minus', (
+    tester,
+  ) async {
+    await _open(
+      tester,
+      report: _report(tips: 1, monthly: 100000, rate: -40, reach: -10),
+    );
+    await _see(tester, find.byKey(const ValueKey('entry-habits')));
+    expect(find.text('40%'), findsOneWidget);
+    expect(find.text('over'), findsOneWidget);
+    expect(find.text('-40%'), findsNothing);
   });
 
   shellTest('entry tiles: no savings rate without income, no ring', (

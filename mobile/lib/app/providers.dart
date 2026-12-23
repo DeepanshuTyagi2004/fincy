@@ -3,6 +3,8 @@ import 'dart:async';
 import 'package:fincy_engine/fincy_engine.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../features/splits/payment_suggestions.dart' show canSplitOrSettle;
+
 import 'categories.dart';
 import 'format.dart';
 import 'key_store.dart';
@@ -131,7 +133,8 @@ final monthSummaryProvider = FutureProvider.family<MonthSummary, YearMonth>((
   return engine.monthSummary(month.year, month.month);
 });
 
-/// The three newest spend entries, for the chooser. Transfers, card bills,
+/// The three newest spend entries that can be split (the swipe's rule, so not
+/// ones already split or settled), for the chooser. Transfers, card bills,
 /// rows to review and excluded rows are not payments worth splitting, and
 /// which rows are those is known only from a settled ledger, so during the
 /// first read (and while loading or on error) there is no list.
@@ -141,7 +144,11 @@ final recentDebitsProvider = Provider<AsyncValue<List<LedgerEntry>>>((ref) {
       .watch(ledgerProvider)
       .whenData(
         (entries) => entries
-            .where((e) => e.ledgerClass == LedgerClass.spend)
+            .where(
+              (e) =>
+                  e.ledgerClass == LedgerClass.spend &&
+                  canSplitOrSettle(e, direction: Direction.debit),
+            )
             .take(3)
             .toList(),
       );

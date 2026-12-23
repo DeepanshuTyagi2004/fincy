@@ -47,7 +47,8 @@ Iterable<LedgerEntry> trackedPayments(List<LedgerEntry> entries) =>
         !e.occurredAt.isBefore(month.toUtc)) {
       continue;
     }
-    count++;
+    // A cash part is part of a payment already counted, not another one.
+    if (e.cashPartOf == null) count++;
     if (e.ledgerClass == LedgerClass.spend) spend += e.amount.value;
     if (e.ledgerClass == LedgerClass.income) income += e.amount.value;
   }
@@ -102,7 +103,7 @@ int monthSpend(List<LedgerEntry> entries, DateTime now) {
     if (at.isAfter(last)) last = at;
   }
   return (
-    payments: tracked.length,
+    payments: tracked.where((e) => e.cashPartOf == null).length,
     months: (last.year - first.year) * 12 + last.month - first.month + 1,
   );
 }
@@ -112,17 +113,22 @@ typedef BankAccount = ({String bank, String? last4, int payments});
 
 /// Accounts by bank and last digits, busiest first. Masks of one account that
 /// differ in length (`773` and `2773`) are one account, like the engine's
-/// `sameAccount`; the longer mask is shown.
+/// `sameAccount`; the longer mask is shown. Hand-added rows ([manualBank])
+/// are on no bank. Each account is listed, but counts only its
+/// [trackedPayments].
 List<BankAccount> bankAccounts(List<LedgerEntry> entries) {
+  final tracked = {for (final e in trackedPayments(entries)) e.id};
   final groups = <({String bank, String? last4, int payments})>[];
   for (final e in entries) {
+    if (e.bank == manualBank) continue;
+    final counted = tracked.contains(e.id) ? 1 : 0;
     final at = groups.indexWhere(
       (g) =>
           g.bank == e.bank &&
           (g.last4 == e.accountLast4 || sameAccount(g.last4, e.accountLast4)),
     );
     if (at < 0) {
-      groups.add((bank: e.bank, last4: e.accountLast4, payments: 1));
+      groups.add((bank: e.bank, last4: e.accountLast4, payments: counted));
       continue;
     }
     final g = groups[at];
@@ -132,7 +138,7 @@ List<BankAccount> bankAccounts(List<LedgerEntry> entries) {
       last4: mask != null && mask.length > (g.last4?.length ?? 0)
           ? mask
           : g.last4,
-      payments: g.payments + 1,
+      payments: g.payments + counted,
     );
   }
   return groups..sort((a, b) => b.payments.compareTo(a.payments));
@@ -212,7 +218,7 @@ YearData yearData(
   var underDays = 0;
   var trackedDays = 0;
   var bestMonth = today.month;
-  var bestMonthUnder = -1;
+  var bestMonthUnder = 0;
   var streak = 0;
   var longest = 0;
   for (var i = yearMonths - 1; i >= 0; i--) {

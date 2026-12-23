@@ -71,10 +71,7 @@ class QuestionCard extends ConsumerWidget {
     final e = q.shown;
     final now = ref.watch(nowProvider);
     final when = questionWhen(l10n, e.occurredAt, now);
-    final method = e.methodLabel(l10n);
-    final sub = q.count > 1
-        ? l10n.justPaidSubLineMany(e.bank, method, when, q.count)
-        : l10n.justPaidSubLine(e.bank, method, when);
+    final sub = paymentSubLine(l10n, e, when, count: q.count);
     final guess = sortedCategory ?? q.guess;
     final scale = MediaQuery.textScalerOf(context).scale(1);
     final pills = AnswerPills(

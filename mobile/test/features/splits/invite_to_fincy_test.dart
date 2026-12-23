@@ -117,7 +117,13 @@ Future<void> _pick(WidgetTester tester, String channel) async {
 
 Future<void> _send(WidgetTester tester, String channel) async {
   await _pick(tester, channel);
-  await tester.tap(find.text('Send on $channel'));
+  await tester.tap(
+    find.text(
+      channel == 'WhatsApp'
+          ? 'Send on WhatsApp'
+          : 'Send by ${channel == 'SMS' ? channel : channel.toLowerCase()}',
+    ),
+  );
   await tester.pumpAndSettle();
 }
 
@@ -175,8 +181,8 @@ void main() {
 
     shellTest('SMS starts selected when WhatsApp cannot open', (tester) async {
       final phone = await _open(tester, _api(), canOpen: false);
-      expect(find.text('Send on SMS'), findsOneWidget);
-      await tester.tap(find.text('Send on SMS'));
+      expect(find.text('Send by SMS'), findsOneWidget);
+      await tester.tap(find.text('Send by SMS'));
       await tester.pumpAndSettle();
       final uri = phone.opened.single;
       expect(uri.scheme, 'sms');
@@ -190,9 +196,9 @@ void main() {
     ) async {
       await _open(tester, _api());
       await _pick(tester, 'SMS');
-      expect(find.text('Send on SMS'), findsOneWidget);
+      expect(find.text('Send by SMS'), findsOneWidget);
       await _pick(tester, 'Email');
-      expect(find.text('Send on Email'), findsOneWidget);
+      expect(find.text('Send by email'), findsOneWidget);
       await _pick(tester, 'Copy');
       expect(find.text('Copy message'), findsOneWidget);
       expect(find.text('Send on Copy'), findsNothing);
@@ -245,7 +251,7 @@ void main() {
       tester,
     ) async {
       await _open(tester, _api(), supportThrows: true);
-      expect(find.text('Send on SMS'), findsOneWidget);
+      expect(find.text('Send by SMS'), findsOneWidget);
     });
 
     shellTest('a choice made before the check ends is kept', (tester) async {
@@ -254,7 +260,7 @@ void main() {
       await _pick(tester, 'Email');
       gate.complete();
       await tester.pumpAndSettle();
-      expect(find.text('Send on Email'), findsOneWidget);
+      expect(find.text('Send by email'), findsOneWidget);
     });
 
     shellTest('More ways opens the share sheet with the message', (

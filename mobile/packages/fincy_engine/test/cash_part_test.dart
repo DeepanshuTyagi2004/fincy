@@ -72,6 +72,21 @@ void main() {
     expect(month.byCategory.values.single, const Paise(60000));
   });
 
+  test(
+    'Top spends counts the cash part in the sum, not as a payment',
+    () async {
+      final txn = await dinner();
+      await split(txn);
+      final top = (await engine.topSpends(
+        DateTime.utc(2026, 12),
+        DateTime.utc(2027),
+      )).single;
+      expect(top.total, const Paise(60000));
+      expect(top.count, 1);
+      expect(top.latestTxnId, txn);
+    },
+  );
+
   test('a cash part with no payee says what it is', () async {
     await engine.ingest([
       smsOf('Rs 500.00 debited from A/c XX1234 on 05-Dec-26.', day),

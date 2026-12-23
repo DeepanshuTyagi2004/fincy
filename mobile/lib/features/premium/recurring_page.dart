@@ -174,17 +174,28 @@ LedgerEntry _tileEntry(RecurringPayment r) => LedgerEntry(
   merchantColor: r.merchantColor,
 );
 
-class _RecurringData extends StatelessWidget {
+class _RecurringData extends ConsumerWidget {
   const _RecurringData({required this.items});
 
   final List<RecurringPayment> items;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
     final text = Theme.of(context).textTheme;
     final colors = context.fincyColors;
     final total = items.fold(const Paise(0), (sum, r) => sum + r.amount);
+    final now = istNow(ref.watch(nowProvider));
+    final today = DateTime.utc(now.year, now.month, now.day);
+    String due(DateTime next) {
+      final at = istNow(next);
+      final date = formatIstDate(next);
+      // "Next" only while the day is still to come.
+      return DateTime.utc(at.year, at.month, at.day).isBefore(today)
+          ? l10n.recurringExpected(date)
+          : l10n.recurringNext(date);
+    }
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -252,7 +263,7 @@ class _RecurringData extends StatelessWidget {
                       child: TxnTile(entry: _tileEntry(r)),
                     ),
                     title: _nameOf(r),
-                    subtitle: l10n.recurringNext(formatIstDate(r.nextExpected)),
+                    subtitle: due(r.nextExpected),
                     trailing: AmountText(r.amount, sign: AmountSign.spend),
                     // Opens exactly this payee's payments, the group Top
                     // spends opens.

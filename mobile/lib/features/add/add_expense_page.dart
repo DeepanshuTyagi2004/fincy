@@ -174,7 +174,9 @@ class _AddExpensePageState extends ConsumerState<AddExpensePage> {
     final l10n = AppLocalizations.of(context);
     final messenger = ScaffoldMessenger.of(context);
     final router = GoRouter.of(context);
+    final route = ModalRoute.of(context);
     final amount = _amount;
+    final withPaise = _extraPaise > 0;
     final DateTime occurredAt = _at ?? ref.read(nowProvider);
     // With no name of its own the entry is titled by its category.
     final label = _details.name.isEmpty
@@ -210,15 +212,21 @@ class _AddExpensePageState extends ConsumerState<AddExpensePage> {
       showFincySnack(messenger, l10n.addSaveFailed);
       return;
     }
-    if (router.canPop()) {
-      router.pop();
-    } else {
-      router.go(Routes.home);
+    // Back pressed during the save already left: popping again would close
+    // the screen underneath.
+    if (mounted && (route?.isActive ?? true)) {
+      if (router.canPop()) {
+        router.pop();
+      } else {
+        router.go(Routes.home);
+      }
     }
     // After leaving: the snack lifts for the page it shows on (Home's nav).
     showFincySnack(
       messenger,
-      (_received ? l10n.addSavedReceived : l10n.addSaved)(formatRupees(amount)),
+      (_received ? l10n.addSavedReceived : l10n.addSaved)(
+        formatRupees(amount, paise: withPaise),
+      ),
     );
   }
 
@@ -227,7 +235,10 @@ class _AddExpensePageState extends ConsumerState<AddExpensePage> {
     final l10n = AppLocalizations.of(context);
     final colors = context.fincyColors;
     final empty = _amount.value == 0;
-    final shown = formatRupees(_amount).replaceFirst('₹', '');
+    final shown = formatRupees(
+      _amount,
+      paise: _extraPaise > 0,
+    ).replaceFirst('₹', '');
 
     return FincyScaffold(
       body: Column(

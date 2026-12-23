@@ -7,6 +7,9 @@ enum SplitBlock {
   notAddingUp,
   zeroShareNeedsGroup,
   nobody,
+
+  /// Others are picked, but only the user has a share.
+  noOtherShare,
   needsAccount,
 
   /// A person not on Fincy is in the draft: they must join Fincy first.
@@ -33,7 +36,7 @@ bool _isPending(String id) => id.startsWith(pendingIdPrefix);
 /// (pending) blocks the draft with needsJoin. When [meUserId] is null (the
 /// server's part could not be loaded) the draft is blocked with needsAccount.
 ///
-/// Blocks, in order: nobody, notAddingUp, needsJoin, needsAccount,
+/// Blocks, in order: nobody, noOtherShare, notAddingUp, needsJoin, needsAccount,
 /// zeroShareNeedsGroup (someone else paid, your share is 0, no group).
 SplitDraft buildSplitDraft({
   required int total,
@@ -54,8 +57,11 @@ SplitDraft buildSplitDraft({
         for (var i = 0; i < ids.length; i++)
           if (ids[i] != _me) shares[i],
       ].every((p) => p == 0);
-  if (payerIsMe && (onlyMe || noOtherShare)) {
+  if (payerIsMe && onlyMe) {
     return const SplitDraft(block: SplitBlock.nobody);
+  }
+  if (payerIsMe && noOtherShare) {
+    return const SplitDraft(block: SplitBlock.noOtherShare);
   }
   if (shares == null) return const SplitDraft(block: SplitBlock.notAddingUp);
   // New splits are with people on Fincy only (#177). Amounts already kept on

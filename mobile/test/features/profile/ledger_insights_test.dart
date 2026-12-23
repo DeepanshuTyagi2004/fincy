@@ -133,6 +133,24 @@ void main() {
     expect(banks.any((b) => b.bank == 'Other'), isTrue);
   });
 
+  test('bank accounts leave out hand-added rows and count only payments', () {
+    final list = [
+      entry(id: 1),
+      entry(id: 2, bank: 'Manual', last4: null),
+      entry(id: 3, ledgerClass: LedgerClass.transfer),
+      entry(id: 4, bank: 'SBI', ledgerClass: LedgerClass.needsReview),
+    ];
+    expect(bankAccounts(list), [
+      (bank: 'HDFC', last4: '4521', payments: 1),
+      (bank: 'SBI', last4: '4521', payments: 0),
+    ]);
+  });
+
+  test('a cash part is not another payment', () {
+    final list = [entry(id: 1), entry(id: 2, cashPartOf: 1)];
+    expect(trackedStats(list).payments, 1);
+  });
+
   test('month spend leaves out transfers', () {
     final list = [
       entry(id: 1, paise: 1000, at: DateTime.utc(2026, 12, 2, 6)),
@@ -180,6 +198,7 @@ void main() {
       final data = yearData(const [], 1000, now);
       expect(data.trackedDays, 0);
       expect(data.underDays, 0);
+      expect(data.bestMonthUnder, 0);
     });
 
     test('rolls over the year boundary', () {

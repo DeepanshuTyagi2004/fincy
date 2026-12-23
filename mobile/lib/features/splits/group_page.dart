@@ -63,11 +63,10 @@ class GroupPage extends ConsumerWidget {
 
     final Widget body;
     if (detail.hasError || me.hasError) {
-      body = ErrorState(
-        title: l10n.splitsErrorTitle,
-        message: l10n.splitsErrorMessage,
-        actionLabel: l10n.splitsErrorRetry,
-        onAction: () {
+      body = groupErrorState(
+        context,
+        detail.error ?? me.error!,
+        onRetry: () {
           ref
             ..invalidate(groupDetailProvider(id))
             ..invalidate(meIdProvider);
@@ -248,13 +247,13 @@ class _ContentState extends ConsumerState<_Content> {
         .where((x) => x.userId != me)
         .fold(0, (a, x) => a + x.paise);
     final line = e.payerUserId == me
-        ? (others > 0 ? l10n.splitsGroupGetBack(_money(others)) : null)
-        : (mine > 0 ? l10n.splitsGroupYourShare(_money(mine)) : null);
+        ? (others > 0 ? l10n.splitsGroupLent(_money(others)) : null)
+        : (mine > 0 ? l10n.splitsGroupBorrowed(_money(mine)) : null);
     return Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.end,
       children: [
-        AmountText(Paise(e.paise)),
+        AmountText(Paise(e.paise), paise: e.paise % 100 != 0),
         if (line != null)
           Text(
             line,
@@ -275,6 +274,12 @@ class _ContentState extends ConsumerState<_Content> {
       if (pending.net(m.id) != 0)
         (id: m.id, name: m.name, hue: null, net: pending.net(m.id)),
   ];
+
+  /// Nothing to see in the sum, but money still owed between members.
+  String _zeroCaption(AppLocalizations l10n) =>
+      group.balances.any((b) => b.userId != me && b.netPaise != 0)
+      ? l10n.splitsBalancesCancelOut
+      : l10n.splitsSettledUp;
 
   String _settleRoute(String id) => id.startsWith(pendingIdPrefix)
       ? Routes.settleOf(id)
@@ -365,13 +370,15 @@ class _ContentState extends ConsumerState<_Content> {
     final l10n = AppLocalizations.of(context);
     final colors = context.fincyColors;
     final text = Theme.of(context).textTheme;
+    // Without people kept on this phone: their balance is not per group, so
+    // it would count again in every group they are in.
     final net = group.net;
     final others = group.members.where((m) => m.userId != me).toList();
     final caption = net > 0
         ? l10n.splitsGetBack
         : net < 0
         ? l10n.splitsYouOwe
-        : l10n.splitsSettledUp;
+        : _zeroCaption(l10n);
     // Those who left are still named in the history.
     String nameOf(String userId) => [...group.members, ...group.formerMembers]
         .firstWhere(

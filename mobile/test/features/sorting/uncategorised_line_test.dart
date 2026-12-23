@@ -194,13 +194,19 @@ void main() {
 
     testWidgets('copy at 1', (tester) async {
       await _pump(tester, () => const AsyncData(1));
-      expect(find.text('1 left to categorise in Nov 2026'), findsOneWidget);
+      expect(
+        find.text('1 payment left to categorise in Nov 2026'),
+        findsOneWidget,
+      );
       expect(find.text('Categorise'), findsOneWidget);
     });
 
     testWidgets('copy at 14', (tester) async {
       await _pump(tester, () => const AsyncData(14));
-      expect(find.text('14 left to categorise in Nov 2026'), findsOneWidget);
+      expect(
+        find.text('14 payments left to categorise in Nov 2026'),
+        findsOneWidget,
+      );
     });
 
     testWidgets('Categorise pushes the period route', (tester) async {

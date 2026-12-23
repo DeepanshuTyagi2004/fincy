@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -19,6 +20,9 @@ import '../../widgets/orb.dart';
 import '../../widgets/rings.dart';
 import 'auth_widgets.dart';
 import 'sign_in_controller.dart';
+import '../../app/fincy_config.dart';
+import '../shell/fincy_snack.dart';
+import '../splits/url_opener.dart';
 
 /// First screen for a signed-out user: Truecaller one-tap when the device can,
 /// the phone number with a one-time code, Google, and Apple on iPhone.
@@ -36,6 +40,10 @@ class _SignInPageState extends ConsumerState<SignInPage> {
   final _phone = TextEditingController();
   _Method? _pressed;
   final _referral = TextEditingController();
+  late final _termsTap = TapGestureRecognizer()
+    ..onTap = () => unawaited(context.push(Routes.terms));
+  late final _privacyTap = TapGestureRecognizer()
+    ..onTap = () => unawaited(_openPrivacy());
   bool _truecaller = false;
   bool _referralShown = false;
 
@@ -66,7 +74,21 @@ class _SignInPageState extends ConsumerState<SignInPage> {
   void dispose() {
     _phone.dispose();
     _referral.dispose();
+    _termsTap.dispose();
+    _privacyTap.dispose();
     super.dispose();
+  }
+
+  Future<void> _openPrivacy() async {
+    final messenger = ScaffoldMessenger.of(context);
+    final l10n = AppLocalizations.of(context);
+    var ok = false;
+    try {
+      ok = await ref.read(urlOpenerProvider)(Uri.parse(FincyConfig.privacyUrl));
+    } on Object {
+      ok = false;
+    }
+    if (!ok) showFincySnack(messenger, l10n.aboutLinkFailed);
   }
 
   @override
@@ -122,6 +144,18 @@ class _SignInPageState extends ConsumerState<SignInPage> {
         ),
       );
     }
+
+    TextSpan link(String label, TapGestureRecognizer tap) => TextSpan(
+      text: label,
+      recognizer: tap,
+      style: TextStyle(
+        color: colors.accent,
+        decoration: TextDecoration.underline,
+      ),
+    );
+    // The sentence around the two links, cut at their places.
+    const cut = '\u0000';
+    final terms = l10n.signInTerms(cut, cut).split(cut);
 
     final phone = Row(
       children: [
@@ -260,8 +294,16 @@ class _SignInPageState extends ConsumerState<SignInPage> {
             onPressed: () => setState(() => _referralShown = true),
           ),
         if (error != null) AuthError(error),
-        Text(
-          l10n.signInTerms,
+        Text.rich(
+          TextSpan(
+            children: [
+              TextSpan(text: terms[0]),
+              link(l10n.signInTermsLink, _termsTap),
+              TextSpan(text: terms[1]),
+              link(l10n.signInPrivacyLink, _privacyTap),
+              TextSpan(text: terms[2]),
+            ],
+          ),
           textAlign: TextAlign.center,
           style: text.bodySmall!.copyWith(color: colors.text3),
         ),

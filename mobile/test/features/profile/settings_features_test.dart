@@ -224,10 +224,10 @@ void main() {
       await openPlan(tester, restore: PurchaseProgress.success, hold: hold);
       await tester.tap(find.text('Restore purchases'));
       await tester.pump();
-      expect(find.text('Restoring...'), findsOneWidget);
+      expect(find.text('Restoring…'), findsOneWidget);
       expect(find.byType(CircularProgressIndicator), findsOneWidget);
       // A second tap while busy does nothing.
-      await tester.tap(find.text('Restoring...'));
+      await tester.tap(find.text('Restoring…'));
       hold.complete();
       await settleReal(tester);
       expect(find.text('Premium restored.'), findsOneWidget);
@@ -242,6 +242,10 @@ void main() {
         'That purchase belongs to another Fincy account.',
       ),
       (PurchaseProgress.idle, 'No purchases found for this store account.'),
+      (
+        PurchaseProgress.offline,
+        'No internet. Connect to the internet and try again.',
+      ),
     ]) {
       shellTest('restore ends as ${progress.name}', (tester) async {
         await openPlan(tester, restore: progress);
@@ -330,10 +334,10 @@ void main() {
       expect(find.byType(LicensePage), findsOneWidget);
     });
 
-    shellTest('Terms of use opens the in-app Terms page', (tester) async {
+    shellTest('Terms opens the in-app Terms page', (tester) async {
       await _open(tester, '/settings');
-      await see(tester, find.text('Terms of use'));
-      await tester.tap(find.text('Terms of use'));
+      await see(tester, find.text('Terms'));
+      await tester.tap(find.text('Terms'));
       await settleReal(tester);
       expect(find.byType(TermsPage), findsOneWidget);
     });
@@ -494,7 +498,7 @@ void main() {
     }
 
     for (final (status, title, detail) in <(ImportStatus, String, String?)>[
-      (const ImportIdle(), 'No import has run in this session.', null),
+      (const ImportIdle(), 'Tap Read again to check all your messages.', null),
       (const ImportDone(progress), 'Reading finished', 'Checked 120 messages'),
       (const ImportFailed('x'), 'Reading stopped', 'Something went wrong'),
       (
@@ -523,8 +527,8 @@ void main() {
       await tester.pump();
       expect(find.text('Reading your messages'), findsOneWidget);
       expect(find.byType(CircularProgressIndicator), findsOneWidget);
-      expect(find.text('Importing...'), findsOneWidget);
-      await tester.tap(find.text('Importing...'));
+      expect(find.text('Importing…'), findsOneWidget);
+      await tester.tap(find.text('Importing…'));
       await tester.pump();
       expect(fake.rereads, 1);
     });
@@ -550,7 +554,7 @@ void main() {
       expect(find.text('Reading your past SMS again'), findsOneWidget);
       expect(find.textContaining('Checked 120 messages'), findsOneWidget);
       expect(find.byType(CircularProgressIndicator), findsOneWidget);
-      await tester.tap(find.text('Importing...'));
+      await tester.tap(find.text('Importing…'));
       await tester.pump();
       expect(fake.rereads, 1);
     });
@@ -616,7 +620,7 @@ void main() {
       expect(find.text('2 transactions'), findsOneWidget);
       await tester.tap(find.text('Export as CSV'));
       await tester.pump();
-      expect(find.text('Preparing...'), findsOneWidget);
+      expect(find.text('Preparing…'), findsOneWidget);
       hold.complete();
       await settleReal(tester);
       expect(shared.single, startsWith('\uFEFF${ledgerCsvHeader.join(',')}'));

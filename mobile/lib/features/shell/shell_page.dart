@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../app/mask_amounts.dart';
 import '../../app/providers.dart';
 import '../../app/routes.dart';
 import '../../app/scan_to_pay.dart';
@@ -12,6 +13,7 @@ import '../../app/theme/tokens.dart';
 import '../../widgets/fincy_scaffold.dart';
 import '../splits/split_drawer.dart';
 import '../splits/split_form.dart' show SplitNewArgs;
+import '../transaction/swipe_to_split.dart' show splitArgsFor;
 import 'chooser.dart';
 import 'fincy_nav_bar.dart';
 
@@ -85,6 +87,9 @@ class _ShellPageState extends ConsumerState<ShellPage>
     final index = widget.navigationShell.currentIndex;
     // No payments listed until the ledger is settled and read.
     final recents = ref.watch(recentDebitsProvider).value ?? const [];
+    // Home's "Hide amounts" also covers the chooser while it lies over Home.
+    final masked =
+        tabBranchPaths[index] == Routes.home && ref.watch(maskAmountsProvider);
     final scanOn =
         ref.watch(scanToPayAvailableProvider) && ref.watch(scanToPayProvider);
 
@@ -135,27 +140,33 @@ class _ShellPageState extends ConsumerState<ShellPage>
                         ),
                         child: SingleChildScrollView(
                           reverse: true,
-                          child: Chooser(
-                            animation: _chooser,
-                            recents: recents,
-                            onChip: (entry) {
-                              _setOpen(false);
-                              context.push('/txn/${entry.id}');
-                            },
-                            onSplit: () {
-                              _setOpen(false);
-                              showSplitDrawer(context, const SplitNewArgs());
-                            },
-                            onAddExpense: () {
-                              _setOpen(false);
-                              context.push(Routes.add);
-                            },
-                            onScan: scanOn
-                                ? () {
-                                    _setOpen(false);
-                                    context.push(Routes.scan);
-                                  }
-                                : null,
+                          child: AmountMask(
+                            masked: masked,
+                            child: Chooser(
+                              animation: _chooser,
+                              recents: recents,
+                              onChip: (entry) {
+                                _setOpen(false);
+                                showSplitDrawer(
+                                  context,
+                                  splitArgsFor(context, entry),
+                                );
+                              },
+                              onSplit: () {
+                                _setOpen(false);
+                                showSplitDrawer(context, const SplitNewArgs());
+                              },
+                              onAddExpense: () {
+                                _setOpen(false);
+                                context.push(Routes.add);
+                              },
+                              onScan: scanOn
+                                  ? () {
+                                      _setOpen(false);
+                                      context.push(Routes.scan);
+                                    }
+                                  : null,
+                            ),
                           ),
                         ),
                       ),

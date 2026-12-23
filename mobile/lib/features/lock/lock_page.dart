@@ -92,7 +92,7 @@ class _LockPageState extends ConsumerState<LockPage> {
         ),
       ),
       body: [
-        const _TouchCard(),
+        const _LockedCard(),
         if (_noLock || _failed)
           Padding(
             padding: const EdgeInsets.only(top: Space.s12),
@@ -106,19 +106,14 @@ class _LockPageState extends ConsumerState<LockPage> {
           busy: _busy,
           onPressed: () => unawaited(_unlock()),
         ),
-        FincyButton(
-          label: l10n.lockUsePin,
-          kind: FincyButtonKind.text,
-          onPressed: _busy ? null : () => unawaited(_unlock()),
-        ),
       ],
     );
   }
 }
 
-/// The prototype's "Touch to unlock" card under the title.
-class _TouchCard extends StatelessWidget {
-  const _TouchCard();
+/// The card under the title that says Fincy is locked.
+class _LockedCard extends StatelessWidget {
+  const _LockedCard();
 
   @override
   Widget build(BuildContext context) {

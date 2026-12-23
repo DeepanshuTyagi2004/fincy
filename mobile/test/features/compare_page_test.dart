@@ -6,6 +6,7 @@ import 'package:fincy/features/premium/paywall_page.dart';
 import 'package:fincy/features/transactions/transactions_page.dart';
 import 'package:fincy/app/format.dart';
 import 'package:fincy_engine/fincy_engine.dart';
+import 'package:fincy/widgets/chart_tap.dart';
 import 'package:flutter/material.dart';
 import 'package:fincy/app/providers.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -262,11 +263,11 @@ void main() {
     expect(find.text('₹250'), findsWidgets);
     await _choose(tester, 'compare-filter-bank', 'All banks');
 
-    for (final m in ['UPI', 'Card', 'Other']) {
+    for (final m in ['UPI', 'Card', 'Other methods']) {
       await _choose(tester, 'compare-filter-method', m);
     }
     expect(find.text('Nothing to compare yet'), findsOneWidget);
-    await _choose(tester, 'compare-filter-method', 'UPI and cards');
+    await _choose(tester, 'compare-filter-method', 'Any method');
 
     for (final d in ['Weekdays', 'Weekends']) {
       await _choose(tester, 'compare-filter-day', d);
@@ -334,7 +335,7 @@ void main() {
         }),
       ],
     );
-    expect(find.text('Try again'), findsOneWidget);
+    expect(find.text('Could not compare your spending'), findsOneWidget);
     await _tap(tester, find.text('Try again'));
     expect(find.text('Day by day'), findsOneWidget);
   });
@@ -426,6 +427,106 @@ void main() {
     await tester.pump(const Duration(seconds: 1));
     await tester.pump(const Duration(seconds: 1));
     expect(find.byType(TransactionsPage), findsOneWidget);
+  });
+
+  shellTest('a category with nothing now opens the earlier period', (
+    tester,
+  ) async {
+    final engine = await _engine(tester);
+    await _open(tester, engine);
+    final groceries = find.byKey(const ValueKey('compare-category-groceries'));
+    await tester.ensureVisible(groceries);
+    await tester.tap(groceries);
+    await tester.pump(const Duration(seconds: 1));
+    await tester.pump(const Duration(seconds: 1));
+    final page = tester.widget<TransactionsPage>(find.byType(TransactionsPage));
+    expect(page.initial.from, DateTime.utc(2026, 11));
+    expect(page.initial.to, DateTime.utc(2026, 11, 9));
+  });
+
+  shellTest('the ring with nothing now opens the earlier period', (
+    tester,
+  ) async {
+    final engine = await _engine(tester);
+    final r = _result(0, 100);
+    await _open(
+      tester,
+      engine,
+      overrides: [
+        _fixed(
+          CompareResult(
+            comparison: r.comparison,
+            a: r.a,
+            b: [
+              (
+                fromUtc: istDayStartUtc(2026, 11, 1),
+                toUtc: istDayStartUtc(2026, 11, 9),
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+    await tester.tap(find.byType(ChartTap).first);
+    await tester.pump(const Duration(seconds: 1));
+    await tester.pump(const Duration(seconds: 1));
+    final page = tester.widget<TransactionsPage>(find.byType(TransactionsPage));
+    expect(page.initial.from, DateTime.utc(2026, 11));
+  });
+
+  shellTest('a past-year custom range keeps its year', (tester) async {
+    final engine = await _engine(tester);
+    final past = (
+      fromUtc: istDayStartUtc(2025, 12, 1),
+      toUtc: istDayStartUtc(2025, 12, 9),
+    );
+    final r = _result(100, 100);
+    await _open(
+      tester,
+      engine,
+      overrides: [
+        _fixed(CompareResult(comparison: r.comparison, a: past, b: [past])),
+      ],
+    );
+    expect(find.text('1–8 Dec 2025'), findsWidgets);
+  });
+
+  shellTest('empty without filters does not blame filters', (tester) async {
+    final engine = await _engine(tester);
+    await _open(tester, engine, overrides: [_fixed(_result(0, 0))]);
+    expect(find.text('There is no spending in either period.'), findsOneWidget);
+    await _choose(tester, 'compare-filter-day', 'Weekends');
+    expect(
+      find.text('There is no spending in either period with these filters.'),
+      findsOneWidget,
+    );
+  });
+
+  shellTest('with a filter a day says it opens payments', (tester) async {
+    final engine = await _engine(tester);
+    final semantics = tester.ensureSemantics();
+    await _open(tester, engine);
+    String hintOfDay() =>
+        tester.getSemantics(find.bySemanticsLabel('5').first).hint;
+    expect(hintOfDay(), 'Opens the calendar');
+    await _choose(tester, 'compare-filter-day', 'Weekends');
+    expect(hintOfDay(), 'Opens these payments');
+    semantics.dispose();
+  });
+
+  shellTest('the bank filter leaves out entries added by hand', (tester) async {
+    final engine = await _engine(tester);
+    await tester.runAsync(
+      () => engine.addManualExpense(
+        amount: const Paise(100),
+        occurredAt: DateTime.utc(2026, 12, 2),
+        label: 'Tea',
+      ),
+    );
+    await _open(tester, engine);
+    await _tap(tester, find.byKey(const ValueKey('compare-filter-bank')));
+    expect(find.text('HDFC'), findsOneWidget);
+    expect(find.text(manualBank), findsNothing);
   });
 
   shellTest('light theme, 320 wide, text at 200%: no overflow', (tester) async {

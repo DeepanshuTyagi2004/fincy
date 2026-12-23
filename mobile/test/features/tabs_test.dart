@@ -4,10 +4,12 @@ import 'package:flutter/rendering.dart';
 
 import 'package:fincy/features/insights/category_breakdown.dart';
 import 'package:fincy/features/insights/insights_providers.dart';
+import 'package:fincy/features/transactions/transactions_page.dart';
 import 'package:fincy/app/providers.dart';
 import 'package:fincy/app/theme/tokens.dart';
 import 'package:fincy/widgets/dot_matrix.dart';
 import 'package:fincy/widgets/pill.dart';
+import 'package:fincy/widgets/section_header.dart';
 import 'package:fincy/widgets/states.dart';
 import 'package:fincy_engine/fincy_engine.dart';
 import 'package:flutter/material.dart';
@@ -68,7 +70,7 @@ void main() {
       );
       await tester.tap(_tab(0));
       await tester.pumpAndSettle();
-      expect(find.text('Spending overview'), findsOneWidget);
+      expect(find.text('Month overview'), findsOneWidget);
       expect(find.byType(DotMatrix), findsNWidgets(2));
       expect(_digits('3,869'), findsOneWidget);
       expect(find.text('₹'), findsNWidgets(2));
@@ -137,16 +139,133 @@ void main() {
       expect(find.byType(CategoryBreakdown), findsNothing);
     });
 
-    shellTest('the section heading is the short fixed title on every tab', (
+    const headings = ['Month overview', 'Spending overview', 'Money received'];
+    const noSpend =
+        'Where your money went shows here once this month has spending.';
+    const noIncome =
+        'Where your money came from shows here once this month has money '
+        'received.';
+    for (final (name, spend, income) in [
+      ('both', true, true),
+      ('only spending', true, false),
+      ('only money received', false, true),
+      ('nothing', false, false),
+    ]) {
+      shellTest('each tab names its own money: $name', (tester) async {
+        final engine = await openEngine(tester);
+        final at = DateTime.utc(2026, 12, 5, 6);
+        await tester.runAsync(() async {
+          if (spend) {
+            await engine.addManualExpense(
+              amount: const Paise(10000),
+              occurredAt: at,
+              label: 'Cafe',
+            );
+          }
+          if (income) {
+            await engine.addManualIncome(
+              amount: const Paise(70000),
+              occurredAt: at,
+              label: 'Asha',
+            );
+          }
+        });
+        await pumpApp(tester, engine, initialLocation: '/insights');
+        for (final tab in [0, 1, 2]) {
+          await tester.tap(_tab(tab));
+          await tester.pumpAndSettle();
+          final received = tab == 2;
+          final has = received ? income : spend;
+          for (final (i, heading) in headings.indexed) {
+            expect(
+              find.text(heading),
+              i == tab ? findsOneWidget : findsNothing,
+            );
+          }
+          expect(
+            find.text(noSpend),
+            !received && !has ? findsOneWidget : findsNothing,
+          );
+          expect(
+            find.text(noIncome),
+            received && !has ? findsOneWidget : findsNothing,
+          );
+          expect(
+            find.text('1 category'),
+            !received && has ? findsOneWidget : findsNothing,
+          );
+          expect(
+            find.text('1 payer'),
+            received && has ? findsOneWidget : findsNothing,
+          );
+        }
+      });
+    }
+
+    shellTest('View all on Received opens the payments, not Trends', (
       tester,
     ) async {
-      final engine = await openEngine(tester, messages: sampleMessages);
+      final engine = await openEngine(tester);
+      await tester.runAsync(
+        () => engine.addManualIncome(
+          amount: const Paise(70000),
+          occurredAt: DateTime.utc(2026, 12, 5, 6),
+          label: 'Asha',
+        ),
+      );
       await pumpApp(tester, engine, initialLocation: '/insights');
-      for (final tab in [0, 1, 2]) {
+      await tester.tap(_tab(2));
+      await tester.pumpAndSettle();
+      final action = find.descendant(
+        of: find.ancestor(
+          of: find.text('Money received'),
+          matching: find.byType(SectionHeader),
+        ),
+        matching: find.text('View all'),
+      );
+      await tester.ensureVisible(action);
+      await tester.tap(action);
+      await tester.pump(const Duration(seconds: 1));
+      await tester.pump(const Duration(seconds: 1));
+      final page = tester.widget<TransactionsPage>(
+        find.byType(TransactionsPage),
+      );
+      expect(page.initial.direction, Direction.credit);
+    });
+
+    shellTest('the received total opens the money received, not the calendar', (
+      tester,
+    ) async {
+      final semantics = tester.ensureSemantics();
+      final engine = await openEngine(tester);
+      await tester.runAsync(
+        () => engine.addManualIncome(
+          amount: const Paise(70000),
+          occurredAt: DateTime.utc(2026, 12, 5, 6),
+          label: 'Asha',
+        ),
+      );
+      for (final tab in [0, 2]) {
+        await pumpApp(tester, engine, initialLocation: '/insights');
         await tester.tap(_tab(tab));
         await tester.pumpAndSettle();
-        expect(find.text('Spending overview'), findsOneWidget);
+        tester.semantics.tap(
+          find.semantics.byPredicate(
+            (n) =>
+                n.value.contains('700.00') && n.hint == 'Opens these payments',
+          ),
+        );
+        await tester.pump(const Duration(seconds: 1));
+        await tester.pump(const Duration(seconds: 1));
+        final page = tester.widget<TransactionsPage>(
+          find.byType(TransactionsPage),
+        );
+        expect(page.initial.direction, Direction.credit);
+        expect(page.initial.from, DateTime.utc(2026, 12));
+        expect(page.initial.to, DateTime.utc(2026, 12, 31));
+        await tester.pumpWidget(const SizedBox());
       }
+      semantics.dispose();
     });
 
     shellTest('the card title stays on one line at 360 dp, count at the end', (
@@ -343,7 +462,7 @@ void main() {
 
   group('budgets and splits', () {
     for (final (path, title, empty) in [
-      ('/splits', 'Splits', 'No splits yet'),
+      ('/splits', 'Splits', 'No open splits'),
     ]) {
       shellTest('$title shows its empty state and no numbers', (tester) async {
         final engine = await openEngine(tester, messages: sampleMessages);

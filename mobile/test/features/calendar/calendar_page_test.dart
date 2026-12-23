@@ -210,6 +210,29 @@ void main() {
     expect(find.text('December 2026'), findsOneWidget);
   });
 
+  testWidgets('a new month can be reached without reopening', (tester) async {
+    var now = _now;
+    await pumpFincy(
+      tester,
+      ProviderScope(
+        overrides: [
+          ..._overrides().skip(1),
+          nowProvider.overrideWith((ref) => now),
+        ],
+        child: const CalendarPage(),
+      ),
+    );
+    expect(_arrow(tester, 'next').onPressed, isNull);
+    now = DateTime.utc(2027, 1, 2, 6);
+    ProviderScope.containerOf(
+      tester.element(find.byType(CalendarPage)),
+    ).invalidate(nowProvider);
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Next month'));
+    await tester.pumpAndSettle();
+    expect(find.text('January 2027'), findsOneWidget);
+  });
+
   testWidgets('the oldest month has no previous arrow', (tester) async {
     await _pump(tester, still: true);
     for (var i = 0; i < 120; i++) {
@@ -237,7 +260,8 @@ void main() {
     );
     expect(find.text('February 2027'), findsOneWidget);
     expect(find.text('Wednesday, 10 February'), findsOneWidget);
-    expect(find.text('No spending'), findsOneWidget);
+    expect(find.text('This day is still to come'), findsOneWidget);
+    expect(find.text('No spending'), findsNothing);
     expect(_arrow(tester, 'next').onPressed, isNull);
   });
 
@@ -315,7 +339,7 @@ void main() {
       await _pump(tester, overrides: counted(seen));
       expect(line, findsOneWidget);
       expect(
-        find.textContaining('3 left to categorise in Dec 2026'),
+        find.textContaining('3 payments left to categorise in Dec 2026'),
         findsOneWidget,
       );
       expect(seen.last, month(12));

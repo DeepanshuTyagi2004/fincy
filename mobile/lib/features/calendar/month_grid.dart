@@ -78,7 +78,7 @@ class MonthGrid extends StatelessWidget {
         future: date.isAfter(todayDate),
         selected: day == selectedDay,
         detailed: detailed,
-        label: _spoken(context, date, amount),
+        label: _spoken(context, date, amount, date.isAfter(todayDate)),
         onTap: onDayTap,
       );
     }
@@ -116,7 +116,12 @@ class MonthGrid extends StatelessWidget {
     );
   }
 
-  String _spoken(BuildContext context, DateTime date, Paise amount) {
+  String _spoken(
+    BuildContext context,
+    DateTime date,
+    Paise amount,
+    bool future,
+  ) {
     final l10n = AppLocalizations.of(context);
     final locale = Localizations.localeOf(context).toString();
     final name = l10n.calendarDayTitle(
@@ -124,7 +129,10 @@ class MonthGrid extends StatelessWidget {
       '${date.day}',
       monthName(date.month, locale),
     );
-    if (AmountMask.of(context)) return l10n.calendarDayHidden(name);
+    // A day still to come has nothing to say about spending.
+    if (AmountMask.of(context) || (future && amount.value == 0)) {
+      return l10n.calendarDayHidden(name);
+    }
     return amount.value == 0
         ? l10n.calendarDayNone(name)
         : l10n.calendarDaySpent(name, formatRupees(amount));
