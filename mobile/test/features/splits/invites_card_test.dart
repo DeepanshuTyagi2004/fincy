@@ -90,6 +90,21 @@ void main() {
       expect(find.text('Rohan Mehta invited you to Goa trip'), findsOneWidget);
     });
 
+    shellTest('a full group says so, not to try again', (tester) async {
+      final api = _api([_invite('i1')])
+        ..on(
+          'POST',
+          '/v1/invites/i1/accept',
+          (_) => const FakeReply(409, {'error': 'group_full'}),
+        );
+      await openSplits(tester, api);
+      await _tap(tester, find.text('Accept'));
+      expect(
+        find.text('This group is full. Ask someone in it to make room.'),
+        findsOneWidget,
+      );
+    });
+
     shellTest('a failed answer keeps the row and says so', (tester) async {
       final api = _api([_invite('i1')])
         ..on('POST', '/v1/invites/i1/accept', (_) => const FakeReply(500, {}));

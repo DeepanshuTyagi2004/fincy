@@ -459,7 +459,7 @@ class _SplitFormState extends ConsumerState<SplitForm> {
 
   void _inviteNeedsJoin(PendingMember? who) {
     if (who != null) {
-      showInviteToFincy(context, name: who.name, phone: who.phone);
+      showInviteToFincy(context, name: who.name, phone: who.phone, id: who.id);
     }
   }
 

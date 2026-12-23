@@ -188,20 +188,14 @@ class _ContentState extends State<_Content> {
   /// The chosen tab; Groups first.
   int? _tab;
 
-  /// One group row's balance, people kept on this phone included.
-  Widget _groupBalance(List<BalanceBreakdown> breakdown, String groupId) {
-    final local = [
-      for (final m in widget.pending.inGroup(groupId)) widget.pending.net(m.id),
-    ];
-    return _GroupBalance(
-      net: local.fold(groupNet(breakdown, groupId), (a, n) => a + n),
-      cancelsOut:
-          local.any((n) => n != 0) ||
-          breakdown.any(
-            (b) => b.parts.any((p) => p.groupId == groupId && p.netPaise != 0),
-          ),
-    );
-  }
+  /// One group row's balance.
+  Widget _groupBalance(List<BalanceBreakdown> breakdown, String groupId) =>
+      _GroupBalance(
+        net: groupNet(breakdown, groupId),
+        cancelsOut: breakdown.any(
+          (b) => b.parts.any((p) => p.groupId == groupId && p.netPaise != 0),
+        ),
+      );
 
   @override
   Widget build(BuildContext context) {

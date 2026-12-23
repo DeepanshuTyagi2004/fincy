@@ -276,7 +276,7 @@ class SplitPopupWait extends StatelessWidget {
                         DotDigits('$remaining'),
                         const SizedBox(height: Space.s8),
                         Text(
-                          l10n.splitsWaitSeconds,
+                          l10n.splitsWaitSecondsToGo(remaining),
                           style: text.bodyMedium!.copyWith(color: colors.text2),
                         ),
                       ],

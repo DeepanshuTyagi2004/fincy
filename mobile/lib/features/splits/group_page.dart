@@ -277,7 +277,9 @@ class _ContentState extends ConsumerState<_Content> {
 
   /// Nothing to see in the sum, but money still owed between members.
   String _zeroCaption(AppLocalizations l10n) =>
-      _owing().isEmpty ? l10n.splitsSettledUp : l10n.splitsBalancesCancelOut;
+      group.balances.any((b) => b.userId != me && b.netPaise != 0)
+      ? l10n.splitsBalancesCancelOut
+      : l10n.splitsSettledUp;
 
   String _settleRoute(String id) => id.startsWith(pendingIdPrefix)
       ? Routes.settleOf(id)
@@ -368,10 +370,9 @@ class _ContentState extends ConsumerState<_Content> {
     final l10n = AppLocalizations.of(context);
     final colors = context.fincyColors;
     final text = Theme.of(context).textTheme;
-    // People kept on this phone count too (their tiles show what they owe).
-    final net =
-        group.net +
-        pending.inGroup(group.id).fold<int>(0, (a, m) => a + pending.net(m.id));
+    // Without people kept on this phone: their balance is not per group, so
+    // it would count again in every group they are in.
+    final net = group.net;
     final others = group.members.where((m) => m.userId != me).toList();
     final caption = net > 0
         ? l10n.splitsGetBack

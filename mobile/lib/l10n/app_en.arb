@@ -579,7 +579,7 @@
   "@budgetsEmptyMessage": {
     "description": "Message of the Budgets empty state."
   },
-  "splitsEmptyTitle": "Nothing to settle",
+  "splitsEmptyTitle": "No open splits",
   "@splitsEmptyTitle": {
     "description": "Title of the Splits empty state."
   },
@@ -2869,10 +2869,6 @@
   "splitsWaitBody": "Free plan: 3 splits a day without waiting",
   "@splitsWaitBody": {
     "description": "Splits: Free plan: 3 splits a day without waiting"
-  },
-  "splitsWaitSeconds": "seconds to go",
-  "@splitsWaitSeconds": {
-    "description": "Splits: seconds to go"
   },
   "splitsWaitSecondsToGo": "{seconds, plural, =1{second to go} other{seconds to go}}",
   "@splitsWaitSecondsToGo": {
@@ -7841,6 +7837,10 @@
   "invitesReject": "Reject",
   "@invitesReject": {
     "description": "Invites card"
+  },
+  "invitesGroupFull": "This group is full. Ask someone in it to make room.",
+  "@invitesGroupFull": {
+    "description": "Invites card: accepting failed because the group has the most members it can hold."
   },
   "invitesFailed": "Could not answer the invite. Try again.",
   "@invitesFailed": {

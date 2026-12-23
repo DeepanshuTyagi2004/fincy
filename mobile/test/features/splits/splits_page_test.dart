@@ -206,7 +206,7 @@ void main() {
 
     shellTest('shows the empty state with a way to start', (tester) async {
       await openSplits(tester, splitsApi(groups: [], balances: []));
-      expect(find.text('Nothing to settle'), findsOneWidget);
+      expect(find.text('No open splits'), findsOneWidget);
       // Nothing to get back or owe: plain ₹0, no + or − sign.
       expect(find.text('₹0', findRichText: true), findsNWidgets(3));
       expect(find.text('+₹0', findRichText: true), findsNothing);
@@ -405,7 +405,7 @@ void main() {
           ),
           findsOneWidget,
         );
-        expect(find.text('Nothing to settle'), findsNothing);
+        expect(find.text('No open splits'), findsNothing);
       });
 
       shellTest('a failed breakdown shows no figures and retries (#95)', (

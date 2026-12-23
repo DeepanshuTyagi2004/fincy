@@ -739,7 +739,7 @@ abstract class AppLocalizations {
   /// Title of the Splits empty state.
   ///
   /// In en, this message translates to:
-  /// **'Nothing to settle'**
+  /// **'No open splits'**
   String get splitsEmptyTitle;
 
   /// Message of the Splits empty state.
@@ -4203,12 +4203,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Free plan: 3 splits a day without waiting'**
   String get splitsWaitBody;
-
-  /// Splits: seconds to go
-  ///
-  /// In en, this message translates to:
-  /// **'seconds to go'**
-  String get splitsWaitSeconds;
 
   /// Under the countdown's big number
   ///
@@ -9568,6 +9562,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Reject'**
   String get invitesReject;
+
+  /// Invites card: accepting failed because the group has the most members it can hold.
+  ///
+  /// In en, this message translates to:
+  /// **'This group is full. Ask someone in it to make room.'**
+  String get invitesGroupFull;
 
   /// Invites card error
   ///

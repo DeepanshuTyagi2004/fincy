@@ -402,7 +402,7 @@ class AppLocalizationsEn extends AppLocalizations {
       'Set a monthly limit and see what is left as you spend.';
 
   @override
-  String get splitsEmptyTitle => 'Nothing to settle';
+  String get splitsEmptyTitle => 'No open splits';
 
   @override
   String get splitsEmptyMessage =>
@@ -2472,9 +2472,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get splitsWaitBody => 'Free plan: 3 splits a day without waiting';
-
-  @override
-  String get splitsWaitSeconds => 'seconds to go';
 
   @override
   String splitsWaitSecondsToGo(int seconds) {
@@ -6032,6 +6029,10 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get invitesReject => 'Reject';
+
+  @override
+  String get invitesGroupFull =>
+      'This group is full. Ask someone in it to make room.';
 
   @override
   String get invitesFailed => 'Could not answer the invite. Try again.';
