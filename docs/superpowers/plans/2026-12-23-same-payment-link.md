@@ -115,5 +115,5 @@ Behaviour:
 
 ### Task 3: Docs (controller)
 
-- [ ] DECISIONS #222 (#221 is taken by `fix/just-paid-two-months`), STATUS, ARCHITECTURE (decision kind, `same_payment.dart`), COMMON_FOOTSHOTS (a new reader of `transactions` must skip copies), TESTING_CHECKLIST.
+- [ ] DECISIONS #225 (#221 is taken by `fix/just-paid-two-months`), STATUS, ARCHITECTURE (decision kind, `same_payment.dart`), COMMON_FOOTSHOTS (a new reader of `transactions` must skip copies), TESTING_CHECKLIST.
 - [ ] Full gate, final whole-branch review on Opus.

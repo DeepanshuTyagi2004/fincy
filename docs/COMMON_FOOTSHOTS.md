@@ -231,6 +231,9 @@ The background read (`CatchUp.background()`) accepts Ready or Locked, but the li
 - **Fix:** use `allCategories()` for lists, `categoryLabel`, `categoryIcon` and `categoryColor` for display, and pass every outgoing category through `registryCategory` (null for a custom one). The engine lower-cases category keys on write (`setCategory`, `upsertRule`, `setBudget`); ids are lower-case hex, so they survive.
 - **Trap:** deleting a category must move its rules, pattern answers and budget too, or they point at a gone id; `budgets.category` is the primary key, so a clash with the target's own budget is resolved by keeping the target's (`insertOrIgnore`).
 
+- **Trap:** a new built-in category can carry the name of one the user already made; the name check then refused every edit of theirs, even of its icon.
+- **Fix:** the editor leaves the category's own current name out of the reserved names.
+
 ## A write from `runAsync` waits forever once the app is pumped (2026-12-09)
 
 A widget test that calls `tester.runAsync(() => engine.ingest(...))` after `pumpApp` hangs for real time (`--timeout 60s` does not catch it: it is measured on the fake clock). The app's drift watch queries run in the test's fake zone; the write's transaction waits for the database lock that a fake-zone query holds, and that query only finishes when the fake clock is pumped, which `runAsync` does not do. A single write without a transaction (`setBudget`) gets through, so the trap shows only on some calls.
@@ -512,7 +515,7 @@ A word learned from stored rows that include `learned` ones feeds itself: undoin
 
 The cash part of a split share (#96) is a transaction with no events, the same shape as a hand-added entry. Anything that treats "no events" as "the user typed it" would then act on it: statement import matched a bank row to it (and dropped the real payment), recurring counted it as a second charge, Today and category questions asked about it, and the fast classify tier could pair it as a transfer. Check `cashParts` wherever rows are matched or counted as separate payments. A new one-off backfill that forces `reclassify` also reruns scan matching and expiry, so only force it when there is something to backfill.
 
-## A linked copy must stay out of every read of `transactions` (2026-12-23, #222)
+## A linked copy must stay out of every read of `transactions` (2026-12-23, #225)
 
 A payment linked as the copy of another keeps its row but gives its messages to the kept payment, so it has no events and no classification row. New code that reads `transactions` directly would count it, take it for a hand-added entry, or wait forever for its classification. Read through `classifiedTransactions`, or add the `notACopy` filter. A list of hand-added entries (`typedEntries`) must skip copies too: they look typed in, and a rescan then held a real payment out of the totals. Two more traps: a later message is compared with the time of the nearest linked reading, not only the kept one's; and Gmail's "delete email payments" undoes such links first, or an entry the user typed would go with the email.
 

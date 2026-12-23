@@ -1,4 +1,5 @@
 import 'package:fincy_engine/fincy_engine.dart' show incomeCategoryKeys;
+import 'package:fincy_engine/src/classify/merchants.dart' show categoryKeys;
 import 'package:flutter/material.dart' show Icons;
 import 'package:fincy/app/categories.dart';
 import 'package:fincy/l10n/gen/app_localizations_en.dart';
@@ -17,6 +18,18 @@ void main() {
     expect(categoryIcon('investments'), Icons.trending_up_rounded);
     expect(kCategories.last, 'other');
   });
+
+  test(
+    'the spending categories match the engine and each has its own icon',
+    () {
+      expect(kCategories, categoryKeys.toList());
+      final icons = {for (final c in kCategories) categoryIcon(c)};
+      expect(icons, hasLength(kCategories.length));
+      for (final c in kCategories.where((c) => c != 'other')) {
+        expect(categoryIcon(c), isNot(Icons.tag_rounded), reason: c);
+      }
+    },
+  );
 
   test(
     'the income categories match the engine and each has a name and icon',

@@ -87,8 +87,14 @@ class _CategoryEditorState extends ConsumerState<_CategoryEditor> {
     final l10n = AppLocalizations.of(context);
     final navigator = Navigator.of(context);
     final engine = ref.read(engineProvider);
-    final reserved = {for (final c in kCategories) categoryLabel(l10n, c)};
     final existing = widget.existing;
+    // A category made before a built-in one took its name keeps that name.
+    final reserved = {
+      for (final c in kCategories)
+        if (categoryLabel(l10n, c).toLowerCase() !=
+            existing?.name.toLowerCase())
+          categoryLabel(l10n, c),
+    };
     setState(() => _saving = true);
     try {
       final saved = existing == null

@@ -54,6 +54,9 @@ void main() {
       await tester.runAsync(engine.close);
       await tapText(tester, 'Save rule');
       expect(find.text('That did not work. Try again.'), findsOneWidget);
+      // The field scrolled away above the category chips.
+      await tester.drag(find.byType(Scrollable).first, const Offset(0, 2000));
+      await tester.pumpAndSettle();
       expect(find.text('Shop'), findsOneWidget);
     });
 
