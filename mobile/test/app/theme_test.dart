@@ -135,8 +135,6 @@ void main() {
         glassLine: const Color(0xFF00000E),
         dmOn: const Color(0xFF000012),
         dmOff: const Color(0xFF000013),
-        catA: const Color(0xFF000014),
-        catB: const Color(0xFF000015),
         error: const Color(0xFF000016),
         spend: const Color(0xFF000017),
         income: const Color(0xFF000018),

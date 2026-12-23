@@ -5,7 +5,7 @@ import 'package:flutter/material.dart';
 import '../app/theme/fincy_colors.dart';
 import '../app/theme/fincy_type.dart';
 import '../app/theme/frame_tokens.dart';
-import '../app/theme/rings_tokens.dart';
+import '../app/theme/lock_tokens.dart';
 import '../app/theme/tokens.dart';
 import '../l10n/gen/app_localizations.dart';
 import 'control_tap.dart';

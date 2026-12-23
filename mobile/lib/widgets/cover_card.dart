@@ -9,9 +9,15 @@ import 'silk.dart';
 /// A card wholly covered in [pigment]'s bright silk, with dark ink on it in
 /// both themes. Text, icons and buttons under it turn to that ink.
 class CoverCard extends StatelessWidget {
-  const CoverCard({super.key, required this.pigment, required this.child});
+  const CoverCard({
+    super.key,
+    required this.pigment,
+    this.padding = const EdgeInsets.all(Space.screen),
+    required this.child,
+  });
 
   final Pigment pigment;
+  final EdgeInsetsGeometry padding;
   final Widget child;
 
   @override
@@ -46,7 +52,7 @@ class CoverCard extends StatelessWidget {
             child: IconTheme.merge(
               data: const IconThemeData(color: ink),
               child: Padding(
-                padding: const EdgeInsets.all(Space.screen),
+                padding: padding,
                 child: SizedBox(width: double.infinity, child: child),
               ),
             ),

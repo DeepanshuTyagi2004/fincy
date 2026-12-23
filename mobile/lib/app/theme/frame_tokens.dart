@@ -78,18 +78,6 @@ abstract final class FrameTokens {
   /// Words on a bright dye (the strip).
   static const Color onDye = Color(0xFF140A04);
 
-  /// Hint bubble (`c-hint` 1).
-  static const double hintRadius = 14;
-  static const double hintPadX = 14;
-  static const double hintPadY = 9;
-  static const double hintText = 14;
-  static const double hintArrow = 12;
-
-  /// How far the tail sticks out under the bubble.
-  static const double hintTail = 6;
-  static const double hintArrowStart = 24;
-  static const double hintMaxWidth = 300;
-
   /// One swipe action panel (`c-swipe` 1).
   static const double swipePanel = 84;
 }

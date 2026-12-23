@@ -73,45 +73,6 @@ void main() {
         isEmpty,
       );
     });
-
-    testWidgets('a style with a tint and glow still draws them in $theme', (
-      tester,
-    ) async {
-      const tint = Color(0x22FFFFFF);
-      const glow = BoxShadow(blurRadius: 4);
-      await pumpFincy(
-        tester,
-        const Scaffold(
-          body: FincyCard(
-            style: LitStyle(
-              top: tint,
-              bottom: tint,
-              ring: tint,
-              edge: tint,
-              tint: tint,
-              glow: glow,
-            ),
-            child: SizedBox(width: 200, height: 80),
-          ),
-        ),
-        dark: dark,
-      );
-      expect(_outer(tester).boxShadow, [glow]);
-      final radial = tester
-          .widgetList<DecoratedBox>(find.byType(DecoratedBox))
-          .map((d) => d.decoration)
-          .whereType<BoxDecoration>()
-          .map((d) => d.gradient)
-          .whereType<RadialGradient>()
-          .single;
-      expect(radial.colors.first, tint);
-      // The tint is an ellipse over the card's width, centred on its top.
-      final matrix = radial.transform!.transform(
-        const Rect.fromLTWH(0, 0, 200, 100),
-      );
-      expect(matrix!.getRow(0)[0], closeTo(2.4, 1e-9));
-      expect(matrix.getRow(1)[1], closeTo(1.4, 1e-9));
-    });
   }
 
   testWidgets('a flat-bottomed card squares its bottom corners', (
@@ -137,18 +98,23 @@ void main() {
   });
 
   testWidgets('a custom style replaces the card colours', (tester) async {
-    final button = FincyColors.dark.litButton;
+    const custom = LitStyle(
+      top: Color(0xFF010101),
+      bottom: Color(0xFF020202),
+      ring: Color(0xFF030303),
+      edge: Color(0xFF040404),
+    );
     await pumpFincy(
       tester,
       Scaffold(
         body: Center(
-          child: FincyCard(style: button, child: const Text('Lit')),
+          child: FincyCard(style: custom, child: const Text('Lit')),
         ),
       ),
     );
     expect((_outer(tester).gradient! as LinearGradient).colors, [
-      button.top,
-      button.bottom,
+      custom.top,
+      custom.bottom,
     ]);
   });
 
@@ -187,19 +153,6 @@ void main() {
         .5,
       ),
     );
-    expect(mid.glow, isNull);
-    final glowing = LitStyle.lerp(
-      const LitStyle(
-        top: Color(0xFF000000),
-        bottom: Color(0xFF000000),
-        ring: Color(0xFF000000),
-        edge: Color(0xFF000000),
-        glow: BoxShadow(blurRadius: 4),
-      ),
-      FincyColors.light.litSelected,
-      .5,
-    );
-    expect(glowing.glow!.blurRadius, 2);
   });
 
   testWidgets('fits 320 x 568 at text scale 2.0 with a notch', (tester) async {

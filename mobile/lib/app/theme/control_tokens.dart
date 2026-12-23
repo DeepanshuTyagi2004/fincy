@@ -40,9 +40,6 @@ abstract final class ControlTokens {
   static const double searchGap = 10;
   static const double searchText = 20;
 
-  /// The line text field's typed text (option 1).
-  static const double fieldText = 22;
-
   /// Open list row (`.row`): height and the gap after the tile.
   static const double rowHeight = 68;
   static const double rowGap = 14;

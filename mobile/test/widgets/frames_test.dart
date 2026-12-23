@@ -6,7 +6,6 @@ import 'package:fincy/widgets/fincy_banner.dart';
 import 'package:fincy/widgets/fincy_bottom_sheet.dart';
 import 'package:fincy/widgets/fincy_button.dart';
 import 'package:fincy/widgets/fincy_wave.dart';
-import 'package:fincy/widgets/hint_bubble.dart';
 import 'package:fincy/widgets/silk.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -34,7 +33,6 @@ Widget _banners() => Scaffold(
               onDismiss: _noop,
             ),
           ),
-        const Center(child: HintBubble('Swipe right for yes, left for later')),
         const FincyWave(),
       ],
     ),
@@ -43,10 +41,8 @@ Widget _banners() => Scaffold(
 
 Widget _opener(void Function(BuildContext) open) => Scaffold(
   body: Builder(
-    builder: (context) => TextButton(
-      onPressed: () => open(context),
-      child: const Text('Open'),
-    ),
+    builder: (context) =>
+        TextButton(onPressed: () => open(context), child: const Text('Open')),
   ),
 );
 
@@ -54,7 +50,7 @@ void main() {
   for (final dark in [true, false]) {
     final theme = dark ? 'ink' : 'paper';
 
-    testWidgets('banners, hint and wave draw ($theme)', (tester) async {
+    testWidgets('banners and wave draw ($theme)', (tester) async {
       await pumpFincy(tester, _banners(), dark: dark, disableAnimations: true);
       expect(tester.takeException(), isNull);
       expect(find.text('Check it'), findsNWidgets(4));
@@ -99,10 +95,12 @@ void main() {
       await tester.pumpAndSettle();
       await shoot(tester, 'dialog-$theme');
       final dialog = tester.getRect(
-        find.descendant(
-          of: find.byType(Dialog),
-          matching: find.byType(Material),
-        ).first,
+        find
+            .descendant(
+              of: find.byType(Dialog),
+              matching: find.byType(Material),
+            )
+            .first,
       );
       expect(dialog.left, FrameTokens.dialogMargin);
       expect(dialog.right, 390 - FrameTokens.dialogMargin);
@@ -113,7 +111,10 @@ void main() {
       );
       // The red reads on the inverted card: it is the other theme's.
       final other = dark ? FincyColors.light : FincyColors.dark;
-      expect(tester.widget<Text>(find.text('Delete')).style!.color, other.error);
+      expect(
+        tester.widget<Text>(find.text('Delete')).style!.color,
+        other.error,
+      );
       await tester.tap(find.text('Delete'));
       await tester.pumpAndSettle();
       expect(answer, isTrue);

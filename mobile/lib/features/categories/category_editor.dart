@@ -18,7 +18,7 @@ import '../../widgets/fincy_bottom_sheet.dart';
 import '../../widgets/control_tap.dart';
 import '../../widgets/fincy_button.dart';
 import '../../widgets/list_row.dart';
-import '../../widgets/silk.dart';
+import '../../widgets/cover_card.dart';
 
 /// Why a category or subcategory name was refused.
 String categoryProblemText(AppLocalizations l10n, CategoryProblem problem) =>
@@ -307,35 +307,25 @@ class _Preview extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final brightness = Theme.of(context).brightness;
     final pigment = Pigments.custom[colour % Pigments.custom.length];
-    final ink = brightness == Brightness.light
-        ? Pigments.onDeep
-        : Pigments.onBright;
+    const ink = Pigments.onBright;
     return ExcludeSemantics(
-      child: ClipRRect(
-        borderRadius: BorderRadius.circular(Radii.card),
-        child: Silk(
-          pigment: pigment,
-          cover: true,
-          child: Padding(
-            padding: const EdgeInsets.all(Space.screen),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              spacing: Space.s32,
-              children: [
-                Icon(icon, color: ink),
-                Text(
-                  name,
-                  maxLines: TxnTokens.cardWordLines,
-                  overflow: TextOverflow.ellipsis,
-                  style: Theme.of(
-                    context,
-                  ).textTheme.headlineSmall!.copyWith(color: ink),
-                ),
-              ],
+      child: CoverCard(
+        pigment: pigment,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          spacing: Space.s32,
+          children: [
+            Icon(icon, color: ink),
+            Text(
+              name,
+              maxLines: TxnTokens.cardWordLines,
+              overflow: TextOverflow.ellipsis,
+              style: Theme.of(
+                context,
+              ).textTheme.headlineSmall!.copyWith(color: ink),
             ),
-          ),
+          ],
         ),
       ),
     );

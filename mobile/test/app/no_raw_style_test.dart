@@ -40,6 +40,11 @@ final _plain = <String, RegExp>{
   'numeric strokeWidth': RegExp(r'\bstrokeWidth\s*:\s*' + _lit),
   'numeric maxLines': RegExp(r'\bmaxLines\s*:\s*' + _lit),
   'numeric elevation': RegExp(r'\belevation\s*:\s*' + _lit),
+  // The look Mono replaced: these parts are gone and stay gone.
+  'old look import': RegExp(
+    r'''import\s+'[^']*/(?:orb|rings|satellite|dot_arc|dot_digits|dot_meter|'''
+    r'''fluted_hero|line_chart|fincy_flight|flip_card)\.dart';''',
+  ),
 };
 
 final _calls = <String, _Call>{
@@ -185,6 +190,7 @@ final sq = Size.square(48);
 final sh = Size.fromHeight(56);
 final po = Positioned(top: 8, child: x);
 final ml = Text(x, maxLines: 2);
+import '../widgets/orb.dart';
 ''');
     final okFile = File('${dir.path}/ok.dart')
       ..writeAsStringSync('''
@@ -208,13 +214,14 @@ final o = BorderSide(color: c, width: 1);
 final q = Material(elevation: 0);
 final r = Size.square(Sizes.tile);
 final t = Positioned(top: Space.s8, left: 0, child: x);
+import '../widgets/refresh_pill.dart';
 ''');
     final hits = scan([file]);
     expect(hits.any((h) => h.contains(':12:')), isFalse);
     for (final name in _ruleNames) {
       expect(hits.any((h) => h.endsWith(name)), isTrue, reason: name);
     }
-    expect(hits, hasLength(36));
+    expect(hits, hasLength(37));
     expect(scan([okFile]), isEmpty);
   });
 }

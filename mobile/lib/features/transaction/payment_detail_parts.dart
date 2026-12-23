@@ -13,7 +13,6 @@ import '../../app/theme/fincy_colors.dart';
 import '../../app/theme/control_tokens.dart';
 import '../../app/theme/pigments.dart';
 import '../../app/theme/tokens.dart';
-import '../../app/theme/txn_tokens.dart';
 import '../../l10n/gen/app_localizations.dart';
 import '../../widgets/amount_text.dart';
 import '../../widgets/app_tile.dart';
@@ -21,7 +20,7 @@ import '../../widgets/control_tap.dart';
 import '../../widgets/fincy_button.dart';
 import '../../widgets/fincy_chip.dart';
 import '../../widgets/list_row.dart';
-import '../../widgets/silk.dart';
+import '../../widgets/cover_card.dart';
 import 'entry_display.dart';
 import 'income_guess.dart';
 import 'original_sms.dart';
@@ -146,25 +145,13 @@ class PaymentHero extends ConsumerWidget {
     final tones = spend && shown != null
         ? colors.category(entry.category)
         : null;
-    final ink = tones?.onDye ?? colors.text;
+    // A spend sits on bright silk: dark ink in both themes (CoverCard).
+    final ink = tones == null ? colors.text : Pigments.onBright;
     final why = _why(l10n, ref);
-    final on = tones == null
-        ? colors
-        : colors.copyWith(
-            text: ink,
-            text2: ink,
-            text3: ink,
-            spend: ink,
-            income: ink,
-            line: ink.withValues(alpha: TxnTokens.onSilkLine),
-          );
     final page = Theme.of(context);
-    final card = Theme(
-      data: page.copyWith(extensions: [on]),
-      child: Builder(
-        builder: (context) => Padding(
-          padding: const EdgeInsets.all(Space.screen),
-          child: Column(
+    // The builder's context sees the card's ink.
+    final card = Builder(
+      builder: (context) => Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               Row(
@@ -183,7 +170,7 @@ class PaymentHero extends ConsumerWidget {
                               category: entry.category,
                               label: categoryLabel(l10n, shown!),
                               fill: ink,
-                              ink: tones.dye,
+                              ink: Pigments.of(entry.category).bright,
                               onTap: onChangeCategory,
                             )
                           : Text(
@@ -213,19 +200,19 @@ class PaymentHero extends ConsumerWidget {
               PaymentDetailRows(entry: entry, ruled: false),
             ],
           ),
-        ),
-      ),
     );
-    return ClipRRect(
-      borderRadius: BorderRadius.circular(Radii.card),
-      child: tones == null
-          ? ColoredBox(color: colors.raised, child: card)
-          : Silk(
-              pigment: Pigments.of(entry.category),
-              cover: true,
-              child: card,
+    return tones == null
+        ? ClipRRect(
+            borderRadius: BorderRadius.circular(Radii.card),
+            child: ColoredBox(
+              color: colors.raised,
+              child: Padding(
+                padding: const EdgeInsets.all(Space.screen),
+                child: card,
+              ),
             ),
-    );
+          )
+        : CoverCard(pigment: Pigments.of(entry.category), child: card);
   }
 
   Widget _received(BuildContext context, WidgetRef ref) {

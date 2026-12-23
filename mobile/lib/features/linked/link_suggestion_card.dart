@@ -637,7 +637,7 @@ class _LinkTap extends StatelessWidget {
   }
 }
 
-/// One payment of a deck card: received in teal with a plus, paid in plain
+/// One payment of a deck card: received with a plus, paid in plain
 /// text with a minus.
 class _PaymentChip extends StatelessWidget {
   const _PaymentChip({required this.entry});

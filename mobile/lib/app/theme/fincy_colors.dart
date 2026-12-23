@@ -28,8 +28,6 @@ class FincyColors extends ThemeExtension<FincyColors> {
     required this.dmOn,
     required this.dmOff,
     required this.rgLine,
-    required this.catA,
-    required this.catB,
     required this.error,
     required this.spend,
     required this.income,
@@ -38,7 +36,6 @@ class FincyColors extends ThemeExtension<FincyColors> {
     required this.txn,
     required this.litCard,
     required this.litSelected,
-    required this.litButton,
   });
 
   /// The ink theme: black page, white ink (docs/design/mono, `INKS` 1).
@@ -65,8 +62,6 @@ class FincyColors extends ThemeExtension<FincyColors> {
     dmOn: Color(0xFFA8A8A8),
     dmOff: Color(0xFF262626),
     rgLine: Color(0xFF262626),
-    catA: Color(0xFFFFFFFF),
-    catB: Color(0xFFA8A8A8),
     error: Color(0xFFFF6A5C),
     spend: Color(0xFFFFFFFF),
     income: Color(0xFFFFFFFF),
@@ -83,12 +78,6 @@ class FincyColors extends ThemeExtension<FincyColors> {
       top: Color(0xFF121212),
       bottom: Color(0xFF121212),
       ring: Color(0xFFFFFFFF),
-      edge: Color(0x00000000),
-    ),
-    litButton: LitStyle(
-      top: Color(0xFFFFFFFF),
-      bottom: Color(0xFFFFFFFF),
-      ring: Color(0x00000000),
       edge: Color(0x00000000),
     ),
   );
@@ -116,8 +105,6 @@ class FincyColors extends ThemeExtension<FincyColors> {
     dmOn: Color(0xFF5E5850),
     dmOff: Color(0xFFD7D0C2),
     rgLine: Color(0xFFD7D0C2),
-    catA: Color(0xFF1D1812),
-    catB: Color(0xFF5E5850),
     error: Color(0xFFB3261E),
     spend: Color(0xFF1D1812),
     income: Color(0xFF1D1812),
@@ -134,12 +121,6 @@ class FincyColors extends ThemeExtension<FincyColors> {
       top: Color(0xFFFAF6ED),
       bottom: Color(0xFFFAF6ED),
       ring: Color(0xFF1D1812),
-      edge: Color(0x00000000),
-    ),
-    litButton: LitStyle(
-      top: Color(0xFF1D1812),
-      bottom: Color(0xFF1D1812),
-      ring: Color(0x00000000),
       edge: Color(0x00000000),
     ),
   );
@@ -177,8 +158,6 @@ class FincyColors extends ThemeExtension<FincyColors> {
 
   /// Legacy.
   final Color rgLine;
-  final Color catA;
-  final Color catB;
   final Color error;
   final Color spend;
   final Color income;
@@ -193,9 +172,6 @@ class FincyColors extends ThemeExtension<FincyColors> {
 
   /// The selected box: [litCard] with an ink ring.
   final LitStyle litSelected;
-
-  /// The primary button: a flat ink fill.
-  final LitStyle litButton;
 
   /// The Mono names of the tokens above.
   Color get page => bg;
@@ -233,8 +209,6 @@ class FincyColors extends ThemeExtension<FincyColors> {
     Color? dmOn,
     Color? dmOff,
     Color? rgLine,
-    Color? catA,
-    Color? catB,
     Color? error,
     Color? spend,
     Color? income,
@@ -243,7 +217,6 @@ class FincyColors extends ThemeExtension<FincyColors> {
     TxnColors? txn,
     LitStyle? litCard,
     LitStyle? litSelected,
-    LitStyle? litButton,
   }) => FincyColors(
     bg: bg ?? this.bg,
     surface: surface ?? this.surface,
@@ -266,8 +239,6 @@ class FincyColors extends ThemeExtension<FincyColors> {
     dmOn: dmOn ?? this.dmOn,
     dmOff: dmOff ?? this.dmOff,
     rgLine: rgLine ?? this.rgLine,
-    catA: catA ?? this.catA,
-    catB: catB ?? this.catB,
     error: error ?? this.error,
     spend: spend ?? this.spend,
     income: income ?? this.income,
@@ -276,7 +247,6 @@ class FincyColors extends ThemeExtension<FincyColors> {
     txn: txn ?? this.txn,
     litCard: litCard ?? this.litCard,
     litSelected: litSelected ?? this.litSelected,
-    litButton: litButton ?? this.litButton,
   );
 
   @override
@@ -305,8 +275,6 @@ class FincyColors extends ThemeExtension<FincyColors> {
       dmOn: mix(dmOn, other.dmOn),
       dmOff: mix(dmOff, other.dmOff),
       rgLine: mix(rgLine, other.rgLine),
-      catA: mix(catA, other.catA),
-      catB: mix(catB, other.catB),
       error: mix(error, other.error),
       spend: mix(spend, other.spend),
       income: mix(income, other.income),
@@ -315,7 +283,6 @@ class FincyColors extends ThemeExtension<FincyColors> {
       txn: TxnColors.lerp(txn, other.txn, t),
       litCard: LitStyle.lerp(litCard, other.litCard, t),
       litSelected: LitStyle.lerp(litSelected, other.litSelected, t),
-      litButton: LitStyle.lerp(litButton, other.litButton, t),
     );
   }
 }
@@ -412,10 +379,8 @@ class TxnColors {
   }
 }
 
-/// The colours of one "Lit edge" box (#80): a top-to-bottom gradient from
-/// [top] to [bottom], a 1 px [ring], a 1 px [edge] of light along the top
-/// inside the shape, and for the selected card and the primary button a
-/// [tint] glowing down from the top centre and a [glow] behind the box.
+/// The colours of one box: a top-to-bottom gradient from [top] to [bottom], a
+/// 1 px [ring] and a 1 px [edge] of light along the top inside the shape.
 @immutable
 class LitStyle {
   const LitStyle({
@@ -423,20 +388,12 @@ class LitStyle {
     required this.bottom,
     required this.ring,
     required this.edge,
-    this.tint,
-    this.glow,
   });
 
   final Color top;
   final Color bottom;
   final Color ring;
   final Color edge;
-  final Color? tint;
-  final BoxShadow? glow;
-
-  /// The same box with its ring in [color]: the outline look (#184).
-  LitStyle withRing(Color color) =>
-      LitStyle(top: top, bottom: bottom, ring: color, edge: edge);
 
   static LitStyle lerp(LitStyle a, LitStyle b, double t) {
     Color mix(Color x, Color y) => Color.lerp(x, y, t)!;
@@ -445,8 +402,6 @@ class LitStyle {
       bottom: mix(a.bottom, b.bottom),
       ring: mix(a.ring, b.ring),
       edge: mix(a.edge, b.edge),
-      tint: Color.lerp(a.tint, b.tint, t),
-      glow: BoxShadow.lerp(a.glow, b.glow, t),
     );
   }
 }

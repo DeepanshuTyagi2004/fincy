@@ -14902,6 +14902,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Fincy keeps your payments and categories on this phone. Splits with people on Fincy are kept on our server.'**
   String get termsSummary;
+
+  /// Under the big count on the Linked payments card.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{set of payments looks like one} other{sets of payments look like one}}'**
+  String linkedSetsWords(int count);
 }
 
 class _AppLocalizationsDelegate

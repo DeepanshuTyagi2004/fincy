@@ -30,7 +30,7 @@ class RippleEvent {
 /// ledger emission against the ids already seen). Only entries that are also
 /// newer than every entry seen before and within [rippleFreshWindow] of the
 /// clock count, so a backfill of old messages stays quiet. The first emission
-/// only records what exists. Consumers (Home's orb, week strip and recent row; the
+/// only records what exists. Consumers (Home's cards and recent row; the
 /// inbox) listen and pulse in turn, each `FincyDurations.rippleStep` after the
 /// one before. Insights and Budgets need no hook: they re-read the engine's
 /// streams.

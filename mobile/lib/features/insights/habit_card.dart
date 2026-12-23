@@ -7,7 +7,7 @@ import '../transaction/pattern_label.dart';
 import 'compare_periods.dart';
 import 'insights_providers.dart';
 
-/// One habit card (#120): a dot-digit [figure], and a sentence that says what
+/// One habit card (#120): a large [figure], and a sentence that says what
 /// it counts. The same list feeds "Your patterns", View all and Your habits.
 final class HabitCard {
   const HabitCard({
@@ -35,7 +35,7 @@ final class HabitCard {
   /// Stable key, so a card keeps its state as the list changes.
   final String key;
 
-  /// What the dots draw: digits, comma, full stop or percent only.
+  /// Digits, comma, full stop or percent only.
   final String figure;
 
   /// The sentence under the figure, for this locale.

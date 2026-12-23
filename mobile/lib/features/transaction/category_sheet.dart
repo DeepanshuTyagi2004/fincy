@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 
 import '../../app/categories.dart';
 import '../../app/format.dart';
+import '../../app/mask_amounts.dart';
 import '../../app/theme/fincy_colors.dart';
 import '../../app/theme/pigments.dart';
 import '../../app/theme/tokens.dart';
@@ -10,7 +11,7 @@ import '../../l10n/gen/app_localizations.dart';
 import '../../widgets/fincy_bottom_sheet.dart';
 import '../../widgets/control_tap.dart';
 import '../../widgets/fincy_toggle.dart';
-import '../../widgets/silk.dart';
+import '../../widgets/cover_card.dart';
 import '../categories/category_picker.dart';
 import 'entry_display.dart';
 
@@ -37,6 +38,10 @@ Future<CategoryChoice?> showCategorySheet(
 }) {
   final l10n = AppLocalizations.of(context);
   final payee = entry.payeeLabelText(l10n);
+  // Read here: the sheet opens above the card's "Hide amounts" scope.
+  final amount = AmountMask.of(context)
+      ? maskedAmount
+      : formatRupees(entry.amount, sign: entry.sign);
   final credit = entry.direction == Direction.credit;
   final choices = credit ? incomeChoices(guess) : null;
   final canRemember = entry.payee != null && !entry.isManual;
@@ -65,7 +70,7 @@ Future<CategoryChoice?> showCategorySheet(
               Text(
                 l10n.categorySheetFor(
                   payee,
-                  formatRupees(entry.amount, sign: entry.sign),
+                  amount,
                   formatIstDate(entry.occurredAt),
                 ),
                 style: quiet,
@@ -155,7 +160,7 @@ class _Guess extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final text = Theme.of(context).textTheme;
-    final ink = context.fincyColors.category(category).onDye;
+    const ink = Pigments.onBright;
     final name = categoryLabel(l10n, category);
     return Semantics(
       container: true,
@@ -167,39 +172,32 @@ class _Guess extends StatelessWidget {
         key: const ValueKey('cat-guess'),
         onTap: onTap,
         radius: Radii.card,
-        child: ClipRRect(
-          borderRadius: BorderRadius.circular(Radii.card),
-          child: Silk(
-            pigment: Pigments.of(category),
-            cover: true,
-            child: Padding(
-              padding: const EdgeInsets.all(Space.screen),
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.end,
-                children: [
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          l10n.categoryFincysGuess,
-                          style: text.bodySmall!.copyWith(color: ink),
-                        ),
-                        Text(
-                          name,
-                          style: text.headlineSmall!.copyWith(color: ink),
-                        ),
-                      ],
+        child: CoverCard(
+          pigment: Pigments.of(category),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      l10n.categoryFincysGuess,
+                      style: text.bodySmall!.copyWith(color: ink),
                     ),
-                  ),
-                  const SizedBox(width: Space.s12),
-                  Text(
-                    l10n.catSheetUseIt,
-                    style: text.titleSmall!.copyWith(color: ink),
-                  ),
-                ],
+                    Text(
+                      name,
+                      style: text.headlineSmall!.copyWith(color: ink),
+                    ),
+                  ],
+                ),
               ),
-            ),
+              const SizedBox(width: Space.s12),
+              Text(
+                l10n.catSheetUseIt,
+                style: text.titleSmall!.copyWith(color: ink),
+              ),
+            ],
           ),
         ),
       ),

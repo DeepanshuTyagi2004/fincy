@@ -7,13 +7,15 @@ import '../../app/async_keep.dart';
 import '../../app/providers.dart';
 import '../../app/routes.dart';
 import '../../app/theme/pigments.dart';
+import '../../app/theme/fincy_type.dart';
+import '../../app/theme/frame_tokens.dart';
 import '../../app/theme/tokens.dart';
 import '../../l10n/gen/app_localizations.dart';
 import '../../widgets/fincy_scaffold.dart';
 import '../../widgets/fincy_button.dart';
 import '../../widgets/screen_header.dart';
 import '../../widgets/section_header.dart';
-import '../../widgets/silk.dart';
+import '../../widgets/cover_card.dart';
 import '../../widgets/states.dart';
 import '../transaction/transaction_row.dart';
 import 'link_suggestion_card.dart';
@@ -125,37 +127,48 @@ class _Waiting extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final text = Theme.of(context).textTheme;
-    final ink = _onSilk(context);
-    return ClipRRect(
-      borderRadius: BorderRadius.circular(Radii.card),
-      child: Silk(
-        cover: true,
-        child: Padding(
-          padding: const EdgeInsets.all(Space.screen),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Semantics(
-                header: true,
-                child: Text(
-                  l10n.linkedSetsLookOne(count),
+    const ink = Pigments.onBright;
+    return CoverCard(
+      pigment: Pigments.plain,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Semantics(
+            header: true,
+            label: l10n.linkedSetsLookOne(count),
+            excludeSemantics: true,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                MediaQuery.withClampedTextScaling(
+                  maxScaleFactor: FrameTokens.posterMaxScale,
+                  child: Text(
+                    '$count',
+                    style: FincyType.n74.copyWith(color: ink),
+                  ),
+                ),
+                Text(
+                  l10n.linkedSetsWords(count),
                   style: text.headlineMedium!.copyWith(color: ink),
                 ),
-              ),
-              const SizedBox(height: Space.s8),
-              Text(
-                l10n.linkedTotalsWait,
-                style: text.bodyMedium!.copyWith(color: ink),
-              ),
-              const SizedBox(height: Space.s32),
-              FincyButton(
-                key: const ValueKey('link-review'),
-                label: l10n.linkedReviewThem,
-                onPressed: () => context.push(Routes.linkedReview),
-              ),
-            ],
+              ],
+            ),
           ),
-        ),
+          const SizedBox(height: Space.s8),
+          Text(
+            l10n.linkedTotalsWait,
+            style: text.bodyMedium!.copyWith(color: ink),
+          ),
+          const SizedBox(height: Space.s32),
+          // The builder's context sees the card's ink.
+          Builder(
+            builder: (context) => FincyButton(
+              key: const ValueKey('link-review'),
+              label: l10n.linkedReviewThem,
+              onPressed: () => context.push(Routes.linkedReview),
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -171,45 +184,43 @@ class _Nothing extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final text = Theme.of(context).textTheme;
-    final ink = _onSilk(context);
+    const ink = Pigments.onBright;
     return Padding(
       padding: EdgeInsets.fromLTRB(
-        Space.screen,
+        Space.s12,
         Space.s8,
-        Space.screen,
+        Space.s12,
         FincyContentInset.of(context) + Space.s16,
       ),
-      child: ClipRRect(
-        borderRadius: BorderRadius.circular(Radii.card),
-        child: Silk(
-          cover: true,
-          child: LayoutBuilder(
-            builder: (context, box) => SingleChildScrollView(
-              child: ConstrainedBox(
-                constraints: BoxConstraints(minHeight: box.maxHeight),
-                child: Padding(
-                  padding: const EdgeInsets.all(Space.screen),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    mainAxisAlignment: MainAxisAlignment.end,
-                    children: [
-                      Text(
-                        l10n.linkedNoSuggestions,
-                        style: text.headlineMedium!.copyWith(color: ink),
-                      ),
-                      const SizedBox(height: Space.s12),
-                      Text(
-                        l10n.linkedAsksHere,
-                        style: text.bodyMedium!.copyWith(color: ink),
-                      ),
-                      const SizedBox(height: Space.s24),
-                      FincyButton(
-                        label: l10n.linkedSeeAllPayments,
-                        onPressed: onSee,
-                      ),
-                    ],
+      child: LayoutBuilder(
+        builder: (context, box) => SingleChildScrollView(
+          child: CoverCard(
+            pigment: Pigments.plain,
+            child: ConstrainedBox(
+              constraints: BoxConstraints(
+                minHeight: box.maxHeight - Space.screen * 2,
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                mainAxisAlignment: MainAxisAlignment.end,
+                children: [
+                  Text(
+                    l10n.linkedNoSuggestions,
+                    style: text.headlineMedium!.copyWith(color: ink),
                   ),
-                ),
+                  const SizedBox(height: Space.s12),
+                  Text(
+                    l10n.linkedAsksHere,
+                    style: text.bodyMedium!.copyWith(color: ink),
+                  ),
+                  const SizedBox(height: Space.s24),
+                  Builder(
+                    builder: (context) => FincyButton(
+                      label: l10n.linkedSeeAllPayments,
+                      onPressed: onSee,
+                    ),
+                  ),
+                ],
               ),
             ),
           ),
@@ -218,9 +229,3 @@ class _Nothing extends StatelessWidget {
     );
   }
 }
-
-/// The ink on the plain silk.
-Color _onSilk(BuildContext context) =>
-    Theme.of(context).brightness == Brightness.light
-    ? Pigments.onDeep
-    : Pigments.onBright;

@@ -581,22 +581,32 @@ class _CashPart extends StatelessWidget {
   );
 }
 
-/// "Settle-up ₹820" on a payment linked to a settle-up (#187).
+/// "Settle-up ₹820" on a payment linked to a settle-up (#187): one row for
+/// each settle-up it is part of.
 class _SettleUp extends ConsumerWidget {
-  const _SettleUp({required this.entry});
+  const _SettleUp({
+    required this.entry,
+    required this.settlementId,
+    required this.part,
+  });
 
   final LedgerEntry entry;
+  final String settlementId;
+  final Paise part;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) => ListRow(
-    key: const ValueKey('txn-settle-up'),
+    key: ValueKey(
+      entry.settlementLinks.length == 1
+          ? 'txn-settle-up'
+          : 'txn-settle-up-$settlementId',
+    ),
     icon: Icons.link_rounded,
-    title: AppLocalizations.of(
-      context,
-    ).txnSettleUp(formatRupees(entry.settledPaise!)),
+    title: AppLocalizations.of(context).txnSettleUp(formatRupees(part)),
     titleMaxLines: null,
     chevron: true,
-    onTap: () => unawaited(openLinkedSettlement(context, ref, entry)),
+    onTap: () =>
+        unawaited(openLinkedSettlement(context, ref, entry, settlementId)),
   );
 }
 
@@ -740,9 +750,10 @@ class _Detail extends ConsumerWidget {
               const SizedBox(height: Space.s8),
               _CashPart(paymentId: entry.cashPartOf!),
             ],
-            if (entry.settledPaise != null) ...[
+            for (final MapEntry(:key, :value)
+                in entry.settlementLinks.entries) ...[
               const SizedBox(height: Space.s8),
-              _SettleUp(entry: entry),
+              _SettleUp(entry: entry, settlementId: key, part: value),
             ],
             if (entry.showsUnsure) ...[
               const SizedBox(height: Space.s16),

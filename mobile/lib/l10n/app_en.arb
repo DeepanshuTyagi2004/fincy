@@ -10501,5 +10501,10 @@
   "categoryPayments": "{count, plural, =1{1 payment} other{{count} payments}} in {month}",
   "@categoryPayments": {"placeholders": {"count": {"type": "int"}, "month": {"type": "String"}}},
   "termsSummaryTitle": "Summary",
-  "termsSummary": "Fincy keeps your payments and categories on this phone. Splits with people on Fincy are kept on our server."
+  "termsSummary": "Fincy keeps your payments and categories on this phone. Splits with people on Fincy are kept on our server.",
+  "linkedSetsWords": "{count, plural, =1{set of payments looks like one} other{sets of payments look like one}}",
+  "@linkedSetsWords": {
+    "description": "Under the big count on the Linked payments card.",
+    "placeholders": {"count": {"type": "int"}}
+  }
 }

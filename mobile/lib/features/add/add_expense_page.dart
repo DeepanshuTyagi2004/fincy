@@ -11,7 +11,6 @@ import '../../app/format.dart';
 import '../../app/providers.dart';
 import '../../app/routes.dart';
 import '../../app/subcategories.dart';
-import '../../app/theme/fincy_colors.dart';
 import '../../app/theme/fincy_type.dart';
 import '../../app/theme/number_tokens.dart';
 import '../../app/theme/pigments.dart';
@@ -24,7 +23,7 @@ import '../../widgets/control_tap.dart';
 import '../../widgets/fincy_bottom_sheet.dart';
 import '../../widgets/fincy_chip.dart';
 import '../../widgets/fincy_date_picker.dart';
-import '../../widgets/silk.dart';
+import '../../widgets/cover_card.dart';
 import '../../widgets/fincy_button.dart';
 import '../../widgets/fincy_scaffold.dart';
 import '../../widgets/screen_header.dart';
@@ -431,7 +430,7 @@ class _AmountCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final text = Theme.of(context).textTheme;
-    final ink = context.fincyColors.category(category).onDye;
+    const ink = Pigments.onBright;
     final error = calc.isEmpty
         ? null
         : switch (calc.error) {
@@ -449,19 +448,15 @@ class _AmountCard extends StatelessWidget {
         : received
         ? l10n.addWhoFrom
         : l10n.addWhat;
-    return ClipRRect(
-      borderRadius: BorderRadius.circular(Radii.card),
-      child: Silk(
-        pigment: Pigments.of(category),
-        cover: true,
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(
-            Space.screen,
-            Space.s12,
-            Space.screen,
-            Space.s4,
-          ),
-          child: Column(
+    return CoverCard(
+      pigment: Pigments.of(category),
+      padding: const EdgeInsets.fromLTRB(
+        Space.screen,
+        Space.s12,
+        Space.screen,
+        Space.s4,
+      ),
+      child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
@@ -543,8 +538,6 @@ class _AmountCard extends StatelessWidget {
               ),
             ],
           ),
-        ),
-      ),
     );
   }
 }

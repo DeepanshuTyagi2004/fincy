@@ -9412,4 +9412,15 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get termsSummary =>
       'Fincy keeps your payments and categories on this phone. Splits with people on Fincy are kept on our server.';
+
+  @override
+  String linkedSetsWords(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'sets of payments look like one',
+      one: 'set of payments looks like one',
+    );
+    return '$_temp0';
+  }
 }

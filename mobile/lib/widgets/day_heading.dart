@@ -1,8 +1,9 @@
 import 'package:flutter/material.dart';
 
 import '../app/format.dart';
+import '../app/theme/fincy_colors.dart';
+import '../app/theme/tokens.dart';
 import '../l10n/gen/app_localizations.dart';
-import 'section_header.dart';
 
 /// What a list calls the IST calendar day [day] (only its date is read):
 /// "Today", "Yesterday", else "Wednesday, 9 December", with the year when it
@@ -52,15 +53,67 @@ class DayHeading extends StatelessWidget {
   final VoidCallback? onAction;
 
   @override
-  Widget build(BuildContext context) => SectionHeader(
-    title: dayLabel(
+  Widget build(BuildContext context) {
+    final colors = context.fincyColors;
+    final text = Theme.of(context).textTheme;
+    final quiet = text.bodyMedium!.copyWith(color: colors.soft);
+    final label = dayLabel(
       AppLocalizations.of(context),
       Localizations.localeOf(context).toString(),
       day,
       now: now,
-    ),
-    total: total,
-    actionLabel: actionLabel,
-    onAction: onAction,
-  );
+    );
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: Space.s4),
+      child: Row(
+        children: [
+          Expanded(
+            child: Semantics(
+              header: true,
+              label: label,
+              excludeSemantics: true,
+              // One line: a long date in large type shrinks, never wraps.
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: AlignmentDirectional.centerStart,
+                child: Text(label, style: text.titleSmall),
+              ),
+            ),
+          ),
+          if (total != null) ...[
+            const SizedBox(width: Space.s12),
+            Text(
+              total!,
+              style: quiet.copyWith(
+                fontFeatures: const [FontFeature.tabularFigures()],
+              ),
+            ),
+          ],
+          if (actionLabel != null) ...[
+            const SizedBox(width: Space.s12),
+            InkWell(
+              onTap: onAction,
+              borderRadius: BorderRadius.circular(Radii.small),
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(
+                  minHeight: Space.minTarget,
+                  minWidth: Space.minTarget,
+                ),
+                child: Center(
+                  widthFactor: 1,
+                  child: Text(
+                    actionLabel!,
+                    style: quiet.copyWith(
+                      decoration: TextDecoration.underline,
+                      decorationColor: colors.faint,
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
 }

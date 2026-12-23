@@ -3,10 +3,10 @@ import 'package:flutter/material.dart';
 import '../app/theme/fincy_colors.dart';
 import '../app/theme/tokens.dart';
 
-/// Every box in the app: a flat raised fill, no outline or glow. [selected] is
+/// Every box in the app: a flat raised fill, no outline. [selected] is
 /// the chosen card and has an ink ring.
 ///
-/// [style] replaces the card's colours (a pill's pressed fill).
+/// [style] replaces the card's colours.
 /// [onTap] makes the whole card one tap target with an ink response clipped to
 /// its shape. A [radius] of [Radii.pill] on a square child gives a circle.
 /// [flatBottom] squares the bottom corners, for a surface that runs off the
@@ -53,21 +53,12 @@ class FincyCard extends StatelessWidget {
                 bottom: colors.surface,
                 ring: colors.litCard.ring,
                 edge: colors.litCard.edge,
-                glow: BoxShadow(
-                  color: colors.ink.withValues(
-                    alpha: LitTokens.raisedShadowAlpha,
-                  ),
-                  blurRadius: LitTokens.raisedBlur,
-                  offset: LitTokens.raisedOffset,
-                ),
               )
             : (selected ? colors.litSelected : colors.litCard));
     final corner = Radius.circular(radius);
     final shape = flatBottom
         ? BorderRadius.vertical(top: corner)
         : BorderRadius.all(corner);
-    final glow = lit.glow;
-    final tint = lit.tint;
 
     Widget content = Padding(padding: padding, child: child);
     if (onTap != null) {
@@ -76,22 +67,6 @@ class FincyCard extends StatelessWidget {
         child: InkWell(onTap: onTap, borderRadius: shape, child: content),
       );
     }
-    if (tint != null) {
-      content = DecoratedBox(
-        decoration: BoxDecoration(
-          borderRadius: shape,
-          gradient: RadialGradient(
-            center: Alignment.topCenter,
-            radius: 1,
-            colors: [tint, tint.withValues(alpha: 0)],
-            stops: const [0, LitTokens.tintStop],
-            transform: const _TopEllipse(),
-          ),
-        ),
-        child: content,
-      );
-    }
-
     return DecoratedBox(
       decoration: BoxDecoration(
         borderRadius: shape,
@@ -106,7 +81,14 @@ class FincyCard extends StatelessWidget {
           color: lit.ring,
           strokeAlign: BorderSide.strokeAlignOutside,
         ),
-        boxShadow: [?glow],
+        boxShadow: [
+          if (raised && style == null)
+            BoxShadow(
+              color: colors.ink.withValues(alpha: LitTokens.raisedShadowAlpha),
+              blurRadius: LitTokens.raisedBlur,
+              offset: LitTokens.raisedOffset,
+            ),
+        ],
       ),
       child: CustomPaint(
         foregroundPainter: LitEdgePainter(color: lit.edge, shape: shape),
@@ -139,27 +121,4 @@ class LitEdgePainter extends CustomPainter {
   @override
   bool shouldRepaint(LitEdgePainter old) =>
       old.color != color || old.shape != shape;
-}
-
-/// Stretches the selected card's round tint into the CSS ellipse
-/// `120% 140% at 50% 0%`: [LitTokens.tintRadiusX] of the width across and
-/// [LitTokens.tintRadiusY] of the height down, centred on the top edge.
-class _TopEllipse extends GradientTransform {
-  const _TopEllipse();
-
-  @override
-  Matrix4 transform(Rect bounds, {TextDirection? textDirection}) {
-    final side = bounds.shortestSide;
-    final x = bounds.center.dx;
-    final y = bounds.top;
-    return Matrix4.translationValues(x, y, 0)
-      ..multiply(
-        Matrix4.diagonal3Values(
-          LitTokens.tintRadiusX * bounds.width / side,
-          LitTokens.tintRadiusY * bounds.height / side,
-          1,
-        ),
-      )
-      ..multiply(Matrix4.translationValues(-x, -y, 0));
-  }
 }

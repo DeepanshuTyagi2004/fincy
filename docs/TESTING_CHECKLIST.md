@@ -157,7 +157,12 @@ Scan to pay is switched off (#92, #94). Run these only if you turn it on again. 
 
 ## UI (widget tests)
 - [ ] Each screen and shared component: safe-area padding, text scale 2.0, 320 × 568 dp, dark theme, keyboard open, every data state, long text and a very large amount — no overflow (`UI_RULES.md` §6).
-- [ ] Token test (`test/app/no_raw_style_test.dart`): no raw colours, font sizes, durations or numbers other than 0, 1 and infinity outside `lib/app/theme/`.
+- [ ] Token test (`test/app/no_raw_style_test.dart`): no raw colours, font sizes, durations or numbers other than 0, 1 and infinity outside `lib/app/theme/`, and no import of the removed orb, ring, dot, flip or flight parts.
+- [ ] Look: ink and paper themes, 320 dp wide, text scale 2.0, reduced motion; render with `test/support/shoot.dart` (`FINCY_SHOTS=<folder>`) and compare with `docs/design/mono/picks/`.
+- [ ] Ambient motion: a test with a `ProviderScope` overrides `ambientMotionProvider` to false, or `pumpAndSettle` never returns.
+- [ ] Settle-up with several payments: two or more payments plus cash, a part above what is left refused, one payment over two settle-ups, more than is due, delete releases only that settle-up.
+- [ ] Custom budgets: each period, categories and payees together count a payment once, a past dated budget shows as finished, v15 to v16 upgrade.
+- [ ] Split allowance: open, wait, limit; no answer, offline and a 404 from an older server all open the form and the wait appears on save; editing never asks.
 - [ ] Onboarding flow, including the permission-denied path.
 - [ ] Dashboard with no data, little data, and lots of data.
 - [ ] Correction flow updates the category and future suggestions.

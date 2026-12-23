@@ -24,6 +24,7 @@ import '../../l10n/gen/app_localizations.dart';
 import '../../widgets/fincy_refresh.dart';
 import '../../widgets/amount_text.dart';
 import '../../widgets/fincy_scaffold.dart';
+import '../../widgets/cover_card.dart';
 import '../../widgets/fincy_card.dart';
 import '../../widgets/fincy_bottom_sheet.dart';
 import '../../widgets/fincy_button.dart';
@@ -453,7 +454,7 @@ class _TransactionsPageState extends ConsumerState<TransactionsPage> {
     } else {
       final days = _days(visible, now);
       results = SliverPadding(
-        padding: const EdgeInsets.symmetric(horizontal: Space.screen),
+        padding: const EdgeInsets.symmetric(horizontal: Space.s12),
         sliver: SliverList.builder(
           itemCount: days.length + (locked ? 1 : 0),
           itemBuilder: (context, i) {
@@ -1120,14 +1121,14 @@ class _MonthCard extends StatelessWidget {
     final top = _top;
     return Padding(
       padding: const EdgeInsets.only(
-        left: Space.screen,
-        right: Space.screen,
+        left: Space.s12,
+        right: Space.s12,
         top: Space.s8,
       ),
-      child: SilkPanel(
+      child: CoverCard(
         key: const ValueKey('transactions-month-card'),
         pigment: top == null ? Pigments.plain : Pigments.of(top),
-        // The colours inside come from the card, which is opposite the page.
+        // The colours inside come from the card: dark ink on bright silk.
         child: Builder(
           builder: (context) {
             final ink = context.fincyColors.text;

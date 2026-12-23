@@ -301,7 +301,7 @@ void main() {
       final engine = await openEngine(tester, messages: sampleMessages);
       await pumpApp(tester, engine);
       expect(find.byType(HomePage), findsOneWidget);
-      // Settled: exact. (The count itself is covered in count_up_test.)
+      // Settled: exact. (The roll itself is covered in number_graphs_test.)
       expect(heroMoney(const Paise(386900)), findsOneWidget);
     });
 
