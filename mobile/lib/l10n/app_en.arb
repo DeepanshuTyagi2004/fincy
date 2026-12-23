@@ -1680,9 +1680,25 @@
   "@signInApple": {
     "description": "Apple sign-in button (iPhone only)."
   },
-  "signInTerms": "By continuing you agree to the Terms and Privacy Policy.",
+  "signInTerms": "By continuing you agree to the {terms} and {privacy}.",
   "@signInTerms": {
-    "description": "Legal line under the sign-in buttons."
+    "description": "Sign-in: the line under the buttons; {terms} and {privacy} are links.",
+    "placeholders": {
+      "terms": {
+        "type": "String"
+      },
+      "privacy": {
+        "type": "String"
+      }
+    }
+  },
+  "signInTermsLink": "Terms",
+  "@signInTermsLink": {
+    "description": "Sign-in: the Terms link inside signInTerms."
+  },
+  "signInPrivacyLink": "Privacy Policy",
+  "@signInPrivacyLink": {
+    "description": "Sign-in: the Privacy Policy link inside signInTerms."
   },
   "signInBusy": "Signing in",
   "@signInBusy": {
@@ -1696,7 +1712,7 @@
   "@signInErrorNetwork": {
     "description": "Sign-in error: network."
   },
-  "signInErrorUnavailable": "This sign-in method is not available on this build.",
+  "signInErrorUnavailable": "This sign-in method is not available on this phone. Use another one.",
   "@signInErrorUnavailable": {
     "description": "Sign-in error: provider not configured."
   },
@@ -1798,6 +1814,10 @@
   "@swipesBody1": {
     "description": "Swipes page 1 body."
   },
+  "swipesBody1Ios": "Fincy reads your bank emails and statements and sorts every payment.",
+  "@swipesBody1Ios": {
+    "description": "First run, first slide, body on iPhone, which has no SMS access."
+  },
   "swipesTitle2": "Splits without typing",
   "@swipesTitle2": {
     "description": "Swipes page 2 title."
@@ -1813,6 +1833,10 @@
   "swipesBody3": "Your messages are read on your phone. Their text never leaves it.",
   "@swipesBody3": {
     "description": "Swipes page 3 body."
+  },
+  "swipesBody3Ios": "Your emails and statements are read on your phone. Their text never leaves it.",
+  "@swipesBody3Ios": {
+    "description": "First run, third slide, body on iPhone."
   },
   "swipesPage": "Page {n} of {total}",
   "@swipesPage": {
@@ -1874,21 +1898,21 @@
   "@notifBody": {
     "description": "Notifications step body."
   },
-  "notifSplit": "Split prompts",
+  "notifSplit": "Split updates",
   "@notifSplit": {
     "description": "Notifications point 1 title."
   },
-  "notifSplitBody": "When a payment looks like one you share.",
+  "notifPayments": "Payment alerts",
+  "@notifPayments": {
+    "description": "First run, notifications step: the payment alerts row and chip."
+  },
+  "notifPaymentsBody": "Hear about new payments, with Split and Change category.",
+  "@notifPaymentsBody": {
+    "description": "First run, notifications step: what payment alerts do."
+  },
+  "notifSplitBody": "Invites, new splits and settlements from your people.",
   "@notifSplitBody": {
     "description": "Notifications point 1 body."
-  },
-  "notifUnusual": "Unusual spending",
-  "@notifUnusual": {
-    "description": "Notifications point 2 title."
-  },
-  "notifUnusualBody": "A heads up before a bill surprises you.",
-  "@notifUnusualBody": {
-    "description": "Notifications point 2 body."
   },
   "notifAllow": "Allow notifications",
   "@notifAllow": {
@@ -1906,7 +1930,7 @@
   "@lockTitle": {
     "description": "Lock screen title."
   },
-  "lockBody": "Use your fingerprint, face or phone PIN to continue.",
+  "lockBody": "Use your phone's screen lock to continue.",
   "@lockBody": {
     "description": "Lock screen body."
   },
@@ -1914,17 +1938,13 @@
   "@lockWelcome": {
     "description": "Lock screen line under the title."
   },
-  "lockCardTitle": "Touch to unlock",
+  "lockCardTitle": "Locked",
   "@lockCardTitle": {
     "description": "Lock screen card title above the unlock instructions."
   },
   "lockButton": "Unlock",
   "@lockButton": {
     "description": "Lock screen unlock button."
-  },
-  "lockUsePin": "Use phone PIN instead",
-  "@lockUsePin": {
-    "description": "Lock screen alternative."
   },
   "lockFailed": "Could not unlock. Try again.",
   "@lockFailed": {
@@ -2299,7 +2319,7 @@
   "@splitsDeviceOnlyNote": {
     "description": "Under the Splits totals when the server's balances could not be loaded."
   },
-  "splitsDeviceOnlyPeople": "You can split with people not on Fincy yet while this is down.",
+  "splitsDeviceOnlyPeople": "Splits can't be saved until Fincy's server answers.",
   "@splitsDeviceOnlyPeople": {
     "description": "On the new-split screen when the server's people could not be loaded."
   },
@@ -2699,6 +2719,10 @@
   "@splitsNeedPeople": {
     "description": "Splits: Pick at least one person to split with."
   },
+  "splitsNeedOtherShare": "Give someone else a share of this split.",
+  "@splitsNeedOtherShare": {
+    "description": "Split: others are picked but only the user has a share."
+  },
   "splitsNeedAmount": "Enter the bill amount first.",
   "@splitsNeedAmount": {
     "description": "Splits: Enter the bill amount first."
@@ -2761,10 +2785,6 @@
   "@splitsLimitWait": {
     "description": "Splits: 2 after a wait"
   },
-  "splitsSeePremium": "See Premium",
-  "@splitsSeePremium": {
-    "description": "Splits: Button in the split popup when the free splits are used up; opens Premium in the app"
-  },
   "splitsNotNow": "Not now",
   "@splitsNotNow": {
     "description": "Splits: Not now"
@@ -2813,7 +2833,7 @@
   "@reverifyBody": {
     "description": "Re-verify screen: asks for the phone number."
   },
-  "reverifyHint": "Your account number is {phone}.",
+  "reverifyHint": "The number on your account is {phone}.",
   "@reverifyHint": {
     "description": "Re-verify screen: the masked number on the account.",
     "placeholders": {
@@ -2906,6 +2926,10 @@
   "@swipesSmsSource": {
     "description": "First swipe page: the sample bank SMS header."
   },
+  "swipesSmsSourceIos": "HDFC Bank · email",
+  "@swipesSmsSourceIos": {
+    "description": "First run, first slide: where the sample message came from on iPhone."
+  },
   "swipesSmsTime": "8:42 PM",
   "@swipesSmsTime": {
     "description": "First swipe page: the sample SMS time."
@@ -2930,7 +2954,7 @@
   "@swipesCatShopping": {
     "description": "First swipe page: sample category chip."
   },
-  "swipesCatBills": "Bills",
+  "swipesCatBills": "Utilities",
   "@swipesCatBills": {
     "description": "First swipe page: sample category chip."
   },
@@ -2954,7 +2978,7 @@
   "@swipesSampleBescom": {
     "description": "First swipe page: sample merchant."
   },
-  "swipesSampleBescomMeta": "Bills",
+  "swipesSampleBescomMeta": "Utilities",
   "@swipesSampleBescomMeta": {
     "description": "First swipe page: sample category."
   },
@@ -2998,17 +3022,15 @@
   "@shortcutsChipSms": {
     "description": "Shortcuts screen: ring chip."
   },
-  "notifChipSplit": "Split prompts",
-  "@notifChipSplit": {
-    "description": "Notifications screen: ring chip."
-  },
-  "importMessagesRead": "messages read",
+  "importMessagesRead": "{count, plural, =1{message read} other{messages read}}",
   "@importMessagesRead": {
-    "description": "Import screen: label under the count in the ring."
+    "description": "Import screen: label under the count in the ring.",
+    "placeholders": {"count": {"type": "int"}}
   },
-  "importPaymentsFound": "payments found",
+  "importPaymentsFound": "{count, plural, =1{payment found} other{payments found}}",
   "@importPaymentsFound": {
-    "description": "Import screen: label of the payments tile."
+    "description": "Import screen: label of the payments tile.",
+    "placeholders": {"count": {"type": "int"}}
   },
   "importAlreadySaved": "already saved",
   "@importAlreadySaved": {
@@ -7041,7 +7063,7 @@
   "@splitAddNote": {
     "description": "Split drawer: the note row when there is no note yet; tapping it opens a text field."
   },
-  "splitPayerNotOnFincy": "People not on Fincy can only be in splits you paid",
+  "splitPayerNotOnFincy": "People need to join Fincy before you can split with them.",
   "@splitPayerNotOnFincy": {
     "description": "Split step: shown when someone not on Fincy has a share but another person is the payer."
   },
@@ -7072,7 +7094,7 @@
   "@splitDeleteLocalMessage": {
     "description": "Confirmation text for deleting an amount kept on this phone for someone not on Fincy."
   },
-  "splitDeleteFailed": "Could not delete that split. It may already be gone.",
+  "splitDeleteFailed": "Could not delete that split. Try again.",
   "@splitDeleteFailed": {
     "description": "Shown when deleting a split from a list fails; the list is read again."
   },
@@ -7088,6 +7110,11 @@
   "splitEachLine": "{count, plural, =1{1 person} other{{count} people}} · {amount} each",
   "@splitEachLine": {
     "description": "Split popup, pinned line for an equal split: how many share it and what each pays.",
+    "placeholders": {"count": {"type": "int"}, "amount": {"type": "String"}}
+  },
+  "splitEachAboutLine": "{count, plural, =1{1 person} other{{count} people}} · about {amount} each",
+  "@splitEachAboutLine": {
+    "description": "Split popup, pinned line for an equal split that does not divide evenly.",
     "placeholders": {"count": {"type": "int"}, "amount": {"type": "String"}}
   },
   "splitGetBackLine": "You get back {amount}",
@@ -7308,6 +7335,14 @@
   "@splitsShareLine": {
     "description": "Splits: one person's share in a split shared as text",
     "placeholders": {"name": {"type": "String"}, "amount": {"type": "String"}}
+  },
+  "splitsShareMe": "Me",
+  "@splitsShareMe": {
+    "description": "Splits shared as text: the sender's own share line when no name is saved."
+  },
+  "splitsShareMePayer": "me",
+  "@splitsShareMePayer": {
+    "description": "Splits shared as text: \"Paid by me\" when no name is saved."
   },
   "splitsLeaveUnsettled": "You have an unsettled balance in this group. Settle up first.",
   "@splitsLeaveUnsettled": {

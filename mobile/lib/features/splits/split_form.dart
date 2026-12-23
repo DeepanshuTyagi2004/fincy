@@ -468,6 +468,7 @@ class _SplitFormState extends ConsumerState<SplitForm> {
   String? _blockMessage(AppLocalizations l10n, SplitBlock block) =>
       switch (block) {
         SplitBlock.nobody => l10n.splitsNeedPeople,
+        SplitBlock.noOtherShare => l10n.splitsNeedOtherShare,
         SplitBlock.notAddingUp => null,
         SplitBlock.needsAccount => l10n.splitsDeviceOnlyPeople,
         SplitBlock.needsJoin => null,

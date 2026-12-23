@@ -388,7 +388,7 @@ void main() {
         ]);
       final rig = await _open(tester, PopupAction.split, api: api);
       await _saveWithRohan(tester);
-      await tester.tap(find.text('See Premium'));
+      await tester.tap(find.text('Go unlimited'));
       await tester.pumpAndSettle();
       expect(rig.opened, [Routes.paywall]);
       expect(rig.closed, [rig.id]);

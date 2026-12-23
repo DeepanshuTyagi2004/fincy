@@ -16,19 +16,21 @@ String splitDay(DateTime d) =>
     formatIstDate(istDayStartUtc(d.year, d.month, d.day));
 
 /// A split as plain text for the share sheet: the title, total, payer and day,
-/// then one line per share.
+/// then one line per share. It is read by someone else, so [nameOf] must not
+/// call the sender "You"; [payer] is the payer as named mid-sentence.
 String splitSummary(
   AppLocalizations l10n,
   Expense e,
-  String Function(String userId) nameOf,
-) {
+  String Function(String userId) nameOf, {
+  String? payer,
+}) {
   String money(int paise) =>
       formatRupees(Paise(paise), paise: paise % 100 != 0);
   return [
     l10n.splitsShareHeader(
       e.note ?? l10n.splitsExpenseFallback,
       money(e.paise),
-      nameOf(e.payerUserId),
+      payer ?? nameOf(e.payerUserId),
       splitDay(e.occurredOn),
     ),
     for (final s in e.shares)
@@ -40,10 +42,18 @@ String splitSummary(
 /// divider with a notch at each side, who paid, each share on a dotted leader
 /// and the total.
 class SplitReceipt extends StatelessWidget {
-  const SplitReceipt({super.key, required this.expense, required this.nameOf});
+  const SplitReceipt({
+    super.key,
+    required this.expense,
+    required this.nameOf,
+    required this.payer,
+  });
 
   final Expense expense;
   final String Function(String userId) nameOf;
+
+  /// The payer as named inside "Paid by …".
+  final String payer;
 
   @override
   Widget build(BuildContext context) {
@@ -111,7 +121,7 @@ class SplitReceipt extends StatelessWidget {
                     const SizedBox(width: Space.s8),
                     Expanded(
                       child: Text(
-                        l10n.splitsDetailPaidBy(nameOf(e.payerUserId)),
+                        l10n.splitsDetailPaidBy(payer),
                         style: text.bodyMedium!.copyWith(color: colors.text2),
                       ),
                     ),

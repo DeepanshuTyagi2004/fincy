@@ -7,6 +7,7 @@ import '../../app/format.dart';
 import '../../app/providers.dart' show engineProvider;
 import '../../app/theme/fincy_colors.dart';
 import '../../app/theme/tokens.dart';
+import '../../app/user_name.dart';
 import '../../l10n/gen/app_localizations.dart';
 import '../../widgets/confirm_dialog.dart';
 import '../../widgets/fincy_bottom_sheet.dart';
@@ -80,11 +81,28 @@ class _SplitDetailSheetState extends ConsumerState<SplitDetailSheet> {
     }
   }
 
-  Future<void> _share(Expense e, String Function(String) nameOf) async {
+  /// The shared text is read by someone else: the user goes by their own
+  /// name, or "me" when none is saved.
+  Future<void> _share(
+    Expense e,
+    String me,
+    String Function(String) nameOf,
+  ) async {
     final messenger = ScaffoldMessenger.of(context);
     final l10n = AppLocalizations.of(context);
+    final mine = ref.read(userNameProvider);
+    String sent(String id) => id != me
+        ? nameOf(id)
+        : mine.isEmpty
+        ? l10n.splitsShareMe
+        : mine;
+    final payer = e.payerUserId == me && mine.isEmpty
+        ? l10n.splitsShareMePayer
+        : sent(e.payerUserId);
     try {
-      await ref.read(inviteSharerProvider)(splitSummary(l10n, e, nameOf));
+      await ref.read(inviteSharerProvider)(
+        splitSummary(l10n, e, sent, payer: payer),
+      );
     } on Object {
       showFincySnack(messenger, l10n.inviteOpenFailed);
     }
@@ -129,6 +147,8 @@ class _SplitDetailSheetState extends ConsumerState<SplitDetailSheet> {
     final l10n = AppLocalizations.of(context);
     final split = ref.watch(splitDetailProvider(widget.splitId));
     final me = ref.watch(meIdProvider).value;
+    // Watched so the name is ready when Share is tapped.
+    ref.watch(userNameProvider);
     if (split.hasError) {
       return ErrorState(
         title: l10n.splitsErrorTitle,
@@ -155,13 +175,16 @@ class _SplitDetailSheetState extends ConsumerState<SplitDetailSheet> {
         : (names[id] ?? '').isEmpty
         ? l10n.splitsSomeone
         : names[id]!;
+    // Mid-sentence the user is "you", not "You".
+    String inline(String id) => id == me ? l10n.splitPayerYou : nameOf(id);
     return _Detail(
       expense: e,
       nameOf: nameOf,
+      inline: inline,
       busy: _busy,
       error: _error,
       onEdit: () => _edit(e),
-      onShare: () => _share(e, nameOf),
+      onShare: () => _share(e, me, nameOf),
       onDelete: () => _delete(e),
     );
   }
@@ -171,6 +194,7 @@ class _Detail extends StatelessWidget {
   const _Detail({
     required this.expense,
     required this.nameOf,
+    required this.inline,
     required this.busy,
     required this.error,
     required this.onEdit,
@@ -180,6 +204,9 @@ class _Detail extends StatelessWidget {
 
   final Expense expense;
   final String Function(String userId) nameOf;
+
+  /// [nameOf] for a name inside a sentence.
+  final String Function(String userId) inline;
   final bool busy;
   final String? error;
   final VoidCallback onEdit;
@@ -195,7 +222,7 @@ class _Detail extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        SplitReceipt(expense: e, nameOf: nameOf),
+        SplitReceipt(expense: e, nameOf: nameOf, payer: inline(e.payerUserId)),
         if (e.fileIds.isNotEmpty) ...[
           const SizedBox(height: Space.s16),
           Text(
@@ -208,20 +235,20 @@ class _Detail extends StatelessWidget {
         const SizedBox(height: Space.s16),
         Text(
           l10n.splitsDetailAddedBy(
-            nameOf(e.createdBy),
+            inline(e.createdBy),
             formatIstDate(e.createdAt),
           ),
           style: text.bodySmall!.copyWith(color: colors.text3),
         ),
         if (e.updatedBy != null)
           Text(
-            l10n.splitsDetailEditedBy(nameOf(e.updatedBy!)),
+            l10n.splitsDetailEditedBy(inline(e.updatedBy!)),
             style: text.bodySmall!.copyWith(color: colors.text3),
           ),
         if (e.deleted)
           Text(
             l10n.splitsDetailDeletedBy(
-              e.deletedBy == null ? l10n.splitsSomeone : nameOf(e.deletedBy!),
+              e.deletedBy == null ? l10n.splitsSomeone : inline(e.deletedBy!),
             ),
             style: text.bodyMedium!.copyWith(color: colors.error),
           )

@@ -398,6 +398,27 @@ void main() {
       expect(tester.takeException(), isNull);
     });
 
+    testWidgets('a photo that will not load says so, not a spinner', (
+      tester,
+    ) async {
+      var fail = true;
+      await show(tester, const SplitPhotoStrip(fileIds: ['f1']), [
+        fileBytesProvider('f1').overrideWith(
+          (ref) async => fail ? throw StateError('offline') : _png,
+        ),
+      ]);
+      await tester.pump();
+      await tester.tap(find.byKey(const ValueKey('photo-thumb-f1')));
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
+      expect(find.text('Try again'), findsOneWidget);
+      expect(find.byType(CircularProgressIndicator), findsNothing);
+      fail = false;
+      await tester.tap(find.text('Try again'));
+      await tester.pump(const Duration(seconds: 1));
+      expect(find.byKey(const ValueKey('photo-viewer')), findsOneWidget);
+    });
+
     testWidgets('the full screen photo closes with its button', (tester) async {
       await show(tester, const SplitPhotoStrip(fileIds: ['f1']), [
         fileBytesProvider('f1').overrideWith((ref) async => _png),
