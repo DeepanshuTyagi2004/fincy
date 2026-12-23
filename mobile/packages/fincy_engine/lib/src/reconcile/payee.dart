@@ -150,8 +150,9 @@ final class PayeeBook {
         words.weakOrStrongGuess(cleanPayee(name)) == null;
   }
 
-  /// Whether [a] and [b] name one payee: a shared name word, the same UPI id
-  /// or the same directory merchant. Null when they cannot be compared: one
+  /// Whether [a] and [b] name one payee: a shared name word (not one that
+  /// only says what the shop is), the same UPI id or the same directory
+  /// merchant. Null when they cannot be compared: one
   /// names no payee, a UPI id stands against a plain name, or a wallet or
   /// bill-pay service says nothing of who was paid.
   bool? agrees(ResolvedPayee a, ResolvedPayee b) {
@@ -165,10 +166,23 @@ final class PayeeBook {
           merchants.mentions(b.payee.name, ma);
     }
     final (x, y) = (_plainWords(a.payee.name), _plainWords(b.payee.name));
-    if (x.isNotEmpty && y.isNotEmpty) return _overlap(x, y);
+    if (x.isNotEmpty && y.isNotEmpty) {
+      // "Sharma Medicals" and "Gupta Medicals" share only their trade. A name
+      // that is nothing else is compared as it stands.
+      final (ownX, ownY) = (_ownWords(x), _ownWords(y));
+      return ownX.isEmpty || ownY.isEmpty
+          ? _overlap(x, y)
+          : _overlap(ownX, ownY);
+    }
     final named = x.isNotEmpty ? a.payee.name : b.payee.name;
     return _wordInHandle(named, ua ?? ub) ? true : null;
   }
+
+  /// [words] without those that say what a shop is or that it is a company.
+  Set<String> _ownWords(Set<String> words) => {
+    for (final w in words)
+      if (!this.words.isTradeWord(w) && !looksLikeCompany(w)) w,
+  };
 
   /// Whether [a] and [b] confidently name two different payees, so two
   /// messages are two payments. Only three cases count:
