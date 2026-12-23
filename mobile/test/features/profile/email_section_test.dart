@@ -135,7 +135,7 @@ void main() {
       final rig = await _open(tester);
       await tester.tap(_button('Sync now'));
       await _real(tester);
-      expect(rig.gmail.lists, hasLength(1));
+      expect(rig.gmail.catchUps, hasLength(1));
       expect(rig.state(tester), isA<Linked>());
     });
 

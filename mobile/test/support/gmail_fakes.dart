@@ -110,8 +110,13 @@ class FakeGmail {
     if (id == 'messages') {
       final size = int.parse(request.url.queryParameters['maxResults']!);
       final from = int.parse(request.url.queryParameters['pageToken'] ?? '0');
-      final ids = order.skip(from).take(size).toList();
-      final next = from + size < order.length ? '${from + size}' : null;
+      final q = request.url.queryParameters['q'] ?? '';
+      final found = [
+        for (final id in order)
+          if (_matches(q, messages[id])) id,
+      ];
+      final ids = found.skip(from).take(size).toList();
+      final next = from + size < found.length ? '${from + size}' : null;
       return http.Response(
         jsonEncode({
           if (ids.isNotEmpty)
@@ -129,6 +134,27 @@ class FakeGmail {
         : http.Response(jsonEncode(m), 200);
   });
 
+  /// Whether [q]'s `from:(…)` names the sender, as Gmail does: by address,
+  /// domain or parent domain. A stand-in query with no domain (`from:(a)`)
+  /// finds everything, and so does a mail with no From header.
+  static bool _matches(String q, Map<String, Object?>? message) {
+    final names =
+        RegExp(r'from:\((.*?)\)').firstMatch(q)?[1]?.split(' OR ') ?? const [];
+    if (names.every((n) => !n.contains('.'))) return true;
+    final payload = message?['payload'] as Map<String, Object?>?;
+    final headers = payload?['headers'] as List<Object?>? ?? const [];
+    final from = headers
+        .cast<Map<String, Object?>>()
+        .where((h) => h['name'] == 'From')
+        .map((h) => '${h['value']}'.toLowerCase())
+        .firstOrNull;
+    if (from == null) return true;
+    final address = RegExp('<(.*)>').firstMatch(from)?[1] ?? from;
+    return names.any(
+      (n) => address == n || address.endsWith('@$n') || address.endsWith('.$n'),
+    );
+  }
+
   void add(Map<String, Object?> message) {
     final id = message['id']! as String;
     messages[id] = message;
@@ -140,6 +166,12 @@ class FakeGmail {
 
   Iterable<Uri> get lists =>
       requests.where((u) => u.pathSegments.last == 'messages');
+
+  /// The list calls of one sender group. A run reads the long sender list in
+  /// several queries, so one page here is one run.
+  Iterable<Uri> get catchUps => lists.where(
+    (u) => u.queryParameters['q']!.contains('alerts@hdfcbank.net'),
+  );
 }
 
 class FakeGmailAuthorizer implements GmailAuthorizer {
