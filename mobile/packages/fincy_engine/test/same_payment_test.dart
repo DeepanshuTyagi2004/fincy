@@ -5,6 +5,9 @@ import 'package:drift/drift.dart' show BooleanExpressionOperators, Value;
 import 'package:fincy_engine/fincy_engine.dart';
 import 'package:fincy_engine/src/domain/counterparty.dart';
 import 'package:fincy_engine/src/parse/generic.dart' show isGenericTemplateId;
+import 'package:fincy_engine/src/parse/parser.dart';
+import 'package:fincy_engine/src/pipeline/ingest.dart' show banksOf;
+import 'package:fincy_engine/src/pipeline/same_payment.dart' show fillLinked;
 import 'package:fincy_engine/src/store/database.dart';
 import 'package:test/test.dart';
 
@@ -2213,6 +2216,422 @@ void main() {
     });
   });
 
+  group('a message that comes after the link', () {
+    const gpay = 'com.google.android.apps.nbu.paisa.user';
+    const icici = 'com.csam.icici.bank.imobile';
+    const phonePe = 'com.phonepe.app';
+    final start = DateTime.utc(2026, 12, 23, 10);
+    var mails = 0;
+
+    Future<int> added(Future<Object?> Function() message) async {
+      final before = {for (final e in await ledger()) e.id};
+      await message();
+      return (await ledger()).singleWhere((e) => !before.contains(e.id)).id;
+    }
+
+    Future<int> notify(String package, String text, {int seconds = 0}) => added(
+      () => engine.ingestNotifications([
+        notificationOf(
+          key: '$package$seconds',
+          package: package,
+          text: text,
+          at: start.add(Duration(seconds: seconds)),
+        ),
+      ]),
+    );
+
+    Future<void> sms(
+      String body, {
+      int seconds = 60,
+      String sender = 'AD-HDFCBK',
+    }) => engine.ingest([
+      smsOf(body, start.add(Duration(seconds: seconds)), sender: sender),
+    ]);
+
+    Future<void> mail(
+      String body, {
+      int seconds = 90,
+      String from = 'alerts@hdfcbank.net',
+    }) => engine.ingestEmails([
+      emailOf(
+        id: 'late${mails++}',
+        from: from,
+        body: body,
+        at: start.add(Duration(seconds: seconds)),
+      ),
+    ]);
+
+    String smsTo(String payee, {String account = 'XX1234'}) =>
+        'Rs 45.00 debited from a/c $account to $payee.';
+    String mailTo(String payee, {String account = 'XX1234'}) =>
+        'Rs 45.00 debited from account $account to $payee on 23-12-2026.';
+
+    /// A typed entry of 45 rupees, 40 of them the user's.
+    Future<int> typed() async {
+      final id = await engine.addManualExpense(
+        amount: const Paise(4500),
+        occurredAt: start,
+        label: 'tea',
+      );
+      await engine.setSplitShare(id, splitId: 's1', myShare: const Paise(4000));
+      return id;
+    }
+
+    Future<int> import(String account, {String bank = 'HDFC', String? payee}) =>
+        engine.importStatement(
+          StatementReading(
+            bankId: bank.toLowerCase(),
+            accountLast4: account,
+            from: DateTime.utc(2026, 12, 23),
+            to: DateTime.utc(2026, 12, 23),
+            rows: [
+              StatementRow(
+                day: DateTime.utc(2026, 12, 23),
+                amount: const Paise(4500),
+                direction: Direction.debit,
+                balance: const Paise(100000),
+                payee: payee == null ? null : CounterpartyName.tryFrom(payee),
+                reference: null,
+                positionInDay: 0,
+              ),
+            ],
+            unreadable: 0,
+          ),
+          bank: bank,
+          accountLast4: account,
+        );
+
+    Future<TxnRow> row(int id) => engine.database.transactionById(id);
+    Future<(String, String?)> accountOf(int id) async {
+      final r = await row(id);
+      return (r.bank, r.accountLast4);
+    }
+
+    group('joins a typed entry kept over a payment app\'s alert:', () {
+      late int entry;
+      setUp(() async {
+        entry = await typed();
+        final app = await notify(gpay, 'You paid ₹45.00 to Asha Rao');
+        await engine.linkSamePayment(entry, app);
+      });
+
+      test('an SMS, then its email', () async {
+        await sms(smsTo('Asha Rao'));
+        expect(await spend(), const Paise(4000));
+        await mail(mailTo('Asha Rao'));
+        expect(await spend(), const Paise(4000));
+        expect((await ledger()).single.id, entry);
+      });
+
+      test('an email, but not one of another account later', () async {
+        await mail(mailTo('Asha Rao'));
+        expect(await spend(), const Paise(4000));
+        await sms(smsTo('Asha Rao', account: 'XX9876'), seconds: 120);
+        expect(await spend(), const Paise(8500));
+      });
+    });
+
+    test('is a payment of its own when it is to someone else', () async {
+      final entry = await typed();
+      final app = await notify(gpay, 'You paid ₹45.00 to asha.rao@okaxis');
+      await engine.linkSamePayment(entry, app);
+      await sms(smsTo('ravi.kumar@ybl'));
+      expect(await spend(), const Paise(8500));
+    });
+
+    test('joins a possible twin linked to its payment', () async {
+      await notify(gpay, 'You paid ₹45.00 to Asha Rao');
+      final app = (await ledger()).single.id;
+      final twin = await notify(
+        icici,
+        '₹45.00 debited from your account to Sharma Tea',
+        seconds: 20,
+      );
+      expect((await entry(twin)).ledgerClass, LedgerClass.needsReview);
+      expect((await engine.linkSamePayment(twin, app))!.keptId, twin);
+
+      await sms(smsTo('Asha Rao'));
+
+      expect((await ledger()).single.id, twin);
+      expect(await spend(), const Paise(4500));
+    });
+
+    test('joins by the account of the copy, with its bank', () async {
+      final alert = await notify(
+        icici,
+        '₹45.00 debited from your account to Sharma Tea',
+      );
+      final bank = await added(() => sms(smsTo('Asha Rao')));
+      expect((await engine.linkSamePayment(alert, bank))!.keptId, alert);
+
+      await mail(mailTo('Asha Rao'));
+
+      expect((await ledger()).single.id, alert);
+      expect(await spend(), const Paise(4500));
+      expect(await accountOf(alert), ('HDFC', '1234'));
+      await engine.unlinkSamePayment(bank);
+      expect(await accountOf(alert), ('HDFC', '1234'));
+    });
+
+    test('leaves a kept payment its own account', () async {
+      await sms(smsTo('Asha Rao', account: 'XX111'), seconds: 0);
+      final kept = (await ledger()).single.id;
+      final copy = await added(
+        () => sms(
+          'Rs 45.00 debited from a/c XX2222 to Asha Rao. SBI',
+          sender: 'AD-SBIUPI',
+        ),
+      );
+      expect((await engine.linkSamePayment(kept, copy))!.keptId, kept);
+
+      await mail(
+        mailTo('Asha Rao', account: 'XX2222'),
+        from: 'alerts@alerts.sbi.bank.in',
+      );
+
+      expect((await ledger()).single.id, kept);
+      expect(await accountOf(kept), ('HDFC', '111'));
+    });
+
+    test('is a payment of its own when its reference is another', () async {
+      await sms('${smsTo('Asha Rao')} UPI Ref 634512345678', seconds: 0);
+      final kept = (await ledger()).single.id;
+      final app = await notify(phonePe, 'Paid ₹45 to Asha Rao', seconds: 1200);
+      expect((await engine.linkSamePayment(kept, app))!.keptId, kept);
+
+      await mail('${mailTo('Asha Rao')} UPI Ref 634512345679', seconds: 1230);
+
+      expect(await spend(), const Paise(9000));
+    });
+
+    test('goes to the nearer of two linked payments', () async {
+      final kept = <int>[];
+      for (final (i, seconds) in [0, 300].indexed) {
+        final id = await engine.addManualExpense(
+          amount: const Paise(4500),
+          occurredAt: start.add(Duration(seconds: seconds)),
+          label: 'tea $i',
+        );
+        final app = await notify(
+          gpay,
+          'You paid ₹45.00 to Asha Rao',
+          seconds: seconds,
+        );
+        await engine.setSplitShare(
+          id,
+          splitId: 's$i',
+          myShare: const Paise(4000),
+        );
+        expect((await engine.linkSamePayment(id, app))!.keptId, id);
+        kept.add(id);
+      }
+
+      await sms(smsTo('Asha Rao'), seconds: 310);
+
+      expect((await entry(kept.last)).channels, contains(Channel.sms));
+      expect(await spend(), const Paise(8000));
+    });
+
+    group('joins by another SMS of the bank linked under an alert:', () {
+      const canara = 'VM-CANBNK';
+      const bare =
+          'An amount of INR 45.00 has been DEBITED to your account XXX111 on '
+          '23/12/2026. Total Avail.bal INR 2,703.13.. Dial 1930 to report '
+          'cyber fraud- Canara Bank';
+      const detailed =
+          'Rs.45.00 paid thru A/C XX2111 on 23-12-26 15:50:20 to ASHA RAO, '
+          'UPI Ref 634512345678. If not done, SMS BLOCKUPI to 9000000000.'
+          '-Canara Bank';
+
+      for (final (name, first, second) in [
+        ('the full one', bare, detailed),
+        ('the bare one', detailed, bare),
+      ]) {
+        test('$name of two', () async {
+          final alert = await notify(
+            icici,
+            '₹45.00 debited from your account to Sharma Tea',
+          );
+          final bank = await added(
+            // Too late for the two to be read as one payment.
+            () => sms(first, seconds: 1200, sender: canara),
+          );
+          expect((await engine.linkSamePayment(alert, bank))!.keptId, alert);
+
+          await sms(second, seconds: 1230, sender: canara);
+
+          expect((await ledger()).single.id, alert);
+          expect(await spend(), const Paise(4500));
+        });
+      }
+
+      test('one a template reads', () async {
+        final entry = await typed();
+        final guess = await added(
+          () => sms('Rs 45.00 paid to SWIGGY from A/c XX1234 on 23-12-26'),
+        );
+        expect((await storedTemplateIds(engine)).map(isGenericTemplateId), [
+          true,
+        ]);
+        final before = await row(entry);
+        await engine.linkSamePayment(entry, guess);
+
+        await sms(
+          'Rs.45 spent on HDFC Bank Card x1234 at SWIGGY on '
+          '2026-12-23:15:31:20.',
+          seconds: 80,
+        );
+
+        expect((await ledger()).single.id, entry);
+        expect(await spend(), const Paise(4000));
+        await engine.unlinkSamePayment(guess);
+        expect(await row(entry), before);
+      });
+    });
+
+    test('is held when only a rescan can tell whose it is', () async {
+      final message = smsOf(smsTo('Asha Rao'), start);
+      await engine.ingest([message]);
+      final guess = (await ledger()).single.id;
+      // An older bundle did not know the bank of this sender.
+      for (final table in ['source_events', 'transactions']) {
+        await engine.database.customStatement(
+          "UPDATE $table SET bank = 'HDFCBK'",
+        );
+      }
+      await engine.database.customStatement(
+        "UPDATE transactions SET ledger_class = 'needsReview'",
+      );
+      final alert = await notify(
+        icici,
+        '₹45.00 debited from your account to Sharma Tea',
+      );
+      final other = await added(() => mail(mailTo('Asha Rao')));
+      expect((await engine.linkSamePayment(alert, other))!.keptId, alert);
+
+      await engine.rescan(FakeArchive([(id: 1, sms: message)])).drain<void>();
+
+      expect((await row(guess)).bank, 'HDFC');
+      expect(await spend(), const Paise(4500));
+    });
+
+    group('and joined a typed entry goes back with undo:', () {
+      late int entry;
+      late int alert;
+      late TxnRow before;
+      setUp(() async {
+        entry = await typed();
+        alert = await notify(
+          icici,
+          '₹45.00 debited from your account to Asha Rao',
+        );
+        before = await row(entry);
+        await engine.linkSamePayment(entry, alert);
+        expect((await row(entry)).bank, 'ICICI');
+      });
+
+      Future<void> expectUndone() async {
+        expect(await accountOf(entry), ('HDFC', '1234'));
+        expect((await row(entry)).counterparty, 'tea');
+        expect((await row(entry)).occurredAt, before.occurredAt);
+
+        await engine.unlinkSamePayment(alert);
+
+        expect(await row(entry), before);
+        expect(await accountOf(alert), ('HDFC', '1234'));
+        expect(await spend(), const Paise(8500));
+        expect(await import('1234'), 0);
+      }
+
+      test('an SMS', () async {
+        await sms(smsTo('Asha Rao'));
+        await expectUndone();
+      });
+
+      test('a statement line', () async {
+        expect(await import('1234', payee: 'Asha Rao'), 0);
+        await expectUndone();
+      });
+
+      test('an SMS, with the copy left of two', () async {
+        final app = await notify(
+          gpay,
+          'You paid ₹45.00 to Asha R',
+          seconds: 1200,
+        );
+        await engine.linkSamePayment(entry, app);
+        await sms(smsTo('Asha Rao'));
+
+        await engine.unlinkSamePayment(alert);
+        expect(await accountOf(entry), ('HDFC', '1234'));
+        expect(await accountOf(alert), ('ICICI', null));
+        await engine.unlinkSamePayment(app);
+
+        expect(await row(entry), before);
+        expect(await accountOf(app), ('HDFC', '1234'));
+      });
+    });
+
+    test('releases an alert held beside a payment linked since', () async {
+      Future<void> play({required bool linked}) async {
+        await notify(gpay, 'You paid ₹45.00 to Asha Rao');
+        final app = (await ledger()).single.id;
+        final held = await notify(
+          icici,
+          '₹45.00 debited from your account to Sharma Tea',
+          seconds: 20,
+        );
+        expect((await entry(held)).ledgerClass, LedgerClass.needsReview);
+        if (linked) {
+          final other = await notify(
+            phonePe,
+            'Paid ₹45 to Asha Rao',
+            seconds: 180,
+          );
+          expect((await engine.linkSamePayment(other, app))!.keptId, other);
+        }
+        await sms(smsTo('Asha Rao'));
+        expect((await entry(held)).ledgerClass, LedgerClass.spend);
+        expect(await spend(), const Paise(9000));
+      }
+
+      await play(linked: false);
+      await engine.close();
+      engine = await openTestEngine();
+      await play(linked: true);
+    });
+
+    test('is read by its own account when a statement comes', () async {
+      final entry = await typed();
+      final canara = await add(
+        when: start,
+        rupees: 45,
+        bank: 'Canara',
+        accountLast4: '333',
+      );
+      final card = await added(
+        () => sms(
+          'Rs.45 spent on HDFC Bank Card x9999 at SWIGGY on '
+          '2026-12-23:15:31:00.',
+        ),
+      );
+      await engine.linkSamePayment(entry, card);
+      await engine.linkSamePayment(entry, canara);
+
+      await mail(
+        'Rs.45.00 is debited from your HDFC Bank Debit Card ending 9999 '
+        'at SWIGGY on 23 Dec, 2026 at 15:31:00.',
+      );
+      expect((await ledger()).single.id, entry);
+
+      expect(await import('7777'), 0);
+      expect(await spend(), const Paise(4000));
+      expect(await import('777', bank: 'Canara'), 1);
+    });
+  });
+
+  final banks = banksOf(Parser(loadBundle()));
+
   /// Plays one random sequence on an empty ledger, writing to [steps] what it
   /// does, and checks after every step what must hold whatever the user did.
   Future<void> play(Random random, List<String> steps) async {
@@ -2242,8 +2661,6 @@ void main() {
     // What the steps should have made of it, kept apart from the engine's own
     // links: the kept payment of each copy.
     final linked = <int, int>{};
-    // Typed entries that a message joined while they named no account.
-    final named = <int>{};
     // The payment each message made. One that joined later has none.
     final made = <int, int>{};
     final emails = <int>{};
@@ -2367,13 +2784,12 @@ void main() {
         if (!under.every(typed.containsKey)) continue;
         final row = await engine.database.transactionById(id);
         final others = [for (final copy in under) typed[copy]!];
+        expect(row.counterparty, 'tea', reason: 'label of $id');
         expect(
           row.bank,
           isIn([bank, if (bank == 'Manual') ...others.map((o) => o.$1)]),
           reason: 'bank of $id',
         );
-        // Accepted: the account a message gave a typed entry stays.
-        if ([id, ...under].any(named.contains)) continue;
         expect(
           row.accountLast4,
           isIn([account, if (account == null) ...others.map((o) => o.$2)]),
@@ -2417,29 +2833,37 @@ void main() {
           final row = pick(onTyped.isEmpty ? held.values.toList() : onTyped);
           final TxnRow(bank: own, :accountLast4) = await engine.database
               .transactionById(row);
-          // As ingest: a row with no bank is joined only by a message that
-          // names none, and one a payment app named takes the bank.
           final (channel, bank) = pick([
             (Channel.notification, 'Google Pay'),
-            if (own != 'Manual') ...[
-              (Channel.sms, 'HDFC'),
-              (Channel.email, 'HDFC'),
-            ],
+            (Channel.sms, 'HDFC'),
+            (Channel.email, 'HDFC'),
           ]);
-          if (own == 'Google Pay') {
-            await engine.database.customStatement(
-              "UPDATE transactions SET bank = '$bank' WHERE id = $row",
-            );
-          }
-          // And one that names an account fits it, or gives the row its own.
+          // As ingest: one that names an account fits that of a reading.
+          final accounts = {
+            for (final r in await rowsOf(
+              'SELECT id, account_last4 AS a FROM transactions',
+            ))
+              if (isUnder(r['id']! as int, row)) ?r['a'] as String?,
+          };
           final account = bank == 'HDFC' && random.nextBool()
-              ? accountLast4 ?? '1234'
+              ? pick(accounts.isEmpty ? ['1234'] : accounts.toList())
               : null;
-          if (account != null && accountLast4 == null) {
-            if (typed.containsKey(row)) named.add(row);
-            await engine.database.customStatement(
-              "UPDATE transactions SET account_last4 = '$account' "
-              'WHERE id = $row',
+          final filled = await fillLinked(
+            engine.database,
+            row,
+            {'bank': bank, 'accountLast4': account, 'counterparty': 'SHOP'},
+            banks,
+            sure: account != null,
+          );
+          expect(filled || !typed.containsKey(row), isTrue);
+          if (!filled) {
+            await (engine.database.update(
+              engine.database.transactions,
+            )..where((t) => t.id.equals(row))).write(
+              TransactionsCompanion(
+                bank: Value(own == 'Google Pay' ? bank : own),
+                accountLast4: Value(accountLast4 ?? account),
+              ),
             );
           }
           final event = await join(

@@ -2478,11 +2478,7 @@ final class FincyEngine {
     return (await cashParts(_db))[id] ?? id;
   }
 
-  /// Whether [bank] names a bank: not typed in, not a payment app's name.
-  bool _isBank(String bank) =>
-      bank != manualBank && !_parser.isUnknownBank(bank);
-
-  Banks get _linkBanks => (isBank: _isBank, sameBank: _parser.sameBank);
+  Banks get _linkBanks => banksOf(_parser);
 
   /// The user says [txnId] and [otherId] are one payment. One is kept (see the
   /// same payment design), the other leaves every list and total until

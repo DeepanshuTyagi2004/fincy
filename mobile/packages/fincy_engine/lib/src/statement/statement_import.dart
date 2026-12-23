@@ -110,67 +110,6 @@ typedef BankMatch = ({
   bool Function(String? name, String? upi, String? line) samePayee,
 });
 
-/// One reading of a payment: its row, the templates of the messages that came
-/// to it, whether the user typed it in, and whether its bank is open: a bank
-/// app's alert with no account may have paid from another bank.
-typedef _Reading = ({
-  TxnRow row,
-  List<String?> templates,
-  bool typed,
-  bool open,
-});
-
-/// The accounts that [readings] of one payment name between them. Readings
-/// that fit each other are joined: one with no bank or no account ending says
-/// nothing against one that has it, and alone would fit any statement. An open
-/// bank gives way to a sure one. The one that says most speaks for the rest, a
-/// message before a typed entry, and has the templates of all.
-List<_Reading> _accountsOf(List<_Reading> readings, BankMatch banks) {
-  bool named(TxnRow r) => r.bank != manualBank && !banks.isUnknownBank(r.bank);
-  int weight(_Reading r) =>
-      (!named(r.row)
-          ? 0
-          : r.open
-          ? 1
-          : 4) +
-      (r.row.accountLast4 == null ? 0 : 4) +
-      (r.typed ? 0 : 2);
-  bool fit(_Reading a, _Reading b) =>
-      (!named(a.row) ||
-          !named(b.row) ||
-          a.open != b.open ||
-          banks.sameBank(a.row.bank, b.row.bank)) &&
-      (a.row.accountLast4 == null ||
-          b.row.accountLast4 == null ||
-          sameAccount(a.row.accountLast4, b.row.accountLast4));
-  final accounts = <_Reading>[];
-  for (var w = 10; w >= 0; w--) {
-    for (final r in readings.where((r) => weight(r) == w)) {
-      final at = accounts.indexWhere((a) => fit(a, r));
-      if (at < 0) {
-        accounts.add(r);
-        continue;
-      }
-      final (:row, :templates, :typed, :open) = accounts[at];
-      final (ending, other) = (row.accountLast4 ?? '', r.row.accountLast4);
-      final takesBank = !named(row) && named(r.row);
-      accounts[at] = (
-        row: row.copyWith(
-          bank: takesBank ? r.row.bank : row.bank,
-          // An ending may be masked to fewer digits: the longer says more.
-          accountLast4: other != null && other.length > ending.length
-              ? Value(other)
-              : const Value.absent(),
-        ),
-        templates: [...templates, ...r.templates],
-        typed: typed,
-        open: takesBank ? r.open : open,
-      );
-    }
-  }
-  return accounts;
-}
-
 DateTime _istDay(DateTime utc) {
   final ist = utc.toUtc().add(_istOffset);
   return DateTime.utc(ist.year, ist.month, ist.day);
@@ -188,6 +127,11 @@ String _externalIdOf(List<int> key, String account, StatementRow row) {
       '${row.direction.name}|${row.balance.value}|${row.positionInDay}';
   return Hmac(sha256, key).convert(utf8.encode(text)).toString();
 }
+
+Banks _judge(BankMatch banks) => (
+  isBank: (bank) => bank != manualBank && !banks.isUnknownBank(bank),
+  sameBank: banks.sameBank,
+);
 
 /// Matches every row of [reading] to the ledger, one to one, and works out
 /// the time of each row to add. Deterministic: UTR matches first, then rows on
@@ -212,6 +156,7 @@ Future<List<_Planned>> _plan(
   final to = rows.map((r) => r.day).reduce((a, b) => a.isAfter(b) ? a : b);
   const margin = Duration(days: _dayTolerance + 1);
   final links = await sameReadings(db);
+  final judge = _judge(banks);
   final copies = links.copies;
   final copyRows = <int, List<TxnRow>>{};
   for (final c in await (db.select(
@@ -232,7 +177,7 @@ Future<List<_Planned>> _plan(
                     ),
           ))
           .get();
-  final stamps = await _stampsOf(db, [for (final t in inRange) t.id]);
+  final messages = await messagesOf(db, [for (final t in inRange) t.id]);
   // A reading is on the statement's account by the same bank (by bank, not
   // spelling), a payment-app or unknown bank, or being typed in by the user,
   // and an account that is the same ending or not named. A debit card payment
@@ -243,38 +188,24 @@ Future<List<_Planned>> _plan(
     // Cash of a split share: no bank ever lists it. A copy is the payment it
     // is linked to, listed once.
     if (cash.containsKey(t.id) || copies.containsKey(t.id)) return null;
-    final events = stamps[t.id] ?? const <int, _Stamp>{};
+    final events = messages[t.id] ?? const <int, SourceEvent>{};
     final under = copyRows[t.id] ?? const <TxnRow>[];
     final days = [
       _istDay(t.occurredAt),
       for (final c in under) _istDay(c.occurredAt),
     ];
-    // The messages of every copy are on the kept row: each reading is judged
-    // by its own, and one is enough, since the user said they are one payment.
-    final brought = {for (final c in under) ...links.events[c.id]!};
-    _Reading reading(TxnRow row, List<_Stamp> stamps) => (
-      row: links.unfilled(row),
-      templates: [for (final s in stamps) s.templateId],
-      typed: stamps.isEmpty || links.typed.contains(row.id),
-      open: stamps.isNotEmpty && stamps.every((s) => s.open),
-    );
     final payees = [
       for (final r in [t, ...under]) (name: r.counterparty, upi: r.upiId),
     ];
-    final readings = [
-      reading(t, [
-        for (final MapEntry(:key, :value) in events.entries)
-          if (!brought.contains(key)) value,
-      ]),
-      for (final c in under)
-        reading(c, [for (final e in links.events[c.id]!) events[e]!]),
-    ];
     _Ledger? otherBank;
     _Ledger? byCard;
-    for (final (:row, :templates, :typed, :open) in _accountsOf(
-      readings,
-      banks,
+    // The messages of every copy are on the kept row: each reading is judged
+    // by its own, and one is enough, since the user said they are one payment.
+    for (final (:row, :messages, :typed, :open) in accountsOf(
+      links.readings(t, under, events),
+      judge,
     )) {
+      final templates = [for (final m in messages) m.templateId];
       final debitCard = templates.any(debitCardTemplateIds.contains);
       final sameBank = banks.sameBank(row.bank, bank);
       // A typed bank is open only while no other reading is there to doubt it.
@@ -434,34 +365,6 @@ Future<List<_Planned>> _plan(
   return planned;
 }
 
-/// The template of one message, and whether it leaves the bank open: a
-/// notification that names no account.
-typedef _Stamp = ({String? templateId, bool open});
-
-/// The stamp of each source event of each of [txnIds] that has any.
-Future<Map<int, Map<int, _Stamp>>> _stampsOf(
-  FincyDatabase db,
-  List<int> txnIds,
-) async {
-  final query = db.select(db.txnEvents).join([
-    innerJoin(
-      db.sourceEvents,
-      db.sourceEvents.id.equalsExp(db.txnEvents.eventId),
-    ),
-  ])..where(db.txnEvents.txnId.isIn(txnIds));
-  final stamps = <int, Map<int, _Stamp>>{};
-  for (final r in await query.get()) {
-    final link = r.readTable(db.txnEvents);
-    (stamps[link.txnId] ??= {})[link.eventId] = (
-      templateId: r.read(db.sourceEvents.templateId),
-      open:
-          r.read(db.sourceEvents.channel) == Channel.notification.name &&
-          r.read(db.sourceEvents.accountLast4) == null,
-    );
-  }
-  return stamps;
-}
-
 /// The ledger row of each already-imported statement row, by external id.
 Future<Map<String, TxnRow>> _knownTxns(
   FincyDatabase db,
@@ -567,14 +470,17 @@ Future<int> addStatementRows(
     if (alert != null) {
       // The alert named no account. The line does, and stays with the row: no
       // other account's line can be this payment too.
-      await (db.update(
-        db.transactions,
-      )..where((t) => t.id.equals(alert.id))).write(
-        TransactionsCompanion(
-          bank: Value(bank),
-          accountLast4: Value.absentIfNull(accountLast4),
-        ),
-      );
+      final said = {'bank': bank, 'accountLast4': accountLast4};
+      if (!await fillLinked(db, alert.id, said, _judge(banks), sure: true)) {
+        await (db.update(
+          db.transactions,
+        )..where((t) => t.id.equals(alert.id))).write(
+          TransactionsCompanion(
+            bank: Value(bank),
+            accountLast4: Value.absentIfNull(accountLast4),
+          ),
+        );
+      }
       await db
           .into(db.txnEvents)
           .insert(TxnEventsCompanion.insert(txnId: alert.id, eventId: eventId));

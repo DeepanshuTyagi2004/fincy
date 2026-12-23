@@ -32,44 +32,151 @@ Map<int, int> copiesIn(Iterable<DecisionRow> decisions) => {
     if (d.kind == decisionSamePayment) d.txnId: _valueOf(d)['kept']! as int,
 };
 
-/// What statement matching needs of the links: by copy, the payment it is a
-/// copy of and the messages that came to it; the payments with copies that the
-/// user typed in; and a row as it was before links filled its bank and account.
+/// One reading of a payment: its row, the messages that came to it, whether the user typed it in, and whether its bank is open: a bank
+/// app's alert with no account may have paid from another bank.
+typedef Reading = ({
+  TxnRow row,
+  List<SourceEvent> messages,
+  bool typed,
+  bool open,
+});
+
+/// What matching a message or a statement line to a payment needs of the
+/// links: by copy, the payment it is a copy of; and the readings of a payment,
+/// given its copies at any depth and the messages it holds.
 Future<
   ({
     Map<int, int> copies,
-    Map<int, Set<int>> events,
-    Set<int> typed,
-    TxnRow Function(TxnRow row) unfilled,
+    List<Reading> Function(
+      TxnRow row,
+      List<TxnRow> under,
+      Map<int, SourceEvent> events,
+    )
+    readings,
   })
 >
 sameReadings(FincyDatabase db) async {
   final links = await _Links.read(db);
-  final copies = links.copies;
+  Reading reading(TxnRow row, List<SourceEvent> events) {
+    final typed = events.isEmpty || links.isTyped(row.id);
+    return (
+      row: links.unfilled(row),
+      messages: events,
+      typed: typed,
+      open: !typed && events.every(_leavesBankOpen),
+    );
+  }
+
   return (
-    copies: copies,
-    events: {for (final copy in copies.keys) copy: links.recorded(copy)},
-    typed: links.typed,
-    unfilled: (TxnRow row) {
-      var was = row;
-      for (final copy in links.copiesOf(row.id)) {
-        final filled = links.filled(copy);
-        if (filled['bank'] case [
-          final before?,
-          final written,
-        ] when row.bank == written) {
-          was = was.copyWith(bank: before);
-        }
-        if (filled['accountLast4'] case [
-          final before,
-          final written,
-        ] when row.accountLast4 == written) {
-          was = was.copyWith(accountLast4: Value(before));
-        }
+    copies: links.copies,
+    readings: (TxnRow row, List<TxnRow> under, Map<int, SourceEvent> events) {
+      if (under.isEmpty) {
+        return [
+          reading(row, [...events.values]),
+        ];
       }
-      return was;
+      final brought = links.brought(row.id);
+      final own = [
+        for (final MapEntry(:key, :value) in events.entries)
+          if (!brought.contains(key)) value,
+      ];
+      final (row: was, messages: _, :typed, :open) = reading(row, own);
+      return [
+        (row: was, messages: const <SourceEvent>[], typed: typed, open: open),
+        // What joined since may tell of an account the row does not have.
+        for (final e in own)
+          (
+            row: was.copyWith(
+              bank: e.bank,
+              accountLast4: Value(e.accountLast4),
+              counterparty: Value(e.counterparty),
+              upiId: Value(e.upiId),
+              reference: Value(e.reference),
+              method: e.method,
+            ),
+            messages: [e],
+            typed: false,
+            open: _leavesBankOpen(e),
+          ),
+        for (final c in under)
+          reading(c, [for (final id in links.recorded(c.id)) events[id]!]),
+      ];
     },
   );
+}
+
+/// The messages of each of [txnIds] that has any, by their ids.
+Future<Map<int, Map<int, SourceEvent>>> messagesOf(
+  FincyDatabase db,
+  Iterable<int> txnIds,
+) async {
+  final query = db.select(db.txnEvents).join([
+    innerJoin(
+      db.sourceEvents,
+      db.sourceEvents.id.equalsExp(db.txnEvents.eventId),
+    ),
+  ])..where(db.txnEvents.txnId.isIn(txnIds));
+  final messages = <int, Map<int, SourceEvent>>{};
+  for (final r in await query.get()) {
+    final link = r.readTable(db.txnEvents);
+    (messages[link.txnId] ??= {})[link.eventId] = r.readTable(db.sourceEvents);
+  }
+  return messages;
+}
+
+/// Whether [message] is a notification that names no account.
+bool _leavesBankOpen(SourceEvent message) =>
+    message.channel == Channel.notification.name &&
+    message.accountLast4 == null;
+
+/// The accounts that [readings] of one payment name between them. Readings
+/// that fit each other are joined: one with no bank or no account ending says
+/// nothing against one that has it, and alone would fit any account. An open
+/// bank gives way to a sure one. The one that says most speaks for the rest, a
+/// message before a typed entry, and has the messages of all.
+List<Reading> accountsOf(List<Reading> readings, Banks banks) {
+  int weight(Reading r) =>
+      (!banks.isBank(r.row.bank)
+          ? 0
+          : r.open
+          ? 1
+          : 4) +
+      (r.row.accountLast4 == null ? 0 : 4) +
+      (r.typed ? 0 : 2);
+  bool fit(Reading a, Reading b) =>
+      (!banks.isBank(a.row.bank) ||
+          !banks.isBank(b.row.bank) ||
+          a.open != b.open ||
+          banks.sameBank(a.row.bank, b.row.bank)) &&
+      (a.row.accountLast4 == null ||
+          b.row.accountLast4 == null ||
+          sameAccount(a.row.accountLast4, b.row.accountLast4));
+  final accounts = <Reading>[];
+  for (var w = 10; w >= 0; w--) {
+    for (final r in readings.where((r) => weight(r) == w)) {
+      final at = accounts.indexWhere((a) => fit(a, r));
+      if (at < 0) {
+        accounts.add(r);
+        continue;
+      }
+      final (:row, :messages, :typed, :open) = accounts[at];
+      final (ending, other) = (row.accountLast4 ?? '', r.row.accountLast4);
+      final takesBank = !banks.isBank(row.bank) && banks.isBank(r.row.bank);
+      accounts[at] = (
+        row: row.copyWith(
+          bank: takesBank ? r.row.bank : row.bank,
+          // An ending may be masked to fewer digits: the longer says more.
+          accountLast4: other != null && other.length > ending.length
+              ? Value(other)
+              : const Value.absent(),
+        ),
+        messages: [...messages, ...r.messages],
+        typed: typed,
+        open: takesBank ? r.open : open,
+      );
+    }
+  }
+  return accounts;
 }
 
 /// The payment [id] counts as: itself, or for a copy the one at the end of
@@ -145,6 +252,27 @@ final class _Links {
         in (_values[copy]!['filled']! as Map<String, Object?>).entries)
       key: (value! as List).cast<String?>(),
   };
+
+  /// [row] as it was before links filled its bank and account.
+  TxnRow unfilled(TxnRow row) {
+    var was = row;
+    for (final copy in copiesOf(row.id)) {
+      final filled = this.filled(copy);
+      if (filled['bank'] case [
+        final before?,
+        final written,
+      ] when row.bank == written) {
+        was = was.copyWith(bank: before);
+      }
+      if (filled['accountLast4'] case [
+        final before,
+        final written,
+      ] when row.accountLast4 == written) {
+        was = was.copyWith(accountLast4: Value(before));
+      }
+    }
+    return was;
+  }
 
   /// The messages recorded for [id] and every copy under it.
   Set<int> brought(int id) => {
@@ -415,21 +543,12 @@ Future<void> unlinkCopy(FincyDatabase db, int copyId, {required Banks banks}) =>
           ))
           .write(TxnEventsCompanion(txnId: Value(copyId)));
       await links.remove(copyId, joined);
-      if (!links.isTyped(copyId)) {
-        // As ingest does when a message joins a row that lacks what it says.
-        final has = _knownOf(await db.transactionById(copyId), banks.isBank);
-        // Those that say both first, so the pair comes from one of them.
-        final told = (await _toldBy(db, joined, banks.isBank))
-          ..sort((a, b) => _saysPair(b) - _saysPair(a));
-        final takes = <String, String?>{};
-        for (final key in has.keys) {
-          if (has[key] != null) continue;
-          final value = told
-              .where((t) => t[key] != null && _fitsPair(has, t, key, banks))
-              .firstOrNull?[key];
-          if (value != null) takes[key] = has[key] = value;
-        }
-        await _write(db, copyId, takes);
+      // As ingest does when a message joins a row that lacks what it says.
+      // Those that say both first, so the pair comes from one of them.
+      final told = (await _toldBy(db, joined, banks.isBank))
+        ..sort((a, b) => _saysPair(b) - _saysPair(a));
+      for (final said in told) {
+        await _fill(db, links, copyId, said, banks, sure: _saysPair(said) == 1);
       }
       // An answer linking copied carries the link's time; one the user has
       // given since has its own, also when it says the same.
@@ -525,7 +644,12 @@ Future<void> _refill(
                     ending == null ||
                     k.$2[key] == ending),
           );
-      final same = known.where((k) => k.$2[key] == written);
+      // The link that has the record keeps it while it can.
+      final same = [
+        for (final keeps in const [true, false])
+          for (final k in known)
+            if (k.$2[key] == written && (k.$1 == from) == keeps) k,
+      ];
       // A bank that goes with the account the row has, before another.
       final backing =
           same.where((k) => _fitsPair(row, k.$2, key, banks)).firstOrNull ??
@@ -616,6 +740,99 @@ bool _fitsPair(
       bank == null || other == null || banks.sameBank(bank, other),
     _ => true,
   };
+}
+
+/// Fills payment [id] from a message that joins it, by the rules of links: only
+/// what it lacks, the bank and the account as one pair. [said] is what the
+/// message says, by column; when it is [sure] of its bank, an open one gives
+/// way to it.
+///
+/// Only for a payment with copies that the user typed in, or whose account is
+/// not the message's, which joined by a copy's. False, with nothing written,
+/// for any other: the message fills it as if there were no link.
+Future<bool> fillLinked(
+  FincyDatabase db,
+  int id,
+  Map<String, String?> said,
+  Banks banks, {
+  required bool sure,
+}) async {
+  final links = await _Links.read(db);
+  if (links.copiesOf(id).isEmpty) return false;
+  final has = _knownOf(await db.transactionById(id), banks.isBank);
+  final known = {...said, 'bank': _bankOrNull(said['bank'], banks.isBank)};
+  if (!links.isTyped(id) &&
+      _fitsPair(has, known, 'bank', banks) &&
+      _fitsPair(has, known, 'accountLast4', banks)) {
+    return false;
+  }
+  await _fill(db, links, id, known, banks, sure: sure);
+  return true;
+}
+
+/// Gives row [id] what it lacks of [said]. What a payment the user typed in
+/// gets is recorded in the link of a copy that has messages, so that undo
+/// takes it back when the message goes with that copy ([_Links.joined]).
+Future<void> _fill(
+  FincyDatabase db,
+  _Links links,
+  int id,
+  Map<String, String?> said,
+  Banks banks, {
+  required bool sure,
+}) async {
+  final row = await db.transactionById(id);
+  final has = _knownOf(row, banks.isBank);
+  if (sure && await _hasOpenBank(db, links, row, banks)) has['bank'] = null;
+  final takes = <String, String?>{};
+  for (final key in has.keys) {
+    if (has[key] == null &&
+        said[key] != null &&
+        _fitsPair(has, said, key, banks)) {
+      takes[key] = has[key] = said[key];
+    }
+  }
+  await _write(db, id, takes);
+  if (!links.isTyped(id)) return;
+  final copies = links.copiesOf(id);
+  for (final MapEntry(:key, :value) in takes.entries) {
+    var copy = copies.firstWhere((c) => links.brought(c).isNotEmpty);
+    var before = key == 'bank' ? row.bank : null;
+    // The bank of an alert came by a link, whose record then goes on.
+    for (final c in copies) {
+      if (links.filled(c)[key] case [
+        final was,
+        final wrote,
+      ] when wrote == before) {
+        (copy, before) = (c, was);
+        break;
+      }
+    }
+    await links.change(copy, {
+      'filled': {
+        ...links.filled(copy),
+        key: [before, value],
+      },
+    });
+  }
+}
+
+/// Whether only bank apps' alerts with no account name the bank of [row]: they
+/// may have paid from another. One the user typed is not open.
+Future<bool> _hasOpenBank(
+  FincyDatabase db,
+  _Links links,
+  TxnRow row,
+  Banks banks,
+) async {
+  if (links.isTyped(row.id) && banks.isBank(links.unfilled(row).bank)) {
+    return false;
+  }
+  final held = (await messagesOf(db, [row.id]))[row.id] ?? const {};
+  final named = held.values.where(
+    (e) => e.bank != null && banks.sameBank(e.bank!, row.bank),
+  );
+  return named.isNotEmpty && named.every(_leavesBankOpen);
 }
 
 /// A message that says [hint] joined payment [txnId]: undo of a link that
