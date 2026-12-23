@@ -16,13 +16,24 @@ Every visual value comes from the theme. Tokens live in `mobile/lib/app/theme/`:
 
 | Token | Where | Rule |
 |---|---|---|
-| Colours | `ColorScheme` plus a `FincyColors` `ThemeExtension` (`fincy_colors.dart`): surfaces, text levels, `accent`, finance meanings (`spend`, `income`, `needsReview`, `transfer`) and `error` | Widgets read `Theme.of(context).colorScheme` / `context.fincyColors`. Never `Color(0x…)` or `Colors.*` in features. |
-| Typography | `TextTheme` roles (`displayLarge` … `labelSmall`) plus an `amount` style for money | Widgets use a named role. Never `TextStyle(fontSize: …)` in features; adjust with `copyWith` only for weight or colour from tokens. |
+| Colours | `ColorScheme` plus a `FincyColors` `ThemeExtension` (`fincy_colors.dart`), pigments in `pigments.dart` | Widgets read `context.fincyColors`. Never `Color(0x…)` or `Colors.*` in features. |
+| Typography | `TextTheme` roles, plus `FincyType.n74…n24`, `say48/34/26`, `heading`, `body`, `p`, `s`, `amount` | Widgets use a named style. Never `TextStyle(fontSize: …)` in features; adjust with `copyWith` only for weight or colour from tokens. |
 | Spacing | `Space` constants on a 4-point scale, plus `Space.minTarget`, `buttonHeight` | Padding, gaps and margins use `Space.*`. No other numbers. |
 | Radius, sizes | `Radii`, `Sizes` (icon, tile, stroke and max-width values) | Shapes and dimensions come from tokens or component themes, not per widget. |
-| Boxes, opacity, fades | `FincyColors.litCard` / `litSelected` / `litButton` (`LitStyle`), `LitTokens`, `Opacities`, `HeroFade` | Every box is a "Lit edge" surface (#80) from these, never a literal. No backdrop blur. |
+| Boxes, opacity, fades | `FincyColors.litCard` / `litSelected` / `litButton` (`LitStyle`), `LitTokens`, `Opacities`, `HeroFade` | Boxes are flat fills from these, never a literal. No glow, no backdrop blur. |
 | Motion | `FincyDurations`, `FincyCurves`, `FincyStagger`, `FincyMotion` (`fincy_motion.dart`) | No ad-hoc durations or curves. |
 | Icons | One icon set, sizes from tokens | No mixing icon families. |
+
+### Mono: how to use it (#232)
+
+Two themes, ink (dark: black page, white ink) and paper (light: cream page, brown-black ink). Source: `docs/design/mono`. **Colour only means a spending category, or the random colour of an asking card or a group.** No teal, glows, orbs or dots. Logos keep their colours.
+
+- **Colours** (`context.fincyColors`): `page`, `text` (the ink, also the fill of the primary control), `soft` (secondary text), `faint` (ticks and outlines, never text), `line`, `raised` (cards, sheets), `press` (tiles, pressed), `danger`; the inverted asking card uses `ask`, `askInk`, `askSoft`, `askLine`. Old names (`bg`, `surface`, `text2`, `accent`, `txn.*`, …) still compile with the new values; prefer the new ones. `ink` is legacy near-black for scrims and shadows, not the text ink.
+- **Category colour:** `context.fincyColors.category(pick)` gives `dye` (marks and text on the page), `onDye` (on a dye fill), `tint` (tile behind a dye icon), `deep`, `bright`. `Pigments.of(pick)` is the theme-free pair for silk. A user's category keeps its chosen slot.
+- **Silk** (`widgets/silk.dart`): `Silk(pigment:, flow:, heights:, cover:, child:)`. It fills its parent, or sits behind `child`; clip it to the card's corners outside. No pigment means the plain brass silk of screens not about spending. `flow: SilkFlow.plain` for screens and tiles (`cover: true` for no fade). The asking card uses a dealt flow and `heights: spendingHeights(dailyPaise)`: this month's daily spend up to today, the category's own when it has 8 or more payments, else all spending. It follows `ambientMotionProvider`, and stays still with no `ProviderScope`, under reduced motion, when covered and off screen.
+- **Dealt colours** (`app/dealt.dart`): `ref.watch(dealtProvider('payment:$id'))` gives `.pigment` and `.flow` for an asking card, dealt at random and kept. A group: call `(await ref.read(dealDeckProvider.future)).of('group:$id', keep: true)` when it is made, and read `groupDealtProvider('group:$id')`.
+- **PaperGrain** is already over the whole app (`app.dart`). Do not add it to a screen.
+- **Radii:** `Radii.card` 28, `Radii.control` 24, `Radii.tile` 12.
 
 - **Light and dark themes exist from day one**, both built from the same tokens. Every screen works in both.
 - **Contrast:** text meets WCAG AA (4.5:1 for body text, 3:1 for large text and icons) in both themes.
@@ -42,6 +53,7 @@ Start with: `FincyScaffold` (safe areas, app bar, background), `AmountText` (mon
 - **One snackbar** (#140): every message goes through `showFincySnack(messenger, message, {actionLabel, onAction, duration, showClose})` (`lib/features/shell/fincy_snack.dart`), never `showSnackBar` or `SnackBar(` directly (a test fails if `SnackBar(` appears outside that file). It is a raised `FincyCard` (`raised: true`: `surface2` to `surface` gradient and a soft shadow), radius `Radii.small`, floating `ShellTokens.snackGap` (= the side margins) above the home indicator, or above the floating nav on a tab (`FincyScaffold` publishes the nav height in `FincySnackLift` and the snack pads by it; never add a per-screen lift), `bodyMedium` at most 3 lines, an optional accent action with a 48 dp target (Undo), 4 s (6 s with an action). The action hides the snackbar before it runs, and a new snack hides the one showing, so snacks never queue. A swipe sideways (either way) or down dismisses it. While it shows it publishes its height in `fincySnackClearance`; every pinned bottom bar (Full view pills, transaction and add-expense buttons, profile and linked bars, budget and paywall bars) is wrapped in `FincyBottomBar` (same file), which rises by it (animated, instant under reduced motion) so the snack never covers the buttons; never pad by the clearance in a screen.
 - **Text inside a box:** inner padding `FincyCard.inset` (20 across, 16 down); a number and its label share one left edge; row labels left, amounts right with tabular figures; icons vertically centred on their text.
 
+- **Numbers and graphs (Mono, `lib/widgets/`):** `AmountCalc`, `AmountPad`, `AmountReadout`, `showAmountCalculator` and `AmountCalculatorButton` (every typed amount); `showFincyDatePicker` and `showFincyDateRangePicker` (the only date pickers); `RollingNumber`, `ThreadMeter`, `SilkColumns`, `FincyMonthGrid`, `MonthWave`, `DragLineChart`, `ShareArc`; `AskingCard`, `AskingButton` and `AskingStack` (on `SwipeDeck`, tone `plain`). Sizes and motion: `theme/number_tokens.dart`.
 - A new visual pattern used twice becomes a component.
 - Components take semantic inputs (`AmountText(paise, kind: AmountKind.spend)`), not styling inputs.
 

@@ -108,6 +108,7 @@ flutter:
 
   shaders:
     - shaders/orb.frag
+    - shaders/silk.frag
 
   assets:
     - assets/parser/bundle.json
@@ -124,6 +125,8 @@ flutter:
   fonts:
     - family: Geist
       fonts:
+        - asset: assets/fonts/Geist-Light.ttf
+          weight: 300
         - asset: assets/fonts/Geist-Regular.ttf
           weight: 400
         - asset: assets/fonts/Geist-Medium.ttf

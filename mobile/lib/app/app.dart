@@ -37,6 +37,7 @@ import 'router.dart';
 import 'tab_order.dart';
 import 'startup_error_app.dart';
 import 'theme/fincy_theme.dart';
+import '../widgets/paper_grain.dart';
 import '../widgets/read_glow.dart';
 
 /// Opens the encrypted ledger and returns the running app, ready for
@@ -366,7 +367,9 @@ class _FincyAppState extends ConsumerState<FincyApp>
     builder: (context, child) => PrivacyCover(
       child: _FreshStartNotice(
         show: widget.startedFresh,
-        child: PremiumLifecycle(child: _ReadGlowLayer(child: child!)),
+        child: PaperGrain(
+          child: PremiumLifecycle(child: _ReadGlowLayer(child: child!)),
+        ),
       ),
     ),
   );

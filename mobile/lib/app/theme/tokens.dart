@@ -17,16 +17,18 @@ abstract final class Space {
   static const double screen = 20;
 }
 
-/// Corner radii from the Fincy theme README ("Shape and spacing").
+/// Corner radii (docs/design/mono, `CORNERS` "Round").
 abstract final class Radii {
-  static const double hero = 30;
+  static const double hero = 28;
 
-  /// Every box (#80, canvas option 2 `border-radius: 18px`).
-  static const double card = 18;
-  static const double tile = 14;
+  /// Every card and sheet.
+  static const double card = 28;
 
-  /// Buttons (#80, canvas option 2 `.btn` `border-radius: 14px`).
-  static const double button = 14;
+  /// Buttons, chips and other controls.
+  static const double control = 24;
+  static const double button = control;
+
+  static const double tile = 12;
   static const double small = 12;
 
   /// Large enough to make any button or pill fully rounded.
