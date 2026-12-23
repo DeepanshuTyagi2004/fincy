@@ -12,8 +12,10 @@ import '../privacy/raw_text.dart';
 import '../parse/generic.dart'
     show
         debitCardTemplateIds,
+        isCashTemplateId,
         genericConfirmationTemplateId,
         genericCountsAlone,
+        hasTransactionAmount,
         isGenericTemplateId;
 import '../parse/outcome.dart';
 import '../parse/parser.dart';
@@ -61,6 +63,7 @@ Future<Ingested> ingestOne(
 }) {
   // Only bank senders reach an event insert, so the code is never null there.
   final senderCode = parser.eventSenderCode(sms.sender);
+  final rawCode = parser.rawSenderCode(sms.sender);
   return _ingest(
     db,
     parser,
@@ -70,6 +73,11 @@ Future<Ingested> ingestOne(
       channel: Channel.sms,
       sender: sms.sender,
       code: senderCode,
+      // Listing a bank can change the code ("SIBSMSS" to "SIBSMS"): a message
+      // stored under the old one is still the same message.
+      rawFingerprint: rawCode == null || rawCode == senderCode
+          ? null
+          : fingerprintOf(fingerprintKey, rawCode, sms.body),
       text: sms.body,
       at: sms.receivedAt,
       inboxId: sms.inboxId,
@@ -156,6 +164,7 @@ final class _Source {
     required this.at,
     this.inboxId,
     this.externalId,
+    this.rawFingerprint,
     this.unlisted = false,
     this.bundleVersion = 0,
   });
@@ -173,6 +182,7 @@ final class _Source {
   final DateTime at;
   final int? inboxId;
   final String? externalId;
+  final String? rawFingerprint;
   final bool unlisted;
 
   /// The bundle that read an email, kept with its seen id.
@@ -255,6 +265,7 @@ Future<Ingested> _ingest(
             await _fillHintOfDuplicate(db, fingerprintKey, source, facts);
             await _fillBalanceOfDuplicate(db, fingerprintKey, source, facts);
             await _fillReferenceOfDuplicate(db, fingerprintKey, source, facts);
+            await _refreshGuess(db, fingerprintKey, source, facts, stamp);
           }
           return _noRow(IngestResult.duplicate);
         }
@@ -324,12 +335,21 @@ Future<SourceEvent?> _duplicateOf(
     final same = await db.eventByExternalId(source.channel.name, external);
     if (same != null) return same;
   }
-  final found = await db.duplicateOf(
+  var found = await db.duplicateOf(
     inboxId: source.inboxId,
     fingerprint: fingerprint,
     receivedAt: source.at,
     window: _duplicateWindow,
   );
+  final raw = source.rawFingerprint;
+  if (found == null && raw != null) {
+    found = await db.duplicateOf(
+      inboxId: source.inboxId,
+      fingerprint: raw,
+      receivedAt: source.at,
+      window: _duplicateWindow,
+    );
+  }
   // Heal: the SMS now sits in this inbox row, whatever the stored event kept.
   final id = source.inboxId;
   if (found != null &&
@@ -454,8 +474,100 @@ Future<void> _fillReferenceOfDuplicate(
   if (twin is LinkTo) await db.joinIfUntouched(twin.txnId, into: link.txnId);
 }
 
+/// A rescan reads a guess again with a newer bundle: the row gets the bank,
+/// direction, account and payee the message gives now. Only a payment of this
+/// one message that the user has not touched; its id stays.
+Future<void> _refreshGuess(
+  FincyDatabase db,
+  List<int> fingerprintKey,
+  _Source source,
+  TransactionFacts facts,
+  ParserStamp stamp,
+) async {
+  final fingerprint = fingerprintOf(fingerprintKey, source.code!, source.text);
+  final event = await _duplicateOf(db, fingerprint, source);
+  if (event == null || !isGenericTemplateId(event.templateId)) return;
+  if (event.direction == facts.direction.name &&
+      event.bank == facts.bank &&
+      event.accountLast4 == facts.accountLast4 &&
+      event.counterparty == facts.counterparty?.value &&
+      event.upiId == facts.upiId?.value) {
+    return;
+  }
+  final link = await (db.select(
+    db.txnEvents,
+  )..where((l) => l.eventId.equals(event.id))).getSingleOrNull();
+  if (link == null || !await db.isUntouchedSingle(link.txnId)) return;
+  final row = (await db.transactionById(link.txnId));
+  // Money never turns round by itself: a debit read as a credit, or the other
+  // way, waits for the user, and the row is left as it was.
+  if (row.direction != Direction.unknown.name &&
+      row.direction != facts.direction.name) {
+    await _hold(db, row.id);
+    return;
+  }
+  // Another row of this amount may be the same payment (an email or a
+  // statement beside an SMS from a bank then unknown): counting this one too
+  // would double it. Two references that differ are two payments.
+  final twins = [
+    ...await db.transactionsNearAnyBank(
+      amountPaise: facts.amount.value,
+      direction: facts.direction.name,
+      at: facts.occurredAt,
+      window: widestWindow,
+    ),
+    for (final t in await db.statementTransactionsNear(
+      amountPaise: facts.amount.value,
+      direction: facts.direction.name,
+      at: facts.occurredAt,
+      window: statementWindow,
+    ))
+      if (isStatementOnly(await db.channelsOf(t.id))) t,
+  ];
+  final reference = facts.reference;
+  final held =
+      twins.any(
+        (t) =>
+            t.id != row.id &&
+            (t.reference == null ||
+                reference == null ||
+                t.reference == reference),
+      ) ||
+      _isUnsure(
+        facts,
+        source.channel,
+        unlisted: source.unlisted,
+        templateId: stamp.templateId,
+      );
+  await (db.update(db.sourceEvents)..where((e) => e.id.equals(event.id))).write(
+    _outcomeColumns('parsed', null, stamp, facts),
+  );
+  await (db.update(db.transactions)..where((t) => t.id.equals(row.id))).write(
+    TransactionsCompanion(
+      direction: Value(facts.direction.name),
+      // A row that counted stays counted unless the reading is now unsure.
+      ledgerClass: Value(
+        held && row.ledgerClass != ledgerClassOf(facts.direction).name
+            ? LedgerClass.needsReview.name
+            : ledgerClassOf(facts.direction).name,
+      ),
+      bank: Value(facts.bank),
+      accountLast4: Value(facts.accountLast4),
+      counterparty: Value(facts.counterparty?.value),
+      upiId: Value(facts.upiId?.value),
+      method: Value(facts.method.name),
+    ),
+  );
+}
+
+Future<void> _hold(FincyDatabase db, int txnId) =>
+    (db.update(db.transactions)..where((t) => t.id.equals(txnId))).write(
+      TransactionsCompanion(ledgerClass: Value(LedgerClass.needsReview.name)),
+    );
+
 /// Takes back the payment an older bundle's generic reader made of this
-/// message when the current bundle reads it otherwise: no payment, another
+/// message when the current bundle reads it otherwise: a limit or balance
+/// taken for a payment, another
 /// amount (a credit limit stored as the spend), or a reference where none is
 /// stored. The event goes back to `unknown`, so the normal path reads it
 /// afresh. A payment another message also describes, or one the user answered
@@ -481,6 +593,13 @@ Future<void> _retractMisread(
     db.txnEvents,
   )..where((l) => l.eventId.equals(event.id))).getSingleOrNull();
   if (link == null || !await db.isUntouchedSingle(link.txnId)) return;
+  // A newer bundle that sees no payment at all may be the one that is wrong:
+  // the row is only held for the user. It is deleted when the message quotes
+  // nothing but a limit or a balance, which was never a payment's amount.
+  if (resolved is! Parsed && hasTransactionAmount(source.text.reveal())) {
+    await _hold(db, link.txnId);
+    return;
+  }
   // Only the reference is missing: a payment whose alert was shown or answered
   // keeps its row and that mark, and just gets the reference.
   if (sameAmount && await db.hasPrompt(link.txnId)) return;
@@ -649,19 +768,14 @@ Future<int> recordTransaction(
               direction: facts.direction.name,
               // An arrival that fits two payments waits in review too.
               ledgerClass:
-                  unlisted ||
-                      hold ||
+                  hold ||
                       ambiguous ||
-                      generic &&
-                          !genericCountsAlone(
-                            direction: facts.direction,
-                            accountLast4: facts.accountLast4,
-                            counterparty: facts.counterparty?.value,
-                            upiId: facts.upiId?.value,
-                            reference: facts.reference,
-                            creditHint: facts.creditHint?.name,
-                            fromPaymentApp: channel == Channel.notification,
-                          )
+                      _isUnsure(
+                        facts,
+                        channel,
+                        unlisted: unlisted,
+                        templateId: templateId,
+                      )
                   ? LedgerClass.needsReview.name
                   : ledgerClassOf(facts.direction).name,
               occurredAt: facts.occurredAt,
@@ -687,6 +801,26 @@ Future<int> recordTransaction(
   }
   return txnId;
 }
+
+/// Whether a new row for [facts] waits in review (#85, #166).
+bool _isUnsure(
+  TransactionFacts facts,
+  Channel channel, {
+  required bool unlisted,
+  required String templateId,
+}) =>
+    unlisted ||
+    isGenericTemplateId(templateId) &&
+        !genericCountsAlone(
+          direction: facts.direction,
+          accountLast4: facts.accountLast4,
+          counterparty: facts.counterparty?.value,
+          upiId: facts.upiId?.value,
+          reference: facts.reference,
+          creditHint: facts.creditHint?.name,
+          fromPaymentApp: channel == Channel.notification,
+          cashWithdrawal: isCashTemplateId(templateId),
+        );
 
 /// The same payment on another channel. A generic guess held in review is a
 /// candidate only when nothing else is: a template row next to it is the

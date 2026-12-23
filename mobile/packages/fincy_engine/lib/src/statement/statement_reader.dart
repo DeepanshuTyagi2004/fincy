@@ -335,7 +335,8 @@ String? _bankIn(String header, ParserBundle bundle) {
   final banks = [...bundle.banks]
     ..sort((a, b) => b.name.length.compareTo(a.name.length));
   for (final bank in banks) {
-    if (lower.contains(bank.name.toLowerCase())) return bank.id;
+    final name = RegExp.escape(bank.name.toLowerCase());
+    if (RegExp('(?<![a-z])$name(?![a-z])').hasMatch(lower)) return bank.id;
   }
   return null;
 }

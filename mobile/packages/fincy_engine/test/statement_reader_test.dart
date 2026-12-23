@@ -108,6 +108,14 @@ void main() {
     });
   });
 
+  test('a bank name matches whole words only', () {
+    String? bank(String header) => _read([
+      '$header\n01/12/26 x 100.00 1,000.00\n02/12/26 y 50.00 1,050.00',
+    ]).bankId;
+    expect(bank('Sample Citizen Co-op'), isNull);
+    expect(bank('Citi statement'), 'citi');
+  });
+
   test('first row without opening balance is an anchor only', () {
     final r = _read([
       '01/12/2026 Salary 5,000.00 15,000.00\n02/12/2026 Tea 20.00 14,980.00',

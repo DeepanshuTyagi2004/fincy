@@ -90,11 +90,28 @@ void main() {
         verbDirection('Rs 5 debited from XX1 and credited to XX2', bundle),
         isNull,
       );
+    });
+
+    test('the account named first decides', () {
+      Direction? dir(String text) => verbDirection(text, bundle);
       final f = facts(
         'Rs 1,000.00 debited from A/c XX1111 and credited to A/c XX2222',
       );
-      expect(f.direction, Direction.unknown);
+      expect(f.direction, Direction.debit);
       expect(f.accountLast4, '1111');
+      expect(
+        dir('A/c XX1111 is credited for Rs 5 and debited from a/c XX2222'),
+        Direction.credit,
+      );
+      // The other side is the user's own only when "your" says so.
+      expect(
+        dir('Rs 5 debited from A/c XX1111 and credited to your a/c XX2222'),
+        isNull,
+      );
+      expect(
+        dir('Rs 5 debited from A/c XX1 and credited to A/c XX2, self transfer'),
+        isNull,
+      );
     });
   });
 

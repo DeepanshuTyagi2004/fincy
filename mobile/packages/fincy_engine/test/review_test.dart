@@ -53,6 +53,13 @@ void main() {
       );
     });
 
+    test('a batch id or a bank signature is never a payee', () {
+      for (final phrase in ['Salary-SBI', 'BATCHID:1234']) {
+        expect(payeeNameFrom(phrase), isNull, reason: phrase);
+      }
+      expect(payeeNameFrom('Youva Stores')?.value, 'Youva Stores');
+    });
+
     test('a VPA with a dot is not a payee name', () {
       expect(payee('Rs 50 debited from A/c XX1234 to ravi.k@okaxis'), isNull);
     });
@@ -351,6 +358,28 @@ void main() {
     expect(row.counterparty, 'RAVI KUMAR');
   });
 
+  test('the two messages of an own-account transfer still pair', () async {
+    await engine.ingest([
+      sms(
+        'VM-CUBLTD',
+        'Own transfer note from City Union: your a/c no. XXXXXXXXXXX4411 is '
+            'debited for Rs.111.00 and credited to a/c no. XXXXXXXXXXX9922 '
+            '(UPI Ref no 700000000101)',
+      ),
+      sms(
+        'VM-CUBLTD',
+        'Own transfer note from City Union: your a/c no. XXXXXXXXXXX9922 is '
+            'credited for Rs.111.00 and debited from a/c no. XXXXXXXXXXX4411 '
+            '(UPI Ref no 700000000101)',
+      ),
+    ]);
+    final rows = await ledger();
+    expect(rows.map((r) => r.direction), {Direction.debit, Direction.credit});
+    expect(rows.map((r) => r.ledgerClass), everyElement(LedgerClass.transfer));
+    expect((await summary()).spend, const Paise(0));
+    expect((await summary()).income, const Paise(0));
+  });
+
   group('a generic reading counts only when clear (#166)', () {
     Future<LedgerEntry> only(String body) async {
       await engine.ingest([sms('AD-KOTAKB', body)]);
@@ -386,7 +415,7 @@ void main() {
 
     test('both directions: held in review', () async {
       final row = await only(
-        'Rs 300.00 debited from A/c XX7777 and credited to A/c XX8888',
+        'Rs 300.00: A/c XX7777 debited, A/c XX8888 credited',
       );
       expect(row.direction, Direction.unknown);
       expect(row.ledgerClass, LedgerClass.needsReview);

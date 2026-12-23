@@ -36,7 +36,9 @@ void main() {
           return 'account ${facts.accountLast4}, want $last4';
         }
         final name = expected['counterparty'];
-        if (name != null && facts.counterparty?.value != name) {
+        // A written null asserts that no payee is read.
+        if (expected.containsKey('counterparty') &&
+            facts.counterparty?.value != name) {
           return 'counterparty ${facts.counterparty?.value}, want $name';
         }
         return null;

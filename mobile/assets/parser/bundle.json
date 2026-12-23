@@ -1,7 +1,7 @@
 {
-  "version": 8,
+  "version": 9,
   "gate": {
-    "currency": "(?:rs\\.?|inr|₹)\\s*:?\\s*\\d|\\b(?:debited|credited)\\s+(?:by|with|for)\\s+\\d[\\d,]*\\.\\d{1,2}(?![\\w/:.-])"
+    "currency": "(?:rs\\.?|inr|₹)\\s*:?\\s*\\.?\\d|\\b(?:debited|credited)\\s+(?:by|with|for)\\s+\\d[\\d,]*\\.\\d{1,2}(?![\\w/:.-])"
   },
   "classifier": {
     "bankSender": "^[A-Z]{2}(?:-|(?=[A-Z0-9]{6}))((?=[A-Z0-9]*[A-Z])[A-Z0-9]{3,9})(?:-[A-Z])?$",
@@ -10,15 +10,16 @@
       "(?<!\\b(?:share|disclose)\\s{1,3}(?:your\\s{1,3}|the\\s{1,3}|any\\s{1,3}|this\\s{1,3})?)\\botp\\b\\s*(?:is|:)\\s*\\d{4,8}",
       "(?<!\\b(?:share|disclose)\\s{1,3}(?:your\\s{1,3}|the\\s{1,3}|any\\s{1,3}|this\\s{1,3})?)\\b(?:otp|one[ -]time password)\\s+(?:for|to)\\b[^\\n]{0,120}?\\bis\\s*:?\\s*\\d{4,8}\\b(?![.,]\\d)",
       "\\b(?:use|enter)\\s+(?:otp\\s+)?\\d{4,8}\\b(?![.,]\\d)",
-      "(?<!\\b(?:share|disclose)\\s{1,3}(?:your\\s{1,3}|the\\s{1,3}|any\\s{1,3}|this\\s{1,3})?)\\botp\\b\\s*:?\\s*\\d{4,8}\\b(?![.,]\\d)"
+      "(?<!\\b(?:share|disclose)\\s{1,3}(?:your\\s{1,3}|the\\s{1,3}|any\\s{1,3}|this\\s{1,3})?)\\botp\\b\\s*:?\\s*\\d{4,8}\\b(?![.,]\\d)",
+      "\\botp\\d{4,8}\\s+to\\s+(?:confirm|authori[sz]e|complete|verify)\\b"
     ],
     "creditWords": [
-      "\\bcredited\\b",
+      "(?<![a-z])credited\\b",
       "\\bdeposited\\b",
-      "\\breceived\\b",
+      "(?<!\\bnot )\\breceived\\b(?![^\\n]{0,40}?\\bfrom your (?:a/c|acct|account)\\b)",
       "\\badded (?:to|in)\\b",
       "(?<!(?:will|shall|would|to) be )\\brefund(?:ed)?\\b(?!\\s+(?:will|shall|would)\\b)",
-      "\\brevers(?:ed|al)\\b",
+      "(?<!(?:will|shall|would|to) be )\\brevers(?:ed|al)\\b",
       "\\bcredit of\\b",
       "\\btransferred to your\\b",
       "\\bpaid you\\b",
@@ -32,19 +33,25 @@
       "\\bpayment of\\b(?=[^\\n]*\\btowards your\\b[^\\n]*\\bcard\\b)",
       "\\bremitted to\\b",
       "\\bcr\\.?(?=\\s*(?:with\\s+)?(?:rs\\.?|inr|₹)\\s*\\d)",
-      "\\bhas a credit\\b(?! limit)"
+      "\\bhas a credit\\b(?! limit)",
+      "\\bsent to your\\b(?!\\s+(?:friend|beneficiary|contact|payee)\\b)(?:(?!\\bfrom\\b)[^\\n]){0,40}?\\b(?:a/c|acct|account)\\b",
+      "\\bcredit\\s*:\\s*(?:inr\\s*)?(?:rs\\.?|inr|₹)",
+      "\\bcredit with amount\\b",
+      "\\bhas credit for\\b",
+      "\\bcredit transaction of\\b",
+      "\\binterest\\b[^\\n]{0,30}?\\bpaid\\b(?=\\s+(?:in|into|to) your\\b)"
     ],
     "debitWords": [
-      "\\bdebited\\b",
+      "(?<![a-z])debited\\b",
       "\\bwithdrawn\\b",
       "\\bwithdrawal\\b",
       "\\bspent\\b",
-      "\\bsent\\b(?! you\\b)(?!\\s*(?:rs\\.?|inr|₹)\\s*[\\d,]+(?:\\.\\d+)? to you\\b)",
-      "\\bpaid\\b(?! you\\b)(?!\\s*(?:rs\\.?|inr|₹)\\s*[\\d,]+(?:\\.\\d+)? to [^\\n]*? credit card)",
+      "\\bsent\\b(?!\\s+to your\\b(?!(?!(?:\\s+(?!from\\b|via\\b)[\\w-]+){0,3}?\\s+(?:a/c|acct|account|ac|wallet|card)\\b)(?!\\s+(?:upi|vpa)\\b)(?:(?!\\.\\s)[^\\n]){0,60}?\\bfrom\\b(?:(?!\\.\\s)[^\\n]){0,30}?\\b(?:a/c|acct|account|ac)\\b))(?! you\\b)(?!\\s*(?:rs\\.?|inr|₹)\\s*[\\d,]+(?:\\.\\d+)? to you\\b)",
+      "(?<!\\binterest (?:(?:rs\\.?|inr) ?[\\d,.]{1,12} )?)\\bpaid\\b(?! you\\b)(?!\\s*(?:rs\\.?|inr|₹)\\s*[\\d,]+(?:\\.\\d+)? to [^\\n]*? credit card)",
       "\\bpayment of\\b(?![^\\n]*\\b(?:received|credited)\\b)",
       "\\bpurchase[d]?\\b",
       "\\btxn of\\b",
-      "\\btransaction of\\b",
+      "(?<!\\bcredit )\\btransaction of\\b",
       "\\bdebit of\\b",
       "\\bused for\\b",
       "\\btransferred from your\\b",
@@ -63,9 +70,17 @@
       "\\btransfer to\\b",
       "\\btxn\\s+(?:rs\\.?|inr|₹)",
       "\\bdr\\.?(?=\\s*(?:with\\s+)?(?:rs\\.?|inr|₹)\\s*\\d)",
-      "(?<=(?:rs\\.?|inr|₹)\\s*[\\d,]+(?:\\.\\d+)?\\s?)dr\\b",
+      "(?<=(?:rs\\.?|inr|₹)\\s*[\\d,]{1,15}(?:\\.\\d{1,2})?\\s?)dr\\b",
       "\\bhas a debit\\b",
-      "\\bfor using\\b[^\\n]{0,60}?\\bcard\\b[^\\n]{0,40}?\\bfor\\s+(?:rs\\.?|inr|₹)\\s*:?\\s*\\d"
+      "\\bfor using\\b[^\\n]{0,60}?\\bcard\\b[^\\n]{0,40}?\\bfor\\s+(?:rs\\.?|inr|₹)\\s*:?\\s*\\d",
+      "\\bdebit\\s*:\\s*(?:inr\\s*)?(?:rs\\.?|inr|₹)",
+      "\\bdebit with amount\\b",
+      "card\\b(?:(?!\\bbe\\b)[^\\n.]){0,40}?\\bused at\\b",
+      "\\bmandate\\b(?:(?!\\bnot\\b)[^\\n]){0,160}?\\bsuccessfully executed\\b(?!\\s+for (?:registration|creation))",
+      "\\bfor\\s+(?:rs\\.?|inr|₹)\\s*[\\d,]+(?:\\.\\d+)?\\s+by\\s+(?:[a-z]+\\s+){0,2}debit card\\b[^\\n]{0,30}?\\bdone at\\b",
+      "\\bhas received\\b(?=[^\\n]{0,40}?\\bfrom your (?:a/c|acct|account)\\b)",
+      "\\binterest\\b[^\\n]{0,30}?\\bpaid\\b(?=\\s+(?:from your|on (?:your )?(?:od|overdraft|cc|loan)\\b))",
+      "\\btransaction number \\d+ for (?:rs\\.?|inr)\\s*[\\d,.]{1,15} by (?:[a-z]+ )?debit card\\b"
     ],
     "loanAd": [
       "pre-?approved loan",
@@ -94,10 +109,15 @@
       "mandate (?:successfully )?created",
       "has requested money",
       "has been set ?up successfully",
-      "will be credited"
+      "will be credited(?! to (?:the )?beneficiary\\b)",
+      "\\bnot (?:been )?successfully executed\\b",
+      "\\bexecuted for (?:registration|creation)\\b",
+      "\\brequested money\\b",
+      "\\bmandate\\b[^\\n]{0,120}?\\brevoked\\b",
+      "\\brequest of (?:rs\\.?|inr|₹)\\s*[\\d,.]{1,15} (?:has been )?sent\\b"
     ],
     "completedWords": [
-      "\\b(?:debited|credited|deducted|executed)\\b"
+      "(?<![a-z])(?:debited|credited|deducted|executed)\\b"
     ]
   },
   "banks": [
@@ -140,7 +160,8 @@
       "kind": "smallFinanceBank",
       "senders": [
         "SLCBNK",
-        "SLCEIT"
+        "SLCEIT",
+        "SLICEIT"
       ],
       "verified": true,
       "emailSenders": [
@@ -156,7 +177,11 @@
       "senders": [
         "SBIUPI",
         "SBIINB",
-        "ATMSBI"
+        "ATMSBI",
+        "CBSSBI",
+        "SBIBNK",
+        "SBINB",
+        "SBIPSG"
       ],
       "verified": true,
       "emailSenders": [
@@ -210,7 +235,8 @@
       "name": "Axis Bank",
       "kind": "bank",
       "senders": [
-        "AXISBK"
+        "AXISBK",
+        "AXISB"
       ],
       "verified": false,
       "emailSenders": [
@@ -227,7 +253,10 @@
       "name": "Kotak Mahindra Bank",
       "kind": "bank",
       "senders": [
-        "KOTAKB"
+        "KOTAKB",
+        "KOTAKD",
+        "KOTAKP",
+        "KBANKT"
       ],
       "verified": false,
       "emailSenders": [
@@ -243,7 +272,9 @@
       "name": "Punjab National Bank",
       "kind": "bank",
       "senders": [
-        "PNBSMS"
+        "PNBSMS",
+        "PNBCCD",
+        "PNBCRD"
       ],
       "verified": false
     },
@@ -253,7 +284,8 @@
       "kind": "bank",
       "senders": [
         "BOBTXN",
-        "BOBSMS"
+        "BOBSMS",
+        "BOBBNK"
       ],
       "verified": false
     },
@@ -309,7 +341,8 @@
       "name": "IDFC First Bank",
       "kind": "bank",
       "senders": [
-        "IDFCFB"
+        "IDFCFB",
+        "IDFCBK"
       ],
       "verified": false,
       "emailSenders": [
@@ -323,7 +356,8 @@
       "name": "Yes Bank",
       "kind": "bank",
       "senders": [
-        "YESBNK"
+        "YESBNK",
+        "YESBCC"
       ],
       "verified": false,
       "emailSenders": [
@@ -337,7 +371,9 @@
       "name": "IndusInd Bank",
       "kind": "bank",
       "senders": [
-        "INDUSB"
+        "INDUSB",
+        "INDUSIND",
+        "INDUSO"
       ],
       "verified": false,
       "emailSenders": [
@@ -365,7 +401,9 @@
       "name": "Federal Bank",
       "kind": "bank",
       "senders": [
-        "FEDBNK"
+        "FEDBNK",
+        "FEDSMS",
+        "FEDSCP"
       ],
       "verified": false,
       "emailSenders": [
@@ -462,7 +500,8 @@
       "name": "RBL Bank",
       "kind": "bank",
       "senders": [
-        "RBLBNK"
+        "RBLBNK",
+        "RBLCRD"
       ],
       "verified": false,
       "emailSenders": [
@@ -476,7 +515,9 @@
       "name": "Bandhan Bank",
       "kind": "bank",
       "senders": [
-        "BANDHN"
+        "BANDHN",
+        "BDNSMS",
+        "BNDNBK"
       ],
       "verified": false,
       "emailSenders": [
@@ -484,6 +525,302 @@
         "@bandhan.bank.in"
       ],
       "emailVerified": false
+    },
+    {
+      "id": "hsbc",
+      "name": "HSBC",
+      "kind": "bank",
+      "senders": [
+        "HSBCIN",
+        "HSBCIM"
+      ],
+      "verified": false
+    },
+    {
+      "id": "scb",
+      "name": "Standard Chartered",
+      "kind": "bank",
+      "senders": [
+        "SCBANK",
+        "FROMSC"
+      ],
+      "verified": false
+    },
+    {
+      "id": "sib",
+      "name": "South Indian Bank",
+      "kind": "bank",
+      "senders": [
+        "SIBSMS"
+      ],
+      "verified": false
+    },
+    {
+      "id": "cub",
+      "name": "City Union Bank",
+      "kind": "bank",
+      "senders": [
+        "CUBANK",
+        "CUBLTD",
+        "CUBUPI"
+      ],
+      "verified": false
+    },
+    {
+      "id": "karnataka",
+      "name": "Karnataka Bank",
+      "kind": "bank",
+      "senders": [
+        "KBLBNK",
+        "KARBNK",
+        "KTKBNK"
+      ],
+      "verified": false
+    },
+    {
+      "id": "kvb",
+      "name": "Karur Vysya Bank",
+      "kind": "bank",
+      "senders": [
+        "KVBANK",
+        "KVBUPI"
+      ],
+      "verified": false
+    },
+    {
+      "id": "tmb",
+      "name": "Tamilnad Mercantile Bank",
+      "kind": "bank",
+      "senders": [
+        "TMBANK",
+        "TMBSMS",
+        "TMBUPI"
+      ],
+      "verified": false
+    },
+    {
+      "id": "dhanlaxmi",
+      "name": "Dhanlaxmi Bank",
+      "kind": "bank",
+      "senders": [
+        "DHANBK"
+      ],
+      "verified": false
+    },
+    {
+      "id": "csb",
+      "name": "CSB Bank",
+      "kind": "bank",
+      "senders": [
+        "CSBBNK"
+      ],
+      "verified": false
+    },
+    {
+      "id": "dcb",
+      "name": "DCB Bank",
+      "kind": "bank",
+      "senders": [
+        "DCBANK",
+        "DCBBNK"
+      ],
+      "verified": false
+    },
+    {
+      "id": "dbs",
+      "name": "DBS Bank",
+      "kind": "bank",
+      "senders": [
+        "DBSBNK"
+      ],
+      "verified": false
+    },
+    {
+      "id": "uco",
+      "name": "UCO Bank",
+      "kind": "bank",
+      "senders": [
+        "UCOBNK"
+      ],
+      "verified": false
+    },
+    {
+      "id": "iob",
+      "name": "Indian Overseas Bank",
+      "kind": "bank",
+      "senders": [
+        "IOBANK",
+        "IOBBNK",
+        "IOBCHN"
+      ],
+      "verified": false
+    },
+    {
+      "id": "bom",
+      "name": "Bank of Maharashtra",
+      "kind": "bank",
+      "senders": [
+        "MAHABK"
+      ],
+      "verified": false
+    },
+    {
+      "id": "psb",
+      "name": "Punjab & Sind Bank",
+      "kind": "bank",
+      "senders": [
+        "PSBANK"
+      ],
+      "verified": false
+    },
+    {
+      "id": "jk",
+      "name": "Jammu & Kashmir Bank",
+      "kind": "bank",
+      "senders": [
+        "JKBANK"
+      ],
+      "verified": false
+    },
+    {
+      "id": "equitas",
+      "name": "Equitas Small Finance Bank",
+      "kind": "smallFinanceBank",
+      "senders": [
+        "EQUTAS",
+        "EQBANK"
+      ],
+      "verified": false
+    },
+    {
+      "id": "ujjivan",
+      "name": "Ujjivan Small Finance Bank",
+      "kind": "smallFinanceBank",
+      "senders": [
+        "UJJIVN"
+      ],
+      "verified": false
+    },
+    {
+      "id": "jana",
+      "name": "Jana Small Finance Bank",
+      "kind": "smallFinanceBank",
+      "senders": [
+        "JANABK"
+      ],
+      "verified": false
+    },
+    {
+      "id": "suryoday",
+      "name": "Suryoday Small Finance Bank",
+      "kind": "smallFinanceBank",
+      "senders": [
+        "SSFBNK",
+        "SSBFNK"
+      ],
+      "verified": false
+    },
+    {
+      "id": "utkarsh",
+      "name": "Utkarsh Small Finance Bank",
+      "kind": "smallFinanceBank",
+      "senders": [
+        "UTKSFB",
+        "UTKBNK"
+      ],
+      "verified": false
+    },
+    {
+      "id": "esaf",
+      "name": "ESAF Small Finance Bank",
+      "kind": "smallFinanceBank",
+      "senders": [
+        "ESAFSF"
+      ],
+      "verified": false
+    },
+    {
+      "id": "saraswat",
+      "name": "Saraswat Bank",
+      "kind": "bank",
+      "senders": [
+        "SARBNK"
+      ],
+      "verified": false
+    },
+    {
+      "id": "svc",
+      "name": "SVC Bank",
+      "kind": "bank",
+      "senders": [
+        "SVCBNK",
+        "SVCTXN"
+      ],
+      "verified": false
+    },
+    {
+      "id": "ippb",
+      "name": "India Post Payments Bank",
+      "kind": "paymentsBank",
+      "senders": [
+        "IPBMSG"
+      ],
+      "verified": false
+    },
+    {
+      "id": "dop",
+      "name": "Post Office Savings Bank",
+      "kind": "bank",
+      "senders": [
+        "DOPBNK"
+      ],
+      "verified": false
+    },
+    {
+      "id": "nsdl_pb",
+      "name": "NSDL Payments Bank",
+      "kind": "paymentsBank",
+      "senders": [
+        "NSDLPB"
+      ],
+      "verified": false
+    },
+    {
+      "id": "fino_pb",
+      "name": "Fino Payments Bank",
+      "kind": "paymentsBank",
+      "senders": [
+        "FINOBK",
+        "FINOPB"
+      ],
+      "verified": false
+    },
+    {
+      "id": "citi",
+      "name": "Citi",
+      "kind": "bank",
+      "senders": [
+        "CITIBK"
+      ],
+      "verified": false
+    },
+    {
+      "id": "kerala_gramin",
+      "name": "Kerala Gramin Bank",
+      "kind": "bank",
+      "senders": [
+        "KGBANK"
+      ],
+      "verified": false
+    },
+    {
+      "id": "kerala",
+      "name": "Kerala Bank",
+      "kind": "bank",
+      "senders": [
+        "KELBNK"
+      ],
+      "verified": false
     }
   ],
   "templates": [
