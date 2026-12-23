@@ -73,9 +73,48 @@ export function createBillingService({ config, verifiers, now = () => new Date()
   const mayUse = (userId: string, snap: StoreSnapshot): boolean =>
     snap.environment !== 'sandbox' || config.STORE_ALLOW_SANDBOX || config.STORE_REVIEWER_USER_IDS.includes(userId);
 
-  /** Store answers that must not reach the owner's row: they would grant access the owner may not have. */
+  /**
+   * The App Store keeps one subscription id per Apple ID, so a second Fincy account on that Apple ID can buy
+   * it again under its own token. The owner's own renewals keep the token the row was accepted with.
+   */
+  const boughtByAnother = (purchase: PurchaseRow, snap: StoreSnapshot): boolean => {
+    if (purchase.platform !== 'apple' || snap.accountLink === null) return false;
+    const link = snap.accountLink.toLowerCase();
+    return link !== purchase.user.id && link !== purchase.accountLink?.toLowerCase();
+  };
+
+  /**
+   * Store answers that must not reach the owner's row: what another account bought (a refund still ends
+   * access), and sandbox access the owner may not have.
+   */
   const refused = (purchase: PurchaseRow, snap: StoreSnapshot): boolean =>
-    grantsAccess(snap.state, snap.expiresAt, now()) && !mayUse(purchase.user.id, snap);
+    boughtByAnother(purchase, snap)
+      ? snap.state !== 'revoked'
+      : grantsAccess(snap.state, snap.expiresAt, now()) && !mayUse(purchase.user.id, snap);
+
+  /**
+   * Whether `userId` may take over a subscription another account holds (DECISIONS #207). `link` is the token
+   * the store has on it now. A deleted account's goes to whoever presents it, unless it names another live
+   * account. A live account keeps it while its period runs, and after that only a purchase made from the new
+   * account takes it.
+   */
+  async function mayMove(em: EntityManager, purchase: PurchaseRow, userId: string, link: string): Promise<boolean> {
+    if (purchase.platform !== 'apple' || (await isDeleted(em, userId))) return false;
+    if (await isDeleted(em, purchase.user.id)) {
+      return link === userId || (z.guid().safeParse(link).success && (await isDeleted(em, link)));
+    }
+    return link === userId && !grantsAccess(purchase.state, purchase.expiresAt, now());
+  }
+
+  /** Hands the row to `userId` and takes the old owner's store entitlement away in the same transaction. */
+  async function move(em: EntityManager, purchase: PurchaseRow, userId: string): Promise<void> {
+    const from = purchase.user.id;
+    // Both users, in id order, so two moves crossing each other cannot deadlock.
+    for (const id of [from, userId].sort()) await lockUser(em, id);
+    purchase.user = em.getReference(UserSchema, userId) as never;
+    await em.flush();
+    if (!(await isDeleted(em, from))) await recomputeStoreEntitlement(em, from, 'verify', 'purchase_moved', now());
+  }
 
   /**
    * Writes what the store said onto the purchase row and rebuilds the owner's entitlement.
@@ -132,12 +171,16 @@ export function createBillingService({ config, verifiers, now = () => new Date()
     if (snap.state === 'pending') throw new HttpError(409, 'purchase_pending');
     // The app sets our user id as the account link when it starts the purchase.
     if (snap.accountLink === null) throw new HttpError(400, 'account_link_missing');
-    if (snap.accountLink.toLowerCase() !== userId) throw ownedElsewhere();
+    const link = snap.accountLink.toLowerCase();
 
     await em.transactional(async (tem) => {
       await lockPurchase(tem, platform, storeId);
-      let purchase = await tem.findOne(StorePurchaseSchema, { platform, storePurchaseId: storeId });
-      if (purchase !== null && purchase.user.id !== userId) throw ownedElsewhere();
+      let purchase = await tem.findOne(StorePurchaseSchema, { platform, storePurchaseId: storeId }, { refresh: true });
+      const moving = purchase !== null && purchase.user.id !== userId;
+      const allowed = moving
+        ? await mayMove(tem, purchase!, userId, link)
+        : link === userId || link === purchase?.accountLink?.toLowerCase();
+      if (!allowed) throw ownedElsewhere();
       const wasRevoked = purchase?.state === 'revoked';
       purchase ??= tem.create(StorePurchaseSchema, {
         user: userId,
@@ -149,6 +192,10 @@ export function createBillingService({ config, verifiers, now = () => new Date()
       } as never);
 
       if (wasRevoked && !reinstates(purchase, snap)) return;
+      if (moving) {
+        await move(tem, purchase, userId);
+        purchase.accountLink = snap.accountLink;
+      }
 
       if (snap.linkedPurchaseId !== null) {
         const old = await tem.findOne(StorePurchaseSchema, { platform, storePurchaseId: snap.linkedPurchaseId });
@@ -258,7 +305,8 @@ export function createBillingService({ config, verifiers, now = () => new Date()
     }
     return em.transactional(async (tem) => {
       await lockPurchase(tem, platform, storeId);
-      const purchase = await tem.findOneOrFail(StorePurchaseSchema, { platform, storePurchaseId: storeId });
+      // Read again after the lock: the row may have moved to another account since `known` was read.
+      const purchase = await tem.findOneOrFail(StorePurchaseSchema, { platform, storePurchaseId: storeId }, { refresh: true });
       if (purchase.state === 'revoked') {
         const back = ACCESS_STATE_LIST.includes(snap.state) && eventTime !== null && eventTime > (purchase.revokedAt as Date);
         if (!back) return done('revoked_sticky');
