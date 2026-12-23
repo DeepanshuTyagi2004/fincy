@@ -213,6 +213,7 @@ These behaviours depend on real OS and OEM behaviour that unit and integration t
 - Two readings linked count once in the ledger, month, budgets and balance checks; the ledger still settles. Undo restores both rows exactly, chains included, and keeps what the user changed since.
 - The kept payment: a split, settle-up or clubbed group first, then not "not a payment", then read from a message, then the opened one. Both tied: nothing changes.
 - A rescan keeps the link; a later message near either reading joins it; a second real payment and a second statement row stay their own.
+- After any change to linking, undo or the email delete, run the random sequence test in `same_payment_test.dart` with more seeds (`SEEDS`, `SEED`). Seed 1200249 is known to fail on which link stores a filled value; rows and totals are the same.
 - The page of the copy's id shows the kept payment; the picker's empty and error states; undo from the snack and from More.
 
 ## Payment notification swipe (#169, #170)
