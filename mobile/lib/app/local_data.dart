@@ -5,7 +5,7 @@ import '../features/alerts/notification_nudge.dart';
 import '../features/alerts/receive_sms.dart';
 import '../features/inbox/inbox_store.dart';
 import '../features/splits/pending_people.dart';
-import '../features/splits/settle_tries.dart';
+import '../features/splits/save_tries.dart';
 import '../features/splits/split_snapshot.dart';
 import '../features/transaction/original_sms.dart';
 import 'gmail/gmail_link.dart';
@@ -123,7 +123,7 @@ Future<void> _wipe(Ref ref) async {
   await wipePendingPeople(keys);
   await wipeSplitSnapshots(keys);
   // The store cannot delete a key; empty is no unanswered try.
-  await keys.write(settleTriesKey, const []);
+  await keys.write(saveTriesKey, const []);
   await ref.read(entitlementControllerProvider.notifier).clear();
   await clearOnboarded(keys);
   // The next account to sign in on this phone starts with the nudge showing.
