@@ -673,7 +673,7 @@ class _LinkedChip extends StatelessWidget {
           null => '',
           PaymentMethod.upi => l10n.methodUpi,
           PaymentMethod.card => l10n.methodCard,
-          PaymentMethod.other => l10n.methodOther,
+          PaymentMethod.other => l10n.compareMethodOther,
         },
         switch (insight.dayKind) {
           null => '',
