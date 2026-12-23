@@ -1,7 +1,9 @@
 import 'dart:io';
 
+import 'package:drift/drift.dart' show Value;
 import 'package:drift/native.dart';
 import 'package:fincy_engine/fincy_engine.dart';
+import 'package:fincy_engine/src/store/database.dart';
 import 'package:test/test.dart';
 
 import 'support.dart';
@@ -78,6 +80,28 @@ void main() {
     expect(paid.counterparty, isNull);
     await split(paid.id);
     expect((await cash()).single.payeeLabel.kind, PayeeLabelKind.cashPart);
+  });
+
+  test('a scanned payment gives its cash part the name of the scan', () async {
+    await engine.ingest([
+      smsOf('Rs 500.00 debited from A/c XX1234 on 05-Dec-26.', day),
+    ]);
+    final paid = (await ledger()).single;
+    await engine.database
+        .into(engine.database.scanIntents)
+        .insert(
+          ScanIntentsCompanion.insert(
+            pa: 'sampleshop@upi',
+            pn: const Value('Sample Shop'),
+            amountPaise: const Value(50000),
+            scannedAt: day,
+            matchedTxnId: Value(paid.id),
+          ),
+        );
+    await split(paid.id);
+    final part = (await cash()).single;
+    expect(part.counterparty, 'Sample Shop');
+    expect(part.upiId, 'sampleshop@upi');
   });
 
   test('the same share again, or a reclassify, adds no second one', () async {
