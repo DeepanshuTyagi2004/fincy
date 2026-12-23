@@ -144,15 +144,9 @@ Seen in reviews of the fixes above; none was reproduced with a test yet.
 | [x] | 98 | Rides drops a payee once it stops being "new" (near #54) | S |
 | [x] | 99 | Custom categories probably export to CSV as internal ids, not names (after #32) | S |
 
-## Decisions for the owner
+## Decisions
 
-1. **#19, store review:** production refuses sandbox purchases, and Apple reviews apps with them. Allow a list of reviewer accounts?
-2. **#35:** when two payments name different people, count both, or pair them and mark "unsure"?
-3. **#44:** block changes that put a departed member back in debt, or notify them and let them settle?
-4. **#50:** allow a short grace period for a reused refresh token? `SECURITY.md` §6 currently requires sign-out.
-5. **Save more:** a Free user can reveal every locked tip by tapping "Not for me" (#99). Restrict it?
-6. **Lapsed Premium:** category budgets keep working. Lock them, or keep them?
-7. **#65:** may `investments` stay in the shared registry?
+The owner asked Claude on 2026-12-23 to choose what is best for the product. The answers are decisions #206-#214 in `docs/DECISIONS.md`.
 
 ## Suggested order
 
