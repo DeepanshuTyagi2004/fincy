@@ -22,6 +22,7 @@ import 'package:flutter_riverpod/legacy.dart' show StateProvider;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../support/split_pad.dart';
 import '../../support/fake_api.dart';
 import '../../support/shell_harness.dart';
 import '../../support/splits_app.dart';
@@ -70,15 +71,13 @@ Finder _howRow(String summary) => find.text(summary);
 
 Finder _tab(int i) => find.byKey(ValueKey('split-how-tab-$i'));
 
-Finder _field(String id) => find.byKey(ValueKey('split-how-field-$id'));
-
 /// Opens the How to split step, picks the Exact tab and types an amount per
 /// person (`{id: text}`), then Done.
 Future<void> _exact(WidgetTester tester, Map<String, String> amounts) async {
   await _tap(tester, _howRow('Paid by you · split equally'));
   await _tap(tester, _tab(1));
   for (final e in amounts.entries) {
-    await tester.enterText(_field(e.key), e.value);
+    await splitPadType(tester, e.key, e.value);
   }
   await tester.pumpAndSettle();
   await _tap(tester, find.byKey(const ValueKey('split-how-done')));
@@ -118,6 +117,8 @@ void main() {
           {'userId': priyaId, 'paise': 33333},
         ],
       });
+      // The receipt, then back on the Splits tab.
+      await _tap(tester, find.byKey(const ValueKey('saved-done')));
       // Back on the Splits tab (opened directly, so it went there).
       expect(find.byType(SplitsPage), findsOneWidget);
     });
@@ -284,8 +285,8 @@ void main() {
       await _tap(tester, _chip('Rohan Mehta'));
       await _tap(tester, _howRow('Paid by you · split equally'));
       await _tap(tester, _tab(2));
-      await tester.enterText(_field('me'), '50');
-      await tester.enterText(_field(rohanId), '50');
+      await splitPadType(tester, 'me', '50');
+      await splitPadType(tester, rohanId, '50');
       await tester.pumpAndSettle();
       await _tap(tester, find.byKey(const ValueKey('split-how-done')));
       await _tap(tester, _chip('Rohan Mehta'));
@@ -485,6 +486,7 @@ void main() {
       expect(find.text('Could not save the split. Try again.'), findsOneWidget);
       await _tap(tester, find.text('Save split'));
       expect(_posts(api), hasLength(2));
+      await _tap(tester, find.byKey(const ValueKey('saved-done')));
       expect(find.byType(SplitsPage), findsOneWidget);
     });
 
@@ -582,6 +584,8 @@ void main() {
         expect(_body(posts[0]).containsKey('ticket'), isFalse);
         expect(_body(posts[1])['ticket'], 'tk-1');
         expect(_body(posts[1])['waited'], isTrue);
+        await tester.tap(find.byKey(const ValueKey('saved-done')));
+        await tester.pumpAndSettle();
         expect(find.byType(SplitsPage), findsOneWidget);
       },
     );

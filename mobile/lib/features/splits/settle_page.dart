@@ -106,7 +106,7 @@ enum _Step { amount, how, parts, part, other, extra, confirm }
 /// What to do with money above what is due.
 enum _Over { carry, trim, other }
 
-String _money(int paise) => formatRupees(Paise(paise), paise: paise % 100 != 0);
+String _money(int paise) => formatRupees(Paise(paise));
 
 class _Flow extends ConsumerStatefulWidget {
   const _Flow({required this.person, required this.groupId});
@@ -172,7 +172,7 @@ class _FlowState extends ConsumerState<_Flow> {
   DateTime get _date {
     if (_day case final day?) return day;
     final days = [
-      for (final p in _parts)
+      for (final p in _counted)
         if (p.payment case final payment?) istDay(payment.occurredAt),
     ]..sort();
     return days.isEmpty ? istDay(ref.read(nowProvider)) : days.last;
@@ -300,8 +300,8 @@ class _FlowState extends ConsumerState<_Flow> {
   /// payment.
   String? _noteToSend(AppLocalizations l10n) {
     final extra = _sum - _due;
+    // The phone's own lines are never cut: the user's words give way.
     final said = [
-      if (_note.text.trim().isNotEmpty) _note.text.trim(),
       for (final p in _counted)
         if (p.kind == PartKind.cash)
           l10n.settleCashNote(_money(p.paise))
@@ -312,8 +312,24 @@ class _FlowState extends ConsumerState<_Flow> {
       if (_overDue && _over == _Over.other && _why.text.trim().isNotEmpty)
         l10n.settleRestNote(_money(extra), _why.text.trim()),
     ].join(' · ');
-    if (said.isEmpty) return null;
-    return said.characters.take(settleNoteMaxLength).toString();
+    final typed = _note.text.trim();
+    final room = settleNoteMaxLength - (said.isEmpty ? 0 : said.length + 3);
+    final note = [
+      _cut(typed, room),
+      said,
+    ].where((s) => s.isNotEmpty).join(' · ');
+    return note.isEmpty ? null : _cut(note, settleNoteMaxLength);
+  }
+
+  /// [text] cut to [max] as the server counts it (UTF-16 units), never inside
+  /// a character.
+  static String _cut(String text, int max) {
+    final out = StringBuffer();
+    for (final c in text.characters) {
+      if (out.length + c.length > max) break;
+      out.write(c);
+    }
+    return out.toString().trimRight();
   }
 
   /// Records the settlement, then goes back with an undo.
@@ -358,10 +374,15 @@ class _FlowState extends ConsumerState<_Flow> {
       }
       if (mounted) leave(context);
     } on Object catch (e) {
-      if (mounted && isAlreadySaved(e)) {
+      if (mounted && (isAlreadySaved(e) || e is AlreadySettled)) {
         // An earlier try got through. The fresh balance rebuilds this form,
         // so say it in a snack and show the history behind.
-        showFincySnack(messenger, l10n.splitsAlreadySaved);
+        showFincySnack(
+          messenger,
+          e is AlreadySettled && !e.linked
+              ? l10n.settleNotLinked
+              : l10n.splitsAlreadySaved,
+        );
         refreshSplits(ref);
         leave(context);
       } else if (mounted) {
@@ -574,14 +595,36 @@ class _FlowState extends ConsumerState<_Flow> {
               _go(_Step.how);
             };
     }
+    // The whole balance: recorded in one tap, the steps only on asking.
+    final quick = !cancelsOut && !person.pending && paise == net.abs();
     return (
       body,
       [
-        FincyButton(
-          key: const ValueKey('settle-next'),
-          label: label,
-          onPressed: next,
-        ),
+        if (quick) ...[
+          FincyButton(
+            key: const ValueKey('settle-quick'),
+            label: _iOwe ? l10n.splitsRecordPaid : l10n.splitsRecordReceived,
+            onPressed: _busy
+                ? null
+                : () {
+                    _parts = [];
+                    _changed();
+                    _target = paise!;
+                    _record(paise, paid: _iOwe);
+                  },
+          ),
+          FincyButton(
+            key: const ValueKey('settle-next'),
+            kind: FincyButtonKind.text,
+            label: l10n.settleSeveral,
+            onPressed: _busy ? null : next,
+          ),
+        ] else
+          FincyButton(
+            key: const ValueKey('settle-next'),
+            label: label,
+            onPressed: next,
+          ),
       ],
     );
   }

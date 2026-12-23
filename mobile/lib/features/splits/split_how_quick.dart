@@ -11,7 +11,7 @@ import 'split_how.dart' show SplitHowPerson;
 import 'split_math.dart';
 import 'split_plan.dart';
 
-String _money(int paise) => formatRupees(Paise(paise), paise: paise % 100 != 0);
+String _money(int paise) => formatRupees(Paise(paise));
 
 /// The four plans most two-person splits are, as a 2x2 grid of selectable
 /// cards: who paid, and equally or owed everything. Each card's sub-line is

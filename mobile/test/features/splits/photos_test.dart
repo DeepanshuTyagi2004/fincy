@@ -219,6 +219,8 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
+      final people = find.byKey(const ValueKey('split-who-tab-1'));
+      if (people.evaluate().isNotEmpty) await _tap(tester, people);
       await _tap(tester, find.widgetWithText(FincyChip, 'Rohan Mehta'));
       await splitToDetails(tester);
       await tester.ensureVisible(_add);

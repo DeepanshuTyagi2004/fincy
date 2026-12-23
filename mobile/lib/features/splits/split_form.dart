@@ -18,9 +18,12 @@ import '../../widgets/amount_calculator.dart';
 import '../../widgets/amount_text.dart';
 import '../../widgets/fincy_bottom_sheet.dart';
 import '../../widgets/fincy_button.dart';
+import '../../widgets/section_header.dart';
 import '../../widgets/fincy_card.dart';
 import '../../widgets/states.dart';
+import '../../app/dealt.dart';
 import '../../app/format.dart';
+import '../../app/user_name.dart';
 import '../profile/profile_providers.dart';
 import '../transaction/swipe_to_split.dart' show splitArgsFor;
 import 'add_person_sheet.dart';
@@ -33,7 +36,9 @@ import 'split_form_popup.dart';
 import 'split_how.dart';
 import 'split_note_row.dart';
 import 'split_payment_step.dart';
+import 'split_detail_sheet.dart' show shareSplit;
 import 'split_photos_row.dart';
+import 'split_receipt.dart';
 import 'split_math.dart';
 import 'split_plan.dart';
 import 'split_request.dart';
@@ -112,6 +117,8 @@ class SplitForm extends ConsumerStatefulWidget {
     this.host = SplitFormHost.page,
     this.onOpenApp,
     this.editing,
+    this.onSaved,
+    this.onViewSplit,
   });
 
   final SplitNewArgs args;
@@ -123,6 +130,13 @@ class SplitForm extends ConsumerStatefulWidget {
   /// Called once, when the split is saved (or cancelled in the popup).
   final void Function(SplitResult result) onDone;
   final SplitFormHost host;
+
+  /// Called as the receipt shows, before [onDone]: the sheet can be swiped
+  /// away from there.
+  final VoidCallback? onSaved;
+
+  /// The receipt's "View split": leaves and opens the saved split.
+  final ValueChanged<String>? onViewSplit;
 
   /// Popup and sheet: opens the app at a route, for the paywall.
   final ValueChanged<String>? onOpenApp;
@@ -221,6 +235,11 @@ class _SplitFormState extends ConsumerState<SplitForm> {
   /// Asked once, before the form of a new split. An edit never asks.
   late _Gate _gate = widget.editing == null ? _Gate.asking : _Gate.open;
   int? _splitsToday;
+
+  /// The split just saved, shown as its receipt (not in the popup, and not
+  /// for an edit).
+  ({Expense expense, String me, Map<String, String> names, String? group})?
+  _receipt;
 
   /// The ticket of a wait sat through before the form: sent with the save, so
   /// the user never waits twice for one split.
@@ -344,6 +363,11 @@ class _SplitFormState extends ConsumerState<SplitForm> {
   }
 
   int? get _total => parsePaise(_amount.text);
+
+  String? get _myName {
+    final name = ref.watch(userNameProvider);
+    return name.isEmpty ? null : name;
+  }
 
   /// The payer and the share holders of the split being edited, besides the
   /// user. They stay on the form until the user removes them: an edit never
@@ -663,8 +687,28 @@ class _SplitFormState extends ConsumerState<SplitForm> {
         outcome = await send(request.withTicket(ticket));
       }
       switch (outcome) {
-        case SplitSaved():
-          if (mounted) widget.onDone(SplitResult.saved);
+        case SplitSaved(:final expense):
+          if (!mounted) return;
+          if (editing != null ||
+              me == null ||
+              widget.host == SplitFormHost.popup) {
+            return widget.onDone(SplitResult.saved);
+          }
+          widget.onSaved?.call();
+          setState(() {
+            _busy = false;
+            _receipt = (
+              expense: expense,
+              me: me,
+              names: {for (final p in people) p.id: p.name},
+              group: ref
+                  .read(groupsProvider)
+                  .value
+                  ?.where((g) => g.id == expense.groupId)
+                  .firstOrNull
+                  ?.name,
+            );
+          });
         case SplitLimitReached():
           if (!mounted) return;
           setState(() => _busy = false);
@@ -723,9 +767,75 @@ class _SplitFormState extends ConsumerState<SplitForm> {
     if (_picked.length != before) setState(() {});
   }
 
+  Widget _receiptView(
+    AppLocalizations l10n,
+    ({Expense expense, String me, Map<String, String> names, String? group})
+    saved,
+  ) {
+    final me = saved.me;
+    String nameOf(String id) =>
+        id == me ? l10n.splitsYou : saved.names[id] ?? l10n.splitsSomeone;
+    String inline(String id) => id == me ? l10n.splitPayerYou : nameOf(id);
+    final view = widget.onViewSplit;
+    final slip = Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        SplitReceipt(
+          expense: saved.expense,
+          group: saved.group,
+          me: me,
+          nameOf: nameOf,
+          inline: inline,
+        ),
+        if (view != null) ...[
+          const SizedBox(height: Space.s8),
+          FincyButton(
+            key: const ValueKey('saved-view'),
+            kind: FincyButtonKind.text,
+            label: l10n.splitsViewSplit,
+            onPressed: () => view(saved.expense.id),
+          ),
+        ],
+      ],
+    );
+    final actions = ButtonPair(
+      secondary: FincyButton(
+        key: const ValueKey('saved-done'),
+        kind: FincyButtonKind.outline,
+        label: l10n.splitDone,
+        onPressed: () => widget.onDone(SplitResult.saved),
+      ),
+      primary: FincyButton(
+        key: const ValueKey('saved-share'),
+        icon: Icons.ios_share,
+        label: l10n.splitsDetailShare,
+        onPressed: () =>
+            shareSplit(context, ref, saved.expense, me: me, nameOf: nameOf),
+      ),
+    );
+    if (widget.host == SplitFormHost.sheet) {
+      return FincyBottomSheet(
+        title: l10n.splitsSavedTitle,
+        pinned: actions,
+        child: slip,
+      );
+    }
+    return PinnedBody(
+      body: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          SectionHeader(title: l10n.splitsSavedTitle),
+          slip,
+        ],
+      ),
+      actions: actions,
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
+    if (_receipt case final saved?) return _receiptView(l10n, saved);
     ref.listen(splitDataProvider, (_, next) {
       if (next.value case final data?) _dropMissing(data);
     });
@@ -1072,6 +1182,17 @@ class _SplitFormState extends ConsumerState<SplitForm> {
       waiting: waiting,
       deviceOnly: serverError != null,
       showSearch: _compact,
+      tabbed: widget.host == SplitFormHost.popup,
+      me: _myName,
+      groupMembers: {
+        for (final e
+            in (ref.watch(splitDataProvider).value?.groupMembers ??
+                    const <String, List<Member>>{})
+                .entries)
+          e.key: [
+            for (final m in e.value) m.userId == me ? l10n.splitsYou : m.name,
+          ],
+      },
     );
 
     final dateRow = SplitDateRow(
@@ -1082,6 +1203,13 @@ class _SplitFormState extends ConsumerState<SplitForm> {
     );
     final howRow = SplitHowRow(
       summary: splitHowSummary(l10n, _plan, howPeople),
+      names: [
+        if (people.isNotEmpty) ...[
+          _myName ?? l10n.splitsYou,
+          ...people.map((p) => p.name),
+        ],
+      ].take(SplitsTokens.maxStack).toList(),
+      amount: total == null ? null : formatRupees(Paise(total)),
       onTap: () => _openHow(howPeople),
     );
     // Below the form, so it never pushes the people out of reach.
@@ -1107,10 +1235,7 @@ class _SplitFormState extends ConsumerState<SplitForm> {
       final step = _step == SplitStep.how && total == null
           ? SplitStep.who
           : _step;
-      final amount = formatRupees(
-        Paise(total ?? 0),
-        paise: (total ?? 0) % 100 != 0,
-      );
+      final amount = formatRupees(Paise(total ?? 0));
       final payee = _payment.payee;
       final title = widget.editing != null
           ? l10n.splitEditTitle
@@ -1133,6 +1258,13 @@ class _SplitFormState extends ConsumerState<SplitForm> {
         amountField: amountField,
         onEdit: () => setState(() => _editAmount = true),
         onClose: () => widget.onDone(SplitResult.cancelled),
+        cover:
+            widget.host == SplitFormHost.popup &&
+                step == SplitStep.who &&
+                widget.editing == null
+            ? ref.dealt('payment:${_payment.txnId}').pigment
+            : null,
+        amount: amount,
       );
       final stepHeader = SplitStepHeader(
         step: step,
@@ -1208,7 +1340,6 @@ class _SplitFormState extends ConsumerState<SplitForm> {
                   _plan = plan;
                   _step = SplitStep.details;
                 }),
-                onBack: () => setState(() => _step = SplitStep.who),
               ),
             ],
           ),
@@ -1281,10 +1412,7 @@ class _SplitFormState extends ConsumerState<SplitForm> {
                     subtitle: _rowNote(l10n, everyone[i], everyone),
                     trailing: shares == null
                         ? null
-                        : AmountText(
-                            Paise(shares[i]),
-                            paise: shares[i] % 100 != 0,
-                          ),
+                        : AmountText(Paise(shares[i])),
                   ),
               ]),
             ),

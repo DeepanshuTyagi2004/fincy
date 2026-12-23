@@ -33,11 +33,25 @@ class SaveTries {
     return fresh;
   }
 
+  /// Keeps what was sent with [id], beside the ids: after a lost reply it is
+  /// how the saved record is found again.
+  Future<void> sent(String id, String what) async {
+    final tries = await _read();
+    final all = {...await sentWith(id), what};
+    await _write({...tries, 'sent:$id': jsonEncode(all.toList())});
+  }
+
+  /// Everything sent with [id].
+  Future<List<String>> sentWith(String id) async {
+    final kept = (await _read())['sent:$id'];
+    return kept == null ? const [] : (jsonDecode(kept) as List).cast<String>();
+  }
+
   /// The server answered for [id].
   Future<void> forget(String id) async {
     final tries = await _read();
     final before = tries.length;
-    tries.removeWhere((_, kept) => kept == id);
+    tries.removeWhere((key, kept) => kept == id || key == 'sent:$id');
     if (tries.length != before) await _write(tries);
   }
 

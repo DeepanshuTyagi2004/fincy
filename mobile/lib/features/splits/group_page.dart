@@ -13,6 +13,7 @@ import '../../app/theme/fincy_type.dart';
 import '../../app/theme/splits_tokens.dart';
 import '../../app/theme/tokens.dart';
 import '../../l10n/gen/app_localizations.dart';
+import '../../widgets/day_heading.dart';
 import '../../widgets/amount_text.dart';
 import '../../widgets/fincy_bottom_sheet.dart';
 import '../../widgets/fincy_button.dart';
@@ -22,7 +23,6 @@ import '../../widgets/fincy_chip.dart';
 import '../../widgets/fincy_date_picker.dart';
 import '../../widgets/fincy_icon_button.dart';
 import '../../widgets/search_field.dart';
-import '../../widgets/section_header.dart';
 import '../../widgets/states.dart';
 import 'group_avatar.dart';
 import 'group_filters.dart';
@@ -257,8 +257,7 @@ class _ContentState extends ConsumerState<_Content> {
   String _signed(int net) => '${net > 0 ? '+' : '−'}${_money(net.abs())}';
 
   /// Paise only when there are some: a balance is never rounded away.
-  String _money(int paise) =>
-      formatRupees(Paise(paise), paise: paise % 100 != 0);
+  String _money(int paise) => formatRupees(Paise(paise));
 
   /// The total, and under it what it means for the user: their share, or what
   /// the others owe them when they paid.
@@ -276,7 +275,7 @@ class _ContentState extends ConsumerState<_Content> {
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.end,
       children: [
-        AmountText(Paise(e.paise), paise: e.paise % 100 != 0),
+        AmountText(Paise(e.paise)),
         if (line != null)
           Text(
             line,
@@ -603,7 +602,7 @@ class _ContentState extends ConsumerState<_Content> {
               header: true,
               child: Text(
                 group.name,
-                maxLines: 2,
+                maxLines: SplitsTokens.nameLines,
                 overflow: TextOverflow.ellipsis,
                 style: FincyType.say34,
               ),
@@ -756,7 +755,6 @@ class _ContentState extends ConsumerState<_Content> {
     DateTime today,
     HistoryStamp? cutoff,
   ) {
-    final l10n = AppLocalizations.of(context);
     final out = <Widget>[];
     for (var i = 0; i < history.length;) {
       final day = history[i].on;
@@ -765,18 +763,13 @@ class _ContentState extends ConsumerState<_Content> {
       for (; j < history.length && history[j].on == day; j++) {
         total += history[j].paise;
       }
-      final date = DateTime(day.year, day.month, day.day);
-      final label = date == today
-          ? l10n.splitsDayToday
-          : date == DateTime(today.year, today.month, today.day - 1)
-          ? l10n.splitsDayYesterday
-          : splitDay(day);
       final complete = cutoff == null || day.isAfter(cutoff.on);
       out
         ..add(const SizedBox(height: Space.s16))
         ..add(
-          SectionHeader(
-            title: label,
+          DayHeading(
+            day: day,
+            now: DateTime.utc(today.year, today.month, today.day),
             total: complete && total > 0 ? _money(total) : null,
           ),
         )

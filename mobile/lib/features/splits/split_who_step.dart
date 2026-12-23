@@ -10,11 +10,13 @@ import '../../l10n/gen/app_localizations.dart';
 import '../../widgets/asking_card.dart';
 import '../../widgets/fincy_card.dart';
 import '../../widgets/fincy_chip.dart';
+import '../../widgets/fincy_segmented.dart';
+import '../../widgets/list_row.dart';
 import '../../widgets/search_field.dart';
 import '../../widgets/section_header.dart';
+import 'group_avatar.dart' show CoverFaces;
 import 'split_form_popup.dart' show SplitChipPlaceholder;
 import 'splits_models.dart';
-import 'splits_widgets.dart' show PersonOrb;
 
 /// One person on the Who step. [selected] says whether they are in the split.
 class SplitWhoPerson {
@@ -59,6 +61,9 @@ class SplitWhoStep extends StatefulWidget {
     required this.waiting,
     required this.deviceOnly,
     this.showSearch = true,
+    this.tabbed = false,
+    this.me,
+    this.groupMembers = const {},
   });
 
   final List<Group> groups;
@@ -80,6 +85,15 @@ class SplitWhoStep extends StatefulWidget {
   final bool deviceOnly;
   final bool showSearch;
 
+  /// The payment popup: Group and People under tabs, groups as rows.
+  final bool tabbed;
+
+  /// The user's name, for their face; "You" when not saved.
+  final String? me;
+
+  /// The members' names of the groups already read, for their faces.
+  final Map<String, List<String>> groupMembers;
+
   @override
   State<SplitWhoStep> createState() => _SplitWhoStepState();
 }
@@ -87,6 +101,14 @@ class SplitWhoStep extends StatefulWidget {
 class _SplitWhoStepState extends State<SplitWhoStep> {
   final _groupQuery = TextEditingController();
   final _peopleQuery = TextEditingController();
+
+  /// Tabbed: 0 is Group, 1 is People. Coming back to the step shows what
+  /// was picked.
+  late int _tab =
+      widget.groupId == null &&
+          (widget.groups.isEmpty || widget.people.any((p) => p.selected))
+      ? 1
+      : 0;
 
   @override
   void dispose() {
@@ -119,15 +141,15 @@ class _SplitWhoStepState extends State<SplitWhoStep> {
         child: Consumer(
           builder: (context, ref, _) => AskingCard(
             key: const ValueKey('split-who-group-card'),
-            dealt: ref.watch(groupDealtProvider('group:${group.id}')),
+            dealt: ref.groupDealt('group:${group.id}'),
             minHeight: 0,
-            header: ExcludeSemantics(
-              child: Wrap(
-                spacing: Space.s4,
-                children: [
-                  for (final n in names.take(SplitsTokens.maxStack))
-                    PersonOrb(id: n, name: n, size: SplitsTokens.rowOrb),
-                ],
+            header: Align(
+              alignment: AlignmentDirectional.centerStart,
+              child: CoverFaces(
+                names: [
+                  widget.me ?? l10n.splitsYou,
+                  ...names,
+                ].take(SplitsTokens.maxStack).toList(),
               ),
             ),
             title: group.name,
@@ -147,6 +169,7 @@ class _SplitWhoStepState extends State<SplitWhoStep> {
       child: FincyCard(
         key: ValueKey('split-group-${g.id}'),
         selected: on,
+        raised: true,
         padding: FincyCard.inset,
         onTap: () => widget.onGroup(on ? null : g.id),
         child: ConstrainedBox(
@@ -223,10 +246,52 @@ class _SplitWhoStepState extends State<SplitWhoStep> {
             );
     }
 
+    final tabbed = widget.tabbed && widget.groups.isNotEmpty;
+    final onGroups = tabbed && _tab == 0;
+    Widget groupRow(Group g) => ListRow(
+      key: ValueKey('split-group-${g.id}'),
+      icon: Icons.group_outlined,
+      title: g.name,
+      subtitle:
+          widget.groupMembers[g.id]?.join(', ') ??
+          l10n.splitGroupPeople(g.memberCount),
+      selected: widget.groupId == g.id,
+      keepChildSemantics: true,
+      onTap: () => widget.onGroup(widget.groupId == g.id ? null : g.id),
+    );
+    // Under tabs the people show on their tab, or under the picked group.
+    final showPeople = !onGroups || picked != null;
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        if (widget.groups.isNotEmpty) ...[
+        if (tabbed) ...[
+          const SizedBox(height: Space.s16),
+          FincySegmented(
+            keyPrefix: 'split-who-tab',
+            labels: [l10n.splitWhoGroup, l10n.splitsPickPeople],
+            selected: _tab,
+            onChanged: (i) {
+              // People are picked one by one: the group is let go.
+              if (i == 1 && widget.groupId != null) widget.onGroup(null);
+              setState(() => _tab = i);
+            },
+          ),
+          const SizedBox(height: Space.s12),
+          if (onGroups) ...[
+            if (widget.showSearch)
+              _search(
+                const ValueKey('split-search-groups'),
+                _groupQuery,
+                l10n.splitSearchGroups,
+              ),
+            if (groups.isEmpty)
+              noMatch()
+            else
+              for (final g in groups)
+                if (picked == null || g.id == picked.id) groupRow(g),
+          ],
+        ] else if (widget.groups.isNotEmpty) ...[
           const SizedBox(height: Space.s24),
           if (picked != null) _picked(l10n, picked),
           SectionHeader(title: l10n.splitsPickGroup),
@@ -262,33 +327,37 @@ class _SplitWhoStepState extends State<SplitWhoStep> {
           const SizedBox(height: Space.s24),
           Text(l10n.splitsDeviceOnlyPeople, style: soft),
         ],
-        const SizedBox(height: Space.s24),
-        SectionHeader(title: l10n.splitsPickPeople),
-        const SizedBox(height: Space.s12),
-        if (widget.showSearch)
-          _search(
-            const ValueKey('split-search-people'),
-            _peopleQuery,
-            l10n.splitSearchPeople,
-          ),
-        if (!widget.waiting && people.isEmpty && widget.people.isNotEmpty)
-          noMatch(),
-        Wrap(
-          spacing: Space.s8,
-          runSpacing: Space.s8,
-          children: [
-            if (widget.waiting)
-              for (var i = 0; i < 3; i++) const SplitChipPlaceholder(),
-            for (final p in people) person(p),
-            if (widget.onAddPerson != null)
-              FincyChip(
-                key: const ValueKey('split-add-person'),
-                label: l10n.splitsAddPerson,
-                icon: Icons.add_rounded,
-                onTap: widget.onAddPerson!,
-              ),
+        if (showPeople) ...[
+          SizedBox(height: tabbed ? Space.s12 : Space.s24),
+          if (!tabbed) ...[
+            SectionHeader(title: l10n.splitsPickPeople),
+            const SizedBox(height: Space.s12),
           ],
-        ),
+          if (widget.showSearch && !onGroups)
+            _search(
+              const ValueKey('split-search-people'),
+              _peopleQuery,
+              l10n.splitSearchPeople,
+            ),
+          if (!widget.waiting && people.isEmpty && widget.people.isNotEmpty)
+            noMatch(),
+          Wrap(
+            spacing: Space.s8,
+            runSpacing: Space.s8,
+            children: [
+              if (widget.waiting)
+                for (var i = 0; i < 3; i++) const SplitChipPlaceholder(),
+              for (final p in people) person(p),
+              if (widget.onAddPerson != null)
+                FincyChip(
+                  key: const ValueKey('split-add-person'),
+                  label: l10n.splitsAddPerson,
+                  icon: Icons.add_rounded,
+                  onTap: widget.onAddPerson!,
+                ),
+            ],
+          ),
+        ],
       ],
     );
   }

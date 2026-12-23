@@ -6,6 +6,7 @@ import 'package:fincy/widgets/fincy_card.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../../support/split_pad.dart';
 import '../../support/pump_fincy.dart';
 
 const _me = SplitHowPerson(id: 'me', name: 'You', onFincy: true);
@@ -44,15 +45,16 @@ Future<List<SplitPlan>> _pump(
 }
 
 Finder _tab(int i) => find.byKey(ValueKey('split-how-tab-$i'));
-Finder _field(String id) => find.byKey(ValueKey('split-how-field-$id'));
+Finder _box(String id) => find.byKey(ValueKey('split-how-amount-$id'));
 Finder _in(String id) => find.byKey(ValueKey('split-how-in-$id'));
-Finder _lock(String id) => find.byKey(ValueKey('split-how-lock-$id'));
+String _text(WidgetTester tester, String id) => splitAmountText(tester, id);
 
-String _text(WidgetTester tester, String id) =>
-    tester.widget<TextField>(_field(id)).controller!.text;
-
-Future<void> _tapLock(WidgetTester tester, String id) async {
-  await tester.tap(_lock(id));
+Future<void> _rest(WidgetTester tester, String id) async {
+  await tester.tap(_box(id));
+  await tester.pump();
+  await tester.tap(find.byKey(const ValueKey('split-pad-rest')));
+  await tester.pump();
+  await tester.tap(find.byKey(const ValueKey('split-pad-done')));
   await tester.pump();
 }
 
@@ -62,10 +64,8 @@ bool _doneEnabled(WidgetTester tester) =>
         .onPressed !=
     null;
 
-Future<void> _type(WidgetTester tester, String id, String text) async {
-  await tester.enterText(_field(id), text);
-  await tester.pump();
-}
+Future<void> _type(WidgetTester tester, String id, String text) =>
+    splitPadType(tester, id, text);
 
 AppLocalizations _l10n(WidgetTester tester) =>
     AppLocalizations.of(tester.element(find.byType(SplitHow)));
@@ -113,7 +113,7 @@ void main() {
       final done = await _pump(tester);
       await tester.tap(_tab(1));
       await tester.pump();
-      expect(_field('a'), findsOneWidget);
+      expect(_box('a'), findsOneWidget);
       await _type(tester, 'a', '100');
       await tester.tap(_tab(3));
       await tester.pump();
@@ -145,11 +145,11 @@ void main() {
       await _type(tester, 'a', '50');
       await tester.tap(_tab(1));
       await tester.pump();
-      expect(_text(tester, 'a'), '100');
-      expect(find.text('Adds up to ₹300.00'), findsOneWidget);
+      expect(_text(tester, 'a'), '₹100');
+      expect(find.text('Adds up to ₹300'), findsOneWidget);
       await tester.tap(_tab(2));
       await tester.pump();
-      expect(_text(tester, 'a'), '50');
+      expect(_text(tester, 'a'), '50%');
       await tester.tap(_tab(1));
       await tester.pump();
       await _type(tester, 'me', '0');
@@ -178,7 +178,7 @@ void main() {
       await pumpFincy(tester, how(40000), settle: false);
       await tester.pump();
       expect(find.text('₹100 left'), findsOneWidget);
-      expect(tester.widget<TextField>(_field('a')).controller!.text, '200');
+      expect(_text(tester, 'a'), '₹200');
       expect(_doneEnabled(tester), isFalse);
     });
 
@@ -193,10 +193,11 @@ void main() {
       await _type(tester, 'me', '100');
       await _type(tester, 'a', '100.5');
       // The row left over takes the rest.
-      expect(_text(tester, 'c'), '99.50');
-      expect(find.text('Adds up to ₹300.00'), findsOneWidget);
+      expect(_text(tester, 'c'), '₹99.50');
+      expect(find.text('Adds up to ₹300'), findsOneWidget);
       expect(_doneEnabled(tester), isTrue);
-      await _tapLock(tester, 'c');
+      // Typing the row left over keeps it where it is.
+      await _type(tester, 'c', '99.50');
       await _type(tester, 'a', '400');
       expect(find.text('₹299.50 over'), findsOneWidget);
       expect(_doneEnabled(tester), isFalse);
@@ -237,30 +238,50 @@ void main() {
       await tester.pump();
       await _type(tester, 'me', '33.33');
       // 66.67 over two rows: 33.34 and 33.33, never lost or invented.
-      expect(_text(tester, 'a'), '33.34');
-      expect(_text(tester, 'c'), '33.33');
+      expect(_text(tester, 'a'), '₹33.34');
+      expect(_text(tester, 'c'), '₹33.33');
       await tester.tap(find.byKey(const ValueKey('split-how-done')));
       expect(done.single.inputs, {'me': 3333, 'a': 3334, 'c': 3333});
     });
 
-    testWidgets('a locked row keeps its value; the others rebalance', (
+    testWidgets('a typed row keeps its value; the others rebalance', (
       tester,
     ) async {
       await _pump(tester);
       await tester.tap(_tab(1));
       await tester.pump();
-      await _tapLock(tester, 'a');
       await _type(tester, 'a', '100');
       await _type(tester, 'me', '50');
-      expect(_text(tester, 'a'), '100');
-      expect(_text(tester, 'c'), '150');
-      expect(tester.widget<IconButton>(_lock('a')).isSelected, isTrue);
-      // Free the row and it rebalances next time.
-      await _tapLock(tester, 'a');
-      expect(tester.widget<IconButton>(_lock('a')).isSelected, isFalse);
+      expect(_text(tester, 'a'), '₹100');
+      expect(_text(tester, 'c'), '₹150');
+      expect(find.text('You typed this'), findsNWidgets(2));
+      expect(find.text('Shares the rest'), findsOneWidget);
+      // Handed back, the row rebalances with the rest.
+      await _rest(tester, 'a');
       await _type(tester, 'me', '100');
-      expect(_text(tester, 'a'), '80');
-      expect(_text(tester, 'c'), '120');
+      expect(_text(tester, 'a'), '₹100');
+      expect(_text(tester, 'c'), '₹100');
+    });
+
+    testWidgets('Clear typed shares the total equally again', (tester) async {
+      await _pump(tester);
+      await tester.tap(_tab(1));
+      await tester.pump();
+      await _type(tester, 'a', '150');
+      await tester.tap(find.byKey(const ValueKey('split-pad-clear')));
+      await tester.pump();
+      expect(_text(tester, 'a'), '₹100');
+      expect(find.byKey(const ValueKey('split-pad-clear')), findsNothing);
+    });
+
+    testWidgets('an amount tapped on an equal split makes it exact', (
+      tester,
+    ) async {
+      final done = await _pump(tester);
+      await _type(tester, 'a', '120');
+      await tester.tap(find.byKey(const ValueKey('split-how-done')));
+      expect(done.single.type, SplitType.exact);
+      expect(done.single.inputs['a'], 12000);
     });
 
     testWidgets('over the total, the free rows drop to zero', (tester) async {
@@ -268,18 +289,9 @@ void main() {
       await tester.tap(_tab(1));
       await tester.pump();
       await _type(tester, 'me', '400');
-      expect(_text(tester, 'a'), '');
-      expect(_text(tester, 'c'), '');
+      expect(_text(tester, 'a'), '₹0');
+      expect(_text(tester, 'c'), '₹0');
       expect(find.text('₹100 over'), findsOneWidget);
-    });
-
-    testWidgets('there is no lock on equal, shares or adjust', (tester) async {
-      await _pump(tester);
-      for (final i in [0, 3, 4]) {
-        await tester.tap(_tab(i));
-        await tester.pump();
-        expect(_lock('a'), findsNothing);
-      }
     });
 
     testWidgets('whole rupees show without paise', (tester) async {
@@ -290,24 +302,16 @@ void main() {
       expect(find.text('₹100 over'), findsOneWidget);
     });
 
-    testWidgets('a negative, empty or garbled field counts as 0', (
-      tester,
-    ) async {
+    testWidgets('an empty or lone point amount counts as 0', (tester) async {
       await _pump(tester);
       await tester.tap(_tab(1));
       await tester.pump();
-      await _tapLock(tester, 'me');
-      await _tapLock(tester, 'c');
-      await _type(tester, 'a', '-50');
-      expect(find.text('₹300 left'), findsOneWidget);
       await _type(tester, 'a', '50.');
-      expect(find.text('₹250 left'), findsOneWidget);
+      expect(_text(tester, 'a'), '₹50');
       await _type(tester, 'a', '.');
-      expect(find.text('₹300 left'), findsOneWidget);
-      await _type(tester, 'a', '0');
-      expect(find.text('₹300 left'), findsOneWidget);
+      expect(_text(tester, 'a'), '₹0');
       await _type(tester, 'a', '');
-      expect(find.text('₹300 left'), findsOneWidget);
+      expect(_text(tester, 'a'), '₹0');
     });
 
     testWidgets('a lower total turns exact inputs into over', (tester) async {
@@ -332,8 +336,8 @@ void main() {
           inputs: {'me': 10000, 'a': 12050, 'c': 7950},
         ),
       );
-      expect(tester.widget<TextField>(_field('a')).controller!.text, '120.50');
-      expect(tester.widget<TextField>(_field('me')).controller!.text, '100');
+      expect(_text(tester, 'a'), '₹120.50');
+      expect(_text(tester, 'me'), '₹100');
       expect(_doneEnabled(tester), isTrue);
     });
   });
@@ -348,10 +352,10 @@ void main() {
         ],
         plan: const SplitPlan(type: SplitType.shares, inputs: {'a': 3}),
       );
-      expect(tester.widget<TextField>(_field('a')).controller!.text, '3');
+      expect(_text(tester, 'a'), '3 shares');
       await tester.tap(_tab(4));
       await tester.pump();
-      expect(tester.widget<TextField>(_field('a')).controller!.text, '');
+      expect(find.textContaining('+₹'), findsNothing);
     });
 
     testWidgets('a saved adjust plan shows signed amounts', (tester) async {
@@ -362,8 +366,8 @@ void main() {
           inputs: {'a': -2050, 'c': 3000},
         ),
       );
-      expect(tester.widget<TextField>(_field('a')).controller!.text, '-20.50');
-      expect(tester.widget<TextField>(_field('c')).controller!.text, '30');
+      expect(find.text('−₹20.50'), findsOneWidget);
+      expect(find.text('+₹30'), findsOneWidget);
     });
 
     testWidgets('percent status is in percent', (tester) async {
@@ -371,10 +375,9 @@ void main() {
       await tester.tap(_tab(2));
       await tester.pump();
       expect(find.text('100% left'), findsOneWidget);
-      await _tapLock(tester, 'c');
       await _type(tester, 'me', '33.33');
       await _type(tester, 'a', '33.3');
-      expect(find.text('33.37% left'), findsOneWidget);
+      expect(find.text('Adds up to ₹300'), findsOneWidget);
       await _type(tester, 'c', '50');
       expect(find.text('16.63% over'), findsOneWidget);
       expect(_doneEnabled(tester), isFalse);
@@ -391,11 +394,11 @@ void main() {
       await tester.tap(_tab(2));
       await tester.pump();
       await _type(tester, 'me', '50');
-      expect(_text(tester, 'a'), '25');
-      expect(_text(tester, 'c'), '25');
+      expect(_text(tester, 'a'), '25%');
+      expect(_text(tester, 'c'), '25%');
       await _type(tester, 'a', '33.33');
-      expect(_text(tester, 'c'), '16.67');
-      expect(find.text('Adds up to ₹300.00'), findsOneWidget);
+      expect(_text(tester, 'c'), '16.67%');
+      expect(find.text('Adds up to ₹300'), findsOneWidget);
       await tester.tap(find.byKey(const ValueKey('split-how-done')));
       expect(done.single.type, SplitType.percent);
       expect(done.single.inputs, {'me': 5000, 'a': 3333, 'c': 1667});
@@ -406,7 +409,7 @@ void main() {
       await tester.tap(_tab(2));
       await tester.pump();
       await _type(tester, 'me', '10.999');
-      expect(tester.widget<TextField>(_field('me')).controller!.text, '10.99');
+      expect(_text(tester, 'me'), '10.99%');
     });
 
     testWidgets('a share weight stops at six digits', (tester) async {
@@ -414,7 +417,7 @@ void main() {
       await tester.tap(_tab(3));
       await tester.pump();
       await _type(tester, 'a', '12345678');
-      expect(tester.widget<TextField>(_field('a')).controller!.text, '123456');
+      expect(_text(tester, 'a'), '123456 shares');
     });
 
     testWidgets('shares needs one above 0', (tester) async {
@@ -426,7 +429,7 @@ void main() {
       await _type(tester, 'a', '2');
       expect(find.text(_l10n(tester).splitNeedShare), findsNothing);
       expect(_doneEnabled(tester), isTrue);
-      await _type(tester, 'a', '-3');
+      await _type(tester, 'a', '');
       expect(find.text(_l10n(tester).splitNeedShare), findsOneWidget);
     });
 
@@ -438,7 +441,7 @@ void main() {
       await _type(tester, 'a', '-500');
       expect(find.text(_l10n(tester).splitBelowZero), findsOneWidget);
       expect(_doneEnabled(tester), isFalse);
-      await _type(tester, 'a', '-');
+      await _type(tester, 'a', '');
       expect(_doneEnabled(tester), isTrue);
       await _type(tester, 'a', '-20.5');
       await _type(tester, 'c', '30');
@@ -619,6 +622,8 @@ void main() {
         size: const Size(320, 568),
       );
       for (var i = 0; i < 5; i++) {
+        await tester.ensureVisible(_tab(i));
+        await tester.pump();
         await tester.tap(_tab(i));
         await tester.pump();
         expect(tester.takeException(), isNull);

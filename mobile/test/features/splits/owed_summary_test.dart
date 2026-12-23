@@ -1,5 +1,5 @@
 import 'package:fincy/app/mask_amounts.dart';
-import 'package:fincy/features/splits/splits_page.dart';
+import 'package:fincy/features/splits/splits_overview.dart';
 import 'package:fincy/features/splits/splits_repository.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -77,7 +77,7 @@ void main() {
     expect(balanceRow('Owed to you ₹1,240'), findsOneWidget);
     await tester.tap(chip);
     await tester.pumpAndSettle();
-    expect(find.byType(SplitsPage), findsOneWidget);
+    expect(find.byType(SplitsOverviewPage), findsOneWidget);
   });
 
   shellTest('home chip masks the amount while Home hides amounts', (

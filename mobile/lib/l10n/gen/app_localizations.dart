@@ -8826,6 +8826,24 @@ abstract class AppLocalizations {
   /// **'Make first'**
   String get splitsPhotoMakeFirst;
 
+  /// No description provided for @settleNotLinked.
+  ///
+  /// In en, this message translates to:
+  /// **'Your earlier try was saved, but the payments were not linked to it. Open the settle-up to link them.'**
+  String get settleNotLinked;
+
+  /// No description provided for @settleLinkPayments.
+  ///
+  /// In en, this message translates to:
+  /// **'Link a payment'**
+  String get settleLinkPayments;
+
+  /// No description provided for @settleChangePayments.
+  ///
+  /// In en, this message translates to:
+  /// **'Change payments'**
+  String get settleChangePayments;
+
   /// Settle up: leads into the payment picking steps.
   ///
   /// In en, this message translates to:

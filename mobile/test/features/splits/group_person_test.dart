@@ -88,8 +88,8 @@ void main() {
       // The split and its edit form name them too.
       await tester.tap(find.text('Gas'));
       await tester.pumpAndSettle();
-      expect(find.text('Paid by Neha Iyer'), findsOneWidget);
-      await tester.tap(find.text('Edit'));
+      expect(find.textContaining('Paid by Neha Iyer'), findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey('detail-edit')));
       await tester.pumpAndSettle();
       expect(find.textContaining('Neha Iyer'), findsWidgets);
     });

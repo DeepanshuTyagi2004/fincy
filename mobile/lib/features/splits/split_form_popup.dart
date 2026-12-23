@@ -3,10 +3,15 @@ import 'package:flutter/material.dart';
 import '../../app/theme/splits_tokens.dart';
 
 import '../../app/theme/fincy_colors.dart';
+import '../../app/theme/fincy_type.dart';
+import '../../app/theme/pigments.dart';
 import '../../app/theme/tokens.dart';
 import '../../l10n/gen/app_localizations.dart';
+import '../../widgets/cover_card.dart';
 import '../../widgets/fincy_button.dart';
+import '../../widgets/fincy_icon_button.dart';
 import '../../widgets/fincy_card.dart';
+import 'group_avatar.dart' show CoverFaces;
 
 /// The popup sheet's top: "Split ₹1,200 · Diya Gupta", the payment's source
 /// line, an edit button for the amount and a close button. While [editing] the
@@ -21,7 +26,14 @@ class SplitPopupHeader extends StatelessWidget {
     required this.amountField,
     required this.onEdit,
     required this.onClose,
+    this.cover,
+    this.amount = '',
   });
+
+  /// The payment popup's Who step: the head is a card in this silk, asking
+  /// "Who is in?" under [amount]; [title] is not shown.
+  final Pigment? cover;
+  final String amount;
 
   final String title;
   final String? sourceLine;
@@ -33,11 +45,66 @@ class SplitPopupHeader extends StatelessWidget {
   final VoidCallback onEdit;
   final VoidCallback onClose;
 
+  Widget _asking(AppLocalizations l10n) => Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Expanded(
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: AlignmentDirectional.centerStart,
+              child: Text(amount, style: FincyType.n60),
+            ),
+          ),
+          FincyIconButton(
+            key: const ValueKey('split-close'),
+            icon: Icons.close_rounded,
+            label: l10n.splitsClose,
+            onPressed: onClose,
+          ),
+        ],
+      ),
+      Wrap(
+        alignment: WrapAlignment.spaceBetween,
+        crossAxisAlignment: WrapCrossAlignment.center,
+        children: [
+          Semantics(
+            header: true,
+            child: Text(l10n.splitWhoIsIn, style: FincyType.say26),
+          ),
+          if (!editing && canEditAmount)
+            OutlinedButton.icon(
+              key: const ValueKey('split-edit-amount'),
+              icon: const Icon(Icons.edit_outlined),
+              label: Text(l10n.splitChangeAmount),
+              onPressed: onEdit,
+              style: OutlinedButton.styleFrom(
+                foregroundColor: Pigments.onBright,
+                side: const BorderSide(color: Pigments.onBright),
+              ),
+            ),
+        ],
+      ),
+      if (sourceLine != null) Text(sourceLine!, style: FincyType.s),
+    ],
+  );
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final colors = context.fincyColors;
     final text = Theme.of(context).textTheme;
+    if (cover case final pigment?) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          CoverCard(pigment: pigment, child: _asking(l10n)),
+          if (editing) ...[const SizedBox(height: Space.s12), amountField],
+        ],
+      );
+    }
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -84,14 +151,25 @@ class SplitPopupHeader extends StatelessWidget {
 /// The one tappable line that says who paid and how it is split; opens the
 /// How to split step.
 class SplitHowRow extends StatelessWidget {
-  const SplitHowRow({super.key, required this.summary, required this.onTap});
+  const SplitHowRow({
+    super.key,
+    required this.summary,
+    required this.onTap,
+    this.names = const [],
+    this.amount,
+  });
 
   final String summary;
   final VoidCallback onTap;
 
+  /// Who is in, for their faces.
+  final List<String> names;
+  final String? amount;
+
   @override
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
+    final soft = context.fincyColors.soft;
     return FincyCard(
       padding: FincyCard.inset,
       child: InkWell(
@@ -100,7 +178,24 @@ class SplitHowRow extends StatelessWidget {
           constraints: const BoxConstraints(minHeight: Space.minTarget),
           child: Row(
             children: [
-              Expanded(child: Text(summary, style: text.bodyLarge)),
+              if (names.isNotEmpty) ...[
+                CoverFaces(names: names),
+                const SizedBox(width: Space.s12),
+              ],
+              Expanded(
+                child: amount == null
+                    ? Text(summary, style: text.bodyLarge)
+                    : Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(amount!, style: text.titleMedium),
+                          Text(
+                            summary,
+                            style: text.bodySmall!.copyWith(color: soft),
+                          ),
+                        ],
+                      ),
+              ),
               const Icon(Icons.chevron_right_rounded),
             ],
           ),

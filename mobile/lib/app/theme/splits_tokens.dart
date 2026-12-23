@@ -2,45 +2,19 @@ import 'package:flutter/painting.dart';
 
 /// Sizes of the Splits screens, each defined once.
 abstract final class SplitsTokens {
-  /// Orb sizes: a row avatar, the overlapped stack on a group row, a member
-  /// chip and the hero orb of a person.
+  /// Avatar sizes: a row and a member chip.
   static const double rowOrb = 40;
-  static const double stackOrb = 36;
-  static const double stackStep = 24;
   static const double chipOrb = 24;
-  static const double personOrb = 72;
 
   /// A person chip's blank while the people load.
   static const double placeholderChipWidth = 96;
   static const double placeholderChipHeight = 32;
-
-  /// Group screen rings and the orbs that sit on them.
-  static const double groupRings = 260;
-  static const double settleRings = 220;
-  static const double countdownRings = 220;
-  static const double blockRings = 240;
-  static const double ringOrb = 44;
-  static const double centreOrb = 64;
-
-  /// Countdown: dot arc radius and the seconds to wait (decision #65).
-  static const double arcRadius = 100;
   static const int waitSeconds = 10;
 
-  /// Dots in the countdown arc; it drains as the seconds pass.
-  static const int arcDots = 60;
-
-  /// Angles (degrees, 0 = top) of the member orbs on the group rings.
-  static const List<double> orbAngles = [0, 70, 160, 250, 310];
-
-  /// The user's own orb on the settle rings, and the block screen satellites.
-  static const double settleMeAngle = 180;
-  static const double blockAngleA = 70;
-  static const double blockAngleB = 250;
-
-  /// Members shown on the group rings before the rest are left out.
+  /// Most members shown on a group before the rest are left out.
   static const int maxRingOrbs = 5;
 
-  /// Orbs overlapped in a group row stack.
+  /// Avatars overlapped in a group row stack.
   static const int maxStack = 3;
 
   /// Lines the split popup's pinned message may take before it is cut.
@@ -58,7 +32,7 @@ abstract final class SplitsTokens {
   static const double groupPhotoMaxSide = 512;
   static const int photoQuality = 80;
 
-  /// Orb grid of people (new group, group members): the orb, the gap to its
+  /// Grid of people (new group, group members): the avatar, the gap to its
   /// dashed ring, a tile's width, the check badge and the faded opacity.
   static const double gridOrb = 52;
   static const double gridRingGap = 4;
@@ -71,15 +45,8 @@ abstract final class SplitsTokens {
   /// Group settings: the cover's least height.
   static const double settingsCover = 200;
 
-  /// New group: the big avatar orb.
-  static const double newGroupOrb = 96;
-
   /// Lines a split's note takes in its row before it is cut.
   static const int noteMaxLines = 2;
-
-  /// Receipt dotted divider: dot spacing and radius.
-  static const double dotStep = 4;
-  static const double dotRadius = .75;
 
   /// Selected ring and tab underline thickness (How step).
   static const double selectStroke = 2;

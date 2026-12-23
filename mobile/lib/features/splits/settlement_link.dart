@@ -32,8 +32,9 @@ final settlementPartsProvider = FutureProvider.autoDispose
 /// settle-up [settlementId]. A part is cut to what the payment still has, and
 /// a payment with nothing left is left out. The settle-up is saved before this
 /// runs, so it never throws: a failure is logged by type only (the text of the
-/// error can carry amounts) and the settle-up stays as saved.
-Future<void> linkSettlement(
+/// error can carry amounts) and the settle-up stays as saved. False when
+/// nothing could be linked.
+Future<bool> linkSettlement(
   FincyEngine engine, {
   required String settlementId,
   required Map<int, Paise> parts,
@@ -44,18 +45,18 @@ Future<void> linkSettlement(
     final paise = min(part.value, left.value);
     if (paise > 0) usable[txnId] = Paise(paise);
   }
-  if (usable.isNotEmpty) {
-    await engine.setSettlementLinks(settlementId, usable);
-  }
+  if (usable.isEmpty) return false;
+  await engine.setSettlementLinks(settlementId, usable);
+  return true;
 });
 
 /// Frees the parts of the payments this phone linked to [settlementId]. Never
 /// throws.
 Future<void> unlinkSettlement(FincyEngine engine, String settlementId) =>
-    _logged(
-      'settlement unlink',
-      () => engine.clearSettlementLinks(settlementId),
-    );
+    _logged('settlement unlink', () async {
+      await engine.clearSettlementLinks(settlementId);
+      return true;
+    });
 
 /// Deletes [settlement] on the server, then unlinks its payments on this
 /// phone. Throws only when the server refuses; the links are then kept.
@@ -68,10 +69,11 @@ Future<void> deleteSettlementLinked(
   await unlinkSettlement(engine, settlement.linkId);
 }
 
-Future<void> _logged(String what, Future<void> Function() change) async {
+Future<bool> _logged(String what, Future<bool> Function() change) async {
   try {
-    await change();
+    return await change();
   } on Object catch (e) {
     if (kDebugMode) debugPrint('$what failed: ${e.runtimeType}');
+    return false;
   }
 }

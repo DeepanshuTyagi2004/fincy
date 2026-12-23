@@ -26,7 +26,9 @@ void main() {
       tester,
     ) async {
       await openSplits(tester, splitsApi(), location: '/settle/$rohanId');
-      final button = tester.getRect(find.text('Next'));
+      final button = tester.getRect(
+        find.byKey(const ValueKey('settle-quick')),
+      );
       final amount = tester.getRect(find.byKey(const ValueKey('amount-total')));
       expect(amount.bottom, lessThan(button.top));
       expect(button.bottom, greaterThan(844 - 120));

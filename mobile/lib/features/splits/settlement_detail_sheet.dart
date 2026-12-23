@@ -21,13 +21,15 @@ import '../shell/fincy_snack.dart';
 import '../transaction/entry_display.dart';
 import '../transaction/txn_tile.dart';
 import 'people_repository.dart' show peopleProvider;
+import 'settle_parts.dart';
+import 'settle_payment_picker.dart';
 import 'settlement_link.dart';
 import 'split_receipt.dart' show splitDay;
 import 'splits_models.dart';
 import 'splits_repository.dart';
 import 'splits_widgets.dart';
 
-String _money(int paise) => formatRupees(Paise(paise), paise: paise % 100 != 0);
+String _money(int paise) => formatRupees(Paise(paise));
 
 /// Who paid whom, from the user's view when the user is a party ("You paid
 /// Rohan", "Rohan paid you"), else by name.
@@ -89,9 +91,10 @@ class SettlementRow extends ConsumerWidget {
 Future<void> openLinkedSettlement(
   BuildContext context,
   WidgetRef ref,
-  LedgerEntry entry,
-) async {
-  final id = entry.settlementId;
+  LedgerEntry entry, [
+  String? settlementId,
+]) async {
+  final id = settlementId ?? entry.settlementId;
   if (id == null) return;
   final l10n = AppLocalizations.of(context);
   final messenger = ScaffoldMessenger.of(context);
@@ -179,6 +182,41 @@ class _SettlementDetailSheetState extends ConsumerState<SettlementDetailSheet> {
   /// Why the delete did not happen; null while there is nothing to say.
   String? _error;
 
+  /// Picks the payments behind this settle-up again: a link lost on the way is
+  /// repaired here. Only this phone changes.
+  Future<void> _pickPayments(
+    List<({LedgerEntry payment, Paise part})> linked,
+  ) async {
+    final s = widget.settlement;
+    final engine = ref.read(engineProvider);
+    final picked = await showSettlePaymentPicker(
+      context,
+      receiving: s.paid == false,
+      personName: widget.nameOf(s.paid == false ? s.fromUserId : s.toUserId),
+      target: s.paise,
+      otherParts: 0,
+      picked: {for (final p in linked) p.payment.id},
+    );
+    if (picked == null) return;
+    if (picked.isEmpty) return unlinkSettlement(engine, s.linkId);
+    final parts = trimParts(
+      takePayments(
+        [
+          for (final p in linked)
+            SettlePart(PartKind.payment, p.part.value, p.payment),
+        ],
+        picked,
+        target: s.paise,
+      ),
+      s.paise,
+    );
+    await linkSettlement(
+      engine,
+      settlementId: s.linkId,
+      parts: paymentParts(parts),
+    );
+  }
+
   Future<void> _delete() async {
     final l10n = AppLocalizations.of(context);
     final ok = await confirmDestructive(
@@ -262,11 +300,7 @@ class _SettlementDetailSheetState extends ConsumerState<SettlementDetailSheet> {
           style: soft,
         ),
         const SizedBox(height: Space.s8),
-        AmountText(
-          Paise(s.paise),
-          size: AmountSize.large,
-          paise: s.paise % 100 != 0,
-        ),
+        AmountText(Paise(s.paise), size: AmountSize.large),
         const SizedBox(height: Space.s24),
         fact(l10n.splitDateLabel, splitDay(s.occurredOn)),
         fact(l10n.settleRecordedBy, widget.nameOf(s.createdBy)),
@@ -282,15 +316,23 @@ class _SettlementDetailSheetState extends ConsumerState<SettlementDetailSheet> {
               subtitle:
                   '${formatIstDate(payment.occurredAt)} · '
                   '${l10n.settleUsed(formatRupees(part))}',
-              trailing: AmountText(
-                payment.paidAmount,
-                paise: payment.paidAmount.value % 100 != 0,
-              ),
+              trailing: AmountText(payment.paidAmount),
               chevron: true,
               onTap: () => _openPayment(payment),
             ),
           const SizedBox(height: Space.s8),
           Text(l10n.settleLinkedNote, style: small),
+        ],
+        if (s.isParty && !s.deleted && s.paise > 0) ...[
+          const SizedBox(height: Space.s12),
+          FincyButton(
+            key: const ValueKey('settle-detail-link'),
+            kind: FincyButtonKind.secondary,
+            label: parts.isEmpty
+                ? l10n.settleLinkPayments
+                : l10n.settleChangePayments,
+            onPressed: _busy ? null : () => _pickPayments(parts),
+          ),
         ],
         if (_error != null) ...[
           const SizedBox(height: Space.s12),

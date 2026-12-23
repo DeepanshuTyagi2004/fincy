@@ -424,7 +424,10 @@ void main() {
       await tester.enterText(noteField(), 'x' * 250);
       await tester.pump();
       await settleTap(tester, 'settle-record');
-      expect((_posted(api).single! as Map)['note'], 'x' * 200);
+      // The user's words give way, never the cash line.
+      final note = (_posted(api).single! as Map)['note']! as String;
+      expect(note, '${'x' * 186} · Cash ₹1,240');
+      expect(note.length, 200);
     });
 
     shellTest('search finds any payment, or says none match', (tester) async {

@@ -279,33 +279,53 @@ class PushService {
   static const _shareRefreshMax = 50;
   DateTime? _sharesReadAt;
 
-  /// On open and resume: reads the splits behind the user's payments again,
-  /// so an edit or delete whose push was never opened reaches their share.
-  /// Never throws.
-  // ponytail: one read per split, the latest 50 only; a "changed since" list
-  // from the server if people edit older splits.
+  /// On open and resume: reads the splits and settle-ups behind the user's
+  /// payments again, so an edit or delete whose push was never opened reaches
+  /// their share, and a removed settle-up frees its payment. Only an answer
+  /// that says deleted clears a link. Never throws.
+  // ponytail: one read each, the latest 50 of both only; a "changed since"
+  // list from the server if people edit older ones.
   Future<void> refreshShares() async {
     final now = _ref.read(clockSourceProvider)();
     final last = _sharesReadAt;
     if (last != null && now.difference(last) < _shareRefreshGap) return;
     try {
       final engine = _ref.read(engineProvider);
-      final ids = await engine.linkedSplitIds(limit: _shareRefreshMax);
-      if (ids.isEmpty) return;
+      final splits = await engine.linkedSplitIds(limit: _shareRefreshMax);
+      final settlements = {
+        for (final e in await engine.watchLedger().first)
+          ...e.settlementLinks.keys,
+      }.take(_shareRefreshMax);
+      if (splits.isEmpty && settlements.isEmpty) return;
       _sharesReadAt = now;
-      final me = await _ref.read(meIdProvider.future);
       final repo = _ref.read(splitsRepositoryProvider);
-      for (final id in ids) {
-        try {
-          await linkShare(engine, saved: await repo.expense(id), meId: me);
-        } on ApiException catch (e) {
-          // No connection: the rest would fail too. Else (a group the user
-          // left) only this one is skipped.
-          if (e.kind == ApiErrorKind.offline) rethrow;
-        }
+      for (final id in settlements) {
+        await _unlessSkipped(() async {
+          if ((await repo.settlement(id)).deleted) {
+            await unlinkSettlement(engine, id);
+          }
+        });
+      }
+      if (splits.isEmpty) return;
+      final me = await _ref.read(meIdProvider.future);
+      for (final id in splits) {
+        await _unlessSkipped(
+          () async =>
+              linkShare(engine, saved: await repo.expense(id), meId: me),
+        );
       }
     } on Object {
       // Not read: the next open after the gap tries again.
+    }
+  }
+
+  /// No connection: the rest would fail too. Any other refusal (a group the
+  /// user left) skips only this one.
+  static Future<void> _unlessSkipped(Future<void> Function() read) async {
+    try {
+      await read();
+    } on ApiException catch (e) {
+      if (e.kind == ApiErrorKind.offline) rethrow;
     }
   }
 

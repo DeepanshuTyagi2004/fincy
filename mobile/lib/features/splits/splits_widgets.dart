@@ -215,7 +215,6 @@ class BalanceAmount extends StatelessWidget {
     }
     return AmountText(
       Paise(net.abs()),
-      paise: net % 100 != 0,
       sign: net > 0 ? AmountSign.income : AmountSign.spend,
       size: size,
       alignment: alignment,
@@ -264,9 +263,10 @@ class OrbRow extends StatelessWidget {
     final row = ConstrainedBox(
       constraints: const BoxConstraints(minHeight: Space.minTarget),
       child: Padding(
-        padding: EdgeInsets.symmetric(
-          horizontal: flush ? 0 : LitTokens.padX,
-          vertical: Space.s12,
+        padding: const EdgeInsets.symmetric(vertical: Space.s12).add(
+          flush
+              ? EdgeInsets.zero
+              : const EdgeInsets.symmetric(horizontal: LitTokens.padX),
         ),
         child: LayoutBuilder(
           builder: (context, box) {

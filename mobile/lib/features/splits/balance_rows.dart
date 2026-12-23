@@ -56,13 +56,11 @@ class OpenPerson {
 /// Amounts with a sign: `+₹560`, `−₹120`.
 String signedRupees(int paise) => formatRupees(
   Paise(paise),
-  paise: paise % 100 != 0,
   sign: paise > 0 ? AmountSign.income : AmountSign.spend,
 );
 
 /// Rupees without a sign; paise only when there are some.
-String plainRupees(int paise) =>
-    formatRupees(Paise(paise.abs()), paise: paise % 100 != 0);
+String plainRupees(int paise) => formatRupees(Paise(paise.abs()));
 
 /// Everyone with something open, largest first: Fincy users from [breakdown]
 /// (null while it has not loaded) and the people kept on this phone.

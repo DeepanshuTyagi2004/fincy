@@ -302,7 +302,7 @@ class _GroupCard extends StatelessWidget {
                   children: [
                     Text(
                       group.name,
-                      maxLines: 2,
+                      maxLines: SplitsTokens.nameLines,
                       overflow: TextOverflow.ellipsis,
                       style: FincyType.heading,
                     ),
@@ -335,7 +335,7 @@ class _Lead extends ConsumerWidget {
     void history() => context.push(Routes.personOf(person.id));
     return AskingCard(
       key: ValueKey('balance-row-${person.id}'),
-      dealt: ref.watch(dealtProvider('person:${person.id}')),
+      dealt: ref.dealt('person:${person.id}'),
       minHeight: 0,
       header: Row(
         children: [

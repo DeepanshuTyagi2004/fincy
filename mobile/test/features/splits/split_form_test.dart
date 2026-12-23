@@ -16,6 +16,7 @@ import 'package:fincy/features/splits/splits_models.dart';
 import 'package:fincy/features/splits/splits_repository.dart';
 import 'package:fincy/widgets/fincy_button.dart';
 import 'package:fincy/widgets/fincy_card.dart';
+import 'package:fincy/widgets/list_row.dart';
 import 'package:fincy/widgets/fincy_chip.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -23,6 +24,7 @@ import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../support/split_pad.dart';
 import '../../support/fake_api.dart';
 import '../../support/memory_key_store.dart';
 import '../../support/shell_harness.dart';
@@ -84,6 +86,7 @@ Future<void> _openPopup(
   required List<SplitResult> results,
   required List<String> opened,
   SplitNewArgs args = const SplitNewArgs(),
+  bool groupsTab = false,
 }) async {
   showDialog<void>(
     context: _context(tester),
@@ -97,11 +100,14 @@ Future<void> _openPopup(
     ),
   );
   await tester.pumpAndSettle();
+  // With groups the popup opens on them: most tests here pick people.
+  final people = find.byKey(const ValueKey('split-who-tab-1'));
+  if (!groupsTab && args.groupId == null && people.evaluate().isNotEmpty) {
+    await _tap(tester, people);
+  }
 }
 
 Finder _tab(int i) => find.byKey(ValueKey('split-how-tab-$i'));
-
-Finder _field(String id) => find.byKey(ValueKey('split-how-field-$id'));
 
 /// Opens the How to split step, sets the payer, the tab and the typed
 /// amounts, then taps Done.
@@ -118,7 +124,7 @@ Future<void> _howStep(
   }
   if (tab != null) await _tap(tester, _tab(tab));
   for (final e in amounts.entries) {
-    await tester.enterText(_field(e.key), e.value);
+    await splitPadType(tester, e.key, e.value);
   }
   await tester.pumpAndSettle();
   await _tap(tester, find.byKey(const ValueKey('split-how-done')));
@@ -170,7 +176,8 @@ Finder _digits(String t) => find.text(t);
 Finder _group(String name) => find.ancestor(
   of: find.text(name),
   matching: find.byWidgetPredicate(
-    (w) => w is FincyCard && '${w.key}'.contains('split-group-'),
+    (w) =>
+        (w is FincyCard || w is ListRow) && '${w.key}'.contains('split-group-'),
   ),
 );
 
@@ -433,9 +440,10 @@ void main() {
         ]),
         overrides: _hanging(),
       );
-      await _openPopup(tester, results: [], opened: []);
-      expect(_chip('Rohan Mehta'), findsOneWidget);
+      await _openPopup(tester, results: [], opened: [], groupsTab: true);
       expect(_group('Flat 302'), findsOneWidget);
+      await _tap(tester, find.byKey(const ValueKey('split-who-tab-1')));
+      expect(_chip('Rohan Mehta'), findsOneWidget);
       expect(find.text('Loading your splits'), findsNothing);
       expect(find.byKey(const Key('split-chip-placeholder')), findsNothing);
     });
@@ -667,21 +675,22 @@ void main() {
       );
     });
 
-    shellTest('one sheet with the header, source line and chips', (
+    shellTest('one sheet with the header, source line and tabs', (
       tester,
     ) async {
       await open(tester);
       expect(find.byType(FincyBottomSheet), findsOneWidget);
-      expect(find.text('Split ₹1,200 · Diya Gupta'), findsOneWidget);
+      expect(find.text('₹1,200'), findsOneWidget);
+      expect(find.text('Who is in?'), findsOneWidget);
       expect(find.text('slice · Card · Today, 1:07 pm'), findsOneWidget);
       Finder inSheet(String t) => find.descendant(
         of: find.byType(FincyBottomSheet),
         matching: find.text(t),
       );
-      expect(inSheet('Groups'), findsOneWidget);
+      expect(inSheet('Group'), findsOneWidget);
       expect(inSheet('People'), findsOneWidget);
-      // The Who step: a search field for each section, no amount field.
-      expect(find.byType(TextField), findsNWidgets(2));
+      // One search field, for the tab shown, and no amount field.
+      expect(find.byType(TextField), findsOneWidget);
       expect(find.widgetWithText(TextField, 'Amount (₹)'), findsNothing);
       expect(find.text('Next'), findsOneWidget);
     });
@@ -695,7 +704,7 @@ void main() {
       expect(field.controller!.text, '1200');
       expect(find.widgetWithText(TextField, 'What was it for?'), findsNothing);
       await _fill(tester, 'Amount (₹)', '900');
-      expect(find.text('Split ₹900 · Diya Gupta'), findsOneWidget);
+      expect(find.text('₹900'), findsOneWidget);
     });
 
     shellTest('close ends the flow without saving', (tester) async {
@@ -719,7 +728,7 @@ void main() {
       expect(find.byType(SplitHow), findsNothing);
       expect(find.text('Paid by you · by exact amounts'), findsOneWidget);
       await _tap(tester, find.byType(SplitHowRow));
-      await _tap(tester, find.byKey(const ValueKey('split-how-back')));
+      await _tap(tester, find.byKey(const ValueKey('split-step-back')));
       // Back from How is Who, with Rohan still picked.
       expect(tester.widget<FincyChip>(_chip('Rohan Mehta')).selected, isTrue);
       await splitToDetails(tester);
@@ -841,6 +850,7 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
+      await _tap(tester, find.byKey(const ValueKey('split-who-tab-1')));
       await _tap(tester, _chip('Rohan Mehta'));
       await _details(tester);
       await _tap(tester, find.text('Save split'));
@@ -990,6 +1000,7 @@ void main() {
       await tester.pumpAndSettle();
       await _editAmount(tester);
       expect(find.text('Next').hitTestable(), findsOneWidget);
+      await _tap(tester, find.byKey(const ValueKey('split-who-tab-1')));
       await _tap(tester, _chip('Rohan Mehta'));
       await _details(tester);
       expect(find.text('Save split').hitTestable(), findsOneWidget);

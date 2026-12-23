@@ -7,6 +7,7 @@ import '../../app/theme/fincy_colors.dart';
 import '../../app/theme/tokens.dart';
 import '../../app/theme/txn_tokens.dart';
 import '../../l10n/gen/app_localizations.dart';
+import '../../widgets/day_heading.dart';
 import '../../widgets/fincy_card.dart';
 import '../../widgets/search_field.dart';
 import '../../widgets/amount_text.dart';
@@ -145,13 +146,13 @@ class _SplitPaymentStepState extends State<SplitPaymentStep> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Text(
-                  splitDateText(
-                    l10n,
-                    istDay(entries.first.occurredAt),
-                    widget.today,
+                DayHeading(
+                  day: istDay(entries.first.occurredAt),
+                  now: DateTime.utc(
+                    widget.today.year,
+                    widget.today.month,
+                    widget.today.day,
                   ),
-                  style: text.bodySmall!.copyWith(color: colors.soft),
                 ),
                 for (final e in entries)
                   _PaymentRow(
@@ -237,7 +238,7 @@ class _PaymentRow extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(width: Space.s8),
-                Flexible(child: AmountText(paid, paise: paid.value % 100 != 0)),
+                Flexible(child: AmountText(paid)),
                 if (selected) ...[
                   const SizedBox(width: Space.s8),
                   Icon(Icons.check_rounded, color: colors.text),

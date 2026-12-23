@@ -11,6 +11,7 @@ import '../../app/theme/fincy_colors.dart';
 import '../../app/theme/fincy_type.dart';
 import '../../app/theme/tokens.dart';
 import '../../l10n/gen/app_localizations.dart';
+import '../../widgets/day_heading.dart';
 import '../../widgets/amount_text.dart';
 import '../../widgets/asking_card.dart';
 import '../../widgets/fincy_bottom_sheet.dart';
@@ -28,7 +29,7 @@ import 'payment_suggestions.dart';
 import 'settle_parts.dart';
 import 'split_date_row.dart' show splitDateText;
 
-String _money(int paise) => formatRupees(Paise(paise), paise: paise % 100 != 0);
+String _money(int paise) => formatRupees(Paise(paise));
 
 /// "Pick a payment" for a settle-up (#187, spec C), like All transactions:
 /// search, date range, category and day cards, with several payments ticked.
@@ -152,12 +153,7 @@ class _SettlePaymentPickerState extends ConsumerState<SettlePaymentPicker> {
       trailing: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Flexible(
-            child: AmountText(
-              e.paidAmount,
-              paise: e.paidAmount.value % 100 != 0,
-            ),
-          ),
+          Flexible(child: AmountText(e.paidAmount)),
           FincyCheck(
             value: on,
             label: e.payeeLabelText(l10n),
@@ -301,7 +297,7 @@ class _SettlePaymentPickerState extends ConsumerState<SettlePaymentPicker> {
         children: [
           if (month.isNotEmpty)
             AskingCard(
-              dealt: ref.watch(dealtProvider('settle-picker')),
+              dealt: ref.dealt('settle-picker'),
               minHeight: 0,
               header: Text(
                 widget.receiving
@@ -380,7 +376,10 @@ class _SettlePaymentPickerState extends ConsumerState<SettlePaymentPicker> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  Text(splitDateText(l10n, day, today), style: soft),
+                  DayHeading(
+                    day: day,
+                    now: DateTime.utc(today.year, today.month, today.day),
+                  ),
                   for (final e in entries) _row(l10n, e, subtitle: sub(e)),
                 ],
               ),

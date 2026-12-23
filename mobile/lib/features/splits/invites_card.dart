@@ -85,8 +85,8 @@ class _InvitesCardState extends ConsumerState<InvitesCard> {
           AskingCard(
             key: ValueKey('invite-${i.id}'),
             dealt: i.groupId == null
-                ? ref.watch(dealtProvider('person:${i.inviter.userId}'))
-                : ref.watch(groupDealtProvider('group:${i.groupId}')),
+                ? ref.dealt('person:${i.inviter.userId}')
+                : ref.groupDealt('group:${i.groupId}'),
             minHeight: 0,
             header: Text(
               l10n.invitesByline(i.inviter.name, formatIstDate(i.createdAt)),

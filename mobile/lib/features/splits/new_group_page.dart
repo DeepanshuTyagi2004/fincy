@@ -6,6 +6,7 @@ import '../../app/dealt.dart';
 import '../../app/routes.dart';
 import '../../app/theme/fincy_colors.dart';
 import '../../app/theme/fincy_type.dart';
+import '../../app/theme/splits_tokens.dart';
 import '../../app/theme/tokens.dart';
 import '../../l10n/gen/app_localizations.dart';
 import '../../widgets/fincy_button.dart';
@@ -254,7 +255,7 @@ class _NewGroupPageState extends ConsumerState<NewGroupPage> {
               _group.text.trim().isEmpty
                   ? l10n.splitsNewGroup
                   : _group.text.trim(),
-              maxLines: 2,
+              maxLines: SplitsTokens.nameLines,
               overflow: TextOverflow.ellipsis,
               style: FincyType.say34,
             ),

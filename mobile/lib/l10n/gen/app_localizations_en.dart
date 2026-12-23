@@ -5562,6 +5562,16 @@ class AppLocalizationsEn extends AppLocalizations {
   String get splitsPhotoMakeFirst => 'Make first';
 
   @override
+  String get settleNotLinked =>
+      'Your earlier try was saved, but the payments were not linked to it. Open the settle-up to link them.';
+
+  @override
+  String get settleLinkPayments => 'Link a payment';
+
+  @override
+  String get settleChangePayments => 'Change payments';
+
+  @override
   String get settleSeveral => 'Paid with several payments or cash';
 
   @override

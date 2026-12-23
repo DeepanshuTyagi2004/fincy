@@ -360,7 +360,7 @@ void main() {
         ),
       );
       expect(find.byKey(const ValueKey('txn-settle-up')), findsOneWidget);
-      expect(find.text('Settle-up ₹820.00'), findsOneWidget);
+      expect(find.text('Settle-up ₹820'), findsOneWidget);
     });
 
     testWidgets('an ordinary payment has no Settle-up line', (tester) async {

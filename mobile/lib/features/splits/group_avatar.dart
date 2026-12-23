@@ -7,6 +7,7 @@ import '../../app/dealt.dart';
 import '../../app/theme/control_tokens.dart';
 import '../../app/theme/fincy_type.dart';
 import '../../app/theme/pigments.dart';
+import '../../app/theme/splits_tokens.dart';
 import '../../app/theme/tokens.dart';
 import '../../widgets/silk.dart';
 import 'files_repository.dart';
@@ -64,8 +65,7 @@ class GroupArt extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final Dealt colour =
-        dealt ?? ref.watch(groupDealtProvider('group:$groupId'));
+    final Dealt colour = dealt ?? ref.groupDealt('group:$groupId');
     final silk = Silk(pigment: colour.pigment, cover: true, animate: animate);
     final file = photoFileId;
     if (file == null) return silk;
@@ -105,7 +105,6 @@ class GroupCover extends StatelessWidget {
   final double radius;
 
   static const _ink = Pigments.onDeep;
-  static const _shade = Color(0xB3000000);
 
   @override
   Widget build(BuildContext context) => ClipRRect(
@@ -126,7 +125,12 @@ class GroupCover extends StatelessWidget {
                 gradient: LinearGradient(
                   begin: Alignment.topCenter,
                   end: Alignment.bottomCenter,
-                  colors: [_shade.withValues(alpha: .1), _shade],
+                  colors: [
+                    SplitsTokens.coverShade.withValues(
+                      alpha: SplitsTokens.coverShadeTop,
+                    ),
+                    SplitsTokens.coverShade,
+                  ],
                 ),
               ),
             ),
@@ -164,7 +168,9 @@ class GroupCoverButton extends StatelessWidget {
     label: Text(label),
     style: OutlinedButton.styleFrom(
       foregroundColor: Pigments.onDeep,
-      backgroundColor: Pigments.onBright.withValues(alpha: .55),
+      backgroundColor: Pigments.onBright.withValues(
+        alpha: SplitsTokens.coverButtonFill,
+      ),
       side: const BorderSide(color: Pigments.onDeep),
       minimumSize: const Size(Space.minTarget, Space.minTarget),
     ),
@@ -207,7 +213,11 @@ class CoverFaces extends StatelessWidget {
       decoration: BoxDecoration(
         shape: BoxShape.circle,
         color: Pigments.onDeep,
-        border: Border.all(color: Pigments.onBright.withValues(alpha: .2)),
+        border: Border.all(
+          color: Pigments.onBright.withValues(
+            alpha: SplitsTokens.coverFaceEdge,
+          ),
+        ),
       ),
       child: Center(
         child: MediaQuery.withNoTextScaling(

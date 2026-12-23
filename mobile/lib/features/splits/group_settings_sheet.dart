@@ -472,7 +472,7 @@ class _MemberFace extends StatelessWidget {
         const SizedBox(height: Space.s4),
         Text(
           name,
-          maxLines: 2,
+          maxLines: SplitsTokens.nameLines,
           overflow: TextOverflow.ellipsis,
           textAlign: TextAlign.center,
           style: Theme.of(context).textTheme.labelLarge,

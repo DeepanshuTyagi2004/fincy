@@ -1,5 +1,8 @@
 import 'dart:async';
 
+import 'dart:convert';
+import 'dart:math' show min;
+
 import 'package:fincy_engine/fincy_engine.dart' show HandledHow, Paise;
 import 'package:flutter/foundation.dart' show ValueChanged;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -16,6 +19,7 @@ import 'split_link.dart';
 import 'split_snapshot.dart';
 import 'splits_models.dart';
 import 'splits_repository.dart';
+import 'splits_widgets.dart' show isAlreadySaved;
 
 final splitSaverProvider = Provider<SplitSaver>(SplitSaver.new);
 
@@ -114,6 +118,64 @@ class SplitSaver {
     return outcome;
   }
 
+  static String _sentAs(int paise, bool paid, String? groupId, DateTime day) =>
+      jsonEncode([
+        paise,
+        paid,
+        groupId,
+        day.toIso8601String().substring(0, 10),
+      ]);
+
+  /// Finds the settle-up an earlier try of [id] saved, by what was sent, and
+  /// links [parts] to it, cut to what it settles. The id is forgotten once the
+  /// server was asked; with no answer it stays, so the next try looks again.
+  Future<bool> _linkEarlier(
+    PersonView person,
+    SaveTries tries,
+    String id,
+    Map<int, Paise> parts,
+  ) async {
+    final sent = await tries.sentWith(id);
+    final engine = _ref.read(engineProvider);
+    try {
+      final me = await _ref.read(meIdProvider.future);
+      final page = await _ref
+          .read(splitsRepositoryProvider)
+          .settlements(withUserId: person.id);
+      var linked = false;
+      // Newest first.
+      for (final s in page.items) {
+        if (s.deleted ||
+            s.createdBy != me ||
+            !sent.contains(
+              _sentAs(s.paise, s.paid ?? false, s.groupId, s.occurredOn),
+            ) ||
+            (await engine.paymentsForSettlement(s.linkId)).isNotEmpty) {
+          continue;
+        }
+        var left = s.paise;
+        linked = await linkSettlement(
+          engine,
+          settlementId: s.linkId,
+          parts: {
+            for (final MapEntry(:key, :value) in parts.entries)
+              if (left > 0)
+                key: Paise(() {
+                  final part = min(value.value, left);
+                  left -= part;
+                  return part;
+                }()),
+          },
+        );
+        break;
+      }
+      await tries.forget(id);
+      return linked;
+    } on Object {
+      return false;
+    }
+  }
+
   /// Records a settle-up with [person]: on the server for a Fincy user (and
   /// links the payments in [parts] to it, on this phone only), on this device
   /// for anyone else. [paid]: the user paid them. [clientId] is the form's id;
@@ -145,6 +207,9 @@ class SplitSaver {
       final repo = _ref.read(splitsRepositoryProvider);
       final tries = SaveTries(_ref.read(keyStoreProvider));
       final id = await tries.idFor(person.id, fresh: clientId);
+      if (parts.isNotEmpty) {
+        await tries.sent(id, _sentAs(paise, paid, groupId, day));
+      }
       final Settlement saved;
       try {
         saved = await repo.settle(
@@ -157,10 +222,14 @@ class SplitSaver {
           clientId: id,
         );
       } on ApiException catch (e) {
+        if (isAlreadySaved(e) && parts.isNotEmpty) {
+          // The earlier try was saved and its payments never linked.
+          final linked = await _linkEarlier(person, tries, id, parts);
+          throw AlreadySettled(linked: linked);
+        }
         if (answersClientId(e)) await tries.forget(id);
         rethrow;
       }
-      await tries.forget(id);
       made = saved;
       // Saved: a failed link never fails it. A retry can be answered with a
       // settle-up deleted since: nothing to link then.
@@ -171,9 +240,20 @@ class SplitSaver {
           parts: parts,
         );
       }
+      // Only now: killed before this, the next try sends the same id and
+      // links again.
+      await tries.forget(id);
     }
     invalidateSplitsData(_ref.invalidate);
     _ref.invalidate(personViewProvider((id: person.id, groupId: groupId)));
     return made;
   }
+}
+
+/// The server already holds an earlier try of this settle-up. [linked]: the
+/// payments could be linked to it.
+class AlreadySettled implements Exception {
+  const AlreadySettled({required this.linked});
+
+  final bool linked;
 }

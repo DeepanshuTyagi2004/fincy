@@ -467,6 +467,7 @@ void main() {
       await _tap(tester, find.text('Save split'));
 
       expect(_sent(api, 'POST', _post), hasLength(1));
+      await _tap(tester, find.byKey(const ValueKey('saved-done')));
       expect(find.byType(SplitForm), findsNothing);
       expect(find.text('Could not save the split. Try again.'), findsNothing);
       expect((await _entry(tester, entry.id)).myShare, isNull);

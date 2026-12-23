@@ -132,6 +132,8 @@ void main() {
     expect(ids, hasLength(3));
     expect(ids[1], ids[0]);
     expect(ids[2], isNot(ids[0]));
+    await tester.tap(find.byKey(const ValueKey('saved-done')));
+    await tester.pumpAndSettle();
     expect(find.byType(SplitForm), findsNothing);
   });
 }

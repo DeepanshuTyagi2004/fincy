@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart' show DateTimeRange;
 
+import '../../app/theme/splits_tokens.dart';
 import 'split_receipt.dart' show splitDay;
 import 'splits_models.dart';
 
@@ -55,7 +56,7 @@ class GroupFilter {
       GroupWhen.any => true,
       GroupWhen.today => day == now,
       GroupWhen.week =>
-        day.isAfter(now.subtract(const Duration(days: 7))) && !day.isAfter(now),
+        day.isAfter(now.subtract(SplitsTokens.filterWeek)) && !day.isAfter(now),
       GroupWhen.range =>
         range == null ||
             (!day.isBefore(utc(range!.start)) && !day.isAfter(utc(range!.end))),

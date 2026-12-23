@@ -356,7 +356,7 @@ class _Total extends ConsumerWidget {
     }
     return AskingCard(
       key: const ValueKey('splits-total'),
-      dealt: ref.watch(dealtProvider('splits:overview')),
+      dealt: ref.dealt('splits:overview'),
       minHeight: 0,
       title: amount,
       figure: AskFigure(line: line, amount: amount),

@@ -708,6 +708,36 @@ void main() {
       expect(tester.takeException(), isNull);
     });
 
+    for (final (name, reply, left) in [
+      ('deleted', FakeReply(200, settlementJson(deleted: true)), 0),
+      ('still there', FakeReply(200, settlementJson()), 1),
+      ('not found', const FakeReply(404, {'error': 'not_found'}), 1),
+      ('a server error', const FakeReply(500, {'error': 'x'}), 1),
+      ('offline', null, 1),
+    ]) {
+      shellTest('opening the app again: a settle-up that is $name', (
+        tester,
+      ) async {
+        final (engine, _, api, id) = await open(tester, body());
+        await _write(tester, engine.clearSplitShare(id));
+        await _write(
+          tester,
+          engine.setSettlementLinks('st1', {id: Paise(100)}),
+        );
+        api.on(
+          'GET',
+          '/v1/settlements/st1',
+          (_) => reply ?? (throw const SocketException('off')),
+        );
+        await resume(tester);
+        expect(
+          await tester.runAsync(() => engine.paymentsForSettlement('st1')),
+          hasLength(left),
+        );
+        expect(tester.takeException(), isNull);
+      });
+    }
+
     shellTest('opening the app again updates a share someone else changed, '
         'with no push opened (#42)', (tester) async {
       final (engine, _, api, _) = await open(tester, body());

@@ -367,7 +367,7 @@ class _ContentState extends ConsumerState<_Content> {
     final net = person.net;
     final amount = net == 0 ? l10n.splitsSettledUp : plainRupees(net);
     return AskingCard(
-      dealt: ref.watch(dealtProvider('person:${person.id}')),
+      dealt: ref.dealt('person:${person.id}'),
       minHeight: 0,
       header: Row(
         children: [
@@ -566,7 +566,7 @@ class _ContentState extends ConsumerState<_Content> {
           return tag.isEmpty ? date : l10n.splitsTagDate(tag, date);
         }(),
         trailing: switch (netOf(e)) {
-          null || 0 => AmountText(Paise(e.paise), paise: e.paise % 100 != 0),
+          null || 0 => AmountText(Paise(e.paise)),
           final n => Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.end,
@@ -621,8 +621,13 @@ class _Moment extends StatelessWidget {
               height: _mark,
               decoration: BoxDecoration(
                 color: paidBack ? colors.ink : colors.page,
-                borderRadius: BorderRadius.circular(3),
-                border: Border.all(color: colors.ink, width: 1.5),
+                borderRadius: BorderRadius.circular(
+                  SplitsTokens.historyMarkRadius,
+                ),
+                border: Border.all(
+                  color: colors.ink,
+                  width: SplitsTokens.historyMarkStroke,
+                ),
               ),
             ),
           ),
