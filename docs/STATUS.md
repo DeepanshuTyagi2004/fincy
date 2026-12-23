@@ -63,6 +63,8 @@ Phase 0 (architecture) was approved on 2026-11-09. The engine foundation, the ap
 
 ## In progress
 
+**Subcategories (#224, 2026-12-23, `feat/subcategories`):** built and reviewed per task: engine schema v15, 367 single-purpose merchants, pickers, own subcategories, rules page, rows, filter, breakdown and CSV. Next: the owner merges the PR, then a phone check.
+
 **Audit fixes, autonomous mode (2026-12-23).** One PR per task (small tasks grouped), merged to `main` when CI is green, then the branch is deleted. Ticks in `docs/audits/2026-12-22-full-audit.md` are what is merged: all 99. #82 was checked against public samples, not the owner's own SMS. Deploy the backend before the app: the app needs its new settle-up and retry-id fields, and four migrations run with it.
 
 **Day one (#215-#220, 2026-12-23).** Merged: the suggested budget and the honest empty import (PR #100), bank message reading (PR #101, bundle v9) and its repair (PR #103, bundle v10). More bank formats are PR #106 (`fix/common-bank-formats`, bundle v11). Next: the phone check under "Waiting on owner".
@@ -190,6 +192,7 @@ Proposals and questions that need an owner decision. Once decided, move the resu
 
 ## Session log
 
+- **2026-12-23 (subcategories, `feat/subcategories`, #224):** a second layer under each spending category. Tapping Transport opens Auto, Cab, Bike taxi, Metro and more; "Always" remembers it; users can add their own; Fincy fills it for single-purpose brands. Shown as "Transport · Auto", with a filter, a split in the Insights breakdown and a CSV column. Totals and budgets are unchanged. Not checked on a phone. Open: Fincy does not learn a subcategory from words or habits, and brands with loose names (for example "Dr Lal") are left plain.
 - **2026-12-23 (more categories and the logo, `feat/more-categories`, #222):** 15 more built-in spending categories in every picker; insurers, salons, laundries and temples no longer land in Other. The transaction page and the sorting Full view show the same logo tile as the list (they drew a payment-method icon). Not checked on a phone. Open: Jio, Airtel, Byju's, gyms and similar stay in Utilities, Subscriptions and Health until the owner wants them moved, as that shifts past totals and budgets.
 - **2026-12-23 (Just paid window, `fix/just-paid-two-months`, #221):** the owner found 3 months of payments to categorise too much. Home's Just paid cards now cover this month and last month only; older months keep the month warning. PR #107.
 - **2026-12-23 (bank reading repair and more formats, `fix/bank-reading-review` and `fix/common-bank-formats`):** PR #101 was merged with bugs that its tests did not show. Repaired in PR #103: every account in a message is found once with what the text says of it, the direction is decided before the account, and card cash joins only what could be cash. The first import had become 60-80 % slower through a query per candidate; it now takes about half the time it took before. The second branch reads HDFC "Money Transfer", BoB "Dr. from ... Cr. to" a UPI id and common SBI, IDFC, ICICI, Axis, Central Bank and IDBI wordings, and a rescan holds a payment the user already typed in. Left open: the known gaps under "Next up" and a check against real SMS on a phone.

@@ -109,6 +109,13 @@ A user can make categories (`features/categories/category_editor.dart`): a name 
 - **Delete** asks where its payments go ("Move them to", default Other); its rules, pattern answers and budget move with them.
 - **Layout:** the editor and the delete sheet are `FincyBottomSheet`s, wrap at 320 dp and grow at 200% text (`test/features/custom_categories_test.dart`).
 
+### Subcategories (#224)
+
+- **Picking:** in `CategoryRows` a category with subcategories opens `SubcategoryChips` in place, one category at a time: "Just {category}", each subcategory, "+ Add". One without is picked at once. The quick chips of a Home card and every "Yes" stay one tap.
+- **A choice is a pick** (`transport/auto`). `categoryLabel`, `categoryIcon` and `categoryColor` accept one, so pass `entry.pick`, not `entry.category`, wherever a payment is named or confirmed. Budgets, tips, patterns and comparisons are about the main category.
+- **A deleted subcategory** reads as the plain category and counts as "Not set" (`shownSubcategory`).
+- **Managing:** Settings > Categories, tap a category.
+
 ## 4d. Reads in progress: snapshot, glow and pull to refresh (#115)
 
 - **Settled snapshot.** While messages are read, screens keep the last settled numbers; they change in one step when the read settles. A screen never gates a total on `settledProvider`: it shows the reading state (`ReadingState`, "Reading your messages") only when `firstReadProvider` is true (the first import, or an empty ledger), and a total provider awaits `untilSettled(ref)` before it reads the engine (ARCHITECTURE.md). Render such a provider with `whenKept` (`app/async_keep.dart`), never plain `when`: a provider that awaits `untilSettled` goes to loading again when it rebuilds during a read, and `when` would swap the content for a spinner; `whenKept` keeps the previous data and shows loading only when there is none (the first read).
