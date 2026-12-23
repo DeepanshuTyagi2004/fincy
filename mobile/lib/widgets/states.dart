@@ -46,6 +46,9 @@ class EmptyState extends StatelessWidget {
     this.icon = Icons.inbox_outlined,
     this.actionLabel,
     this.onAction,
+    this.secondaryLabel,
+    this.onSecondary,
+    this.busy = false,
   });
 
   final String title;
@@ -53,6 +56,11 @@ class EmptyState extends StatelessWidget {
   final IconData icon;
   final String? actionLabel;
   final VoidCallback? onAction;
+  final String? secondaryLabel;
+  final VoidCallback? onSecondary;
+
+  /// The action is running: a spinner shows.
+  final bool busy;
 
   @override
   Widget build(BuildContext context) => _StateLayout(
@@ -61,6 +69,9 @@ class EmptyState extends StatelessWidget {
     message: message,
     actionLabel: actionLabel,
     onAction: onAction,
+    secondaryLabel: secondaryLabel,
+    onSecondary: onSecondary,
+    busy: busy,
   );
 }
 

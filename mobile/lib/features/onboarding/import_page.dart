@@ -6,8 +6,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../app/auth/auth_state.dart';
+import '../../app/gmail/gmail_state.dart';
 import '../../app/import_controller.dart';
 import '../../app/providers.dart';
+import '../../app/routes.dart';
 import '../../app/theme/fincy_colors.dart';
 import '../../app/theme/fincy_motion.dart';
 import '../../app/theme/first_run_tokens.dart';
@@ -19,9 +21,12 @@ import '../../widgets/dot_digits.dart';
 import '../../widgets/fincy_button.dart';
 import '../../widgets/first_run_scaffold.dart';
 import '../../widgets/fincy_card.dart';
+import '../../widgets/list_row.dart';
 import '../../widgets/rings.dart';
 import '../auth/auth_widgets.dart';
 import '../banks/supported_banks_page.dart';
+import '../profile/profile_frame.dart' show RowGroup;
+import '../profile/settings_pages.dart' show SettingsSections;
 import 'onboarding_flow.dart';
 
 /// Progress of the history import right after SMS access is granted. The
@@ -77,6 +82,11 @@ class _ImportPageState extends ConsumerState<ImportPage> {
       ImportDone(:final progress) => progress,
       _ => null,
     };
+    // Watched from the start, so it is read by the time the import ends.
+    final stored = ref.watch(ledgerProvider).value;
+    final done = status is ImportDone;
+    final nothing = done && progress?.parsed == 0 && (stored?.isEmpty ?? false);
+    final unread = done ? ref.watch(unreadSenderCountProvider).value ?? 0 : 0;
 
     final (title, subtitle, rings) = failed
         ? (l10n.importFailedTitle, l10n.importFailedMessage, _failedRings(l10n))
@@ -88,12 +98,17 @@ class _ImportPageState extends ConsumerState<ImportPage> {
           )
         : (
             switch (status) {
+              ImportDone() when nothing => l10n.importNoneTitle,
               ImportDone() => l10n.importTitleDone,
               ImportRescanning() => l10n.importRescanTitle,
               _ => l10n.importTitleRunning,
             },
-            status is ImportRescanning ? l10n.importRescanBody : null,
-            _progressRings(l10n, progress, status is ImportDone),
+            status is ImportRescanning
+                ? l10n.importRescanBody
+                : nothing
+                ? l10n.importNoneBody
+                : null,
+            _progressRings(l10n, progress, done),
           );
 
     final failedAt = _failedAt;
@@ -132,7 +147,8 @@ class _ImportPageState extends ConsumerState<ImportPage> {
         ],
         // The tiles show from the first frame (at 0), so the screen does not
         // jump when the first count arrives.
-        if (!failed && !denied) ...[
+        if (!failed && !denied && nothing) ..._nextSteps(l10n, unread),
+        if (!failed && !denied && !nothing) ...[
           _Tiles(progress?.parsed ?? 0, progress?.duplicates ?? 0),
           if (status is ImportDone)
             FirstRunRow(
@@ -143,6 +159,12 @@ class _ImportPageState extends ConsumerState<ImportPage> {
           else
             FirstRunText(l10n.importHint, centered: true),
           if (status is ImportDone) ..._foundBanks(l10n),
+          if (unread > 0)
+            FincyButton(
+              label: l10n.importUnreadLine(unread),
+              kind: FincyButtonKind.text,
+              onPressed: () => unawaited(showBankRequest(context)),
+            ),
         ],
       ],
       actions: [
@@ -169,6 +191,56 @@ class _ImportPageState extends ConsumerState<ImportPage> {
         ),
       ],
     );
+  }
+
+  /// What to do when the import found nothing.
+  List<Widget> _nextSteps(AppLocalizations l10n, int unread) {
+    final gmail = ref.watch(gmailStateProvider);
+    return [
+      RowGroup(
+        title: l10n.importNoneNext,
+        rows: [
+          if (gmail is NotLinked)
+            ListRow(
+              icon: Icons.mail_outline,
+              title: l10n.importNoneGmail,
+              subtitle: l10n.importNoneGmailBody,
+              titleMaxLines: null,
+              onTap: () =>
+                  unawaited(_open(Routes.settingsOf(SettingsSections.email))),
+            ),
+          ListRow(
+            icon: Icons.add,
+            title: l10n.importWorksAdd,
+            subtitle: l10n.importWorksAddBody,
+            titleMaxLines: null,
+            onTap: () => unawaited(_open(Routes.add)),
+          ),
+          if (unread > 0)
+            ListRow(
+              icon: Icons.account_balance_outlined,
+              title: l10n.importNoneBank,
+              subtitle: l10n.importNoneBankBody(unread),
+              titleMaxLines: null,
+              onTap: () => unawaited(showBankRequest(context)),
+            ),
+        ],
+      ),
+    ];
+  }
+
+  /// Opens [location]. The sign-up redirect allows only the current step, so
+  /// there the flow ends first (import is its last step), with Home under.
+  Future<void> _open(String location) async {
+    final router = GoRouter.of(context);
+    final step = widget.step;
+    if (step == null) {
+      unawaited(router.push(location));
+      return;
+    }
+    await ref.read(onboardingFlowProvider).advance(step);
+    router.go(Routes.home);
+    unawaited(router.push(location));
   }
 
   /// The banks whose messages the import found, ticked; none when the inbox

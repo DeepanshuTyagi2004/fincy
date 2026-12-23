@@ -6233,4 +6233,67 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get txnOpenSplit => 'Open split';
+
+  @override
+  String budgetSuggestTitle(String amount) {
+    return 'Suggested: $amount a month';
+  }
+
+  @override
+  String budgetSuggestBasis(int months) {
+    String _temp0 = intl.Intl.pluralLogic(
+      months,
+      locale: localeName,
+      other: 'Based on your last $months months',
+      one: 'Based on 1 month of your spending',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get budgetSuggestSet => 'Set this budget';
+
+  @override
+  String get budgetSuggestOther => 'Choose another amount';
+
+  @override
+  String get importNoneTitle => 'No bank payments found';
+
+  @override
+  String get importNoneBody =>
+      'There are no bank payment messages on this phone.';
+
+  @override
+  String get importNoneNext => 'What you can do next';
+
+  @override
+  String get importNoneGmail => 'Link Gmail';
+
+  @override
+  String get importNoneGmailBody => 'Bank alert emails can add your payments.';
+
+  @override
+  String get importNoneBank => 'Ask for your bank';
+
+  @override
+  String importNoneBankBody(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count senders could not be read.',
+      one: '1 sender could not be read.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String importUnreadLine(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count senders could not be read. Ask for your bank',
+      one: '1 sender could not be read. Ask for your bank',
+    );
+    return '$_temp0';
+  }
 }

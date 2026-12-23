@@ -1,4 +1,4 @@
-export 'src/budgets/budgets.dart' show Budget, BudgetUsage;
+export 'src/budgets/budgets.dart' show Budget, BudgetSuggestion, BudgetUsage;
 export 'src/categories/custom_categories.dart'
     show
         CategoryException,

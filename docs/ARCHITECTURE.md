@@ -308,6 +308,8 @@ Security, sign-in, payments and premium entitlements follow `SECURITY.md` (#51, 
 
 **Removing a budget:** New budget shows a delete icon in its header when the picked choice (Overall or a category) has a budget, on any plan, so a lapsed Premium user can remove a category budget. After a confirm dialog it calls `setBudget(monthlyPaise: 0)` and invalidates `budgetUsageProvider` and `overallBudgetProvider`.
 
+**Day-one setup (built 2026-12-23, `fix/day-one-setup`):** `FincyEngine.suggestedBudget(now:)` offers one overall budget: the median `monthSummary` spend of the complete IST months, among the last 3, that have spend (the month the payments start in counts only when they start by its 5th), rounded up to ₹500 below ₹20,000 and ₹1,000 above. `budgetSuggestionProvider` gives none while history is being read or after a failed read; the Budgets empty state sets it on a tap and New budget prefills it. Nothing is ever set without the tap. The import end with no payments stored says so and offers Gmail, Add and the bank request; inside sign-up the Gmail and Add rows end the flow first, since `authRedirect` allows only the step's own path.
+
 **CSV export (`features/profile/ledger_csv.dart`):** UTF-8 with a byte order mark, one row per payment. "Bank amount" and the direction are what the statement shows (`LedgerEntry.paidAmount`; `ownDirections` for a clubbed anchor); "Counted in spend or income" is what Fincy's totals add (zero for a transfer, a card bill, a row in review or a clubbed member). Cells that could run as a formula get a leading apostrophe.
 
 **Not built yet (milestone 2 leaves these out on purpose):**

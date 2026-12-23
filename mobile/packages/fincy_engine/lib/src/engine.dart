@@ -2423,6 +2423,33 @@ final class FincyEngine {
     );
   }
 
+  /// A monthly budget to offer: the median spend (as [monthSummary] counts it)
+  /// of the complete IST months, up to [budgets_.suggestionMonths] before the
+  /// month of [now], that have spend. Null when there is none.
+  Future<budgets_.BudgetSuggestion?> suggestedBudget({
+    required DateTime now,
+  }) async {
+    final first =
+        await (_db.select(_db.transactions)
+              ..orderBy([(t) => OrderingTerm.asc(t.occurredAt)])
+              ..limit(1))
+            .getSingleOrNull();
+    if (first == null) return null;
+    final ist = istWallClock(now);
+    final spends = <Paise>[];
+    for (var back = 1; back <= budgets_.suggestionMonths; back++) {
+      final month = DateTime.utc(ist.year, ist.month - back);
+      final start = istMonthRangeUtc(month.year, month.month).fromUtc;
+      final startedBy = start.add(
+        const Duration(days: budgets_.suggestionStartDays),
+      );
+      if (!first.occurredAt.toUtc().isBefore(startedBy)) break;
+      final spend = (await monthSummary(month.year, month.month)).spend;
+      if (spend.value > 0) spends.add(spend);
+    }
+    return budgets_.suggestBudget(spends);
+  }
+
   Future<List<PeriodRow>> _periodRows(DateTime fromUtc, DateTime toUtc) async {
     await _ensureClassified();
     return _db.classifiedTransactions(

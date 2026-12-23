@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:fincy_engine/fincy_engine.dart';
@@ -27,6 +28,8 @@ import '../../widgets/locked_card.dart';
 import '../../widgets/pill.dart';
 import '../../widgets/section_header.dart';
 import '../../widgets/states.dart';
+import '../profile/profile_providers.dart' show overallBudgetProvider;
+import '../shell/fincy_snack.dart';
 import 'budget_providers.dart';
 
 /// The Budgets tab: the overall budget as a dot gauge with what is left and
@@ -122,15 +125,7 @@ class BudgetsPage extends ConsumerWidget {
                 ),
               ),
               data: (list) => list.isEmpty
-                  ? fill(
-                      EmptyState(
-                        icon: Icons.track_changes_rounded,
-                        title: l10n.budgetsEmptyTitle,
-                        message: l10n.budgetsEmptyMessage,
-                        actionLabel: l10n.budgetsEmptyAction,
-                        onAction: add,
-                      ),
-                    )
+                  ? fill(_NoBudgets(onChoose: add))
                   : SliverToBoxAdapter(
                       child: _BudgetList(
                         list,
@@ -143,6 +138,64 @@ class BudgetsPage extends ConsumerWidget {
             ),
         ],
       ),
+    );
+  }
+}
+
+/// The empty state. With enough past months it offers a suggested overall
+/// budget; nothing is set without the tap.
+class _NoBudgets extends ConsumerStatefulWidget {
+  const _NoBudgets({required this.onChoose});
+
+  final VoidCallback onChoose;
+
+  @override
+  ConsumerState<_NoBudgets> createState() => _NoBudgetsState();
+}
+
+class _NoBudgetsState extends ConsumerState<_NoBudgets> {
+  bool _saving = false;
+
+  Future<void> _set(Paise amount) async {
+    if (_saving) return;
+    final l10n = AppLocalizations.of(context);
+    final messenger = ScaffoldMessenger.of(context);
+    setState(() => _saving = true);
+    try {
+      await ref.read(saveBudgetProvider)(monthlyPaise: amount.value);
+    } on Object {
+      if (mounted) setState(() => _saving = false);
+      showFincySnack(messenger, l10n.budgetNewFailed);
+      return;
+    }
+    if (!mounted) return;
+    ref
+      ..invalidate(budgetUsageProvider)
+      ..invalidate(overallBudgetProvider);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final suggestion = ref.watch(budgetSuggestionProvider).value;
+    if (suggestion == null) {
+      return EmptyState(
+        icon: Icons.track_changes_rounded,
+        title: l10n.budgetsEmptyTitle,
+        message: l10n.budgetsEmptyMessage,
+        actionLabel: l10n.budgetsEmptyAction,
+        onAction: widget.onChoose,
+      );
+    }
+    return EmptyState(
+      icon: Icons.track_changes_rounded,
+      title: l10n.budgetSuggestTitle(formatRupees(suggestion.amount)),
+      message: l10n.budgetSuggestBasis(suggestion.months),
+      actionLabel: l10n.budgetSuggestSet,
+      onAction: () => unawaited(_set(suggestion.amount)),
+      secondaryLabel: l10n.budgetSuggestOther,
+      onSecondary: widget.onChoose,
+      busy: _saving,
     );
   }
 }

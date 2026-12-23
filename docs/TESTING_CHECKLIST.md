@@ -156,6 +156,12 @@ Scan to pay is switched off (#92, #94). Run these only if you turn it on again. 
 - [ ] Correction flow updates the category and future suggestions.
 - [ ] Amounts are displayed in Indian format (`₹1,00,000`).
 
+## Day-one setup (engine and widget tests)
+
+- [ ] Suggested budget: current month never used; a month the payments start in after the 5th IST is left out; none with no complete month or no spend; matches what `budgetUsage` counts.
+- [ ] No suggestion while history is read; no budget exists until the tap.
+- [ ] Import with nothing found says so; next-step rows work inside sign-up and outside it; unread senders lead to the bank request.
+
 ## Before release
 - [ ] Release builds work on both platforms (`flutter build appbundle`, `flutter build ipa`), with obfuscation and minification checked.
 - [ ] Google Play SMS permission declaration and Data Safety form are reviewed.

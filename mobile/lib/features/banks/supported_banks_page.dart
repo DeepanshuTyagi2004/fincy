@@ -32,6 +32,15 @@ final unreadSenderCountProvider = FutureProvider.autoDispose<int>(
   (ref) => ref.watch(engineProvider).unreadSenderCount(),
 );
 
+/// The sheet that asks for a bank Fincy cannot read. A sheet, not a route, so
+/// it also opens inside the sign-up flow.
+Future<void> showBankRequest(BuildContext context) =>
+    showFincyBottomSheet<void>(
+      context,
+      title: AppLocalizations.of(context).banksRequest,
+      builder: (_) => const _RequestSheet(),
+    );
+
 /// Every bank Fincy can read, grouped by kind, with search and a way to ask
 /// for a missing one. With [step] it is the first-run step after the SMS
 /// disclosure; without, the Profile screen.
@@ -58,13 +67,7 @@ class _SupportedBanksPageState extends ConsumerState<SupportedBanksPage> {
     super.dispose();
   }
 
-  void _request() => unawaited(
-    showFincyBottomSheet<void>(
-      context,
-      title: AppLocalizations.of(context).banksRequest,
-      builder: (_) => const _RequestSheet(),
-    ),
-  );
+  void _request() => unawaited(showBankRequest(context));
 
   List<Widget> _children(AppLocalizations l10n) {
     final query = _search.text.trim().toLowerCase();
