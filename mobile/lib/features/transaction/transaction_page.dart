@@ -355,10 +355,20 @@ Future<void> _changeCategory(
   );
   if (choice == null) return;
   final String message;
+  final AnswerState before;
+  final engine = ref.read(engineProvider);
   try {
-    final engine = ref.read(engineProvider);
+    // Read before the write, so Undo puts back exactly what was there.
+    before = await engine.captureAnswer(
+      entry.id,
+      pattern: choice.always ? pattern : null,
+    );
     if (choice.always && pattern != null) {
-      await engine.upsertRule(pattern, choice.category);
+      await engine.upsertRule(
+        pattern,
+        choice.category,
+        correctedTxnId: entry.id,
+      );
     } else {
       await engine.setCategory(entry.id, choice.category);
     }
@@ -374,7 +384,12 @@ Future<void> _changeCategory(
     showFincySnack(messenger, l10n.txnCategoryFailed);
     return;
   }
-  showFincySnack(messenger, message);
+  showFincySnack(
+    messenger,
+    message,
+    actionLabel: l10n.justPaidUndo,
+    onAction: () => engine.restoreAnswer(before),
+  );
 }
 
 /// "Your share ₹X of ₹Y · group" on a split payment, or "Counts as ₹X of ₹Y,

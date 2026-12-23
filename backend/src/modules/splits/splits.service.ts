@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import type { EntityManager } from '@mikro-orm/postgresql';
 import { z } from 'zod';
 import { HttpError } from '../../http/errors.js';
@@ -48,6 +49,8 @@ export interface SplitDto {
   updatedBy: string | null;
   occurredOn: string;
   createdAt: string;
+  /** Moves on every edit and delete: a phone drops an answer older than one it already applied. */
+  updatedAt: string;
   deleted: boolean;
   deletedBy: string | null;
   shares: { userId: string; paise: number }[];
@@ -65,6 +68,7 @@ export interface SplitInput {
   shares: { userId: string; paise: number }[];
   ticket?: string | undefined;
   waited?: boolean | undefined;
+  clientId?: string | undefined;
 }
 
 async function existingUserIds(em: EntityManager, ids: string[]): Promise<Set<string>> {
@@ -181,12 +185,13 @@ export async function listGroups(em: EntityManager, userId: string) {
 export async function getGroup(em: EntityManager, userId: string, groupId: string) {
   await requireMember(em, groupId, userId);
   const group = await em.findOneOrFail(GroupSchema, { id: groupId });
-  const members = await rows(
+  const everyone = await rows(
     em,
-    `select u.id, u.name, u.orb_hue from group_members m join users u on u.id = m.user_id
-      where m.group_id = ? and m.left_at is null order by m.created_at, u.id`,
+    `select u.id, u.name, u.orb_hue, m.left_at from group_members m join users u on u.id = m.user_id
+      where m.group_id = ? order by m.created_at, u.id`,
     [groupId],
   );
+  const toMember = (r: Row) => ({ userId: r.id as string, name: r.name as string, orbHue: r.orb_hue as string });
   const pending = await rows(
     em,
     `select i.id, u.id as user_id, u.name, u.orb_hue from group_member_invites i join users u on u.id = i.invitee_id
@@ -199,7 +204,9 @@ export async function getGroup(em: EntityManager, userId: string, groupId: strin
     name: group.name,
     createdAt: group.createdAt.toISOString(),
     photoFileId: group.photoFileId ?? null,
-    members: members.map((r) => ({ userId: r.id as string, name: r.name as string, orbHue: r.orb_hue as string })),
+    members: everyone.filter((r) => r.left_at === null).map(toMember),
+    // People who left, so the history can still name them. A deleted account has no membership left.
+    formerMembers: everyone.filter((r) => r.left_at !== null).map(toMember),
     pendingInvites: pending.map((r) => ({ inviteId: r.id as string, userId: r.user_id as string, name: r.name as string, orbHue: r.orb_hue as string })),
     expenses: page.items,
     nextBefore: page.nextBefore,
@@ -300,7 +307,7 @@ async function toSplitDtos(em: EntityManager, ids: string[]): Promise<SplitDto[]
   const found = await rows(
     em,
     `select s.id, s.group_id, s.paise, s.note, s.payer_id, s.created_by_id, s.updated_by_id, s.deleted_by_id,
-            s.deleted_at, s.created_at, to_char(s.occurred_on, 'YYYY-MM-DD') as occurred_on
+            s.deleted_at, s.created_at, s.updated_at, to_char(s.occurred_on, 'YYYY-MM-DD') as occurred_on
        from splits s where s.id in (${marks})`,
     ids,
   );
@@ -319,6 +326,7 @@ async function toSplitDtos(em: EntityManager, ids: string[]): Promise<SplitDto[]
       updatedBy: (r.updated_by_id as string | null) ?? null,
       occurredOn: r.occurred_on as string,
       createdAt: new Date(r.created_at as string).toISOString(),
+      updatedAt: new Date(r.updated_at as string).toISOString(),
       deleted: r.deleted_at !== null,
       deletedBy: (r.deleted_by_id as string | null) ?? null,
       shares: shares.filter((x) => x.split_id === id).map((x) => ({ userId: x.user_id as string, paise: x.paise as number })),
@@ -440,8 +448,10 @@ export interface BalanceBreakdown {
 
 /**
  * Net per counterpart (deleted accounts included, as in `balances()`) split into parts: one per group, plus one (`groupId: null`) for splits and
- * settlements outside any group. Positive = they owe `userId`. Zero parts and zero nets are dropped;
- * deleted groups keep their part (the debt is real). People are sorted by |net| desc.
+ * settlements outside any group. Positive = they owe `userId`. Zero parts are dropped, but a person whose
+ * open parts add up to zero stays (they can still be settled). Deleted groups keep their part (the debt is
+ * real). People are sorted by |net| desc; parts oldest group first, outside groups last: the order a
+ * settle-up pays them down (`divideSettleUp`).
  */
 export async function balanceBreakdown(em: EntityManager, userId: string): Promise<BalanceBreakdown[]> {
   const result = await rows(
@@ -457,9 +467,9 @@ export async function balanceBreakdown(em: EntityManager, userId: string): Promi
          union all select user_id, group_id, case direction when 'paid' then -paise else paise end from settlements where deleted_at is null and with_user_id = ?
        ) t join users u on u.id = t.other_id
        left join groups g on g.id = t.group_id
-      group by t.other_id, t.group_id, g.name, u.name, u.orb_hue
+      group by t.other_id, t.group_id, g.name, g.created_at, u.name, u.orb_hue
      having sum(t.net) <> 0
-      order by u.name, t.other_id, g.name nulls last, t.group_id`,
+      order by u.name, t.other_id, g.created_at nulls last, t.group_id`,
     [userId, userId, userId, userId, userId, userId],
   );
   const people = new Map<string, BalanceBreakdown>();
@@ -471,7 +481,7 @@ export async function balanceBreakdown(em: EntityManager, userId: string): Promi
     person.parts.push({ groupId: (r.group_id as string | null) ?? null, groupName: (r.group_name as string | null) ?? null, netPaise: net });
     people.set(id, person);
   }
-  return [...people.values()].filter((p) => p.netPaise !== 0).sort((a, b) => Math.abs(b.netPaise) - Math.abs(a.netPaise));
+  return [...people.values()].sort((a, b) => Math.abs(b.netPaise) - Math.abs(a.netPaise));
 }
 
 export async function splitsToday(em: EntityManager, userId: string, day: string): Promise<number> {
@@ -522,6 +532,42 @@ async function validateParticipants(em: EntityManager, userId: string, input: Sp
 }
 
 /**
+ * Saves at most once per creator and `clientId`: a retry of a form whose reply was lost gets the first
+ * result, with nothing saved, counted or pushed again. The read answers a later retry before any check that
+ * may have changed since (daily limit, membership). Two requests that both pass it are settled by the unique
+ * index: the loser's transaction rolls back and it reads the winner's row. The same id with other content is
+ * refused (409 `client_id_reused`), so an edited form is neither saved twice nor answered with the old one.
+ */
+async function saveOnce<T>(
+  em: EntityManager,
+  table: 'splits' | 'settlements',
+  creatorColumn: 'created_by_id' | 'user_id',
+  userId: string,
+  clientId: string | undefined,
+  content: unknown[],
+  read: (id: string) => Promise<T>,
+  create: (stamp: { clientId: string | null; clientHash: string | null }) => Promise<T>,
+): Promise<T> {
+  if (clientId === undefined) return create({ clientId: null, clientHash: null });
+  const clientHash = createHash('sha256').update(JSON.stringify(content)).digest('hex');
+  const saved = async (): Promise<T | undefined> => {
+    const [r] = await rows(em, `select id, client_hash from ${table} where ${creatorColumn} = ? and client_id = ?`, [userId, clientId]);
+    if (r === undefined) return undefined;
+    if (r.client_hash !== clientHash) throw new HttpError(409, 'client_id_reused');
+    return read(r.id as string);
+  };
+  const earlier = await saved();
+  if (earlier !== undefined) return earlier;
+  try {
+    return await create({ clientId, clientHash });
+  } catch (err) {
+    const winner = await saved();
+    if (winner !== undefined) return winner;
+    throw err;
+  }
+}
+
+/**
  * Saves a split and counts it against the creator's IST-day limit. The
  * counter row is locked `FOR UPDATE` in the same transaction that inserts the
  * split, so parallel requests are serialised and can never exceed the limit.
@@ -533,6 +579,30 @@ export async function createSplit(
   entitlements: EntitlementPort,
   now: Date,
   events: SplitEvents = noSplitEvents,
+): Promise<SplitDto> {
+  // What the form sent, before any default; the countdown ticket is not content.
+  const content = [
+    input.groupId ?? null,
+    input.paise,
+    input.payerUserId,
+    sharesKey(input.shares),
+    input.note ?? null,
+    input.occurredOn ?? null,
+    input.fileIds ?? [],
+  ];
+  return saveOnce(em, 'splits', 'created_by_id', userId, input.clientId, content, (id) => getSplit(em, userId, id), (stamp) =>
+    insertSplit(em, userId, input, stamp, entitlements, now, events),
+  );
+}
+
+async function insertSplit(
+  em: EntityManager,
+  userId: string,
+  input: SplitInput,
+  stamp: { clientId: string | null; clientHash: string | null },
+  entitlements: EntitlementPort,
+  now: Date,
+  events: SplitEvents,
 ): Promise<SplitDto> {
   const occurredOn = input.occurredOn ?? istDay(now);
   validateOccurredOn(occurredOn, now);
@@ -558,6 +628,7 @@ export async function createSplit(
       paise: input.paise,
       note: input.note ?? null,
       occurredOn,
+      ...stamp,
     } as never);
     for (const s of input.shares) tem.create(SplitShareSchema, { split: split.id, user: s.userId, paise: s.paise } as never);
     await tem.flush();
@@ -602,6 +673,8 @@ export interface SettlementDto {
   createdBy: string;
   createdAt: string;
   deleted: boolean;
+  /** Set when one settle-up was divided over several groups: every row of it has it, and it is the id of one. */
+  settleUpId: string | null;
 }
 
 export interface SettlementInput {
@@ -611,41 +684,46 @@ export interface SettlementInput {
   groupId?: string | undefined;
   occurredOn?: string | undefined;
   note?: string | undefined;
+  clientId?: string | undefined;
 }
 
-const SETTLEMENT_COLUMNS = `id, user_id, with_user_id, group_id, direction, paise, note, deleted_at, created_at, to_char(occurred_on, 'YYYY-MM-DD') as occurred_on`;
+/**
+ * `whole_net` is set only on the row that stands for a divided settle-up (its id is the `settle_up_id`):
+ * the money of all its rows together, positive when the recorder paid.
+ */
+const SETTLEMENT_COLUMNS = `id, user_id, with_user_id, group_id, settle_up_id, direction, paise, note, deleted_at, created_at, to_char(occurred_on, 'YYYY-MM-DD') as occurred_on,
+  (select sum(case p.direction when 'paid' then p.paise else -p.paise end) from settlements p where p.settle_up_id = settlements.id) as whole_net`;
 
-/** One settlement row as `userId` sees it. */
-function settlementDto(userId: string, r: Record<string, unknown>): SettlementDto {
+/**
+ * One settlement row as `userId` sees it. With `whole`, a party sees the row that stands for a divided
+ * settle-up as that settle-up: the money that moved, in no group.
+ */
+function settlementDto(userId: string, r: Record<string, unknown>, whole: boolean): SettlementDto {
   const recorder = r.user_id as string;
   const other = r.with_user_id as string;
-  const direction = r.direction as 'paid' | 'received';
   const party = recorder === userId || other === userId;
+  const net = whole && party && r.whole_net !== null ? Number(r.whole_net) : null;
+  const direction = net === null ? (r.direction as 'paid' | 'received') : net < 0 ? 'received' : 'paid';
   return {
     id: r.id as string,
-    groupId: (r.group_id as string | null) ?? null,
+    groupId: net === null ? ((r.group_id as string | null) ?? null) : null,
     fromUserId: direction === 'paid' ? recorder : other,
     toUserId: direction === 'paid' ? other : recorder,
     withUserId: party ? (recorder === userId ? other : recorder) : null,
     direction: !party ? null : recorder === userId ? direction : direction === 'paid' ? 'received' : 'paid',
-    paise: r.paise as number,
+    paise: net === null ? (r.paise as number) : Math.abs(net),
     occurredOn: r.occurred_on as string,
     note: (r.note as string | null) ?? null,
     createdBy: recorder,
     createdAt: new Date(r.created_at as string).toISOString(),
     deleted: r.deleted_at !== null,
+    settleUpId: (r.settle_up_id as string | null) ?? null,
   };
-}
-
-/** Settlement `id` as `userId` sees it. */
-async function toSettlementDto(em: EntityManager, userId: string, id: string): Promise<SettlementDto> {
-  const [r] = await rows(em, `select ${SETTLEMENT_COLUMNS} from settlements where id = ?`, [id]);
-  return settlementDto(userId, r!);
 }
 
 /**
  * One settlement, deleted ones included (so a phone can tell its link is stale). A party sees it, and so does a
- * current member of its group; anyone else gets a 404.
+ * current member of its group; anyone else gets a 404. The id of a divided settle-up gives a party the whole of it.
  */
 export async function getSettlement(em: EntityManager, userId: string, id: string): Promise<SettlementDto> {
   const [r] = await rows(em, `select ${SETTLEMENT_COLUMNS} from settlements where id = ?`, [id]);
@@ -653,9 +731,43 @@ export async function getSettlement(em: EntityManager, userId: string, id: strin
   const groupId = (r.group_id as string | null) ?? null;
   const party = r.user_id === userId || r.with_user_id === userId;
   if (!party && (groupId === null || !(await memberIds(em, groupId)).has(userId))) throw new HttpError(404, 'not_found');
-  return settlementDto(userId, r);
+  return settlementDto(userId, r, true);
 }
 
+/**
+ * Divides a settle-up made outside any group over the parts of the pair's balance (`balanceBreakdown` order).
+ * `money` and the result are signed like a part's net: positive pays down what they owe the caller. A result
+ * entry per scope that moves (`null` is outside groups); the entries add up to `money`.
+ *
+ * - The whole total or more (in its direction, or a total of zero): every part closes, the ones that point the
+ *   other way too, so their entries have the opposite direction. What is paid beyond the total stays outside groups.
+ * - Less, or against the total: only parts that point the same way as the money are paid down, in order, and
+ *   what is left over stays outside groups.
+ */
+function divideSettleUp(parts: BalancePart[], money: number): [string | null, number][] {
+  const total = parts.reduce((sum, p) => sum + p.netPaise, 0);
+  const moves = new Map<string | null, number>();
+  const move = (groupId: string | null, paise: number) => moves.set(groupId, (moves.get(groupId) ?? 0) + paise);
+  if (money * total >= 0 && Math.abs(money) >= Math.abs(total)) {
+    for (const p of parts) move(p.groupId, p.netPaise);
+    move(null, money - total);
+  } else {
+    const way = Math.sign(money);
+    let left = Math.abs(money);
+    for (const p of parts.filter((x) => Math.sign(x.netPaise) === way)) {
+      const paid = Math.min(left, Math.abs(p.netPaise));
+      move(p.groupId, way * paid);
+      left -= paid;
+    }
+    move(null, way * left);
+  }
+  return [...moves].filter(([, paise]) => paise !== 0);
+}
+
+/**
+ * A settle-up in a group is one row there. One without a group (Overview) settles the pair's whole balance, so
+ * it is divided over the parts that make it up, one row each; `paise` 0 cancels parts that add up to nothing.
+ */
 export async function createSettlement(
   em: EntityManager,
   userId: string,
@@ -663,27 +775,76 @@ export async function createSettlement(
   now: Date,
   events: SplitEvents = noSplitEvents,
 ): Promise<SettlementDto> {
+  const note = input.note?.trim() || null;
+  const content = [input.withUserId, input.paise, input.direction, input.groupId ?? null, input.occurredOn ?? null, note];
+  return saveOnce(em, 'settlements', 'user_id', userId, input.clientId, content, (id) => getSettlement(em, userId, id), (stamp) =>
+    insertSettlement(em, userId, input, note, stamp, now, events),
+  );
+}
+
+async function insertSettlement(
+  em: EntityManager,
+  userId: string,
+  input: SettlementInput,
+  note: string | null,
+  stamp: { clientId: string | null; clientHash: string | null },
+  now: Date,
+  events: SplitEvents,
+): Promise<SettlementDto> {
   const { withUserId, paise, direction, groupId } = input;
   const occurredOn = input.occurredOn ?? istDay(now);
   validateOccurredOn(occurredOn, now);
-  if (groupId !== undefined) {
-    const members = await memberIds(em, groupId);
-    // A person who left can still be settled with, so old debts can be cleared (they were once a member).
-    if (!members.has(userId) || !(members.has(withUserId) || (await everMember(em, groupId, withUserId)))) {
-      throw new HttpError(403, 'forbidden');
+  // One transaction: the rows of a settle-up are saved together or not at all.
+  const id = await em.transactional(async (tem) => {
+    // One settle-up per pair at a time: the next one reads what this one closed.
+    await tem.execute('select pg_advisory_xact_lock(hashtextextended(?, 0))', [[userId, withUserId].sort().join(':')] as never[]);
+    const parts =
+      groupId === undefined ? ((await balanceBreakdown(tem, userId)).find((p) => p.userId === withUserId)?.parts ?? []) : [];
+    const open =
+      groupId === undefined
+        ? parts.reduce((sum, p) => sum + p.netPaise, 0)
+        : ((await balances(tem, userId, groupId)).find((b) => b.userId === withUserId)?.netPaise ?? 0);
+    // No money only to cancel parts that add up to nothing.
+    if (paise === 0 && (open !== 0 || parts.length === 0)) throw new HttpError(400, 'bad_request');
+    const money = direction === 'received' ? paise : -paise;
+    // The right direction and at most what is open.
+    const paysDown = money * open >= 0 && Math.abs(money) <= Math.abs(open);
+    // A deleted account can only be paid down (#40): deletion removed its memberships and connections, so the
+    // open balance is what allows the write, and nothing new can be owed by or to it.
+    const closing = paysDown && !(await liveUserExists(tem, withUserId));
+    if (groupId !== undefined) {
+      const members = await memberIds(tem, groupId);
+      // A person who left can still be settled with, so old debts can be cleared (they were once a member).
+      if (!members.has(userId) || !(closing || members.has(withUserId) || (await everMember(tem, groupId, withUserId)))) {
+        throw new HttpError(403, 'forbidden');
+      }
     }
-  }
-  if (withUserId === userId || !(await existingUserIds(em, [withUserId])).has(withUserId)) {
-    throw new HttpError(400, 'invalid_members');
-  }
-  if (groupId === undefined) await requireConnected(em, userId, [withUserId]);
-  const s = em.create(
-    SettlementSchema,
-    { user: userId, withUser: withUserId, group: groupId ?? null, paise, direction, occurredOn, note: input.note?.trim() || null } as never,
-  );
-  await em.flush();
+    if (!closing) {
+      if (withUserId === userId || !(await liveUserExists(tem, withUserId))) throw new HttpError(400, 'invalid_members');
+      // Paying down an open balance needs no connection: someone who left a shared group still owes.
+      if (groupId === undefined && !paysDown) await requireConnected(tem, userId, [withUserId]);
+    }
+    const moves: [string | null, number][] = groupId === undefined ? divideSettleUp(parts, money) : [[groupId, money]];
+    const leadId = crypto.randomUUID();
+    const settleUpId = moves.length > 1 ? leadId : null;
+    for (const [i, [group, moved]] of moves.entries()) {
+      tem.create(SettlementSchema, {
+        ...(i === 0 ? { id: leadId, ...stamp } : {}),
+        settleUpId,
+        user: userId,
+        withUser: withUserId,
+        group,
+        paise: Math.abs(moved),
+        // Money that pays down what they owe was received; the other way it was paid.
+        direction: moved > 0 ? 'received' : 'paid',
+        occurredOn,
+        note,
+      } as never);
+    }
+    return leadId;
+  });
   await events.settlement(em, userId, withUserId, paise, groupId);
-  return toSettlementDto(em, userId, s.id);
+  return getSettlement(em, userId, id);
 }
 
 interface SettlementQuery {
@@ -695,7 +856,8 @@ interface SettlementQuery {
 
 /**
  * Non-deleted settlements, newest first, one page. A group's list needs current membership and holds every
- * settlement in the group; `withUserId` lists only those between the caller and that person.
+ * settlement in the group; `withUserId` lists only those between the caller and that person. Without a group, a
+ * divided settle-up is listed once, as a whole.
  */
 export async function listSettlements(
   em: EntityManager,
@@ -708,6 +870,10 @@ export async function listSettlements(
   if (q.groupId !== undefined) {
     where += ' and group_id = ?';
     params.push(q.groupId);
+  } else {
+    // One entry per settle-up. Its other rows show only if the one standing for it is gone (its group was removed).
+    where +=
+      ' and (settle_up_id is null or settle_up_id = id or not exists (select 1 from settlements l where l.id = settlements.settle_up_id))';
   }
   if (q.withUserId !== undefined) {
     where += ' and ((user_id = ? and with_user_id = ?) or (user_id = ? and with_user_id = ?))';
@@ -722,7 +888,7 @@ export async function listSettlements(
     `select ${SETTLEMENT_COLUMNS} from settlements where ${where} order by occurred_on desc, date_trunc('milliseconds', created_at) desc, id desc limit ?`,
     [...params, q.limit],
   );
-  const items = found.map((r) => settlementDto(userId, r));
+  const items = found.map((r) => settlementDto(userId, r, q.groupId === undefined));
   const last = items[items.length - 1];
   return {
     items,
@@ -730,7 +896,10 @@ export async function listSettlements(
   };
 }
 
-/** Soft delete by the recorder or the other person; anyone else, a missing or an already deleted one is a 404. */
+/**
+ * Soft delete by the recorder or the other person; anyone else, a missing or an already deleted one is a 404.
+ * Deleting any row of a divided settle-up removes all of it: it was one payment.
+ */
 export async function deleteSettlement(
   em: EntityManager,
   userId: string,
@@ -738,17 +907,27 @@ export async function deleteSettlement(
   now: Date,
   events: SplitEvents = noSplitEvents,
 ): Promise<void> {
+  const [found] = await rows(
+    em,
+    'select coalesce(settle_up_id, id) as settle_up from settlements where id = ? and (user_id = ? or with_user_id = ?)',
+    [id, userId, userId],
+  );
+  if (found === undefined) throw new HttpError(404, 'not_found');
+  const settleUp = found.settle_up as string;
   const done = await rows(
     em,
     `update settlements set deleted_at = ?, deleted_by_id = ?, updated_at = now()
-      where id = ? and deleted_at is null and (user_id = ? or with_user_id = ?)
-      returning user_id, with_user_id, paise, group_id`,
-    [now.toISOString(), userId, id, userId, userId],
+      where deleted_at is null and (id = ? or settle_up_id = ?)
+      returning user_id, with_user_id, direction, paise, group_id`,
+    [now.toISOString(), userId, settleUp, settleUp],
   );
   if (done.length === 0) throw new HttpError(404, 'not_found');
   const r = done[0]!;
   const counterpart = (r.user_id === userId ? r.with_user_id : r.user_id) as string;
-  await events.settlementDeleted(em, userId, counterpart, id, r.paise as number, (r.group_id as string | null) ?? undefined);
+  const paise = Math.abs(done.reduce((sum, x) => sum + (x.direction === 'paid' ? 1 : -1) * (x.paise as number), 0));
+  const groupId = done.length === 1 ? ((r.group_id as string | null) ?? undefined) : undefined;
+  // The id the settle-up was saved under: the one a phone linked its payment to.
+  await events.settlementDeleted(em, userId, counterpart, settleUp, paise, groupId);
 }
 
 export interface SplitPatch {
@@ -792,37 +971,39 @@ export async function updateSplit(
   if (!(await canSeeSplit(em, userId, splitId))) throw new HttpError(404, 'not_found');
   // An edit that changes nothing is not an edit: no updatedBy, no push.
   if (Object.values(patch).every((v) => v === undefined)) return (await toSplitDtos(em, [splitId]))[0]!;
-  const split = await em.findOneOrFail(SplitSchema, { id: splitId });
-  const groupId = split.group?.id;
-  const current = (await em.find(SplitShareSchema, { split: splitId })).map((x) => ({ userId: x.user.id, paise: x.paise }));
-  const before = new Set([split.payer.id, ...current.map((x) => x.userId)]);
-  const next = {
-    groupId,
-    paise: patch.paise ?? split.paise,
-    payerUserId: patch.payerUserId ?? split.payer.id,
-    shares: patch.shares ?? current,
-  };
-  // Only a real change to the money or the people is validated: a note or photo edit always goes through.
-  if (moneyChanged(split, current, next)) await validateParticipants(em, userId, next, before);
-  const detached = await em.transactional(async (tem) => {
-    // Lock the row, then check it is still live: a concurrent delete cannot be edited.
+  const { detached, groupId, before } = await em.transactional(async (tem) => {
+    // Lock the row first and read it after: what a concurrent edit just saved is what this one changes, so
+    // the shares always add up to the amount. It also refuses to edit a split deleted meanwhile.
     const locked = await rows(tem, 'select deleted_at from splits where id = ? for update', [splitId]);
     if (locked[0]!.deleted_at !== null) throw new HttpError(404, 'not_found');
-    const row = await tem.findOneOrFail(SplitSchema, { id: splitId });
+    const row = await tem.findOneOrFail(SplitSchema, { id: splitId }, { refresh: true });
+    const groupId = row.group?.id;
+    const current = (await tem.find(SplitShareSchema, { split: splitId }, { refresh: true })).map((x) => ({ userId: x.user.id, paise: x.paise }));
+    const before = new Set([row.payer.id, ...current.map((x) => x.userId)]);
+    const next = {
+      groupId,
+      paise: patch.paise ?? row.paise,
+      payerUserId: patch.payerUserId ?? row.payer.id,
+      shares: patch.shares ?? current,
+    };
+    // Only a real change to the money or the people is validated: a note or photo edit always goes through.
+    if (moneyChanged(row, current, next)) await validateParticipants(tem, userId, next, before);
     if (patch.paise !== undefined) row.paise = patch.paise;
     if (patch.payerUserId !== undefined) row.payer = tem.getReference(UserSchema, patch.payerUserId);
     if (patch.note !== undefined) row.note = patch.note;
     if (patch.occurredOn !== undefined) row.occurredOn = patch.occurredOn;
     row.updatedBy = tem.getReference(UserSchema, userId);
+    // Set by hand: a change to the shares alone leaves the split row's own columns as they were.
+    row.updatedAt = new Date();
     if (patch.shares !== undefined) {
       await tem.nativeDelete(SplitShareSchema, { split: splitId });
       for (const sh of patch.shares) tem.create(SplitShareSchema, { split: splitId, user: sh.userId, paise: sh.paise } as never);
     }
     await tem.flush();
     // `fileIds` sets the photo set exactly: new ones attach, the ones left out are detached and deleted after commit.
-    if (patch.fileIds === undefined) return [];
+    if (patch.fileIds === undefined) return { detached: [], groupId, before };
     await attachFiles(tem, userId, patch.fileIds, { splitId });
-    return detachSplitFilesExcept(tem, splitId, patch.fileIds);
+    return { detached: await detachSplitFilesExcept(tem, splitId, patch.fileIds), groupId, before };
   });
   await removeFilesQuietly(em, blobs, detached);
   // A one to one split tells the people it had before the edit too (one may have been taken off it).

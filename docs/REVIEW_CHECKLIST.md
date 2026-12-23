@@ -131,14 +131,14 @@ Check this in every final review, not only for the screens a change touches.
 ## Payment alerts and popups (#143-#147)
 - [ ] Alerts run only while the alerts switch is on: the SMS receiver is enabled and disabled by `AlertsSwitch`; off means no background work and a cancelled queued read (#144).
 - [ ] The SMS receiver gates in memory and stores, logs or passes on no text; no message text in WorkManager input or a `data class` outside `ContractHost.kt`.
-- [ ] Only one engine ingests at a time (the ingest lease, owner-keyed); a lease is released on every exit path, including a thrown attach and a destroyed engine.
+- [ ] Only one engine ingests at a time (the ingest lease, owner-keyed); a lease is released on every exit path, including a thrown attach and a destroyed engine; a gone engine's owner is retired, not only released.
 - [ ] A write from another engine is followed by `ledgerChangedElsewhere` and `notifyExternalWrite()`.
 - [ ] A notified payment is never posted again; a payment that is handled, or no longer dated today IST, is cancelled.
 - [ ] The lock-screen version says only "New payment" (child and summary), and hidden amounts stay masked in the full text.
 - [ ] A today payment is not in Just paid, Home and `/today` read the same list, and a body tap opens the payment it names (`/txn/<id>` only).
 - [ ] The popup asks for the app lock first and never shows payment data while locked.
 - [ ] The popup and background engines open the ledger with `allowFreshStart: false`: they never create keys, set a file aside or recreate the DB.
-- [ ] `openAppAt` and launch routes accept only `/txn/<digits>` and `/paywall` (and `/scan`, `fincy://popup/...` in Dart); one popup per notification tap.
+- [ ] `openAppAt` and launch routes accept only `/txn/<digits>`, `/paywall` and `/balance-checks` (and `/scan`, `fincy://popup/...` in Dart); one popup per notification tap.
 - [ ] Home "Today's transactions", `/today` and the notifications show the same payments and count; a card tap opens `/today` at that payment; the list rolls over at IST midnight.
 - [ ] The Settings alerts switch shows on only with the stored flag and the OS notification permission, and the SMS disclosure sentence (`disclosureAlerts`) shows before `RECEIVE_SMS` is requested.
 - [ ] Split from a payment marks it handled; a failure of that mark never fails the saved split.
@@ -161,6 +161,7 @@ Check this in every final review, not only for the screens a change touches.
 - [ ] A payment the user split counts only their share in the month, budgets and Insights; edit relinks the share and delete clears it; a payment paid by someone else links nothing.
 - [ ] Swipe: a leftward drag past 30% or a fling opens the drawer; a vertical drag scrolls; a rightward drag does nothing; credits, linked and excluded rows are not swipeable; screen readers get a "Split" action.
 - [ ] Removing a member, leaving or deleting a group with an unsettled balance is refused with a clear message.
+- [ ] A settled person's page still opens with the history and offers no settle action; "Not found" is only for a person the user shares nothing with.
 - [ ] A split with someone not on Fincy is blocked ("needs to join Fincy first"); the invite message is sent by the user; no select-all, no list upload, no `READ_CONTACTS`.
 - [ ] Phone numbers never appear in logs, errors or push bodies; the add-person note is shown.
 - [ ] A file is read only by the people in its group or split (404 otherwise, including a member who left); S3 stays private with SSE; `BLOB_BUCKET` is set in production.

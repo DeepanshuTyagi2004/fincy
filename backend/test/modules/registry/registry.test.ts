@@ -77,9 +77,9 @@ describe('summarise rounding', () => {
 });
 
 describe('POST /v1/registry/votes', () => {
-  it('accepts health and investments votes', async () => {
+  it('refuses a health vote: medical categories are never shared (#20)', async () => {
     const u = await voter();
-    await vote(u.auth, HASH, 'health').expect(204);
+    await vote(u.auth, HASH, 'health').expect(400);
     await vote(u.auth, HASH, 'investments').expect(204);
   });
 

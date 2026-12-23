@@ -52,7 +52,8 @@ object AlertActions {
             .putExtra(EXTRA_ACTION, action)
             .putExtra(EXTRA_PAISE, paise)
             .putExtra(EXTRA_PAYEE, payee)
-            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            // Clear the task: a popup left under a picker must not come back for this tap.
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)
         val slot = if (action == AlertLayout.ACTION_SPLIT) 1 else 2
         return PendingIntent.getActivity(context, requestCode(txnId, slot), intent, FLAGS)
     }

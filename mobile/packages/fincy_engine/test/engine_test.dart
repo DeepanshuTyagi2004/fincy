@@ -507,6 +507,34 @@ void main() {
       },
     );
 
+    test('a confirmed pattern that drifts keeps sorting the older '
+        'payments', () async {
+      await seedCanteen(count: 10, amount: 8000);
+      final before = await canteen();
+      await engine.confirmPattern(before.id, category: 'office');
+      final old = [for (final e in await ledger()) e.id];
+
+      // Dearer later payments move the detected band.
+      await seedCanteen(count: 40, amount: 40000);
+
+      final after = await canteen();
+      expect(after.id, isNot(before.id));
+      expect(after.status, PatternStatus.confirmed);
+      final entries = await ledger();
+      for (final e in entries) {
+        expect(e.category, 'office', reason: '${e.amount}');
+        expect(e.patternId, after.id);
+      }
+      expect(entries.map((e) => e.id), containsAll(old));
+
+      // The rule is no wider than the two bands together.
+      await seedCanteen(count: 1, amount: 90000);
+      final outside = (await ledger()).singleWhere(
+        (e) => e.amount.value == 90000,
+      );
+      expect(outside.patternId, isNull);
+    });
+
     test('watchPatterns emits again when a pattern changes', () async {
       await seedRides();
       final seen = <PatternStatus>[];
@@ -685,5 +713,46 @@ void main() {
       final back = await canteen();
       expect(back.status, PatternStatus.suggested);
     });
+  });
+
+  test('a generic card-bill receipt is a transfer, not income (#70)', () async {
+    IncomingSms receipt(String body) => IncomingSms(
+      sender: 'AD-ICICIB',
+      body: RawText(body),
+      receivedAt: DateTime.utc(2026, 12, 7, 10),
+    );
+    // Synthetic wording that no template fits.
+    await engine.ingest([
+      receipt(
+        'Payment of Rs 2,000.00 has been received on your ICICI Bank Credit '
+        'Card XX1234 through UPI. UPI Ref no 400000000001.',
+      ),
+      receipt(
+        'We have received a payment of Rs 3,000.00 for A/c. It is credited to '
+        'your card ending 1234. Ref no 400000000002.',
+      ),
+      receipt(
+        'Payment of Rs 4,000.00 towards your Credit Card XX1234 has been '
+        'received. Ref no 400000000003.',
+      ),
+    ]);
+    expect([
+      for (final e in await ledger()) e.ledgerClass,
+    ], everyElement(LedgerClass.transfer));
+    expect(await ledger(), hasLength(3));
+  });
+
+  test('a refund to a card is not read as a bill receipt (#70)', () async {
+    await engine.ingest([
+      IncomingSms(
+        sender: 'AD-ICICIB',
+        body: RawText(
+          'Refund of payment Rs 700.00 credited to your ICICI Bank Credit Card '
+          'XX1234. Ref no 400000000004.',
+        ),
+        receivedAt: DateTime.utc(2026, 12, 7, 10),
+      ),
+    ]);
+    expect((await ledger()).single.ledgerClass, LedgerClass.income);
   });
 }

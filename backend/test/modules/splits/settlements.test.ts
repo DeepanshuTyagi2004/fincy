@@ -2,6 +2,8 @@ import request from 'supertest';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { createApp } from '../../../src/app.js';
 import { signAccessToken } from '../../../src/http/access-token.js';
+import { deleteAccount } from '../../../src/modules/auth/auth.service.js';
+import { cleanupDeletedAccount } from '../../../src/modules/wiring.js';
 import { noPremium, type EntitlementPort } from '../../../src/modules/ports.js';
 import { createSplitEvents, noSplitEvents, type PushJob } from '../../../src/modules/push/push.service.js';
 import { ConnectionSchema, GroupMemberSchema, GroupSchema } from '../../../src/modules/splits/splits.entity.js';
@@ -81,6 +83,7 @@ describe('POST /v1/settlements (date and note)', () => {
       createdBy: a.id,
       createdAt: expect.stringMatching(/Z$/),
       deleted: false,
+      settleUpId: null,
     });
   });
 
@@ -125,6 +128,69 @@ describe('POST /v1/settlements (date and note)', () => {
       direction: 'paid',
       withUserId: b.id,
     });
+  });
+});
+
+describe('POST /v1/settlements with a deleted account (#40)', () => {
+  const remove = (u: { id: string }) => deleteAccount(db.orm.em.fork(), u.id, cleanupDeletedAccount);
+  const post = (from: { id: string }, to: { id: string }, body: Record<string, unknown>) =>
+    send('post', '/v1/settlements', from.id, { withUserId: to.id, ...body });
+  /** `payer` paid 2000, split in half with `other`. */
+  const owe = async (payer: { id: string }, other: { id: string }, groupId?: string) => {
+    const res = await send('post', '/v1/splits', payer.id, {
+      groupId,
+      paise: 2000,
+      payerUserId: payer.id,
+      shares: [
+        { userId: payer.id, paise: 1000 },
+        { userId: other.id, paise: 1000 },
+      ],
+    });
+    expect(res.status).toBe(201);
+  };
+
+  it('closes an open group balance, so the group can be left and deleted; nobody is told', async () => {
+    const [a, b, gone] = [await user(), await user(), await user()];
+    const g = await group('Flat', a, b, gone);
+    await owe(a, gone, g);
+    await owe(gone, b, g);
+    await remove(gone);
+    expect((await send('delete', `/v1/groups/${g}`, a.id)).status).toBe(409);
+    jobs.length = 0;
+
+    const received = await post(a, gone, { groupId: g, paise: 1000, direction: 'received' });
+    expect(received.status).toBe(201);
+    expect((await post(b, gone, { groupId: g, paise: 1000, direction: 'paid' })).status).toBe(201);
+    expect(jobs).toEqual([]);
+    expect(await net(a, gone)).toBe(0);
+    expect((await send('delete', `/v1/groups/${g}/members/${b.id}`, b.id)).status).toBe(204);
+    expect((await send('delete', `/v1/groups/${g}`, a.id)).status).toBe(204);
+  });
+
+  it('closes a one to one balance, in parts', async () => {
+    const [a, gone] = await pair();
+    await owe(a, gone);
+    await remove(gone);
+    expect((await post(a, gone, { paise: 400, direction: 'received' })).status).toBe(201);
+    expect((await post(a, gone, { paise: 600, direction: 'received' })).status).toBe(201);
+    expect(await net(a, gone)).toBe(0);
+  });
+
+  it('refuses anything that does not pay down what is open', async () => {
+    const [a, stranger] = [await user(), await user()];
+    const [, gone] = [a, await user()];
+    const g = await group('Flat', a, gone);
+    await owe(a, gone, g);
+    await remove(gone);
+    const refused = async (from: { id: string }, body: Record<string, unknown>) => (await post(from, gone, body)).status;
+    // Wrong direction, more than is owed, no balance in that scope, and a caller with no balance.
+    expect(await refused(a, { groupId: g, paise: 1000, direction: 'paid' })).toBe(403);
+    expect(await refused(a, { groupId: g, paise: 1001, direction: 'received' })).toBe(403);
+    expect(await refused(stranger, { groupId: g, paise: 1000, direction: 'received' })).toBe(403);
+    expect(await refused(stranger, { paise: 1000, direction: 'received' })).toBe(400);
+    expect((await post(a, gone, { groupId: g, paise: 1000, direction: 'received' })).status).toBe(201);
+    expect(await refused(a, { groupId: g, paise: 1, direction: 'received' })).toBe(403);
+    expect(await refused(a, { paise: 1, direction: 'received' })).toBe(400);
   });
 });
 

@@ -82,10 +82,12 @@ class UpiAppMsg {
 }
 
 /// One payment-app notification the listener queued. Carries text: wrap in
-/// `RawText` on arrival. [key] is the system notification key; [postedAtMillis]
-/// is UTC epoch milliseconds.
+/// `RawText` on arrival. [id] names this one queued item; [key] is the system
+/// notification key, which apps reuse; [postedAtMillis] is UTC epoch
+/// milliseconds.
 class NotificationMsg {
   NotificationMsg({
+    required this.id,
     required this.key,
     required this.packageName,
     required this.title,
@@ -93,6 +95,7 @@ class NotificationMsg {
     required this.postedAtMillis,
   });
 
+  String id;
   String key;
   String packageName;
   String title;
@@ -299,10 +302,10 @@ abstract class FincyHostApi {
   @TaskQueue(type: TaskQueueType.serialBackgroundThread)
   List<NotificationMsg> peekNotifications(int limit);
 
-  /// Android: removes the queued notifications with these keys, once the app
-  /// has ingested them. Unknown keys are ignored. iOS: no-op.
+  /// Android: removes the queued notifications with these [NotificationMsg.id]s,
+  /// once the app has ingested them. Unknown ids are ignored. iOS: no-op.
   @TaskQueue(type: TaskQueueType.serialBackgroundThread)
-  void ackNotifications(List<String> keys);
+  void ackNotifications(List<String> ids);
 
   /// Android: empties the notification queue (access switched off, or the
   /// user's data wiped). iOS: no-op.

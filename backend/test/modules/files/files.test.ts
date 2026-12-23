@@ -77,6 +77,16 @@ const splitBody = (payer: string, other: string, extra: Record<string, unknown> 
 const get = (userId: string, id: string) => api('get', `/v1/files/${id}`, userId);
 
 describe('upload and read', () => {
+  it('stores a camera photo without its location (#55)', async () => {
+    const a = await user();
+    const app1 = Buffer.from('Exif\0\0GPS 12.97,77.59', 'latin1');
+    const photo = Buffer.concat([Buffer.from([0xff, 0xd8, 0xff, 0xe1, 0, app1.length + 2]), app1, Buffer.from([0xff, 0xd9])]);
+    const id = await up(a.id, 'split_photo', photo);
+    const stored = (await blobs.get(`files/${id}`))!;
+    expect(stored).toEqual(Buffer.from([0xff, 0xd8, 0xff, 0xd9]));
+    expect((await sql('select bytes from files where id = ?', [id]))[0].bytes).toBe(4);
+  });
+
   it('upload jpeg returns id and owner can read same bytes', async () => {
     const a = await user();
     const id = await up(a.id);

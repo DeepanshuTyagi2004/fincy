@@ -87,6 +87,18 @@ final class PatternRule {
   /// matching form. Not part of the pattern's identity.
   final String? payeeName;
 
+  /// This rule, widened so it also covers everything [old] covered.
+  PatternRule including(PatternRule old) => PatternRule(
+    weekdays: {...weekdays, ...old.weekdays},
+    startHour: _min(startHour, old.startHour),
+    endHour: _max(endHour, old.endHour),
+    minPaise: _min(minPaise, old.minPaise),
+    maxPaise: _max(maxPaise, old.maxPaise),
+    scope: scope,
+    payeeKey: payeeKey,
+    payeeName: payeeName,
+  );
+
   Map<String, Object?> toJson() => {
     'weekdays': (weekdays.toList()..sort()),
     'startHour': startHour,
@@ -199,7 +211,9 @@ String patternId(PatternKind kind, PatternRule? rule) {
 }
 
 /// True when [t] is covered by a stored rule of [kind]. [payeeCounts] is the
-/// number of payments per payee key, for the new-payee scope.
+/// number of payments per payee key up to and including [t], for the new-payee
+/// scope: "new" is judged when a payment was made, so paying someone again
+/// later never takes their earlier payments out.
 ///
 /// Every rule kind needs a P2P payment: a merchant's category comes from the
 /// merchant, never from a pattern. Insight kinds have no rule and never match.
@@ -244,14 +258,17 @@ List<PatternCandidate> detectPatterns(
     for (final t in recent)
       if (t.p2p) t,
   ];
-  final counts = <String, int>{};
-  for (final t in recent) {
+  // The payments made while their payee was still new, as [matchesRule] says.
+  final seen = <String, int>{};
+  final whileNew = <int>{};
+  for (final t in [...txns]..sort((a, b) => a.atIst.compareTo(b.atIst))) {
     final key = t.payeeKey;
-    if (key != null) counts[key] = (counts[key] ?? 0) + 1;
+    if (key != null) seen[key] = (seen[key] ?? 0) + 1;
+    if (_isNewPayee(t, seen, policy.newPayeeMaxSeen)) whileNew.add(t.id);
   }
   final regular = _regularPayees(p2p, policy);
   return [
-    ..._rides(p2p, counts, policy),
+    ..._rides(p2p, whileNew, policy),
     ...regular,
     ..._recurring(p2p, policy, {for (final c in regular) c.rule!.payeeKey!}),
     ..._habit(recent, PatternKind.foodDelivery, _foodDeliveryIds, policy),
@@ -267,14 +284,12 @@ bool _isNewPayee(PatternTxn t, Map<String, int> counts, int maxSeen) {
 
 List<PatternCandidate> _rides(
   List<PatternTxn> p2p,
-  Map<String, int> counts,
+  Set<int> whileNew,
   PatternPolicy policy,
 ) {
   final fresh = [
     for (final t in p2p)
-      if (t.atIst.weekday <= 5 &&
-          _isNewPayee(t, counts, policy.newPayeeMaxSeen))
-        t,
+      if (t.atIst.weekday <= 5 && whileNew.contains(t.id)) t,
   ];
   final daytime = fresh.where((t) => t.atIst.hour >= 6).length;
   final expected = daytime * policy.windowHours / 18;

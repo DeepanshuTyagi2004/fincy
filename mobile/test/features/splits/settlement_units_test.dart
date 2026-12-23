@@ -23,6 +23,9 @@ final _now = DateTime.utc(2026, 12, 12, 6);
 SplitsRepository _repo(FakeApi api) =>
     SplitsRepository(ApiHarness(api, session: oldSession).client);
 
+Settlement _settlement(String id) =>
+    Settlement.fromJson(settlementJson(id: id));
+
 void main() {
   group('Settlement model', () {
     test('a party sees direction and the other person', () {
@@ -298,7 +301,7 @@ void main() {
       );
       final api = FakeApi()
         ..on('DELETE', '/v1/settlements/s3', (_) => const FakeReply(204));
-      await deleteSettlementLinked(_repo(api), engine, 's3');
+      await deleteSettlementLinked(_repo(api), engine, _settlement('s3'));
       expect(await engine.txnForSettlement('s3'), isNull);
 
       // The server refusing keeps the link.
@@ -315,7 +318,7 @@ void main() {
           (_) => const FakeReply(500, {'error': 'x'}),
         );
       await expectLater(
-        deleteSettlementLinked(_repo(failing), engine, 's4'),
+        deleteSettlementLinked(_repo(failing), engine, _settlement('s4')),
         throwsA(anything),
       );
       expect(await engine.txnForSettlement('s4'), id);

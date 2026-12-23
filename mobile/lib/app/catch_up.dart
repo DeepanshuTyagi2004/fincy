@@ -321,8 +321,18 @@ class CatchUp {
 
   void _begin(DateTime now) {
     _lastBegan = now;
-    unawaited(_leased(_readLocal, kind: 'auto'));
+    unawaited(_leased(_readLocal, kind: 'auto').then((_) => _finishClassify()));
     _pollGmail();
+  }
+
+  /// A background read only runs the quick classify and its process may end
+  /// before the full one (groups, patterns): the open or resume runs it.
+  Future<void> _finishClassify() async {
+    try {
+      await _ref.read(engineProvider).flushClassify();
+    } on Object {
+      // Never logged. Still pending: the next open or resume tries again.
+    }
   }
 
   /// Polls a linked Gmail account, never awaited by a caller that shows a

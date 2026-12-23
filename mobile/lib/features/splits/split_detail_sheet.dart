@@ -143,10 +143,9 @@ class _SplitDetailSheetState extends ConsumerState<SplitDetailSheet> {
       for (final m in ref.watch(peopleProvider).value ?? const <Member>[])
         m.userId: m.name,
       if (e.groupId != null)
-        for (final m
-            in ref.watch(groupDetailProvider(e.groupId!)).value?.members ??
-                const <Member>[])
-          m.userId: m.name,
+        if (ref.watch(groupDetailProvider(e.groupId!)).value case final group?)
+          for (final m in [...group.members, ...group.formerMembers])
+            m.userId: m.name,
     };
     String nameOf(String id) => id == me
         ? l10n.splitsYou

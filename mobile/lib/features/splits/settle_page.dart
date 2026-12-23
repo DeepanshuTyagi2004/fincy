@@ -3,6 +3,7 @@ import 'dart:math' show min;
 import 'package:fincy_engine/fincy_engine.dart' show LedgerEntry, Paise;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:uuid/uuid.dart';
 
 import '../../app/format.dart';
 import '../../app/providers.dart';
@@ -16,12 +17,14 @@ import '../../widgets/fincy_scaffold.dart';
 import '../../widgets/fincy_card.dart';
 import '../../widgets/rings.dart';
 import '../../widgets/states.dart';
+import '../shell/fincy_snack.dart';
 import 'pending_people.dart';
+import 'people_repository.dart';
 import 'settle_payment_picker.dart';
-import 'settlement_link.dart';
 import 'person_view.dart';
 import 'split_date_row.dart';
 import 'split_math.dart';
+import 'split_save.dart';
 import 'splits_repository.dart';
 import 'splits_widgets.dart';
 
@@ -42,6 +45,7 @@ class SettlePage extends ConsumerWidget {
     final l10n = AppLocalizations.of(context);
     final key = (id: id, groupId: groupId);
     final person = ref.watch(personViewProvider(key));
+    final shown = person.value?.named(l10n.splitsSomeone);
     // A refresh shows loading, not the old net: a stale amount must not be
     // shown or prefilled into the settle form.
     final Widget body = person.when(
@@ -52,8 +56,12 @@ class SettlePage extends ConsumerWidget {
         onRetry: () {
           ref
             ..invalidate(balancesProvider)
+            ..invalidate(balanceBreakdownProvider)
             ..invalidate(pendingPeopleProvider)
             ..invalidate(groupDetailProvider)
+            ..invalidate(peopleProvider)
+            ..invalidate(personSplitsProvider)
+            ..invalidate(personSettlementsProvider)
             ..invalidate(personViewProvider(key));
         },
         fallbackTitle: l10n.splitsErrorTitle,
@@ -65,15 +73,15 @@ class SettlePage extends ConsumerWidget {
               title: l10n.splitsNotFoundTitle,
               message: l10n.splitsNotFoundMessage,
             )
-          : _Form(person: view, groupId: groupId),
+          : _Form(person: view.named(l10n.splitsSomeone), groupId: groupId),
     );
     return FincyScaffold(
       body: Column(
         children: [
           SplitsHeader(
-            title: person.value == null
+            title: shown == null
                 ? l10n.splitsSettleUp
-                : l10n.splitsSettleTitle(firstName(person.value!.name)),
+                : l10n.splitsSettleTitle(firstName(shown.name)),
           ),
           Expanded(child: body),
         ],
@@ -105,6 +113,9 @@ class _FormState extends ConsumerState<_Form> {
   String? _error;
   bool _notConnected = false;
 
+  /// Sent with every try of this form: a retry never records a second one.
+  final _clientId = const Uuid().v4();
+
   /// The payment picked to settle with (#187); null for a typed amount.
   LedgerEntry? _payment;
 
@@ -126,44 +137,30 @@ class _FormState extends ConsumerState<_Form> {
       _notConnected = false;
     });
     try {
-      if (person.pending) {
-        await ref.read(pendingPeopleProvider.notifier).addEntries([
-          PendingEntry(
-            memberId: person.id,
-            paise: paid ? paise : -paise,
-            note: null,
-            at: ref.read(nowProvider),
-          ),
-        ]);
-      } else {
-        final payment = _payment;
-        final saved = await ref
-            .read(splitsRepositoryProvider)
-            .settle(
-              withUserId: person.id,
-              paise: paise,
-              paid: paid,
-              groupId: widget.groupId,
-              occurredOn: _day,
-              note: _note.text.trim().isEmpty ? null : _note.text.trim(),
-            );
-        // Saved: a failed link never fails it.
-        if (payment != null) {
-          await linkSettlement(
-            ref.read(engineProvider),
-            txnId: payment.id,
-            settlementId: saved.id,
-            settledPaise: paise,
+      await ref
+          .read(splitSaverProvider)
+          .settle(
+            person,
+            groupId: widget.groupId,
+            paise: paise,
+            paid: paid,
+            day: _day,
+            note: _note.text.trim().isEmpty ? null : _note.text.trim(),
+            clientId: _clientId,
+            txnId: _payment?.id,
           );
-        }
-      }
-      refreshSplits(ref);
-      ref.invalidate(
-        personViewProvider((id: person.id, groupId: widget.groupId)),
-      );
       if (mounted) leave(context);
     } on Object catch (e) {
-      if (mounted) {
+      if (mounted && isAlreadySaved(e)) {
+        // An earlier try got through. The fresh balance rebuilds this form,
+        // so say it in a snack and show the history behind.
+        showFincySnack(
+          ScaffoldMessenger.of(context),
+          AppLocalizations.of(context).splitsAlreadySaved,
+        );
+        refreshSplits(ref);
+        leave(context);
+      } else if (mounted) {
         setState(() {
           _busy = false;
           _notConnected = isNotConnected(e);
@@ -223,6 +220,7 @@ class _FormState extends ConsumerState<_Form> {
     final text = Theme.of(context).textTheme;
     final person = widget.person;
     final net = person.net;
+    final cancelsOut = person.cancelsOut;
 
     // The hero shows what is being recorded: the typed amount, live.
     final typed = parsePaise(_amount.text) ?? 0;
@@ -241,11 +239,16 @@ class _FormState extends ConsumerState<_Form> {
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   Text(
-                    _iOwe ? l10n.splitsPaying : l10n.splitsReceiving,
+                    cancelsOut
+                        ? l10n.splitsNoMoney
+                        : _iOwe
+                        ? l10n.splitsPaying
+                        : l10n.splitsReceiving,
                     style: text.bodyMedium!.copyWith(color: colors.text2),
                   ),
                   AmountText(
                     Paise(typed),
+                    paise: typed % 100 != 0,
                     sign: _iOwe || typed == 0
                         ? AmountSign.none
                         : AmountSign.income,
@@ -274,22 +277,24 @@ class _FormState extends ConsumerState<_Form> {
           // Clear of the node travelling on the outer ring.
           const SizedBox(height: Space.s16),
           Text(
-            net == 0
+            cancelsOut
+                ? l10n.splitsCancelOut(person.name)
+                : net == 0
                 ? l10n.splitsSettledWith(person.name)
                 : _iOwe
                 ? l10n.splitsYouOweAmount(
                     person.name,
-                    formatRupees(Paise(-net)),
+                    formatRupees(Paise(-net), paise: net % 100 != 0),
                   )
                 : l10n.splitsOwesYouAmount(
                     person.name,
-                    formatRupees(Paise(net)),
+                    formatRupees(Paise(net), paise: net % 100 != 0),
                   ),
             textAlign: TextAlign.center,
             style: text.bodyMedium!.copyWith(color: colors.text3),
           ),
           // Pending people have no server settle-up: nothing to link.
-          if (!person.pending) ...[
+          if (!person.pending && !cancelsOut) ...[
             const SizedBox(height: Space.s24),
             SettlePaymentPicker(
               receiving: !_iOwe,
@@ -321,18 +326,19 @@ class _FormState extends ConsumerState<_Form> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                TextField(
-                  key: const ValueKey('settle-amount'),
-                  controller: _amount,
-                  onChanged: (_) => setState(() {}),
-                  keyboardType: const TextInputType.numberWithOptions(
-                    decimal: true,
+                if (!cancelsOut)
+                  TextField(
+                    key: const ValueKey('settle-amount'),
+                    controller: _amount,
+                    onChanged: (_) => setState(() {}),
+                    keyboardType: const TextInputType.numberWithOptions(
+                      decimal: true,
+                    ),
+                    decoration: InputDecoration(
+                      labelText: l10n.splitsAmount,
+                      prefixText: '₹ ',
+                    ),
                   ),
-                  decoration: InputDecoration(
-                    labelText: l10n.splitsAmount,
-                    prefixText: '₹ ',
-                  ),
-                ),
                 if (!person.pending)
                   TextField(
                     key: const ValueKey('settle-note-field'),
@@ -362,7 +368,13 @@ class _FormState extends ConsumerState<_Form> {
             const NotConnectedNotice(),
           ],
           const SizedBox(height: Space.s16),
-          if (_iOwe)
+          if (cancelsOut)
+            FincyButton(
+              kind: FincyButtonKind.outline,
+              label: l10n.splitsMarkSettled,
+              onPressed: _busy ? null : () => _record(0, paid: false),
+            )
+          else if (_iOwe)
             FincyButton(
               kind: FincyButtonKind.outline,
               label: l10n.splitsRecordPaid,

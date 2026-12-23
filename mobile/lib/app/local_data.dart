@@ -3,8 +3,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../features/alerts/alerts_providers.dart';
 import '../features/alerts/notification_nudge.dart';
 import '../features/alerts/receive_sms.dart';
+import '../features/inbox/inbox_store.dart';
 import '../features/splits/pending_people.dart';
 import '../features/splits/split_snapshot.dart';
+import '../features/transaction/original_sms.dart';
 import 'gmail/gmail_link.dart';
 import 'import_controller.dart';
 import 'key_store.dart';
@@ -99,6 +101,11 @@ Future<void> _wipe(Ref ref) async {
   } on Object {
     throw const LocalWipeFailed();
   }
+  // Both live in memory only and outlast the ledger. The next ledger's ids
+  // start again, so a cached message lookup would answer for the wrong row.
+  ref
+    ..invalidate(inboxProvider)
+    ..invalidate(sourceSmsProvider);
   final keys = ref.read(keyStoreProvider);
   await wipePendingPeople(keys);
   await wipeSplitSnapshots(keys);
@@ -169,18 +176,20 @@ Future<void> _wipeLegacyPendingSettle(KeyStore keys) async {
 /// Whose data is on this phone; null when no one's (a fresh install). Throws
 /// when the key store cannot be read: that is not "no owner", and the caller
 /// must neither wipe nor enter the app on it.
-Future<String?> readDataOwner(Ref ref) async {
-  final bytes = await ref.read(keyStoreProvider).read(dataOwnerKeyName);
+Future<String?> readDataOwner(KeyStore keys) async {
+  final bytes = await keys.read(dataOwnerKeyName);
   if (bytes == null || bytes.isEmpty) return null;
   return String.fromCharCodes(bytes);
 }
 
-/// Records [userId] as the owner of the data on this phone. Best effort.
-Future<void> writeDataOwner(Ref ref, String userId) async {
+/// Records [userId] as the owner of the data on this phone; false when the key
+/// store would not take it.
+Future<bool> writeDataOwner(Ref ref, String userId) async {
   try {
     await ref.read(keyStoreProvider).write(dataOwnerKeyName, userId.codeUnits);
+    return true;
   } on Object {
-    // A failed write only means the next sign-in sees no owner.
+    return false;
   }
 }
 

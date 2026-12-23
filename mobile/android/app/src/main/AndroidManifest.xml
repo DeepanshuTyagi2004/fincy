@@ -78,13 +78,13 @@
         <receiver
             android:name=".alerts.AlertAcceptReceiver"
             android:exported="false"/>
-        <!-- Payment popup (notification buttons): not reachable from other apps. -->
+        <!-- Payment popup (notification buttons): not reachable from other apps. No noHistory:
+             it would lose a split under a picker; PopupActivity closes itself instead. -->
         <activity
             android:name=".popup.PopupActivity"
             android:theme="@style/Theme.Fincy.Popup"
             android:excludeFromRecents="true"
             android:taskAffinity=""
-            android:noHistory="true"
             android:configChanges="orientation|keyboardHidden|keyboard|screenSize|smallestScreenSize|locale|layoutDirection|fontScale|screenLayout|density|uiMode"
             android:windowSoftInputMode="adjustResize"
             android:exported="false"/>

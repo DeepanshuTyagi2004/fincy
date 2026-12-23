@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../app/providers.dart' show ledgerProvider;
+import 'splits_models.dart';
 import 'splits_repository.dart';
 
 /// The payments on this phone that are linked to a settle-up, by settle-up id.
@@ -41,15 +42,15 @@ Future<void> unlinkSettlement(FincyEngine engine, String settlementId) =>
       if (txn != null) await engine.clearSettlementLink(txn);
     });
 
-/// Deletes the settle-up on the server, then unlinks its payment on this
+/// Deletes [settlement] on the server, then unlinks its payment on this
 /// phone. Throws only when the server refuses; the link is then kept.
 Future<void> deleteSettlementLinked(
   SplitsRepository repo,
   FincyEngine engine,
-  String settlementId,
+  Settlement settlement,
 ) async {
-  await repo.deleteSettlement(settlementId);
-  await unlinkSettlement(engine, settlementId);
+  await repo.deleteSettlement(settlement.id);
+  await unlinkSettlement(engine, settlement.linkId);
 }
 
 Future<void> _logged(String what, Future<void> Function() change) async {

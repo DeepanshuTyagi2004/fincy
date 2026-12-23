@@ -537,43 +537,23 @@ class SettingsSectionPage extends ConsumerWidget {
   }
 }
 
-class _PrivacySection extends ConsumerWidget {
+class _PrivacySection extends StatelessWidget {
   const _PrivacySection();
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final colors = context.fincyColors;
-    return asyncFrame(
-      context,
-      ref,
+    return ProfileFrame(
       title: l10n.settingsPrivacy,
-      provider: profileProvider,
-      builder: (user) => ProfileFrame(
-        title: l10n.settingsPrivacy,
-        children: [
-          Text(
-            l10n.privacyBody,
-            style: Theme.of(
-              context,
-            ).textTheme.bodyMedium!.copyWith(color: colors.text2),
-          ),
-          RowGroup(
-            rows: [
-              SwitchRow(
-                icon: Icons.groups_outlined,
-                title: l10n.privacyRegistryTitle,
-                subtitle: l10n.privacyRegistrySubtitle,
-                value: user.registryOptIn,
-                onChanged: (v) => runGuarded(
-                  context,
-                  () => ref.read(profileProvider.notifier).setRegistryOptIn(v),
-                ),
-              ),
-            ],
-          ),
-        ],
-      ),
+      children: [
+        Text(
+          l10n.privacyBody,
+          style: Theme.of(
+            context,
+          ).textTheme.bodyMedium!.copyWith(color: colors.text2),
+        ),
+      ],
     );
   }
 }
@@ -874,7 +854,10 @@ class _SignOutSection extends ConsumerWidget {
     final actions = ref.read(accountActionsProvider);
     return _ConfirmScreen(
       title: l10n.signOutTitle,
-      message: l10n.signOutMessage,
+      // An iPhone has no inbox to read the payments back from.
+      message: ref.watch(platformProvider) == TargetPlatform.iOS
+          ? l10n.signOutMessageIos
+          : l10n.signOutMessage,
       confirmLabel: l10n.signOutConfirm,
       destructive: false,
       action: actions.signOut,

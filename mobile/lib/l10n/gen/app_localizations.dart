@@ -1168,6 +1168,42 @@ abstract class AppLocalizations {
   /// **'Save budget'**
   String get budgetNewSave;
 
+  /// New budget screen: tooltip of the icon that removes the picked choice's budget.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove budget'**
+  String get budgetRemove;
+
+  /// Confirm dialog title. name is Overall or a category name.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove {name} budget?'**
+  String budgetRemoveTitle(String name);
+
+  /// Confirm dialog body for removing a budget.
+  ///
+  /// In en, this message translates to:
+  /// **'Your payments stay. Only the monthly limit is removed.'**
+  String get budgetRemoveMessage;
+
+  /// Confirm dialog button that removes the budget.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove'**
+  String get budgetRemoveConfirm;
+
+  /// Snack after a budget was removed.
+  ///
+  /// In en, this message translates to:
+  /// **'Budget removed'**
+  String get budgetRemoved;
+
+  /// Snack when removing a budget failed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not remove the budget. Try again.'**
+  String get budgetRemoveFailed;
+
   /// Error when saving a budget failed.
   ///
   /// In en, this message translates to:
@@ -1681,7 +1717,7 @@ abstract class AppLocalizations {
   /// No description provided for @helpFaq2A.
   ///
   /// In en, this message translates to:
-  /// **'Your payments and categories stay on this phone. Splits with people on Fincy, with their notes and photos, are kept on our server so everyone in them can see them. Category votes for a UPI ID are shared only if you opt in, never amounts or names.'**
+  /// **'Your payments and categories stay on this phone. Splits with people on Fincy, with their notes and photos, are kept on our server so everyone in them can see them.'**
   String get helpFaq2A;
 
   /// No description provided for @helpFaq3Q.
@@ -2146,18 +2182,6 @@ abstract class AppLocalizations {
   /// **'Your payments and categories stay on this phone. Splits with people on Fincy, with their notes and photos, are kept on our server so everyone in them can see them.'**
   String get privacyBody;
 
-  /// No description provided for @privacyRegistryTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Share category votes'**
-  String get privacyRegistryTitle;
-
-  /// No description provided for @privacyRegistrySubtitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Help others see common categories for a UPI ID. Never amounts or names.'**
-  String get privacyRegistrySubtitle;
-
   /// No description provided for @planPremiumBody.
   ///
   /// In en, this message translates to:
@@ -2185,8 +2209,14 @@ abstract class AppLocalizations {
   /// No description provided for @signOutMessage.
   ///
   /// In en, this message translates to:
-  /// **'This removes your Fincy data from this phone: your payments, budgets, rules and settings. Your account and your splits stay on our servers. Signing in again and letting Fincy read your messages brings your payments back.'**
+  /// **'This removes your Fincy data from this phone: your payments, budgets, rules and settings. Your account and your splits stay on our servers. Signing in again and letting Fincy read your messages brings back only the payments Fincy finds in your messages. Payments you added by hand or imported from a bank statement do not come back.'**
   String get signOutMessage;
+
+  /// Sign-out warning on iPhone, which cannot read past messages.
+  ///
+  /// In en, this message translates to:
+  /// **'This removes your Fincy data from this phone: your payments, budgets, rules and settings. Your account and your splits stay on our servers. Signing in again does not bring back your payments, including ones you added by hand or imported from a bank statement.'**
+  String get signOutMessageIos;
 
   /// No description provided for @signOutConfirm.
   ///
@@ -2365,7 +2395,7 @@ abstract class AppLocalizations {
   /// Hint of the search box on the all-transactions screen.
   ///
   /// In en, this message translates to:
-  /// **'Search payee, UPI ID or amount'**
+  /// **'Search payee, category, UPI ID or amount'**
   String get transactionsSearchHint;
 
   /// Spoken label of the search box.
@@ -3808,6 +3838,12 @@ abstract class AppLocalizations {
   /// **'You are settled up with {name}.'**
   String splitsSettledWith(String name);
 
+  /// Splits: debts with this person in different groups add up to zero but are still open.
+  ///
+  /// In en, this message translates to:
+  /// **'Balances with {name} cancel out.'**
+  String splitsCancelOut(String name);
+
   /// Splits: Settle up with {name}
   ///
   /// In en, this message translates to:
@@ -3819,6 +3855,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Receiving'**
   String get splitsReceiving;
+
+  /// Settle up: shown instead of Paying or Receiving when balances cancel out.
+  ///
+  /// In en, this message translates to:
+  /// **'No money moves'**
+  String get splitsNoMoney;
 
   /// Splits: Paying
   ///
@@ -3837,6 +3879,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Record a payment I received'**
   String get splitsRecordReceived;
+
+  /// Settle up: button closing balances that cancel out.
+  ///
+  /// In en, this message translates to:
+  /// **'Mark as settled'**
+  String get splitsMarkSettled;
 
   /// Splits: I already paid
   ///
@@ -3963,6 +4011,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Save split'**
   String get splitsSave;
+
+  /// Saving a split or settle-up again after editing the form: the first try had reached the server.
+  ///
+  /// In en, this message translates to:
+  /// **'Your earlier try was saved. These changes were not.'**
+  String get splitsAlreadySaved;
 
   /// Splits: Could not save the split. Try again.
   ///
@@ -4531,25 +4585,25 @@ abstract class AppLocalizations {
   /// No description provided for @profileMoodSaver.
   ///
   /// In en, this message translates to:
-  /// **'You are keeping a good share of what comes in.'**
+  /// **'You kept a good share of what came in last month.'**
   String get profileMoodSaver;
 
   /// No description provided for @profileMoodBalanced.
   ///
   /// In en, this message translates to:
-  /// **'Money in and money out are close this month.'**
+  /// **'Money in and money out were close last month.'**
   String get profileMoodBalanced;
 
   /// No description provided for @profileMoodTight.
   ///
   /// In en, this message translates to:
-  /// **'A tight month: most of what came in went out.'**
+  /// **'Last month was tight: most of what came in went out.'**
   String get profileMoodTight;
 
   /// No description provided for @profileMoodOver2.
   ///
   /// In en, this message translates to:
-  /// **'You spent more than came in this month.'**
+  /// **'You spent more than came in last month.'**
   String get profileMoodOver2;
 
   /// No description provided for @profileYearHead.
@@ -6147,6 +6201,12 @@ abstract class AppLocalizations {
   /// **'There is no spending in either period with these filters.'**
   String get compareEmptyMessage;
 
+  /// Empty state of Compare: no past month is covered in full, so there is no average.
+  ///
+  /// In en, this message translates to:
+  /// **'An average needs a full month of payments before this one.'**
+  String get compareAverageShortMessage;
+
   /// Loading message of Compare.
   ///
   /// In en, this message translates to:
@@ -6194,6 +6254,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Last month you kept {now}% of what you received. {count, plural, =1{One small change} other{{count} small changes}} from your own payments would take it to {reach}%.'**
   String saveGaugeText(int now, int count, int reach);
+
+  /// Save more: sentence beside the gauge after an overspent month that stays overspent.
+  ///
+  /// In en, this message translates to:
+  /// **'Last month you spent {over}% more than you received. {count, plural, =1{One small change} other{{count} small changes}} from your own payments would cut that to {reach}%.'**
+  String saveGaugeTextCut(int over, int count, int reach);
+
+  /// Save more: sentence beside the gauge after an overspent month the tips would turn round.
+  ///
+  /// In en, this message translates to:
+  /// **'Last month you spent {over}% more than you received. {count, plural, =1{One small change} other{{count} small changes}} from your own payments would have you keeping {reach}%.'**
+  String saveGaugeTextKeep(int over, int count, int reach);
 
   /// Save more tip: button that lists the payments behind the tip.
   ///
@@ -6445,6 +6517,24 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Keeping {rate}% of last month\'s income'**
   String insightsSaveRateOnly(int rate);
+
+  /// Spoken label of the savings ring after an overspent month.
+  ///
+  /// In en, this message translates to:
+  /// **'Spent {over}% more than last month\'s income'**
+  String insightsSaveOverOnly(int over);
+
+  /// Spoken label of the savings ring: overspent, still overspent with the tips.
+  ///
+  /// In en, this message translates to:
+  /// **'Spent {over}% more than last month\'s income, could cut that to {reach}%'**
+  String insightsSaveOverCut(int over, int reach);
+
+  /// Spoken label of the savings ring: overspent, keeping money with the tips.
+  ///
+  /// In en, this message translates to:
+  /// **'Spent {over}% more than last month\'s income, could keep {reach}%'**
+  String insightsSaveOverKeep(int over, int reach);
 
   /// Title of the Compare tile on Insights.
   ///
@@ -9424,6 +9514,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'It is removed for both of you and the balance changes back. A linked payment counts in full again.'**
   String get settleDeleteMessage;
+
+  /// Confirm message for a settle-up divided over groups.
+  ///
+  /// In en, this message translates to:
+  /// **'This removes the whole settle-up, in every group it covered, for both of you. The balances change back.'**
+  String get settleDeleteAllMessage;
+
+  /// Settle-up row: no money moved, debts in different groups cancelled out.
+  ///
+  /// In en, this message translates to:
+  /// **'Balances cancelled out'**
+  String get settleCancelledOut;
 
   /// Settle-up detail: delete failed.
   ///

@@ -682,6 +682,27 @@ void main() {
     expect(find.text('No savings tips yet'), findsOneWidget);
   });
 
+  for (final (reach, label) in [
+    (null, "Spent 40% more than last month's income"),
+    (-10, "Spent 40% more than last month's income, could cut that to 10%"),
+    (5, "Spent 40% more than last month's income, could keep 5%"),
+  ]) {
+    shellTest('entry tiles: a loss is spoken as spending more ($reach)', (
+      tester,
+    ) async {
+      await _open(
+        tester,
+        report: _report(tips: 1, monthly: 100000, rate: -40, reach: reach),
+      );
+      expect(
+        find.byWidgetPredicate(
+          (w) => w is Semantics && w.properties.label == label,
+        ),
+        findsOneWidget,
+      );
+    });
+  }
+
   shellTest('entry tiles: a saving rate with no reach shows the rate alone', (
     tester,
   ) async {

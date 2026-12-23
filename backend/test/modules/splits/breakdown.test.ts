@@ -110,7 +110,7 @@ describe('GET /v1/balances/breakdown', () => {
     ]);
   });
 
-  it('drops a person whose parts cancel to zero; a deleted user keeps the debt, as in /balances', async () => {
+  it('keeps a person whose parts cancel to zero (they can be settled); a deleted user keeps the debt, as in /balances', async () => {
     const me = await user();
     const p = await user({ name: 'Pia' });
     const gone = await user({ name: 'Gone' });
@@ -120,10 +120,13 @@ describe('GET /v1/balances/breakdown', () => {
     await split(me.id, p.id, 10000, 5000, { groupId: g }); // +5000
     await split(p.id, me.id, 10000, 5000); // -5000
     await split(me.id, gone.id, 2000, 1000);
-    expect((await send('get', '/v1/balances/breakdown', me.id)).body).toHaveLength(1);
+    expect((await send('get', '/v1/balances/breakdown', me.id)).body).toMatchObject([
+      { userId: gone.id, netPaise: 1000 },
+      { userId: p.id, netPaise: 0, parts: [{ netPaise: 5000 }, { netPaise: -5000 }] },
+    ]);
     await sql('update users set deleted_at = now() where id = ?', [gone.id]);
     const after = (await send('get', '/v1/balances/breakdown', me.id)).body as { userId: string }[];
-    expect(after.map((r) => r.userId)).toEqual([gone.id]);
+    expect(after.map((r) => r.userId)).toEqual([gone.id, p.id]);
   });
 
   it('excludes deleted splits; a deleted group keeps its part with its last name', async () => {

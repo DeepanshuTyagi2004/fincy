@@ -229,6 +229,16 @@ void main() {
     expect(_text('1 left'), findsOneWidget);
   });
 
+  shellTest('Undo brings the answered card back', (tester) async {
+    await _open(tester, _feed([_q(1), _q(2)]));
+    await _swipe(tester, 700);
+    expect(_text('1 left'), findsOneWidget);
+    await _after(tester, () => tester.tap(find.text('Undo')));
+    expect(_text('2 left'), findsOneWidget);
+    expect(_labelled('0 of 2 sorted'), findsOneWidget);
+    expect(find.byKey(const ValueKey('card-payee1')), findsOneWidget);
+  });
+
   /// How far the top card has moved right of where it rests.
   double topDx(WidgetTester t) =>
       t.getCenter(find.byKey(const ValueKey('card-payee1'))).dx - 195;

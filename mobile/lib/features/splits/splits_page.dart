@@ -436,6 +436,7 @@ class _Summary extends StatelessWidget {
     );
     Widget money(int paise, AmountSign sign) => AmountText(
       Paise(paise),
+      paise: paise % 100 != 0,
       sign: sign,
       alignment: AlignmentDirectional.centerStart,
     );
@@ -457,6 +458,7 @@ class _Summary extends StatelessWidget {
             else
               AmountText(
                 Paise(net),
+                paise: net % 100 != 0,
                 sign: net > 0 ? AmountSign.income : AmountSign.none,
                 size: AmountSize.large,
                 alignment: AlignmentDirectional.centerStart,
@@ -499,6 +501,7 @@ class _Summary extends StatelessWidget {
                 else
                   AmountText(
                     Paise(lent),
+                    paise: lent % 100 != 0,
                     size: AmountSize.small,
                     alignment: AlignmentDirectional.centerEnd,
                   ),

@@ -27,6 +27,7 @@ import 'settlement_detail_sheet.dart';
 import 'person_grid.dart';
 import 'split_detail_sheet.dart';
 import 'split_drawer.dart';
+import 'split_receipt.dart' show splitDay;
 import 'history_merge.dart';
 import 'split_snapshot.dart';
 import 'splits_models.dart';
@@ -127,6 +128,10 @@ class _ContentState extends ConsumerState<_Content> {
   bool _loading = false;
   bool _pageFailed = false;
 
+  /// Bumped when the group is read again: a page still on its way for the old
+  /// list is dropped when it arrives.
+  int _generation = 0;
+
   // Settle-ups read after the first page, and where the next page starts.
   final _moreSettles = <Settlement>[];
   String? _settleNext;
@@ -141,6 +146,8 @@ class _ContentState extends ConsumerState<_Content> {
     super.didUpdateWidget(old);
     // The group was read again (an edit, a delete): start from its first page.
     if (!identical(old.group, widget.group)) {
+      _generation++;
+      _loading = false;
       _more.clear();
       _next = widget.group.nextBefore;
       _pageFailed = false;
@@ -187,7 +194,7 @@ class _ContentState extends ConsumerState<_Content> {
       _loading = true;
       _pageFailed = false;
     });
-    final loaded = widget.group;
+    final generation = _generation;
     final repo = ref.read(splitsRepositoryProvider);
     try {
       final page = before == null || !fetch.splits
@@ -196,7 +203,7 @@ class _ContentState extends ConsumerState<_Content> {
       final settles = settleBefore == null || !fetch.settles
           ? null
           : await repo.settlements(groupId: group.id, before: settleBefore);
-      if (!mounted || !identical(loaded, widget.group)) return;
+      if (!mounted || generation != _generation) return;
       setState(() {
         if (page != null) {
           _more.addAll(page.items);
@@ -210,7 +217,7 @@ class _ContentState extends ConsumerState<_Content> {
         _loading = false;
       });
     } on Object {
-      if (!mounted || !identical(loaded, widget.group)) return;
+      if (!mounted || generation != _generation) return;
       setState(() {
         _loading = false;
         _pageFailed = true;
@@ -225,8 +232,11 @@ class _ContentState extends ConsumerState<_Content> {
     return false;
   }
 
-  String _signed(int net) =>
-      '${net > 0 ? '+' : '−'}${formatRupees(Paise(net.abs()))}';
+  String _signed(int net) => '${net > 0 ? '+' : '−'}${_money(net.abs())}';
+
+  /// Paise only when there are some: a balance is never rounded away.
+  String _money(int paise) =>
+      formatRupees(Paise(paise), paise: paise % 100 != 0);
 
   /// The total, and under it what it means for the user: their share, or what
   /// the others owe them when they paid.
@@ -238,12 +248,8 @@ class _ContentState extends ConsumerState<_Content> {
         .where((x) => x.userId != me)
         .fold(0, (a, x) => a + x.paise);
     final line = e.payerUserId == me
-        ? (others > 0
-              ? l10n.splitsGroupGetBack(formatRupees(Paise(others)))
-              : null)
-        : (mine > 0
-              ? l10n.splitsGroupYourShare(formatRupees(Paise(mine)))
-              : null);
+        ? (others > 0 ? l10n.splitsGroupGetBack(_money(others)) : null)
+        : (mine > 0 ? l10n.splitsGroupYourShare(_money(mine)) : null);
     return Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.end,
@@ -296,7 +302,8 @@ class _ContentState extends ConsumerState<_Content> {
                 hue: p.hue,
                 size: SplitsTokens.rowOrb,
               ),
-              title: p.name,
+              // A deleted account has no name.
+              title: p.name.isEmpty ? l10n.splitsSomeone : p.name,
               subtitle: balanceCaption(l10n, p.net),
               trailing: BalanceAmount(p.net),
               onTap: () => Navigator.of(sheet).pop(p.id),
@@ -341,10 +348,10 @@ class _ContentState extends ConsumerState<_Content> {
         subtitle: addedBy(
           e,
           e.payerUserId == me
-              ? l10n.splitsYouPaid(formatIstDate(e.createdAt))
+              ? l10n.splitsYouPaid(splitDay(e.occurredOn))
               : l10n.splitsPaidBy(
                   nameOf(e.payerUserId),
-                  formatIstDate(e.createdAt),
+                  splitDay(e.occurredOn),
                 ),
         ),
         trailing: _expenseTrailing(l10n, e),
@@ -365,7 +372,8 @@ class _ContentState extends ConsumerState<_Content> {
         : net < 0
         ? l10n.splitsYouOwe
         : l10n.splitsSettledUp;
-    String nameOf(String userId) => group.members
+    // Those who left are still named in the history.
+    String nameOf(String userId) => [...group.members, ...group.formerMembers]
         .firstWhere(
           (m) => m.userId == userId,
           orElse: () => Member(userId: userId, name: ''),
@@ -403,8 +411,8 @@ class _ContentState extends ConsumerState<_Content> {
       ])
         if (!x.deleted) x,
     ];
-    // The user is never named: only a party sees a settle-up as theirs, and
-    // then the row names the other side.
+    // A deleted account has no name. The user is never named in a settle-up:
+    // only a party sees it as theirs, and then the row names the other side.
     String settleName(String userId) =>
         nameOf(userId).isEmpty ? l10n.splitsSomeone : nameOf(userId);
     // Splits and settle-ups together, newest day first.
@@ -414,7 +422,7 @@ class _ContentState extends ConsumerState<_Content> {
             (
               on: e.occurredOn,
               at: e.createdAt,
-              row: _expenseRow(l10n, e, addedBy, nameOf),
+              row: _expenseRow(l10n, e, addedBy, settleName),
             ),
           for (final x in settles)
             (
@@ -472,6 +480,7 @@ class _ContentState extends ConsumerState<_Content> {
                     if (net != 0)
                       AmountText(
                         Paise(net.abs()),
+                        paise: net % 100 != 0,
                         sign: net > 0 ? AmountSign.income : AmountSign.spend,
                         size: AmountSize.large,
                         alignment: Alignment.center,

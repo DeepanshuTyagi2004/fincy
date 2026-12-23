@@ -412,4 +412,16 @@ void main() {
       expect(words.weakOrStrongGuess('RENTOKIL'), isNull);
     });
   });
+
+  test('broad words do not sort a payment on their own (#75)', () {
+    final words = loadShopWords();
+    for (final payee in [
+      'ACME POWERHOUSE',
+      'ACME HOSPITALITY CARE',
+      'ACME SOFTWARE',
+      'ACME SOFTWARES',
+    ]) {
+      expect(words.strongCategory(payee), isNull, reason: payee);
+    }
+  });
 }

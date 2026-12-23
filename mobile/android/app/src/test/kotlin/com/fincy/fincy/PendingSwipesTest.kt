@@ -68,7 +68,7 @@ class PendingSwipesTest {
 
     @Test
     fun aBadCategoryIsIgnoredAndCorruptLinesAreSkipped() {
-        val s = PendingSwipes(MemoryKeyValue("junk\nx:1:0:food\n5:y:0:food\n6:1:0:\n"))
+        val s = PendingSwipes(MemoryKeyValue("junk\nx:1:1:0:food\n5:y:1:0:food\n4:1:y:0:food\n6:1:1:0:\n"))
         s.add(Swipe(7, " ", t))
         s.add(Swipe(8, "a\nb", t))
         s.add(Swipe(9, "a\rb", t))

@@ -38,25 +38,55 @@ class LocalPerson extends PickedPerson {
   final PendingMember member;
 }
 
+/// The Fincy account of someone saved on this phone as not on Fincy, or null
+/// while they have none (or it cannot be checked now).
+Future<Member?> lookupJoined(
+  PeopleRepository people,
+  PendingMember saved,
+) async {
+  try {
+    final found = await people.lookup(
+      normalizeIndianPhone(saved.phone) ?? saved.phone,
+    );
+    return found is OnFincy ? found.member : null;
+  } on Object {
+    return null;
+  }
+}
+
 /// Opens the add-people sheet. With [groupId] a Fincy person gets a group
 /// invite; without, a connection request. With [deferInvite] nothing is sent:
 /// the Fincy person comes back as [FincyPerson] with `invited` false and the
 /// caller invites once the group exists. Null when the user closes the sheet.
+///
+/// With [joined] (a person kept on this phone who turns out to be on Fincy)
+/// the sheet adds them at once, as if their number had just been picked.
 Future<PickedPerson?> showAddPersonSheet(
   BuildContext context, {
   String? groupId,
   bool deferInvite = false,
+  Member? joined,
 }) => showFincyBottomSheet<PickedPerson>(
   context,
   title: AppLocalizations.of(context).addPersonTitle,
-  builder: (_) => AddPersonSheet(groupId: groupId, deferInvite: deferInvite),
+  builder: (_) => AddPersonSheet(
+    groupId: groupId,
+    deferInvite: deferInvite,
+    joined: joined,
+  ),
 );
 
 class AddPersonSheet extends ConsumerStatefulWidget {
-  const AddPersonSheet({super.key, this.groupId, this.deferInvite = false});
+  const AddPersonSheet({
+    super.key,
+    this.groupId,
+    this.deferInvite = false,
+    this.joined,
+  });
 
   final String? groupId;
   final bool deferInvite;
+  final Member? joined;
 
   @override
   ConsumerState<AddPersonSheet> createState() => _AddPersonSheetState();
@@ -69,6 +99,15 @@ class _AddPersonSheetState extends ConsumerState<AddPersonSheet> {
   bool _typing = false;
   bool _busy = false;
   String? _error;
+
+  @override
+  void initState() {
+    super.initState();
+    final joined = widget.joined;
+    if (joined == null) return;
+    _busy = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) => _addFincy(joined));
+  }
 
   @override
   void dispose() {
@@ -236,6 +275,22 @@ class _AddPersonSheetState extends ConsumerState<AddPersonSheet> {
     if (mounted) Navigator.of(context).pop(LocalPerson(member));
   }
 
+  /// Someone kept on this phone may have joined since: the number is checked
+  /// again. Without an answer they are picked as saved.
+  Future<void> _pickLocal(PendingMember saved) async {
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    final found = await lookupJoined(ref.read(peopleRepositoryProvider), saved);
+    if (!mounted) return;
+    if (found == null) {
+      Navigator.of(context).pop(LocalPerson(saved));
+      return;
+    }
+    await _addFincy(found);
+  }
+
   Future<void> _pickKnown(Member member) async {
     setState(() {
       _busy = true;
@@ -328,7 +383,7 @@ class _AddPersonSheetState extends ConsumerState<AddPersonSheet> {
               title: Text(m.name),
               subtitle: Text(l10n.splitsNotOnFincy),
               enabled: !_busy,
-              onTap: () => Navigator.of(context).pop(LocalPerson(m)),
+              onTap: () => _pickLocal(m),
             ),
         ],
         const SizedBox(height: Space.s12),

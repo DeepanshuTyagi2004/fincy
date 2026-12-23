@@ -1,10 +1,10 @@
 import 'dart:async';
 
-import 'package:fincy_engine/fincy_engine.dart'
-    show HandledHow, LedgerEntry, Paise;
+import 'package:fincy_engine/fincy_engine.dart' show LedgerEntry, Paise;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:uuid/uuid.dart';
 
 import '../../app/api/api_exception.dart';
 import '../../app/providers.dart';
@@ -24,16 +24,17 @@ import '../transaction/swipe_to_split.dart' show splitArgsFor;
 import 'add_person_sheet.dart';
 import 'invite_to_fincy_sheet.dart';
 import 'pending_people.dart';
+import 'people_repository.dart';
 import 'split_date_row.dart';
 import 'split_form_popup.dart';
 import 'split_how.dart';
-import 'split_link.dart';
 import 'split_note_row.dart';
 import 'split_payment_step.dart';
 import 'split_photos_row.dart';
 import 'split_math.dart';
 import 'split_plan.dart';
 import 'split_request.dart';
+import 'split_save.dart';
 import 'split_snapshot.dart';
 import 'split_steps.dart';
 import 'split_usage.dart';
@@ -162,6 +163,9 @@ class _SplitFormState extends ConsumerState<SplitForm> {
   /// Set with the needsJoin block: who to offer the invite message for.
   PendingMember? _needsJoin;
   bool _notConnected = false;
+
+  /// Sent with every try of this form: a retry never saves a second split.
+  final _clientId = const Uuid().v4();
 
   /// The photos on the split: an edit starts from the ones it has. The row
   /// keeps the list; Save waits for its uploads.
@@ -335,6 +339,25 @@ class _SplitFormState extends ConsumerState<SplitForm> {
     });
   }
 
+  /// The chip of someone saved as not on Fincy was picked: if they have joined
+  /// since, they are added as a Fincy person and the saved one comes off.
+  Future<void> _checkJoined(String id) async {
+    final saved = ref.read(pendingPeopleProvider).value?.member(id);
+    if (saved == null) return;
+    final joined = await lookupJoined(
+      ref.read(peopleRepositoryProvider),
+      saved,
+    );
+    if (joined == null || !mounted || !_picked.contains(id)) return;
+    final picked = await showAddPersonSheet(context, joined: joined);
+    if (!mounted || picked == null) return;
+    setState(() {
+      _picked.remove(id);
+      _needsJoin = null;
+    });
+    _onPicked(picked);
+  }
+
   /// A group brings its own members, all in, and clears any individuals; no
   /// group leaves everyone to pick one by one (#186).
   void _pickGroup(String? id) {
@@ -405,6 +428,10 @@ class _SplitFormState extends ConsumerState<SplitForm> {
   Future<void> _addPerson() async {
     final picked = await showAddPersonSheet(context, groupId: _groupId);
     if (!mounted || picked == null) return;
+    _onPicked(picked);
+  }
+
+  void _onPicked(PickedPerson picked) {
     switch (picked) {
       case LocalPerson(:final member):
         setState(() {
@@ -508,11 +535,20 @@ class _SplitFormState extends ConsumerState<SplitForm> {
       _notConnected = false;
     });
     try {
-      final repo = ref.read(splitsRepositoryProvider);
-      // An edit changes a split already counted: no ticket, no countdown.
-      SplitOutcome outcome = editing != null
-          ? SplitSaved(await repo.updateSplit(editing, request))
-          : await repo.createSplit(request);
+      final saver = ref.read(splitSaverProvider);
+      Future<SplitOutcome> send(SplitRequest request) => saver.split(
+        request,
+        editing: editing,
+        clientId: _clientId,
+        txnId: _payment.txnId,
+        meId: me,
+        used: [
+          ?_groupId,
+          for (final p in people)
+            if (!p.pending) p.id,
+        ],
+      );
+      var outcome = await send(request);
       if (outcome is SplitNeedsCountdown) {
         if (!mounted) return;
         final ticket = await _waitForTicket();
@@ -523,39 +559,10 @@ class _SplitFormState extends ConsumerState<SplitForm> {
           if (_compact) widget.onDone(SplitResult.cancelled);
           return;
         }
-        outcome = await repo.createSplit(request.withTicket(ticket));
+        outcome = await send(request.withTicket(ticket));
       }
       switch (outcome) {
-        case SplitSaved(expense: final saved):
-          refreshSplits(ref);
-          if (me != null) {
-            // Never throws: the split is saved either way.
-            await linkShare(
-              ref.read(engineProvider),
-              txnId: _payment.txnId,
-              saved: saved,
-              meId: me,
-            );
-          }
-          unawaited(
-            ref.read(splitSnapshotProvider.notifier).markUsed([
-              ?_groupId,
-              for (final p in people)
-                if (!p.pending) p.id,
-            ], ref.read(nowProvider)),
-          );
-          final txnId = _payment.txnId;
-          if (txnId != null) {
-            // The split is saved: a failure here must not look like one, or
-            // the user would save it twice. The card stays and can be sorted.
-            try {
-              await ref
-                  .read(engineProvider)
-                  .markHandled(txnId, HandledHow.split);
-            } on Object {
-              // Swallowed on purpose, see above.
-            }
-          }
+        case SplitSaved():
           if (mounted) widget.onDone(SplitResult.saved);
         case SplitLimitReached():
           if (!mounted) return;
@@ -581,11 +588,17 @@ class _SplitFormState extends ConsumerState<SplitForm> {
       final stale =
           notConnected ||
           (e is ApiException && e.status == 400 && e.code == 'invalid_members');
-      if (stale) refreshSplits(ref);
+      // An earlier try got through: show it.
+      final sent = isAlreadySaved(e);
+      if (stale || sent) refreshSplits(ref);
       setState(() {
         _busy = false;
         _notConnected = notConnected;
-        _error = stale ? l10n.splitPeopleChanged : l10n.splitsSaveFailed;
+        _error = sent
+            ? l10n.splitsAlreadySaved
+            : stale
+            ? l10n.splitPeopleChanged
+            : l10n.splitsSaveFailed;
       });
     }
   }
@@ -700,7 +713,10 @@ class _SplitFormState extends ConsumerState<SplitForm> {
     // The people on a split being edited are known by the split itself, so a
     // payer with no open balance still has a place; the name comes from the
     // people list, the group, or is "Someone".
-    final names = {for (final m in members ?? const <Member>[]) m.userId: m};
+    final names = {
+      for (final m in [...?group?.value?.formerMembers, ...?members])
+        m.userId: m,
+    };
     for (final id in _editIds(me)) {
       final known = names[id];
       directory.putIfAbsent(
@@ -921,7 +937,11 @@ class _SplitFormState extends ConsumerState<SplitForm> {
       groupId: _groupId,
       onGroup: _pickGroup,
       people: [for (final w in whoPeople) choice(w)],
-      onPerson: (id) => _toggle(id, selected: selectedIds.contains(id)),
+      onPerson: (id) {
+        final selected = selectedIds.contains(id);
+        _toggle(id, selected: selected);
+        if (!selected) unawaited(_checkJoined(id));
+      },
       onAddPerson: _groupId == null ? _addPerson : null,
       waiting: waiting,
       deviceOnly: serverError != null,

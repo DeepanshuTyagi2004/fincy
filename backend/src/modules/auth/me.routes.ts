@@ -6,6 +6,7 @@ import { toUserDto } from '../users/user.dto.js';
 import type { EntityManager } from '@mikro-orm/postgresql';
 import type { FirebaseAdmin } from './firebase.js';
 import { deleteAccount } from './auth.service.js';
+import type { DeletionEnqueue } from './deletion-jobs.js';
 
 const STEP_UP_MS = 5 * 60 * 1000;
 
@@ -24,6 +25,7 @@ export function meRouter(
   firebase: FirebaseAdmin,
   onAccountDeleted?: (em: EntityManager, userId: string) => Promise<void>,
   afterAccountDeleted?: (em: EntityManager, userId: string) => Promise<void>,
+  enqueueDeletion?: DeletionEnqueue,
 ): Router {
   const router = Router();
 
@@ -79,13 +81,11 @@ export function meRouter(
     // in-app re-verify creates a Firebase user holding the number. Both go (the step-up uid was just
     // verified for this account's own number).
     const firebaseUids = [...new Set([user.firebaseUid, identity.uid].filter((uid): uid is string => uid !== null))];
-    await deleteAccount(req.em, user.id, onAccountDeleted);
-    // Best effort: our own deletion is done; a failure here must not fail the request (no PII in the log).
-    for (const uid of firebaseUids) {
-      await firebase.deleteUser(uid).catch(() => {
-        console.error('firebase_delete_failed', { correlationId: req.correlationId });
-      });
-    }
+    await deleteAccount(req.em, user.id, async (tem, userId) => {
+      await onAccountDeleted?.(tem, userId);
+      // The Play cancel and the Firebase delete run from jobs, retried until they succeed.
+      await enqueueDeletion?.(tem, userId, firebaseUids);
+    });
     await afterAccountDeleted?.(req.em, user.id).catch(() => {
       console.error('after_delete_failed', { correlationId: req.correlationId });
     });

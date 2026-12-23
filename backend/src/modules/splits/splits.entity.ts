@@ -94,6 +94,7 @@ export const SplitSchema = defineEntity({
   name: 'Split',
   tableName: 'splits',
   extends: BaseSchema,
+  uniques: [{ properties: ['createdBy', 'clientId'] }],
   indexes: [
     { properties: ['group'] },
     { properties: ['createdBy'] },
@@ -116,6 +117,10 @@ export const SplitSchema = defineEntity({
     updatedBy: () => p.manyToOne(UserSchema).deleteRule('set null').updateRule('cascade').nullable(),
     deletedAt: p.datetime().nullable(),
     deletedBy: () => p.manyToOne(UserSchema).deleteRule('set null').updateRule('cascade').nullable(),
+    /** Random id of the form that saved the row, so a retry is answered instead of saved again. Null from older apps. */
+    clientId: p.uuid().nullable(),
+    /** SHA-256 of what the form sent: the same `clientId` with other content is refused. */
+    clientHash: p.string().length(64).nullable(),
   },
 });
 
@@ -139,11 +144,13 @@ export const SettlementSchema = defineEntity({
   name: 'Settlement',
   tableName: 'settlements',
   extends: BaseSchema,
+  uniques: [{ properties: ['user', 'clientId'] }],
   indexes: [
     { properties: ['user'] },
     { properties: ['withUser'] },
     { properties: ['group'] },
     { properties: ['deletedBy'] },
+    { properties: ['settleUpId'] },
     {
       name: 'settlements_group_id_occurred_on_created_at_index',
       expression:
@@ -156,11 +163,20 @@ export const SettlementSchema = defineEntity({
     group: () => p.manyToOne(GroupSchema).deleteRule('cascade').updateRule('cascade').nullable(),
     paise: p.integer(),
     direction: p.enum(SETTLEMENT_DIRECTIONS),
+    /**
+     * Shared by the rows of one settle-up divided over several groups, and the id of one of them, which also
+     * holds its `clientId`. No FK: null for a settle-up with a single row.
+     */
+    settleUpId: p.uuid().nullable(),
     /** IST calendar day the payment happened (YYYY-MM-DD). */
     occurredOn: p.string().columnType('date').defaultRaw("((now() AT TIME ZONE 'Asia/Kolkata'::text))::date"),
     note: p.string().length(200).nullable(),
     deletedAt: p.datetime().nullable(),
     deletedBy: () => p.manyToOne(UserSchema).deleteRule('set null').updateRule('cascade').nullable(),
+    /** Random id of the form that saved the row, so a retry is answered instead of saved again. Null from older apps. */
+    clientId: p.uuid().nullable(),
+    /** SHA-256 of what the form sent: the same `clientId` with other content is refused. */
+    clientHash: p.string().length(64).nullable(),
   },
 });
 

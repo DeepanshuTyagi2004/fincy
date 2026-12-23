@@ -111,7 +111,7 @@ void main() {
       await rig.pump(tester, engine, location: '/settings');
       for (final (row, title) in [
         ('Notifications', 'Choose which notices'),
-        ('Data and privacy', 'Share category votes'),
+        ('Data and privacy', 'stay on this phone'),
         ('Categories', 'Groceries'),
         ('Re-read messages', 'Fincy re-reads all your messages'),
         ('Import statement', 'not kept or sent'),
@@ -149,6 +149,34 @@ void main() {
       expect(find.text('Choose PDF'), findsOneWidget);
     });
 
+    for (final (platform, says) in [
+      (
+        TargetPlatform.android,
+        'brings back only the payments Fincy finds in your messages. Payments '
+            'you added by hand or imported from a bank statement do not come '
+            'back.',
+      ),
+      (
+        TargetPlatform.iOS,
+        'does not bring back your payments, including ones you added by hand '
+            'or imported from a bank statement.',
+      ),
+    ]) {
+      shellTest('sign-out says what does not come back (${platform.name})', (
+        tester,
+      ) async {
+        final rig = ProfileRig(FakeApi());
+        final engine = await openEngine(tester);
+        await rig.pump(
+          tester,
+          engine,
+          location: '/settings/signout',
+          overrides: [platformProvider.overrideWithValue(platform)],
+        );
+        expect(find.textContaining(says), findsOneWidget);
+      });
+    }
+
     shellTest('fits 320 dp at 200% text in both themes', (tester) async {
       for (final dark in [true, false]) {
         // A fresh tree: the last run's scroll offset is not kept.
@@ -176,27 +204,15 @@ void main() {
   });
 
   group('sections', () {
-    shellTest('privacy: registry opt-in', (tester) async {
+    shellTest('privacy: no category-vote switch until votes are built', (
+      tester,
+    ) async {
       final rig = ProfileRig(FakeApi());
-      rig.api.on('PATCH', '/v1/me/registry-opt-in', (r) {
-        rig.user = userJson(registryOptIn: true);
-        return FakeReply(200, rig.user);
-      });
       final engine = await openEngine(tester);
       await rig.pump(tester, engine, location: '/settings/privacy');
-      expect(tester.widget<Switch>(find.byType(Switch)).value, isFalse);
-      await tester.tap(find.byType(Switch));
-      await tester.pumpAndSettle();
-      expect(rig.api.requests.last.body, {'optIn': true});
-      expect(tester.widget<Switch>(find.byType(Switch)).value, isTrue);
-      rig.api.on(
-        'PATCH',
-        '/v1/me/registry-opt-in',
-        (_) => const FakeReply(500),
-      );
-      await tester.tap(find.byType(Switch));
-      await tester.pumpAndSettle();
-      expect(find.text(_failed), findsOneWidget);
+      expect(find.textContaining('stay on this phone'), findsOneWidget);
+      expect(find.byType(Switch), findsNothing);
+      expect(find.text('Share category votes'), findsNothing);
     });
 
     shellTest('categories link to the rules', (tester) async {
@@ -350,7 +366,7 @@ void main() {
 
     shellTest('signs out of all devices, then this one', (tester) async {
       final rig = await open(tester);
-      await tester.tap(find.text('Sign out of all devices'));
+      await tapText(tester, 'Sign out of all devices');
       await tester.pumpAndSettle();
       expect(rig.api.count('POST', '/v1/auth/logout-all'), 1);
       expect(rig.api.count('POST', '/v1/auth/logout'), 1);
@@ -361,7 +377,7 @@ void main() {
     shellTest('all devices failing leaves the user signed in', (tester) async {
       final rig = await open(tester);
       rig.api.on('POST', '/v1/auth/logout-all', (_) => const FakeReply(500));
-      await tester.tap(find.text('Sign out of all devices'));
+      await tapText(tester, 'Sign out of all devices');
       await tester.pumpAndSettle();
       expect(find.text(_failed), findsOneWidget);
       expect(rig.api.count('POST', '/v1/auth/logout'), 0);
@@ -370,7 +386,7 @@ void main() {
       await tester.pump(const Duration(seconds: 6));
       await tester.pumpAndSettle();
       rig.api.on('POST', '/v1/auth/logout-all', (_) => const FakeReply(204));
-      await tester.tap(find.text('Sign out of all devices'));
+      await tapText(tester, 'Sign out of all devices');
       await tester.pumpAndSettle();
       expect(containerOf(tester).read(authStateProvider), isA<SignedOut>());
     });
@@ -386,7 +402,7 @@ void main() {
 
     shellTest('cancel goes back', (tester) async {
       await open(tester);
-      await tester.tap(find.text('Cancel'));
+      await tapText(tester, 'Cancel');
       await tester.pumpAndSettle();
       expect(find.text('Settings'), findsOneWidget);
     });

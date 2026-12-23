@@ -18,6 +18,32 @@ const genericConfirmationTemplateId = 'generic.confirmation';
 /// method only says "card", and the text is not kept.
 const genericDebitCardTemplateId = 'generic.debit_card';
 
+/// The stamp of a generic reading of a credit-card bill receipt: it moves the
+/// user's own money, so it is a transfer and never income (#70).
+const genericCardPaymentTemplateId = 'generic.card_payment';
+
+final _cardBillReceipt = RegExp(
+  // "credited to your ... Card XX1234"
+  r'\b(?:received|credited)\b[^\n]{0,60}?\byour\s+(?:(?!debit\b)[\w-]+\s+){0,4}?'
+  r'(?:credit\s+card\b|card\s*(?:ending\b|(?:no\.?\s*)?[x*]+\d))'
+  // "towards your Credit Card XX1234 has been received"
+  r'|\btowards\s+your\s+(?:(?!debit\b)[\w-]+\s+){0,4}?credit\s+card\b'
+  r'[^\n]{0,60}?\b(?:received|credited)\b',
+  caseSensitive: false,
+);
+final _payment = RegExp(r'\b(?:re)?payment\b', caseSensitive: false);
+final _moneyBack = RegExp(
+  r'\b(?:refund(?:ed)?|revers(?:ed|al)|cash\s?back)\b',
+  caseSensitive: false,
+);
+
+/// Whether [text], read as a credit, says a payment reached the user's card. A
+/// refund, reversal or cashback on the card is not one.
+bool isCardBillReceipt(String text) =>
+    _payment.hasMatch(text) &&
+    _cardBillReceipt.hasMatch(text) &&
+    !_moneyBack.hasMatch(text);
+
 /// Whether [text] names a debit card with its ending. The ending keeps out a
 /// footer such as "to block your debit card, call".
 bool namesDebitCard(String text) => _debitCard.hasMatch(text);
@@ -41,6 +67,7 @@ const debitCardTemplateIds = {
 bool isGenericTemplateId(String? templateId) =>
     templateId == genericTemplateId ||
     templateId == genericDebitCardTemplateId ||
+    templateId == genericCardPaymentTemplateId ||
     templateId == genericConfirmationTemplateId;
 
 /// Whether a generic reading is clear enough to count without the user
@@ -193,7 +220,11 @@ TransactionFacts? readGeneric(
     direction: direction,
     occurredAt: receivedAt,
     bank: bank,
-    method: _upi.hasMatch(text)
+    // A bill receipt is a card credit however it was paid: the transfer
+    // pairing looks for those (`classify_new.dart`).
+    method: direction == Direction.credit && isCardBillReceipt(text)
+        ? PaymentMethod.card
+        : _upi.hasMatch(text)
         ? PaymentMethod.upi
         : _card.hasMatch(text)
         ? PaymentMethod.card

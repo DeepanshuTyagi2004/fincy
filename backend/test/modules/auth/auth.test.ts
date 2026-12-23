@@ -12,11 +12,12 @@ import { PushTokenSchema } from '../../../src/modules/push/push.entity.js';
 import { DeviceSchema, UserSchema } from '../../../src/modules/users/user.entity.js';
 import { testApp, type TestApp } from '../../support/app.js';
 import { createDevice, createUser } from '../../support/users.js';
-import { deletedUids, fakeDeps, fbToken } from './fakes.js';
+import { fakeDeps, fbToken } from './fakes.js';
 
 let t: TestApp;
 const onNewUser = vi.fn(async () => {});
 const onAccountDeleted = vi.fn(async () => {});
+const deletionQueue = vi.fn(async () => {});
 const em = () => t.db.orm.em.fork();
 let n = 0;
 const phone = () => `+9177${String(++n).padStart(8, '0')}`;
@@ -31,7 +32,7 @@ const refreshReq = (refreshToken: string, deviceId: string) =>
   request(t.app).post('/v1/auth/refresh').send({ refreshToken, deviceId });
 
 beforeAll(async () => {
-  t = await testApp({ auth: fakeDeps({ onNewUser, onAccountDeleted }) });
+  t = await testApp({ auth: fakeDeps({ onNewUser, onAccountDeleted }), deletionQueue });
 });
 afterAll(() => t.close());
 
@@ -286,6 +287,16 @@ describe('POST /v1/auth/logout-all', () => {
     expect((await refreshReq(s2.refreshToken, 'la-2')).body.error).toBe('invalid_refresh');
     expect((await refreshReq(sb.refreshToken, bystander.deviceId as string)).status).toBe(200);
     expect((await request(t.app).post('/v1/auth/logout-all')).status).toBe(401);
+    // A signed-out phone's access token lives up to 15 more minutes: it must not register again (#91).
+    for (const deviceId of ['la-2', 'never-signed-in']) {
+      const late = await request(t.app)
+        .put('/v1/me/push-token')
+        .set('Authorization', `Bearer ${s2.accessToken}`)
+        .send({ deviceId, token: 'fcm-late', platform: 'android' });
+      expect(late.status).toBe(403);
+      expect(late.body.error).toBe('device_signed_out');
+    }
+    expect(await tokens(s1.user.id)).toBe(0);
   });
 });
 
@@ -356,6 +367,17 @@ describe('/v1/me', () => {
     expect((await request(t.app).patch('/v1/me/registry-opt-in').set(a.auth).send({ optIn: 'yes' })).status).toBe(400);
   });
 
+  it('passes the provider user ids of a Google or Apple sign-up to the new-user hook', async () => {
+    onNewUser.mockClear();
+    await fb(body({ idToken: fbToken({ uid: 'prov-1', providerIds: ['google.com:s1'] }) }));
+    expect(onNewUser).toHaveBeenLastCalledWith(
+      expect.anything(),
+      expect.any(String),
+      undefined,
+      expect.objectContaining({ providerIds: ['google.com:s1'] }),
+    );
+  });
+
   describe('DELETE /v1/me', () => {
     const del = (auth: Record<string, string>, token: string) => request(t.app).delete('/v1/me').set(auth).send({ recentIdToken: token });
 
@@ -374,21 +396,10 @@ describe('/v1/me', () => {
       const devs = await em().find(DeviceSchema, { user: s.user.id } as never);
       expect(devs.every((d) => d.revokedAt !== null)).toBe(true);
       expect(onAccountDeleted).toHaveBeenLastCalledWith(expect.anything(), s.user.id);
-      expect(deletedUids).toContain('del-1');
+      expect(deletionQueue).toHaveBeenLastCalledWith(expect.anything(), s.user.id, ['del-1']);
       const again = await fb(b);
       expect(again.body).toMatchObject({ isNew: true });
       expect(again.body.user.id).not.toBe(s.user.id);
-    });
-
-    it('a failing Firebase deleteUser does not fail the request or log PII; no uid skips it', async () => {
-      const ph = phone();
-      const s = (await fb(body({ idToken: fbToken({ uid: 'fail-1', phoneNumber: ph }) }))).body;
-      const spy = vi.spyOn(console, 'error').mockImplementation(() => {});
-      const res = await del({ Authorization: `Bearer ${s.accessToken}` }, fbToken({ uid: 'fail-1', phoneNumber: ph }));
-      expect(res.status).toBe(204);
-      expect(spy).toHaveBeenCalledWith('firebase_delete_failed', { correlationId: expect.any(String) });
-      expect(JSON.stringify(spy.mock.calls)).not.toContain(ph);
-      spy.mockRestore();
     });
 
     it('matches a Truecaller-only user by phone', async () => {

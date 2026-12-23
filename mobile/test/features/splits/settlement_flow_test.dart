@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:fincy/app/providers.dart';
 import 'package:fincy/app/routes.dart';
 import 'package:fincy/features/splits/group_page.dart';
@@ -81,7 +83,8 @@ Finder _pay(int id) => find.byKey(ValueKey('settle-pay-$id'));
 
 List<Object?> _posted(FakeApi api) => [
   for (final r in api.requests)
-    if (r.method == 'POST' && r.path == '/v1/settlements') r.body,
+    if (r.method == 'POST' && r.path == '/v1/settlements')
+      {...r.body! as Map<String, Object?>}..remove('clientId'),
 ];
 
 bool _credit(LedgerEntry e) => e.direction == Direction.credit;
@@ -129,6 +132,42 @@ void main() {
       expect(linked.settlementId, 'st1');
       expect(linked.settledPaise?.value, 82000);
       expect(linked.amount.value, 10000000 - 82000);
+    });
+
+    shellTest('a retry answered with a since deleted settle-up links nothing', (
+      tester,
+    ) async {
+      final api = _api(created: settlementJson()..['deleted'] = true);
+      await _open(tester, api, '/settle/$priyaId');
+      final chai = await _idOf(tester, _chai);
+      await _tap(tester, _pay(chai));
+      await _tap(tester, find.text('Record a payment'));
+      expect((await _entry(tester, chai)).settlementId, isNull);
+    });
+
+    shellTest('leaving the page while recording still links the payment', (
+      tester,
+    ) async {
+      final api = _api();
+      await _open(tester, api, '/person/$priyaId');
+      await _tap(tester, find.text('Settle up'));
+      final chai = await _idOf(tester, _chai);
+      await _tap(tester, _pay(chai));
+      final answer = Completer<void>();
+      api.gate = answer.future;
+      await _tap(tester, find.text('Record a payment'));
+      GoRouter.of(tester.element(find.byType(SettlePage))).pop();
+      await tester.pumpAndSettle();
+      expect(find.byType(SettlePage), findsNothing);
+      final reads = api.count('GET', '/v1/balances');
+      api.gate = null;
+      answer.complete();
+      await tester.pumpAndSettle();
+
+      expect((await _entry(tester, chai)).settlementId, 'st1');
+      // The screen behind reads again, and is not popped a second time.
+      expect(api.count('GET', '/v1/balances'), greaterThan(reads));
+      expect(find.byType(PersonPage), findsOneWidget);
     });
 
     shellTest('a payment smaller than the open amount caps the prefill', (

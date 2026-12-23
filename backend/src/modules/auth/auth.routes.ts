@@ -9,6 +9,7 @@ import { rateLimit } from '../../http/rate-limit.js';
 import { createFirebaseVerifier, type FirebaseAdmin } from './firebase.js';
 import { createTruecallerVerifier, type TruecallerVerifier } from './truecaller.js';
 import * as service from './auth.service.js';
+import type { DeletionEnqueue } from './deletion-jobs.js';
 import { meRouter } from './me.routes.js';
 
 export interface AuthLimits {
@@ -26,7 +27,9 @@ export interface AuthDeps {
   onNewUser?: service.OnNewUser;
   /** Called inside the account-deletion transaction, so other modules can purge their rows. */
   onAccountDeleted?: (em: EntityManager, userId: string) => Promise<void>;
-  /** Called after the deletion commits (best effort, a failure is logged and ignored): store calls go here. */
+  /** Queues the store and Firebase follow-ups inside the delete transaction. Without it nothing is queued. */
+  enqueueDeletion?: DeletionEnqueue;
+  /** Called after the deletion commits (best effort, a failure is logged and ignored). */
   afterAccountDeleted?: (em: EntityManager, userId: string) => Promise<void>;
   limits?: AuthLimits;
 }
@@ -128,6 +131,7 @@ export function authRouter(config: Config, deps: AuthDeps): Router {
       firebaseUid: id.uid,
       ...(id.phoneNumber ? { phone: id.phoneNumber } : {}),
       ...(id.email ? { email: id.email } : {}),
+      ...(id.providerIds ? { providerIds: id.providerIds } : {}),
       key: limiterKey(id.phoneNumber ?? id.uid),
     };
   });
@@ -155,6 +159,6 @@ export function authRouter(config: Config, deps: AuthDeps): Router {
     response.status(204).end();
   });
 
-  router.use('/me', requireAuth, meRouter(deps.firebase, deps.onAccountDeleted, deps.afterAccountDeleted));
+  router.use('/me', requireAuth, meRouter(deps.firebase, deps.onAccountDeleted, deps.afterAccountDeleted, deps.enqueueDeletion));
   return router;
 }

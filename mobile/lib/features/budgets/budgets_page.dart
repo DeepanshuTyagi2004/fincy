@@ -134,7 +134,8 @@ class BudgetsPage extends ConsumerWidget {
                   : SliverToBoxAdapter(
                       child: _BudgetList(
                         list,
-                        daysLeft: daysInMonth - ist.day,
+                        // Today included: it is still to be spent.
+                        daysLeft: daysInMonth - ist.day + 1,
                         month: ist,
                         premium: ref.watch(entitlementProvider).premium,
                       ),

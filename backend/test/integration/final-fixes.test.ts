@@ -2,15 +2,20 @@ import request from 'supertest';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { cancelPlayRenewals } from '../../src/modules/billing/account-deletion.js';
 import { FakeApple, FakePlay } from '../support/billing.js';
-import { deletedUids, fakeDeps, fbToken } from '../modules/auth/fakes.js';
+import { fakeDeps, fbToken } from '../modules/auth/fakes.js';
 import { testApp, type TestApp } from '../support/app.js';
 
 const play = new FakePlay();
+/** What account deletion queued (running it is `test/modules/auth/deletion-jobs.test.ts`). */
+let queuedUids: string[] = [];
 let t: TestApp;
 let n = 0;
 beforeAll(async () => {
   t = await testApp({
     auth: fakeDeps(),
+    deletionQueue: async (_em, _userId, uids) => {
+      queuedUids = uids;
+    },
     billing: { verifiers: { play, apple: new FakeApple(), oidc: async () => ({ email: null, emailVerified: false }) } },
   });
 });
@@ -78,8 +83,7 @@ describe('referral cannot be redeemed again after delete and re-sign-up (I1)', (
 });
 
 describe('account delete also removes the step-up Firebase user (I2)', () => {
-  it('a Truecaller-only account: the re-verify uid is deleted, nothing logged with it', async () => {
-    deletedUids.length = 0;
+  it('a Truecaller-only account: the re-verify uid is queued', async () => {
     const phoneNumber = newPhone();
     const res = await request(t.app)
       .post('/v1/auth/truecaller')
@@ -88,29 +92,22 @@ describe('account delete also removes the step-up Firebase user (I2)', () => {
     const auth = { Authorization: `Bearer ${res.body.accessToken}` };
     const done = await remove(auth, { uid: 'reverify-uid', phoneNumber });
     expect(done.status).toBe(204);
-    expect(deletedUids).toEqual(['reverify-uid']);
+    expect(queuedUids).toEqual(['reverify-uid']);
   });
 
-  it('stored uid and a different step-up uid are both deleted; a failure of one does not stop the other', async () => {
-    deletedUids.length = 0;
-    const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+  it('stored uid and a different step-up uid are both queued', async () => {
     const phoneNumber = newPhone();
-    const stored = { uid: `fail-stored-${++n}`, phoneNumber };
+    const stored = { uid: `stored-${++n}`, phoneNumber };
     const u = await signIn(stored);
-    const done = await remove(u.auth, { uid: `step-${n}`, phoneNumber });
-    expect(done.status).toBe(204);
-    expect(deletedUids).toEqual([`step-${n}`]);
-    expect(error).toHaveBeenCalledWith('firebase_delete_failed', expect.objectContaining({ correlationId: expect.any(String) }));
-    expect(JSON.stringify(error.mock.calls)).not.toContain(phoneNumber);
-    error.mockRestore();
+    expect((await remove(u.auth, { uid: `step-${n}`, phoneNumber })).status).toBe(204);
+    expect(queuedUids).toEqual([stored.uid, `step-${n}`]);
   });
 
-  it('the same uid is deleted once', async () => {
-    deletedUids.length = 0;
+  it('the same uid is queued once', async () => {
     const id = { uid: `same-${++n}`, phoneNumber: newPhone() };
     const u = await signIn(id);
     expect((await remove(u.auth, id)).status).toBe(204);
-    expect(deletedUids).toEqual([id.uid]);
+    expect(queuedUids).toEqual([id.uid]);
   });
 });
 
@@ -134,19 +131,19 @@ describe('account delete cancels Google Play renewals (I4)', () => {
     await addPurchase(u.id, `${tag}-canceled`, 'google', 'canceled');
     await addPurchase(u.id, `${tag}-apple`, 'apple', 'active');
     expect((await remove(u.auth, id)).status).toBe(204);
+    await cancelPlayRenewals(play, em(), u.id);
     expect(play.cancelled.sort()).toEqual([`${tag}-active`, `${tag}-grace`]);
     const kept = await sql('select user_id from store_purchases where store_purchase_id like ?', [`${tag}-%`]);
     expect(kept).toHaveLength(5);
     expect(kept.every((r) => r.user_id === u.id)).toBe(true);
   });
 
-  it('a Play failure is logged as a code word and does not fail the delete', async () => {
+  it('a Play failure is logged as a code word and thrown, so the job retries', async () => {
     const error = vi.spyOn(console, 'error').mockImplementation(() => {});
     play.cancelFails = true;
-    const id = { uid: `p-${++n}`, phoneNumber: newPhone() };
-    const u = await signIn(id);
+    const u = await signIn({ uid: `p-${++n}`, phoneNumber: newPhone() });
     await addPurchase(u.id, `pf-${n}`, 'google', 'active');
-    expect((await remove(u.auth, id)).status).toBe(204);
+    await expect(cancelPlayRenewals(play, em(), u.id)).rejects.toThrow('play_cancel_failed');
     play.cancelFails = false;
     expect(error).toHaveBeenCalledWith('play_cancel_failed', { platform: 'google' });
     expect(JSON.stringify(error.mock.calls)).not.toContain(`pf-${n}`);

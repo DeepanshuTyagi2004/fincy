@@ -18,7 +18,8 @@ FakeApi _api() =>
 
 List<Object?> _settlements(FakeApi api) => [
   for (final r in api.requests)
-    if (r.method == 'POST' && r.path == '/v1/settlements') r.body,
+    if (r.method == 'POST' && r.path == '/v1/settlements')
+      {...r.body! as Map<String, Object?>}..remove('clientId'),
 ];
 
 void main() {
@@ -37,7 +38,12 @@ void main() {
       await tester.tap(find.text('Record a payment I received'));
       await tester.pumpAndSettle();
       expect(_settlements(api), [
-        {'withUserId': rohanId, 'paise': 124000, 'direction': 'received', 'occurredOn': '2026-12-09'},
+        {
+          'withUserId': rohanId,
+          'paise': 124000,
+          'direction': 'received',
+          'occurredOn': '2026-12-09',
+        },
       ]);
       // Back on the person, and the balances were asked for again.
       expect(find.byType(PersonPage), findsOneWidget);
@@ -77,7 +83,10 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Enter an amount above zero.'), findsOneWidget);
       expect(_settlements(api), isEmpty);
-      await tester.enterText(find.byKey(const ValueKey('settle-amount')), '500.50');
+      await tester.enterText(
+        find.byKey(const ValueKey('settle-amount')),
+        '500.50',
+      );
       await tester.tap(find.text('Record a payment I received'));
       await tester.pumpAndSettle();
       expect((_settlements(api).single! as Map)['paise'], 50050);
@@ -135,7 +144,12 @@ void main() {
       await tester.tap(find.text('Record a payment'));
       await tester.pumpAndSettle();
       expect(_settlements(api), [
-        {'withUserId': priyaId, 'paise': 35000, 'direction': 'paid', 'occurredOn': '2026-12-09'},
+        {
+          'withUserId': priyaId,
+          'paise': 35000,
+          'direction': 'paid',
+          'occurredOn': '2026-12-09',
+        },
       ]);
       expect(opened, 0);
     });
@@ -156,6 +170,34 @@ void main() {
       await tester.pumpAndSettle();
       expect(api.count('POST', '/v1/settlements'), 2);
       expect(find.byType(SettlePage), findsNothing);
+      final ids = [
+        for (final r in api.requests)
+          if (r.method == 'POST') (r.body! as Map)['clientId'],
+      ];
+      expect(ids.first, isNotNull);
+      expect(ids.last, ids.first);
+    });
+
+    shellTest('a form changed after a saved try says so and closes', (
+      tester,
+    ) async {
+      final api = splitsApi()
+        ..on(
+          'POST',
+          '/v1/settlements',
+          (_) => const FakeReply(409, {'error': 'client_id_reused'}),
+        );
+      await openSplits(tester, api, location: '/person/$priyaId');
+      await tester.tap(find.text('Settle up'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Record a payment'));
+      await tester.pumpAndSettle();
+      expect(find.byType(SettlePage), findsNothing);
+      expect(
+        find.text('Your earlier try was saved. These changes were not.'),
+        findsOneWidget,
+      );
+      expect(api.count('GET', '/v1/balances'), 2);
     });
 
     shellTest('a pending person is settled on this device only', (
@@ -204,6 +246,24 @@ void main() {
       expect(find.text('Not found'), findsOneWidget);
     });
 
+    // A settled person is found through the people and history reads (#41).
+    for (final page in ['person', 'settle']) {
+      shellTest('$page: retry reads the people list again', (tester) async {
+        final api = splitsApi(balances: [])
+          ..reply('GET', '/v1/people', const [
+            FakeReply(500, {'error': 'x'}),
+            FakeReply(200, [
+              {'userId': rohanId, 'name': 'Rohan Mehta', 'orbHue': 'cyan'},
+            ]),
+          ]);
+        await openSplits(tester, api, location: '/$page/$rohanId');
+        await tester.tap(find.text('Try again'));
+        await tester.pumpAndSettle();
+        expect(find.byType(UnreachableState), findsNothing);
+        expect(api.count('GET', '/v1/people'), 2);
+      });
+    }
+
     shellTest('the load error retries', (tester) async {
       final api = splitsApi()
         ..reply('GET', '/v1/balances', const [
@@ -214,7 +274,7 @@ void main() {
       expect(find.byType(UnreachableState), findsOneWidget);
       await tester.tap(find.text('Try again'));
       await tester.pumpAndSettle();
-      expect(find.text('Not found'), findsOneWidget);
+      expect(find.text('You are settled up with Rohan Mehta.'), findsOneWidget);
     });
 
     shellTest('fits at 2.0 scale on a 320 phone, light', (tester) async {

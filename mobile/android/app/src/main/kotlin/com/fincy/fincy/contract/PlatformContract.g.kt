@@ -482,12 +482,14 @@ data class UpiAppMsg (
 
 /**
  * One payment-app notification the listener queued. Carries text: wrap in
- * `RawText` on arrival. [key] is the system notification key; [postedAtMillis]
- * is UTC epoch milliseconds.
+ * `RawText` on arrival. [id] names this one queued item; [key] is the system
+ * notification key, which apps reuse; [postedAtMillis] is UTC epoch
+ * milliseconds.
  *
  * Generated class from Pigeon that represents data sent in messages.
  */
 data class NotificationMsg (
+  val id: String,
   val key: String,
   val packageName: String,
   val title: String,
@@ -497,16 +499,18 @@ data class NotificationMsg (
  {
   companion object {
     fun fromList(pigeonVar_list: List<Any?>): NotificationMsg {
-      val key = pigeonVar_list[0] as String
-      val packageName = pigeonVar_list[1] as String
-      val title = pigeonVar_list[2] as String
-      val text = pigeonVar_list[3] as String
-      val postedAtMillis = pigeonVar_list[4] as Long
-      return NotificationMsg(key, packageName, title, text, postedAtMillis)
+      val id = pigeonVar_list[0] as String
+      val key = pigeonVar_list[1] as String
+      val packageName = pigeonVar_list[2] as String
+      val title = pigeonVar_list[3] as String
+      val text = pigeonVar_list[4] as String
+      val postedAtMillis = pigeonVar_list[5] as Long
+      return NotificationMsg(id, key, packageName, title, text, postedAtMillis)
     }
   }
   fun toList(): List<Any?> {
     return listOf(
+      id,
       key,
       packageName,
       title,
@@ -522,11 +526,12 @@ data class NotificationMsg (
       return true
     }
     val other = other as NotificationMsg
-    return PlatformContractPigeonUtils.deepEquals(this.key, other.key) && PlatformContractPigeonUtils.deepEquals(this.packageName, other.packageName) && PlatformContractPigeonUtils.deepEquals(this.title, other.title) && PlatformContractPigeonUtils.deepEquals(this.text, other.text) && PlatformContractPigeonUtils.deepEquals(this.postedAtMillis, other.postedAtMillis)
+    return PlatformContractPigeonUtils.deepEquals(this.id, other.id) && PlatformContractPigeonUtils.deepEquals(this.key, other.key) && PlatformContractPigeonUtils.deepEquals(this.packageName, other.packageName) && PlatformContractPigeonUtils.deepEquals(this.title, other.title) && PlatformContractPigeonUtils.deepEquals(this.text, other.text) && PlatformContractPigeonUtils.deepEquals(this.postedAtMillis, other.postedAtMillis)
   }
 
   override fun hashCode(): Int {
     var result = javaClass.hashCode()
+    result = 31 * result + PlatformContractPigeonUtils.deepHash(this.id)
     result = 31 * result + PlatformContractPigeonUtils.deepHash(this.key)
     result = 31 * result + PlatformContractPigeonUtils.deepHash(this.packageName)
     result = 31 * result + PlatformContractPigeonUtils.deepHash(this.title)
@@ -535,7 +540,7 @@ data class NotificationMsg (
     return result
   }
   override fun toString(): String {
-    return "NotificationMsg(key=$key, packageName=$packageName, title=$title, text=$text, postedAtMillis=$postedAtMillis)"
+    return "NotificationMsg(id=$id, key=$key, packageName=$packageName, title=$title, text=$text, postedAtMillis=$postedAtMillis)"
   }
 }
 
@@ -1078,10 +1083,10 @@ interface FincyHostApi {
    */
   fun peekNotifications(limit: Long): List<NotificationMsg>
   /**
-   * Android: removes the queued notifications with these keys, once the app
-   * has ingested them. Unknown keys are ignored. iOS: no-op.
+   * Android: removes the queued notifications with these [NotificationMsg.id]s,
+   * once the app has ingested them. Unknown ids are ignored. iOS: no-op.
    */
-  fun ackNotifications(keys: List<String>)
+  fun ackNotifications(ids: List<String>)
   /**
    * Android: empties the notification queue (access switched off, or the
    * user's data wiped). iOS: no-op.
@@ -1461,9 +1466,9 @@ interface FincyHostApi {
         if (api != null) {
           channel.setMessageHandler { message, reply ->
             val args = message as List<Any?>
-            val keysArg = args[0] as List<String>
+            val idsArg = args[0] as List<String>
             val wrapped: List<Any?> = try {
-              api.ackNotifications(keysArg)
+              api.ackNotifications(idsArg)
               listOf(null)
             } catch (exception: Throwable) {
               PlatformContractPigeonUtils.wrapError(exception)

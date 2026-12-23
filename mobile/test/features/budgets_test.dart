@@ -6,6 +6,7 @@ import 'package:fincy/app/categories.dart';
 import 'package:fincy/app/providers.dart';
 import 'package:fincy/features/budgets/budget_amount.dart';
 import 'package:fincy/features/budgets/budget_providers.dart';
+import 'package:fincy/features/profile/profile_providers.dart';
 import 'package:fincy/app/theme/tokens.dart';
 import 'package:fincy/widgets/fincy_card.dart';
 import 'package:fincy_engine/fincy_engine.dart';
@@ -251,7 +252,7 @@ void main() {
         reducedMotion: true,
       );
       expect(find.text('December · 9 of 31 days'), findsOneWidget);
-      expect(find.textContaining('a day for 22 days'), findsOneWidget);
+      expect(find.textContaining('a day for 23 days'), findsOneWidget);
     });
 
     shellTest('Free shows a locked card that opens the paywall', (
@@ -532,6 +533,109 @@ void main() {
         findsOneWidget,
       );
       expect(find.text('New budget'), findsOneWidget);
+    });
+  });
+
+  group('Remove budget', () {
+    Future<void> remove(WidgetTester tester) async {
+      await tester.tap(find.byTooltip('Remove budget'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Remove'));
+      await tester.pumpAndSettle();
+    }
+
+    shellTest('the overall budget goes after a confirm', (tester) async {
+      final engine = await openEngine(tester);
+      await tester.runAsync(() => engine.setBudget(monthlyPaise: 4000000));
+      await pumpApp(
+        tester,
+        engine,
+        initialLocation: '/budgets',
+        reducedMotion: true,
+      );
+      final container = ProviderScope.containerOf(
+        tester.element(find.textContaining('left of')),
+      );
+      // Profile and Year view read this one.
+      container.listen(overallBudgetProvider, (_, _) {});
+      await _openNew(tester);
+      await tester.tap(find.byTooltip('Remove budget'));
+      await tester.pumpAndSettle();
+      expect(find.text('Remove Overall budget?'), findsOneWidget);
+      await tester.tap(find.text('Cancel'));
+      await tester.pumpAndSettle();
+      expect(await tester.runAsync(engine.budgets), hasLength(1));
+
+      await remove(tester);
+      expect(await tester.runAsync(engine.budgets), isEmpty);
+      expect(find.text('No budgets yet'), findsOneWidget);
+      expect(find.text('Budget removed'), findsOneWidget);
+      expect(container.read(overallBudgetProvider).value, 0);
+    });
+
+    shellTest('Free can remove a category budget left from Premium', (
+      tester,
+    ) async {
+      final engine = await openEngine(tester);
+      await tester.runAsync(() async {
+        await engine.setBudget(monthlyPaise: 4000000);
+        await engine.setBudget(category: 'food', monthlyPaise: 100000);
+      });
+      await pumpApp(
+        tester,
+        engine,
+        initialLocation: '/budgets',
+        reducedMotion: true,
+      );
+      await _openNew(tester);
+      await tester.tap(find.text('Food'));
+      await tester.pumpAndSettle();
+      expect(find.byType(PaywallPage), findsNothing);
+      await remove(tester);
+      final left = (await tester.runAsync(engine.budgets))!;
+      expect(left.single.category, isNull);
+      expect(find.text('Food'), findsNothing);
+    });
+
+    shellTest('is offered only for a choice that has a budget', (tester) async {
+      final engine = await openEngine(tester);
+      await tester.runAsync(
+        () => engine.setBudget(category: 'food', monthlyPaise: 100000),
+      );
+      await pumpApp(
+        tester,
+        engine,
+        initialLocation: '/budget/new',
+        reducedMotion: true,
+      );
+      expect(find.byTooltip('Remove budget'), findsNothing);
+      await tester.tap(find.text('Food'));
+      await tester.pumpAndSettle();
+      expect(find.byTooltip('Remove budget'), findsOneWidget);
+    });
+
+    shellTest('a failed removal says so and stays', (tester) async {
+      final engine = await openEngine(tester);
+      await tester.runAsync(() => engine.setBudget(monthlyPaise: 100000));
+      await pumpApp(
+        tester,
+        engine,
+        initialLocation: '/budget/new',
+        reducedMotion: true,
+        overrides: [
+          saveBudgetProvider.overrideWithValue(
+            ({category, required monthlyPaise}) async =>
+                throw StateError('broken'),
+          ),
+        ],
+      );
+      await remove(tester);
+      expect(
+        find.text('Could not remove the budget. Try again.'),
+        findsOneWidget,
+      );
+      expect(find.text('New budget'), findsOneWidget);
+      expect(await tester.runAsync(engine.budgets), hasLength(1));
     });
   });
 

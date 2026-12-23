@@ -18,7 +18,6 @@ Map<String, Object?> userJson({
   String? email,
   String orbHue = 'azure',
   String language = 'en',
-  bool registryOptIn = false,
 }) => {
   'id': 'u1',
   'phone': '+91 ••••• •3210',
@@ -26,7 +25,6 @@ Map<String, Object?> userJson({
   'email': ?email,
   'orbHue': orbHue,
   'language': language,
-  'registryOptIn': registryOptIn,
   'createdAt': '2026-12-01T00:00:00Z',
 };
 

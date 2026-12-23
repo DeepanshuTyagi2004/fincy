@@ -302,7 +302,7 @@ class SignInController extends Notifier<SignInState> {
       // before this one enters the app; the same person keeps theirs.
       final String? owner;
       try {
-        owner = await readDataOwner(ref);
+        owner = await readDataOwner(keys);
       } on Object {
         // Not "no owner": nothing is wiped and the app is not entered. The
         // session is dropped too, so a restart cannot enter without this
@@ -321,7 +321,12 @@ class SignInController extends Notifier<SignInState> {
         }
         ref.read(dataClearedNoticeProvider.notifier).show();
       }
-      await writeDataOwner(ref, userId);
+      // The next start lets this session in only if the data is its own.
+      if (owner != userId && !await writeDataOwner(ref, userId)) {
+        await api.signOut();
+        _fail(SignInFailureKind.ownerUnreadable);
+        return;
+      }
     }
     if (isNew) {
       // A new account always gets the first-run steps, whatever an earlier

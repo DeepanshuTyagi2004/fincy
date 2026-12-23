@@ -676,6 +676,27 @@ class AppLocalizationsEn extends AppLocalizations {
   String get budgetNewSave => 'Save budget';
 
   @override
+  String get budgetRemove => 'Remove budget';
+
+  @override
+  String budgetRemoveTitle(String name) {
+    return 'Remove $name budget?';
+  }
+
+  @override
+  String get budgetRemoveMessage =>
+      'Your payments stay. Only the monthly limit is removed.';
+
+  @override
+  String get budgetRemoveConfirm => 'Remove';
+
+  @override
+  String get budgetRemoved => 'Budget removed';
+
+  @override
+  String get budgetRemoveFailed => 'Could not remove the budget. Try again.';
+
+  @override
   String get budgetNewFailed => 'Could not save the budget. Try again.';
 
   @override
@@ -940,7 +961,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get helpFaq2A =>
-      'Your payments and categories stay on this phone. Splits with people on Fincy, with their notes and photos, are kept on our server so everyone in them can see them. Category votes for a UPI ID are shared only if you opt in, never amounts or names.';
+      'Your payments and categories stay on this phone. Splits with people on Fincy, with their notes and photos, are kept on our server so everyone in them can see them.';
 
   @override
   String get helpFaq3Q => 'How are splits counted?';
@@ -1201,13 +1222,6 @@ class AppLocalizationsEn extends AppLocalizations {
       'Your payments and categories stay on this phone. Splits with people on Fincy, with their notes and photos, are kept on our server so everyone in them can see them.';
 
   @override
-  String get privacyRegistryTitle => 'Share category votes';
-
-  @override
-  String get privacyRegistrySubtitle =>
-      'Help others see common categories for a UPI ID. Never amounts or names.';
-
-  @override
   String get planPremiumBody => 'You have Premium.';
 
   @override
@@ -1221,7 +1235,11 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get signOutMessage =>
-      'This removes your Fincy data from this phone: your payments, budgets, rules and settings. Your account and your splits stay on our servers. Signing in again and letting Fincy read your messages brings your payments back.';
+      'This removes your Fincy data from this phone: your payments, budgets, rules and settings. Your account and your splits stay on our servers. Signing in again and letting Fincy read your messages brings back only the payments Fincy finds in your messages. Payments you added by hand or imported from a bank statement do not come back.';
+
+  @override
+  String get signOutMessageIos =>
+      'This removes your Fincy data from this phone: your payments, budgets, rules and settings. Your account and your splits stay on our servers. Signing in again does not bring back your payments, including ones you added by hand or imported from a bank statement.';
 
   @override
   String get signOutConfirm => 'Sign out';
@@ -1378,7 +1396,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get transactionsTitle => 'All transactions';
 
   @override
-  String get transactionsSearchHint => 'Search payee, UPI ID or amount';
+  String get transactionsSearchHint =>
+      'Search payee, category, UPI ID or amount';
 
   @override
   String get transactionsSearchLabel => 'Search';
@@ -2233,12 +2252,20 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String splitsCancelOut(String name) {
+    return 'Balances with $name cancel out.';
+  }
+
+  @override
   String splitsSettleTitle(String name) {
     return 'Settle up with $name';
   }
 
   @override
   String get splitsReceiving => 'Receiving';
+
+  @override
+  String get splitsNoMoney => 'No money moves';
 
   @override
   String get splitsPaying => 'Paying';
@@ -2248,6 +2275,9 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get splitsRecordReceived => 'Record a payment I received';
+
+  @override
+  String get splitsMarkSettled => 'Mark as settled';
 
   @override
   String get splitsRecordPaid => 'Record a payment';
@@ -2313,6 +2343,10 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get splitsSave => 'Save split';
+
+  @override
+  String get splitsAlreadySaved =>
+      'Your earlier try was saved. These changes were not.';
 
   @override
   String get splitsSaveFailed => 'Could not save the split. Try again.';
@@ -2626,18 +2660,18 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get profileMoodSaver =>
-      'You are keeping a good share of what comes in.';
+      'You kept a good share of what came in last month.';
 
   @override
   String get profileMoodBalanced =>
-      'Money in and money out are close this month.';
+      'Money in and money out were close last month.';
 
   @override
   String get profileMoodTight =>
-      'A tight month: most of what came in went out.';
+      'Last month was tight: most of what came in went out.';
 
   @override
-  String get profileMoodOver2 => 'You spent more than came in this month.';
+  String get profileMoodOver2 => 'You spent more than came in last month.';
 
   @override
   String get profileYearHead => 'Month by month';
@@ -3641,6 +3675,10 @@ class AppLocalizationsEn extends AppLocalizations {
       'There is no spending in either period with these filters.';
 
   @override
+  String get compareAverageShortMessage =>
+      'An average needs a full month of payments before this one.';
+
+  @override
   String get compareLoading => 'Comparing your spending';
 
   @override
@@ -3676,6 +3714,28 @@ class AppLocalizationsEn extends AppLocalizations {
       one: 'One small change',
     );
     return 'Last month you kept $now% of what you received. $_temp0 from your own payments would take it to $reach%.';
+  }
+
+  @override
+  String saveGaugeTextCut(int over, int count, int reach) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count small changes',
+      one: 'One small change',
+    );
+    return 'Last month you spent $over% more than you received. $_temp0 from your own payments would cut that to $reach%.';
+  }
+
+  @override
+  String saveGaugeTextKeep(int over, int count, int reach) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count small changes',
+      one: 'One small change',
+    );
+    return 'Last month you spent $over% more than you received. $_temp0 from your own payments would have you keeping $reach%.';
   }
 
   @override
@@ -3889,6 +3949,21 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String insightsSaveRateOnly(int rate) {
     return 'Keeping $rate% of last month\'s income';
+  }
+
+  @override
+  String insightsSaveOverOnly(int over) {
+    return 'Spent $over% more than last month\'s income';
+  }
+
+  @override
+  String insightsSaveOverCut(int over, int reach) {
+    return 'Spent $over% more than last month\'s income, could cut that to $reach%';
+  }
+
+  @override
+  String insightsSaveOverKeep(int over, int reach) {
+    return 'Spent $over% more than last month\'s income, could keep $reach%';
   }
 
   @override
@@ -5842,6 +5917,13 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get settleDeleteMessage =>
       'It is removed for both of you and the balance changes back. A linked payment counts in full again.';
+
+  @override
+  String get settleDeleteAllMessage =>
+      'This removes the whole settle-up, in every group it covered, for both of you. The balances change back.';
+
+  @override
+  String get settleCancelledOut => 'Balances cancelled out';
 
   @override
   String get settleDeleteFailed => 'Could not delete this. Try again.';

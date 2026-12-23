@@ -924,6 +924,35 @@
   "@budgetNewSave": {
     "description": "Save button of the new-budget screen."
   },
+  "budgetRemove": "Remove budget",
+  "@budgetRemove": {
+    "description": "New budget screen: tooltip of the icon that removes the picked choice's budget."
+  },
+  "budgetRemoveTitle": "Remove {name} budget?",
+  "@budgetRemoveTitle": {
+    "description": "Confirm dialog title. name is Overall or a category name.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "budgetRemoveMessage": "Your payments stay. Only the monthly limit is removed.",
+  "@budgetRemoveMessage": {
+    "description": "Confirm dialog body for removing a budget."
+  },
+  "budgetRemoveConfirm": "Remove",
+  "@budgetRemoveConfirm": {
+    "description": "Confirm dialog button that removes the budget."
+  },
+  "budgetRemoved": "Budget removed",
+  "@budgetRemoved": {
+    "description": "Snack after a budget was removed."
+  },
+  "budgetRemoveFailed": "Could not remove the budget. Try again.",
+  "@budgetRemoveFailed": {
+    "description": "Snack when removing a budget failed."
+  },
   "budgetNewFailed": "Could not save the budget. Try again.",
   "@budgetNewFailed": {
     "description": "Error when saving a budget failed."
@@ -1085,7 +1114,7 @@
   "helpFaq1Q": "Why does Fincy need SMS access?",
   "helpFaq1A": "Bank alerts are the only place your payments are written down. Fincy reads transaction messages on your phone and ignores everything else.",
   "helpFaq2Q": "Is my data uploaded?",
-  "helpFaq2A": "Your payments and categories stay on this phone. Splits with people on Fincy, with their notes and photos, are kept on our server so everyone in them can see them. Category votes for a UPI ID are shared only if you opt in, never amounts or names.",
+  "helpFaq2A": "Your payments and categories stay on this phone. Splits with people on Fincy, with their notes and photos, are kept on our server so everyone in them can see them.",
   "helpFaq3Q": "How are splits counted?",
   "helpFaq3A": "Each expense you split counts once, however many people share it. Free includes 3 a day; Premium has no limit.",
   "helpFaq4Q": "How do I cancel Premium?",
@@ -1191,13 +1220,15 @@
     }
   },
   "privacyBody": "Your payments and categories stay on this phone. Splits with people on Fincy, with their notes and photos, are kept on our server so everyone in them can see them.",
-  "privacyRegistryTitle": "Share category votes",
-  "privacyRegistrySubtitle": "Help others see common categories for a UPI ID. Never amounts or names.",
   "planPremiumBody": "You have Premium.",
   "planFreeBody": "You are on the Free plan.",
   "planUpgrade": "Upgrade to Premium",
   "signOutTitle": "Sign out?",
-  "signOutMessage": "This removes your Fincy data from this phone: your payments, budgets, rules and settings. Your account and your splits stay on our servers. Signing in again and letting Fincy read your messages brings your payments back.",
+  "signOutMessage": "This removes your Fincy data from this phone: your payments, budgets, rules and settings. Your account and your splits stay on our servers. Signing in again and letting Fincy read your messages brings back only the payments Fincy finds in your messages. Payments you added by hand or imported from a bank statement do not come back.",
+  "signOutMessageIos": "This removes your Fincy data from this phone: your payments, budgets, rules and settings. Your account and your splits stay on our servers. Signing in again does not bring back your payments, including ones you added by hand or imported from a bank statement.",
+  "@signOutMessageIos": {
+    "description": "Sign-out warning on iPhone, which cannot read past messages."
+  },
   "signOutConfirm": "Sign out",
   "signOutAll": "Sign out of all devices",
   "deleteTitle": "Delete your account?",
@@ -1356,7 +1387,7 @@
   "@transactionsTitle": {
     "description": "Title of the all-transactions screen."
   },
-  "transactionsSearchHint": "Search payee, UPI ID or amount",
+  "transactionsSearchHint": "Search payee, category, UPI ID or amount",
   "@transactionsSearchHint": {
     "description": "Hint of the search box on the all-transactions screen."
   },
@@ -2521,6 +2552,15 @@
       }
     }
   },
+  "splitsCancelOut": "Balances with {name} cancel out.",
+  "@splitsCancelOut": {
+    "description": "Splits: debts with this person in different groups add up to zero but are still open.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "splitsSettleTitle": "Settle up with {name}",
   "@splitsSettleTitle": {
     "description": "Splits: Settle up with {name}",
@@ -2534,6 +2574,10 @@
   "@splitsReceiving": {
     "description": "Splits: Receiving"
   },
+  "splitsNoMoney": "No money moves",
+  "@splitsNoMoney": {
+    "description": "Settle up: shown instead of Paying or Receiving when balances cancel out."
+  },
   "splitsPaying": "Paying",
   "@splitsPaying": {
     "description": "Splits: Paying"
@@ -2545,6 +2589,10 @@
   "splitsRecordReceived": "Record a payment I received",
   "@splitsRecordReceived": {
     "description": "Splits: Record a payment I received"
+  },
+  "splitsMarkSettled": "Mark as settled",
+  "@splitsMarkSettled": {
+    "description": "Settle up: button closing balances that cancel out."
   },
   "splitsRecordPaid": "Record a payment",
   "@splitsRecordPaid": {
@@ -2630,6 +2678,10 @@
   "splitsSave": "Save split",
   "@splitsSave": {
     "description": "Splits: Save split"
+  },
+  "splitsAlreadySaved": "Your earlier try was saved. These changes were not.",
+  "@splitsAlreadySaved": {
+    "description": "Saving a split or settle-up again after editing the form: the first try had reached the server."
   },
   "splitsSaveFailed": "Could not save the split. Try again.",
   "@splitsSaveFailed": {
@@ -3035,10 +3087,10 @@
     }
   },
   "profileMoodStarting": "Add a few payments and Fincy will read your month.",
-  "profileMoodSaver": "You are keeping a good share of what comes in.",
-  "profileMoodBalanced": "Money in and money out are close this month.",
-  "profileMoodTight": "A tight month: most of what came in went out.",
-  "profileMoodOver2": "You spent more than came in this month.",
+  "profileMoodSaver": "You kept a good share of what came in last month.",
+  "profileMoodBalanced": "Money in and money out were close last month.",
+  "profileMoodTight": "Last month was tight: most of what came in went out.",
+  "profileMoodOver2": "You spent more than came in last month.",
   "profileYearHead": "Month by month",
   "profileYearHint": "Spend vs budget",
   "profileYearStripLabel": "Your spending month by month against your budget. {spent} this month of {budget}.",
@@ -4457,6 +4509,10 @@
   "@compareEmptyMessage": {
     "description": "Empty state of Compare: why."
   },
+  "compareAverageShortMessage": "An average needs a full month of payments before this one.",
+  "@compareAverageShortMessage": {
+    "description": "Empty state of Compare: no past month is covered in full, so there is no average."
+  },
   "compareLoading": "Comparing your spending",
   "@compareLoading": {
     "description": "Loading message of Compare."
@@ -4508,6 +4564,36 @@
     "description": "Save more: sentence beside the gauge.",
     "placeholders": {
       "now": {
+        "type": "int"
+      },
+      "count": {
+        "type": "int"
+      },
+      "reach": {
+        "type": "int"
+      }
+    }
+  },
+  "saveGaugeTextCut": "Last month you spent {over}% more than you received. {count, plural, =1{One small change} other{{count} small changes}} from your own payments would cut that to {reach}%.",
+  "@saveGaugeTextCut": {
+    "description": "Save more: sentence beside the gauge after an overspent month that stays overspent.",
+    "placeholders": {
+      "over": {
+        "type": "int"
+      },
+      "count": {
+        "type": "int"
+      },
+      "reach": {
+        "type": "int"
+      }
+    }
+  },
+  "saveGaugeTextKeep": "Last month you spent {over}% more than you received. {count, plural, =1{One small change} other{{count} small changes}} from your own payments would have you keeping {reach}%.",
+  "@saveGaugeTextKeep": {
+    "description": "Save more: sentence beside the gauge after an overspent month the tips would turn round.",
+    "placeholders": {
+      "over": {
         "type": "int"
       },
       "count": {
@@ -4845,6 +4931,39 @@
     "description": "Spoken label of the savings ring without a target.",
     "placeholders": {
       "rate": {
+        "type": "int"
+      }
+    }
+  },
+  "insightsSaveOverOnly": "Spent {over}% more than last month's income",
+  "@insightsSaveOverOnly": {
+    "description": "Spoken label of the savings ring after an overspent month.",
+    "placeholders": {
+      "over": {
+        "type": "int"
+      }
+    }
+  },
+  "insightsSaveOverCut": "Spent {over}% more than last month's income, could cut that to {reach}%",
+  "@insightsSaveOverCut": {
+    "description": "Spoken label of the savings ring: overspent, still overspent with the tips.",
+    "placeholders": {
+      "over": {
+        "type": "int"
+      },
+      "reach": {
+        "type": "int"
+      }
+    }
+  },
+  "insightsSaveOverKeep": "Spent {over}% more than last month's income, could keep {reach}%",
+  "@insightsSaveOverKeep": {
+    "description": "Spoken label of the savings ring: overspent, keeping money with the tips.",
+    "placeholders": {
+      "over": {
+        "type": "int"
+      },
+      "reach": {
         "type": "int"
       }
     }
@@ -7663,6 +7782,14 @@
   "settleDeleteMessage": "It is removed for both of you and the balance changes back. A linked payment counts in full again.",
   "@settleDeleteMessage": {
     "description": "Confirm message."
+  },
+  "settleDeleteAllMessage": "This removes the whole settle-up, in every group it covered, for both of you. The balances change back.",
+  "@settleDeleteAllMessage": {
+    "description": "Confirm message for a settle-up divided over groups."
+  },
+  "settleCancelledOut": "Balances cancelled out",
+  "@settleCancelledOut": {
+    "description": "Settle-up row: no money moved, debts in different groups cancelled out."
   },
   "settleDeleteFailed": "Could not delete this. Try again.",
   "@settleDeleteFailed": {

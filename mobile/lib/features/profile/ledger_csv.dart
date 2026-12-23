@@ -11,7 +11,8 @@ const ledgerCsvHeader = [
   'Time (IST)',
   'Type',
   'Direction',
-  'Amount (INR)',
+  'Bank amount (INR)',
+  'Counted in spend or income (INR)',
   'Category',
   'Payee',
   'UPI ID',
@@ -21,25 +22,51 @@ const ledgerCsvHeader = [
   'Linked group',
 ];
 
-/// The ledger as CSV (RFC 4180, CRLF line ends): one row per transaction,
-/// each with its own amount and direction as on the bank statement (see
-/// [withOwnAmounts]; a clubbed group's net is not exported), and a "Linked
-/// group" cell with the group id and status or blank. Amounts in rupees with two decimals (from integer paise, never floats),
-/// dates and times as IST wall clock. A cell that starts with `=`, `+`, `-`,
-/// `@`, a tab or a return is prefixed with an apostrophe, so a payee read
-/// from an SMS cannot run as a spreadsheet formula.
-String ledgerCsv(List<LedgerEntry> entries) {
+/// The ledger as CSV (RFC 4180, CRLF line ends), one row per transaction. It
+/// starts with a byte order mark, without which Excel garbles ₹ and names.
+///
+/// Direction and bank amount are what the bank statement shows, so a row can
+/// be matched to it. The counted amount is what the row adds to Fincy's spend
+/// or income: the share of a split, the unsettled part of a settled credit,
+/// the net on a clubbed group's anchor, and zero for a transfer, a card bill,
+/// a row in review or a clubbed member. [own] holds the statement's direction
+/// where the ledger shows another (see [ownDirections]). A "Linked group" cell
+/// has the group id and status or blank.
+///
+/// Amounts are rupees with two decimals (from integer paise, never floats),
+/// dates and times IST wall clock. A cell that starts with `=`, `+`, `-`, `@`,
+/// a tab or a line break is prefixed with an apostrophe, so a payee read from
+/// an SMS cannot run as a spreadsheet formula.
+///
+/// [categoryNames] names the user's own categories by id, so the file has
+/// their names; a built-in category keeps its key.
+String ledgerCsv(
+  List<LedgerEntry> entries, {
+  Map<int, Direction> own = const {},
+  Map<String, String> categoryNames = const {},
+}) {
   final rows = <List<String>>[
     ledgerCsvHeader,
-    for (final e in entries) _row(e),
+    for (final e in entries) _row(e, own[e.id] ?? e.direction, categoryNames),
   ];
-  return '${rows.map((r) => r.map(_cell).join(',')).join('\r\n')}\r\n';
+  return '\uFEFF${rows.map((r) => r.map(_cell).join(',')).join('\r\n')}\r\n';
 }
 
-List<String> _row(LedgerEntry e) {
+/// Rupees with two decimals, as a plain number a spreadsheet can add up.
+String _rupees(Paise amount) {
+  final paise = amount.value.abs();
+  return '${paise ~/ 100}.${(paise % 100).toString().padLeft(2, '0')}';
+}
+
+List<String> _row(
+  LedgerEntry e,
+  Direction direction,
+  Map<String, String> categoryNames,
+) {
   final ist = istNow(e.occurredAt);
   String two(int n) => n.toString().padLeft(2, '0');
-  final paise = e.amount.value.abs();
+  final counted =
+      e.ledgerClass == LedgerClass.spend || e.ledgerClass == LedgerClass.income;
   return [
     '${ist.year}-${two(ist.month)}-${two(ist.day)}',
     '${two(ist.hour)}:${two(ist.minute)}',
@@ -55,18 +82,19 @@ List<String> _row(LedgerEntry e) {
             LedgerClass.needsReview => 'Needs review',
             LedgerClass.grouped => 'Linked',
           },
-    switch (e.direction) {
+    switch (direction) {
       Direction.debit => 'Debit',
       Direction.credit => 'Credit',
       Direction.unknown => 'Unknown',
     },
-    '${paise ~/ 100}.${two(paise % 100)}',
+    _rupees(e.paidAmount),
+    _rupees(counted ? e.amount : const Paise(0)),
     // A received payment exports its income category, blank when it has none.
     switch (e.ledgerClass) {
       LedgerClass.income => e.incomeCategory ?? '',
       // A held credit guess has no income category yet.
-      LedgerClass.needsReview when e.direction == Direction.credit => '',
-      _ => e.category,
+      LedgerClass.needsReview when direction == Direction.credit => '',
+      _ => categoryNames[e.category] ?? e.category,
     },
     e.counterparty ?? '',
     e.upiId ?? '',
@@ -77,27 +105,27 @@ List<String> _row(LedgerEntry e) {
   ];
 }
 
-/// [entries] with each clubbed group's anchor swapped for its own amount and
-/// direction: the ledger shows the anchor as the group's net, a bank
-/// statement does not. [groupOf] reads one group with its payments.
-Future<List<LedgerEntry>> withOwnAmounts(
+/// The statement's direction of each payment in a clubbed group, by id: the
+/// ledger shows the anchor with the group's net direction. [groupOf] reads one
+/// group with its payments.
+Future<Map<int, Direction>> ownDirections(
   List<LedgerEntry> entries,
   Future<LinkSuggestion?> Function(int id) groupOf,
 ) async {
-  final own = <int, LedgerEntry>{};
+  final own = <int, Direction>{};
   for (final id in {
     for (final e in entries)
       if (e.groupStatus == GroupStatus.clubbed) e.groupId!,
   }) {
     for (final m in (await groupOf(id))?.members ?? const <LedgerEntry>[]) {
-      own[m.id] = m;
+      own[m.id] = m.direction;
     }
   }
-  return [for (final e in entries) own[e.id] ?? e];
+  return own;
 }
 
 String _cell(String v) {
-  final safe = v.isNotEmpty && '=+-@\t\r'.contains(v[0]) ? "'$v" : v;
+  final safe = v.isNotEmpty && '=+-@\t\r\n'.contains(v[0]) ? "'$v" : v;
   final needsQuotes = safe.contains(RegExp('[",\r\n]'));
   return needsQuotes ? '"${safe.replaceAll('"', '""')}"' : safe;
 }

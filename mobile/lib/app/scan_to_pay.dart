@@ -54,8 +54,8 @@ final upiHandoffProvider = Provider<UpiHandoff>(
 final _paymentRoute = RegExp(r'^/txn/\d{1,18}$');
 
 /// The route an entry point (launcher alias, tile, shortcut, App Intent, a
-/// payment alert: its body, or its Split or Change button, or the popup's
-/// paywall button) opened the app to, once; null when there is none, it is not
+/// payment alert: its body, or its Split or Change button, the balance-check
+/// alert, or the popup's paywall button) opened the app to, once; null when there is none, it is not
 /// one the app acts on, or the host cannot say.
 Future<String?> consumeLaunch(UpiHandoff handoff) async {
   try {
@@ -63,6 +63,7 @@ Future<String?> consumeLaunch(UpiHandoff handoff) async {
     final known =
         route == Routes.scan ||
         route == Routes.paywall ||
+        route == Routes.balanceChecks ||
         (route != null && _paymentRoute.hasMatch(route)) ||
         parsePopupRoute(route) != null;
     return known ? route : null;

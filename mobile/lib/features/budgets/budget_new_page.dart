@@ -1,3 +1,4 @@
+import 'package:fincy_engine/fincy_engine.dart' show BudgetUsage;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -11,6 +12,7 @@ import '../../app/routes.dart';
 import '../../app/theme/fincy_colors.dart';
 import '../../app/theme/tokens.dart';
 import '../../l10n/gen/app_localizations.dart';
+import '../../widgets/confirm_dialog.dart';
 import '../../widgets/fincy_button.dart';
 import '../shell/fincy_snack.dart';
 import '../../widgets/fincy_scaffold.dart';
@@ -21,7 +23,8 @@ import '../../widgets/fincy_card.dart';
 
 /// The new-budget screen: a monthly limit in rupees and what it applies to.
 /// Free users can set the overall budget only; a category choice opens the
-/// paywall.
+/// paywall. A choice that already has a budget can also be removed here, on
+/// any plan.
 class BudgetNewPage extends ConsumerStatefulWidget {
   const BudgetNewPage({super.key});
 
@@ -42,8 +45,17 @@ class _BudgetNewPageState extends ConsumerState<BudgetNewPage> {
     super.dispose();
   }
 
+  /// The choices with a budget now; null stands for the overall one.
+  Set<String?> get _budgeted => {
+    for (final u
+        in ref.read(budgetUsageProvider).value ?? const <BudgetUsage>[])
+      u.category,
+  };
+
   void _pick(String? category) {
-    if (category != null && !ref.read(entitlementProvider).premium) {
+    if (category != null &&
+        !ref.read(entitlementProvider).premium &&
+        !_budgeted.contains(category)) {
       context.push(Routes.paywall);
       return;
     }
@@ -96,12 +108,44 @@ class _BudgetNewPageState extends ConsumerState<BudgetNewPage> {
       }
       return;
     }
-    ref
-      ..invalidate(budgetUsageProvider)
-      ..invalidate(overallBudgetProvider);
+    _refresh();
     if (!mounted) return;
     _leave();
   }
+
+  Future<void> _remove() async {
+    final l10n = AppLocalizations.of(context);
+    final messenger = ScaffoldMessenger.of(context);
+    final category = _category;
+    final ok = await confirmDestructive(
+      context,
+      title: l10n.budgetRemoveTitle(
+        category == null
+            ? l10n.budgetNewOverall
+            : categoryLabel(l10n, category),
+      ),
+      message: l10n.budgetRemoveMessage,
+      confirmLabel: l10n.budgetRemoveConfirm,
+      cancelLabel: l10n.cancel,
+    );
+    if (!ok || !mounted) return;
+    setState(() => _saving = true);
+    try {
+      await ref.read(saveBudgetProvider)(category: category, monthlyPaise: 0);
+    } on Object {
+      if (mounted) setState(() => _saving = false);
+      showFincySnack(messenger, l10n.budgetRemoveFailed);
+      return;
+    }
+    if (!mounted) return;
+    _refresh();
+    showFincySnack(messenger, l10n.budgetRemoved);
+    _leave();
+  }
+
+  void _refresh() => ref
+    ..invalidate(budgetUsageProvider)
+    ..invalidate(overallBudgetProvider);
 
   void _leave() =>
       context.canPop() ? context.pop() : context.go(Routes.budgets);
@@ -112,6 +156,8 @@ class _BudgetNewPageState extends ConsumerState<BudgetNewPage> {
     final text = Theme.of(context).textTheme;
     final colors = context.fincyColors;
     final premium = ref.watch(entitlementProvider).premium;
+    ref.watch(budgetUsageProvider);
+    final budgeted = _budgeted;
     final error = _invalid
         ? l10n.budgetNewAmountInvalid
         : _failed
@@ -154,7 +200,22 @@ class _BudgetNewPageState extends ConsumerState<BudgetNewPage> {
                             ),
                           ),
                         ),
-                        const SizedBox.square(dimension: Space.minTarget),
+                        if (budgeted.contains(_category))
+                          FincyCard(
+                            radius: Radii.pill,
+                            child: IconButton(
+                              tooltip: l10n.budgetRemove,
+                              constraints: const BoxConstraints(
+                                minWidth: Space.minTarget,
+                                minHeight: Space.minTarget,
+                              ),
+                              color: colors.error,
+                              onPressed: _saving ? null : _remove,
+                              icon: const Icon(Icons.delete_outline_rounded),
+                            ),
+                          )
+                        else
+                          const SizedBox.square(dimension: Space.minTarget),
                       ],
                     ),
                   ),
@@ -182,7 +243,7 @@ class _BudgetNewPageState extends ConsumerState<BudgetNewPage> {
                         _Choice(
                           label: categoryLabel(l10n, c),
                           selected: _category == c,
-                          locked: !premium,
+                          locked: !premium && !budgeted.contains(c),
                           onTap: () => _pick(c),
                         ),
                       _Choice(

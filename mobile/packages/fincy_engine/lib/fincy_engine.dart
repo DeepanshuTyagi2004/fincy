@@ -15,6 +15,7 @@ export 'src/domain/payee_label.dart'
 export 'src/engine.dart'
     show
         AlertPlan,
+        AnswerState,
         DeleteEntryResult,
         FincyEngine,
         GroupStatus,
@@ -70,7 +71,8 @@ export 'src/pipeline/history.dart'
 export 'src/insights/salary.dart' show SalaryCycle;
 export 'src/insights/savings_rate.dart'
     show lastCompleteIstMonth, savingsPercentOf;
-export 'src/insights/tips.dart' show SavingsReport, SavingsTip, TipKind;
+export 'src/insights/tips.dart'
+    show SavingsReport, SavingsTip, TipKind, combinedSaving;
 export 'src/ports.dart' show SmsArchive, SmsInboxTop, SmsPage, SmsTop;
 export 'src/recurring/recurring.dart' show RecurringPayment;
 export 'src/rules/rules.dart' show CategoryRule, defaultCategory;

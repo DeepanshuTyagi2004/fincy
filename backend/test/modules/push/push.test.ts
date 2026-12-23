@@ -23,7 +23,7 @@ import { connectedAmong } from '../../../src/modules/splits/splits.service.js';
 import { GroupMemberSchema, GroupSchema } from '../../../src/modules/splits/splits.entity.js';
 import { cleanupDeletedAccount } from '../../../src/modules/wiring.js';
 import { testDb, type TestDb } from '../../support/db.js';
-import { createUser } from '../../support/users.js';
+import { createDevice, createUser } from '../../support/users.js';
 
 let db: TestDb;
 const entitlements: EntitlementPort = { ...noPremium, isPremium: async () => true };
@@ -64,6 +64,7 @@ let seq = 0;
 /** Registers a token for the user through the API and returns it. */
 async function tokenFor(id: string): Promise<string> {
   const token = `tok-${id}-${++seq}`;
+  await createDevice(em(), id, { deviceId: `dev-${seq}` });
   expect((await send('put', '/v1/me/push-token', id, { deviceId: `dev-${seq}`, token, platform: 'android' })).status).toBe(204);
   return token;
 }
@@ -92,6 +93,8 @@ const lastTo = (token: string) => sent.filter((s) => s.tokens.includes(token)).a
 describe('tokens', () => {
   it('token upsert and move between users', async () => {
     const [a, b] = [await user(), await user()];
+    await createDevice(em(), a.id, { deviceId: 'd1' });
+    await createDevice(em(), b.id, { deviceId: 'other-dev' });
     const put = (id: string, token: string, deviceId = 'd1', platform = 'ios') => send('put', '/v1/me/push-token', id, { deviceId, token, platform });
     expect((await put(a.id, 'T1')).status).toBe(204);
     expect((await put(a.id, 'T2')).status).toBe(204);
@@ -106,6 +109,7 @@ describe('tokens', () => {
 
   it('rejects bad bodies and anonymous calls; the token is never returned', async () => {
     const a = await user();
+    await createDevice(em(), a.id, { deviceId: 'd' });
     expect((await send('put', '/v1/me/push-token', a.id, { deviceId: 'd', token: 't', platform: 'web' })).status).toBe(400);
     expect((await send('put', '/v1/me/push-token', a.id, { deviceId: 'd', token: 't', platform: 'ios', extra: 1 })).status).toBe(400);
     expect((await send('delete', '/v1/me/push-token', a.id, {})).status).toBe(400);
@@ -136,6 +140,7 @@ describe('tokens', () => {
 describe('token race', () => {
   it('a unique violation from a concurrent move is retried once; other errors are not', async () => {
     const a = await user();
+    await createDevice(em(), a.id, { deviceId: 'race-dev' });
     const e = em();
     const real = e.transactional.bind(e);
     let calls = 0;

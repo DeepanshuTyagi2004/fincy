@@ -105,4 +105,8 @@ List<int> _encode(Session s) => utf8.encode(
   jsonEncode({'accessToken': s.accessToken, 'refreshToken': s.refreshToken}),
 );
 
+/// An access token shaped like the server's: a JWT whose `sub` is the user.
+String accessTokenFor(String userId) =>
+    'h.${base64Url.encode(utf8.encode(jsonEncode({'sub': userId}))).replaceAll('=', '')}.s';
+
 const oldSession = Session(accessToken: 'old', refreshToken: 'r1');

@@ -343,6 +343,25 @@ final class MonthSummary {
   final bool settled;
 }
 
+/// What [FincyEngine.captureAnswer] saw before an answer.
+final class AnswerState {
+  AnswerState._(
+    this._txnId,
+    this._pattern,
+    this._rule,
+    this._choice,
+    this._looksRight,
+    this._marks,
+  );
+
+  final int _txnId;
+  final String? _pattern;
+  final RuleRow? _rule;
+  final DecisionRow? _choice;
+  final DecisionRow? _looksRight;
+  final Map<int, PaymentPromptRow?> _marks;
+}
+
 /// The one entry point the app uses: SMS in, ledger out.
 final class FincyEngine {
   FincyEngine._(
@@ -418,7 +437,12 @@ final class FincyEngine {
   Future<void> _ensureClassified() async {
     if (_classifiedChecked) return;
     final oldPatterns = await _db.hasPatternsWithoutIds();
-    if (oldPatterns || await _db.hasUnclassified()) await reclassify();
+    if (oldPatterns ||
+        await _db.hasUnclassified() ||
+        // A club stored with a split payment counts wrong until a run.
+        (await clubbedLinkedIds(_db)).isNotEmpty) {
+      await reclassify();
+    }
     if (oldPatterns) await _db.markPatternsWithoutIds();
     await keepManualCategories();
     _classifiedChecked = true;
@@ -828,7 +852,8 @@ final class FincyEngine {
       !_historyHeld && !_externalHeld && !await _db.hasUnclassified();
 
   /// [isSettled] now, and again on every run start or end and ledger change.
-  /// Distinct values only.
+  /// Distinct values only. A read that fails arrives as a stream error; the
+  /// stream stays open and the next change is read again.
   ///
   /// With no run going it first classifies rows an aborted run left
   /// unclassified: the app reads totals only once this says settled (#115),
@@ -841,8 +866,14 @@ final class FincyEngine {
     void read(Object? _) {
       // Reads queue, so values come out in the order the changes happened.
       reading = reading.then((_) async {
-        if (!_historyHeld && _externalRuns == 0) await _ensureClassified();
-        if (!out.isClosed) out.add(await isSettled());
+        try {
+          if (!_historyHeld && _externalRuns == 0) await _ensureClassified();
+          if (!out.isClosed) out.add(await isSettled());
+        } on Object catch (e, st) {
+          // Told to the listener, not left on the queue: a failed future there
+          // would skip every read after it.
+          if (!out.isClosed) out.addError(e, st);
+        }
       });
     }
 
@@ -1576,22 +1607,27 @@ final class FincyEngine {
   /// rest leave every total. With [memberTxnIds] only those payments are
   /// clubbed (at least two, all from the group); the others count on their
   /// own and the chosen set is what the user's answer remembers (#112).
-  /// Throws [ArgumentError] for an unknown [id] or a bad set.
+  /// Throws [ArgumentError] for an unknown [id], a bad set, or a split or
+  /// settled payment among those to club.
   Future<void> clubGroup(int id, {Set<int>? memberTxnIds}) async {
-    if (memberTxnIds == null) return _answerGroup(id, groupClubbed);
+    if (memberTxnIds == null) {
+      await _requireUnlinked(await _memberIds(id));
+      return _answerGroup(id, groupClubbed);
+    }
     final members = await _memberIds(id);
     if (!members.containsAll(memberTxnIds) ||
         memberTxnIds.length < linkMinMembers) {
       throw ArgumentError.value(memberTxnIds, 'memberTxnIds', 'not a subset');
     }
+    await _requireUnlinked(memberTxnIds);
     await _setMembers(id, memberTxnIds);
     await _answerGroup(id, groupClubbed);
   }
 
   /// Replaces the payments of a clubbed group: remove some, or add others
   /// (see [groupCandidates]); the net is counted again. Fewer than two left
-  /// unclubs it. Throws [ArgumentError] for a group that is not clubbed or a
-  /// payment that does not exist.
+  /// unclubs it. Throws [ArgumentError] for a group that is not clubbed, or a
+  /// payment that does not exist or is split or settled.
   Future<void> editGroup(int id, {required Set<int> memberTxnIds}) async {
     final row = await (_db.select(
       _db.txnGroups,
@@ -1606,13 +1642,14 @@ final class FincyEngine {
     if (known.length != memberTxnIds.length) {
       throw ArgumentError.value(memberTxnIds, 'memberTxnIds', 'unknown');
     }
+    await _requireUnlinked(memberTxnIds);
     await _setMembers(id, memberTxnIds);
     await reclassify();
   }
 
   /// Payments [editGroup] can add to group [id]: the same person, within 7
-  /// days of its first or last payment, counting as spend or income and not
-  /// in a clubbed group. Oldest first; empty for an unknown id.
+  /// days of its first or last payment, counting as spend or income, not
+  /// split or settled and not in a clubbed group. Oldest first; empty for an unknown id.
   Future<List<LedgerEntry>> groupCandidates(int id) async {
     final memberIds = await _memberIds(id);
     if (memberIds.isEmpty) return const [];
@@ -1623,11 +1660,13 @@ final class FincyEngine {
     ];
     final key = _payeeKey(members.first);
     final times = [for (final m in members) m.occurredAt.toUtc()]..sort();
+    final linked = await linkedPaymentIds(_db);
     final from = times.first.subtract(linkMaxSpan);
     final to = times.last.add(linkMaxSpan);
     final rows = [
       for (final r in all)
         if (!memberIds.contains(r.$1.id) &&
+            !linked.contains(r.$1.id) &&
             _payeeKey(r.$1) == key &&
             !r.$1.occurredAt.isBefore(from) &&
             !r.$1.occurredAt.isAfter(to) &&
@@ -1645,6 +1684,12 @@ final class FincyEngine {
 
   String? _payeeKey(TxnRow t) =>
       payeeKeyOf(upiId: t.upiId, counterparty: t.counterparty);
+
+  Future<void> _requireUnlinked(Set<int> ids) async {
+    if ((await linkedPaymentIds(_db)).any(ids.contains)) {
+      throw ArgumentError.value(ids, 'memberTxnIds', 'split or settled up');
+    }
+  }
 
   Future<Set<int>> _memberIds(int id) async => {
     ...await (_db.select(
@@ -1782,13 +1827,18 @@ final class FincyEngine {
     required String icon,
     required int colorIndex,
     Set<String> reservedNames = const {},
-  }) => custom_.createCustomCategory(
-    _db,
-    name: name,
-    icon: icon,
-    colorIndex: colorIndex,
-    reserved: reservedNames,
-  );
+  }) async {
+    final made = await custom_.createCustomCategory(
+      _db,
+      name: name,
+      icon: icon,
+      colorIndex: colorIndex,
+      reserved: reservedNames,
+    );
+    // Payees holding the name's words move to it at once (#74).
+    await reclassify();
+    return made;
+  }
 
   /// Renames and restyles a category; payments keep it. Same name rules as
   /// [createCategory].
@@ -1824,14 +1874,22 @@ final class FincyEngine {
   /// every other today payment of the same payee the rule now sorts are marked
   /// handled in the same transaction, so none stays on the list or in the
   /// alerts. [now] is for tests.
+  ///
+  /// [correctedTxnId] (and [handledTxnId]) is the payment the user corrected:
+  /// its own earlier choice, which outranks any rule, gives way to the rule.
+  /// Other payments keep theirs.
   Future<void> upsertRule(
     String pattern,
     String category, {
     int? handledTxnId,
+    int? correctedTxnId,
     DateTime Function()? now,
   }) async {
     await _db.transaction(() async {
       await rules_.upsertRule(_db, pattern, category);
+      for (final id in {?correctedTxnId, ?handledTxnId}) {
+        await _yieldToRule(id, pattern, category.trim().toLowerCase());
+      }
       if (handledTxnId == null) return;
       final others = await _todayIdsOfPayee(pattern, (now ?? DateTime.now)());
       for (final id in {handledTxnId, ...others}) {
@@ -1844,23 +1902,129 @@ final class FincyEngine {
     await reclassify();
   }
 
-  /// Removes the rule for [pattern]. With [handledTxnId], that payment's
-  /// handled mark, and the `sorted` mark of every today payment of the same
-  /// payee, is cleared in the same transaction (Undo of [upsertRule]).
-  Future<void> removeRule(
-    String pattern, {
-    int? handledTxnId,
+  /// Drops the user's own category for [txnId] so the new rule applies to it.
+  /// A rule matches the stored row, not a payee a scan supplied: where it
+  /// cannot match, the choice takes [category] instead.
+  Future<void> _yieldToRule(int txnId, String pattern, String category) async {
+    if (!await _hasDecision(txnId, decisionCategory)) return;
+    final row = await (_db.select(
+      _db.transactions,
+    )..where((t) => t.id.equals(txnId))).getSingle();
+    final matches =
+        rules_.RuleResolver([
+          rules_.CategoryRule(
+            pattern: rules_.normalizeRulePattern(pattern),
+            category: category,
+            source: 'you',
+          ),
+        ]).ruleCategoryOf(upiId: row.upiId, counterparty: row.counterparty) !=
+        null;
+    if (!matches) return _storeDecision(txnId, decisionCategory, category);
+    await _deleteCategoryDecision(txnId);
+  }
+
+  Future<void> _deleteCategoryDecision(int txnId) =>
+      (_db.delete(_db.userDecisions)..where(
+            (d) => d.txnId.equals(txnId) & d.kind.equals(decisionCategory),
+          ))
+          .go();
+
+  /// Removes the rule for [pattern].
+  Future<void> removeRule(String pattern) async {
+    await rules_.removeRule(_db, pattern);
+    await reclassify();
+  }
+
+  /// What an answer about [txnId] can change, as it is now, for Undo
+  /// ([restoreAnswer]): the payment's own category choice, "looks right" and
+  /// handled mark
+  /// and, with [pattern] (the answer writes a rule), the rule on that payee
+  /// and the handled marks of its today payments. [now] is for tests.
+  Future<AnswerState> captureAnswer(
+    int txnId, {
+    String? pattern,
     DateTime Function()? now,
-  }) async {
+  }) => _db.transaction(() async {
+    final key = pattern == null ? null : rules_.normalizeRulePattern(pattern);
+    final ids = {
+      txnId,
+      if (key != null) ...await _todayIdsOfPayee(key, (now ?? DateTime.now)()),
+    };
+    final marks = {
+      for (final p in await (_db.select(
+        _db.paymentPrompts,
+      )..where((p) => p.txnId.isIn(ids))).get())
+        p.txnId: p,
+    };
+    return AnswerState._(
+      txnId,
+      key,
+      key == null
+          ? null
+          : await (_db.select(
+              _db.categoryRules,
+            )..where((r) => r.pattern.equals(key))).getSingleOrNull(),
+      await (_db.select(_db.userDecisions)..where(
+            (d) => d.txnId.equals(txnId) & d.kind.equals(decisionCategory),
+          ))
+          .getSingleOrNull(),
+      await (_db.select(_db.userDecisions)..where(
+            (d) => d.txnId.equals(txnId) & d.kind.equals(decisionLooksRight),
+          ))
+          .getSingleOrNull(),
+      {for (final id in ids) id: marks[id]},
+    );
+  });
+
+  /// Puts back exactly what [captureAnswer] saw: an earlier rule or none, an
+  /// earlier choice or none, earlier handled marks or none. A payment split
+  /// since keeps that mark.
+  Future<void> restoreAnswer(AnswerState state) async {
     await _db.transaction(() async {
-      await rules_.removeRule(_db, pattern);
-      if (handledTxnId == null) return;
-      await clearHandled(handledTxnId);
-      for (final id in await _todayIdsOfPayee(
-        pattern,
-        (now ?? DateTime.now)(),
-      )) {
-        await _clearHandledSorted(id);
+      final pattern = state._pattern;
+      if (pattern != null) {
+        final rule = state._rule;
+        if (rule == null) {
+          await rules_.removeRule(_db, pattern);
+        } else {
+          await _db
+              .into(_db.categoryRules)
+              .insert(rule, mode: InsertMode.insertOrReplace);
+        }
+      }
+      final choice = state._choice;
+      if (choice == null) {
+        await _deleteCategoryDecision(state._txnId);
+      } else {
+        await _db
+            .into(_db.userDecisions)
+            .insert(choice, mode: InsertMode.insertOrReplace);
+      }
+      final looksRight = state._looksRight;
+      if (looksRight == null) {
+        await (_db.delete(_db.userDecisions)..where(
+              (d) =>
+                  d.txnId.equals(state._txnId) &
+                  d.kind.equals(decisionLooksRight),
+            ))
+            .go();
+      } else {
+        await _db
+            .into(_db.userDecisions)
+            .insert(looksRight, mode: InsertMode.insertOrReplace);
+      }
+      for (final MapEntry(key: id, value: mark) in state._marks.entries) {
+        await (_db.update(_db.paymentPrompts)..where(
+              (p) =>
+                  p.txnId.equals(id) &
+                  p.handledHow.equals(HandledHow.split.name).not(),
+            ))
+            .write(
+              PaymentPromptsCompanion(
+                handledAt: Value(mark?.handledAt),
+                handledHow: Value(mark?.handledHow),
+              ),
+            );
       }
     });
     await reclassify();
@@ -1965,57 +2129,12 @@ final class FincyEngine {
           await _hasDecision(txnId, decisionSettlementLink)) {
         return DeleteEntryResult.hasSplit;
       }
-      await _leaveGroups(txnId);
+      await leaveGroups(_db, txnId);
       await _db.deleteTransactions([txnId]);
       return DeleteEntryResult.deleted;
     });
     if (result == DeleteEntryResult.deleted) await reclassify();
     return result;
-  }
-
-  /// Takes [txnId] out of its linked groups. A group left with fewer than two
-  /// members is deleted, and so is a `suggested` one (classifyAll finds it
-  /// again). A `clubbed` or `separate` group keeps its status and gets its
-  /// member key (the sorted ids) updated, after any other group already
-  /// holding that key is deleted (the key is unique, as in [_setMembers]).
-  Future<void> _leaveGroups(int txnId) async {
-    final groupIds = await (_db.select(
-      _db.txnGroupMembers,
-    )..where((m) => m.txnId.equals(txnId))).map((m) => m.groupId).get();
-    await (_db.delete(
-      _db.txnGroupMembers,
-    )..where((m) => m.txnId.equals(txnId))).go();
-    for (final groupId in groupIds) {
-      final group = await (_db.select(
-        _db.txnGroups,
-      )..where((g) => g.id.equals(groupId))).getSingle();
-      final rest =
-          await (_db.select(_db.txnGroupMembers)
-                  ..where((m) => m.groupId.equals(groupId)))
-                .map((m) => m.txnId)
-                .get()
-            ..sort();
-      if (rest.length < linkMinMembers || group.status == groupSuggested) {
-        await _deleteGroups([groupId]);
-        continue;
-      }
-      final key = rest.join(',');
-      final clash =
-          await (_db.select(_db.txnGroups)..where(
-                (g) => g.memberKey.equals(key) & g.id.equals(groupId).not(),
-              ))
-              .get();
-      await _deleteGroups([for (final g in clash) g.id]);
-      await (_db.update(_db.txnGroups)..where((g) => g.id.equals(groupId)))
-          .write(TxnGroupsCompanion(memberKey: Value(key)));
-    }
-  }
-
-  Future<void> _deleteGroups(List<int> ids) async {
-    await (_db.delete(
-      _db.txnGroupMembers,
-    )..where((m) => m.groupId.isIn(ids))).go();
-    await (_db.delete(_db.txnGroups)..where((g) => g.id.isIn(ids))).go();
   }
 
   void _checkManualAmount(Paise amount) {
@@ -2227,10 +2346,7 @@ final class FincyEngine {
   /// sorted by its source again or by none.
   Future<void> clearCategory(int txnId) async {
     await _db.transaction(() async {
-      await (_db.delete(_db.userDecisions)..where(
-            (d) => d.txnId.equals(txnId) & d.kind.equals(decisionCategory),
-          ))
-          .go();
+      await _deleteCategoryDecision(txnId);
       // Only a mark that sorting made: Undo must not bring back a payment the
       // user split or confirmed.
       await _clearHandledSorted(txnId);
@@ -2260,9 +2376,11 @@ final class FincyEngine {
   /// the user's: spend, budgets and Insights count [myShare], plus any part
   /// of the payment that was not split. [splitAmount] is the amount that was
   /// split; leave it out when the whole payment was split. One per payment; a
-  /// new call replaces the old. Throws [ArgumentError] unless 0 <= [myShare]
-  /// <= the payment's amount and [myShare] <= [splitAmount] (a 0 share keeps
-  /// the payment listed), or when the payment is in a clubbed group.
+  /// new call replaces the old. When the payment is only a part of a bigger
+  /// split, [myShare] can be above it: the payment then counts in full, never
+  /// more. Throws [ArgumentError] unless 0 <= [myShare] <= [splitAmount] (the
+  /// payment's amount when left out; a 0 share keeps the payment listed), or
+  /// when the payment is in a clubbed group.
   Future<void> setSplitShare(
     int txnId, {
     required String splitId,
@@ -2276,7 +2394,8 @@ final class FincyEngine {
     if (row.direction != Direction.debit.name) {
       throw ArgumentError.value(txnId, 'txnId', 'not a debit');
     }
-    if (myShare.value < 0 || myShare.value > row.amountPaise) {
+    if (myShare.value < 0 ||
+        splitAmount == null && myShare.value > row.amountPaise) {
       throw ArgumentError.value(myShare.value, 'myShare', 'out of range');
     }
     if (splitAmount != null && splitAmount.value < myShare.value) {
@@ -2314,6 +2433,18 @@ final class FincyEngine {
       if (parseSplitShare(d.value)?.splitId == splitId) return d.txnId;
     }
     return null;
+  }
+
+  /// The splits behind the [limit] latest payments that carry a share, the
+  /// latest first: what to read again for changes other people made.
+  Future<List<String>> linkedSplitIds({required int limit}) async {
+    final rows =
+        await (_db.select(_db.userDecisions)
+              ..where((d) => d.kind.equals(decisionSplitShare))
+              ..orderBy([(d) => OrderingTerm.desc(d.txnId)]))
+            .get();
+    final ids = [for (final d in rows) ?parseSplitShare(d.value)?.splitId];
+    return ids.take(limit).toList();
   }
 
   /// A payment inside a clubbed group is only part of the group's net, so it
@@ -2488,10 +2619,10 @@ final class FincyEngine {
 
   bool _closed = false;
 
-  /// Runs the full classify that is waiting for its delay now, and waits for
-  /// every classify going.
-  Future<void> flushClassify() {
-    if (_fullTimer == null) {
+  /// Runs the full classify that is waiting for its delay now, or that a
+  /// process which ended first still owed, and waits for every classify going.
+  Future<void> flushClassify() async {
+    if (_fullTimer == null && !await _db.fullClassifyPending()) {
       return _classifyNext ?? _classifying ?? Future<void>.value();
     }
     return reclassify();
@@ -2512,6 +2643,7 @@ final class FincyEngine {
     _fullTimer?.cancel();
     _fullTimer = null;
     classifyRuns++;
+    final fastRuns = fastClassifyRuns;
     return _track(
       classifyAll(
         _db,
@@ -2520,7 +2652,11 @@ final class FincyEngine {
         templates: _templates,
         userName: _userName,
         nowUtc: DateTime.now().toUtc(),
-      ),
+      ).then((_) async {
+        // A quick classify begun meanwhile may have added rows this one
+        // never saw: they are still owed a full one.
+        if (fastRuns == fastClassifyRuns) await _db.clearFullClassifyPending();
+      }),
     );
   }
 
@@ -2530,14 +2666,16 @@ final class FincyEngine {
     _dirty = false;
     fastClassifyRuns++;
     return _track(
-      classifyNew(
-        _db,
-        ids,
-        merchants: _merchants,
-        words: _shopWords,
-        templates: _templates,
-        userName: _userName,
-        nowUtc: DateTime.now().toUtc(),
+      _db.markFullClassifyPending().then(
+        (_) => classifyNew(
+          _db,
+          ids,
+          merchants: _merchants,
+          words: _shopWords,
+          templates: _templates,
+          userName: _userName,
+          nowUtc: DateTime.now().toUtc(),
+        ),
       ),
     ).then((done) {
       if (!done) return reclassify();
@@ -2641,9 +2779,15 @@ LedgerEntry _entryOf(
     unsure: cls?.unsure ?? false,
     looksRightConfirmed: looksRight,
     excluded: excluded,
+    // The share of the split, which can be above this payment. Without the
+    // split's amount the payment was the split, so a corrected amount caps it.
     myShare: visibleSplit == null
         ? null
-        : Paise(min(visibleSplit.share, row.amountPaise)),
+        : Paise(
+            visibleSplit.splitAmount == null
+                ? min(visibleSplit.share, row.amountPaise)
+                : visibleSplit.share,
+          ),
     splitId: visibleSplit?.splitId,
     settledPaise: settle == null
         ? null

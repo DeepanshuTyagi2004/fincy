@@ -2,6 +2,7 @@ package com.fincy.fincy.popup
 
 import android.content.Context
 import android.content.Intent
+import android.os.Bundle
 import com.fincy.fincy.MainActivity
 import com.fincy.fincy.alerts.AlertActions
 import com.fincy.fincy.background.EngineHub
@@ -27,6 +28,7 @@ class PopupActivity : FlutterFragmentActivity() {
     private val leaseOwner = LeaseOwnerSlot()
     private var engine: FlutterEngine? = null
     private val destroyOnce = DestroyOnce()
+    private val leave = PopupLeave()
 
     // Fully transparent: the popup draws its own scrim.
     override fun getBackgroundMode(): BackgroundMode = BackgroundMode.transparent
@@ -62,6 +64,22 @@ class PopupActivity : FlutterFragmentActivity() {
         })
         engine = spawned
         return spawned
+    }
+
+    // Every start passes here, the plugins' pickers included.
+    override fun startActivityForResult(intent: Intent, requestCode: Int, options: Bundle?) {
+        super.startActivityForResult(intent, requestCode, options)
+        leave.started(requestCode) // after: a start that throws is not awaited
+    }
+
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        leave.returned()
+        super.onActivityResult(requestCode, resultCode, data)
+    }
+
+    override fun onStop() {
+        super.onStop()
+        if (leave.closeOnStop(isChangingConfigurations)) finish()
     }
 
     // The engine is the activity's own, but the fragment destroys it too (see [DestroyOnce]): here

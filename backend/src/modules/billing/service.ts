@@ -1,4 +1,4 @@
-import type { InferEntity } from '@mikro-orm/core';
+import type { FilterQuery, InferEntity } from '@mikro-orm/core';
 import type { EntityManager } from '@mikro-orm/postgresql';
 import { z } from 'zod';
 import type { Config } from '../../config.js';
@@ -255,6 +255,34 @@ export function createBillingService({ config, verifiers, now = () => new Date()
     });
   }
 
+  /**
+   * A first purchase the app never posted (closed or offline before it could): grants it to the account
+   * in Google's own account link, so Play does not refund it after 3 days. `record` applies the same
+   * rules as the app's verify call; anything it refuses stays `unknown_purchase`.
+   */
+  async function firstGooglePurchase(em: EntityManager, token: string): Promise<NotificationResult> {
+    const unknown: NotificationResult = { outcome: 'unknown_purchase', type: 'subscription', purchaseId: null };
+    let snap: StoreSnapshot;
+    try {
+      snap = await play.getSubscription(token);
+    } catch (err) {
+      if (err instanceof StoreError && err.kind === 'invalid') return unknown;
+      throw new HttpError(503, 'store_unavailable');
+    }
+    const userId = z.guid().safeParse(snap.accountLink?.toLowerCase()).data;
+    if (userId === undefined || !grantsAccess(snap.state, snap.expiresAt, now())) return unknown;
+    if ((await em.count(UserSchema, { id: userId, deletedAt: null })) === 0) return unknown;
+    try {
+      await record(em, userId, 'google', token, snap);
+    } catch (err) {
+      if (err instanceof HttpError) return unknown;
+      throw err;
+    }
+    if (!snap.acknowledged) await acknowledgeGoogle(em, token);
+    const purchase = await em.findOneOrFail(StorePurchaseSchema, { platform: 'google', storePurchaseId: token });
+    return { outcome: 'granted', type: 'subscription', purchaseId: purchase.id };
+  }
+
   async function googleRtdn(
     em: EntityManager,
     envelope: { message: { messageId: string; data: string } },
@@ -274,6 +302,8 @@ export function createBillingService({ config, verifiers, now = () => new Date()
       const eventTime = parsed.eventTimeMillis === undefined ? null : new Date(Number(parsed.eventTimeMillis));
       const sub = parsed.subscriptionNotification;
       if (sub !== undefined) {
+        const known = await em.count(StorePurchaseSchema, { platform: 'google', storePurchaseId: sub.purchaseToken });
+        if (known === 0) return firstGooglePurchase(em, sub.purchaseToken);
         const read = () => play.getSubscription(sub.purchaseToken);
         return resync(em, 'google', sub.purchaseToken, read, 'notification', 'subscription', eventTime);
       }
@@ -322,23 +352,40 @@ export function createBillingService({ config, verifiers, now = () => new Date()
   }
 
   /** Daily job: re-verify live purchases, retry acknowledgements, expire lapsed rows. */
-  async function reconcile(em: EntityManager): Promise<ReconcileResult> {
+  /** The matching purchases, never more than [size] in memory: each page starts after the last id. */
+  async function* pages(em: EntityManager, size: number, where: FilterQuery<PurchaseRow>): AsyncGenerator<PurchaseRow> {
+    let after: string | undefined;
+    for (;;) {
+      const page = await em
+        .fork()
+        .find(StorePurchaseSchema, { $and: [where, after === undefined ? {} : { id: { $gt: after } }] } as FilterQuery<PurchaseRow>, {
+          orderBy: { id: 'asc' },
+          limit: size,
+        });
+      yield* page;
+      if (page.length < size) return;
+      after = page[page.length - 1]!.id;
+    }
+  }
+
+  async function reconcile(em: EntityManager, pageSize = 200): Promise<ReconcileResult> {
     const result: ReconcileResult = { checked: 0, failed: 0, acknowledged: 0, expired: 0, purged: 0 };
     // Live rows, plus Apple rows revoked in the last year (a resubscribe keeps the same id). Never deleted accounts.
     const since = new Date(now().getTime() - 365 * 86_400_000);
-    const live = await em.find(StorePurchaseSchema, {
+    const live = pages(em, pageSize, {
       user: { deletedAt: null },
       $or: [
         { state: { $nin: ['expired', 'revoked'] } },
         { platform: 'apple', state: 'revoked', revokedAt: { $gt: since } },
       ],
     });
-    for (const { platform, storePurchaseId } of live) {
+    for await (const { platform, storePurchaseId } of live) {
       result.checked++;
       const read = () => (platform === 'google' ? play.getSubscription(storePurchaseId) : apple.getSnapshot(storePurchaseId));
       try {
         const snap = await read();
-        await em.transactional(async (tem) => {
+        // A fork per purchase: a transaction's rows would otherwise stay in `em`.
+        await em.fork().transactional(async (tem) => {
           await lockPurchase(tem, platform, storePurchaseId);
           const purchase = await tem.findOneOrFail(StorePurchaseSchema, { platform, storePurchaseId });
           if (purchase.state === 'revoked' && !reinstates(purchase, snap)) return;
@@ -348,9 +395,8 @@ export function createBillingService({ config, verifiers, now = () => new Date()
         result.failed++;
       }
     }
-    const unacknowledged = await em.find(StorePurchaseSchema, { platform: 'google', acknowledgedAt: null, user: { deletedAt: null } });
-    for (const purchase of unacknowledged) {
-      if (await acknowledgeGoogle(em, purchase.storePurchaseId)) result.acknowledged++;
+    for await (const purchase of pages(em, pageSize, { platform: 'google', acknowledgedAt: null, user: { deletedAt: null } })) {
+      if (await acknowledgeGoogle(em.fork(), purchase.storePurchaseId)) result.acknowledged++;
     }
     await em.transactional(async (tem) => {
       result.expired = await expireLapsed(tem, now(), 'reconcile');
@@ -374,4 +420,5 @@ export function createBillingService({ config, verifiers, now = () => new Date()
   };
 }
 
+type PurchaseRow = InferEntity<typeof StorePurchaseSchema>;
 export type BillingService = ReturnType<typeof createBillingService>;

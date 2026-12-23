@@ -313,6 +313,72 @@ void main() {
       expect(_text('MEERA SHAH'), findsNothing);
     });
 
+    shellTest('a suggestion that is gone or changed does not stay stale', (
+      tester,
+    ) async {
+      final engine = await openEngine(
+        tester,
+        messages: _other('ASHA NAIR', '99'),
+      );
+      final asha = (await _groups(tester, engine)).single;
+      LinkSuggestion meera(int count) => LinkSuggestion(
+        id: 99,
+        counterparty: 'MEERA SHAH',
+        members: [...asha.members, ...asha.members].sublist(0, count),
+        net: asha.net,
+        netDirection: asha.netDirection,
+      );
+      final feed = StreamController<List<LinkSuggestion>>();
+      addTearDown(feed.close);
+      await pumpApp(
+        tester,
+        engine,
+        initialLocation: Routes.linkedReview,
+        size: _tall,
+        settle: false,
+        overrides: [linkSuggestionsProvider.overrideWith((_) => feed.stream)],
+      );
+      feed.add([asha, meera(2)]);
+      await tester.pumpAndSettle();
+      expect(_text('1 of 2'), findsOneWidget);
+      // Answered elsewhere: it leaves; the other one shows as it now is.
+      feed.add([meera(1)]);
+      await tester.pumpAndSettle();
+      expect(_text('ASHA NAIR'), findsNothing);
+      expect(_text('MEERA SHAH'), findsOneWidget);
+      expect(_text('1 of 1'), findsOneWidget);
+      // The tick count follows the payments the group has now.
+      expect(_text('Pick 2 or more'), findsOneWidget);
+    });
+
+    shellTest('a card whose save fails comes back with the message', (
+      tester,
+    ) async {
+      final engine = await openEngine(
+        tester,
+        messages: _other('ASHA NAIR', '99'),
+      );
+      final asha = (await _groups(tester, engine)).single;
+      final feed = StreamController<List<LinkSuggestion>>();
+      addTearDown(feed.close);
+      await pumpApp(
+        tester,
+        engine,
+        initialLocation: Routes.linkedReview,
+        size: _tall,
+        settle: false,
+        overrides: [linkSuggestionsProvider.overrideWith((_) => feed.stream)],
+      );
+      feed.add([asha]);
+      await tester.pumpAndSettle();
+      await tester.runAsync(engine.close);
+      await _tap(tester, _keep);
+      expect(_text('Could not save that. Try again.'), findsOneWidget);
+      expect(_text('ASHA NAIR'), findsOneWidget);
+      expect(_text('1 of 1'), findsOneWidget);
+      expect(_keep, findsOneWidget);
+    });
+
     shellTest('done: Done goes back to where Review was opened', (
       tester,
     ) async {

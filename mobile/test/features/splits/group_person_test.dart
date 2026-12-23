@@ -5,6 +5,7 @@ import 'package:fincy/features/splits/group_page.dart';
 import 'package:fincy/features/splits/split_snapshot.dart';
 import 'package:fincy/features/splits/splits_models.dart';
 import 'package:fincy/features/splits/split_form.dart';
+import 'package:fincy/features/splits/splits_repository.dart';
 import 'package:fincy/features/splits/pending_people.dart';
 import 'package:fincy/features/splits/person_page.dart';
 import 'package:fincy/features/splits/settle_page.dart';
@@ -13,6 +14,7 @@ import 'package:fincy/widgets/orb.dart';
 import 'package:fincy/widgets/rings.dart';
 import 'package:fincy/widgets/states.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart' show ProviderScope;
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../support/fake_api.dart';
@@ -47,6 +49,96 @@ void main() {
         ),
         findsOneWidget,
       );
+    });
+
+    shellTest('history names a member who left, and Someone for a deleted '
+        'account; balances keep their paise (#87)', (tester) async {
+      const goneId = '00000000-0000-4000-8000-0000000000b7';
+      const deletedId = '00000000-0000-4000-8000-0000000000b8';
+      final detail = groupDetail(
+        expenses: [
+          expense(id: 'e1', note: 'Gas', payer: goneId),
+          expense(id: 'e2', note: 'Water', payer: deletedId),
+          {
+            ...expense(id: 'e3', note: 'Milk', paise: 6667),
+            'shares': [
+              {'userId': meId, 'paise': 3334},
+              {'userId': rohanId, 'paise': 3333},
+            ],
+          },
+        ],
+      );
+      detail['formerMembers'] = [
+        {'userId': goneId, 'name': 'Neha Iyer', 'orbHue': 'rose'},
+      ];
+      detail['balances'] = [
+        balance(rohanId, 'Rohan Mehta', 124033),
+        balance(priyaId, 'Priya Nair', 38000),
+      ];
+      await openSplits(
+        tester,
+        splitsApi(detail: detail)..on(
+          'GET',
+          '/v1/splits/e1',
+          (_) => FakeReply(200, {
+            ...expense(id: 'e1', note: 'Gas', payer: goneId),
+            'occurredOn': '2026-12-05',
+          }),
+        ),
+        location: '/group/$flatId',
+      );
+      expect(find.text('+₹1,620.33', findRichText: true), findsOneWidget);
+      expect(find.text('+₹1,240.33', findRichText: true), findsOneWidget);
+      expect(find.text('you get back ₹33.33'), findsOneWidget);
+      await tester.scrollUntilVisible(
+        find.text('Water'),
+        200,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Neha Iyer paid · 5 Dec 2026'), findsOneWidget);
+      expect(find.text('Someone paid · 5 Dec 2026'), findsOneWidget);
+      // The split and its edit form name them too.
+      await tester.tap(find.text('Gas'));
+      await tester.pumpAndSettle();
+      expect(find.text('Paid by Neha Iyer'), findsOneWidget);
+      await tester.tap(find.text('Edit'));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('Neha Iyer'), findsWidgets);
+    });
+
+    // A deleted account keeps its balance but has no name and no member tile.
+    shellTest('a deleted member who owes can still be settled with', (
+      tester,
+    ) async {
+      final detail = groupDetail();
+      (detail['members']! as List).removeAt(1);
+      (detail['balances']! as List)[0] = balance(rohanId, '', 124000);
+      final api = splitsApi(
+        detail: detail,
+      )..on('POST', '/v1/settlements', (_) => FakeReply(201, settlementJson()));
+      await openSplits(tester, api, location: '/group/$flatId');
+      await tester.tap(find.byKey(const ValueKey('group-settle')));
+      await tester.pumpAndSettle();
+      expect(find.text('Someone'), findsOneWidget);
+      await tester.tap(find.text('Someone'));
+      await tester.pumpAndSettle();
+      expect(find.text('Settle up with Someone'), findsOneWidget);
+      expect(find.text('Someone owes you ₹1,240'), findsOneWidget);
+      await tester.tap(find.text('Record a payment I received'));
+      await tester.pumpAndSettle();
+      final sent = api.requests.singleWhere((r) => r.method == 'POST');
+      expect((sent.body! as Map)['groupId'], flatId);
+    });
+
+    shellTest('the Overview names a deleted account Someone', (tester) async {
+      await openSplits(
+        tester,
+        splitsApi(balances: [balance(rohanId, '', 124000)]),
+      );
+      await tester.tap(find.text('Overview'));
+      await tester.pumpAndSettle();
+      expect(find.text('Someone owes you ₹1,240'), findsOneWidget);
     });
 
     shellTest('lists the user as You, then members, then who is invited', (
@@ -243,6 +335,53 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Try again'), findsNothing);
       expect(find.text('Second page'), findsOneWidget);
+    });
+
+    shellTest('an expense row shows the day spent, not the day added', (
+      tester,
+    ) async {
+      final detail = groupDetail(
+        expenses: [expense()..['occurredOn'] = '2026-11-30'],
+      );
+      await openSplits(
+        tester,
+        splitsApi(detail: detail),
+        location: '/group/$flatId',
+      );
+      expect(find.text('You paid · 30 Nov 2026'), findsOneWidget);
+    });
+
+    shellTest('a group read again while paging on does not spin for ever', (
+      tester,
+    ) async {
+      final first = [
+        for (var i = 0; i < 10; i++) expense(id: 'a$i', note: 'First $i'),
+      ];
+      final api =
+          splitsApi(
+            detail: groupDetail(expenses: first)..['nextBefore'] = 'cursor-1',
+          )..reply('GET', '/v1/splits', [
+            FakeReply(200, {
+              'items': [expense(id: 'b1', note: 'Second page')],
+              'nextBefore': null,
+            }),
+          ]);
+      await openSplits(tester, api, location: '/group/$flatId');
+      final gate = Completer<void>();
+      api.gate = gate.future;
+      await tester.drag(find.byType(Scrollable).first, const Offset(0, -3000));
+      await tester.pump();
+      expect(find.byType(CircularProgressIndicator), findsOneWidget);
+      api.gate = null;
+      ProviderScope.containerOf(
+        tester.element(find.byType(GroupPage)),
+      ).invalidate(groupDetailProvider(flatId));
+      for (var i = 0; i < 5; i++) {
+        await tester.pump(const Duration(milliseconds: 100));
+      }
+      gate.complete();
+      await tester.pumpAndSettle();
+      expect(find.byType(CircularProgressIndicator), findsNothing);
     });
 
     shellTest('shows owing and an empty expense list', (tester) async {
@@ -481,14 +620,67 @@ void main() {
       expect(find.text('−₹350', findRichText: true), findsWidgets);
     });
 
-    shellTest('a person with no balance is not found', (tester) async {
-      await openSplits(
-        tester,
-        splitsApi(balances: []),
-        location: '/person/$rohanId',
+    FakeApi settledApi({
+      List<Object?>? people,
+      List<Object?> splits = const [],
+      List<Object?> settlements = const [],
+    }) => splitsApi(balances: [], people: people ?? [])
+      ..on(
+        'GET',
+        '/v1/splits',
+        (_) => FakeReply(200, {'items': splits, 'nextBefore': null}),
+      )
+      ..on(
+        'GET',
+        '/v1/settlements',
+        (_) => FakeReply(200, {'items': settlements, 'nextBefore': null}),
       );
+
+    shellTest('a person you share nothing with is not found', (tester) async {
+      await openSplits(tester, settledApi(), location: '/person/$rohanId');
       expect(find.text('Not found'), findsOneWidget);
     });
+
+    shellTest('a settled person shows the history and no settle action', (
+      tester,
+    ) async {
+      final api = settledApi(
+        people: [
+          {'userId': rohanId, 'name': 'Rohan Mehta', 'orbHue': 'cyan'},
+        ],
+        splits: [expense(id: 'a1', note: 'Groceries')],
+      );
+      await openSplits(tester, api, location: '/person/$rohanId');
+      expect(find.text('You are settled up with Rohan Mehta.'), findsOneWidget);
+      expect(find.text('Groceries'), findsOneWidget);
+      expect(find.text('Settle up'), findsNothing);
+    });
+
+    shellTest('a settled group member opens from the group', (tester) async {
+      final detail = groupDetail();
+      (detail['balances']! as List).clear();
+      final api = settledApi()
+        ..on('GET', '/v1/groups/$flatId', (_) => FakeReply(200, detail));
+      await openSplits(tester, api, location: '/person/$rohanId?group=$flatId');
+      expect(find.text('You are settled up with Rohan Mehta.'), findsOneWidget);
+      expect(find.text('Settle up'), findsNothing);
+    });
+
+    // Someone who left, disconnected or deleted their account is in no list.
+    for (final (what, splits, settlements) in [
+      ('a split', [expense(id: 'a1')], <Object?>[]),
+      ('a settle-up', <Object?>[], [settlementJson()]),
+    ]) {
+      shellTest('$what alone is shared history: the page opens', (
+        tester,
+      ) async {
+        final api = settledApi(splits: splits, settlements: settlements);
+        await openSplits(tester, api, location: '/person/$rohanId');
+        expect(find.text('You are settled up with Someone.'), findsOneWidget);
+        expect(find.text('Splits with Someone'), findsOneWidget);
+        expect(find.text('Settle up'), findsNothing);
+      });
+    }
 
     shellTest('a Fincy person lists the splits with them and pages on scroll', (
       tester,
@@ -660,6 +852,7 @@ void main() {
       expect(find.text('You are settled up with Kabir Shah.'), findsOneWidget);
       expect(find.text('History'), findsNothing);
       expect(find.text('Settled up'), findsOneWidget);
+      expect(find.text('Settle up'), findsNothing);
     });
 
     shellTest('from a group the person shows that group balance', (
