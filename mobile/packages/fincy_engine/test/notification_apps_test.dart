@@ -1,5 +1,7 @@
 import 'package:fincy_engine/fincy_engine.dart';
 import 'package:fincy_engine/src/parse/parser.dart';
+import 'package:fincy_engine/src/domain/transaction.dart';
+import 'package:fincy_engine/src/parse/strict.dart';
 import 'package:test/test.dart';
 
 import 'support.dart';
@@ -406,6 +408,25 @@ void main() {
       await bankSms(sms, sender: 'AD-JKBANK');
       expect(await counted(), isEmpty);
     });
+  });
+
+  test('a long run of dates or words is judged in a moment', () {
+    final facts = TransactionFacts(
+      amount: const Paise(500),
+      direction: Direction.debit,
+      occurredAt: at,
+      bank: 'Google Pay',
+      method: PaymentMethod.upi,
+    );
+    final watch = Stopwatch()..start();
+    for (final word in ['12-', 'on 12-12-26 ', '1 ', 'bank ', '. ', 'asha ']) {
+      for (final length in [120, 50000]) {
+        final text =
+            'You paid ₹5 to Asha on ${word * (length ~/ word.length)}!x';
+        expect(isPlainAlert(text, facts, ['HDFC Bank']), isFalse);
+      }
+    }
+    expect(watch.elapsed, lessThan(const Duration(seconds: 5)));
   });
 
   group('a strict app', () {

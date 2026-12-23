@@ -289,7 +289,7 @@ IncomingEmail? parseGmailMessage(Map<String, Object?> json) {
   );
 }
 
-final _angle = RegExp(r'<([^>]+)>');
+final _angle = RegExp(r'<([^<>]+)>');
 
 /// A quoted display name or a comment: whatever address it holds is not the
 /// sender's.

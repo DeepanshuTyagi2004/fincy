@@ -24,6 +24,11 @@ const _date =
     r'|dec)[a-z]*)(?:[-/ ,\x27]+\d{2,4})?)';
 const _time = r'\d{1,2}:\d{2}(?::\d{2})?(?:\s*(?:[ap]m|hrs|ist))?';
 
+/// A plain alert is one short statement. Both limits keep the shapes quick:
+/// "12-12-12" splits into dates and separators in ever more ways.
+const _longestAlert = 250;
+const _mostTails = 5;
+
 /// What may follow the statement: a reference, a date or time, an available
 /// balance, the rail, or the bank's own name ([names]).
 String _tails(Iterable<String> names) {
@@ -38,7 +43,7 @@ String _tails(Iterable<String> names) {
       '[:-]?\\s*$_money'
       r'|(?:via|using|thru|through)\s+upi'
       '|(?:$known|(?:[a-z&]+\\s+){0,3}bank)'
-      '))*[\\s.!]*\$';
+      ')){0,$_mostTails}[\\s.!]*\$';
 }
 
 /// Whether [text] is one completed-payment statement, and it says what
@@ -66,6 +71,7 @@ bool isPlainAlert(String text, TransactionFacts facts, List<String> names) {
     '$_name\\s+(?:has\\s+)?(?:paid|sent)\\s+you\\s+$_amount': Direction.credit,
   };
   final trimmed = text.trim();
+  if (trimmed.length > _longestAlert) return false;
   return shapes.entries.any((shape) {
     if (facts.direction != shape.value) return false;
     final match = RegExp(
