@@ -205,11 +205,21 @@ Future<List<_Planned>> _plan(
     return ref != null && ref.isNotEmpty && l.row.reference == ref;
   }
 
+  // Two references are two payments, as when the statement comes first.
+  bool otherReference(_Planned p, _Ledger l) {
+    final line = p.row.reference ?? '';
+    final held = l.row.reference ?? '';
+    return line.isNotEmpty &&
+        held.isNotEmpty &&
+        line.toUpperCase() != held.toUpperCase();
+  }
+
   // Another bank's line is this row's only when both name one payee.
   bool samePayee(_Planned p, _Ledger l) =>
       !l.otherBank ||
       sameUtr(p, l) ||
-      banks.samePayee(l.row.counterparty, l.row.upiId, p.row.payee?.value);
+      !otherReference(p, l) &&
+          banks.samePayee(l.row.counterparty, l.row.upiId, p.row.payee?.value);
 
   void assign(bool Function(_Planned, _Ledger) wanted) {
     for (final p in planned) {
@@ -385,13 +395,14 @@ Future<int> addStatementRows(
   );
   var added = 0;
   for (final p in planned) {
-    // The line is not added, so an unclear alert it matches must count.
-    if (p.match case _Ledger(otherBank: true, :final row)) {
-      await promoteConfirmed(db, row.id, p.row.direction);
-    }
-    final at = p.addAt;
+    final match = p.match;
+    // The alert of another bank's app that this line shows to be its payment.
+    final alert = match != null && match.otherBank ? match.row : null;
+    final at = p.addAt ?? alert?.occurredAt;
     if (at == null) continue;
     final row = p.row;
+    // The line is not added, so an unclear alert it matches must count.
+    if (alert != null) await promoteConfirmed(db, alert.id, row.direction);
     final eventId = await db
         .into(db.sourceEvents)
         .insert(
@@ -413,6 +424,22 @@ Future<int> addStatementRows(
             balancePaise: Value(row.balance.value),
           ),
         );
+    if (alert != null) {
+      // The alert named no account. The line does, and stays with the row: no
+      // other account's line can be this payment too.
+      await (db.update(
+        db.transactions,
+      )..where((t) => t.id.equals(alert.id))).write(
+        TransactionsCompanion(
+          bank: Value(bank),
+          accountLast4: Value.absentIfNull(accountLast4),
+        ),
+      );
+      await db
+          .into(db.txnEvents)
+          .insert(TxnEventsCompanion.insert(txnId: alert.id, eventId: eventId));
+      continue;
+    }
     final txnId = await db
         .into(db.transactions)
         .insert(

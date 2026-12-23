@@ -634,9 +634,14 @@ void main() {
   });
 
   group("a statement and a bank app's alert with no account", () {
-    StatementReading reading(String bank, String? payee) => StatementReading(
+    StatementReading reading(
+      String bank,
+      String? payee, {
+      String account = '9876',
+      String? reference,
+    }) => StatementReading(
       bankId: bank.toLowerCase(),
-      accountLast4: '9876',
+      accountLast4: account,
       from: at,
       to: at,
       rows: [
@@ -646,7 +651,7 @@ void main() {
           direction: Direction.debit,
           balance: const Paise(100000),
           payee: payee == null ? null : CounterpartyName.tryFrom(payee),
-          reference: null,
+          reference: reference,
           positionInDay: 0,
         ),
       ],
@@ -658,10 +663,15 @@ void main() {
           bank: bank,
           accountLast4: '9876',
         );
-    Future<int> import(String payee) => engine.importStatement(
-      reading('SBI', payee),
-      bank: 'SBI',
-      accountLast4: '9876',
+    Future<int> import(
+      String payee, {
+      String bank = 'SBI',
+      String account = '9876',
+      String? reference,
+    }) => engine.importStatement(
+      reading(bank, payee, account: account, reference: reference),
+      bank: bank,
+      accountLast4: account,
     );
 
     const alert = '₹500.00 debited from your account to Sharma Tea Stall';
@@ -679,6 +689,42 @@ void main() {
       expect(await import('SHARMA TEA'), 0);
       expect(await ledger(), hasLength(1));
       expect((await counted()).single.ledgerClass, LedgerClass.spend);
+    });
+
+    test('one alert stands for one line, of one account', () async {
+      await notify(hdfcApp, alert);
+      expect(await import('SHARMA TEA'), 0);
+      final row = (await counted()).single;
+      expect((row.bank, row.accountLast4), ('SBI', '9876'));
+      // The same statement again adds nothing.
+      expect(await import('SHARMA TEA'), 0);
+      expect(await ledger(), hasLength(1));
+      // The same payment from two more accounts is two more payments.
+      expect(await import('SHARMA TEA', bank: 'HDFC Bank', account: '1234'), 1);
+      expect(await import('SHARMA TEA', account: '5555'), 1);
+      expect(await counted(), hasLength(3));
+    });
+
+    test("the SMS of the statement's bank joins the alert's row", () async {
+      await notify(hdfcApp, alert);
+      expect(await import('SHARMA TEA'), 0);
+      await bankSms(
+        'Rs 500.00 debited from a/c XX9876 to Sharma Tea Stall.',
+        sender: 'AD-SBIUPI',
+      );
+      expect(await ledger(), hasLength(1));
+    });
+
+    test('two references are two payments', () async {
+      await notify(hdfcApp, '$alert. UPI Ref 634512345678');
+      expect(await import('SHARMA TEA', reference: '634512345679'), 1);
+      expect(await counted(), hasLength(2));
+    });
+
+    test('one reference, or none on the alert, is one payment', () async {
+      await notify(hdfcApp, '$alert. UPI Ref 634512345678');
+      expect(await import('SHARMA TEA', reference: '634512345678'), 0);
+      expect(await counted(), hasLength(1));
     });
 
     test('an alert the user answered about stays as it is', () async {

@@ -167,6 +167,13 @@ void main() {
           '23-12-2026.',
       'You will receive Rs 500 credited to your account XX1234 from DBS on '
           '23-12-2026.',
+      'Get\nRs 500 credited to your account XX1234 from DBS. Ref no '
+          '634512345678.',
+      'You will\nreceive Rs 500 credited to your account XX1234 from DBS on '
+          '23-12-2026.',
+      'Rs 20 debited from your account XX1234 to Asha Rao on Dec 23, 25.',
+      "Rs 20 debited from your account XX1234 to Asha Rao on Dec 23 '25.",
+      'Rs 20 debited from your account XX1234 to Asha Rao on 23-12-1926.',
     ]) {
       test(body, () async {
         final engine = await openTestEngine();
@@ -190,6 +197,10 @@ void main() {
           'OTP.',
       'Rs 20 debited from your account XX1234 to Asha Rao. Ref no '
           '634512345678. Transaction date: 23/12.',
+      'Rs 20 debited from your account XX1234 to Asha Rao on Dec 23.',
+      'Rs 20 debited from your account XX1234 to Asha Rao on Dec 23, 26.',
+      'Rs 20 debited from your account XX1234 to Asha Rao on Dec 23, 10:30.',
+      'Rs 20 debited from your account XX1234 to Asha Rao on Dec 23, 10 AM.',
     ]) {
       test('a plain one counts: $body', () async {
         final engine = await openTestEngine();

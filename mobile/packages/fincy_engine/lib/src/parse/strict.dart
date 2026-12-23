@@ -116,6 +116,9 @@ const _month =
     r'|july?|aug(?:ust)?|sep(?:t(?:ember)?)?|oct(?:ober)?|nov(?:ember)?'
     r'|dec(?:ember)?)\b';
 
+/// A year after a written month and day, never the hour of a time after them.
+const _writtenYear = r'(?<year>\d{4}|\d{2})(?![\d:]|\.\d| ?[ap]\.?m)';
+
 /// The ways a message writes a day. A number pair with no year counts only
 /// after "on" or "dated": "24/7" is no date. No gap is unbounded.
 final _dates = [
@@ -129,15 +132,13 @@ final _dates = [
     caseSensitive: false,
   ),
   RegExp(
-    r'(?<!\d)(?<day>\d{1,2})(?:st|nd|rd|th)?[- ]?' +
-        _month +
-        r"(?:[- ,']{0,2}(?<year>\d{4}|\d{2})(?![\d:]))?",
+    '(?<!\\d)(?<day>\\d{1,2})(?:st|nd|rd|th)?[- ]?$_month'
+    "(?:[- ,']{0,2}$_writtenYear)?",
     caseSensitive: false,
   ),
   RegExp(
-    r'\b' +
-        _month +
-        r" (?<day>\d{1,2})(?!\d)(?:st|nd|rd|th)?(?:,? (?<year>\d{4}))?",
+    '\\b$_month (?<day>\\d{1,2})(?!\\d)(?:st|nd|rd|th)?'
+    "(?:[- ,']{1,3}$_writtenYear)?",
     caseSensitive: false,
   ),
 ];
@@ -166,12 +167,13 @@ bool _isNow(RegExpMatch m, DateTime at) {
   final month = written == null
       ? int.parse(group('number')!)
       : _months.indexOf(written.substring(0, 3).toLowerCase()) + 1;
-  final year = int.tryParse(group('year') ?? '');
+  final year = group('year');
   return [today, today.subtract(const Duration(days: 1))].any(
     (d) =>
         d.day == int.parse(group('day')!) &&
         d.month == month &&
-        (year == null || d.year % 100 == year % 100),
+        // As many digits as the message wrote: 1926 is not 2026.
+        (year == null || '${d.year}'.endsWith(year)),
   );
 }
 
@@ -270,7 +272,7 @@ final _holdsAnywhere = RegExp(
 /// What stands right before the amount when it is only promised: "Get Rs 500
 /// credited to your account".
 final _invites = RegExp(
-  r'\b(?:get|earn|grab|unlock|(?:will|can|to) receive)\b[^.!?\n]{0,30}$',
+  r'\b(?:get|earn|grab|unlock|(?:will|can|to)\s+receive)\b[^.!?]{0,30}$',
   caseSensitive: false,
 );
 
