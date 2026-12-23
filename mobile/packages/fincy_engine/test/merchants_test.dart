@@ -221,6 +221,28 @@ void main() {
       );
     });
 
+    test('a subcategory: read, and one of another category refused', () {
+      final ok = MerchantDirectory.fromJson(
+        directory({'subcategory': 'delivery'}),
+      );
+      expect(ok.byId('a')!.subcategory, 'delivery');
+      expect(
+        MerchantDirectory.fromJson(directory({})).byId('a')!.subcategory,
+        isNull,
+      );
+      for (final patch in <Map<String, Object?>>[
+        {'subcategory': 'metro'},
+        {'subcategory': 1},
+        {'category': 'other', 'subcategory': 'delivery'},
+      ]) {
+        expect(
+          () => MerchantDirectory.fromJson(directory(patch)),
+          throwsFormatException,
+          reason: '$patch',
+        );
+      }
+    });
+
     test('not JSON, wrong shape, unknown category, shared alias', () {
       expect(() => MerchantDirectory.fromJson('nope'), throwsFormatException);
       expect(() => MerchantDirectory.fromJson('{}'), throwsFormatException);

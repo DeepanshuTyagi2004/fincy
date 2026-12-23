@@ -1,4 +1,5 @@
 import 'package:fincy_engine/fincy_engine.dart';
+import 'package:fincy_engine/src/classify/merchants.dart' show categoryKeys;
 import 'package:test/test.dart';
 
 import 'support.dart';
@@ -232,6 +233,22 @@ void main() {
     );
   });
 
+  test('a single-purpose merchant fills its subcategory', () async {
+    final metro = await pay(101, to: 'DMRC');
+    final uber = await pay(102, to: 'UBER INDIA');
+    expect(await sorted(metro), ('transport', 'metro'));
+    expect(await sorted(uber), ('transport', null));
+  });
+
+  test("a plain choice wins over the merchant's subcategory", () async {
+    final paidOnce = await pay(101, to: 'DMRC');
+    final byRule = await pay(102, to: 'BMRCL');
+    await engine.setCategory(paidOnce, 'transport');
+    await engine.upsertRule('bmrcl', 'transport');
+    expect(await sorted(paidOnce), ('transport', null));
+    expect(await sorted(byRule), ('transport', null));
+  });
+
   test('a subcategory needs a spending category that exists', () async {
     await expectProblem(
       make('Bonus', category: 'salary'),
@@ -334,5 +351,6 @@ void main() {
     expect(subcategoryKeys, {
       for (final MapEntry(:key, :value) in table.entries) key: value.split(' '),
     });
+    expect(categoryKeys, containsAll(subcategoryKeys.keys));
   });
 }

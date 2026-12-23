@@ -325,7 +325,11 @@ ClassResult classify(
   final scan = i.scanCategory;
   if (scan != null) return result(scan, CategorySource.scan);
   if (merchant != null) {
-    return result(merchant.category, CategorySource.merchant);
+    return result(
+      merchant.category,
+      CategorySource.merchant,
+      sub: merchant.subcategory,
+    );
   }
   final txn = patternTxnOf(i)!;
   for (final p in patterns) {
