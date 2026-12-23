@@ -124,6 +124,21 @@ void main() {
   Future<int> ledgerCount() async =>
       (await engine.database.select(engine.database.transactions).get()).length;
 
+  /// The time of the ledger row [row] matches, or null when that is on another
+  /// day: a credit listed right after a match is added one second after it, and
+  /// at noon IST when the match is on another day.
+  Future<DateTime?> matchedOnDay(StatementRow row) async {
+    final credit = _row(row.day.day, 1, Direction.credit, 1, position: 1);
+    expect(await import(_reading([row, credit])), 1);
+    final added = await (engine.database.select(
+      engine.database.transactions,
+    )..where((t) => t.direction.equals('credit'))).getSingle();
+    final at = added.occurredAt.toUtc();
+    return at == DateTime.utc(2026, 12, row.day.day, 6, 30)
+        ? null
+        : at.subtract(const Duration(seconds: 1));
+  }
+
   test('readStatementPages reads with the engine bundle', () {
     final r = engine.readStatementPages([
       File('test/fixtures/statements/canara.txt').readAsStringSync(),
@@ -164,16 +179,13 @@ void main() {
       last4: '111',
       reference: '222222222222',
     );
-    // The day-5 row is closest to the first ledger row, but its UTR names the
-    // second. If it took the first, the day-4 row would have nothing left in
-    // reach.
-    final p = await preview(
-      _reading([
-        _row(4, 700, Direction.debit, 100),
+    // Day 5 is closest to the first ledger row, but the UTR names the second.
+    expect(
+      await matchedOnDay(
         _row(5, 700, Direction.debit, 100, reference: '222222222222'),
-      ]),
+      ),
+      isNull,
     );
-    expect((p.alreadyInFincy, p.toAdd), (2, 0));
   });
 
   test('matching is one-to-one', () async {
@@ -469,15 +481,8 @@ void main() {
         last4: '111',
         fromMessage: true,
       );
-      // Row 1 (day 6) fits both: the real day-5 row goes first, although the
-      // typed-in one is nearer. Row 2 (day 7) can then take the typed-in one.
-      final p = await preview(
-        _reading([
-          _row(6, 300, Direction.debit, 100),
-          _row(7, 300, Direction.debit, 100),
-        ]),
-      );
-      expect((p.alreadyInFincy, p.toAdd), (2, 0));
+      // The real day-5 row goes first, although the typed-in one is nearer.
+      expect(await matchedOnDay(_row(6, 300, Direction.debit, 100)), isNull);
     });
   });
 
@@ -591,17 +596,8 @@ void main() {
         last4: '111',
         fromMessage: true,
       );
-      // The day-6 row takes the account row although the card row is nearer,
-      // which leaves the card row for day 7.
-      expect(
-        await counts(
-          _reading([
-            _row(6, 500, Direction.debit, 100),
-            _row(7, 500, Direction.debit, 100),
-          ]),
-        ),
-        (2, 0),
-      );
+      // The day-5 account row is taken although the card row is nearer.
+      expect(await matchedOnDay(_row(6, 500, Direction.debit, 100)), isNull);
     });
 
     test('two cards that fit are ambiguous: the row is added', () async {
@@ -611,32 +607,152 @@ void main() {
   });
 
   group('the nearest ledger row is taken', () {
-    test('the closest day wins, then the lower id', () async {
+    test('the closest day wins over the lower id', () async {
       await _insertLedger(engine, rupees: 700, at: _at(5), last4: '111');
       await _insertLedger(engine, rupees: 700, at: _at(6), last4: '111');
-      // Day 6 takes the day-6 row (closest), leaving the day-5 row for the
-      // day-4 row. Had it taken the lower id, day 4 would have none left.
-      final closest = await preview(
-        _reading([
-          _row(6, 700, Direction.debit, 100),
-          _row(4, 700, Direction.debit, 100),
-        ]),
-      );
-      expect((closest.alreadyInFincy, closest.toAdd), (2, 0));
+      expect(await matchedOnDay(_row(6, 700, Direction.debit, 100)), _at(6));
     });
 
     test('a tie on the day goes to the lower id', () async {
-      await _insertLedger(engine, rupees: 700, at: _at(5), last4: '111');
+      await _insertLedger(engine, rupees: 700, at: _at(6, 14), last4: '111');
+      await _insertLedger(engine, rupees: 700, at: _at(6, 9), last4: '111');
+      expect(
+        await matchedOnDay(_row(6, 700, Direction.debit, 100)),
+        _at(6, 14),
+      );
+    });
+  });
+
+  group('a row gives up its ledger row when another row needs it', () {
+    test('it moves to its other candidate, and nothing is added', () async {
+      await _insertLedger(engine, rupees: 700, at: _at(11), last4: '111');
+      await _insertLedger(engine, rupees: 700, at: _at(9), last4: '111');
+      // Day 10 fits both and takes day 11 (lower id), all that day 12 fits.
+      final reading = _reading([
+        _row(10, 700, Direction.debit, 100),
+        _row(12, 700, Direction.debit, 100),
+      ]);
+      final p = await preview(reading);
+      expect((p.alreadyInFincy, p.toAdd), (2, 0));
+      expect(await import(reading), 0);
+      expect(await ledgerCount(), 2);
+    });
+
+    test('a chain of rows moves', () async {
       await _insertLedger(engine, rupees: 700, at: _at(7), last4: '111');
-      // Day 6 is one day from both: it takes day 5 (lower id), so day 7 can
-      // still take the day-7 row.
-      final tie = await preview(
+      await _insertLedger(engine, rupees: 700, at: _at(9), last4: '111');
+      await _insertLedger(engine, rupees: 700, at: _at(5), last4: '111');
+      // Day 6 takes day 7 and day 8 takes day 9, all that day 10 fits: day 8
+      // moves to day 7, and day 6 to day 5.
+      final p = await preview(
         _reading([
           _row(6, 700, Direction.debit, 100),
-          _row(7, 700, Direction.debit, 100),
+          _row(8, 700, Direction.debit, 100),
+          _row(10, 700, Direction.debit, 100),
         ]),
       );
-      expect((tie.alreadyInFincy, tie.toAdd), (2, 0));
+      expect((p.alreadyInFincy, p.toAdd), (3, 0));
+    });
+
+    test('it moves to its next best candidate', () async {
+      await _insertLedger(engine, rupees: 700, at: _at(5), last4: '111');
+      await _insertLedger(
+        engine,
+        rupees: 700,
+        at: _at(5),
+        last4: '111',
+        fromMessage: true,
+      );
+      await _insertLedger(
+        engine,
+        rupees: 700,
+        at: _at(7, 11),
+        last4: '111',
+        fromMessage: true,
+      );
+      await _insertLedger(engine, rupees: 700, at: _at(6), last4: '111');
+      // Day 6 takes the first message's row, on day 5, and gives it up as
+      // day 4 needs it. The other message's row, on day 7, goes before the typed-in one
+      // on day 6, so the credit has no match on its day to follow.
+      final reading = _reading([
+        _row(6, 700, Direction.debit, 100),
+        _row(6, 1, Direction.credit, 1, position: 1),
+        _row(4, 700, Direction.debit, 100),
+        _row(4, 700, Direction.debit, 100, position: 1),
+      ]);
+      expect(await import(reading), 1);
+      final credit = await (engine.database.select(
+        engine.database.transactions,
+      )..where((t) => t.direction.equals('credit'))).getSingle();
+      expect(credit.occurredAt.toUtc(), DateTime.utc(2026, 12, 6, 6, 30));
+    });
+
+    test('a row with no payment left is added once', () async {
+      await _insertLedger(engine, rupees: 700, at: _at(11), last4: '111');
+      await _insertLedger(engine, rupees: 700, at: _at(9), last4: '111');
+      final reading = _reading([
+        _row(10, 700, Direction.debit, 300),
+        _row(12, 700, Direction.debit, 200),
+        _row(12, 700, Direction.debit, 100, position: 1),
+      ]);
+      expect(await import(reading), 1);
+      expect(await import(reading), 0);
+      expect(await ledgerCount(), 3);
+    });
+
+    test('a row matched by its UTR never moves', () async {
+      await _insertLedger(
+        engine,
+        rupees: 700,
+        at: _at(11),
+        last4: '111',
+        reference: '222222222222',
+      );
+      await _insertLedger(engine, rupees: 700, at: _at(9), last4: '111');
+      final p = await preview(
+        _reading([
+          _row(10, 700, Direction.debit, 100, reference: '222222222222'),
+          _row(12, 700, Direction.debit, 100),
+        ]),
+      );
+      expect((p.alreadyInFincy, p.toAdd), (1, 1));
+    });
+
+    group('by debit card', () {
+      Future<(int, int)> counts(List<int> days) async {
+        final p = await preview(
+          _reading([for (final d in days) _row(d, 500, Direction.debit, 100)]),
+        );
+        return (p.alreadyInFincy, p.toAdd);
+      }
+
+      Future<void> pay(String card, int day) => engine.ingest([
+        smsOf(
+          'Thank you for using Canara Bank Debit Card XX$card for Rs 500.00 '
+          'at DMART on ${_two(day)}-12-26',
+          _at(day),
+          sender: 'VM-CANBNK',
+        ),
+      ]);
+
+      test('a row moves between payments of one card', () async {
+        await pay('9876', 7);
+        await pay('9876', 5);
+        expect(await counts([6, 8]), (2, 0));
+      });
+
+      test(
+        'a row that two cards fit neither moves nor makes one move',
+        () async {
+          await pay('9876', 6);
+          await pay('9876', 4);
+          await pay('5555', 7);
+          // Days 5 and 6 take days 6 and 7, all that day 8 fits.
+          expect(await counts([5, 6, 8]), (2, 1));
+          // Days 5 and 8 take days 6 and 7, and day 6 fits both cards.
+          expect(await counts([5, 8, 6]), (2, 1));
+        },
+      );
     });
   });
 
