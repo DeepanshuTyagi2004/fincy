@@ -1014,6 +1014,18 @@ void main() {
       expect(find.text('Settled'), findsNothing);
     });
 
+    shellTest('someone with nothing owed either way reads settled up', (
+      tester,
+    ) async {
+      await openSplits(
+        tester,
+        splitsApi(breakdown: [balance(rohanId, 'Rohan Mehta', 0)]),
+      );
+      await tester.tap(find.text('Overview'));
+      await tester.pumpAndSettle();
+      expect(find.text('You are settled up with Rohan Mehta.'), findsOneWidget);
+    });
+
     shellTest('settling from a group says settled in this group', (
       tester,
     ) async {

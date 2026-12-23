@@ -22,7 +22,7 @@ String splitSummary(
   AppLocalizations l10n,
   Expense e,
   String Function(String userId) nameOf, {
-  String? payer,
+  required String payer,
 }) {
   String money(int paise) =>
       formatRupees(Paise(paise), paise: paise % 100 != 0);
@@ -30,7 +30,7 @@ String splitSummary(
     l10n.splitsShareHeader(
       e.note ?? l10n.splitsExpenseFallback,
       money(e.paise),
-      payer ?? nameOf(e.payerUserId),
+      payer,
       splitDay(e.occurredOn),
     ),
     for (final s in e.shares)

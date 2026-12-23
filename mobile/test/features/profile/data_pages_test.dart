@@ -1,5 +1,6 @@
 import 'package:fincy/app/auth/entitlement.dart';
 import 'package:fincy/features/premium/paywall_page.dart';
+import 'package:fincy/features/profile/profile_providers.dart';
 import 'package:fincy/widgets/locked_card.dart';
 import 'package:fincy/widgets/states.dart';
 import 'package:fincy_engine/fincy_engine.dart';
@@ -68,6 +69,26 @@ void main() {
       await tester.runAsync(() => engine.upsertRule('x', 'weird'));
       await rig.pump(tester, engine, location: '/rules');
       expect(find.text('Weird'), findsOneWidget);
+    });
+
+    shellTest('rules Fincy ships are counted apart from yours', (tester) async {
+      final rig = ProfileRig(FakeApi());
+      final engine = await openEngine(tester);
+      await rig.pump(
+        tester,
+        engine,
+        location: '/rules',
+        overrides: [
+          rulesProvider.overrideWith(
+            (ref) async => const [
+              CategoryRule(pattern: 'x', category: 'food', source: 'you'),
+              CategoryRule(pattern: 'y', category: 'food', source: 'pack'),
+            ],
+          ),
+        ],
+      );
+      expect(find.text('1 from you'), findsOneWidget);
+      expect(find.text('1 shared'), findsOneWidget);
     });
 
     shellTest('a failed remove says so', (tester) async {
