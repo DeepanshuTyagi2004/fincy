@@ -555,3 +555,9 @@ The cash part of a split share (#96) is a transaction with no events, the same s
 
 - **Symptom:** a new template that stopped at the date lost the payee and reference written after it, and counted "... could not be completed".
 - **Fix:** mark it `guarded` in the bundle. Never copy failure words into the pattern, and never let a reading replace a stored payee, reference or cash mark with nothing.
+
+## One query per candidate row
+
+- **Symptom:** importing 10,000 messages took nearly twice as long, and the engine check on GitHub passed its two minute limit.
+- **Cause:** matching a message looked up the events of every payment of its amount near it, one query for each: about 145 queries a message on a busy day.
+- **Fix:** `eventKindsOf` (`store/database.dart`) reads the events of all candidates in one query. `test/ingest_query_count_test.dart` fails when a message's queries grow with the ledger. Compute per message, never per row.

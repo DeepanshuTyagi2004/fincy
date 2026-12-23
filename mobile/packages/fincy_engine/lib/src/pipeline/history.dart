@@ -49,6 +49,7 @@ final class _Run {
     this.key,
     this.onChange, {
     this.rescan = false,
+    this.typed,
   });
 
   final FincyDatabase db;
@@ -62,6 +63,9 @@ final class _Run {
 
   /// Messages were read before; see `ingestOne`.
   final bool rescan;
+
+  /// What the user had typed in before the run; see `ingestOne`.
+  final List<TxnRow>? typed;
 
   int scanned = 0;
   int admitted = 0;
@@ -92,6 +96,7 @@ final class _Run {
           key,
           sms,
           rescan: rescan,
+          typed: typed,
         );
         if (ingestWroteRows(result)) onChange(txnId);
         pageCounts.update(result, (n) => n + 1, ifAbsent: () => 1);
@@ -346,7 +351,15 @@ Stream<ImportProgress> runRescan(
   int bundleVersion, {
   required void Function(int? txnId) onChange,
 }) async* {
-  final run = _Run(db, parser, payees, key, onChange, rescan: true);
+  final run = _Run(
+    db,
+    parser,
+    payees,
+    key,
+    onChange,
+    rescan: true,
+    typed: await typedEntries(db),
+  );
   final end = _ClassifyAtEnd(classify);
   int? before;
   try {

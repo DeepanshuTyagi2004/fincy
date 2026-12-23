@@ -68,19 +68,19 @@ final _owedSign = RegExp(r'[ \t]*\(?dr\b', caseSensitive: false);
 /// credited to RAVI", "; RAVI credited", "Cr. to ravi@okaxis"). A credit to
 /// an account ("credited to a/c XX5678") may be the user's own, so a message
 /// that names one stays two-sided. [bankWords] are the sending bank's own
-/// ([BankInfo.words]).
+/// ([BankInfo.words]), and [found] the accounts of [text] when the caller has
+/// them already.
 Direction? verbDirection(
   String text,
   ParserBundle bundle, [
   Set<String> bankWords = const {},
+  List<AccountMention>? found,
 ]) {
   // "from your A/c X to your A/c Y" moves the user's own money.
   if (_fromYoursToYours.hasMatch(text)) return null;
-  final accounts = accountMentions(
-    text,
-    bankWords: bankWords,
-    anyBank: bundle.bankWords,
-  );
+  final accounts =
+      found ??
+      accountMentions(text, bankWords: bankWords, anyBank: bundle.bankWords);
   // "transferred to your loan a/c X from A/c Y" pays the loan from Y, whatever
   // says "to your".
   if (_paysInto(accounts)) return Direction.debit;

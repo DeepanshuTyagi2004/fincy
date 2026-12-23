@@ -663,7 +663,7 @@ void main() {
       return (await open(null, NativeDatabase(file)), archive);
     }
 
-    Future<void> type(FincyEngine engine, [Duration after = Duration.zero]) =>
+    Future<int> type(FincyEngine engine, [Duration after = Duration.zero]) =>
         engine.addManualExpense(
           amount: const Paise(64000),
           occurredAt: at.add(after),
@@ -705,6 +705,119 @@ void main() {
         ('VM-HDFCBK', '$dropped UPI: 633813409011'),
         ('VM-HDFCBK', '$dropped UPI: 633813409012'),
       ], type);
+      await engine.rescan(archive).drain<void>();
+      expect(await spend(engine), 128000);
+    });
+
+    Future<int> count(FincyEngine engine, String sql) async =>
+        (await engine.database.customSelect(sql).getSingle()).read<int>('n');
+
+    test('the hold is no decision of the user', () async {
+      final (engine, archive) = await readBefore([
+        ('VM-HDFCBK', dropped),
+      ], type);
+      final before = await count(
+        engine,
+        'SELECT COUNT(*) AS n FROM user_decisions',
+      );
+      await engine.rescan(archive).drain<void>();
+      expect(await spend(engine), 64000);
+      expect(
+        await count(engine, 'SELECT COUNT(*) AS n FROM user_decisions'),
+        before,
+      );
+    });
+
+    test('deleting the typed entry leaves the payment held', () async {
+      late int typed;
+      final (engine, archive) = await readBefore([
+        ('VM-SBIINB', heldThen),
+      ], (old) async => typed = await type(old));
+      await engine.rescan(archive).drain<void>();
+      expect(await engine.deleteManualEntry(typed), DeleteEntryResult.deleted);
+      await engine.rescan(archive).drain<void>();
+      expect(await spend(engine), 0);
+      final held = (await engine.watchLedger().first).single;
+      await engine.confirmLooksRight(held.id);
+      expect(await spend(engine), 64000);
+    });
+
+    test('a deleted entry or payment holds nothing afterwards', () async {
+      late int typed;
+      final (engine, archive) = await readBefore([
+        ('VM-HDFCBK', '$dropped UPI: 633813409011'),
+      ], (old) async => typed = await type(old));
+      await engine.rescan(archive).drain<void>();
+      await engine.deleteManualEntry(typed);
+      // A new entry stands for another payment, whatever the old one held.
+      await type(engine);
+      final more = FakeArchive([
+        (id: 2, sms: sms('VM-HDFCBK', '$dropped UPI: 633813409012', id: 2)),
+        (id: 1, sms: sms('VM-HDFCBK', '$dropped UPI: 633813409011')),
+      ]);
+      await engine.rescan(more).drain<void>();
+      expect(await spend(engine), 64000);
+      expect((await engine.watchLedger().first).where(counts), hasLength(1));
+    });
+
+    test('delete all data forgets the holds', () async {
+      final (engine, archive) = await readBefore([
+        ('VM-HDFCBK', dropped),
+      ], type);
+      await engine.rescan(archive).drain<void>();
+      const holds =
+          "SELECT COUNT(*) AS n FROM cursors WHERE name LIKE 'typed_hold:%'";
+      expect(await count(engine, holds), 1);
+      await engine.wipe();
+      expect(await count(engine, holds), 0);
+    });
+
+    // An older app stored no reference: the rescan makes the row again.
+    test('a payment that counted stays counted when made again', () async {
+      const paid =
+          'Rs 640.00 debited from A/c XX5521 to VPA tara@okaxis on 03-12-26. '
+          'UPI Ref 633813409031';
+      final (engine, archive) = await readBefore([('VM-YESBNK', paid)], (
+        old,
+      ) async {
+        expect(await spend(old), 64000);
+        await type(old);
+        for (final table in ['source_events', 'transactions']) {
+          await old.database.customStatement(
+            'UPDATE $table SET reference = NULL',
+          );
+        }
+      });
+      final first = (await engine.watchLedger().first)
+          .where((r) => r.upiId != null)
+          .single;
+      await engine.rescan(archive).drain<void>();
+      final again = (await engine.watchLedger().first)
+          .where((r) => r.upiId != null)
+          .single;
+      expect(again.id, isNot(first.id));
+      expect(counts(again), isTrue);
+      expect(await spend(engine), 128000);
+      await engine.rescan(archive).drain<void>();
+      expect(await spend(engine), 128000);
+    });
+
+    test('entries typed with the account keep counting', () async {
+      final (engine, archive) = await readBefore([('VM-HDFCBK', dropped)], (
+        old,
+      ) async {
+        for (var i = 0; i < 2; i++) {
+          await old.addManualExpense(
+            amount: const Paise(64000),
+            occurredAt: at,
+            label: 'Tara',
+            bank: 'HDFC',
+            accountLast4: '5521',
+          );
+        }
+      });
+      await engine.rescan(archive).drain<void>();
+      expect(await spend(engine), 128000);
       await engine.rescan(archive).drain<void>();
       expect(await spend(engine), 128000);
     });

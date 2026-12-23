@@ -346,7 +346,13 @@ TransactionFacts? readGeneric(
   final amount =
       _firstAmount(text) ?? (bare == null ? null : Paise.tryParseRupees(bare));
   if (amount == null || !amountInRange(amount)) return null;
-  final direction = verbDirection(text, bundle, bankWords) ?? Direction.unknown;
+  final accounts = accountMentions(
+    text,
+    bankWords: bankWords,
+    anyBank: bundle.bankWords,
+  );
+  final direction =
+      verbDirection(text, bundle, bankWords, accounts) ?? Direction.unknown;
   return TransactionFacts(
     amount: amount,
     direction: direction,
@@ -361,7 +367,7 @@ TransactionFacts? readGeneric(
         : _card.hasMatch(text)
         ? PaymentMethod.card
         : PaymentMethod.other,
-    accountLast4: _movedAccount(text, direction, bundle, bankWords),
+    accountLast4: _movedAccount(text, direction, accounts),
     counterparty: payeeIn(text),
     upiId: upiIdIn(text),
     reference: referenceIn(text),
@@ -513,8 +519,7 @@ String? accountLast4In(String text) {
 String? _movedAccount(
   String text,
   Direction direction,
-  ParserBundle bundle,
-  Set<String> bankWords,
+  List<AccountMention> accounts,
 ) {
   final first = accountLast4In(text);
   if (direction == Direction.unknown) return first;
@@ -522,11 +527,7 @@ String? _movedAccount(
       ? (MoneySide.out, MoneySide.into)
       : (MoneySide.into, MoneySide.out);
   final named = [
-    for (final a in accountMentions(
-      text,
-      bankWords: bankWords,
-      anyBank: bundle.bankWords,
-    ))
+    for (final a in accounts)
       if (a.ending != null) a,
   ];
   final stored = named.where((a) => a.ending == first).firstOrNull;
