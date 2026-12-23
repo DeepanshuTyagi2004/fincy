@@ -1496,7 +1496,6 @@
    "id": "park_plus",
    "name": "Park+",
    "category": "transport",
-   "subcategory": "parking_toll",
    "aliases": [
     "PARK PLUS",
     "PARKPLUS"
@@ -3424,7 +3423,6 @@
    "id": "lemontree",
    "name": "Lemon Tree Hotels",
    "category": "travel",
-   "subcategory": "hotels",
    "aliases": [
     "LEMON TREE"
    ],
@@ -3554,7 +3552,6 @@
    "id": "lal_path",
    "name": "Dr Lal PathLabs",
    "category": "health",
-   "subcategory": "tests",
    "aliases": [
     "LAL PATHLABS",
     "DR LAL",
@@ -3593,7 +3590,6 @@
    "id": "srl",
    "name": "SRL Diagnostics",
    "category": "health",
-   "subcategory": "tests",
    "aliases": [
     "SRL DIAGNOSTICS",
     "SRL"
@@ -3657,7 +3653,6 @@
    "id": "manipal",
    "name": "Manipal Hospitals",
    "category": "health",
-   "subcategory": "hospital",
    "aliases": [
     "MANIPAL"
    ],
@@ -3961,7 +3956,6 @@
    "id": "mfhouses",
    "name": "Fund house SIP",
    "category": "investments",
-   "subcategory": "mutual_funds",
    "aliases": [
     "SBI MUTUAL FUND",
     "HDFC MUTUAL FUND",
@@ -4110,7 +4104,6 @@
    "id": "icicipru",
    "name": "ICICI Prudential Life",
    "category": "insurance",
-   "subcategory": "life",
    "color": "#F37021",
    "aliases": [
     "ICICI PRUDENTIAL",
@@ -8551,7 +8544,6 @@
    "id": "klm",
    "name": "KLM",
    "category": "travel",
-   "subcategory": "flights",
    "aliases": [
     "KLM"
    ],
@@ -8750,7 +8742,6 @@
    "id": "confirmtkt",
    "name": "Confirmtkt",
    "category": "travel",
-   "subcategory": "train",
    "aliases": [
     "CONFIRMTKT"
    ],
@@ -8770,7 +8761,6 @@
    "id": "railyatri",
    "name": "Railyatri",
    "category": "travel",
-   "subcategory": "train",
    "aliases": [
     "RAILYATRI"
    ],
@@ -9270,7 +9260,6 @@
    "id": "breach_candy",
    "name": "Breach Candy",
    "category": "health",
-   "subcategory": "hospital",
    "aliases": [
     "BREACH CANDY"
    ],
@@ -9506,7 +9495,6 @@
    "id": "lv_prasad",
    "name": "LV Prasad",
    "category": "health",
-   "subcategory": "hospital",
    "aliases": [
     "LV PRASAD"
    ],
