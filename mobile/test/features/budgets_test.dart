@@ -497,6 +497,90 @@ void main() {
       expect(await tester.runAsync(engine.budgets), isEmpty);
     });
 
+    shellTest('a lapsed Save never turns into the overall budget', (
+      tester,
+    ) async {
+      final engine = await openEngine(tester);
+      await tester.runAsync(() => engine.setBudget(monthlyPaise: 5000000));
+      await pumpApp(
+        tester,
+        engine,
+        initialLocation: '/budget/new',
+        reducedMotion: true,
+        overrides: [
+          entitlementProvider.overrideWith((ref) => ref.watch(_planProvider)),
+        ],
+      );
+      final container = ProviderScope.containerOf(
+        tester.element(find.byType(TextField)),
+      );
+      container.read(_planProvider.notifier).set(_premium);
+      await tester.pump();
+      await tester.tap(find.text('Food'));
+      await tester.pump();
+      container.read(_planProvider.notifier).set(Entitlement.free);
+      await tester.pump();
+      await tester.enterText(find.byType(TextField), '2000');
+      // Save, go back from the paywall, Save again.
+      for (var i = 0; i < 2; i++) {
+        await tester.tap(find.text('Save budget'));
+        await tester.pump(const Duration(seconds: 1));
+        await tester.pump(const Duration(seconds: 1));
+        expect(find.byType(PaywallPage), findsOneWidget);
+        await tester.tap(find.byKey(const ValueKey('premium-back')));
+        await tester.pump(const Duration(seconds: 1));
+        await tester.pump(const Duration(seconds: 1));
+      }
+      final saved = (await tester.runAsync(engine.budgets))!;
+      expect(saved.single.category, isNull);
+      expect(saved.single.monthlyLimit, const Paise(5000000));
+    });
+
+    shellTest('a choice that has a budget is titled as an edit', (
+      tester,
+    ) async {
+      final engine = await openEngine(tester);
+      await tester.runAsync(
+        () => engine.setBudget(category: 'food', monthlyPaise: 5000),
+      );
+      await pumpApp(
+        tester,
+        engine,
+        initialLocation: '/budget/new',
+        overrides: [entitlementProvider.overrideWithValue(_premium)],
+      );
+      expect(find.text('New budget'), findsOneWidget);
+      await tester.tap(find.text('Food'));
+      await tester.pump();
+      expect(find.text('Edit budget'), findsOneWidget);
+      expect(find.text('New budget'), findsNothing);
+    });
+
+    shellTest('a budget used to the rupee offers no daily allowance', (
+      tester,
+    ) async {
+      final engine = await openEngine(tester);
+      await pumpApp(
+        tester,
+        engine,
+        initialLocation: '/budgets',
+        reducedMotion: true,
+        overrides: [
+          budgetUsageProvider.overrideWith(
+            (ref) async => const [
+              BudgetUsage(
+                category: null,
+                limit: Paise(100000),
+                spent: Paise(100000),
+              ),
+            ],
+          ),
+        ],
+      );
+      expect(find.text('left of ₹1,000'), findsOneWidget);
+      expect(find.textContaining('a day for'), findsNothing);
+    });
+
     shellTest('picking Overall again after a category works', (tester) async {
       final engine = await openEngine(tester);
       await pumpApp(
@@ -634,7 +718,7 @@ void main() {
         find.text('Could not remove the budget. Try again.'),
         findsOneWidget,
       );
-      expect(find.text('New budget'), findsOneWidget);
+      expect(find.text('Edit budget'), findsOneWidget);
       expect(await tester.runAsync(engine.budgets), hasLength(1));
     });
   });

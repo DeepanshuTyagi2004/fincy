@@ -67,16 +67,24 @@ class _NewGroupPageState extends ConsumerState<NewGroupPage> {
   Future<void> _pickPhoto() async {
     final l10n = AppLocalizations.of(context);
     setState(() => _error = null);
+    var picked = false;
     try {
       final bytes = await ref.read(photoPickerProvider)(context, square: true);
       if (bytes == null || !mounted) return;
+      picked = true;
       setState(() => _photoUploading = true);
       final id = await ref
           .read(filesRepositoryProvider)
           .upload(bytes, kind: FileKind.groupPhoto);
       if (mounted) setState(() => _photoId = id);
     } on Object {
-      if (mounted) setState(() => _error = l10n.splitsPhotoPickFailed);
+      if (mounted) {
+        setState(
+          () => _error = picked
+              ? l10n.splitsPhotoUploadFailed
+              : l10n.splitsPhotoPickFailed,
+        );
+      }
     } finally {
       if (mounted) setState(() => _photoUploading = false);
     }
@@ -86,8 +94,12 @@ class _NewGroupPageState extends ConsumerState<NewGroupPage> {
     if (!_picked.add(id)) _picked.remove(id);
   });
 
-  Future<void> _addPerson() async {
-    final picked = await showAddPersonSheet(context, deferInvite: true);
+  Future<void> _addPerson(AddPersonStart start) async {
+    final picked = await showAddPersonSheet(
+      context,
+      deferInvite: true,
+      start: start,
+    );
     if (!mounted || picked == null) return;
     setState(() {
       _error = null;
@@ -95,7 +107,11 @@ class _NewGroupPageState extends ConsumerState<NewGroupPage> {
         case LocalPerson(:final member):
           _picked.add(member.id);
         case FincyPerson(:final member):
-          if (!_invitees.any((m) => m.userId == member.userId)) {
+          // Already in the grid: pick that tile, never a second one.
+          final people = ref.read(peopleProvider).value ?? const <Member>[];
+          if (people.any((m) => m.userId == member.userId)) {
+            _picked.add(member.userId);
+          } else if (!_invitees.any((m) => m.userId == member.userId)) {
             _invitees.add(member);
           }
       }
@@ -148,7 +164,9 @@ class _NewGroupPageState extends ConsumerState<NewGroupPage> {
       if (mounted) {
         setState(() {
           _busy = false;
-          _error = l10n.splitsGroupFailed;
+          _error = _createdId == null
+              ? l10n.splitsGroupFailed
+              : l10n.splitsGroupInviteFailed;
         });
       }
     }
@@ -209,6 +227,10 @@ class _NewGroupPageState extends ConsumerState<NewGroupPage> {
     final usage =
         ref.watch(splitDataProvider).value?.usage ?? const SplitUsage();
     final picked = _picked.length + _invitees.length;
+    // Only people on Fincy get an invite; the others stay on this phone.
+    final invited =
+        _picked.where((id) => !id.startsWith(pendingIdPrefix)).length +
+        _invitees.length;
 
     final Widget body;
     if (people.hasError) {
@@ -241,7 +263,7 @@ class _NewGroupPageState extends ConsumerState<NewGroupPage> {
               id: e.id,
               name: e.name,
               hue: e.hue,
-              note: e.pending ? l10n.splitsInviteTag : l10n.splitsOnFincy,
+              note: e.pending ? l10n.splitsNotOnFincy : l10n.splitsOnFincy,
               selected: _picked.contains(e.id),
               dimmed: e.pending && !_picked.contains(e.id),
               onTap: () => _toggle(e.id),
@@ -317,12 +339,12 @@ class _NewGroupPageState extends ConsumerState<NewGroupPage> {
                 AddTile(
                   icon: Icons.contacts_outlined,
                   label: l10n.splitsContactsTile,
-                  onTap: _addPerson,
+                  onTap: () => _addPerson(AddPersonStart.contacts),
                 ),
                 AddTile(
                   icon: Icons.dialpad_rounded,
                   label: l10n.splitsNumberTile,
-                  onTap: _addPerson,
+                  onTap: () => _addPerson(AddPersonStart.number),
                 ),
               ],
             ),
@@ -344,9 +366,9 @@ class _NewGroupPageState extends ConsumerState<NewGroupPage> {
             ],
             FincyButton(
               kind: FincyButtonKind.outline,
-              label: picked == 0
+              label: invited == 0
                   ? l10n.splitsGroupCreate
-                  : l10n.splitsGroupCreateInvite(picked),
+                  : l10n.splitsGroupCreateInvite(invited),
               onPressed: _busy || _photoUploading ? null : _create,
             ),
           ],

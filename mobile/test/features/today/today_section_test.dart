@@ -139,13 +139,13 @@ void main() {
   ) async {
     await _mountFixed(t, [_payment(1), _payment(2, paise: 150000)]);
     expect(find.text("Today's transactions"), findsOneWidget);
-    expect(find.text('2 · ₹1,986'), findsOneWidget);
+    expect(find.text('2 left · ₹1,986'), findsOneWidget);
     expect(find.text('Full view'), findsOneWidget);
   });
 
   shellTest('masked amounts hide the total', (t) async {
     await _mountFixed(t, [_payment(1)], masked: true);
-    expect(find.text('1 · $maskedAmount'), findsOneWidget);
+    expect(find.text('1 left · $maskedAmount'), findsOneWidget);
     expect(find.textContaining('486'), findsNothing);
   });
 

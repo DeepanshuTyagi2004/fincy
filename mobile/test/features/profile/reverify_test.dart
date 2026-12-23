@@ -109,7 +109,7 @@ void main() {
         expect(find.text('Confirm it is you'), findsOneWidget);
         // The server's masked number is a hint only; the field starts empty.
         expect(
-          find.text('Your account number is +91 ••••• •3210.'),
+          find.text('The number on your account is +91 ••••• •3210.'),
           findsOneWidget,
         );
         expect(
@@ -266,7 +266,10 @@ void main() {
     ) async {
       final r = await _open(tester, profileFails: true);
       await _openReverify(tester);
-      expect(find.textContaining('Your account number is'), findsNothing);
+      expect(
+        find.textContaining('The number on your account is'),
+        findsNothing,
+      );
       await _sendCode(tester);
       expect(r.signIn.sent, ['+919876543210']);
     });

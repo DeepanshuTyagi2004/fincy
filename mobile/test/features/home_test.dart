@@ -982,7 +982,9 @@ void main() {
         final engine = await openEngine(tester);
         await pumpApp(tester, engine);
         expect(
-          find.text('SMS tracking on iPhone comes later.'),
+          find.text(
+            'Add a payment by hand, link Gmail or import a bank statement to start.',
+          ),
           findsOneWidget,
         );
         expect(find.text('Allow SMS access'), findsNothing);

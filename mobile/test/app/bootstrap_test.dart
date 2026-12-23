@@ -597,6 +597,9 @@ void main() {
                 direction: Direction.credit,
               ),
               entry(id: 5, paise: 33300),
+              // Already split, or in a linked group: not offered again.
+              entry(id: 6, paise: 44400, splitId: 's1'),
+              entry(id: 7, paise: 55500, groupStatus: GroupStatus.suggested),
             ]),
           ],
         );

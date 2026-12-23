@@ -124,22 +124,39 @@ void main() {
       expect(find.text('Splits without typing'), findsOneWidget);
     });
 
-    shellTest('swiping changes the page; Skip goes on to Shortcuts (iPhone)', (
-      tester,
-    ) async {
-      await pumpFlow(
-        tester,
-        initial: const Onboarding(OnboardingStep.swipes),
-        platform: TargetPlatform.iOS,
-      );
-      await tester.fling(find.byType(PageView), const Offset(-400, 0), 1000);
-      await tester.pumpAndSettle();
-      expect(find.text('Splits without typing'), findsOneWidget);
-      await _tap(tester, 'Skip');
-      expect(find.byType(EmailPage), findsOneWidget);
-      await _tap(tester, 'Not now');
-      expect(find.byType(ShortcutsPage), findsOneWidget);
-    });
+    shellTest(
+      'iPhone copy names no SMS; Skip goes on, with no Shortcuts step',
+      (tester) async {
+        await pumpFlow(
+          tester,
+          initial: const Onboarding(OnboardingStep.swipes),
+          platform: TargetPlatform.iOS,
+        );
+        expect(
+          find.textContaining('reads your bank emails and statements'),
+          findsOneWidget,
+        );
+        expect(find.text('HDFC Bank · email'), findsOneWidget);
+        expect(find.textContaining('SMS'), findsNothing);
+        await tester.fling(find.byType(PageView), const Offset(-400, 0), 1000);
+        await tester.pumpAndSettle();
+        expect(find.text('Splits without typing'), findsOneWidget);
+        await tester.fling(find.byType(PageView), const Offset(-400, 0), 1000);
+        await tester.pumpAndSettle();
+        expect(
+          find.textContaining('emails and statements are read on your phone'),
+          findsOneWidget,
+        );
+        await _tap(tester, 'Skip');
+        expect(find.byType(EmailPage), findsOneWidget);
+        await _tap(tester, 'Not now');
+        expect(find.byType(ShortcutsPage), findsNothing);
+        expect(find.byType(NotificationsPage), findsOneWidget);
+        expect(find.text('Payment alerts'), findsWidgets);
+        expect(find.text('Split updates'), findsWidgets);
+        expect(find.textContaining('Unusual'), findsNothing);
+      },
+    );
   });
 
   group('SMS and import (Android)', () {
@@ -267,7 +284,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(auth.links, 1);
       expect(f.container.read(gmailStateProvider), isNot(isA<NotLinked>()));
-      expect(find.byType(ShortcutsPage), findsOneWidget);
+      expect(find.byType(NotificationsPage), findsOneWidget);
     });
 
     shellTest('cancelling Google stays on the page with a note', (

@@ -207,7 +207,10 @@ void main() {
     // Alerts are on (email and app alerts still post); only bank SMS lack
     // the permission, and the subtitle says so.
     expect(tester.widget<Switch>(_alertsSwitch).value, isTrue);
-    expect(find.text('Bank SMS need SMS permission'), findsOneWidget);
+    expect(
+      find.text('Alerts for bank SMS need SMS permission'),
+      findsOneWidget,
+    );
   });
 
   Future<void> declineAppOpenPrompt(WidgetTester tester) async {
@@ -223,7 +226,10 @@ void main() {
     final rig = await _open(tester, perm: _Perm(granted: true), stored: 'on');
     await declineAppOpenPrompt(tester);
     expect(tester.widget<Switch>(_alertsSwitch).value, isTrue);
-    expect(find.text('Bank SMS need SMS permission'), findsOneWidget);
+    expect(
+      find.text('Alerts for bank SMS need SMS permission'),
+      findsOneWidget,
+    );
     expect(rig.host.smsPrompts, 0);
     await tester.tap(find.byKey(const ValueKey('switch-row-action')));
     await settleReal(tester);
@@ -232,7 +238,7 @@ void main() {
     await settleReal(tester);
     expect(rig.host.smsPrompts, 1);
     expect(tester.widget<Switch>(_alertsSwitch).value, isTrue);
-    expect(find.text('Bank SMS need SMS permission'), findsNothing);
+    expect(find.text('Alerts for bank SMS need SMS permission'), findsNothing);
     expect(
       find.text('A notification for each payment, with Split and Change'),
       findsOneWidget,
@@ -251,7 +257,10 @@ void main() {
     expect(rig.host.smsPrompts, 0);
     expect(utf8.decode((await rig.keys.read('payment_alerts'))!), 'on');
     expect(tester.widget<Switch>(_alertsSwitch).value, isTrue);
-    expect(find.text('Bank SMS need SMS permission'), findsOneWidget);
+    expect(
+      find.text('Alerts for bank SMS need SMS permission'),
+      findsOneWidget,
+    );
   });
 
   shellTest('tapping the switch while RECEIVE_SMS is missing turns alerts '
@@ -262,7 +271,7 @@ void main() {
     expect(tester.widget<Switch>(_alertsSwitch).value, isFalse);
     expect(utf8.decode((await rig.keys.read('payment_alerts'))!), 'off');
     expect(rig.host.alertCalls, contains('enabled:false'));
-    expect(find.text('Bank SMS need SMS permission'), findsNothing);
+    expect(find.text('Alerts for bank SMS need SMS permission'), findsNothing);
   });
 
   shellTest('the switch shows off while the permission is revoked, on again '

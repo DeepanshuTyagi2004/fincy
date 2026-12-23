@@ -25,7 +25,8 @@ String moodLine(
   if (budget > 0) {
     final left = budget - monthSpend(entries, now);
     final amount = formatRupees(Paise(left.abs()));
-    return left >= 0
+    if (left == 0) return l10n.profileMoodSpent;
+    return left > 0
         ? l10n.profileMoodUnder(amount)
         : l10n.profileMoodOver(amount);
   }

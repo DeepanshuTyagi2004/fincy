@@ -2,6 +2,7 @@ import 'package:fincy_engine/fincy_engine.dart' show LedgerEntry;
 import 'package:flutter/material.dart';
 
 import '../../app/format.dart';
+import '../../app/mask_amounts.dart';
 import '../../app/theme/fincy_colors.dart';
 import '../../app/theme/fincy_motion.dart';
 import '../../app/theme/tokens.dart';
@@ -224,7 +225,9 @@ class _PayChip extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final payee = entry.payeeLabelText(l10n);
-    final amount = formatRupees(entry.amount);
+    final amount = AmountMask.of(context)
+        ? maskedAmount
+        : formatRupees(entry.amount);
     return Semantics(
       button: true,
       label: l10n.chooserRecentLabel(payee, amount),

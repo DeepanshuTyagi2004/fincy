@@ -3,6 +3,8 @@ import 'dart:async';
 import 'package:fincy/app/providers.dart';
 import 'package:fincy/app/theme/tokens.dart';
 import 'package:fincy/features/home/home_page.dart';
+import 'package:fincy/features/transaction/entry_display.dart';
+import 'package:fincy/l10n/gen/app_localizations.dart';
 import 'package:fincy/features/splits/split_detail_sheet.dart';
 import 'package:fincy/features/splits/split_form.dart';
 import 'package:fincy/features/splits/splits_models.dart';
@@ -83,7 +85,7 @@ void main() {
       // 2026-12-08 00:00 UTC is 5:30 am in India.
       expect(find.text('8 Dec 2026, 5:30 am'), findsOneWidget);
       expect(find.text('Bank SMS, read on this phone'), findsOneWidget);
-      expect(find.text('AMAZON PAY this month'), findsOneWidget);
+      expect(find.text('To AMAZON PAY this month'), findsOneWidget);
       expect(find.text('₹1,499 · 1 payment'), findsOneWidget);
     });
 
@@ -162,7 +164,7 @@ void main() {
           ]),
         ],
       );
-      expect(find.text('Swiggy in November'), findsOneWidget);
+      expect(find.text('To Swiggy in November'), findsOneWidget);
       expect(find.text('₹1,100 · 6 payments'), findsOneWidget);
     });
 
@@ -577,6 +579,107 @@ void main() {
       expect(find.text('Looks like Salary'), findsOneWidget);
       expect(yes, findsOneWidget);
       expect(tester.takeException(), isNull);
+    });
+  });
+
+  group('what the page offers', () {
+    final split = find.text('Split this');
+
+    shellTest('money received has no split, on the page or in More', (
+      tester,
+    ) async {
+      await _open(tester, [entry(direction: Direction.credit)]);
+      expect(split, findsNothing);
+      expect(find.text('From Swiggy this month'), findsOneWidget);
+      await _openMore(tester);
+      expect(split, findsNothing);
+    });
+
+    shellTest('a split payment offers Open split', (tester) async {
+      await _open(tester, [entry(splitId: 's1')]);
+      expect(split, findsNothing);
+      expect(find.text('Open split'), findsOneWidget);
+      await _openMore(tester);
+      expect(find.text('Open split'), findsNWidgets(2));
+    });
+
+    shellTest('a transfer has no category to change, and no bar', (
+      tester,
+    ) async {
+      await _open(tester, [
+        entry(
+          ledgerClass: LedgerClass.transfer,
+          transfer: TransferKind.cardBill,
+        ),
+      ]);
+      expect(find.text('Change category'), findsNothing);
+      expect(split, findsNothing);
+      expect(find.textContaining('this month'), findsNothing);
+      await _openMore(tester);
+      expect(find.text('Change category'), findsNothing);
+      expect(find.text('Not a card bill'), findsOneWidget);
+      expect(find.text('Not a self-transfer'), findsNothing);
+    });
+
+    shellTest('a clubbed payment has no payee card', (tester) async {
+      await _open(tester, [
+        entry(
+          groupStatus: GroupStatus.clubbed,
+          groupRole: GroupRole.anchor,
+          groupId: 7,
+        ),
+      ]);
+      expect(find.textContaining('this month'), findsNothing);
+      expect(split, findsNothing);
+    });
+
+    for (final (direction, words) in [
+      (Direction.debit, 'spent'),
+      (Direction.credit, 'received'),
+    ]) {
+      shellTest('a held guess with no payee names none ($words)', (
+        tester,
+      ) async {
+        await _open(tester, [
+          entry(
+            direction: direction,
+            counterparty: null,
+            ledgerClass: LedgerClass.needsReview,
+            unsure: true,
+          ),
+        ]);
+        expect(
+          find.text('Fincy read this as money $words: ₹486.00.'),
+          findsOneWidget,
+        );
+      });
+    }
+
+    shellTest('a month of another year says the year', (tester) async {
+      await _open(tester, [
+        entry(direction: Direction.credit, at: DateTime.utc(2025, 11, 5, 6)),
+      ]);
+      expect(find.text('From Swiggy in November 2025'), findsOneWidget);
+    });
+
+    shellTest('a hand-added entry says why only it changes', (tester) async {
+      await _open(tester, [entry(bank: manualBank, channels: const {})]);
+      await tester.tap(find.text('Change category'));
+      await tester.pumpAndSettle();
+      expect(
+        find.text('You added this yourself, so only this entry changes.'),
+        findsOneWidget,
+      );
+    });
+
+    test('a row turned off says Not a payment', () async {
+      final l10n = await AppLocalizations.delegate.load(const Locale('en'));
+      final off = entry(ledgerClass: LedgerClass.needsReview, excluded: true);
+      expect(off.typeLabel(l10n), 'Not a payment');
+      expect(
+        entry(ledgerClass: LedgerClass.needsReview).typeLabel(l10n),
+        'Check this',
+      );
     });
   });
 
@@ -1341,7 +1444,8 @@ void main() {
         () => Future<void>.delayed(const Duration(milliseconds: 100)),
       );
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Open split'));
+      // The dialog's button, over the page's own.
+      await tester.tap(find.text('Open split').last);
       await tester.pump(const Duration(seconds: 1));
       expect(
         tester.widget<SplitDetailSheet>(find.byType(SplitDetailSheet)).splitId,
@@ -1413,7 +1517,7 @@ void main() {
         () => Future<void>.delayed(const Duration(milliseconds: 100)),
       );
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Open split'));
+      await tester.tap(find.text('Open split').last);
       await tester.runAsync(
         () => Future<void>.delayed(const Duration(milliseconds: 100)),
       );

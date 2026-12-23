@@ -1,7 +1,9 @@
 import 'package:fincy_engine/fincy_engine.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../app/format.dart';
+import '../../app/providers.dart';
 import '../../app/theme/fincy_colors.dart';
 import '../../app/theme/tokens.dart';
 import '../../l10n/gen/app_localizations.dart';
@@ -35,16 +37,30 @@ String linkedInitials(String name) => name
     .join()
     .toUpperCase();
 
-/// The IST dates the payments span: `5 Dec`, `3–7 Dec` or `28 Nov – 2 Dec`.
-/// [members] run oldest first.
-String linkedDateRange(List<LedgerEntry> members, String locale) {
+/// `5 Dec`, or `5 Dec 2025` when the IST date [d] is not in [thisYear].
+String _linkedDay(DateTime d, String locale, int thisYear) {
+  final day = '${d.day} ${monthShort(d.month, locale)}';
+  return d.year == thisYear ? day : '$day ${d.year}';
+}
+
+/// The IST dates the payments span: `5 Dec`, `3–7 Dec` or `28 Nov – 2 Dec`,
+/// with the year when it is not [thisYear]. [members] run oldest first.
+String linkedDateRange(
+  List<LedgerEntry> members,
+  String locale, {
+  required int thisYear,
+}) {
   final a = istNow(members.first.occurredAt);
   final b = istNow(members.last.occurredAt);
-  final from = monthShort(a.month, locale);
-  if (a.year != b.year || a.month != b.month) {
-    return '${a.day} $from – ${b.day} ${monthShort(b.month, locale)}';
+  if (a.year != b.year) {
+    // Both ends say their year: no year is taken as read.
+    return '${_linkedDay(a, locale, 0)} – ${_linkedDay(b, locale, 0)}';
   }
-  return a.day == b.day ? '${a.day} $from' : '${a.day}–${b.day} $from';
+  final end = _linkedDay(b, locale, thisYear);
+  if (a.month != b.month) {
+    return '${a.day} ${monthShort(a.month, locale)} – $end';
+  }
+  return a.day == b.day ? end : '${a.day}–$end';
 }
 
 /// What came in and what went out across [entries], each as a positive amount.
@@ -88,12 +104,16 @@ class LinkedHero extends StatelessWidget {
     required this.net,
     required this.direction,
     required this.caption,
+    this.showNet = true,
   });
 
   final String counterparty;
   final Paise net;
   final Direction direction;
   final String caption;
+
+  /// False when no payment counts, so there is no net to state.
+  final bool showNet;
 
   @override
   Widget build(BuildContext context) {
@@ -134,14 +154,16 @@ class LinkedHero extends StatelessWidget {
             textAlign: TextAlign.center,
             style: text.titleMedium!.copyWith(fontWeight: FontWeight.w600),
           ),
-          const SizedBox(height: Space.s8),
-          LinkedNetAmount(
-            key: const ValueKey('linked-hero-net'),
-            net: net,
-            direction: direction,
-            size: AmountSize.large,
-            alignment: Alignment.center,
-          ),
+          if (showNet) ...[
+            const SizedBox(height: Space.s8),
+            LinkedNetAmount(
+              key: const ValueKey('linked-hero-net'),
+              net: net,
+              direction: direction,
+              size: AmountSize.large,
+              alignment: Alignment.center,
+            ),
+          ],
           const SizedBox(height: Space.s4),
           Text(
             caption,
@@ -250,7 +272,7 @@ class _Cell extends StatelessWidget {
 /// is a suggestion row: a checkbox (48 dp) beside the body toggles through
 /// [onToggle]; an unticked row is dimmed and its amount struck through.
 /// [trailing] sits after the row (a clubbed group's remove button).
-class LinkedPaymentRow extends StatelessWidget {
+class LinkedPaymentRow extends ConsumerWidget {
   const LinkedPaymentRow({
     super.key,
     required this.entry,
@@ -267,16 +289,17 @@ class LinkedPaymentRow extends StatelessWidget {
   final Widget? trailing;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
     final colors = context.fincyColors;
     final text = Theme.of(context).textTheme;
     final on = ticked ?? true;
     final ist = istNow(entry.occurredAt);
     final locale = l10n.localeName;
+    final thisYear = istNow(ref.watch(nowProvider)).year;
     final when = l10n.linkedPaymentWhen(
-      '${weekdayName(ist.weekday, locale)} ${ist.day} '
-      '${monthShort(ist.month, locale)}',
+      '${weekdayName(ist.weekday, locale)} '
+      '${_linkedDay(ist, locale, thisYear)}',
       formatIstTime(entry.occurredAt),
     );
     final amount = AmountText(

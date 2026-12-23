@@ -182,7 +182,7 @@ export function createSplitEvents(enqueue: PushEnqueue): SplitEvents {
         const where = groupId === null ? 'with you' : `in ${split!.group_name as string}`;
         const body =
           kind === 'added'
-            ? `${actor} added ${formatRupees(split!.paise as number)} ${where}`
+            ? `${actor} added a ${formatRupees(split!.paise as number)} split ${where}`
             : `${actor} ${kind} a split ${where}`;
         const data: Record<string, string> = { kind: `split_${kind}`, splitId };
         if (groupId !== null) data.groupId = groupId;
@@ -199,7 +199,8 @@ export function createSplitEvents(enqueue: PushEnqueue): SplitEvents {
       }),
     settlementDeleted: (em, actorId, counterpartId, settlementId, paise, groupId) =>
       safely(async () => {
-        const body = `${await nameOf(em, actorId)} removed a ${formatRupees(paise)} settle-up`;
+        const what = paise === 0 ? 'removed a settle-up with you' : `removed a ${formatRupees(paise)} settle-up`;
+        const body = `${await nameOf(em, actorId)} ${what}`;
         const data: Record<string, string> = { kind: 'settlement', settlementId };
         if (groupId !== undefined) data.groupId = groupId;
         await notifyUsers(em, enqueue, [counterpartId], { title: 'Fincy', body, data }, actorId);

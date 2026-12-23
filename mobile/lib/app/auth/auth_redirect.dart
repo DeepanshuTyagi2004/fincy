@@ -24,7 +24,11 @@ const _readyKeeps = {Routes.onboardingSms, Routes.onboardingImport};
 /// moves the screen), a locked app shows only the lock and the scanner, a ready user
 /// never sees any of those. Null means stay.
 String? authRedirect(AuthState auth, String location) => switch (auth) {
-  SignedOut() => _signInPaths.contains(location) ? null : Routes.signIn,
+  // The terms are linked from sign-in, so they open signed out too.
+  SignedOut() =>
+    _signInPaths.contains(location) || location == Routes.terms
+        ? null
+        : Routes.signIn,
   Onboarding(:final step) =>
     location == step.path || _legacyOnboardingPaths.contains(location)
         ? null

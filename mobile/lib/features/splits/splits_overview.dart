@@ -30,6 +30,7 @@ class _Person {
     required this.net,
     required this.lines,
     this.phone,
+    this.cancelsOut = false,
   });
 
   final String id;
@@ -40,6 +41,9 @@ class _Person {
 
   /// Set for someone kept only on this phone (they can be removed).
   final String? phone;
+
+  /// Parts that are owed and add up to nothing.
+  final bool cancelsOut;
 }
 
 /// The Overview tab: one row per person (Fincy users and phone-only people),
@@ -81,6 +85,7 @@ class SplitsOverview extends StatelessWidget {
           name: b.name.isEmpty ? l10n.splitsSomeone : b.name,
           hue: b.orbHue,
           net: b.netPaise,
+          cancelsOut: b.netPaise == 0 && b.parts.any((p) => p.netPaise != 0),
           lines: [
             for (final p in b.parts)
               l10n.splitsPartLine(
@@ -165,6 +170,7 @@ class _OverviewRow extends ConsumerWidget {
                 context,
                 name: person.name,
                 phone: person.phone!,
+                id: person.id,
               );
             },
           ),
@@ -192,7 +198,9 @@ class _OverviewRow extends ConsumerWidget {
     final colors = context.fincyColors;
     final text = Theme.of(context).textTheme;
     final net = person.net;
-    final sentence = net == 0
+    final sentence = person.cancelsOut
+        ? l10n.splitsCancelOut(person.name)
+        : net == 0
         ? l10n.splitsSettledWith(person.name)
         : net < 0
         ? l10n.splitsYouOweAmount(

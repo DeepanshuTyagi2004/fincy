@@ -73,13 +73,13 @@ void main() {
       return c;
     }
 
-    test('is the number of cards, not the payments behind them', () async {
-      // One payee with 3 payments and another with 2: 2 cards.
+    test('is the number of payments, not the cards', () async {
+      // One payee with 3 payments and another with 2: 5 payments on 2 cards.
       final c = make(
         () => Stream.value([question(count: 3), question(count: 2)]),
       );
       await _wait();
-      expect(c.read(uncategorisedCountProvider(period)).value, 2);
+      expect(c.read(uncategorisedCountProvider(period)).value, 5);
     });
 
     test('is 0 for no questions', () async {

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../app/api/api_exception.dart';
 import '../../app/theme/fincy_colors.dart';
 import '../../app/theme/splits_tokens.dart';
 import '../../app/theme/tokens.dart';
@@ -34,6 +35,9 @@ class _InvitesCardState extends ConsumerState<InvitesCard> {
   final _busy = <String>{};
   bool _failed = false;
 
+  /// The group has no room: trying again cannot help.
+  bool _full = false;
+
   Future<void> _answer(Invite invite, {required bool accept}) async {
     setState(() {
       _busy.add(invite.id);
@@ -46,10 +50,13 @@ class _InvitesCardState extends ConsumerState<InvitesCard> {
       _answered.add(invite.id);
       ref.invalidate(invitesProvider);
       if (accept) refreshSplits(ref);
-    } on Object {
+    } on Object catch (e) {
       // The row may be gone already: read the list again.
       ref.invalidate(invitesProvider);
-      if (mounted) _failed = true;
+      if (mounted) {
+        _failed = true;
+        _full = e is ApiException && e.code == 'group_full';
+      }
     }
     if (mounted) setState(() => _busy.remove(invite.id));
   }
@@ -136,7 +143,7 @@ class _InvitesCardState extends ConsumerState<InvitesCard> {
                 child: Semantics(
                   liveRegion: true,
                   child: Text(
-                    l10n.invitesFailed,
+                    _full ? l10n.invitesGroupFull : l10n.invitesFailed,
                     style: Theme.of(
                       context,
                     ).textTheme.bodyMedium!.copyWith(color: colors.error),

@@ -1,9 +1,11 @@
 import 'dart:async';
+import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../app/api/api_exception.dart';
 import '../../app/routes.dart';
 import '../../app/theme/fincy_colors.dart';
 import '../../app/theme/splits_tokens.dart';
@@ -39,6 +41,28 @@ Future<void> showGroupSettings(BuildContext context, String groupId) async {
   if (result != null && context.mounted) context.go(Routes.splits);
 }
 
+/// Why a group could not be shown: gone for this user, no network, or other.
+Widget groupErrorState(
+  BuildContext context,
+  Object error, {
+  required VoidCallback onRetry,
+}) {
+  final l10n = AppLocalizations.of(context);
+  if (error is ApiException && error.status == 404) {
+    return EmptyState(
+      icon: Icons.group_off_outlined,
+      title: l10n.splitsNotFoundTitle,
+      message: l10n.splitsNotFoundMessage,
+    );
+  }
+  return networkErrorStateFor(
+    error,
+    onRetry: onRetry,
+    fallbackTitle: l10n.splitsErrorTitle,
+    fallbackMessage: l10n.splitsErrorMessage,
+  );
+}
+
 /// Rename, photo, members, pending invites, leave and delete for one group.
 class GroupSettingsSheet extends ConsumerWidget {
   const GroupSettingsSheet({super.key, required this.groupId});
@@ -51,11 +75,10 @@ class GroupSettingsSheet extends ConsumerWidget {
     final detail = ref.watch(groupDetailProvider(groupId));
     final me = ref.watch(meIdProvider);
     if (detail.hasError || me.hasError) {
-      return ErrorState(
-        title: l10n.splitsErrorTitle,
-        message: l10n.splitsErrorMessage,
-        actionLabel: l10n.splitsErrorRetry,
-        onAction: () {
+      return groupErrorState(
+        context,
+        detail.error ?? me.error!,
+        onRetry: () {
           ref
             ..invalidate(groupDetailProvider(groupId))
             ..invalidate(meIdProvider);
@@ -156,13 +179,10 @@ class _SettingsBodyState extends ConsumerState<_SettingsBody> {
           .read(splitsRepositoryProvider)
           .renameGroup(_group.id, name)
           .then(
-            (_) => container
-              ..invalidate(groupsProvider)
-              ..invalidate(groupDetailProvider),
+            (_) => invalidateSplitsData(container.invalidate),
             onError: (_) {
               _sent = null;
               if (mounted) setState(() => _error = failed);
-              return container;
             },
           ),
     );
@@ -170,7 +190,14 @@ class _SettingsBodyState extends ConsumerState<_SettingsBody> {
 
   /// Picks a photo, uploads it and sets it as the group's picture.
   Future<void> _changePhoto() => _run(() async {
-    final bytes = await ref.read(photoPickerProvider)(context, square: true);
+    final pickFailed = AppLocalizations.of(context).splitsPhotoPickFailed;
+    final Uint8List? bytes;
+    try {
+      bytes = await ref.read(photoPickerProvider)(context, square: true);
+    } on Object {
+      if (mounted) setState(() => _error = pickFailed);
+      return;
+    }
     if (bytes == null) return;
     final fileId = await ref
         .read(filesRepositoryProvider)
@@ -362,7 +389,7 @@ class _SettingsBodyState extends ConsumerState<_SettingsBody> {
                       title: p.name,
                       trailing: TextButton(
                         onPressed: _busy ? null : () => _cancelInvite(p),
-                        child: Text(l10n.cancel),
+                        child: Text(l10n.splitsCancelInvite),
                       ),
                     ),
                 ]),

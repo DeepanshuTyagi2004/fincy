@@ -89,6 +89,11 @@ class _CategoryBreakdownState extends State<CategoryBreakdown> {
     final slices = widget.slices;
     final selected = math.min(_selected, slices.length - 1);
     final total = slices.fold(const Paise(0), (a, s) => a + s.amount);
+    // "Other" gathers several, so count what the slices hold, not the pies.
+    final held = slices.fold(
+      0,
+      (n, s) => n + (widget.spent ? s.categories : s.payers).length,
+    );
     // A month can total ₹0 (every payment split with no share of the user's).
     final shares = [
       for (final s in slices)
@@ -130,7 +135,9 @@ class _CategoryBreakdownState extends State<CategoryBreakdown> {
                       maxWidth: box.maxWidth * Sizes.rowTrailingShare,
                     ),
                     child: Text(
-                      l10n.insightsSliceCount(slices.length),
+                      widget.spent
+                          ? l10n.insightsSliceCount(held)
+                          : l10n.insightsPayerCount(held),
                       key: const ValueKey('pie-count'),
                       textAlign: TextAlign.end,
                       style: text.bodySmall!.copyWith(color: colors.text2),

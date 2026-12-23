@@ -49,7 +49,7 @@ void main() {
       expect(group.length, 4, reason: 'the list would open these 4 rows');
       await openTxn(tester, ledger);
       // 3 of them are in December (the 5th is November's).
-      expect(find.text('Ravi Kumar this month'), findsOneWidget);
+      expect(find.text('To Ravi Kumar this month'), findsOneWidget);
       expect(find.text('₹600 · 3 payments'), findsOneWidget);
     });
 
@@ -73,7 +73,7 @@ void main() {
         ),
         entry(id: 3, counterparty: 'SWIGGY LIMITED', paise: 40000),
       ]);
-      expect(find.text('SWIGGY LIMITED this month'), findsOneWidget);
+      expect(find.text('To SWIGGY LIMITED this month'), findsOneWidget);
       expect(find.text('₹300 · 2 payments'), findsOneWidget);
     });
 

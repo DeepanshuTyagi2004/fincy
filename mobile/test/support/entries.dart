@@ -35,6 +35,7 @@ LedgerEntry entry({
   int? paidPaise,
   int? settledPaise,
   String? settlementId,
+  int? cashPartOf,
   Set<Channel> channels = const {Channel.sms},
 }) => LedgerEntry(
   id: id,
@@ -73,6 +74,7 @@ LedgerEntry entry({
   paidAmount: paidPaise == null ? null : Paise(paidPaise),
   settledPaise: settledPaise == null ? null : Paise(settledPaise),
   settlementId: settlementId,
+  cashPartOf: cashPartOf,
   channels: channels,
 );
 

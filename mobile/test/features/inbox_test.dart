@@ -340,6 +340,53 @@ void main() {
       expect(find.text('Spent ₹486 at UPI payment · HDFC'), findsOneWidget);
     });
 
+    shellTest('a payment that is no longer a spend is not called one', (
+      tester,
+    ) async {
+      final engine = await openEngine(tester);
+      final announced = [for (var i = 1; i <= 5; i++) _e(id: i)];
+      LedgerEntry now(
+        int id,
+        LedgerClass c, {
+        TransferKind? transfer,
+        bool excluded = false,
+      }) => entry(
+        excluded: excluded,
+        id: id,
+        ledgerClass: c,
+        transfer: transfer,
+        at: DateTime.utc(2026, 12, 8, 16, 12, id),
+      );
+      await pumpApp(
+        tester,
+        engine,
+        reducedMotion: true,
+        initialLocation: '/inbox',
+        now: _now,
+        overrides: [
+          _ledger(
+            Stream.fromIterable([
+              <LedgerEntry>[],
+              announced,
+              [
+                now(1, LedgerClass.transfer),
+                now(2, LedgerClass.transfer, transfer: TransferKind.cardBill),
+                now(3, LedgerClass.grouped),
+                now(4, LedgerClass.needsReview),
+                now(5, LedgerClass.needsReview, excluded: true),
+              ],
+            ]),
+          ),
+        ],
+      );
+      expect(find.text('Moved ₹486 · Swiggy'), findsOneWidget);
+      expect(find.textContaining('Paid ₹486 · '), findsOneWidget);
+      expect(find.text('Linked · ₹486 · Swiggy'), findsOneWidget);
+      expect(find.text('Check this: ₹486 · Swiggy'), findsOneWidget);
+      expect(find.text('Not a payment: ₹486 · Swiggy'), findsOneWidget);
+      expect(find.textContaining('Spent'), findsNothing);
+    });
+
     shellTest('a payment uses the transaction tile and opens the payment', (
       tester,
     ) async {
@@ -399,8 +446,8 @@ void main() {
           ),
         ],
       );
-      expect(find.text('Spent ₹100 at Swiggy'), findsOneWidget);
-      await tester.tap(find.text('Spent ₹100 at Swiggy'));
+      expect(find.text('Linked · ₹100 · Swiggy'), findsOneWidget);
+      await tester.tap(find.text('Linked · ₹100 · Swiggy'));
       await tester.pumpAndSettle();
       expect(find.byType(LinkedGroupPage), findsOneWidget);
     });

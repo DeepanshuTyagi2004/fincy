@@ -142,7 +142,10 @@ class _ComparePageState extends ConsumerState<ComparePage> {
     final locale = Localizations.localeOf(context).toString();
     final from = istNow(r.fromUtc);
     final to = istNow(r.toUtc.subtract(const Duration(microseconds: 1)));
-    final withYear = year || from.year != to.year;
+    final withYear =
+        year ||
+        from.year != to.year ||
+        from.year != istNow(ref.read(nowProvider)).year;
     if (from.year == to.year && from.month == to.month) {
       if (from.day == to.day) return _dayName(from, locale, year: withYear);
       final month = DateTime.utc(from.year, from.month);
@@ -340,7 +343,7 @@ class _ComparePageState extends ConsumerState<ComparePage> {
           null => l10n.compareFilterMethod,
           PaymentMethod.upi => l10n.methodUpi,
           PaymentMethod.card => l10n.methodCard,
-          PaymentMethod.other => l10n.methodOther,
+          PaymentMethod.other => l10n.compareMethodOther,
         },
         selected: _method != null,
         chevron: true,
@@ -351,7 +354,7 @@ class _ComparePageState extends ConsumerState<ComparePage> {
             (null, l10n.compareFilterMethod),
             (PaymentMethod.upi, l10n.methodUpi),
             (PaymentMethod.card, l10n.methodCard),
-            (PaymentMethod.other, l10n.methodOther),
+            (PaymentMethod.other, l10n.compareMethodOther),
           ],
           apply: (v) => _method = v,
         ),
@@ -408,7 +411,7 @@ class _ComparePageState extends ConsumerState<ComparePage> {
         SizedBox(height: Sizes.emptyCardHeight, child: child);
     Widget failed(VoidCallback retry) => FincyCard(
       child: ErrorState(
-        title: l10n.insightsErrorTitle,
+        title: l10n.compareErrorTitle,
         message: l10n.insightsErrorMessage,
         actionLabel: l10n.homeErrorRetry,
         onAction: retry,
@@ -428,9 +431,19 @@ class _ComparePageState extends ConsumerState<ComparePage> {
               nowLabel: now,
               thenLabel: then,
               filters: _insight,
-              onCategory: (c) => context.push(
-                periodListRoute(result.a, category: c, insight: _insight),
-              ),
+              onCategory: (c) {
+                // A row with nothing now has its money in the earlier period.
+                final onlyBefore =
+                    result.b.length == 1 &&
+                    (result.comparison.a.byCategory[c]?.value ?? 0) == 0;
+                context.push(
+                  periodListRoute(
+                    onlyBefore ? result.b.single : result.a,
+                    category: c,
+                    insight: _insight,
+                  ),
+                );
+              },
             );
           },
         );

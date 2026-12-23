@@ -1,3 +1,4 @@
+import 'package:fincy/features/transactions/transactions_page.dart';
 import 'dart:async';
 
 import 'package:fincy/app/routes.dart';
@@ -140,6 +141,30 @@ void main() {
       );
     });
 
+    shellTest('back during a save closes only the Add screen', (tester) async {
+      final engine = await openEngine(tester);
+      await pumpApp(tester, engine, initialLocation: '/home');
+      final router = GoRouter.of(tester.element(find.byType(HomePage)));
+      unawaited(router.push(Routes.transactions));
+      await _settle(tester);
+      unawaited(router.push(Routes.add));
+      await _settle(tester);
+      await tester.tap(_key('5'));
+      await tester.pump();
+      await tester.tap(_save);
+      router.pop();
+      // The write and the list's re-read run on real time: a pumpAndSettle
+      // would spin on a loading state while they do.
+      for (var i = 0; i < 30; i++) {
+        await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 100)),
+        );
+        await tester.pump(const Duration(milliseconds: 100));
+      }
+      expect(find.byType(TransactionsPage), findsOneWidget);
+      expect(find.text('Added ₹5'), findsOneWidget);
+    });
+
     shellTest('a failed save says so and stays', (tester) async {
       final engine = await openEngine(tester);
       await pumpApp(tester, engine, initialLocation: '/add');
@@ -152,10 +177,7 @@ void main() {
       await tester.tap(_save);
       await _settle(tester);
       expect(find.byType(AddExpensePage), findsOneWidget);
-      expect(
-        find.text('Could not save this expense. Try again.'),
-        findsOneWidget,
-      );
+      expect(find.text('Could not save this. Try again.'), findsOneWidget);
     });
 
     shellTest('received switch shows income categories and saves a credit', (
@@ -299,8 +321,15 @@ void main() {
         ),
       );
       expect(find.text('Add expense'), findsOneWidget);
+      // The keypad shows what will be saved, paise and all.
+      expect(find.bySemanticsLabel('Amount in rupees'), findsOneWidget);
+      expect(
+        tester.getSemantics(find.bySemanticsLabel('Amount in rupees')).value,
+        contains('480.50'),
+      );
       await tester.tap(_save);
       await _settle(tester);
+      expect(find.text('Added ₹480.50'), findsOneWidget);
       expect((await _ledger(tester, engine)).single.amount, const Paise(48050));
     });
 

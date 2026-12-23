@@ -4,6 +4,7 @@ import 'package:fincy_engine/fincy_engine.dart' show Paise;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../app/format.dart';
+import '../../app/import_controller.dart' show platformProvider;
 import '../../app/providers.dart';
 import '../../app/theme/fincy_colors.dart';
 import '../../app/theme/profile_tokens.dart';
@@ -461,14 +462,14 @@ class InvitePage extends ConsumerWidget {
 }
 
 /// What is new and the common questions.
-class HelpPage extends StatefulWidget {
+class HelpPage extends ConsumerStatefulWidget {
   const HelpPage({super.key});
 
   @override
-  State<HelpPage> createState() => _HelpPageState();
+  ConsumerState<HelpPage> createState() => _HelpPageState();
 }
 
-class _HelpPageState extends State<HelpPage> {
+class _HelpPageState extends ConsumerState<HelpPage> {
   int? _open;
 
   @override
@@ -476,8 +477,11 @@ class _HelpPageState extends State<HelpPage> {
     final l10n = AppLocalizations.of(context);
     final colors = context.fincyColors;
     final text = Theme.of(context).textTheme;
+    final ios = ref.watch(platformProvider) == TargetPlatform.iOS;
     final faqs = [
-      (l10n.helpFaq1Q, l10n.helpFaq1A),
+      ios
+          ? (l10n.helpFaq1QIos, l10n.helpFaq1AIos)
+          : (l10n.helpFaq1Q, l10n.helpFaq1A),
       (l10n.helpFaq2Q, l10n.helpFaq2A),
       (l10n.helpFaq3Q, l10n.helpFaq3A),
       (l10n.helpFaq4Q, l10n.helpFaq4A),

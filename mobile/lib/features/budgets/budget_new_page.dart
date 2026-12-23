@@ -94,7 +94,6 @@ class _BudgetNewPageState extends ConsumerState<BudgetNewPage> {
   Future<void> _save() async {
     // The plan can lapse while the form is open: check again before writing.
     if (_category != null && !ref.read(entitlementProvider).premium) {
-      setState(() => _category = null);
       context.push(Routes.paywall);
       return;
     }
@@ -217,7 +216,9 @@ class _BudgetNewPageState extends ConsumerState<BudgetNewPage> {
                           child: Semantics(
                             header: true,
                             child: Text(
-                              l10n.budgetNewTitle,
+                              budgeted.contains(_category)
+                                  ? l10n.budgetEditTitle
+                                  : l10n.budgetNewTitle,
                               textAlign: TextAlign.center,
                               style: text.titleLarge,
                             ),

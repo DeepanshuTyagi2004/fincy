@@ -231,7 +231,12 @@ class _TopSpendRow extends StatelessWidget {
     return ListRow(
       key: ValueKey('top-spend-${spend.latestTxnId}'),
       leading: ExcludeSemantics(child: TxnTile(entry: _tileEntry(spend))),
-      title: spend.merchantName ?? spend.payee,
+      title:
+          spend.merchantName ??
+          // The engine's name for payments with no payee.
+          (spend.payee == 'Unknown'
+              ? l10n.insightsTopSpendUnnamed
+              : spend.payee),
       subtitle: l10n.insightsTopSpendMeta(
         categoryLabel(l10n, spend.category),
         spend.count,
