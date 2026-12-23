@@ -1,5 +1,5 @@
 {
-  "version": 10,
+  "version": 11,
   "gate": {
     "currency": "(?:rs\\.?|inr|₹)\\s*:?\\s*\\.?\\d|\\b(?:debited|credited)\\s+(?:by|with|for)\\s+\\d[\\d,]*\\.\\d{1,2}(?![\\w/:.-])"
   },
@@ -42,6 +42,7 @@
       "\\binterest\\b[^\\n]{0,30}?\\bpaid\\b(?=\\s+(?:in|into|to) your\\b)"
     ],
     "debitWords": [
+      "^\\s*money transfer\\s*:\\s*(?:rs\\.?|inr|₹)\\s*\\d[\\d,.]{0,14}\\s+from\\s+hdfc bank a/c\\s+[x*]+\\d{3,6}\\s+on\\s+\\d",
       "(?<![a-z])debited\\b",
       "\\bwithdrawn\\b",
       "\\bwithdrawal\\b",
@@ -102,6 +103,8 @@
       "\\bbal(?:ance)?\\b"
     ],
     "notCompleted": [
+      "\\bwill be dr\\.? from\\b",
+      "\\bdr\\.? from a/c\\b[^\\n]{0,120}?\\bon approval\\b",
       "\\bdeclined\\b",
       "\\bfailed\\b",
       "will be debited",
@@ -2867,6 +2870,169 @@
       "verified": false,
       "note": "askodox owner capture (podx-bot/askodox ParserTest.kt), unconfirmed",
       "pattern": "(?:^|\\n)(?<counterparty>[^\\n(]+?)(?:\\s*\\((?<upi>[^)\\s]+@[^)\\s]+)\\))? sent you (?:rs\\.?|inr|₹)\\s*(?<amount>[\\d,]+(?:\\.\\d+)?)"
+    },
+    {
+      "id": "hdfc_money_transfer",
+      "rev": 1,
+      "bank": "HDFC",
+      "senders": [
+        "HDFCBK",
+        "HDFCBN"
+      ],
+      "direction": "debit",
+      "method": "upi",
+      "verified": false,
+      "pattern": "^\\s*(?:dear [^,:\\n]{1,30}[,:]\\s*)?(?![\\s\\S]*\\b(?:fail(?:s|ed|ure)?|declined|rejected|revers(?:ed|al)|returned|unsuccessful|not successful|pending|cancell?ed|will be|to be|scheduled)\\b)Money Transfer\\s*:\\s*(?:rs\\.?|inr|₹)\\s*(?<amount>\\d[\\d,]*(?:\\.\\d{1,2})?)\\s+from\\s+HDFC Bank A/c\\s+[x*]+(?<account>\\d{3,6})(?!\\d)\\s+on\\s+\\d{2}-\\d{2}-\\d{2,4}\\s+to\\s+(?!(?:your|ur|self|own|a/c)\\b)(?<counterparty>[^\\n]{2,60}?)(?=[ \\t]*(?:\\n|\\bUPI\\b|\\bRef\\b|\\bAvl\\b|\\.?[ \\t]*Not you\\b|\\.?\\s*$))(?:\\s*UPI(?:\\s*Ref(?:\\s*No)?)?\\s*[.:]?\\s*(?<ref>\\d{9,12})(?!\\d))?"
+    },
+    {
+      "id": "bob_dr_to_vpa",
+      "rev": 1,
+      "bank": "Bank of Baroda",
+      "senders": [
+        "BOBTXN",
+        "BOBSMS",
+        "BOBBNK"
+      ],
+      "direction": "debit",
+      "method": "upi",
+      "verified": false,
+      "pattern": "^\\s*(?:dear [^,:\\n]{1,30}[,:]\\s*)?(?![\\s\\S]*\\b(?:fail(?:s|ed|ure)?|declined|rejected|revers(?:ed|al)|returned|unsuccessful|not successful|pending|cancell?ed|will be|to be|scheduled)\\b)(?:rs\\.?|inr|₹)\\s*(?<amount>\\d[\\d,]*(?:\\.\\d{1,2})?)\\s+Dr\\.?\\s+from\\s+A/C\\s+[x*]+(?<account>\\d{3,6})(?!\\d)\\s+and\\s+Cr\\.?\\s+to\\s+(?<upi>[\\w.\\-]+@[a-z][a-z0-9]*)\\.?\\s*Ref(?:\\s*No)?\\s*[.:]?\\s*(?<ref>\\d{12})(?!\\d)"
+    },
+    {
+      "id": "sbi_debit_by",
+      "rev": 1,
+      "bank": "SBI",
+      "senders": [
+        "SBIINB",
+        "SBIUPI",
+        "CBSSBI",
+        "SBIBNK",
+        "SBINB"
+      ],
+      "direction": "debit",
+      "method": "other",
+      "verified": false,
+      "pattern": "^\\s*(?:dear [^,:\\n]{1,30}[,:]\\s*)?(?![\\s\\S]*\\b(?:fail(?:s|ed|ure)?|declined|rejected|revers(?:ed|al)|returned|unsuccessful|not successful|pending|cancell?ed|will be|to be|scheduled)\\b)Your A/c\\s+[x*]+(?<account>\\d{3,6})(?!\\d)\\s+has a debit by (?:transfer|(?:ATM |debit )?(?:card )?annual (?:maintenance )?(?:fee|charges?))\\s+of\\s+(?:rs\\.?|inr|₹)\\s*(?<amount>\\d[\\d,]*(?:\\.\\d{1,2})?)\\s+on\\s+\\d{2}/\\d{2}/\\d{2,4}(?!\\d)"
+    },
+    {
+      "id": "sbi_credit_for",
+      "rev": 1,
+      "bank": "SBI",
+      "senders": [
+        "SBIINB",
+        "SBIUPI",
+        "CBSSBI",
+        "SBIBNK",
+        "SBINB"
+      ],
+      "direction": "credit",
+      "method": "other",
+      "verified": false,
+      "pattern": "^\\s*(?:dear [^,:\\n]{1,30}[,:]\\s*)?(?![\\s\\S]*\\b(?:fail(?:s|ed|ure)?|declined|rejected|revers(?:ed|al)|returned|unsuccessful|not successful|pending|cancell?ed|will be|to be|scheduled)\\b)Your A/c\\s+[x*]+(?<account>\\d{3,6})(?!\\d)\\s+has (?:a )?credit for\\s+(?:BY\\s+)?(?<counterparty>[^\\n]{2,40}?)\\s+of\\s+(?:rs\\.?|inr|₹)\\s*(?<amount>\\d[\\d,]*(?:\\.\\d{1,2})?)\\s+on\\s+\\d{2}/\\d{2}/\\d{2,4}(?!\\d)"
+    },
+    {
+      "id": "sbi_annual_charges",
+      "rev": 1,
+      "bank": "SBI",
+      "senders": [
+        "SBIINB",
+        "SBIUPI",
+        "CBSSBI",
+        "SBIBNK",
+        "SBINB"
+      ],
+      "direction": "debit",
+      "method": "other",
+      "verified": false,
+      "pattern": "^\\s*(?:dear [^,:\\n]{1,30}[,:]\\s*)?(?![\\s\\S]*\\b(?:fail(?:s|ed|ure)?|declined|rejected|revers(?:ed|al)|returned|unsuccessful|not successful|pending|cancell?ed|will be|to be|scheduled)\\b)Your A/c\\s+[x*]+(?<account>\\d{3,6})(?!\\d)\\s+(?:has been |is )?debited (?:by|with|for)\\s+(?:rs\\.?|inr|₹)\\s*(?<amount>\\d[\\d,]*(?:\\.\\d{1,2})?)(?:\\s+on\\s+\\d{2}/\\d{2}/\\d{2,4})?\\s+towards (?:(?:ATM|debit)\\s+card )?annual (?:maintenance )?(?:charges?|fee)\\b"
+    },
+    {
+      "id": "idfc_debited_by",
+      "rev": 1,
+      "bank": "IDFC First",
+      "senders": [
+        "IDFCFB",
+        "IDFCBK"
+      ],
+      "direction": "debit",
+      "method": "other",
+      "verified": false,
+      "pattern": "^\\s*(?:dear [^,:\\n]{1,30}[,:]\\s*)?(?![\\s\\S]*\\b(?:fail(?:s|ed|ure)?|declined|rejected|revers(?:ed|al)|returned|unsuccessful|not successful|pending|cancell?ed|will be|to be|scheduled)\\b)Your A/C\\s+[x*]+(?<account>\\d{3,6})(?!\\d)\\s+is debited by\\s+INR\\s*(?<amount>\\d[\\d,]*(?:\\.\\d{1,2})?)\\s+on\\s+\\d{2}/\\d{2}/\\d{2,4}(?!\\d)"
+    },
+    {
+      "id": "icici_imps_debit",
+      "rev": 1,
+      "bank": "ICICI",
+      "senders": [
+        "ICICIB",
+        "ICICIT"
+      ],
+      "direction": "debit",
+      "method": "other",
+      "verified": false,
+      "pattern": "^\\s*(?:dear [^,:\\n]{1,30}[,:]\\s*)?(?![\\s\\S]*\\b(?:fail(?:s|ed|ure)?|declined|rejected|revers(?:ed|al)|returned|unsuccessful|not successful|pending|cancell?ed|will be|to be|scheduled)\\b)(?:ICICI Bank )?Acct\\s+[x*]+(?<account>\\d{3,6})(?!\\d)\\s+(?:is )?debited with\\s+(?:rs\\.?|inr|₹)\\s*(?<amount>\\d[\\d,]*(?:\\.\\d{1,2})?)\\s+on\\s+\\d{2}-[a-z]{3}-\\d{2}\\s*&\\s*Acct\\s+[x*]+\\d{3,6}\\s+(?:is )?credited\\.\\s*IMPS(?:\\s*Ref(?:\\s*no)?)?\\s*[.:]?\\s*(?<ref>\\d{9,12})(?!\\d)"
+    },
+    {
+      "id": "axis_tpft_debit",
+      "rev": 1,
+      "bank": "AXIS",
+      "senders": [
+        "AXISBK",
+        "AXISB"
+      ],
+      "direction": "debit",
+      "method": "other",
+      "verified": false,
+      "pattern": "^\\s*(?:dear [^,:\\n]{1,30}[,:]\\s*)?(?![\\s\\S]*\\b(?:fail(?:s|ed|ure)?|declined|rejected|revers(?:ed|al)|returned|unsuccessful|not successful|pending|cancell?ed|will be|to be|scheduled)\\b)(?:rs\\.?|inr|₹)\\s*(?<amount>\\d[\\d,]*(?:\\.\\d{1,2})?)\\s+debited\\s+A/c(?:\\s*no\\.?)?\\s*[x*]+(?<account>\\d{3,6})(?!\\d)\\s+\\d{2}-\\d{2}-\\d{2,4},?\\s+\\d{2}:\\d{2}:\\d{2}(?:\\s+IST)?\\s+(?:Info\\s*[:\\-]\\s*)?MOB/TPFT/(?<counterparty>[^/\\n]{2,40})"
+    },
+    {
+      "id": "hdfc_lic_deducted",
+      "rev": 1,
+      "bank": "HDFC",
+      "senders": [
+        "HDFCBK",
+        "HDFCBN"
+      ],
+      "direction": "debit",
+      "method": "other",
+      "verified": false,
+      "pattern": "^\\s*(?:dear [^,:\\n]{1,30}[,:]\\s*)?(?![\\s\\S]*\\b(?:fail(?:s|ed|ure)?|declined|rejected|revers(?:ed|al)|returned|unsuccessful|not successful|pending|cancell?ed|will be|to be|scheduled)\\b)(?:UPDATE:\\s*)?(?:rs\\.?|inr|₹)\\s*(?<amount>\\d[\\d,]*(?:\\.\\d{1,2})?)\\s+deducted from\\s+(?:your )?HDFC Bank A/c\\s+[x*]+(?<account>\\d{3,6})(?!\\d)(?:\\s+on\\s+[\\w\\-]+)?\\s+towards\\s+(?<counterparty>LIC(?:\\s+of\\s+India)?(?:\\s+premium)?)\\b"
+    },
+    {
+      "id": "central_debit_credit",
+      "rev": 1,
+      "bank": "Central Bank",
+      "senders": [
+        "CENTBK"
+      ],
+      "direction": "debit",
+      "method": "other",
+      "verified": false,
+      "pattern": "^\\s*(?:dear [^,:\\n]{1,30}[,:]\\s*)?(?![\\s\\S]*\\b(?:fail(?:s|ed|ure)?|declined|rejected|revers(?:ed|al)|returned|unsuccessful|not successful|pending|cancell?ed|will be|to be|scheduled)\\b)(?:Your )?A/c\\s+[x*]+(?<account>\\d{3,6})(?!\\d)\\s+(?:is )?debited by\\s+(?:rs\\.?|inr|₹)\\s*(?<amount>\\d[\\d,]*(?:\\.\\d{1,2})?)(?:\\s+on\\s+\\d[\\d\\-/]+)?(?:\\s+Total Bal\\s*:?\\s*Rs\\.?\\s*[\\d,.]+\\s*(?:CR|DR)?\\.?)?\\s*(?:and\\s+)?A/c\\s+[x*]+\\d{3,6}\\s+credited\\b(?:\\s*\\([^)\\n]{0,20}?Ref(?:\\s*No)?\\s*[.:]?\\s*(?<ref>\\d{12})\\))?"
+    },
+    {
+      "id": "idbi_debit",
+      "rev": 1,
+      "bank": "IDBI",
+      "senders": [
+        "IDBIBK"
+      ],
+      "direction": "debit",
+      "method": "other",
+      "verified": false,
+      "pattern": "^\\s*(?:dear [^,:\\n]{1,30}[,:]\\s*)?(?![\\s\\S]*\\b(?:fail(?:s|ed|ure)?|declined|rejected|revers(?:ed|al)|returned|unsuccessful|not successful|pending|cancell?ed|will be|to be|scheduled)\\b)(?:IDBI Bank )?A/C\\s+NN(?<account>\\d{3,6})(?!\\d)\\s+(?:has been |is )?debited (?:for|with|by)\\s+(?:rs\\.?|inr|₹)\\s*(?<amount>\\d[\\d,]*(?:\\.\\d{1,2})?)\\s+on\\s+\\d"
+    },
+    {
+      "id": "idbi_credit",
+      "rev": 1,
+      "bank": "IDBI",
+      "senders": [
+        "IDBIBK"
+      ],
+      "direction": "credit",
+      "method": "other",
+      "verified": false,
+      "pattern": "^\\s*(?:dear [^,:\\n]{1,30}[,:]\\s*)?(?![\\s\\S]*\\b(?:fail(?:s|ed|ure)?|declined|rejected|revers(?:ed|al)|returned|unsuccessful|not successful|pending|cancell?ed|will be|to be|scheduled)\\b)(?:IDBI Bank )?A/C\\s+NN(?<account>\\d{3,6})(?!\\d)\\s+(?:has been |is )?credited (?:for|with|by)\\s+(?:rs\\.?|inr|₹)\\s*(?<amount>\\d[\\d,]*(?:\\.\\d{1,2})?)\\s+on\\s+\\d"
     }
   ],
   "notificationApps": [
