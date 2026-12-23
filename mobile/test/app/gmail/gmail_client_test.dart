@@ -417,4 +417,55 @@ void main() {
       expect(calls, 1);
     });
   });
+  test('only the address of the sender is read, never a display name', () {
+    expect(
+      fromAddress('"<alerts@jkb.bank.in>" <evil@gmail.com>'),
+      'evil@gmail.com',
+    );
+    expect(
+      fromAddress('<evil@gmail.com> (<alerts@jkb.bank.in>)'),
+      'evil@gmail.com',
+    );
+    expect(fromAddress(r'"a\"<x@y.in>" <Evil@gmail.com>'), 'evil@gmail.com');
+    expect(fromAddress('Bank <Alerts@JKB.bank.in>'), 'alerts@jkb.bank.in');
+    expect(fromAddress(' a@b.co '), 'a@b.co');
+  });
+
+  test('a header with more than one address or left open is refused', () {
+    for (final header in [
+      '<evil@gmail.com> (a (b) <alerts@jkb.bank.in>)',
+      r'<evil@gmail.com> (a \) <alerts@jkb.bank.in>)',
+    ]) {
+      expect(fromAddress(header), 'evil@gmail.com', reason: header);
+    }
+    for (final header in [
+      '<evil@gmail.com> "<alerts@jkb.bank.in>',
+      '<evil@gmail.com>, <alerts@jkb.bank.in>',
+      '<evil@gmail.com> (<alerts@jkb.bank.in>',
+      'evil@gmail.com, alerts@jkb.bank.in',
+      'evil@gmail.com <alerts@jkb.bank.in>',
+      '<alerts@jkb.bank.in',
+      'alerts@jkb.bank.in>',
+    ]) {
+      expect(fromAddress(header), isEmpty, reason: header);
+    }
+    expect(fromAddress('alerts@jkb.bank.in (J&K Bank)'), 'alerts@jkb.bank.in');
+    expect(fromAddress('"J&K Bank" alerts@jkb.bank.in'), 'alerts@jkb.bank.in');
+    // A quoted part of the address is never dropped to make another address.
+    for (final header in [
+      'alerts@"evil."jkb.bank.in',
+      '"evil"alerts@jkb.bank.in',
+      '<alerts@"evil."jkb.bank.in>',
+      'Bank <"evil"alerts@jkb.bank.in>',
+    ]) {
+      expect(fromAddress(header), isEmpty, reason: header);
+    }
+  });
+
+  test('a display name that is the address itself is fine', () {
+    expect(
+      fromAddress('alerts@jkb.bank.in <Alerts@jkb.bank.in>'),
+      'alerts@jkb.bank.in',
+    );
+  });
 }

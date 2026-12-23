@@ -9,6 +9,7 @@ import '../domain/transaction.dart';
 import '../ingest/channel.dart';
 import '../parse/generic.dart';
 import '../pipeline/cash_parts.dart';
+import '../pipeline/ingest.dart' show promoteConfirmed;
 import '../reconcile/cross_channel.dart' show narrationCouldBeCash;
 import '../store/database.dart';
 import 'statement_reader.dart';
@@ -64,6 +65,7 @@ final class _Ledger {
     required this.typedIn,
     this.byCard = false,
     this.cash = false,
+    this.otherBank = false,
   }) : day = _istDay(row.occurredAt);
 
   final TxnRow row;
@@ -77,12 +79,17 @@ final class _Ledger {
 
   /// Cash from a machine.
   final bool cash;
+
+  /// A bank app's alert with no account, under another bank's name.
+  final bool otherBank;
 }
 
 /// How the engine tells whether a ledger row's bank is the statement's bank.
 typedef BankMatch = ({
   bool Function(String a, String b) sameBank,
   bool Function(String bank) isUnknownBank,
+  // Whether a ledger row's payee and a statement line's are one.
+  bool Function(String? name, String? upi, String? line) samePayee,
 });
 
 DateTime _istDay(DateTime utc) {
@@ -137,6 +144,7 @@ Future<List<_Planned>> _plan(
           ))
           .get();
   final stamps = await _stampsOf(db, [for (final t in inRange) t.id]);
+  final kinds = await db.eventKindsOf([for (final t in inRange) t.id]);
   // A row counts when it is on the statement's account: the same bank (by
   // bank, not spelling), a payment-app or unknown-bank row, or a row the user
   // typed in, and an account that is the same ending or not named. A debit
@@ -150,13 +158,18 @@ Future<List<_Planned>> _plan(
     final typedIn = events == null;
     final debitCard = events?.any(debitCardTemplateIds.contains) ?? false;
     final sameBank = banks.sameBank(t.bank, bank);
+    final anyBank = sameBank || banks.isUnknownBank(t.bank) || typedIn;
+    // A bank app's alert with no account may have paid from this bank.
+    final otherBank = !anyBank && (kinds[t.id]?.open ?? false);
     final onAccount =
-        (sameBank || banks.isUnknownBank(t.bank) || typedIn) &&
+        (anyBank || otherBank) &&
         (accountLast4 == null ||
             (t.accountLast4 == null
                 ? typedIn || debitCard || t.method != PaymentMethod.card.name
                 : sameAccount(t.accountLast4, accountLast4)));
-    if (onAccount) return _Ledger(t, typedIn: typedIn);
+    if (onAccount) {
+      return _Ledger(t, typedIn: typedIn, otherBank: otherBank);
+    }
     return debitCard && sameBank
         ? _Ledger(
             t,
@@ -192,12 +205,28 @@ Future<List<_Planned>> _plan(
     return ref != null && ref.isNotEmpty && l.row.reference == ref;
   }
 
+  // Two references are two payments, as when the statement comes first.
+  bool otherReference(_Planned p, _Ledger l) {
+    final line = p.row.reference ?? '';
+    final held = l.row.reference ?? '';
+    return line.isNotEmpty &&
+        held.isNotEmpty &&
+        line.toUpperCase() != held.toUpperCase();
+  }
+
+  // Another bank's line is this row's only when both name one payee.
+  bool samePayee(_Planned p, _Ledger l) =>
+      !l.otherBank ||
+      sameUtr(p, l) ||
+      !otherReference(p, l) &&
+          banks.samePayee(l.row.counterparty, l.row.upiId, p.row.payee?.value);
+
   void assign(bool Function(_Planned, _Ledger) wanted) {
     for (final p in planned) {
       if (p.present) continue;
       final options = [
         for (final l in ledger)
-          if (fits(p, l) && wanted(p, l)) l,
+          if (fits(p, l) && samePayee(p, l) && wanted(p, l)) l,
       ];
       if (options.isEmpty) continue;
       // Two cards, one account: which of them is its card is unknown.
@@ -366,9 +395,14 @@ Future<int> addStatementRows(
   );
   var added = 0;
   for (final p in planned) {
-    final at = p.addAt;
+    final match = p.match;
+    // The alert of another bank's app that this line shows to be its payment.
+    final alert = match != null && match.otherBank ? match.row : null;
+    final at = p.addAt ?? alert?.occurredAt;
     if (at == null) continue;
     final row = p.row;
+    // The line is not added, so an unclear alert it matches must count.
+    if (alert != null) await promoteConfirmed(db, alert.id, row.direction);
     final eventId = await db
         .into(db.sourceEvents)
         .insert(
@@ -390,6 +424,22 @@ Future<int> addStatementRows(
             balancePaise: Value(row.balance.value),
           ),
         );
+    if (alert != null) {
+      // The alert named no account. The line does, and stays with the row: no
+      // other account's line can be this payment too.
+      await (db.update(
+        db.transactions,
+      )..where((t) => t.id.equals(alert.id))).write(
+        TransactionsCompanion(
+          bank: Value(bank),
+          accountLast4: Value.absentIfNull(accountLast4),
+        ),
+      );
+      await db
+          .into(db.txnEvents)
+          .insert(TxnEventsCompanion.insert(txnId: alert.id, eventId: eventId));
+      continue;
+    }
     final txnId = await db
         .into(db.transactions)
         .insert(

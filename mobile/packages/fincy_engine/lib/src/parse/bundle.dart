@@ -140,6 +140,7 @@ BankInfo _bankFromJson(Map<String, Object?> json) => BankInfo(
         _expect<String>(s, 'emailSenders').toLowerCase(),
   ],
   emailVerified: _optionalBool(json, 'emailVerified', false),
+  strict: _optionalBool(json, 'strict', false),
 );
 
 NotificationApp _appFromJson(Map<String, Object?> json) => NotificationApp(
@@ -147,6 +148,7 @@ NotificationApp _appFromJson(Map<String, Object?> json) => NotificationApp(
   app: _expect<String>(json['app'], 'app'),
   name: _expect<String>(json['name'], 'name'),
   bank: json['bank'] == null ? null : _expect<String>(json['bank'], 'bank'),
+  strict: _optionalBool(json, 'strict', false),
 );
 
 /// What a template's message is. `cardPayment` is a payment received on a

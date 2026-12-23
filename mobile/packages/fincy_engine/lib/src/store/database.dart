@@ -78,7 +78,26 @@ int effectiveAmountOf(TxnRow row, ClassRow? cls) =>
     cls?.effectiveAmountPaise ?? row.amountPaise;
 
 /// The channels and templates of one transaction's events.
-typedef EventKinds = ({Set<Channel> channels, List<String?> templateIds});
+typedef EventKinds = ({
+  Set<Channel> channels,
+  List<String?> templateIds,
+  // The packages, times and payees of its notifications.
+  List<({String app, DateTime at, String? name, String? upi})> notified,
+  // The channels and times of its SMS and emails.
+  List<({Channel channel, DateTime at})> messaged,
+  // The row it was held as a possible twin of, while only apps tell of it.
+  int? twinOf,
+  // Every message of it is a notification that names no account.
+  bool open,
+});
+
+/// The `reason` of a generic reading of a `strict` source that is not plainly
+/// one completed alert.
+const unclearReason = 'unclear';
+
+/// Followed by a transaction id: the event's row is held as a possible twin of
+/// that counted row (see `matchAcrossChannels`).
+const twinReasonPrefix = 'twin:';
 
 @DriftDatabase(
   tables: [
@@ -471,16 +490,54 @@ class FincyDatabase extends _$FincyDatabase {
             txnEvents.txnId,
             sourceEvents.channel,
             sourceEvents.templateId,
+            sourceEvents.sender,
+            sourceEvents.receivedAt,
+            sourceEvents.accountLast4,
+            sourceEvents.counterparty,
+            sourceEvents.upiId,
+            sourceEvents.reason,
           ])
           ..where(txnEvents.txnId.isIn(txnIds));
     final byTxn = <int, EventKinds>{};
     for (final row in await query.get()) {
-      byTxn.putIfAbsent(
-          row.read(txnEvents.txnId)!,
-          () => (channels: {}, templateIds: []),
-        )
-        ..channels.add(Channel.values.byName(row.read(sourceEvents.channel)!))
-        ..templateIds.add(row.read(sourceEvents.templateId));
+      final id = row.read(txnEvents.txnId)!;
+      final channel = Channel.values.byName(row.read(sourceEvents.channel)!);
+      final held =
+          byTxn[id] ??
+          (
+            channels: {},
+            templateIds: [],
+            notified: [],
+            messaged: [],
+            twinOf: null,
+            open: true,
+          );
+      held.channels.add(channel);
+      held.templateIds.add(row.read(sourceEvents.templateId));
+      if (channel == Channel.notification) {
+        held.notified.add((
+          app: row.read(sourceEvents.sender)!,
+          at: row.read(sourceEvents.receivedAt)!,
+          name: row.read(sourceEvents.counterparty),
+          upi: row.read(sourceEvents.upiId),
+        ));
+      } else if (channel == Channel.sms || channel == Channel.email) {
+        held.messaged.add((
+          channel: channel,
+          at: row.read(sourceEvents.receivedAt)!,
+        ));
+      }
+      byTxn[id] = (
+        channels: held.channels,
+        templateIds: held.templateIds,
+        notified: held.notified,
+        messaged: held.messaged,
+        twinOf: held.twinOf ?? _twinOf(row.read(sourceEvents.reason)),
+        open:
+            held.open &&
+            channel == Channel.notification &&
+            row.read(sourceEvents.accountLast4) == null,
+      );
     }
     return byTxn;
   }
@@ -691,3 +748,8 @@ class FincyDatabase extends _$FincyDatabase {
     ),
   );
 }
+
+int? _twinOf(String? reason) =>
+    reason != null && reason.startsWith(twinReasonPrefix)
+    ? int.tryParse(reason.substring(twinReasonPrefix.length))
+    : null;
