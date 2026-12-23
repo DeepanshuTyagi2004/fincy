@@ -959,6 +959,63 @@ void main() {
       expect(await counted(), hasLength(2));
     });
 
+    group("a bank's app and message naming two payees of one account", () {
+      Future<void> sms() => bankSms(
+        'Rs 50.00 debited from a/c XX1234 to SUNITA DEVI.',
+        seconds: 40,
+      );
+      Future<void> email() => mail(
+        'Rs 50.00 debited from account XX1234 to SUNITA DEVI on 23-12-2026.',
+        seconds: 40,
+      );
+      Future<void> app() => notify(
+        hdfcApp,
+        '₹50.00 debited from A/c XX1234 to Sharma Tea Stall via UPI',
+        seconds: 860,
+      );
+      Future<void> oneAndOneHeld() async {
+        expect(await counted(), hasLength(1));
+        expect(await ledger(), hasLength(2));
+      }
+
+      everyOrder('an SMS', {'SMS': sms, 'HDFC app': app}, oneAndOneHeld);
+      everyOrder('an email', {'email': email, 'HDFC app': app}, oneAndOneHeld);
+      everyOrder(
+        'a UPI app agrees with the bank app',
+        {
+          'SMS': sms,
+          'Google Pay': () => notify(gpay, shop, seconds: 809),
+          'HDFC app': app,
+        },
+        () async {
+          await two();
+          expect(await ledger(), hasLength(2));
+        },
+      );
+
+      test('the row whose payee agrees is taken', () async {
+        await sms();
+        await notify(gpay, shop, seconds: 950);
+        await app();
+        await two();
+        expect(await ledger(), hasLength(2));
+      });
+    });
+
+    everyOrder('a bank app and another bank naming two payees', {
+      'Google Pay': () => notify(gpay, shop),
+      'SMS': () => bankSms(
+        'Rs 50.00 debited from a/c XX9876 to Sharma Tea Stall.',
+        seconds: 5,
+        sender: 'AD-SBIUPI',
+      ),
+      'HDFC app': () => notify(
+        hdfcApp,
+        '₹50.00 debited from your account to Gupta Medicals',
+        seconds: 60,
+      ),
+    }, two);
+
     everyOrder('one bank app and two shops through two apps', {
       'PNB ONE': () => notify(
         pnbOne,

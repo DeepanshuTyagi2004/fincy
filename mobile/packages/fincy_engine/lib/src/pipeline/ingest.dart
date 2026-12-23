@@ -962,15 +962,15 @@ Future<int> recordTransaction(
   var ambiguous = false;
   int? crossed;
   var twins = const <int>[];
+  var released = const <int>[];
   var promote = false;
   int? twinOf;
-  // A message read for sure, from a listed bank.
-  final clear =
+  // A message that counts by itself, and one that also names a listed bank.
+  final sure =
       !doubted &&
       !unclear &&
-      !unlisted &&
-      !parser.isUnknownBank(facts.bank) &&
       !_isUnsure(facts, channel, unlisted: unlisted, templateId: templateId);
+  final clear = sure && !parser.isUnknownBank(facts.bank);
   if (linked == null && merged == null) {
     switch (await _crossChannelMatch(
       db,
@@ -983,38 +983,33 @@ Future<int> recordTransaction(
       debitCard: debitCardTemplateIds.contains(templateId),
       cash: isCashTemplateId(templateId),
     )) {
-      case MergeInto(twins: final others, promote: final own, :final txnId):
-        crossed = txnId;
-        twins = others;
-        promote = own;
+      case final MergeInto into:
+        crossed = into.txnId;
+        twins = into.twins;
+        released = into.released;
+        promote = into.promote;
       case TwinOf(:final txnId):
         twinOf = txnId;
       case Ambiguous():
         ambiguous = true;
-      case NoMatch():
+      case NoMatch(twins: final others):
+        twins = others;
     }
   }
   // A template reading on another channel makes a held generic one count, and
   // so does a generic one that counts by itself, for a row held only because
-  // nothing that told of it was clear. A clear message also counts a possible
+  // nothing that told of it was clear. Such a message also counts a possible
   // twin that turned out to be a payment of its own.
   if (crossed != null &&
       !unlisted &&
       (!generic ||
-          clear && promote && !await _decided(db, crossed) ||
-          !doubted &&
-              !unclear &&
-              !_isUnsure(
-                facts,
-                channel,
-                unlisted: unlisted,
-                templateId: templateId,
-              ) &&
-              await _heldAsUnclear(db, crossed))) {
+          sure &&
+              (promote && !await _decided(db, crossed) ||
+                  await _heldAsUnclear(db, crossed)))) {
     await _promoteReview(db, crossed, facts);
   }
-  for (final twin in twins) {
-    await _holdTwin(db, twin, of: crossed!);
+  for (final twin in released) {
+    if (!await _decided(db, twin)) await _promoteReview(db, twin, facts);
   }
   final existing = linked ?? crossed;
   if (existing != null) {
@@ -1098,6 +1093,9 @@ Future<int> recordTransaction(
   await db
       .into(db.txnEvents)
       .insert(TxnEventsCompanion.insert(txnId: txnId, eventId: eventId));
+  for (final twin in twins) {
+    await _holdTwin(db, twin, of: txnId);
+  }
   // Whichever path made or found the row, it keeps the first hint it had.
   await fillCreditHint(db, txnId, facts);
   // Another payment of the same amount fits as well: Fincy cannot tell which
@@ -1107,10 +1105,7 @@ Future<int> recordTransaction(
         .write(const SourceEventsCompanion(reason: Value(ambiguousReason)));
   }
   // Only an alert that would otherwise count is marked a possible twin.
-  if (twinOf != null &&
-      !doubted &&
-      !unclear &&
-      !_isUnsure(facts, channel, unlisted: unlisted, templateId: templateId)) {
+  if (twinOf != null && sure) {
     await (db.update(
       db.sourceEvents,
     )..where((e) => e.id.equals(eventId))).write(
@@ -1235,9 +1230,8 @@ Future<CrossDecision> _crossChannelMatch(
     for (final r in fitting)
       if (confirmed.contains(r.id) ||
           !_isHeldGuess(r, _kindsOf(kinds, r)) ||
-          // Never joined by a notification, but it tells which app the row it
-          // is held beside may have had.
-          channel == Channel.notification && _kindsOf(kinds, r).twinOf != null)
+          // A possible twin says what the row it is held beside may be.
+          _kindsOf(kinds, r).twinOf != null)
         r,
   ];
   CrossDecision among(List<TxnRow> rows) => matchAcrossChannels(

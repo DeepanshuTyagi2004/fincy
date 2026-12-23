@@ -212,36 +212,52 @@ void main() {
     );
   });
 
-  for (final (name, runs) in [
-    (
-      'gaps',
-      [
-        'on${' ' * 50000}x',
-        'date${' ' * 50000}x',
-        '\n' * 50000,
-        '\n ' * 25000,
-        '\r\n' * 25000,
-      ],
-    ),
-    ('stops', ['.' * 50000, '!' * 50000, '?' * 50000, '.!?' * 17000]),
-    ('labels', ['transaction date ' * 3000, 'subject to ' * 5000]),
-  ]) {
-    test('a long run of $name in an email is read in a moment', () {
+  group(
+    'the time to read an email grows with its length, on a long run of',
+    () {
       final sender = parser.emailSender('alerts@dbs.com', const {})!;
-      final watch = Stopwatch()..start();
-      for (final run in runs) {
-        parser.parseEmail(
-          emailOf(
-            from: 'alerts@dbs.com',
-            body: 'Rs 20 debited from your account XX1234 $run',
-            at: at,
-          ),
-          sender,
+      Duration read(String unit, int length) {
+        final email = emailOf(
+          from: 'alerts@dbs.com',
+          body:
+              'Rs 20 debited from your account XX1234 '
+              '${unit.trim().isEmpty ? 'on date' : ''}'
+              '${unit * (length ~/ unit.length)}x',
+          at: at,
         );
+        final watch = Stopwatch()..start();
+        parser.parseEmail(email, sender);
+        return watch.elapsed;
       }
-      expect(watch.elapsed, lessThan(const Duration(seconds: 10)));
-    });
-  }
+
+      for (final unit in [
+        ' ',
+        '\n',
+        '\n ',
+        '\r\n',
+        '.',
+        '!',
+        '?',
+        '.!?',
+        ' transaction date',
+        ' subject to',
+      ]) {
+        test('"${unit.replaceAll('\n', r'\n').replaceAll('\r', r'\r')}"', () {
+          // Four times the text takes about 4 times as long, and 16 times when
+          // the reading is quadratic. A busy machine only adds time, so the
+          // quickest of several tries is compared, not the clock.
+          var short = read(unit, 12500);
+          var long = read(unit, 50000);
+          for (var i = 0; i < 8 && (i < 3 || long >= short * 8); i++) {
+            final (s, l) = (read(unit, 12500), read(unit, 50000));
+            if (s < short) short = s;
+            if (l < long) long = l;
+          }
+          expect(long, lessThan(short * 8));
+        });
+      }
+    },
+  );
 
   group('a strict email with a footer counts', () {
     const alert =
