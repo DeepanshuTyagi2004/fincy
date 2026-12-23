@@ -831,5 +831,113 @@ void main() {
       await engine.ingest([_credit(480, 9980, DateTime.utc(2026, 12, 13, 9))]);
       expect(await ledgerCount(), 3);
     });
+
+    group('by debit card: the card ending is not the account', () {
+      IncomingSms card({
+        String kind = 'Debit',
+        String ending = '9876',
+        int hour = 10,
+      }) => smsOf(
+        'Thank you for using Canara Bank $kind Card XX$ending for Rs 500.00 '
+        'at DMART on 06-12-26',
+        _at(6, hour),
+        sender: 'VM-CANBNK',
+      );
+
+      final oneRow = _reading([_row(6, 500, Direction.debit, 9500)]);
+
+      test('the SMS joins the statement row, and keeps its ending', () async {
+        await import(oneRow);
+        await engine.ingest([card()]);
+        final entry = (await ledger()).single;
+        expect(entry.channels, {Channel.statement, Channel.sms});
+        expect(entry.occurredAt, _at(6));
+        expect(entry.accountLast4, '9876');
+        // Its email then finds the same row, as when the SMS came first.
+        await engine.ingestEmails([
+          emailOf(
+            from: 'alerts@canarabank.com',
+            body:
+                'Thank you for using Canara Bank Debit Card XX9876 for Rs '
+                '500.00 at DMART on 06-12-26',
+            at: _at(6, 11),
+          ),
+        ]);
+        expect((await ledger()).single.channels, {
+          Channel.statement,
+          Channel.sms,
+          Channel.email,
+        });
+        // A later statement of the same days still finds it.
+        expect(await import(oneRow), 0);
+      });
+
+      test('an email first, then the SMS, is still one payment', () async {
+        await import(oneRow);
+        await engine.ingestEmails([
+          emailOf(
+            from: 'alerts@canarabank.com',
+            body:
+                'Thank you for using Canara Bank Debit Card XX9876 for Rs '
+                '500.00 at DMART on 06-12-26',
+            at: _at(6),
+          ),
+        ]);
+        await engine.ingest([card(hour: 11)]);
+        expect((await ledger()).single.channels, {
+          Channel.statement,
+          Channel.email,
+          Channel.sms,
+        });
+      });
+
+      test('two payments of one amount both count', () async {
+        await import(oneRow);
+        await engine.ingest([card()]);
+        await engine.ingest([card(hour: 14)]);
+        expect(await ledgerCount(), 2);
+      });
+
+      test('two statement rows that fit leave the message unsure', () async {
+        await import(
+          _reading([
+            _row(6, 500, Direction.debit, 9500),
+            _row(6, 500, Direction.debit, 9000, position: 1),
+          ]),
+        );
+        await engine.ingest([card()]);
+        final unsure = (await ledger()).singleWhere(
+          (e) => e.channels.contains(Channel.sms),
+        );
+        expect(unsure.ledgerClass, LedgerClass.needsReview);
+      });
+
+      test('a row on the card ending is taken first', () async {
+        await import(oneRow);
+        await engine.importStatement(
+          _reading([_row(6, 500, Direction.debit, 100)], last4: '9876'),
+          bank: 'Canara',
+          accountLast4: '9876',
+        );
+        await engine.ingest([card()]);
+        final joined = (await ledger()).singleWhere(
+          (e) => e.channels.contains(Channel.sms),
+        );
+        expect(joined.channels, {Channel.statement, Channel.sms});
+        expect(await ledgerCount(), 2);
+      });
+
+      test('a credit card payment does not join', () async {
+        await import(oneRow);
+        await engine.ingest([card(kind: 'Credit')]);
+        expect(await ledgerCount(), 2);
+      });
+
+      test('a debit card of another bank does not join', () async {
+        await engine.importStatement(oneRow, bank: 'HDFC', accountLast4: '111');
+        await engine.ingest([card()]);
+        expect(await ledgerCount(), 2);
+      });
+    });
   });
 }

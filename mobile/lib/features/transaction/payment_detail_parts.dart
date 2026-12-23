@@ -194,8 +194,15 @@ class PaymentDetailRows extends StatelessWidget {
               : l10n.txnBankAccountMethod(entry.bank, last4, method))
         : (last4 == null ? entry.bank : l10n.txnBankAccount(entry.bank, last4));
     final manual = entry.isManual;
+    final note = entry.note;
     return Column(
       children: [
+        if (note != null)
+          DetailRow(
+            icon: Icons.notes_rounded,
+            label: l10n.txnNote,
+            value: note,
+          ),
         DetailRow(
           icon: Icons.schedule_rounded,
           label: l10n.txnWhen,

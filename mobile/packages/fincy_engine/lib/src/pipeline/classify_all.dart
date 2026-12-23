@@ -19,6 +19,7 @@ import '../rules/rules.dart';
 import '../scan/mcc.dart';
 import '../scan/scan_match.dart';
 import '../store/database.dart';
+import 'cash_parts.dart';
 
 /// A dismissed pattern may come back after this long.
 const dismissalPeriod = Duration(days: 60);
@@ -28,6 +29,7 @@ const decisionCategory = 'category';
 const decisionTransfer = 'transfer';
 const decisionLooksRight = 'looksRight';
 const decisionExclude = 'exclude';
+const decisionNote = 'note';
 
 /// The user's share of a split payment: value `<paise>:<splitId>`, or
 /// `<paise>/<splitPaise>:<splitId>` when the split's own amount is known.
@@ -102,7 +104,13 @@ Future<void> classifyAll(
   String? userName,
   required DateTime nowUtc,
 }) => db.transaction(() async {
-  final rows = await db.select(db.transactions).get();
+  await syncCashParts(db);
+  final cash = await cashParts(db);
+  // A cash entry is not classified: it takes its payment's verdict below.
+  final rows = [
+    for (final r in await db.select(db.transactions).get())
+      if (!cash.containsKey(r.id)) r,
+  ];
   final decisions = await decisionsByTxn(db);
   final templateIds = await templateIdsByTxn(db);
   final appOnly = await notificationOnlyTxns(db);
@@ -180,6 +188,20 @@ Future<void> classifyAll(
           ambiguous: ambiguous,
         ),
   ];
+  final verdicts = {for (final c in computed) c.txnId: c};
+  for (final MapEntry(key: entry, value: paid) in cash.entries) {
+    final of = verdicts[paid]!;
+    computed.add(
+      ClassRow(
+        txnId: entry,
+        ledgerClass: of.ledgerClass,
+        category: of.category,
+        categorySource: of.categorySource,
+        merchantId: of.merchantId,
+        unsure: false,
+      ),
+    );
+  }
   // Write only what differs from the stored rows, so a run that changes
   // nothing writes nothing and no watcher fires.
   final stored = {
@@ -218,10 +240,12 @@ Future<void> classifyAll(
 
 /// The spend and income payments the user sorted, by hand or by a rule, as
 /// learning samples. A payment's own earlier `learned` category is never among
-/// them: only the user's choices on [inputs] count.
+/// them: only the user's choices on [inputs] count. A hand-added entry teaches
+/// nothing: its category belongs to it alone, whatever name it was given.
 Iterable<LearnSample> learnSamplesOf(Iterable<ClassInput> inputs) => [
   for (final i in inputs)
-    if ((effectiveClass(i) == LedgerClass.spend ||
+    if (!i.typedIn &&
+        (effectiveClass(i) == LedgerClass.spend ||
             effectiveClass(i) == LedgerClass.income) &&
         (i.counterparty != null || i.upiId != null) &&
         (i.userCategory ?? i.ruleCategory) != null)
@@ -348,6 +372,8 @@ ClassInput classInputOf(
   upiId: r.upiId,
   creditHint: CreditHint.values.asNameMap()[r.creditHint],
   userCategory: decisions?[decisionCategory],
+  // No source events: the user typed it in.
+  typedIn: templateIds == null,
   userTransfer: switch (decisions?[decisionTransfer]) {
     null => null,
     final v => v == 'true',
@@ -486,6 +512,8 @@ const groupSeparate = 'separate';
 /// The payments the user split or settled up. Each already counts less than
 /// its amount, so it is never in a linked group, which nets full amounts.
 Future<Set<int>> linkedPaymentIds(FincyDatabase db) async => {
+  // A cash entry is part of a split payment, so it is never linked either.
+  ...(await cashParts(db)).keys,
   ...await (db.select(db.userDecisions)..where(
         (d) => d.kind.isIn(const [decisionSplitShare, decisionSettlementLink]),
       ))

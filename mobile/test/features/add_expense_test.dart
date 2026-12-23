@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:fincy/app/routes.dart';
 import 'package:fincy/features/add/add_expense_page.dart';
 import 'package:fincy/features/home/home_page.dart';
@@ -7,6 +9,7 @@ import 'package:fincy/widgets/fincy_card.dart';
 import 'package:fincy_engine/fincy_engine.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
 
 import '../support/shell_harness.dart';
 
@@ -25,6 +28,20 @@ final _save = find.byKey(const ValueKey('add-save'));
 
 Future<List<LedgerEntry>> _ledger(WidgetTester t, FincyEngine e) async =>
     (await t.runAsync(() => e.watchLedger().first))!;
+
+/// Fills the name and note sheet and closes it.
+Future<void> fillDetails(
+  WidgetTester tester, {
+  required String name,
+  required String note,
+}) async {
+  await tester.tap(find.byKey(const ValueKey('add-details')));
+  await tester.pumpAndSettle();
+  await tester.enterText(find.byKey(const ValueKey('add-name')), name);
+  await tester.enterText(find.byKey(const ValueKey('add-note')), note);
+  await tester.tap(find.byKey(const ValueKey('add-details-done')));
+  await tester.pumpAndSettle();
+}
 
 void main() {
   group('Add expense', () {
@@ -171,6 +188,51 @@ void main() {
       expect(entry.amount, const Paise(48000));
       expect(entry.direction, Direction.credit);
       expect(entry.category, 'from_people');
+    });
+
+    shellTest('a name and a note title the entry and are shown', (
+      tester,
+    ) async {
+      final engine = await openEngine(tester);
+      await pumpApp(tester, engine, initialLocation: '/home');
+      await tester.tap(find.text('Add'));
+      await tester.pumpAndSettle();
+      await fillDetails(tester, name: ' Chai wala ', note: 'two cups');
+      expect(find.text('Chai wala'), findsOneWidget);
+      // Reopened, the sheet holds what was typed.
+      await tester.tap(find.byKey(const ValueKey('add-details')));
+      await tester.pumpAndSettle();
+      expect(find.text('two cups'), findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey('add-details-done')));
+      await tester.pumpAndSettle();
+      await tester.tap(_key('7'));
+      await tester.pump();
+      await tester.tap(_save);
+      await _settle(tester);
+
+      final entry = (await _ledger(tester, engine)).single;
+      expect(entry.counterparty, 'Chai wala');
+      expect(entry.note, 'two cups');
+      // Home's row is titled by the name; the detail page shows the note.
+      expect(find.text('Chai wala'), findsWidgets);
+      final context = tester.element(find.byType(HomePage));
+      unawaited(GoRouter.of(context).push(Routes.txn(entry.id)));
+      await _settle(tester);
+      expect(find.text('two cups'), findsOneWidget);
+    });
+
+    shellTest('a note alone keeps the category as the title', (tester) async {
+      final engine = await openEngine(tester);
+      await pumpApp(tester, engine, initialLocation: '/add');
+      await fillDetails(tester, name: '  ', note: 'two cups');
+      expect(find.text('Note added'), findsOneWidget);
+      await tester.tap(_key('7'));
+      await tester.pump();
+      await tester.tap(_save);
+      await _settle(tester);
+      final entry = (await _ledger(tester, engine)).single;
+      expect(entry.counterparty, 'Food');
+      expect(entry.note, 'two cups');
     });
 
     shellTest('date row picks an earlier day', (tester) async {
@@ -366,6 +428,13 @@ void main() {
           );
           expect(tester.takeException(), isNull);
           expect(find.byType(AddExpensePage), findsOneWidget);
+          // The longest name and note still fit, on the form and in the sheet.
+          await tester.ensureVisible(find.byKey(const ValueKey('add-details')));
+          await fillDetails(tester, name: 'W' * 40, note: 'W ' * 100);
+          expect(tester.takeException(), isNull);
+          await tester.tap(find.byKey(const ValueKey('add-details')));
+          await tester.pumpAndSettle();
+          expect(tester.takeException(), isNull);
         });
       }
     }

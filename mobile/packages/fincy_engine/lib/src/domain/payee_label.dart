@@ -22,6 +22,9 @@ enum PayeeLabelKind {
 
   /// A typed-in entry with no label.
   manual,
+
+  /// The cash part of a split share whose payment named no payee.
+  cashPart,
 }
 
 /// A structured label. The app turns it into words with its own strings, so

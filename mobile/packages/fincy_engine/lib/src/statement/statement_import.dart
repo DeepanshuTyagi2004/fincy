@@ -8,6 +8,7 @@ import '../domain/time.dart';
 import '../domain/transaction.dart';
 import '../ingest/channel.dart';
 import '../parse/generic.dart';
+import '../pipeline/cash_parts.dart';
 import '../store/database.dart';
 import 'statement_reader.dart';
 
@@ -133,7 +134,10 @@ Future<List<_Planned>> _plan(
   // typed in, and an account that is the same ending or not named. A debit
   // card payment of the same bank counts too, whatever ending it names. A card
   // payment that names none may be a credit card's: it never counts.
+  final cash = await cashParts(db);
   _Ledger? candidate(TxnRow t) {
+    // Cash of a split share: no bank ever lists it.
+    if (cash.containsKey(t.id)) return null;
     final events = stamps[t.id];
     final typedIn = events == null;
     final debitCard = events?.any(debitCardTemplateIds.contains) ?? false;
