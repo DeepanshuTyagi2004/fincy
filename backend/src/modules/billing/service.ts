@@ -11,7 +11,7 @@ import { ACCESS_STATE_LIST, grantsAccess, type EventActor, type StorePlatform } 
 import { StoreError, type StoreSnapshot, type StoreVerifiers } from './store.js';
 
 export interface BillingServiceDeps {
-  config: Pick<Config, 'GOOGLE_PLAY_PACKAGE_NAME' | 'STORE_ALLOW_SANDBOX'>;
+  config: Pick<Config, 'GOOGLE_PLAY_PACKAGE_NAME' | 'STORE_ALLOW_SANDBOX' | 'STORE_REVIEWER_USER_IDS'>;
   verifiers: Pick<StoreVerifiers, 'play' | 'apple'>;
   /** Defaults to the system clock. */
   now?: () => Date;
@@ -69,14 +69,26 @@ export function createBillingService({ config, verifiers, now = () => new Date()
   const isDeleted = async (em: EntityManager, userId: string): Promise<boolean> =>
     (await em.count(UserSchema, { id: userId, deletedAt: { $ne: null } })) > 0;
 
-  /** Writes what the store said onto the purchase row and rebuilds the owner's entitlement. */
+  /** Sandbox and test purchases count only where allowed: everywhere outside production, else for store reviewers. */
+  const mayUse = (userId: string, snap: StoreSnapshot): boolean =>
+    snap.environment !== 'sandbox' || config.STORE_ALLOW_SANDBOX || config.STORE_REVIEWER_USER_IDS.includes(userId);
+
+  /** Store answers that must not reach the owner's row: they would grant access the owner may not have. */
+  const refused = (purchase: PurchaseRow, snap: StoreSnapshot): boolean =>
+    grantsAccess(snap.state, snap.expiresAt, now()) && !mayUse(purchase.user.id, snap);
+
+  /**
+   * Writes what the store said onto the purchase row and rebuilds the owner's entitlement.
+   * False when the answer is refused: the row is left as it was, so its access runs out by itself.
+   */
   async function applySnapshot(
     em: EntityManager,
     purchase: InferEntity<typeof StorePurchaseSchema>,
     snap: StoreSnapshot,
     actor: EventActor,
     reason: string,
-  ): Promise<void> {
+  ): Promise<boolean> {
+    if (refused(purchase, snap)) return false;
     purchase.productId = snap.productId;
     purchase.state = snap.state;
     purchase.expiresAt = snap.expiresAt;
@@ -84,12 +96,13 @@ export function createBillingService({ config, verifiers, now = () => new Date()
     purchase.revokedAt = snap.state === 'revoked' ? (purchase.revokedAt ?? now()) : null;
     // A deleted account stays erased: only the store state is tracked (refund/webhook mapping). No raw
     // payload, no account link, no entitlement rows or events are written for it.
-    if (await isDeleted(em, purchase.user.id)) return;
+    if (await isDeleted(em, purchase.user.id)) return true;
     purchase.rawLastVerified = snap.raw;
     purchase.accountLink ??= snap.accountLink;
     if (snap.acknowledged) purchase.acknowledgedAt ??= now();
     await lockUser(em, purchase.user.id);
     await recomputeStoreEntitlement(em, purchase.user.id, actor, reason, now());
+    return true;
   }
 
   /**
@@ -115,7 +128,7 @@ export function createBillingService({ config, verifiers, now = () => new Date()
     snap: StoreSnapshot,
   ): Promise<void> {
     if (!isKnownProduct(snap.productId)) throw new HttpError(400, 'unknown_product');
-    if (snap.environment === 'sandbox' && !config.STORE_ALLOW_SANDBOX) throw new HttpError(400, 'invalid_purchase');
+    if (!mayUse(userId, snap)) throw new HttpError(400, 'invalid_purchase');
     if (snap.state === 'pending') throw new HttpError(409, 'purchase_pending');
     // The app sets our user id as the account link when it starts the purchase.
     if (snap.accountLink === null) throw new HttpError(400, 'account_link_missing');
@@ -250,8 +263,7 @@ export function createBillingService({ config, verifiers, now = () => new Date()
         const back = ACCESS_STATE_LIST.includes(snap.state) && eventTime !== null && eventTime > (purchase.revokedAt as Date);
         if (!back) return done('revoked_sticky');
       }
-      await applySnapshot(tem, purchase, snap, actor, 'store_update');
-      return done('applied');
+      return done((await applySnapshot(tem, purchase, snap, actor, 'store_update')) ? 'applied' : 'refused');
     });
   }
 
