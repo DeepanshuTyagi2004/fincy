@@ -499,4 +499,33 @@ void main() {
     expect(tester.getSize(pick).shortestSide, greaterThanOrEqualTo(48));
     expect(tester.takeException(), isNull);
   });
+
+  for (final (linked, message) in [
+    (false, 'It is removed from every screen and total.'),
+    (
+      true,
+      'It and the copies linked to it are removed from every screen and '
+          'total.',
+    ),
+  ]) {
+    shellTest('deleting an entry with copies: $linked says so', (tester) async {
+      final engine = await openEngine(tester);
+      Future<int> add() async => (await tester.runAsync(
+        () => engine.addManualExpense(
+          amount: const Paise(45000),
+          occurredAt: DateTime.utc(2026, 12, 8, 6),
+          label: 'tea',
+        ),
+      ))!;
+      final entry = await add();
+      final other = await add();
+      if (linked) {
+        await tester.runAsync(() => engine.linkSamePayment(entry, other));
+      }
+      await _open(tester, engine, entry);
+      await _more(tester, 'Delete entry');
+
+      expect(find.text(message), findsOneWidget);
+    });
+  }
 }

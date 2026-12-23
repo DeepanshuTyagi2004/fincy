@@ -10421,6 +10421,12 @@ abstract class AppLocalizations {
   /// **'It is removed from every screen and total.'**
   String get txnDeleteEntryMessage;
 
+  /// Confirm dialog body for deleting a hand-added entry that has copies linked to it.
+  ///
+  /// In en, this message translates to:
+  /// **'It and the copies linked to it are removed from every screen and total.'**
+  String get txnDeleteEntryWithCopiesMessage;
+
   /// Confirm dialog button that deletes the entry.
   ///
   /// In en, this message translates to:

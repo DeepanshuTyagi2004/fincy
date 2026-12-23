@@ -286,7 +286,9 @@ Future<void> _deleteEntry(
   final ok = await confirmDestructive(
     context,
     title: l10n.txnDeleteEntryTitle,
-    message: l10n.txnDeleteEntryMessage,
+    message: entry.copyIds.isEmpty
+        ? l10n.txnDeleteEntryMessage
+        : l10n.txnDeleteEntryWithCopiesMessage,
     confirmLabel: l10n.txnDeleteEntryConfirm,
     cancelLabel: l10n.cancel,
   );

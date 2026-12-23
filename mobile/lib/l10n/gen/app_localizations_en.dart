@@ -6577,6 +6577,10 @@ class AppLocalizationsEn extends AppLocalizations {
       'It is removed from every screen and total.';
 
   @override
+  String get txnDeleteEntryWithCopiesMessage =>
+      'It and the copies linked to it are removed from every screen and total.';
+
+  @override
   String get txnDeleteEntryConfirm => 'Delete';
 
   @override

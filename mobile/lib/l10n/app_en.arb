@@ -8615,6 +8615,10 @@
   "@txnDeleteEntryMessage": {
     "description": "Confirm dialog body for deleting a hand-added entry."
   },
+  "txnDeleteEntryWithCopiesMessage": "It and the copies linked to it are removed from every screen and total.",
+  "@txnDeleteEntryWithCopiesMessage": {
+    "description": "Confirm dialog body for deleting a hand-added entry that has copies linked to it."
+  },
   "txnDeleteEntryConfirm": "Delete",
   "@txnDeleteEntryConfirm": {
     "description": "Confirm dialog button that deletes the entry."
