@@ -35,6 +35,10 @@ const emailBundleScanned = 'emailBundleScanned';
 /// rules on their labels are the entries' own (see `keepManualCategories`).
 const manualCategoriesKept = 'manualCategoriesKept';
 
+/// Set once self-transfer pairs stored before names were compared (#208) have
+/// been classified again.
+const pairNamesChecked = 'pairNamesChecked';
+
 /// Set once splits stored before cash entries existed have theirs (#203).
 const cashPartsAdded = 'cashPartsAdded';
 
@@ -286,6 +290,16 @@ class FincyDatabase extends _$FincyDatabase {
       readsFrom: {transactions, txnClassification},
     ).getSingle();
     return row.read<int>('missing') == 1;
+  }
+
+  /// True if some stored verdict is one leg of a self-transfer pair.
+  Future<bool> hasTransferPairs() async {
+    final row = await customSelect(
+      'SELECT EXISTS(SELECT 1 FROM txn_classification '
+      "WHERE transfer_kind = 'pair') AS paired",
+      readsFrom: {txnClassification},
+    ).getSingle();
+    return row.read<int>('paired') == 1;
   }
 
   /// A pattern saved before its payment ids were kept (#130): the next open

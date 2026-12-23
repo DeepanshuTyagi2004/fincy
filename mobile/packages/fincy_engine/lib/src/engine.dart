@@ -454,7 +454,9 @@ final class FincyEngine {
     final oldPatterns = await _db.hasPatternsWithoutIds();
     // Splits stored before cash entries existed (#203) get theirs once.
     final noCashYet = await _db.cursor(cashPartsAdded) == null;
+    final oldPairs = await _db.cursor(pairNamesChecked) == null;
     if (oldPatterns ||
+        oldPairs && await _db.hasTransferPairs() ||
         noCashYet && await _db.hasDecisionOfKind(decisionSplitShare) ||
         await _db.hasUnclassified() ||
         // A club stored with a split payment counts wrong until a run.
@@ -463,6 +465,7 @@ final class FincyEngine {
     }
     if (oldPatterns) await _db.markPatternsWithoutIds();
     if (noCashYet) await _db.setCursor(cashPartsAdded, 1);
+    if (oldPairs) await _db.setCursor(pairNamesChecked, 1);
     await keepManualCategories();
     _classifiedChecked = true;
   }
