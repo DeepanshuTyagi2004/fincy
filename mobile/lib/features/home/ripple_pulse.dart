@@ -7,11 +7,8 @@ import '../../app/clock.dart';
 import '../../app/ripple.dart';
 import '../../app/theme/fincy_motion.dart';
 
-/// Where each Home element sits in the ripple: the orb first, then the
-/// month calendar, then the recent row, one `FincyDurations.rippleStep` apart.
+/// How many steps after the event the recent rows light.
 abstract final class RippleStep {
-  static const orb = 0;
-  static const calendar = 1;
   static const recent = 2;
 }
 

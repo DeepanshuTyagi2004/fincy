@@ -1,14 +1,10 @@
 import 'dart:async';
 
-import 'package:fincy/app/clock.dart';
 import 'package:fincy/app/providers.dart';
-import 'package:fincy/app/theme/tokens.dart';
 import 'package:fincy/app/user_name.dart';
-import 'package:fincy/app/theme/orb_tokens.dart';
 import 'package:fincy/app/theme/ripple_tokens.dart';
 import 'package:fincy/features/inbox/inbox_store.dart';
 import 'package:fincy/features/profile/profile_page.dart';
-import 'package:fincy/widgets/orb.dart';
 import 'package:fincy_engine/fincy_engine.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -39,8 +35,6 @@ LedgerEntry _e({
 
 const _tall = Size(390, 2400);
 const _step = Duration(milliseconds: 120);
-
-OrbState _orb(WidgetTester t) => t.widget<Orb>(find.byType(Orb)).state;
 
 double _tint(WidgetTester t, int id) {
   final box = t.widget<AnimatedContainer>(
@@ -123,7 +117,7 @@ void main() {
 
   group('header layout', () {
     shellTest(
-      'orb on the left, then greeting and name, search and bell right',
+      'the face on the left, then the name, search and bell right',
       (tester) async {
         final engine = await openEngine(tester);
         await pumpApp(
@@ -146,10 +140,8 @@ void main() {
           left(find.byKey(const ValueKey('home-search'))),
           lessThan(left(find.byKey(const ValueKey('home-bell')))),
         );
-        expect(
-          tester.getSize(find.byType(Orb)),
-          const Size.square(Sizes.avatar),
-        );
+        // The face is the name's initial.
+        expect(find.text('A'), findsOneWidget);
         expect(find.text('Fincy'), findsNothing);
       },
     );
@@ -167,42 +159,6 @@ void main() {
         ],
       );
       expect(find.text('Fincy'), findsNothing);
-    });
-  });
-
-  group('greeting', () {
-    shellTest('ticks with the clock', (tester) async {
-      var now = DateTime.utc(2026, 12, 9, 11, 29); // 16:59 IST
-      final engine = await openEngine(tester);
-      await pumpApp(
-        tester,
-        engine,
-        reducedMotion: true,
-        clock: () => now,
-        overrides: [
-          ledgerOf([_e(id: 1)]),
-        ],
-      );
-      expect(find.text('Good afternoon'), findsOneWidget);
-      now = DateTime.utc(2026, 12, 9, 11, 31);
-      await tester.pump(clockTick);
-      await tester.pump();
-      expect(find.text('Good evening'), findsOneWidget);
-    });
-
-    shellTest('small hours read as evening', (tester) async {
-      final engine = await openEngine(tester);
-      // 02:00 IST.
-      await pumpApp(
-        tester,
-        engine,
-        reducedMotion: true,
-        now: DateTime.utc(2026, 12, 8, 20, 30),
-        overrides: [
-          ledgerOf([_e(id: 1)]),
-        ],
-      );
-      expect(find.text('Good evening'), findsOneWidget);
     });
   });
 
@@ -229,18 +185,16 @@ void main() {
       await tester.pump(const Duration(seconds: 1));
     }
 
-    shellTest('orb, week strip and recent row pulse in 120 ms steps', (
+    shellTest('the new row is tinted 240 ms after the payment', (
       tester,
     ) async {
       await open(tester);
-      expect(_orb(tester), OrbState.calm);
       expect(_tint(tester, 1), 0);
 
       ledger.add([_e(id: 2), _e(id: 1)]);
       await tester.pump(); // event delivered, timers set
       await tester.pump(Duration.zero);
       await tester.pump(const Duration(milliseconds: 1));
-      expect(_orb(tester), OrbState.pay);
       expect(_tint(tester, 2), 0);
 
       await tester.pump(_step * 3);
@@ -248,7 +202,6 @@ void main() {
       expect(_tint(tester, 1), 0);
 
       await tester.pump(const Duration(seconds: 2));
-      expect(_orb(tester), OrbState.calm);
       expect(_tint(tester, 2), 0);
     });
 
@@ -260,14 +213,12 @@ void main() {
       await tester.pump(); // the new row is built
       await tester.pump(_step * 4);
       expect(_tint(tester, 3), closeTo(RippleTokens.rowTint, .001));
-      expect(_orb(tester), OrbState.pay);
     });
 
     shellTest('reduced motion: nothing pulses', (tester) async {
       await open(tester, reduced: true);
       ledger.add([_e(id: 2), _e(id: 1)]);
       await tester.pump(_step * 4);
-      expect(_orb(tester), OrbState.calm);
       expect(_tint(tester, 2), 0);
     });
 

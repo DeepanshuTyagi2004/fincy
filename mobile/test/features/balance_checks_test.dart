@@ -1,5 +1,7 @@
+import 'package:fincy/app/theme/tokens.dart';
 import 'package:fincy/features/add/add_expense_page.dart';
 import 'package:fincy/features/balance/balance_gaps.dart';
+import 'package:fincy/widgets/asking_card.dart';
 import 'package:fincy_engine/fincy_engine.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -49,12 +51,37 @@ final _spent = [
   _debit(500, 9000, _second.add(const Duration(days: 1)), '5678'),
 ];
 
-const _receivedCopy =
-    '₹480 more in Canara ••1234 than Fincy saw. Money received?';
+const _receivedCopy = '₹480 came in without a message';
+const _spentCopy = '₹500 went out without a message';
 const _window = 'Between 5 Dec, 3:10 pm and 6 Dec, 9:02 am';
 
-final _add = find.text('Add it');
+final _add = find.byKey(const ValueKey('ask-add'));
+final _pageAdd = find.byKey(const ValueKey('gap-add'));
+final _homeNotNow = find.byKey(const ValueKey('ask-not-now'));
 final _notNow = find.text('Not now');
+
+/// Home asks payments first: "Later" until the gap card is on top.
+Future<void> _reachGap(WidgetTester tester) async {
+  for (var i = 0; i < 3; i++) {
+    final cards = find.byType(AskingCard);
+    // Large text on a small phone leaves the stack below the fold.
+    for (var y = 0; y < 8 && cards.evaluate().isEmpty; y++) {
+      await tester.drag(find.byType(Scrollable).first, const Offset(0, -200));
+      await tester.pumpAndSettle();
+    }
+    if (cards.evaluate().isEmpty) return;
+    // The deck paints the top card last.
+    if (tester.widget<AskingCard>(cards.last).title.contains('message')) return;
+    await tester.ensureVisible(cards.last);
+    await tester.pumpAndSettle();
+    await tester.flingFrom(
+      tester.getTopLeft(cards.last) + const Offset(Space.s32, Space.s32),
+      const Offset(-300, 0),
+      2000,
+    );
+    await settleReal(tester);
+  }
+}
 
 Future<FincyEngine> _open(
   WidgetTester tester,
@@ -77,6 +104,7 @@ Future<FincyEngine> _open(
     size: size,
   );
   await settleReal(tester);
+  if (location == '/home') await _reachGap(tester);
   return engine;
 }
 
@@ -87,7 +115,7 @@ void main() {
       expect(find.text(_receivedCopy), findsOneWidget);
       expect(find.text(_window), findsOneWidget);
       expect(_add, findsOneWidget);
-      expect(_notNow, findsOneWidget);
+      expect(_homeNotNow, findsOneWidget);
     });
 
     shellTest('no gap, no notice', (tester) async {
@@ -97,6 +125,8 @@ void main() {
 
     shellTest('Add it opens Add prefilled', (tester) async {
       await _open(tester, _credited);
+      await tester.ensureVisible(_add);
+      await tester.pumpAndSettle();
       await tester.tap(_add);
       await settleReal(tester);
       expect(find.byType(AddExpensePage), findsOneWidget);
@@ -110,6 +140,8 @@ void main() {
 
     shellTest('saving what Add it opened closes the gap', (tester) async {
       final engine = await _open(tester, _credited);
+      await tester.ensureVisible(_add);
+      await tester.pumpAndSettle();
       await tester.tap(_add);
       await settleReal(tester);
       await tester.tap(find.byKey(const ValueKey('add-save')));
@@ -133,19 +165,16 @@ void main() {
       tester,
     ) async {
       await _open(tester, _credited, hideAmounts: true);
-      expect(
-        find.text(
-          '₹ •••• more in Canara ••1234 than Fincy saw. Money received?',
-        ),
-        findsOneWidget,
-      );
+      expect(find.text('₹ •••• came in without a message'), findsOneWidget);
       expect(find.text(_receivedCopy), findsNothing);
       expect(_add, findsOneWidget);
     });
 
     shellTest('Not now hides it for good', (tester) async {
       final engine = await _open(tester, _credited);
-      await tester.tap(_notNow);
+      await tester.ensureVisible(_homeNotNow);
+      await tester.pumpAndSettle();
+      await tester.tap(_homeNotNow);
       await settleReal(tester);
       expect(find.text(_receivedCopy), findsNothing);
       expect(
@@ -158,13 +187,9 @@ void main() {
       tester,
     ) async {
       await _open(tester, [..._credited, ..._spent]);
-      expect(
-        find.text('₹500 less in Canara ••5678 than Fincy saw. Money spent?'),
-        findsOneWidget,
-      );
+      expect(find.text(_spentCopy), findsOneWidget);
       expect(find.text(_receivedCopy), findsNothing);
       expect(_add, findsOneWidget);
-      expect(find.textContaining('more'), findsNothing);
     });
 
     shellTest('text scale 2.0 on a small phone', (tester) async {
@@ -180,24 +205,21 @@ void main() {
   });
 
   group('Balance checks page', () {
-    shellTest(
-      'lists the newest gap with Add it, Not now and Import statement',
-      (tester) async {
-        await _open(tester, [
-          ..._credited,
-          ..._spent,
-        ], location: '/balance-checks');
-        expect(find.text('Balance checks'), findsOneWidget);
-        expect(find.text(_receivedCopy), findsNothing);
-        expect(
-          find.text('₹500 less in Canara ••5678 than Fincy saw. Money spent?'),
-          findsOneWidget,
-        );
-        expect(_add, findsOneWidget);
-        expect(_notNow, findsOneWidget);
-        expect(find.text('Import statement'), findsOneWidget);
-      },
-    );
+    shellTest('shows the newest gap with Add, Not now and Import statement', (
+      tester,
+    ) async {
+      await _open(tester, [
+        ..._credited,
+        ..._spent,
+      ], location: '/balance-checks');
+      expect(find.text('Balance checks'), findsOneWidget);
+      expect(find.text('+₹480'), findsNothing);
+      expect(find.text('−₹500'), findsOneWidget);
+      expect(find.text('Canara ••5678'), findsOneWidget);
+      expect(find.text('Add ₹500'), findsOneWidget);
+      expect(_notNow, findsOneWidget);
+      expect(find.text('Import statement'), findsOneWidget);
+    });
 
     shellTest('Not now removes one row; an empty page says so', (tester) async {
       await _open(tester, _credited, location: '/balance-checks');
@@ -208,7 +230,7 @@ void main() {
 
     shellTest('Add it opens Add prefilled with a spend', (tester) async {
       await _open(tester, _spent, location: '/balance-checks');
-      await tester.tap(_add);
+      await tester.tap(_pageAdd);
       await settleReal(tester);
       final page = tester.widget<AddExpensePage>(find.byType(AddExpensePage));
       expect(page.prefill.amount, const Paise(50000));
@@ -284,8 +306,24 @@ void main() {
         textScale: 2,
         size: smallPhone,
       );
-      expect(_add, findsWidgets);
+      expect(_pageAdd, findsOneWidget);
       expect(tester.takeException(), isNull);
+    });
+
+    shellTest('an edited amount is what Add carries', (tester) async {
+      await _open(tester, _credited, location: '/balance-checks');
+      await tester.tap(find.byKey(const ValueKey('gap-edit')));
+      await settleReal(tester);
+      expect(find.text('Calculator'), findsOneWidget);
+      await tester.tap(find.text('1'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('amount-done')));
+      await settleReal(tester);
+      expect(find.text('+₹1'), findsOneWidget);
+      await tester.tap(_pageAdd);
+      await settleReal(tester);
+      final page = tester.widget<AddExpensePage>(find.byType(AddExpensePage));
+      expect(page.prefill.amount, const Paise(100));
     });
   });
 }

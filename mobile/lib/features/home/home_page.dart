@@ -8,57 +8,49 @@ import 'package:go_router/go_router.dart';
 
 import '../../app/async_keep.dart';
 import '../../app/catch_up.dart';
-import '../../app/refresh_actions.dart';
-import '../../app/clock.dart';
 import '../../app/format.dart';
 import '../../app/import_controller.dart';
 import '../../app/mask_amounts.dart';
 import '../../app/providers.dart';
+import '../../app/refresh_actions.dart';
 import '../../app/routes.dart';
-import '../../app/theme/fincy_motion.dart';
-import '../../app/theme/ripple_tokens.dart';
 import '../../app/theme/fincy_colors.dart';
+import '../../app/theme/fincy_type.dart';
 import '../../app/theme/tokens.dart';
 import '../../dev/debug_menu.dart';
 import '../../l10n/gen/app_localizations.dart';
-import '../../widgets/pill.dart';
-import '../../widgets/fincy_refresh.dart';
-import '../../widgets/entrance.dart';
+import '../../widgets/control_tap.dart';
+import '../../widgets/fincy_banner.dart';
 import '../../widgets/fincy_button.dart';
+import '../../widgets/fincy_icon_button.dart';
+import '../../widgets/fincy_refresh.dart';
 import '../../widgets/fincy_scaffold.dart';
-import '../../widgets/fincy_card.dart';
+import '../../widgets/fincy_tabs.dart';
 import '../../widgets/reveal.dart';
-import '../../widgets/section_header.dart';
 import '../../widgets/states.dart';
-import '../auth/sign_in_controller.dart' show dataClearedNoticeProvider;
 import '../alerts/notification_nudge.dart';
-import '../balance/balance_checks_page.dart' show GapActions;
-import '../balance/balance_gaps.dart';
+import '../auth/sign_in_controller.dart' show dataClearedNoticeProvider;
 import '../calendar/calendar_providers.dart';
-import '../calendar/month_calendar_card.dart';
+import '../calendar/day_sheet.dart';
 import '../insights/compare_periods.dart' show percentChange;
 import '../insights/insights_providers.dart';
+import '../linked/linked_providers.dart';
+import '../shell/fincy_snack.dart';
 import '../splits/invites_card.dart' show incomingInvites;
 import '../splits/pending_people.dart';
 import '../splits/people_repository.dart' show invitesProvider;
 import '../splits/splits_repository.dart';
-import '../linked/link_suggestion_card.dart';
-import '../linked/linked_providers.dart';
-import '../sorting/just_paid_section.dart';
 import '../today/today_providers.dart';
-import '../today/today_section.dart';
+import 'ask_stack.dart';
 import 'hero_card.dart';
 import 'home_header.dart';
-import 'home_backdrop.dart';
+import 'home_states.dart';
+import 'home_wave.dart';
 import 'recent_list.dart';
-import 'ripple_pulse.dart';
-import '../shell/fincy_snack.dart';
-import '../splits/split_drawer.dart';
-import '../splits/split_form.dart' show SplitNewArgs;
 
-/// The Home tab: greeting, the month's total on the hero art, quick actions,
-/// this week's spending and the recent transactions. Loading, empty, error
-/// and permission-missing each get their own state.
+/// The Home tab: who it is, Spent or Received, the month's number over its
+/// wave, the one stack of questions and the newest payments by day. Loading,
+/// reading, empty, error and permission-missing each get their own state.
 class HomePage extends ConsumerStatefulWidget {
   const HomePage({super.key});
 
@@ -67,11 +59,11 @@ class HomePage extends ConsumerStatefulWidget {
 }
 
 class _HomePageState extends ConsumerState<HomePage> {
-  /// The hero shows received instead of spent.
+  /// The number and the wave show money received instead of spent.
   bool _received = false;
 
-  /// Drives the hero art, which scrolls with the page.
-  final _scroll = ScrollController();
+  /// The day picked on the wave, and the month it was picked in.
+  ({YearMonth month, int day})? _picked;
 
   @override
   void initState() {
@@ -92,12 +84,6 @@ class _HomePageState extends ConsumerState<HomePage> {
   }
 
   @override
-  void dispose() {
-    _scroll.dispose();
-    super.dispose();
-  }
-
-  @override
   Widget build(BuildContext context) {
     final page = _body(context);
     // Debug builds only: long-press Home for the debug menu. It covers the
@@ -114,55 +100,42 @@ class _HomePageState extends ConsumerState<HomePage> {
     return page;
   }
 
+  String _month(BuildContext context, int month) =>
+      monthName(month, Localizations.localeOf(context).toString());
+
   Widget _body(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final inset = FincyContentInset.of(context);
     final ledger = ref.watch(ledgerProvider);
-    // Keeps the midnight rollover of Today's deck alive while Home is.
+    // Keeps the midnight rollover of today's payments alive while Home is.
     ref.watch(todayRolloverProvider);
 
-    // Loading and error drop the hero art: there is no hero card to sit on
-    // it, and the message must read on plain background. The error keeps the
-    // greeting on top and its retry at the bottom, above the nav bar. (The
-    // brief wait shows no greeting: the clock behind it would start ticking
-    // before the ledger opens.)
-    Widget wait(Widget child) => Padding(
-      padding: EdgeInsets.only(bottom: inset),
-      child: child,
-    );
-    Widget failed(Widget child) => Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Padding(
-          padding: const EdgeInsets.only(
-            left: Space.screen,
-            top: Space.s16,
-            right: Space.screen,
-          ),
-          child: HomeHeader(greeting: _greeting(context)),
-        ),
-        Expanded(
-          child: Padding(
-            padding: EdgeInsets.only(bottom: inset),
-            child: child,
-          ),
-        ),
-      ],
-    );
-
     return ledger.whenKept(
-      loading: () => wait(LoadingState(message: l10n.homeLoading)),
-      error: (_, _) => failed(
-        ErrorState(
-          title: l10n.homeErrorTitle,
-          message: l10n.homeErrorMessage,
-          actionLabel: l10n.homeErrorRetry,
-          onAction: () => ref.invalidate(ledgerProvider),
-          pinAction: true,
-        ),
+      // No header while loading: its clock would start ticking before the
+      // ledger opens.
+      loading: () => Padding(
+        padding: EdgeInsets.only(bottom: inset),
+        child: LoadingState(message: l10n.homeLoading),
       ),
-      // The whole page, hero art included, slides with the pull (#124); the
-      // status bar scrim stays fixed above it.
+      error: (_, _) => CustomScrollView(
+        slivers: [
+          const SliverToBoxAdapter(child: HomeHeader()),
+          SliverFillRemaining(
+            hasScrollBody: false,
+            child: Padding(
+              padding: EdgeInsets.only(
+                left: Space.screen,
+                right: Space.screen,
+                bottom: inset + Space.s16,
+              ),
+              child: HomeFailed(
+                month: _month(context, istNow(ref.watch(nowProvider)).month),
+                onRetry: () => ref.invalidate(ledgerProvider),
+              ),
+            ),
+          ),
+        ],
+      ),
       data: (entries) => Stack(
         fit: StackFit.expand,
         clipBehavior: Clip.none,
@@ -170,14 +143,7 @@ class _HomePageState extends ConsumerState<HomePage> {
           FincyRefresh(
             onRefresh: () => ref.read(catchUpProvider).pull(),
             onHardRefresh: () => hardRefreshWithNote(context, ref),
-            child: Stack(
-              fit: StackFit.expand,
-              clipBehavior: Clip.none,
-              children: [
-                HomeBackdrop(scroll: _scroll),
-                _content(context, entries, inset),
-              ],
-            ),
+            child: _content(context, entries, inset),
           ),
           const _StatusBarScrim(key: ValueKey('home-status-scrim')),
         ],
@@ -185,99 +151,110 @@ class _HomePageState extends ConsumerState<HomePage> {
     );
   }
 
-  String _greeting(BuildContext context) {
+  /// The notices under the header: access lost, a failed catch-up, the alerts
+  /// nudge, split invites and what friends owe.
+  List<Widget> _notices(BuildContext context, List<LedgerEntry> entries) {
     final l10n = AppLocalizations.of(context);
-    return switch (greetingFor(
-      ref.watch(clockProvider).value ?? ref.watch(nowProvider),
-    )) {
-      Greeting.morning => l10n.homeGreetingMorning,
-      Greeting.afternoon => l10n.homeGreetingAfternoon,
-      Greeting.evening => l10n.homeGreetingEvening,
-    };
-  }
-
-  /// This month's calendar card, or the reading / loading / error state in a
-  /// card of the same footprint. No empty days while the month is not known.
-  Widget _calendar(BuildContext context, bool reading) {
-    final l10n = AppLocalizations.of(context);
-    final now = ref.watch(nowProvider);
-    final month = istYearMonth(now);
-    final spend = ref.watch(monthSpendProvider(month));
-    if (reading) return const _CalendarWait(child: ReadingState());
-    return spend.whenKept(
-      data: (days) => MonthCalendarCard(
-        year: month.year,
-        month: month.month,
-        spend: days,
-        now: now,
-      ),
-      loading: () =>
-          _CalendarWait(child: LoadingState(message: l10n.homeLoading)),
-      error: (_, _) => _CalendarWait(
-        child: ErrorState(
-          title: l10n.homeErrorTitle,
-          message: l10n.homeErrorMessage,
-          actionLabel: l10n.homeErrorRetry,
-          onAction: () => ref.invalidate(ledgerProvider),
+    final month = istYearMonth(ref.watch(nowProvider));
+    final owed =
+        owedToYouTotal(
+          shownSummary(ref.watch(balanceSummaryProvider(month))),
+          ref.watch(pendingPeopleProvider).value,
+        ) ??
+        0;
+    final invites = incomingInvites(ref.watch(invitesProvider)).length;
+    Widget? spaced(Widget? child) => child == null
+        ? null
+        : Padding(
+            padding: const EdgeInsets.only(
+              left: Space.screen,
+              right: Space.screen,
+              top: Space.s12,
+            ),
+            child: child,
+          );
+    return [
+      Reveal(
+        child: spaced(
+          entries.isNotEmpty &&
+                  ref.watch(smsPermissionGrantedProvider) == false &&
+                  ref.watch(platformProvider) == TargetPlatform.android
+              ? FincyBanner(
+                  key: const ValueKey('permission-banner'),
+                  actionKey: const ValueKey('permission-banner-action'),
+                  style: FincyBannerStyle.line,
+                  title: l10n.importPermissionTitle,
+                  actionLabel: l10n.homePermissionAction,
+                  onAction: () => context.push('/onboarding/sms'),
+                )
+              : null,
         ),
       ),
-    );
-  }
-
-  /// The compact stand-in for the recent list while the ledger is empty, with
-  /// the next useful step for where the user is.
-  Widget _emptyRecent(BuildContext context) {
-    final l10n = AppLocalizations.of(context);
-    final status = ref.watch(importControllerProvider);
-    final isIos = ref.watch(platformProvider) == TargetPlatform.iOS;
-    Widget add() => FincyButton(
-      key: const ValueKey('empty-add'),
-      label: l10n.homeEmptyAdd,
-      icon: Icons.add_rounded,
-      kind: FincyButtonKind.secondary,
-      onPressed: () => context.push(Routes.add),
-    );
-    if (isIos) {
-      return _EmptyRecent(
-        title: l10n.homeEmptyTitle,
-        message: l10n.homeEmptyIos,
-        action: add(),
-      );
-    }
-    final granted = ref.watch(smsPermissionGrantedProvider);
-    if (granted == null) {
-      return _EmptyRecent(
-        title: l10n.homeLoading,
-        message: l10n.homeEmptyMessage,
-        busy: true,
-      );
-    }
-    if (!granted) {
-      return _EmptyRecent(
-        title: l10n.homePermissionTitle,
-        message: l10n.homePermissionMessage,
-        action: FincyButton(
-          key: const ValueKey('empty-allow-sms'),
-          label: l10n.homePermissionAction,
-          // Never asks directly: the disclosure comes first.
-          onPressed: () => context.push('/onboarding/sms'),
+      // A failed catch-up: the numbers are real but may be behind. Gone as
+      // soon as a run starts, so it never lingers.
+      Reveal(
+        child: spaced(
+          ref.watch(importControllerProvider) is ImportFailed
+              ? FincyBanner(
+                  key: const ValueKey('import-failed-banner'),
+                  actionKey: const ValueKey('import-failed-banner-action'),
+                  icon: Icons.sync_problem_outlined,
+                  title: l10n.homeImportFailedTitle,
+                  actionLabel: l10n.homeImportFailedAction,
+                  onAction: () =>
+                      ref.read(importControllerProvider.notifier).start(),
+                )
+              : null,
         ),
-      );
-    }
-    if (status
-        case ImportRunning(:final progress) ||
-            ImportRescanning(:final progress)) {
-      return _EmptyRecent(
-        title: l10n.homeLoading,
-        message: l10n.importProgress(progress.scanned, progress.parsed),
-        busy: true,
-      );
-    }
-    return _EmptyRecent(
-      title: l10n.homeEmptyTitle,
-      message: l10n.homeEmptyMessage,
-      action: add(),
-    );
+      ),
+      // Alerts are on but Notification access is off (#160). Gone for 7 days
+      // once dismissed.
+      Reveal(
+        child: spaced(
+          ref.watch(notificationNudgeProvider)
+              ? FincyBanner(
+                  key: const ValueKey('notif-nudge'),
+                  actionKey: const ValueKey('notif-nudge-action'),
+                  dismissKey: const ValueKey('notif-nudge-dismiss'),
+                  icon: Icons.notifications_active_outlined,
+                  title: l10n.homeNotifNudgeMessage,
+                  actionLabel: l10n.homeNotifNudgeAction,
+                  onAction: () =>
+                      unawaited(openNotificationAccess(context, ref)),
+                  dismissLabel: l10n.homeNotifNudgeDismiss,
+                  onDismiss: () => unawaited(
+                    ref.read(notifNudgeDismissedProvider.notifier).dismiss(),
+                  ),
+                )
+              : null,
+        ),
+      ),
+      Reveal(
+        child: spaced(
+          invites > 0
+              ? FincyBanner(
+                  key: const ValueKey('invites-banner'),
+                  icon: Icons.mail_outline_rounded,
+                  title: l10n.homeInvitesBanner(invites),
+                  actionLabel: l10n.askSeeInvites,
+                  onAction: () => context.go(Routes.splits),
+                )
+              : null,
+        ),
+      ),
+      // What friends owe you; hidden while loading or on error (#95).
+      Reveal(
+        child: spaced(
+          owed > 0
+              ? _OwedRow(
+                  amount: AmountMask.of(context)
+                      ? maskedAmount
+                      : formatRupees(Paise(owed)),
+                )
+              : null,
+        ),
+      ),
+    ];
   }
 
   Widget _content(
@@ -286,374 +263,475 @@ class _HomePageState extends ConsumerState<HomePage> {
     double inset,
   ) {
     final l10n = AppLocalizations.of(context);
-    final colors = context.fincyColors;
     final now = ref.watch(nowProvider);
-    final ist = istNow(now);
-    final locale = Localizations.localeOf(context).toString();
-    final month = monthName(ist.month, locale);
+    final month = istYearMonth(now);
+    final shownMonth = _month(context, month.month);
 
-    final summaryState = ref.watch(monthSummaryProvider(istYearMonth(now)));
+    if (entries.isEmpty) {
+      return CustomScrollView(
+        physics: const AlwaysScrollableScrollPhysics(),
+        slivers: [
+          const SliverToBoxAdapter(child: HomeHeader()),
+          SliverToBoxAdapter(
+            child: Column(children: _notices(context, entries)),
+          ),
+          SliverFillRemaining(
+            hasScrollBody: false,
+            child: Padding(
+              padding: EdgeInsets.only(
+                left: Space.screen,
+                right: Space.screen,
+                bottom: inset + Space.s16,
+              ),
+              child: _empty(context, shownMonth),
+            ),
+          ),
+        ],
+      );
+    }
+
+    final summaryState = ref.watch(monthSummaryProvider(month));
     final summary = summaryState.value;
     // A failed read shows a dash and a retry, never a made-up zero.
-    final summaryFailed = summaryState.hasError && summary == null;
-    // Month so far against the same days of last month, from the provider the
-    // Insights Compare tile reads, so both show one figure (#121).
-    final compare = ref.watch(compareProvider(monthSoFarQuery)).value;
-    final gaps = ref.watch(balanceGapsProvider).value ?? const <BalanceGap>[];
-    final lastMonth = monthShort(
-      ist.month == DateTime.january ? DateTime.december : ist.month - 1,
-      locale,
-    );
-
+    final failed = summaryState.hasError && summary == null;
     // During the first read every total counts rows at their raw class: show
     // "Reading your messages", never a number (#95). Later reads keep the
     // settled snapshot (#115).
     final reading =
         ref.watch(firstReadProvider) || (summary != null && !summary.settled);
-    final totals = reading ? null : summary;
-    final unsure = totals?.unsure ?? 0;
-
-    // The IST days this month's counts cover, for the lists they open.
-    final monthFirstDay = DateTime.utc(ist.year, ist.month);
-    final monthLastDay = DateTime.utc(ist.year, ist.month + 1, 0);
-
-    final String? pill;
-    if (totals == null) {
-      pill = null;
-    } else if (_received) {
-      pill = totals.needsReview > 0
-          ? l10n.heroToReview(totals.needsReview)
-          : null;
-    } else if (compare == null || compare.comparison.b.spend.value == 0) {
-      pill = null;
-    } else {
-      // b is above zero here, so the change is known.
-      final percent = percentChange(
-        compare.comparison.a.spend,
-        compare.comparison.b.spend,
-      )!;
-      pill = percent == 0
-          ? l10n.heroSame(lastMonth)
-          : percent < 0
-          ? l10n.heroLess(percent.abs(), lastMonth)
-          : l10n.heroMore(percent, lastMonth);
-    }
-
-    final owedToYou =
-        owedToYouTotal(
-          shownSummary(ref.watch(balanceSummaryProvider(istYearMonth(now)))),
-          ref.watch(pendingPeopleProvider).value,
-        ) ??
-        0;
-    final invitesCount = incomingInvites(ref.watch(invitesProvider)).length;
-    final greeting = _greeting(context);
+    final spend = reading ? null : ref.watch(monthSpendProvider(month));
+    final status = ref.watch(importControllerProvider);
+    final daily = spend?.value;
 
     return CustomScrollView(
       physics: const AlwaysScrollableScrollPhysics(),
-      controller: _scroll,
       slivers: [
+        const SliverToBoxAdapter(child: HomeHeader()),
+        SliverToBoxAdapter(child: Column(children: _notices(context, entries))),
         SliverPadding(
           padding: const EdgeInsets.symmetric(horizontal: Space.screen),
           sliver: SliverToBoxAdapter(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const SizedBox(height: Space.s16),
-                Entrance(index: 0, child: HomeHeader(greeting: greeting)),
-                Reveal(
-                  child:
-                      (entries.isNotEmpty &&
-                          ref.watch(smsPermissionGrantedProvider) == false &&
-                          ref.watch(platformProvider) == TargetPlatform.android)
-                      ? _Notice(
-                          child: _NoticeBanner(
-                            icon: Icons.lock_outline,
-                            message: l10n.importPermissionTitle,
-                            actionLabel: l10n.homePermissionAction,
-                            actionKey: const ValueKey(
-                              'permission-banner-action',
-                            ),
-                            onAction: () => context.push('/onboarding/sms'),
-                          ),
-                        )
-                      : null,
-                ),
-                // A failed catch-up: the numbers are real but may be behind.
-                // Gone as soon as a run starts, so it never lingers.
-                Reveal(
-                  child: ref.watch(importControllerProvider) is ImportFailed
-                      ? _Notice(
-                          child: _NoticeBanner(
-                            icon: Icons.sync_problem_outlined,
-                            message: l10n.homeImportFailedTitle,
-                            actionLabel: l10n.homeImportFailedAction,
-                            actionKey: const ValueKey(
-                              'import-failed-banner-action',
-                            ),
-                            onAction: () => ref
-                                .read(importControllerProvider.notifier)
-                                .start(),
-                          ),
-                        )
-                      : null,
-                ),
-                // Alerts are on but Notification access is off (#160). Gone
-                // for 7 days once dismissed.
-                Reveal(
-                  child: ref.watch(notificationNudgeProvider)
-                      ? _Notice(
-                          child: _NoticeBanner(
-                            icon: Icons.notifications_active_outlined,
-                            message: l10n.homeNotifNudgeMessage,
-                            actionLabel: l10n.homeNotifNudgeAction,
-                            actionKey: const ValueKey('notif-nudge-action'),
-                            onAction: () =>
-                                unawaited(openNotificationAccess(context, ref)),
-                            dismissLabel: l10n.homeNotifNudgeDismiss,
-                            dismissKey: const ValueKey('notif-nudge-dismiss'),
-                            onDismiss: () => unawaited(
-                              ref
-                                  .read(notifNudgeDismissedProvider.notifier)
-                                  .dismiss(),
-                            ),
-                          ),
-                        )
-                      : null,
-                ),
-                // Money moved between two balance messages with no row to
-                // show for it: the newest open gap (#201).
-                Reveal(
-                  child: gaps.isEmpty
-                      ? null
-                      : _Notice(
-                          child: _NoticeBanner(
-                            icon: Icons.account_balance_wallet_outlined,
-                            message: balanceGapMessage(
-                              l10n,
-                              gaps.first,
-                              masked: AmountMask.of(context),
-                            ),
-                            detail: balanceGapWindow(context, gaps.first, now),
-                            actions: GapActions(
-                              onAdd: () => addBalanceGap(context, gaps.first),
-                              onNotNow: () =>
-                                  unawaited(dismissBalanceGap(ref, gaps.first)),
-                            ),
-                          ),
-                        ),
-                ),
-                const SizedBox(height: Space.s24),
-                Entrance(
-                  index: 1,
-                  child: HeroCard(
-                    amount: totals == null
-                        ? null
-                        : (_received ? totals.income : totals.spend),
-                    reading: reading,
-                    onRetry: summaryFailed && !reading
-                        ? () => ref.invalidate(monthSummaryProvider)
-                        : null,
-                    label: _received
-                        ? l10n.heroReceivedLabel(month)
-                        : l10n.heroSpentLabel(month),
-                    pill: pill,
-                    note: unsure > 0 ? l10n.heroUnsure(unsure) : null,
-                    onNote: () => context.push(
-                      Routes.transactionsFiltered(
-                        from: monthFirstDay,
-                        to: monthLastDay,
-                        unsureOnly: true,
-                      ),
-                    ),
-                    onPill: _received
-                        ? () => context.push(
-                            Routes.transactionsFiltered(
-                              from: monthFirstDay,
-                              to: monthLastDay,
-                              needsReviewOnly: true,
-                            ),
-                          )
-                        : null,
-                  ),
-                ),
-                // What friends owe you; hidden while loading or on error (#95).
-                if (owedToYou > 0) ...[
-                  const SizedBox(height: Space.s12),
-                  Entrance(
-                    index: 2,
-                    child: Align(
-                      alignment: AlignmentDirectional.centerStart,
-                      child: FincyPill(
-                        key: const ValueKey('owed-chip'),
-                        icon: Icons.call_split_rounded,
-                        label: l10n.homeOwedToYou(
-                          AmountMask.of(context)
-                              ? maskedAmount
-                              : formatRupees(Paise(owedToYou)),
-                        ),
-                        onTap: () => context.go(Routes.splits),
-                      ),
-                    ),
-                  ),
-                ],
-                // Open split invites: one tap to the Splits tab to answer.
-                if (invitesCount > 0) ...[
-                  const SizedBox(height: Space.s12),
-                  Entrance(
-                    index: 2,
-                    child: Align(
-                      alignment: AlignmentDirectional.centerStart,
-                      child: FincyPill(
-                        key: const ValueKey('invites-banner'),
-                        icon: Icons.mail_outline_rounded,
-                        label: l10n.homeInvitesBanner(invitesCount),
-                        onTap: () => context.go(Routes.splits),
-                      ),
-                    ),
-                  ),
-                ],
-                const SizedBox(height: Space.s16),
-                Entrance(
-                  index: 2,
-                  child: _Actions(
-                    add: FincyButton(
-                      label: l10n.homeAdd,
-                      icon: Icons.add_rounded,
-                      kind: FincyButtonKind.secondary,
-                      onPressed: () => context.push(Routes.add),
-                    ),
-                    swapLabel: _received
-                        ? l10n.heroSwapToSpent
-                        : l10n.heroSwapToReceived,
-                    onSwap: () => setState(() => _received = !_received),
-                    split: FincyButton(
-                      label: l10n.homeSplit,
-                      icon: Icons.call_split_rounded,
-                      kind: FincyButtonKind.secondary,
-                      onPressed: () =>
-                          showSplitDrawer(context, const SplitNewArgs()),
-                    ),
-                  ),
-                ),
-                const SizedBox(height: Space.s24),
-                Entrance(
-                  index: 3,
-                  child: RipplePulse(
-                    step: RippleStep.calendar,
-                    builder: (context, lit) => AnimatedContainer(
-                      duration: FincyDurations.m,
-                      decoration: BoxDecoration(
-                        borderRadius: BorderRadius.circular(Radii.card),
-                        boxShadow: [
-                          BoxShadow(
-                            color: colors.accent.withValues(
-                              alpha: lit ? RippleTokens.glowAlpha : 0,
-                            ),
-                            blurRadius: RippleTokens.glowBlur,
-                          ),
-                        ],
-                      ),
-                      child: _calendar(context, reading),
-                    ),
-                  ),
-                ),
-                Entrance(
-                  index: 4,
-                  // Each deck its own layer: one resizing or swiping never
-                  // repaints the other.
-                  child: const Column(
-                    children: [
-                      RepaintBoundary(
-                        child: TodaySection(
-                          padding: EdgeInsets.only(top: Space.s24),
-                        ),
-                      ),
-                      RepaintBoundary(
-                        child: JustPaidSection(
-                          padding: EdgeInsets.only(top: Space.s24),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                // Its own layer, like the Entrance items: the decks above
-                // resize it into place every frame without repainting it.
-                const RepaintBoundary(
-                  child: LinkSuggestionSection(
-                    padding: EdgeInsets.only(top: Space.s24),
-                  ),
-                ),
-                const SizedBox(height: Space.s24),
-                Entrance(
-                  index: 5,
-                  // As tall with or without "See all", so the empty panel
-                  // keeps the list's spacing under the title.
-                  child: ConstrainedBox(
-                    constraints: const BoxConstraints(
-                      minHeight: Space.minTarget,
-                    ),
-                    child: Center(
-                      child: SectionHeader(
-                        title: l10n.recentTitle,
-                        actionLabel: entries.isEmpty ? null : l10n.homeSeeAll,
-                        onAction: entries.isEmpty
-                            ? null
-                            : () => context.push(Routes.transactions),
-                      ),
-                    ),
-                  ),
-                ),
-              ],
+            child: reading
+                ? HomeReading(
+                    month: shownMonth,
+                    read: switch (status) {
+                      ImportRunning(:final progress) ||
+                      ImportRescanning(:final progress) => progress.scanned,
+                      _ => null,
+                    },
+                  )
+                : null,
+          ),
+        ),
+        if (!reading)
+          SliverToBoxAdapter(
+            child: _total(
+              context,
+              entries,
+              summary: summary,
+              failed: failed,
+              spend: daily,
+              spendFailed: spend != null && spend.hasError && daily == null,
+              month: month,
+              today: istNow(now).day,
+              monthLabel: shownMonth,
+            ),
+          ),
+        const SliverToBoxAdapter(
+          child: RepaintBoundary(
+            child: HomeAskStack(
+              padding: EdgeInsets.only(
+                left: Space.s12,
+                top: Space.s16,
+                right: Space.s12,
+              ),
             ),
           ),
         ),
         SliverPadding(
           padding: const EdgeInsets.symmetric(horizontal: Space.screen),
-          sliver: entries.isEmpty
-              ? SliverToBoxAdapter(child: _emptyRecent(context))
-              : RecentList(
-                  entries: withoutClubbedMembers(
-                    entries,
-                  ).take(RecentList.count).toList(),
-                  now: now,
-                  linked: linkedCounts(entries),
-                ),
+          sliver: RecentList(
+            entries: withoutClubbedMembers(entries).toList(),
+            now: now,
+            linked: linkedCounts(entries),
+            daySpend: {
+              for (final MapEntry(key: day, value: paise)
+                  in daily?.entries ?? const <MapEntry<int, Paise>>[])
+                DateTime.utc(month.year, month.month, day): paise,
+            },
+            onReview:
+                (ref.watch(todayPaymentsProvider).value ?? const []).isEmpty
+                ? null
+                : () => context.push(Routes.today),
+          ),
         ),
-        SliverToBoxAdapter(child: SizedBox(height: inset + Space.s16)),
+        SliverPadding(
+          padding: EdgeInsets.fromLTRB(
+            Space.screen,
+            Space.s24,
+            Space.screen,
+            inset + Space.s16,
+          ),
+          sliver: SliverToBoxAdapter(
+            child: FincyButton(
+              key: const ValueKey('home-see-all'),
+              label: l10n.homeAllPayments,
+              kind: FincyButtonKind.secondary,
+              onPressed: () => context.push(Routes.transactions),
+            ),
+          ),
+        ),
       ],
+    );
+  }
+
+  /// The Spent and Received words, the calendar, the number, the line of words
+  /// under it and the wave.
+  Widget _total(
+    BuildContext context,
+    List<LedgerEntry> entries, {
+    required MonthSummary? summary,
+    required bool failed,
+    required Map<int, Paise>? spend,
+    required bool spendFailed,
+    required YearMonth month,
+    required int today,
+    required String monthLabel,
+  }) {
+    final l10n = AppLocalizations.of(context);
+    final locale = Localizations.localeOf(context).toString();
+    final payments = wavePayments(entries, month, received: _received);
+    // A pick from another month is gone.
+    final day = _picked?.month == month ? _picked!.day : null;
+    Paise dayAmount(int d) => _received
+        ? Paise(
+            payments
+                .where((e) => istNow(e.occurredAt).day == d)
+                .fold(0, (sum, e) => sum + e.amount.value),
+          )
+        : spend?[d] ?? const Paise(0);
+    final total = summary == null
+        ? null
+        : day != null
+        ? (!_received && spend == null ? null : dayAmount(day))
+        : _received
+        ? summary.income
+        : summary.spend;
+    final date = day == null ? null : '$day $monthLabel';
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Padding(
+          padding: const EdgeInsetsDirectional.only(
+            start: Space.screen,
+            end: Space.s8,
+            top: Space.s8,
+          ),
+          child: Row(
+            children: [
+              Expanded(
+                child: FincyTabs(
+                  keyPrefix: 'home-tab',
+                  labels: [l10n.homeTabSpent, l10n.homeTabReceived],
+                  selected: _received ? 1 : 0,
+                  onChanged: (i) => setState(() => _received = i == 1),
+                ),
+              ),
+              FincyIconButton(
+                key: const ValueKey('home-calendar'),
+                icon: Icons.calendar_today_outlined,
+                label: l10n.insightsOpenCalendar,
+                onPressed: () =>
+                    context.push(Routes.calendarOf(month.year, month.month)),
+              ),
+            ],
+          ),
+        ),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: Space.screen),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              HeroCard(
+                amount: total,
+                label:
+                    date ??
+                    (_received
+                        ? l10n.heroReceivedLabel(monthLabel)
+                        : l10n.heroSpentLabel(monthLabel)),
+                onRetry: failed || (day != null && spendFailed && !_received)
+                    ? () => ref
+                        ..invalidate(monthSummaryProvider)
+                        ..invalidate(monthSpendProvider)
+                    : null,
+              ),
+              if (day != null)
+                Wrap(
+                  alignment: WrapAlignment.spaceBetween,
+                  spacing: Space.s12,
+                  children: [
+                    _Words(
+                      key: const ValueKey('home-day-open'),
+                      text: l10n.homeDayPayments(
+                        payments
+                            .where((e) => istNow(e.occurredAt).day == day)
+                            .length,
+                        '${weekdayName(DateTime.utc(month.year, month.month, day).weekday, locale)} $date',
+                      ),
+                      onTap: () => unawaited(
+                        showDaySheet(
+                          context,
+                          month: month,
+                          day: day,
+                          today: today,
+                        ),
+                      ),
+                    ),
+                    _Words(
+                      key: const ValueKey('home-whole-month'),
+                      text: l10n.homeWholeMonth,
+                      onTap: () => setState(() => _picked = null),
+                    ),
+                  ],
+                )
+              else if (summary != null)
+                ..._lines(context, summary, month, locale),
+            ],
+          ),
+        ),
+        const SizedBox(height: Space.s8),
+        HomeWave(
+          month: month,
+          today: today,
+          payments: payments,
+          picked: day,
+          received: _received,
+          dayAmount: dayAmount,
+          onPicked: (d) => setState(() => _picked = (month: month, day: d)),
+        ),
+      ],
+    );
+  }
+
+  /// The comparison (or what is left to review), then what is unsure.
+  List<Widget> _lines(
+    BuildContext context,
+    MonthSummary summary,
+    YearMonth month,
+    String locale,
+  ) {
+    final l10n = AppLocalizations.of(context);
+    // The IST days this month's counts cover, for the lists they open.
+    final first = DateTime.utc(month.year, month.month);
+    final last = DateTime.utc(month.year, month.month + 1, 0);
+    String? line;
+    if (_received) {
+      if (summary.needsReview > 0) {
+        line = l10n.heroToReview(summary.needsReview);
+      }
+    } else {
+      // Month so far against the same days of last month, from the provider
+      // the Insights Compare tile reads, so both show one figure (#121).
+      final compare = ref.watch(compareProvider(monthSoFarQuery)).value;
+      if (compare != null && compare.comparison.b.spend.value != 0) {
+        // b is above zero here, so the change is known.
+        final percent = percentChange(
+          compare.comparison.a.spend,
+          compare.comparison.b.spend,
+        )!;
+        final lastMonth = monthShort(
+          month.month == DateTime.january ? DateTime.december : month.month - 1,
+          locale,
+        );
+        line = percent == 0
+            ? l10n.heroSame(lastMonth)
+            : percent < 0
+            ? l10n.heroLess(percent.abs(), lastMonth)
+            : l10n.heroMore(percent, lastMonth);
+      }
+    }
+    return [
+      if (line != null)
+        _Words(
+          key: const ValueKey('hero-line'),
+          text: line,
+          onTap: _received
+              ? () => context.push(
+                  Routes.transactionsFiltered(
+                    from: first,
+                    to: last,
+                    needsReviewOnly: true,
+                  ),
+                )
+              : null,
+        ),
+      if (summary.unsure > 0)
+        _Words(
+          key: const ValueKey('hero-note'),
+          text: l10n.heroUnsure(summary.unsure),
+          onTap: () => context.push(
+            Routes.transactionsFiltered(
+              from: first,
+              to: last,
+              unsureOnly: true,
+            ),
+          ),
+        ),
+    ];
+  }
+
+  /// The poster while the ledger is empty, with the next useful step.
+  Widget _empty(BuildContext context, String month) {
+    final l10n = AppLocalizations.of(context);
+    final status = ref.watch(importControllerProvider);
+    final isIos = ref.watch(platformProvider) == TargetPlatform.iOS;
+    Widget add(String label, {bool quiet = false}) => FincyButton(
+      key: const ValueKey('empty-add'),
+      label: label,
+      kind: quiet ? FincyButtonKind.secondary : FincyButtonKind.primary,
+      onPressed: () => context.push(Routes.add),
+    );
+    Widget statement() => FincyButton(
+      key: const ValueKey('empty-import'),
+      label: l10n.homeImportStatement,
+      kind: FincyButtonKind.secondary,
+      onPressed: () => context.push(Routes.statementImport),
+    );
+    HomeEmpty nothing(String message) => HomeEmpty(
+      month: month,
+      title: l10n.homeEmptyTitle,
+      message: message,
+      actions: [add(l10n.homeEmptyAdd), statement()],
+    );
+    if (isIos) return nothing(l10n.homeEmptyIos);
+    final granted = ref.watch(smsPermissionGrantedProvider);
+    if (granted == null) {
+      return HomeEmpty(
+        month: month,
+        title: l10n.homeLoading,
+        message: l10n.homeEmptyMessage,
+        busy: true,
+      );
+    }
+    if (!granted) {
+      return HomeEmpty(
+        month: month,
+        title: l10n.homePermissionTitle,
+        message: l10n.homePermissionMessage,
+        actions: [
+          FincyButton(
+            key: const ValueKey('empty-allow-sms'),
+            label: l10n.homePermissionAction,
+            // Never asks directly: the disclosure comes first.
+            onPressed: () => context.push('/onboarding/sms'),
+          ),
+          add(l10n.homeAddByHand, quiet: true),
+        ],
+      );
+    }
+    if (status
+        case ImportRunning(:final progress) ||
+            ImportRescanning(:final progress)) {
+      return HomeEmpty(
+        month: month,
+        title: l10n.homeLoading,
+        message: l10n.importProgress(progress.scanned, progress.parsed),
+        busy: true,
+      );
+    }
+    return nothing(l10n.homeEmptyMessage);
+  }
+}
+
+/// A line of words under the number; tappable ones are underlined.
+class _Words extends StatelessWidget {
+  const _Words({super.key, required this.text, this.onTap});
+
+  final String text;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.fincyColors;
+    final words = Text(
+      text,
+      style: FincyType.p.copyWith(
+        color: colors.soft,
+        decoration: onTap == null ? null : TextDecoration.underline,
+        decorationColor: colors.faint,
+      ),
+    );
+    if (onTap == null) return words;
+    return Semantics(
+      button: true,
+      child: ControlTap(
+        onTap: onTap!,
+        radius: Radii.small,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: Space.minTarget),
+          child: Align(
+            widthFactor: 1,
+            heightFactor: 1,
+            alignment: AlignmentDirectional.centerStart,
+            child: words,
+          ),
+        ),
+      ),
     );
   }
 }
 
-/// A notice banner under the greeting, with the gap above it. It sits in a
-/// [Reveal], so one coming or going (a dismissed nudge) opens or closes its
-/// space on the size spring instead of moving the page at once.
-class _Notice extends StatelessWidget {
-  const _Notice({required this.child});
+/// "Owed to you" between two hairlines; opens Splits.
+class _OwedRow extends StatelessWidget {
+  const _OwedRow({required this.amount});
 
-  final Widget child;
+  final String amount;
 
   @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.only(top: Space.s16),
-    child: child,
-  );
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final colors = context.fincyColors;
+    final rule = BorderSide(color: colors.line);
+    return Semantics(
+      button: true,
+      label: l10n.homeOwedToYou(amount),
+      excludeSemantics: true,
+      onTap: () => context.go(Routes.splits),
+      child: ControlTap(
+        key: const ValueKey('owed-chip'),
+        radius: Radii.small,
+        onTap: () => context.go(Routes.splits),
+        child: DecoratedBox(
+          decoration: BoxDecoration(
+            border: Border(top: rule, bottom: rule),
+          ),
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: Space.s48 + Space.s16),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    l10n.homeOwedLabel,
+                    style: FincyType.body.copyWith(color: colors.text),
+                  ),
+                ),
+                const SizedBox(width: Space.s12),
+                Text(
+                  amount,
+                  style: FincyType.amount.copyWith(color: colors.text),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
 }
 
-/// A card the height of an empty state, holding a calendar-card stand-in.
-class _CalendarWait extends StatelessWidget {
-  const _CalendarWait({required this.child});
-
-  final Widget child;
-
-  @override
-  Widget build(BuildContext context) => FincyCard(
-    child: SizedBox(height: Sizes.emptyCardHeight, child: child),
-  );
-}
-
-/// The top edge of the page body fades into the background, so the hero art
-/// and anything scrolling past the status bar meet it without a hard line.
+/// The top edge of the page fades into the background, so anything scrolling
+/// past the status bar meets it without a hard line.
 class _StatusBarScrim extends StatelessWidget {
   const _StatusBarScrim({super.key});
 
@@ -675,230 +753,6 @@ class _StatusBarScrim extends StatelessWidget {
             ),
           ),
         ),
-      ),
-    );
-  }
-}
-
-/// A compact panel where the recent list would be: icon (or a spinner while
-/// busy), title, message and an optional next action. Under reduced motion the
-/// spinner gives way to the inbox icon.
-class _EmptyRecent extends StatelessWidget {
-  const _EmptyRecent({
-    required this.title,
-    required this.message,
-    this.action,
-    this.busy = false,
-  });
-
-  final String title;
-  final String message;
-  final Widget? action;
-  final bool busy;
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = context.fincyColors;
-    final text = Theme.of(context).textTheme;
-    final spin = busy && !MediaQuery.disableAnimationsOf(context);
-    return Semantics(
-      liveRegion: busy,
-      child: FincyCard(
-        radius: Radii.card,
-        padding: FincyCard.inset,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Center(
-              child: ExcludeSemantics(
-                child: spin
-                    ? SizedBox.square(
-                        dimension: Space.s32,
-                        child: CircularProgressIndicator(
-                          strokeWidth: Sizes.spinnerStroke,
-                          color: colors.accent,
-                        ),
-                      )
-                    : Icon(
-                        Icons.inbox_outlined,
-                        size: Space.s32,
-                        color: colors.text3,
-                      ),
-              ),
-            ),
-            const SizedBox(height: Space.s12),
-            Text(title, textAlign: TextAlign.center, style: text.titleMedium),
-            const SizedBox(height: Space.s8),
-            Text(
-              message,
-              textAlign: TextAlign.center,
-              style: text.bodyMedium!.copyWith(color: colors.text2),
-            ),
-            if (action != null) ...[const SizedBox(height: Space.s16), action!],
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-/// Add, ⇅ and Split in a row; stacked, with the swap as a labelled button,
-/// at large text sizes.
-class _Actions extends StatelessWidget {
-  const _Actions({
-    required this.add,
-    required this.swapLabel,
-    required this.onSwap,
-    required this.split,
-  });
-
-  final Widget add;
-  final String swapLabel;
-  final VoidCallback onSwap;
-  final Widget split;
-
-  @override
-  Widget build(BuildContext context) {
-    if (stackButtons(context)) {
-      return Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          add,
-          const SizedBox(height: Space.s12),
-          FincyButton(
-            key: const ValueKey('hero-swap'),
-            label: swapLabel,
-            icon: Icons.swap_vert_rounded,
-            kind: FincyButtonKind.secondary,
-            onPressed: onSwap,
-          ),
-          const SizedBox(height: Space.s12),
-          split,
-        ],
-      );
-    }
-    return Row(
-      children: [
-        Expanded(child: add),
-        const SizedBox(width: Space.s12),
-        _SwapButton(
-          key: const ValueKey('hero-swap'),
-          label: swapLabel,
-          onPressed: onSwap,
-        ),
-        const SizedBox(width: Space.s12),
-        Expanded(child: split),
-      ],
-    );
-  }
-}
-
-/// The round ⇅ button between Add and Split.
-class _SwapButton extends StatelessWidget {
-  const _SwapButton({super.key, required this.label, required this.onPressed});
-
-  final String label;
-  final VoidCallback onPressed;
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = context.fincyColors;
-    return Semantics(
-      button: true,
-      label: label,
-      excludeSemantics: true,
-      child: FincyCard(
-        radius: Radii.pill,
-        onTap: onPressed,
-        child: SizedBox.square(
-          dimension: Sizes.button,
-          child: Icon(Icons.swap_vert_rounded, color: colors.text),
-        ),
-      ),
-    );
-  }
-}
-
-/// Shown above the hero when the ledger has data but new messages are not
-/// arriving (SMS access off, or the last check failed): the numbers are real
-/// but may be behind.
-class _NoticeBanner extends StatelessWidget {
-  const _NoticeBanner({
-    required this.icon,
-    required this.message,
-    this.actionLabel,
-    this.actionKey,
-    this.onAction,
-    this.detail,
-    this.actions,
-    this.dismissLabel,
-    this.dismissKey,
-    this.onDismiss,
-  });
-
-  final IconData icon;
-  final String message;
-  final String? actionLabel;
-  final Key? actionKey;
-  final VoidCallback? onAction;
-
-  /// A smaller line under the message.
-  final String? detail;
-
-  /// Buttons that replace the one [actionLabel] button.
-  final Widget? actions;
-
-  /// A close button after the message, when the notice can be hidden.
-  final String? dismissLabel;
-  final Key? dismissKey;
-  final VoidCallback? onDismiss;
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = context.fincyColors;
-    return FincyCard(
-      radius: Radii.card,
-      padding: FincyCard.inset,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Row(
-            children: [
-              ExcludeSemantics(child: Icon(icon, color: colors.text3)),
-              const SizedBox(width: Space.s12),
-              Expanded(
-                child: Text(
-                  message,
-                  style: Theme.of(context).textTheme.bodyMedium,
-                ),
-              ),
-              if (onDismiss != null)
-                IconButton(
-                  key: dismissKey,
-                  tooltip: dismissLabel,
-                  icon: const Icon(Icons.close),
-                  color: colors.text3,
-                  constraints: const BoxConstraints(
-                    minWidth: Space.minTarget,
-                    minHeight: Space.minTarget,
-                  ),
-                  onPressed: onDismiss,
-                ),
-            ],
-          ),
-          if (detail != null) ...[
-            const SizedBox(height: Space.s4),
-            Text(detail!, style: Theme.of(context).textTheme.bodySmall),
-          ],
-          const SizedBox(height: Space.s12),
-          actions ??
-              FincyButton(
-                key: actionKey,
-                label: actionLabel!,
-                kind: FincyButtonKind.secondary,
-                onPressed: onAction,
-              ),
-        ],
       ),
     );
   }

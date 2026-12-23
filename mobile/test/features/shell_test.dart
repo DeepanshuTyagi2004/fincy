@@ -104,8 +104,8 @@ void main() {
       expect(find.text('CHAI POINT · ₹120'), findsOneWidget);
       expect(find.text('SWIGGY · ₹250'), findsOneWidget);
       expect(find.textContaining('BIGBASKET'), findsNothing);
-      expect(_inChooser('Split'), findsOneWidget);
-      expect(_inChooser('Add expense'), findsOneWidget);
+      expect(_inChooser('Split a bill'), findsOneWidget);
+      expect(_inChooser('Add a payment'), findsOneWidget);
       // The whole card, its bottom row too, sits above the nav bar.
       expect(
         tester.getBottomLeft(find.byType(Chooser)).dy,
@@ -150,7 +150,8 @@ void main() {
       await tester.tap(_plus);
       await tester.pumpAndSettle();
       expect(turns(), closeTo(.125, 1e-9));
-      expect(find.bySemanticsLabel('Close'), findsOneWidget);
+      // The + and the sheet's own X.
+      expect(find.bySemanticsLabel('Close'), findsNWidgets(2));
       await tester.tap(_plus);
       await tester.pumpAndSettle();
       expect(turns(), 0);
@@ -188,19 +189,19 @@ void main() {
       final engine = await openEngine(tester, messages: sampleMessages);
       await pumpApp(tester, engine);
       expect(
-        find.semantics.byLabel(RegExp(r'Opens the calendar$')),
+        find.semantics.byLabel('Spent in December'),
         findsOneWidget,
       );
       await tester.tap(_plus);
       await tester.pumpAndSettle();
       expect(
-        find.semantics.byLabel(RegExp(r'Opens the calendar$')),
+        find.semantics.byLabel('Spent in December'),
         findsNothing,
       );
       await tester.tap(_plus);
       await tester.pumpAndSettle();
       expect(
-        find.semantics.byLabel(RegExp(r'Opens the calendar$')),
+        find.semantics.byLabel('Spent in December'),
         findsOneWidget,
       );
       handle.dispose();
@@ -217,7 +218,7 @@ void main() {
       await pumpApp(tester, engine);
       await tester.tap(_plus);
       await tester.pumpAndSettle();
-      await tester.tap(_inChooser('Split'));
+      await tester.tap(_inChooser('Split a bill'));
       await tester.pumpAndSettle();
       expect(find.byType(Chooser), findsNothing);
       expect(find.byType(SplitForm), findsOneWidget);
@@ -229,7 +230,7 @@ void main() {
       await tester.tap(_plus);
       await tester.pumpAndSettle();
       expect(find.text('Split a recent payment'), findsNothing);
-      await tester.tap(find.text('Add expense'));
+      await tester.tap(_inChooser('Add a payment'));
       await tester.pumpAndSettle();
       expect(find.byType(AddExpensePage), findsOneWidget);
     });
@@ -274,8 +275,9 @@ void main() {
       await tester.pump();
       expect(find.byType(Chooser), findsOneWidget);
       expect(tester.hasRunningAnimations, isFalse);
-      // The top of the scrim, clear of the card.
-      await tester.tapAt(tester.getTopLeft(_scrim) + const Offset(20, 20));
+      // The margin beside the card.
+      await tester.tapAt(tester.getTopLeft(_scrim) + const Offset(4, 120));
+      await tester.pump();
       await tester.pump();
       expect(find.byType(Chooser), findsNothing);
     });
@@ -296,7 +298,7 @@ void main() {
         await tester.tap(_plus);
         await tester.pumpAndSettle();
         expect(tester.takeException(), isNull);
-        expect(find.text('Add expense'), findsOneWidget);
+        expect(find.text('Add a payment'), findsOneWidget);
         await tester.tap(_tab(3));
         await tester.pumpAndSettle();
         expect(tester.takeException(), isNull);

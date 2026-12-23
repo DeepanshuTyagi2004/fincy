@@ -449,11 +449,11 @@ class AppLocalizationsEn extends AppLocalizations {
   String get debugReportUnknown => 'Unknown format';
 
   @override
-  String get welcomeTitle => 'Welcome to Fincy';
+  String get welcomeTitle => 'Your spending adds itself up.';
 
   @override
   String get welcomeBody =>
-      'Fincy turns your bank messages into a clear picture of your money. Your messages stay on your phone.';
+      'Fincy reads your bank messages on this phone. It asks only when unsure, and splits bills with friends. Your messages never leave the phone.';
 
   @override
   String get welcomeContinue => 'Continue';
@@ -1761,7 +1761,8 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get otpAutoRead => 'Reading the code from SMS';
+  String get otpAutoRead =>
+      'Fincy is reading the code from your SMS. You can also type it.';
 
   @override
   String otpResendIn(String time) {
@@ -6801,7 +6802,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get settleNoPayments =>
-      'No recent payments. Search, or type an amount below.';
+      'No recent payments. Add it by hand, or as cash.';
 
   @override
   String get settleNoMatch => 'No payment matches.';
@@ -9063,4 +9064,144 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get bankSampleNote =>
       'Names and UPI IDs are hidden where Fincy can spot them. Read the preview before you send.';
+
+  @override
+  String get welcomeBodyIos =>
+      'Fincy reads your bank emails and statements on this phone. It asks only when unsure, and splits bills with friends.';
+
+  @override
+  String get welcomeExample => 'An example, not your money';
+
+  @override
+  String get welcomeExampleTotal => 'Spent this month';
+
+  @override
+  String get welcomeExampleAmount => '₹24,759';
+
+  @override
+  String get welcomeExampleCab => 'Cab ride';
+
+  @override
+  String get welcomeExampleCabAmount => '₹184';
+
+  @override
+  String get welcomeExamplePower => 'Electricity bill';
+
+  @override
+  String get welcomeExamplePowerAmount => '₹1,264';
+
+  @override
+  String get welcomeExampleTea => 'Tea stall';
+
+  @override
+  String get welcomeExampleTeaAmount => '₹172';
+
+  @override
+  String get welcomeExampleGroceries => 'Groceries';
+
+  @override
+  String get welcomeExampleGroceriesAmount => '₹491';
+
+  @override
+  String get signInPhoneDigits => '10 digits';
+
+  @override
+  String get signInTruecallerShort => 'One-tap';
+
+  @override
+  String get signInGoogleShort => 'Google';
+
+  @override
+  String get signInAppleShort => 'Apple';
+
+  @override
+  String get practiceTitle => 'Swipe right for yes, left for later.';
+
+  @override
+  String get practiceBody =>
+      'When Fincy is not sure, it asks. Try it on this card.';
+
+  @override
+  String get practiceWho => 'Example: Ramesh Kumar';
+
+  @override
+  String get practiceQuestion => '₹640 for groceries?';
+
+  @override
+  String get practiceWhy =>
+      'Yesterday, 9:42 pm. Your last 4 payments to Ramesh were groceries.';
+
+  @override
+  String get practiceYes => 'Yes';
+
+  @override
+  String get practiceLater => 'Later';
+
+  @override
+  String get practiceDoneYes => 'That is a yes. Fincy saves it and learns.';
+
+  @override
+  String get practiceDoneLater => 'Left for later. Fincy asks again.';
+
+  @override
+  String get disclosurePromise => 'Your messages stay on this phone.';
+
+  @override
+  String get lockTouch => 'Touch to unlock';
+
+  @override
+  String get emailSampleLabel => 'Example';
+
+  @override
+  String get emailSampleFrom => 'From alerts@yourbank.com';
+
+  @override
+  String get emailSampleSubject => 'Transaction alert for card ••1234';
+
+  @override
+  String get emailSampleAmount => '₹1,299';
+
+  @override
+  String get emailSamplePayee => 'Online shopping';
+
+  @override
+  String get notifSampleApp1 => 'A payment app';
+
+  @override
+  String get notifSample1 => 'You paid ₹180 to a tea stall';
+
+  @override
+  String get notifSampleApp2 => 'Your bank app';
+
+  @override
+  String get notifSample2 => '₹1,264 debited for electricity';
+
+  @override
+  String get notifSampleClock => '9:41';
+
+  @override
+  String importSpentIn(String month) {
+    return 'Spent in $month';
+  }
+
+  @override
+  String get popupSignInWhy => 'Your number is how friends find you.';
+
+  @override
+  String popupSavedAs(String category) {
+    return 'Saved as $category';
+  }
+
+  @override
+  String popupSavedLine(String amount, String payee) {
+    return '$amount to $payee';
+  }
+
+  @override
+  String get popupFailedTitle => 'That did not save';
+
+  @override
+  String popupFailedBody(String category, String amount) {
+    return 'Your answer, $category for $amount, is still here.';
+  }
 }

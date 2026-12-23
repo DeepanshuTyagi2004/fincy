@@ -965,7 +965,10 @@ void main() {
         ],
       );
       expect(find.text('New pattern: Weekday morning rides'), findsOneWidget);
-      expect(find.text('Open Insights to say yes or no.'), findsOneWidget);
+      expect(
+        find.textContaining('Open Insights to say yes or no.'),
+        findsOneWidget,
+      );
       expect(find.byIcon(Icons.auto_awesome_outlined), findsOneWidget);
       await tester.tap(find.text('New pattern: Weekday morning rides'));
       await tester.pumpAndSettle();

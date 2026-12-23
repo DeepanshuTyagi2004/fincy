@@ -2,13 +2,14 @@ import 'package:fincy/app/format.dart';
 import 'package:fincy/app/mask_amounts.dart';
 import 'package:fincy/features/home/hero_card.dart';
 import 'package:fincy/features/shell/chooser.dart';
-import 'package:fincy/features/calendar/month_calendar_card.dart';
+import 'package:fincy/features/transaction/transaction_row.dart';
 import 'package:fincy/widgets/amount_text.dart';
 import 'package:fincy_engine/fincy_engine.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../support/home_finders.dart';
 import '../support/memory_key_store.dart';
 import '../support/pump_fincy.dart';
 import '../support/shell_harness.dart';
@@ -33,22 +34,17 @@ void main() {
       expect(find.byType(AmountText), findsWidgets);
     });
 
-    shellTest('on: hero, calendar card and rows show the mask', (tester) async {
+    shellTest('on: the big number, the day totals and rows show the mask', (
+      tester,
+    ) async {
       await _openHome(tester, hide: true);
-      final hero = find.descendant(
-        of: find.byType(HeroCard),
-        matching: _masked(),
-      );
-      expect(hero, findsOneWidget);
-      // The month total and the weeks begun (Dec 1-6, 7-13 on the test clock).
-      final card = find.descendant(
-        of: find.byType(MonthCalendarCard),
-        matching: find.textContaining(maskedAmount, findRichText: true),
-      );
-      expect(card, findsWidgets);
-      // The hero, the card's masks, every row (five), and nothing with a rupee figure is left.
-      expect(_masked(), findsNWidgets(1 + 5 + card.evaluate().length));
+      expect(heroMasked, findsOneWidget);
+      // Every row's amount and each day's total.
+      final rows = find.byType(TransactionRow).evaluate().length;
+      expect(rows, greaterThanOrEqualTo(5));
+      expect(_masked().evaluate().length, greaterThan(rows));
       expect(find.textContaining('₹4', findRichText: true), findsNothing);
+      expect(find.textContaining('₹3,8', findRichText: true), findsNothing);
     });
 
     shellTest('on: the + chooser over Home masks its amounts too', (
@@ -79,17 +75,11 @@ void main() {
       await _openHome(tester, hide: true);
       await tester.tap(find.byType(HeroCard));
       await tester.pump();
-      expect(
-        find.descendant(of: find.byType(HeroCard), matching: _masked()),
-        findsNothing,
-      );
+      expect(heroMasked, findsNothing);
       // The rest stays hidden while the hero peeks.
       expect(_masked(), findsWidgets);
       await tester.pump(peekDuration + const Duration(milliseconds: 100));
-      expect(
-        find.descendant(of: find.byType(HeroCard), matching: _masked()),
-        findsOneWidget,
-      );
+      expect(heroMasked, findsOneWidget);
     });
 
     shellTest('a tap does nothing while amounts are shown', (tester) async {

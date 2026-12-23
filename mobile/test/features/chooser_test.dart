@@ -1,5 +1,5 @@
 import 'package:fincy/features/shell/chooser.dart';
-import 'package:fincy/widgets/fincy_card.dart';
+import 'package:fincy/widgets/control_tap.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -42,6 +42,9 @@ void main() {
           onChip: (_) {},
           onSplit: () {},
           onAddExpense: () {},
+          onAddReceived: () {},
+          onImport: () {},
+          onClose: () {},
         ),
       );
 
@@ -75,18 +78,23 @@ void main() {
       await pumpFincy(
         tester,
         Scaffold(
-          body: Chooser(
-            animation: controller,
-            recents: [entry(paise: 18900)],
-            onChip: (_) {},
-            onSplit: () {},
-            onAddExpense: () {},
+          body: SingleChildScrollView(
+            child: Chooser(
+              animation: controller,
+              recents: [entry(paise: 18900)],
+              onChip: (_) {},
+              onSplit: () {},
+              onAddExpense: () {},
+              onAddReceived: () {},
+              onImport: () {},
+              onClose: () {},
+            ),
           ),
         ),
         textScale: scale,
       );
       final label = find.textContaining('Swiggy');
-      final card = find.ancestor(of: label, matching: find.byType(FincyCard));
+      final card = find.ancestor(of: label, matching: find.byType(ControlTap));
       final box = tester.getRect(card.first);
       final text = tester.getRect(label);
       expect(
@@ -95,4 +103,54 @@ void main() {
       );
     });
   }
+
+  testWidgets('each choice is offered once, split first, scan only when on', (
+    tester,
+  ) async {
+    final controller = AnimationController(
+      vsync: tester,
+      value: 1,
+      duration: const Duration(milliseconds: 100),
+    );
+    addTearDown(controller.dispose);
+    final tapped = <String>[];
+    Widget chooser({VoidCallback? onScan}) => Scaffold(
+      body: SingleChildScrollView(
+        child: Chooser(
+          animation: controller,
+          recents: const [],
+          onChip: (_) {},
+          onSplit: () => tapped.add('split'),
+          onAddExpense: () => tapped.add('add'),
+          onAddReceived: () => tapped.add('received'),
+          onImport: () => tapped.add('import'),
+          onClose: () => tapped.add('close'),
+          onScan: onScan,
+        ),
+      ),
+    );
+    await pumpFincy(tester, chooser(), size: const Size(390, 1200));
+    expect(find.text('Scan to pay'), findsNothing);
+    for (final label in [
+      'Split a bill',
+      'Add a payment',
+      'Add money received',
+      'Import a statement',
+    ]) {
+      await tester.tap(find.text(label));
+    }
+    await tester.tap(find.byKey(const ValueKey('chooser-close')));
+    expect(tapped, ['split', 'add', 'received', 'import', 'close']);
+    expect(
+      tester.getTopLeft(find.text('Split a bill')).dy,
+      lessThan(tester.getTopLeft(find.text('Add a payment')).dy),
+    );
+    await pumpFincy(
+      tester,
+      chooser(onScan: () => tapped.add('scan')),
+      size: const Size(390, 1200),
+    );
+    await tester.tap(find.byIcon(Icons.qr_code_scanner));
+    expect(tapped.last, 'scan');
+  });
 }

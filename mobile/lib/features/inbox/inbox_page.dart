@@ -7,27 +7,32 @@ import '../../app/format.dart';
 import '../../app/providers.dart';
 import '../../app/routes.dart';
 import '../../app/theme/fincy_colors.dart';
+import '../../app/theme/fincy_type.dart';
 import '../../app/theme/tokens.dart';
-import '../../app/theme/txinbox_tokens.dart';
 import '../../l10n/gen/app_localizations.dart';
+import '../../widgets/app_tile.dart';
+import '../../widgets/confirm_dialog.dart';
+import '../../widgets/fincy_button.dart';
+import '../../widgets/fincy_icon_button.dart';
 import '../../widgets/fincy_scaffold.dart';
-import '../../widgets/fincy_card.dart';
-import '../../widgets/rings.dart';
-import '../../widgets/satellite.dart';
+import '../../widgets/list_row.dart';
 import '../../widgets/screen_header.dart';
+import '../../widgets/section_header.dart';
 import '../transaction/entry_display.dart';
 import '../transaction/pattern_label.dart';
 import '../transaction/txn_tile.dart';
 import 'inbox_store.dart';
 
-/// The notifications inbox: payments and new patterns (budget, split and
-/// security notices have no sender yet), newest first, unread ones marked. Tapping one reads it.
+/// The notifications inbox by day: payments and new patterns (budget, split
+/// and security notices have no sender yet), newest first, unread ones marked
+/// "New". Tapping one reads it.
 class InboxPage extends ConsumerWidget {
   const InboxPage({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
+    final colors = context.fincyColors;
     final items = ref.watch(inboxProvider);
     final notifier = ref.read(inboxProvider.notifier);
     final unread = ref.watch(inboxUnreadProvider);
@@ -37,93 +42,89 @@ class InboxPage extends ConsumerWidget {
       for (final e in ref.watch(ledgerProvider).value ?? const <LedgerEntry>[])
         e.id: e,
     };
-    LedgerEntry? entryOf(InboxItem item) =>
-        current[item.entry?.id] ?? item.entry;
+    final ist = istNow(ref.watch(nowProvider));
+    final midnight = istDayStartUtc(ist.year, ist.month, ist.day);
+    bool isToday(InboxItem item) => !item.at.isBefore(midnight);
     final inset = FincyContentInset.of(context);
-    final colors = context.fincyColors;
-    final text = Theme.of(context).textTheme;
-    final header = FincyScreenHeader(
-      title: l10n.inboxTitle,
-      action: items.isEmpty
-          ? null
-          : PopupMenuButton<bool>(
-              key: const ValueKey('inbox-menu'),
-              icon: Icon(Icons.more_horiz_rounded, color: colors.text),
-              onSelected: (all) =>
-                  all ? notifier.markAllRead() : notifier.clear(),
-              itemBuilder: (_) => [
-                if (unread > 0)
-                  PopupMenuItem(
-                    value: true,
-                    child: Text(l10n.inboxMarkAllRead),
-                  ),
-                PopupMenuItem(value: false, child: Text(l10n.inboxClear)),
-              ],
-            ),
-    );
-    // The header scrolls with the list (prototype), so rows never slide
-    // under a fixed bar and get cut off.
+
+    Future<void> clear() async {
+      final sure = await confirmDestructive(
+        context,
+        title: l10n.inboxClearTitle,
+        message: l10n.inboxClearMessage,
+        confirmLabel: l10n.inboxClear,
+        cancelLabel: l10n.inboxClearCancel,
+      );
+      if (sure == true) notifier.clear();
+    }
+
+    Widget row(InboxItem item) {
+      final entry = current[item.entry?.id] ?? item.entry;
+      return _InboxRow(
+        key: ValueKey('inbox-${item.id}'),
+        item: item,
+        entry: entry,
+        onTap: () {
+          notifier.markRead(item.id);
+          final target = _target(item, entry);
+          if (target != null) context.push(target);
+        },
+      );
+    }
+
+    List<Widget> section(String title, Iterable<InboxItem> rows) => [
+      if (rows.isNotEmpty) ...[
+        const SizedBox(height: Space.s16),
+        SectionHeader(title: title),
+        for (final item in rows) row(item),
+      ],
+    ];
+
     return FincyScaffold(
+      // The header scrolls with the list, so rows never slide under a fixed
+      // bar and get cut off.
       body: ListView(
         padding: EdgeInsets.only(bottom: inset + Space.s16),
         children: [
-          header,
+          FincyScreenHeader(
+            title: l10n.inboxTitle,
+            action: items.isEmpty
+                ? null
+                : Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      if (unread > 0)
+                        FincyIconButton(
+                          key: const ValueKey('inbox-read-all'),
+                          icon: Icons.done_all_rounded,
+                          label: l10n.inboxMarkAllRead,
+                          onPressed: notifier.markAllRead,
+                        ),
+                      FincyIconButton(
+                        key: const ValueKey('inbox-clear'),
+                        icon: Icons.delete_outline_rounded,
+                        label: l10n.inboxClear,
+                        onPressed: clear,
+                      ),
+                    ],
+                  ),
+          ),
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: Space.screen),
             child: items.isEmpty
-                // Nothing to read: the hero with the message right under
-                // it, no second bell and no "0 new" chip.
-                ? Column(
-                    key: const ValueKey('inbox-empty'),
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      const _Hero(unread: 0, total: 0),
-                      Semantics(
-                        header: true,
-                        child: Text(
-                          l10n.inboxEmptyTitle,
-                          textAlign: TextAlign.center,
-                          style: text.titleLarge,
-                        ),
-                      ),
-                      const SizedBox(height: Space.s8),
-                      Text(
-                        l10n.inboxEmptyMessage,
-                        textAlign: TextAlign.center,
-                        style: text.bodyMedium!.copyWith(color: colors.text2),
-                      ),
-                    ],
-                  )
+                ? const _Empty(key: ValueKey('inbox-empty'))
                 : Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      _Hero(unread: unread, total: items.length),
-                      FincyCard(
-                        padding: EdgeInsets.zero,
-                        child: Material(
-                          type: MaterialType.transparency,
-                          child: Column(
-                            children: [
-                              for (var i = 0; i < items.length; i++) ...[
-                                if (i > 0)
-                                  Divider(height: 1, color: colors.line),
-                                _InboxRow(
-                                  key: ValueKey('inbox-${items[i].id}'),
-                                  item: items[i],
-                                  entry: entryOf(items[i]),
-                                  onTap: () {
-                                    notifier.markRead(items[i].id);
-                                    final target = _target(
-                                      items[i],
-                                      entryOf(items[i]),
-                                    );
-                                    if (target != null) context.push(target);
-                                  },
-                                ),
-                              ],
-                            ],
-                          ),
+                      if (unread > 0)
+                        Text(
+                          l10n.inboxNewCount(unread),
+                          style: FincyType.s.copyWith(color: colors.soft),
                         ),
+                      ...section(l10n.transactionsToday, items.where(isToday)),
+                      ...section(
+                        l10n.inboxEarlier,
+                        items.where((i) => !isToday(i)),
                       ),
                     ],
                   ),
@@ -146,51 +147,58 @@ String? _target(InboxItem item, LedgerEntry? entry) => switch (item.kind) {
   _ => null,
 };
 
-/// The bell inside turning rings, with how many are new and how many in all
-/// (prototype `#ntHero`).
-class _Hero extends StatelessWidget {
-  const _Hero({required this.unread, required this.total});
-
-  final int unread;
-  final int total;
+/// Nothing here: what will arrive, and the way back.
+class _Empty extends StatelessWidget {
+  const _Empty({super.key});
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final colors = context.fincyColors;
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: Space.s16),
-      child: Center(
-        child: Rings(
-          size: TxInboxTokens.inboxRings,
-          ringCount: 2,
-          center: FincyCard(
-            radius: Radii.pill,
-            child: SizedBox.square(
-              dimension: TxInboxTokens.inboxBell,
-              child: Icon(
-                Icons.notifications_none_rounded,
-                color: colors.text,
-                size: Sizes.tileIcon,
-              ),
-            ),
+    Widget arrives(IconData icon, String title, String when, String route) =>
+        ListRow(
+          leading: FincyAppTile.icon(icon, color: colors.text),
+          title: title,
+          subtitle: when,
+          trailing: Icon(Icons.chevron_right_rounded, color: colors.soft),
+          onTap: () => context.push(route),
+        );
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        const SizedBox(height: Space.s32),
+        Semantics(
+          header: true,
+          child: Text(
+            l10n.inboxEmptyTitle,
+            style: FincyType.say48.copyWith(color: colors.text),
           ),
-          satellites: [
-            if (total > 0)
-              RingSatellite(
-                angle: TxInboxTokens.newAngle,
-                ring: 2,
-                child: Satellite(label: l10n.inboxNewCount(unread)),
-              ),
-            if (total > 0)
-              RingSatellite(
-                angle: TxInboxTokens.totalAngle,
-                ring: 2,
-                child: Satellite(label: l10n.inboxTotalCount(total)),
-              ),
-          ],
         ),
-      ),
+        const SizedBox(height: Space.s12),
+        Text(
+          l10n.inboxArrives,
+          style: FincyType.body.copyWith(color: colors.soft),
+        ),
+        const SizedBox(height: Space.s24),
+        arrives(
+          Icons.payments_outlined,
+          l10n.inboxArrivesPayments,
+          l10n.inboxArrivesPaymentsWhen,
+          Routes.transactions,
+        ),
+        arrives(
+          Icons.auto_awesome_outlined,
+          l10n.inboxArrivesPatterns,
+          l10n.inboxArrivesPatternsWhen,
+          Routes.insightsPatterns,
+        ),
+        const SizedBox(height: Space.s32),
+        FincyButton(
+          label: l10n.justPaidBackHome,
+          onPressed: () =>
+              context.canPop() ? context.pop() : context.go(Routes.home),
+        ),
+      ],
     );
   }
 }
@@ -240,90 +248,26 @@ class _InboxRow extends StatelessWidget {
     final body = pattern == null ? item.body : l10n.inboxPatternBody;
     final icon = switch (item.kind) {
       // A payment shows its TxnTile instead of an icon.
-      InboxKind.payment => null,
+      InboxKind.payment => Icons.payments_outlined,
       InboxKind.budget => Icons.pie_chart_outline_rounded,
       InboxKind.split => Icons.call_split_rounded,
       InboxKind.security => Icons.lock_outline,
       InboxKind.pattern => Icons.auto_awesome_outlined,
     };
-    final text = Theme.of(context).textTheme;
-    return Semantics(
-      container: true,
-      button: true,
-      excludeSemantics: true,
-      label: [
+    final footer = item.read ? when : '$when · ${l10n.inboxNew}';
+    return ListRow(
+      leading: entry != null
+          ? TxnTile(entry: entry)
+          : FincyAppTile.icon(icon, color: colors.text),
+      title: title,
+      subtitle: body == null || body.isEmpty ? footer : '$body\n$footer',
+      semanticsLabel: [
         if (!item.read) l10n.inboxUnread,
         title,
         if (body != null && body.isNotEmpty) body,
         when,
       ].join('. '),
-      child: InkWell(
-        onTap: onTap,
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(minHeight: Space.minTarget),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(
-              horizontal: LitTokens.padX,
-              vertical: Space.s12,
-            ),
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                SizedBox(
-                  width: TxInboxTokens.dotColumn,
-                  height: TxInboxTokens.iconColumn,
-                  child: item.read
-                      ? null
-                      : Center(
-                          child: DecoratedBox(
-                            decoration: BoxDecoration(
-                              color: colors.accent,
-                              shape: BoxShape.circle,
-                            ),
-                            child: const SizedBox.square(
-                              dimension: Sizes.badgeDot,
-                            ),
-                          ),
-                        ),
-                ),
-                const SizedBox(width: Space.s12),
-                if (entry != null)
-                  TxnTile(entry: entry)
-                else
-                  SizedBox.square(
-                    dimension: TxInboxTokens.iconColumn,
-                    child: Icon(
-                      icon,
-                      color: colors.text,
-                      size: TxInboxTokens.iconColumn,
-                    ),
-                  ),
-                const SizedBox(width: Space.s12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(title, style: text.titleMedium),
-                      if (body != null && body.isNotEmpty) ...[
-                        const SizedBox(height: Space.s4),
-                        Text(
-                          body,
-                          style: text.bodyMedium!.copyWith(color: colors.text2),
-                        ),
-                      ],
-                      const SizedBox(height: Space.s4),
-                      Text(
-                        when,
-                        style: text.bodySmall!.copyWith(color: colors.text3),
-                      ),
-                    ],
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
+      onTap: onTap,
     );
   }
 }

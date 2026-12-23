@@ -13,6 +13,7 @@ import 'package:fincy/widgets/chart_tap.dart';
 import 'package:fincy_engine/fincy_engine.dart';
 import 'package:fincy_engine/src/store/database.dart'
     show TransactionsCompanion;
+import 'package:fincy/widgets/drag_line_chart.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
@@ -107,6 +108,12 @@ List<LedgerEntry> _december() => [
   entry(id: 22, paise: 999900, direction: Direction.credit, category: 'food'),
 ];
 
+Future<void> _tapShown(WidgetTester tester, Finder f) async {
+  await tester.ensureVisible(f);
+  await tester.tap(f);
+  await tester.pumpAndSettle();
+}
+
 void main() {
   group('Compare taps carry the active filters', () {
     final compare = compareProvider.overrideWith((ref, q) async => _compare());
@@ -139,10 +146,10 @@ void main() {
     ) async {
       await _open(tester, '/insights/compare', overrides: [compare]);
       await _shops(tester);
-      final day = find.text('2');
-      await tester.ensureVisible(day);
-      await tester.tap(day);
+      final chart = tester.getRect(find.byType(DragLineChart));
+      await tester.tapAt(chart.center);
       await tester.pumpAndSettle();
+      await _tapShown(tester, find.byKey(const ValueKey('compare-day')));
       final q = _where(tester).queryParameters;
       expect(q['pk'], 'shop');
       expect(q['from'], '2026-12-02');
@@ -239,7 +246,7 @@ void main() {
     });
   });
 
-  group('the spending pie opens what it sums', () {
+  group('the spending rows open what they sum', () {
     test('every slice, Other included, lists exactly its amount', () {
       final entries = _december();
       final slices = breakdown(
@@ -291,10 +298,16 @@ void main() {
       tester,
     ) async {
       await _open(tester, '/insights', overrides: [ledgerOf(_december())]);
-      await tester.tap(find.byKey(const ValueKey('pie-5')));
+      final other = find.byKey(const ValueKey('slice-row-other'));
+      await tester.ensureVisible(other);
+      await tester.tap(other);
       await tester.pumpAndSettle();
-      final see = find.byKey(const ValueKey('pie-see-payments'));
-      await tester.ensureVisible(see);
+      final see = find.byKey(const ValueKey('slice-see-payments'));
+      await tester.scrollUntilVisible(
+        see,
+        200,
+        scrollable: find.byType(Scrollable).first,
+      );
       await tester.tap(see);
       await tester.pumpAndSettle();
       final q = _where(tester).queryParameters;
@@ -304,13 +317,13 @@ void main() {
       expect(q['cats']!.split(','), containsAll(['other', 'bills', 'fuel']));
     });
 
-    shellTest('a Received slice opens the money from its payers', (
+    shellTest('a Received source opens the money from its payers', (
       tester,
     ) async {
       await _open(tester, '/insights', overrides: [ledgerOf(_december())]);
       await tester.tap(find.text('Received').first);
       await tester.pumpAndSettle();
-      final see = find.byKey(const ValueKey('pie-see-payments'));
+      final see = find.byKey(const ValueKey('source-Swiggy'));
       await tester.ensureVisible(see);
       await tester.tap(see);
       await tester.pumpAndSettle();
@@ -322,7 +335,7 @@ void main() {
     });
   });
 
-  group('the received pie opens what it sums', () {
+  group('the received rows open what they sum', () {
     test(
       'every slice, Other and no-payer income included, lists its amount',
       () {
@@ -451,7 +464,12 @@ void main() {
     );
 
     shellTest('Free: the gauge lists the three open tips only', (tester) async {
-      await _open(tester, '/insights/save', overrides: [report]);
+      await _open(
+        tester,
+        '/insights/save',
+        size: const Size(390, 3000),
+        overrides: [report],
+      );
       await tester.tap(find.byType(ChartTap));
       await tester.pumpAndSettle();
       expect(

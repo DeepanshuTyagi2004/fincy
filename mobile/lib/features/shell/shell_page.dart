@@ -160,6 +160,15 @@ class _ShellPageState extends ConsumerState<ShellPage>
                                 _setOpen(false);
                                 context.push(Routes.add);
                               },
+                              onAddReceived: () {
+                                _setOpen(false);
+                                context.push('${Routes.add}?dir=in');
+                              },
+                              onImport: () {
+                                _setOpen(false);
+                                context.push(Routes.statementImport);
+                              },
+                              onClose: () => _setOpen(false),
                               onScan: scanOn
                                   ? () {
                                       _setOpen(false);

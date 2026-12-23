@@ -87,7 +87,10 @@ void main() {
       ))!.singleWhere((c) => c.kind == PatternKind.rides);
       expect(c.txnIds.toSet(), seeded.toSet());
 
-      await tester.tap(find.byType(PatternAskCard));
+      // The row opens the pattern's sheet, which lists them.
+      await tester.tap(find.text('Weekday morning rides'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('pattern-see-all')));
       await tester.pumpAndSettle();
 
       final uri = _where(tester);
@@ -135,21 +138,23 @@ void main() {
       expect(_idsOf(_where(tester)), seeded.toSet());
     });
 
-    shellTest('the card is one button for a screen reader', (tester) async {
+    shellTest('the row is one button for a screen reader', (tester) async {
       final engine = await openEngine(tester);
       await _seedRides(tester, engine);
       await _open(tester, engine);
       final handle = tester.ensureSemantics();
-      expect(
-        find.bySemanticsLabel('Show payments for Weekday morning rides'),
-        findsOneWidget,
-      );
+      final row = find.bySemanticsLabel(RegExp('^Weekday morning rides'));
+      expect(row, findsOneWidget);
       // The answer buttons stay their own targets.
       expect(find.bySemanticsLabel('Not this'), findsOneWidget);
-      // A screen reader's activate opens the list too.
+      // A screen reader's activate opens the sheet, and from it the list.
       tester.semantics.tap(
-        find.semantics.byLabel('Show payments for Weekday morning rides'),
+        find.semantics.byPredicate(
+          (n) => n.label.startsWith('Weekday morning rides'),
+        ),
       );
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('pattern-see-all')));
       await tester.pumpAndSettle();
       expect(_where(tester).path, Routes.transactions);
       handle.dispose();
@@ -185,7 +190,7 @@ void main() {
           habitsProvider.overrideWith((ref) async => null),
         ],
       );
-      await tester.tap(find.byType(HabitTile));
+      await tester.tap(find.byType(HabitRow));
       await tester.pumpAndSettle();
       final uri = _where(tester);
       expect(uri.path, Routes.transactions);
@@ -265,7 +270,7 @@ void main() {
       );
       final handle = tester.ensureSemantics();
       expect(
-        find.bySemanticsLabel('1,250 your typical payment, in ₹'),
+        find.bySemanticsLabel(RegExp('your typical payment\\s+₹1,250')),
         findsOneWidget,
       );
       handle.dispose();

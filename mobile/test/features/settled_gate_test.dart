@@ -1,10 +1,9 @@
 import 'dart:async';
 
 import 'package:fincy/app/auth/entitlement.dart';
-import 'package:fincy/app/format.dart';
 import 'package:fincy/app/providers.dart';
 import 'package:fincy/features/home/hero_card.dart';
-import 'package:fincy/features/calendar/month_calendar_card.dart';
+import 'package:fincy/features/home/home_wave.dart';
 import 'package:fincy/features/transaction/transaction_row.dart';
 import 'package:fincy/widgets/states.dart';
 import 'package:fincy_engine/fincy_engine.dart';
@@ -12,6 +11,7 @@ import 'package:flutter/widgets.dart' show Semantics;
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 
+import '../support/home_finders.dart';
 import '../support/premium_support.dart';
 import '../support/shell_harness.dart';
 
@@ -64,9 +64,6 @@ Future<void> _set(
   await tester.pump(const Duration(seconds: 1));
 }
 
-Finder _money(Paise p) =>
-    find.text(formatRupees(p, paise: true), findRichText: true);
-
 /// A payment that arrives while a read runs: 99.00 to a shop, on 9 Dec.
 final _newDebit = fixtureSms(
   'hdfc_upi_sent',
@@ -117,7 +114,7 @@ void main() {
     await _ingest(tester);
     expect(_hero(tester), before, reason: 'the snapshot holds');
     expect(_reading, findsNothing);
-    expect(find.byType(MonthCalendarCard), findsOneWidget);
+    expect(find.byType(HomeWave), findsOneWidget);
 
     await _set(tester, settled, true);
     final after = _hero(tester);
@@ -146,7 +143,7 @@ void main() {
     final settled = await _open(tester, '/home');
     await _set(tester, settled, false);
     expect(_reading, findsWidgets);
-    expect(find.byType(MonthCalendarCard), findsNothing);
+    expect(find.byType(HomeWave), findsNothing);
     expect(
       find.descendant(
         of: find.byType(HeroCard),
@@ -156,7 +153,7 @@ void main() {
     );
 
     await _set(tester, settled, true);
-    expect(find.byType(MonthCalendarCard), findsOneWidget);
+    expect(find.byType(HomeWave), findsOneWidget);
     expect(find.byType(ReadingState), findsNothing);
     expect(
       find.descendant(
@@ -173,14 +170,14 @@ void main() {
     await _open(tester, '/home');
     await tester.pump(const Duration(seconds: 1));
     expect(_reading, findsWidgets);
-    expect(find.byType(MonthCalendarCard), findsNothing);
+    expect(find.byType(HomeWave), findsNothing);
   });
 
   shellTest('Insights: reading, then the figures', (tester) async {
     final settled = await _open(tester, '/insights');
     await _set(tester, settled, false);
     expect(_reading, findsWidgets);
-    expect(_money(_spent), findsNothing);
+    expect(heroMoney(_spent), findsNothing);
 
     await _set(tester, settled, true);
     expect(find.byType(ReadingState), findsNothing);

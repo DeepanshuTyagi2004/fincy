@@ -499,7 +499,7 @@ void main() {
       await _open(tester, scanOn: false);
       await tester.tap(plus);
       await tester.pumpAndSettle();
-      expect(inChooser('Add expense'), findsOneWidget);
+      expect(inChooser('Add a payment'), findsOneWidget);
       expect(inChooser('Scan to pay'), findsNothing);
     });
 

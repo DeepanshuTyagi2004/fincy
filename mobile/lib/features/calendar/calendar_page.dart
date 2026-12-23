@@ -8,33 +8,42 @@ import '../../app/auth/entitlement.dart';
 import '../../app/catch_up.dart';
 import '../../app/refresh_actions.dart';
 import '../../app/format.dart';
+import '../../app/mask_amounts.dart';
 import '../../app/providers.dart';
 import '../../app/routes.dart';
 import '../../app/theme/calendar_tokens.dart';
 import '../../app/theme/fincy_colors.dart';
 import '../../app/theme/fincy_motion.dart';
+import '../../app/theme/fincy_type.dart';
+import '../../app/theme/pigments.dart';
 import '../../app/theme/tokens.dart';
 import '../../l10n/gen/app_localizations.dart';
 import '../../widgets/fincy_refresh.dart';
-import '../../widgets/amount_text.dart';
+import '../../widgets/control_tap.dart';
+import '../../widgets/fincy_button.dart';
+import '../../widgets/fincy_icon_button.dart';
 import '../../widgets/fincy_scaffold.dart';
+import '../../widgets/month_grid.dart';
 import '../../widgets/locked_card.dart';
 import '../../widgets/screen_header.dart';
+import '../../widgets/section_header.dart';
+import '../../widgets/silk.dart';
 import '../../widgets/states.dart';
 import '../linked/linked_providers.dart';
 import '../sorting/sorting_providers.dart' show QuestionPeriod;
 import '../sorting/uncategorised_line.dart';
+import '../transaction/entry_display.dart';
 import '../transaction/transaction_row.dart';
 import '../transactions/transaction_filter.dart' show freeHistoryStartUtc;
 import 'calendar_providers.dart';
-import 'month_grid.dart';
 
-/// The full-screen month calendar (#106). The month grid fills the width, each
-/// day showing its date, a dot lit by its spend and a compact amount. Swipe or
-/// use the arrows to change month; tap a day to list its transactions below.
-/// Nothing shows before the ledger is settled (#95). [year] and [month] pick
-/// the month it opens on and [day] the day chosen in it; each falls back to
-/// the current month, and to today in the current month.
+/// The full-screen month calendar (#106): the month's spend and busiest day on
+/// silk, then the month grid, each day with its amount and a bar in the colour
+/// of its biggest payment. Swipe or use the arrows to change month; tap a day
+/// to list its transactions below. Nothing shows before the ledger is settled
+/// (#95). [year] and [month] pick the month it opens on and [day] the day
+/// chosen in it; each falls back to the current month, and to today in the
+/// current month.
 class CalendarPage extends ConsumerStatefulWidget {
   const CalendarPage({super.key, this.year, this.month, this.day});
 
@@ -122,8 +131,6 @@ class _CalendarPageState extends ConsumerState<CalendarPage> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final colors = context.fincyColors;
-    final locale = Localizations.localeOf(context).toString();
     final shown = _monthAt(_page);
     // Months to come hold nothing: the newest page is the current month, or
     // the opened one when a link points past it.
@@ -138,36 +145,6 @@ class _CalendarPageState extends ConsumerState<CalendarPage> {
         children: [
           FincyScreenHeader(title: l10n.calendarTitle),
           if (showLine) UncategorisedLine(period: _monthPeriod(shown)),
-          Row(
-            children: [
-              IconButton(
-                tooltip: l10n.calendarPrevMonth,
-                onPressed: _page > 0 ? () => _go(_page - 1) : null,
-                icon: const Icon(Icons.chevron_left_rounded),
-                color: colors.text,
-              ),
-              Expanded(
-                child: Semantics(
-                  header: true,
-                  liveRegion: true,
-                  child: Text(
-                    l10n.calendarMonthTitle(
-                      monthName(shown.month, locale),
-                      '${shown.year}',
-                    ),
-                    textAlign: TextAlign.center,
-                    style: Theme.of(context).textTheme.titleMedium,
-                  ),
-                ),
-              ),
-              IconButton(
-                tooltip: l10n.calendarNextMonth,
-                onPressed: _page < lastPage ? () => _go(_page + 1) : null,
-                icon: const Icon(Icons.chevron_right_rounded),
-                color: colors.text,
-              ),
-            ],
-          ),
           Expanded(
             child: PageView.builder(
               controller: _pages,
@@ -183,6 +160,8 @@ class _CalendarPageState extends ConsumerState<CalendarPage> {
               }),
               itemBuilder: (context, page) => _MonthPage(
                 month: _monthAt(page),
+                onPrevious: _page > 0 ? () => _go(_page - 1) : null,
+                onNext: _page < lastPage ? () => _go(_page + 1) : null,
                 selected: _selected,
                 onSelect: (day) => setState(() => _selected = day),
               ),
@@ -201,8 +180,12 @@ class _MonthPage extends ConsumerWidget {
     required this.month,
     required this.selected,
     required this.onSelect,
+    required this.onPrevious,
+    required this.onNext,
   });
 
+  final VoidCallback? onPrevious;
+  final VoidCallback? onNext;
   final YearMonth month;
   final int? selected;
   final ValueChanged<int> onSelect;
@@ -214,13 +197,16 @@ class _MonthPage extends ConsumerWidget {
     // Free sees 3 months (#66, #121): older months show the same lock card as
     // the Transactions list and none of their amounts.
     if (_monthLocked(month, now) && !ref.watch(entitlementProvider).premium) {
-      return Padding(
+      return ListView(
         padding: const EdgeInsets.all(Space.s12),
-        child: LockedCard(
-          title: l10n.transactionsLockedTitle,
-          benefit: l10n.transactionsLockedBenefit,
-          onUnlock: () => context.push(Routes.paywall),
-        ),
+        children: [
+          _MonthBar(month: month, onPrevious: onPrevious, onNext: onNext),
+          LockedCard(
+            title: l10n.transactionsLockedTitle,
+            benefit: l10n.transactionsLockedBenefit,
+            onUnlock: () => context.push(Routes.paywall),
+          ),
+        ],
       );
     }
     if (ref.watch(firstReadProvider)) return const ReadingState();
@@ -248,29 +234,228 @@ class _MonthPage extends ConsumerWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  MonthGrid(
-                    year: month.year,
-                    month: month.month,
+                  _MonthSilk(
+                    month: month,
                     spend: spend,
+                    onPrevious: onPrevious,
+                    onNext: onNext,
+                  ),
+                  const SizedBox(height: Space.s16),
+                  FincyMonthGrid(
+                    month: DateTime.utc(month.year, month.month),
                     today: istNow(now),
-                    detailed: true,
-                    selectedDay: selected,
-                    onDayTap: onSelect,
+                    days: _days(ref, spend),
+                    selected: selected,
+                    onSelected: onSelect,
+                    hideAmounts: AmountMask.of(context),
                   ),
                   if (selected != null) ...[
-                    const SizedBox(height: Space.s24),
-                    _DayList(
-                      month: month,
-                      day: selected!,
-                      spent: spend[selected] ?? const Paise(0),
-                      now: now,
+                    const SizedBox(height: Space.s16),
+                    DecoratedBox(
+                      decoration: BoxDecoration(
+                        color: context.fincyColors.raised,
+                        borderRadius: BorderRadius.circular(Radii.card),
+                      ),
+                      child: Padding(
+                        padding: const EdgeInsets.all(Space.s16),
+                        child: _DayList(
+                          month: month,
+                          day: selected!,
+                          spent: spend[selected] ?? const Paise(0),
+                          now: now,
+                        ),
+                      ),
                     ),
                   ],
+                  const SizedBox(height: Space.s16),
+                  FincyButton(
+                    key: const ValueKey('calendar-compare'),
+                    label: l10n.calendarCompare(
+                      monthName(
+                        DateTime.utc(month.year, month.month - 1).month,
+                        Localizations.localeOf(context).toString(),
+                      ),
+                    ),
+                    kind: FincyButtonKind.secondary,
+                    onPressed: () => context.push(Routes.insightsCompare),
+                  ),
                 ],
               ),
             ),
           ),
         );
+  }
+
+  /// Each day's spend, with the colour of its biggest payment.
+  Map<int, MonthDay> _days(WidgetRef ref, Map<int, Paise> spend) {
+    final biggest = <int, LedgerEntry>{};
+    for (final e in ref.watch(ledgerProvider).value ?? const <LedgerEntry>[]) {
+      final ist = istNow(e.occurredAt);
+      if (e.txnKind != TxnKind.spend ||
+          e.excluded ||
+          ist.year != month.year ||
+          ist.month != month.month) {
+        continue;
+      }
+      if (e.amount.value > (biggest[ist.day]?.amount.value ?? 0)) {
+        biggest[ist.day] = e;
+      }
+    }
+    return {
+      for (final MapEntry(key: day, value: paise) in spend.entries)
+        day: (
+          paise: paise.value,
+          pigment: switch (biggest[day]) {
+            null => null,
+            final e => Pigments.of(e.category),
+          },
+        ),
+    };
+  }
+}
+
+/// The month's name between the arrows.
+class _MonthBar extends StatelessWidget {
+  const _MonthBar({
+    required this.month,
+    required this.onPrevious,
+    required this.onNext,
+  });
+
+  final YearMonth month;
+  final VoidCallback? onPrevious;
+  final VoidCallback? onNext;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final locale = Localizations.localeOf(context).toString();
+    return Row(
+      children: [
+        Expanded(
+          child: Semantics(
+            header: true,
+            liveRegion: true,
+            child: Text(
+              l10n.calendarMonthTitle(
+                monthName(month.month, locale),
+                '${month.year}',
+              ),
+              style: FincyType.body.copyWith(
+                color: context.fincyColors.text,
+                fontWeight: FontWeight.w500,
+              ),
+            ),
+          ),
+        ),
+        FincyIconButton(
+          icon: Icons.chevron_left_rounded,
+          label: l10n.calendarPrevMonth,
+          onPressed: onPrevious,
+        ),
+        FincyIconButton(
+          icon: Icons.chevron_right_rounded,
+          label: l10n.calendarNextMonth,
+          onPressed: onNext,
+        ),
+      ],
+    );
+  }
+}
+
+/// The month's total and busiest day on silk.
+class _MonthSilk extends StatelessWidget {
+  const _MonthSilk({
+    required this.month,
+    required this.spend,
+    required this.onPrevious,
+    required this.onNext,
+  });
+
+  final YearMonth month;
+  final Map<int, Paise> spend;
+  final VoidCallback? onPrevious;
+  final VoidCallback? onNext;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final colors = context.fincyColors;
+    final locale = Localizations.localeOf(context).toString();
+    final masked = AmountMask.of(context);
+    final total = spend.values.fold(const Paise(0), (a, b) => a + b);
+    // Busiest day: the earliest of equal days; none when nothing was spent.
+    var busiest = 0;
+    var peak = const Paise(0);
+    for (var day = 1; day <= 31; day++) {
+      final amount = spend[day] ?? const Paise(0);
+      if (amount.value > peak.value) {
+        busiest = day;
+        peak = amount;
+      }
+    }
+    final date = busiest == 0
+        ? null
+        : l10n.calendarBusiestDate(
+            weekdayName(
+              DateTime.utc(month.year, month.month, busiest).weekday,
+              locale,
+            ),
+            '$busiest',
+            monthShort(month.month, locale),
+          );
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(Radii.card),
+      child: ColoredBox(
+        color: colors.ask,
+        child: Silk(
+          pigment: Pigments.of('food'),
+          flow: SilkFlow.ribbon,
+          child: Padding(
+            padding: const EdgeInsets.all(Space.screen),
+            child: OnAskCard(
+              child: Builder(
+                builder: (context) {
+                  final turned = context.fincyColors;
+                  return Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      _MonthBar(
+                        month: month,
+                        onPrevious: onPrevious,
+                        onNext: onNext,
+                      ),
+                      const SizedBox(height: Space.s16),
+                      FittedBox(
+                        fit: BoxFit.scaleDown,
+                        alignment: AlignmentDirectional.centerStart,
+                        child: Text(
+                          masked
+                              ? maskedAmount
+                              : formatRupees(total, paise: true),
+                          key: const ValueKey('calendar-total'),
+                          style: FincyType.n60.copyWith(color: turned.text),
+                        ),
+                      ),
+                      if (date != null)
+                        Text(
+                          masked
+                              ? l10n.calendarBusiestDayMasked(date)
+                              : l10n.calendarBusiestDay(
+                                  date,
+                                  formatRupees(peak),
+                                ),
+                          style: FincyType.s.copyWith(color: turned.soft),
+                        ),
+                    ],
+                  );
+                },
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
   }
 }
 
@@ -307,23 +492,17 @@ class _DayList extends ConsumerWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Row(
-          children: [
-            Expanded(
-              child: Semantics(
-                header: true,
-                child: Text(
-                  l10n.calendarDayTitle(
-                    weekdayName(weekday, locale, full: true),
-                    '$day',
-                    monthName(month.month, locale),
-                  ),
-                  style: text.titleMedium,
-                ),
-              ),
-            ),
-            if (spent.value > 0) AmountText(spent, size: AmountSize.medium),
-          ],
+        SectionHeader(
+          title: l10n.calendarDayTitle(
+            weekdayName(weekday, locale, full: true),
+            '$day',
+            monthName(month.month, locale),
+          ),
+          total: spent.value == 0
+              ? null
+              : AmountMask.of(context)
+              ? maskedAmount
+              : formatRupees(spent),
         ),
         const SizedBox(height: Space.s8),
         if (entries.isEmpty)

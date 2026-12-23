@@ -110,6 +110,7 @@ Future<void> mountToday(
         ),
         if (settled) settledProvider.overrideWithValue(const AsyncData(true)),
         firstReadProvider.overrideWithValue(firstRead),
+        ambientMotionProvider.overrideWithValue(false),
         clockSourceProvider.overrideWithValue(() => now ?? todayNow),
         nowProvider.overrideWithValue(now ?? todayNow),
         ...overrides,

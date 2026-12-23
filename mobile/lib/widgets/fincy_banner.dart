@@ -32,6 +32,8 @@ class FincyBanner extends StatelessWidget {
     this.onAction,
     this.dismissLabel,
     this.onDismiss,
+    this.actionKey,
+    this.dismissKey,
   }) : assert((actionLabel == null) == (onAction == null)),
        assert((dismissLabel == null) == (onDismiss == null));
 
@@ -46,6 +48,10 @@ class FincyBanner extends StatelessWidget {
   final VoidCallback? onAction;
   final String? dismissLabel;
   final VoidCallback? onDismiss;
+
+  /// Keys for the two controls, for tests and focus.
+  final Key? actionKey;
+  final Key? dismissKey;
 
   @override
   Widget build(BuildContext context) => Semantics(
@@ -81,9 +87,19 @@ class FincyBanner extends StatelessWidget {
     spacing: Space.s16,
     children: [
       if (actionLabel != null)
-        _Link(label: actionLabel!, onTap: onAction!, color: colors.text),
+        _Link(
+          key: actionKey,
+          label: actionLabel!,
+          onTap: onAction!,
+          color: colors.text,
+        ),
       if (dismissLabel != null)
-        _Link(label: dismissLabel!, onTap: onDismiss!, color: colors.soft),
+        _Link(
+          key: dismissKey,
+          label: dismissLabel!,
+          onTap: onDismiss!,
+          color: colors.soft,
+        ),
     ],
   );
 
@@ -138,7 +154,9 @@ class FincyBanner extends StatelessWidget {
     final colors = context.fincyColors;
     final rule = BorderSide(color: colors.line);
     return DecoratedBox(
-      decoration: BoxDecoration(border: Border(top: rule, bottom: rule)),
+      decoration: BoxDecoration(
+        border: Border(top: rule, bottom: rule),
+      ),
       child: Padding(
         padding: const EdgeInsets.only(top: Space.s12, bottom: Space.s4),
         child: Column(
@@ -166,6 +184,7 @@ class FincyBanner extends StatelessWidget {
     final action = actionLabel == null
         ? null
         : _Link(
+            key: actionKey,
             label: actionLabel!,
             onTap: onAction!,
             color: FrameTokens.onDye,
@@ -198,6 +217,7 @@ class FincyBanner extends StatelessWidget {
               ],
               if (dismissLabel != null)
                 IconButton(
+                  key: dismissKey,
                   tooltip: dismissLabel,
                   icon: const Icon(
                     Icons.close_rounded,
@@ -257,12 +277,14 @@ class FincyBanner extends StatelessWidget {
                               children: [
                                 if (actionLabel != null)
                                   FincyButton(
+                                    key: actionKey,
                                     label: actionLabel!,
                                     onPressed: onAction,
                                     expand: false,
                                   ),
                                 if (dismissLabel != null)
                                   FincyButton(
+                                    key: dismissKey,
                                     label: dismissLabel!,
                                     onPressed: onDismiss,
                                     kind: FincyButtonKind.secondary,
@@ -286,7 +308,12 @@ class FincyBanner extends StatelessWidget {
 
 /// An underlined word that acts, in a 48 dp target.
 class _Link extends StatelessWidget {
-  const _Link({required this.label, required this.onTap, required this.color});
+  const _Link({
+    super.key,
+    required this.label,
+    required this.onTap,
+    required this.color,
+  });
 
   final String label;
   final VoidCallback onTap;

@@ -141,18 +141,18 @@ void shellTest(
   testWidgets(description, (tester) async {
     try {
       await body(tester);
-      await tester.pumpWidget(const SizedBox());
     } finally {
+      // Also when the body threw: an app left mounted keeps its ledger streams
+      // open, and closing the engine then never returns (the whole file hangs).
+      await tester.pumpWidget(const SizedBox());
       // A container the test owns outlives the widgets; its minute clock
       // timer must be gone before the framework checks for pending timers.
-      // Also when the body threw, so a failure does not leak into the next
-      // test.
       for (final c in ownedContainers) {
         c.dispose();
       }
       ownedContainers.clear();
+      await tester.pump(const Duration(seconds: 1));
     }
-    await tester.pump(const Duration(seconds: 1));
   });
 }
 

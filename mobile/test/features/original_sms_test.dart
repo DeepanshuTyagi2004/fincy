@@ -109,11 +109,10 @@ void main() {
     shellTest('a typed-in entry with no label says it was added by you', (
       tester,
     ) async {
-      await show(tester, bare(
-          bank: manualBank,
-          method: PaymentMethod.other,
-          channels: const {},
-        ));
+      await show(
+        tester,
+        bare(bank: manualBank, method: PaymentMethod.other, channels: const {}),
+      );
       expect(find.text('Added by you'), findsWidgets);
       expect(viewSms, findsNothing);
     });
@@ -213,7 +212,13 @@ void main() {
       await tester.tap(viewSms);
       await tester.pumpAndSettle();
       expect(host.calls, contains('read-body'));
-      expect(find.text('Original SMS'), findsOneWidget);
+      expect(
+        find.descendant(
+          of: find.byType(BottomSheet),
+          matching: find.text('Original SMS'),
+        ),
+        findsOneWidget,
+      );
       expect(find.text('AD-TESTBK'), findsOneWidget);
       expect(find.text('Synthetic body text'), findsOneWidget);
       // The detail row and the sheet both show it.

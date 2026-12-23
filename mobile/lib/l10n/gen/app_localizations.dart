@@ -823,13 +823,13 @@ abstract class AppLocalizations {
   /// Title of the first onboarding screen.
   ///
   /// In en, this message translates to:
-  /// **'Welcome to Fincy'**
+  /// **'Your spending adds itself up.'**
   String get welcomeTitle;
 
   /// Body of the first onboarding screen.
   ///
   /// In en, this message translates to:
-  /// **'Fincy turns your bank messages into a clear picture of your money. Your messages stay on your phone.'**
+  /// **'Fincy reads your bank messages on this phone. It asks only when unsure, and splits bills with friends. Your messages never leave the phone.'**
   String get welcomeBody;
 
   /// Button on the welcome screen.
@@ -2983,7 +2983,7 @@ abstract class AppLocalizations {
   /// OTP screen: Android auto-read note.
   ///
   /// In en, this message translates to:
-  /// **'Reading the code from SMS'**
+  /// **'Fincy is reading the code from your SMS. You can also type it.'**
   String get otpAutoRead;
 
   /// OTP screen: resend countdown.
@@ -10778,7 +10778,7 @@ abstract class AppLocalizations {
   /// Settle page: nothing to pick.
   ///
   /// In en, this message translates to:
-  /// **'No recent payments. Search, or type an amount below.'**
+  /// **'No recent payments. Add it by hand, or as cash.'**
   String get settleNoPayments;
 
   /// Settle page: search found nothing.
@@ -14278,6 +14278,264 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Names and UPI IDs are hidden where Fincy can spot them. Read the preview before you send.'**
   String get bankSampleNote;
+
+  /// Welcome text on iPhone, which has no SMS access.
+  ///
+  /// In en, this message translates to:
+  /// **'Fincy reads your bank emails and statements on this phone. It asks only when unsure, and splits bills with friends.'**
+  String get welcomeBodyIos;
+
+  /// Label over the sample figures on the welcome screen.
+  ///
+  /// In en, this message translates to:
+  /// **'An example, not your money'**
+  String get welcomeExample;
+
+  /// Sample total on the welcome screen.
+  ///
+  /// In en, this message translates to:
+  /// **'Spent this month'**
+  String get welcomeExampleTotal;
+
+  /// Sample amount.
+  ///
+  /// In en, this message translates to:
+  /// **'₹24,759'**
+  String get welcomeExampleAmount;
+
+  /// Sample payee.
+  ///
+  /// In en, this message translates to:
+  /// **'Cab ride'**
+  String get welcomeExampleCab;
+
+  /// Sample amount.
+  ///
+  /// In en, this message translates to:
+  /// **'₹184'**
+  String get welcomeExampleCabAmount;
+
+  /// Sample payee.
+  ///
+  /// In en, this message translates to:
+  /// **'Electricity bill'**
+  String get welcomeExamplePower;
+
+  /// Sample amount.
+  ///
+  /// In en, this message translates to:
+  /// **'₹1,264'**
+  String get welcomeExamplePowerAmount;
+
+  /// Sample payee.
+  ///
+  /// In en, this message translates to:
+  /// **'Tea stall'**
+  String get welcomeExampleTea;
+
+  /// Sample amount.
+  ///
+  /// In en, this message translates to:
+  /// **'₹172'**
+  String get welcomeExampleTeaAmount;
+
+  /// Sample payee.
+  ///
+  /// In en, this message translates to:
+  /// **'Groceries'**
+  String get welcomeExampleGroceries;
+
+  /// Sample amount.
+  ///
+  /// In en, this message translates to:
+  /// **'₹491'**
+  String get welcomeExampleGroceriesAmount;
+
+  /// Placeholder of the mobile number field.
+  ///
+  /// In en, this message translates to:
+  /// **'10 digits'**
+  String get signInPhoneDigits;
+
+  /// Short label of the one-tap login button in a row.
+  ///
+  /// In en, this message translates to:
+  /// **'One-tap'**
+  String get signInTruecallerShort;
+
+  /// Short label of the Google button in a row.
+  ///
+  /// In en, this message translates to:
+  /// **'Google'**
+  String get signInGoogleShort;
+
+  /// Short label of the Apple button in a row.
+  ///
+  /// In en, this message translates to:
+  /// **'Apple'**
+  String get signInAppleShort;
+
+  /// Headline of the practice card step.
+  ///
+  /// In en, this message translates to:
+  /// **'Swipe right for yes, left for later.'**
+  String get practiceTitle;
+
+  /// Under the practice headline.
+  ///
+  /// In en, this message translates to:
+  /// **'When Fincy is not sure, it asks. Try it on this card.'**
+  String get practiceBody;
+
+  /// Sample payee on the practice card.
+  ///
+  /// In en, this message translates to:
+  /// **'Example: Ramesh Kumar'**
+  String get practiceWho;
+
+  /// Sample question on the practice card.
+  ///
+  /// In en, this message translates to:
+  /// **'₹640 for groceries?'**
+  String get practiceQuestion;
+
+  /// Sample reason on the practice card.
+  ///
+  /// In en, this message translates to:
+  /// **'Yesterday, 9:42 pm. Your last 4 payments to Ramesh were groceries.'**
+  String get practiceWhy;
+
+  /// Practice card: right answer.
+  ///
+  /// In en, this message translates to:
+  /// **'Yes'**
+  String get practiceYes;
+
+  /// Practice card: left answer.
+  ///
+  /// In en, this message translates to:
+  /// **'Later'**
+  String get practiceLater;
+
+  /// After swiping the practice card right.
+  ///
+  /// In en, this message translates to:
+  /// **'That is a yes. Fincy saves it and learns.'**
+  String get practiceDoneYes;
+
+  /// After swiping the practice card left.
+  ///
+  /// In en, this message translates to:
+  /// **'Left for later. Fincy asks again.'**
+  String get practiceDoneLater;
+
+  /// Headline on the SMS disclosure's card.
+  ///
+  /// In en, this message translates to:
+  /// **'Your messages stay on this phone.'**
+  String get disclosurePromise;
+
+  /// On the lock screen's card.
+  ///
+  /// In en, this message translates to:
+  /// **'Touch to unlock'**
+  String get lockTouch;
+
+  /// Label over made-up sample data.
+  ///
+  /// In en, this message translates to:
+  /// **'Example'**
+  String get emailSampleLabel;
+
+  /// Made-up sender in the email drawing.
+  ///
+  /// In en, this message translates to:
+  /// **'From alerts@yourbank.com'**
+  String get emailSampleFrom;
+
+  /// Made-up subject.
+  ///
+  /// In en, this message translates to:
+  /// **'Transaction alert for card ••1234'**
+  String get emailSampleSubject;
+
+  /// Made-up amount.
+  ///
+  /// In en, this message translates to:
+  /// **'₹1,299'**
+  String get emailSampleAmount;
+
+  /// Made-up payee.
+  ///
+  /// In en, this message translates to:
+  /// **'Online shopping'**
+  String get emailSamplePayee;
+
+  /// Title of a drawn notification.
+  ///
+  /// In en, this message translates to:
+  /// **'A payment app'**
+  String get notifSampleApp1;
+
+  /// Made-up notification.
+  ///
+  /// In en, this message translates to:
+  /// **'You paid ₹180 to a tea stall'**
+  String get notifSample1;
+
+  /// Title of a drawn notification.
+  ///
+  /// In en, this message translates to:
+  /// **'Your bank app'**
+  String get notifSampleApp2;
+
+  /// Made-up notification.
+  ///
+  /// In en, this message translates to:
+  /// **'₹1,264 debited for electricity'**
+  String get notifSample2;
+
+  /// Clock of the drawn lock screen.
+  ///
+  /// In en, this message translates to:
+  /// **'9:41'**
+  String get notifSampleClock;
+
+  /// Over this month's total on the import result.
+  ///
+  /// In en, this message translates to:
+  /// **'Spent in {month}'**
+  String importSpentIn(String month);
+
+  /// Under 'Sign in to split' in the popup.
+  ///
+  /// In en, this message translates to:
+  /// **'Your number is how friends find you.'**
+  String get popupSignInWhy;
+
+  /// The popup after an answer was saved.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved as {category}'**
+  String popupSavedAs(String category);
+
+  /// Under it: which payment.
+  ///
+  /// In en, this message translates to:
+  /// **'{amount} to {payee}'**
+  String popupSavedLine(String amount, String payee);
+
+  /// The popup when the write failed.
+  ///
+  /// In en, this message translates to:
+  /// **'That did not save'**
+  String get popupFailedTitle;
+
+  /// Under it.
+  ///
+  /// In en, this message translates to:
+  /// **'Your answer, {category} for {amount}, is still here.'**
+  String popupFailedBody(String category, String amount);
 }
 
 class _AppLocalizationsDelegate
