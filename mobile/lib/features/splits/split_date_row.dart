@@ -4,7 +4,7 @@ import '../../app/format.dart';
 import '../../app/theme/tokens.dart';
 import '../../l10n/gen/app_localizations.dart';
 import '../../widgets/fincy_card.dart';
-import 'split_calendar_picker.dart';
+import '../../widgets/fincy_date_picker.dart';
 
 /// "Today", "Yesterday", or `6 Dec` (`6 Dec 2025` in another year). [day] and
 /// [today] are calendar days with no time of day.
@@ -41,11 +41,16 @@ class SplitDateRow extends StatelessWidget {
   final DateTime? paymentDay;
 
   Future<void> _pick(BuildContext context) async {
-    final picked = await showSplitCalendar(
+    final picked = await showFincyDatePicker(
       context,
-      day: day,
+      initial: day,
       today: today,
-      paymentDay: paymentDay,
+      first: DateTime(2000),
+      marked: paymentDay,
+      markedLabel: paymentDay == null
+          ? null
+          : AppLocalizations.of(context).splitDatePaidMark,
+      title: AppLocalizations.of(context).splitDateLabel,
     );
     if (picked != null) onChanged(picked);
   }

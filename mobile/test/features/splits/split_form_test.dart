@@ -14,8 +14,9 @@ import 'package:fincy/features/splits/splits_widgets.dart'
 import 'package:fincy/widgets/fincy_bottom_sheet.dart';
 import 'package:fincy/features/splits/splits_models.dart';
 import 'package:fincy/features/splits/splits_repository.dart';
-import 'package:fincy/widgets/dot_matrix.dart';
 import 'package:fincy/widgets/fincy_button.dart';
+import 'package:fincy/widgets/fincy_card.dart';
+import 'package:fincy/widgets/fincy_chip.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
@@ -68,7 +69,7 @@ Future<void> _editAmount(WidgetTester tester) async {
 /// Amount 100 shared with Rohan, then Save.
 Future<void> _saveWithRohan(WidgetTester tester) async {
   await _fill(tester, 'Amount (₹)', '100');
-  await _tap(tester, find.widgetWithText(FilterChip, 'Rohan Mehta'));
+  await _tap(tester, find.widgetWithText(FincyChip, 'Rohan Mehta'));
   await _details(tester);
   await _tap(tester, find.text('Save split'));
 }
@@ -161,10 +162,17 @@ List<Override> _hanging([Completer<List<Member>>? people]) => [
   ),
 ];
 
-Finder _chip(String name) => find.widgetWithText(FilterChip, name);
+Finder _chip(String name) => find.widgetWithText(FincyChip, name);
 
-Finder _digits(String t) =>
-    find.byWidgetPredicate((w) => w is DotMatrix && w.semanticsLabel == t);
+Finder _digits(String t) => find.text(t);
+
+/// The group to pick, by name (the picked one also shows on its own card).
+Finder _group(String name) => find.ancestor(
+  of: find.text(name),
+  matching: find.byWidgetPredicate(
+    (w) => w is FincyCard && '${w.key}'.contains('split-group-'),
+  ),
+);
 
 void main() {
   group('split form', () {
@@ -244,7 +252,7 @@ void main() {
       await openSplits(tester, api, size: const Size(320, 640), textScale: 2);
       await _openPopup(tester, results: [], opened: []);
       await _saveWithRohan(tester);
-      expect(find.text('Go unlimited'), findsOneWidget);
+      expect(find.text('See Premium'), findsOneWidget);
       expect(tester.takeException(), isNull);
     });
 
@@ -264,7 +272,7 @@ void main() {
       await openSplits(tester, api, keys: await keysWithKabir());
       await _openPopup(tester, results: results, opened: []);
       await _fill(tester, 'Amount (₹)', '100');
-      await _tap(tester, find.widgetWithText(FilterChip, 'Kabir Shah'));
+      await _tap(tester, find.widgetWithText(FincyChip, 'Kabir Shah'));
       await _details(tester);
       await _tap(tester, find.text('Save split'));
       expect(
@@ -293,7 +301,7 @@ void main() {
 
       expect(api.count('POST', _ticket), 1);
       expect(find.text('One moment'), findsOneWidget);
-      expect(find.text('seconds to go'), findsOneWidget);
+      expect(find.bySemanticsLabel('10 seconds to go'), findsOneWidget);
       expect(_digits('10'), findsOneWidget);
       final save = find.widgetWithText(FincyButton, 'Save split');
       expect(tester.widget<FincyButton>(save).onPressed, isNull);
@@ -320,7 +328,7 @@ void main() {
       await openSplits(tester, api);
       await _openPopup(tester, results: results, opened: opened);
       await _saveWithRohan(tester);
-      await tester.tap(find.text('Go unlimited'));
+      await tester.tap(find.text('Skip the wait with Premium'));
       expect(opened, [Routes.paywall]);
       await tester.tap(find.text('Not now'));
       await tester.pumpAndSettle();
@@ -382,8 +390,8 @@ void main() {
       await _openPopup(tester, results: results, opened: opened);
       await _saveWithRohan(tester);
 
-      expect(find.text("You've used today's free splits"), findsOneWidget);
-      await tester.tap(find.text('Go unlimited'));
+      expect(find.text("You've used all 5 splits today"), findsOneWidget);
+      await tester.tap(find.text('See Premium'));
       expect(opened, [Routes.paywall]);
       // Not now goes back to the form, nothing is saved.
       await tester.tap(find.text('Not now'));
@@ -427,7 +435,7 @@ void main() {
       );
       await _openPopup(tester, results: [], opened: []);
       expect(_chip('Rohan Mehta'), findsOneWidget);
-      expect(_chip('Flat 302'), findsOneWidget);
+      expect(_group('Flat 302'), findsOneWidget);
       expect(find.text('Loading your splits'), findsNothing);
       expect(find.byKey(const Key('split-chip-placeholder')), findsNothing);
     });
@@ -479,7 +487,7 @@ void main() {
       );
       await _openPopup(tester, results: [], opened: []);
       await _tap(tester, _chip('Rohan Mehta'));
-      expect(tester.widget<FilterChip>(_chip('Rohan Mehta')).selected, isTrue);
+      expect(tester.widget<FincyChip>(_chip('Rohan Mehta')).selected, isTrue);
       first.complete(const [
         Member(userId: priyaId, name: 'Priya Nair', orbHue: 'azure'),
       ]);
@@ -487,7 +495,7 @@ void main() {
       expect(_chip('Rohan Mehta'), findsNothing);
       ProviderScope.containerOf(_context(tester)).invalidate(peopleProvider);
       await tester.pumpAndSettle();
-      expect(tester.widget<FilterChip>(_chip('Rohan Mehta')).selected, isFalse);
+      expect(tester.widget<FincyChip>(_chip('Rohan Mehta')).selected, isFalse);
     });
 
     shellTest('a person who leaves the split leaves its exact inputs', (
@@ -564,7 +572,7 @@ void main() {
         opened: [],
         args: const SplitNewArgs(groupId: flatId),
       );
-      expect(find.widgetWithText(FilterChip, 'Priya Nair'), findsOneWidget);
+      expect(find.widgetWithText(FincyChip, 'Priya Nair'), findsOneWidget);
     });
 
     shellTest(
@@ -713,7 +721,7 @@ void main() {
       await _tap(tester, find.byType(SplitHowRow));
       await _tap(tester, find.byKey(const ValueKey('split-how-back')));
       // Back from How is Who, with Rohan still picked.
-      expect(tester.widget<FilterChip>(_chip('Rohan Mehta')).selected, isTrue);
+      expect(tester.widget<FincyChip>(_chip('Rohan Mehta')).selected, isTrue);
       await splitToDetails(tester);
       expect(find.text('Paid by you · by exact amounts'), findsOneWidget);
       expect(find.text('Split ₹1,200 · Diya Gupta'), findsOneWidget);

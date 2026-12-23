@@ -4,6 +4,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../app/theme/fincy_colors.dart';
+import '../../app/theme/fincy_motion.dart';
+import '../../app/theme/fincy_type.dart';
 import '../../app/theme/splits_tokens.dart';
 import '../../app/theme/tokens.dart';
 import '../../l10n/gen/app_localizations.dart';
@@ -84,8 +86,17 @@ class SplitPhotosController extends ChangeNotifier {
 
   void _retry(_Photo photo, FilesRepository repo) => _start(photo, repo);
 
-  void _remove(_Photo photo) {
+  /// Takes [photo] off; returns where it was, for an undo.
+  int _remove(_Photo photo) {
+    final at = _photos.indexOf(photo);
     _photos.remove(photo);
+    _notify();
+    return at;
+  }
+
+  void _restore(_Photo photo, int at) {
+    if (_disposed || full || _photos.contains(photo)) return;
+    _photos.insert(at.clamp(0, _photos.length), photo);
     _notify();
   }
 
@@ -125,6 +136,19 @@ class SplitPhotosRow extends ConsumerWidget {
     if (bytes != null) controller.add(bytes, repo);
   }
 
+  void _removeWithUndo(BuildContext context, _Photo photo) {
+    final l10n = AppLocalizations.of(context);
+    final messenger = ScaffoldMessenger.maybeOf(context);
+    final at = controller._remove(photo);
+    if (messenger == null) return;
+    showFincySnack(
+      messenger,
+      l10n.splitsPhotoRemoved,
+      actionLabel: l10n.settleUndo,
+      onAction: () => controller._restore(photo, at),
+    );
+  }
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
@@ -132,12 +156,13 @@ class SplitPhotosRow extends ConsumerWidget {
       listenable: controller,
       builder: (context, _) => Wrap(
         spacing: Space.s8,
+        crossAxisAlignment: WrapCrossAlignment.center,
         children: [
           for (final p in controller._photos)
             _Thumb(
               key: ObjectKey(p),
               photo: p,
-              onRemove: () => controller._remove(p),
+              onRemove: () => _removeWithUndo(context, p),
               onRetry: () =>
                   controller._retry(p, ref.read(filesRepositoryProvider)),
             ),
@@ -160,12 +185,24 @@ class SplitPhotosRow extends ConsumerWidget {
                     ),
                     child: Icon(
                       Icons.add_a_photo_rounded,
-                      color: context.fincyColors.text2,
+                      color: context.fincyColors.soft,
                     ),
                   ),
                 ),
               ),
             ),
+          Padding(
+            padding: const EdgeInsets.only(top: SplitsTokens.photoOverhang),
+            child: Text(
+              controller._photos.isEmpty
+                  ? l10n.splitsPhotoUpTo(SplitsTokens.maxPhotos)
+                  : l10n.splitsPhotoCount(
+                      controller._photos.length,
+                      SplitsTokens.maxPhotos,
+                    ),
+              style: FincyType.s.copyWith(color: context.fincyColors.soft),
+            ),
+          ),
         ],
       ),
     );
@@ -204,14 +241,14 @@ class _Thumb extends ConsumerWidget {
           fit: StackFit.expand,
           children: [
             if (bytes == null)
-              ColoredBox(color: colors.surface2)
+              ColoredBox(color: colors.raised)
             else
               Image.memory(
                 bytes,
                 fit: BoxFit.cover,
                 gaplessPlayback: true,
                 excludeFromSemantics: true,
-                errorBuilder: (_, _, _) => ColoredBox(color: colors.surface2),
+                errorBuilder: (_, _, _) => ColoredBox(color: colors.raised),
               ),
             if (working || failed)
               ColoredBox(
@@ -317,7 +354,8 @@ class SplitPhotoStrip extends StatelessWidget {
             child: InkWell(
               key: ValueKey('photo-thumb-$id'),
               borderRadius: BorderRadius.circular(Radii.small),
-              onTap: () => showPhotoViewer(context, id),
+              onTap: () =>
+                  showPhotoViewer(context, fileIds, fileIds.indexOf(id)),
               child: _ReadThumb(id: id),
             ),
           ),
@@ -341,43 +379,78 @@ class _ReadThumb extends ConsumerWidget {
         width: SplitsTokens.photoThumb,
         height: SplitsTokens.photoThumb,
         child: bytes == null
-            ? ColoredBox(color: colors.surface2)
+            ? ColoredBox(color: colors.raised)
             : Image.memory(
                 bytes,
                 fit: BoxFit.cover,
                 gaplessPlayback: true,
                 excludeFromSemantics: true,
-                errorBuilder: (_, _, _) => ColoredBox(color: colors.surface2),
+                errorBuilder: (_, _, _) => ColoredBox(color: colors.raised),
               ),
       ),
     );
   }
 }
 
-/// One photo full screen: pinch to zoom, a close button on top.
-Future<void> showPhotoViewer(BuildContext context, String fileId) {
+/// The split's photos full screen, one page each, starting at [initial]:
+/// swipe or use the arrows and thumbnails, pinch or double tap to zoom.
+Future<void> showPhotoViewer(
+  BuildContext context,
+  List<String> fileIds,
+  int initial,
+) {
   final scope = ProviderScope.containerOf(context);
   return Navigator.of(context, rootNavigator: true).push<void>(
     MaterialPageRoute<void>(
       fullscreenDialog: true,
       builder: (_) => UncontrolledProviderScope(
         container: scope,
-        child: _PhotoViewer(id: fileId),
+        child: _PhotoViewer(fileIds: fileIds, initial: initial),
       ),
     ),
   );
 }
 
-class _PhotoViewer extends ConsumerWidget {
-  const _PhotoViewer({required this.id});
+class _PhotoViewer extends StatefulWidget {
+  const _PhotoViewer({required this.fileIds, required this.initial});
 
-  final String id;
+  final List<String> fileIds;
+  final int initial;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  State<_PhotoViewer> createState() => _PhotoViewerState();
+}
+
+class _PhotoViewerState extends State<_PhotoViewer> {
+  late final _pages = PageController(initialPage: widget.initial);
+  late int _at = widget.initial;
+
+  /// A zoomed photo pans instead of turning the page.
+  bool _zoomed = false;
+
+  @override
+  void dispose() {
+    _pages.dispose();
+    super.dispose();
+  }
+
+  void _show(int index) {
+    if (MediaQuery.disableAnimationsOf(context)) {
+      _pages.jumpToPage(index);
+    } else {
+      _pages.animateToPage(
+        index,
+        duration: FincyDurations.m,
+        curve: FincyCurves.standard,
+      );
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final file = ref.watch(fileBytesProvider(id));
-    final bytes = file.value;
+    final colors = context.fincyColors;
+    final many = widget.fileIds.length > 1;
     return Scaffold(
       appBar: AppBar(
         leading: IconButton(
@@ -386,21 +459,155 @@ class _PhotoViewer extends ConsumerWidget {
           onPressed: () => Navigator.of(context).pop(),
         ),
       ),
-      body: Center(
-        child: file.hasError
-            ? ErrorState(
-                title: l10n.splitsErrorTitle,
-                message: l10n.splitsErrorMessage,
-                actionLabel: l10n.splitsErrorRetry,
-                onAction: () => ref.invalidate(fileBytesProvider(id)),
-              )
-            : bytes == null
-            ? const CircularProgressIndicator()
-            : InteractiveViewer(
+      body: SafeArea(
+        child: Column(
+          children: [
+            Expanded(
+              child: PageView.builder(
+                controller: _pages,
+                physics: _zoomed ? const NeverScrollableScrollPhysics() : null,
+                itemCount: widget.fileIds.length,
+                onPageChanged: (i) => setState(() {
+                  _at = i;
+                  _zoomed = false;
+                }),
+                itemBuilder: (_, i) => _ViewerPage(
+                  id: widget.fileIds[i],
+                  onZoomed: (z) {
+                    if (z != _zoomed) setState(() => _zoomed = z);
+                  },
+                ),
+              ),
+            ),
+            if (many) ...[
+              Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  IconButton(
+                    key: const ValueKey('photo-prev'),
+                    tooltip: l10n.splitsPhotoPrevious,
+                    icon: const Icon(Icons.chevron_left_rounded),
+                    onPressed: _at > 0 ? () => _show(_at - 1) : null,
+                  ),
+                  Text(
+                    l10n.splitsPhotoPosition(_at + 1, widget.fileIds.length),
+                    style: FincyType.p.copyWith(color: colors.soft),
+                  ),
+                  IconButton(
+                    key: const ValueKey('photo-next'),
+                    tooltip: l10n.splitsPhotoNext,
+                    icon: const Icon(Icons.chevron_right_rounded),
+                    onPressed: _at < widget.fileIds.length - 1
+                        ? () => _show(_at + 1)
+                        : null,
+                  ),
+                ],
+              ),
+              Padding(
+                padding: const EdgeInsets.all(Space.s12),
+                child: Wrap(
+                  spacing: Space.s8,
+                  children: [
+                    for (final (i, id) in widget.fileIds.indexed)
+                      Semantics(
+                        button: true,
+                        selected: i == _at,
+                        label: l10n.splitsPhotoPosition(
+                          i + 1,
+                          widget.fileIds.length,
+                        ),
+                        child: InkWell(
+                          key: ValueKey('photo-strip-$i'),
+                          onTap: () => _show(i),
+                          child: DecoratedBox(
+                            position: DecorationPosition.foreground,
+                            decoration: BoxDecoration(
+                              borderRadius: BorderRadius.circular(Radii.small),
+                              border: i == _at
+                                  ? Border.all(
+                                      color: colors.text,
+                                      width: SplitsTokens.selectStroke,
+                                    )
+                                  : null,
+                            ),
+                            child: _ReadThumb(id: id),
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _ViewerPage extends ConsumerStatefulWidget {
+  const _ViewerPage({required this.id, required this.onZoomed});
+
+  final String id;
+  final ValueChanged<bool> onZoomed;
+
+  @override
+  ConsumerState<_ViewerPage> createState() => _ViewerPageState();
+}
+
+class _ViewerPageState extends ConsumerState<_ViewerPage> {
+  static const double _zoom = 2.5;
+  final _transform = TransformationController();
+  Offset _tapped = Offset.zero;
+
+  @override
+  void dispose() {
+    _transform.dispose();
+    super.dispose();
+  }
+
+  bool get _isZoomed => _transform.value.getMaxScaleOnAxis() > 1;
+
+  /// Zooms on the tapped point, or back out.
+  void _toggle() {
+    _transform.value = _isZoomed
+        ? Matrix4.identity()
+        : (Matrix4.identity()
+            ..translateByDouble(
+              -_tapped.dx * (_zoom - 1),
+              -_tapped.dy * (_zoom - 1),
+              0,
+              1,
+            )
+            ..scaleByDouble(_zoom, _zoom, _zoom, 1));
+    widget.onZoomed(_isZoomed);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final file = ref.watch(fileBytesProvider(widget.id));
+    final bytes = file.value;
+    return Center(
+      child: file.hasError
+          ? ErrorState(
+              title: l10n.splitsErrorTitle,
+              message: l10n.splitsErrorMessage,
+              actionLabel: l10n.splitsErrorRetry,
+              onAction: () => ref.invalidate(fileBytesProvider(widget.id)),
+            )
+          : bytes == null
+          ? const CircularProgressIndicator()
+          : GestureDetector(
+              onDoubleTapDown: (d) => _tapped = d.localPosition,
+              onDoubleTap: _toggle,
+              child: InteractiveViewer(
                 key: const ValueKey('photo-viewer'),
+                transformationController: _transform,
+                onInteractionEnd: (_) => widget.onZoomed(_isZoomed),
                 child: Image.memory(bytes, fit: BoxFit.contain),
               ),
-      ),
+            ),
     );
   }
 }

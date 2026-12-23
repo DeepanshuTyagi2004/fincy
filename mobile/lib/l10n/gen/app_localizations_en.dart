@@ -2363,18 +2363,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get splitsBalancesCancelOut => 'Balances cancel out';
 
   @override
-  String splitsSettleTitle(String name) {
-    return 'Settle up with $name';
-  }
-
-  @override
-  String get splitsReceiving => 'Receiving';
-
-  @override
   String get splitsNoMoney => 'No money moves';
-
-  @override
-  String get splitsPaying => 'Paying';
 
   @override
   String get splitsAmount => 'Amount';
@@ -2535,17 +2524,6 @@ class AppLocalizationsEn extends AppLocalizations {
       'Your first 3 went straight through. The 4th and 5th each wait 10 seconds.';
 
   @override
-  String splitsWaitSecondsToGo(int seconds) {
-    String _temp0 = intl.Intl.pluralLogic(
-      seconds,
-      locale: localeName,
-      other: 'seconds to go',
-      one: 'second to go',
-    );
-    return '$_temp0';
-  }
-
-  @override
   String splitsWaitSemantics(int seconds) {
     String _temp0 = intl.Intl.pluralLogic(
       seconds,
@@ -2561,9 +2539,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get splitsWaitErrorTitle => 'Could not start the countdown';
-
-  @override
-  String get splitsGoUnlimited => 'Go unlimited';
 
   @override
   String get splitsLimitTitle => 'You\'ve used all 5 splits today';
@@ -6402,9 +6377,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get settlePickedSuggestName => 'Same name';
 
   @override
-  String get settlePickedSuggestClose => 'Suggested';
-
-  @override
   String settleReceivedIn(String month) {
     return 'Received in $month';
   }
@@ -6476,9 +6448,6 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get settleClearDates => 'Clear dates';
-
-  @override
   String get settleRecordedBy => 'Recorded by';
 
   @override
@@ -6545,11 +6514,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get settleLinkedPayment => 'Linked payment';
 
   @override
-  String settleLinkedLine(String payee, String amount, String date) {
-    return '$payee · $amount · $date';
-  }
-
-  @override
   String settleUsed(String amount) {
     return '$amount used';
   }
@@ -6589,14 +6553,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get settleNoMatch => 'No payment matches.';
-
-  @override
-  String get settleChangePayment => 'Change payment';
-
-  @override
-  String settleAmountOver(String max) {
-    return 'This payment was $max. Use at most that.';
-  }
 
   @override
   String settleRowFromTo(String from, String to) {
@@ -8872,15 +8828,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get signInPhoneDigits => '10 digits';
 
   @override
-  String get signInTruecallerShort => 'One-tap';
-
-  @override
-  String get signInGoogleShort => 'Google';
-
-  @override
-  String get signInAppleShort => 'Apple';
-
-  @override
   String get practiceTitle => 'Swipe right for yes, left for later.';
 
   @override
@@ -9168,4 +9115,35 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get emailFactStays => 'Stays on this phone';
+
+  @override
+  String get helpShortTitle => 'Help';
+
+  @override
+  String get helpTopic1 => 'Messages';
+
+  @override
+  String get helpTopic2 => 'Privacy';
+
+  @override
+  String get helpTopic3 => 'Splits';
+
+  @override
+  String get helpTopic4 => 'Premium';
+
+  @override
+  String dayWithYear(String day, String year) {
+    return '$day $year';
+  }
+
+  @override
+  String get calendarNoReceived => 'Nothing received';
+
+  @override
+  String get todayNotCounted => 'Not in the total';
+
+  @override
+  String trendsYearTotal(String total) {
+    return 'Twelve months: $total';
+  }
 }

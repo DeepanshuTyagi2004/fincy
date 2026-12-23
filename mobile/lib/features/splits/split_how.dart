@@ -7,7 +7,10 @@ import '../../app/theme/fincy_colors.dart';
 import '../../app/theme/splits_tokens.dart';
 import '../../app/theme/tokens.dart';
 import '../../l10n/gen/app_localizations.dart';
+import '../../widgets/amount_calculator.dart';
 import '../../widgets/amount_text.dart';
+import '../../widgets/fincy_check.dart';
+import '../../widgets/fincy_chip.dart';
 import '../../widgets/fincy_button.dart';
 import '../../widgets/fincy_card.dart';
 import '../../widgets/section_header.dart';
@@ -135,7 +138,7 @@ class SplitHow extends StatefulWidget {
 
 const _types = SplitType.values;
 
-const _fieldWidth = 96.0;
+const _fieldWidth = 144.0;
 
 /// A share weight has at most this many digits, so `total * weight` cannot
 /// overflow when the split is apportioned.
@@ -290,13 +293,11 @@ class _SplitHowState extends State<SplitHow> {
                 paise: shares[index] % 100 != 0,
               ),
             ),
-          Semantics(
+          FincyCheck(
+            key: ValueKey('split-how-in-${who.id}'),
+            value: !_plan.out.contains(who.id),
             label: who.name,
-            child: Checkbox(
-              key: ValueKey('split-how-in-${who.id}'),
-              value: !_plan.out.contains(who.id),
-              onChanged: (_) => _toggleIn(who.id),
-            ),
+            onChanged: (_) => _toggleIn(who.id),
           ),
         ],
       );
@@ -319,6 +320,13 @@ class _SplitHowState extends State<SplitHow> {
               ? null
               : '₹ ',
           suffixText: type == SplitType.percent ? '%' : null,
+          suffixIcon: type == SplitType.exact || type == SplitType.adjust
+              ? AmountCalculatorButton(
+                  key: ValueKey('split-how-calc-${who.id}'),
+                  controller: _controller(who.id),
+                  onChanged: (text) => _setInput(who.id, text),
+                )
+              : null,
         ),
       ),
     );
@@ -403,14 +411,15 @@ class _SplitHowState extends State<SplitHow> {
           SectionHeader(title: l10n.splitWhoPaid),
           const SizedBox(height: Space.s8),
           Wrap(
-            spacing: Space.s24,
+            spacing: Space.s8,
             runSpacing: Space.s8,
             children: [
               for (final p in people)
                 if (p.onFincy)
-                  _PayerOrb(
+                  FincyChip(
                     key: ValueKey('split-how-payer-${p.id}'),
-                    person: p,
+                    label: p.name,
+                    single: true,
                     selected: _plan.payerId == p.id,
                     onTap: () =>
                         setState(() => _plan = _plan.copyWith(payerId: p.id)),
@@ -421,20 +430,29 @@ class _SplitHowState extends State<SplitHow> {
             const SizedBox(height: Space.s8),
             Text(
               l10n.splitPayerNotOnFincy,
-              style: text.bodySmall!.copyWith(color: colors.error),
+              style: text.bodySmall!.copyWith(color: colors.danger),
             ),
           ],
           const SizedBox(height: Space.s16),
-          _ModeTabs(
-            labels: [
-              l10n.splitTabEqualShort,
-              l10n.splitTabExactShort,
-              l10n.splitTabPercentShort,
-              l10n.splitTabShares,
-              l10n.splitTabAdjustShort,
+          Wrap(
+            spacing: Space.s8,
+            runSpacing: Space.s8,
+            children: [
+              for (final (i, label) in [
+                l10n.splitTabEqualShort,
+                l10n.splitTabExactShort,
+                l10n.splitTabPercentShort,
+                l10n.splitTabShares,
+                l10n.splitTabAdjustShort,
+              ].indexed)
+                FincyChip(
+                  key: ValueKey('split-how-tab-$i'),
+                  label: label,
+                  single: true,
+                  selected: _types.indexOf(_plan.type) == i,
+                  onTap: () => _setType(i),
+                ),
             ],
-            selected: _types.indexOf(_plan.type),
-            onChanged: _setType,
           ),
           const SizedBox(height: Space.s12),
           FincyCard(
@@ -444,6 +462,7 @@ class _SplitHowState extends State<SplitHow> {
                   OrbRow(
                     leading: PersonOrb(
                       id: people[i].id,
+                      name: people[i].name,
                       hue: people[i].hue,
                       size: SplitsTokens.rowOrb,
                     ),
@@ -474,149 +493,6 @@ class _SplitHowState extends State<SplitHow> {
 
 String _exact(int paise) => formatRupees(Paise(paise), paise: true);
 
-/// A payer choice: the person's orb with their name under it. The chosen one
-/// has an accent ring and name.
-class _PayerOrb extends StatelessWidget {
-  const _PayerOrb({
-    super.key,
-    required this.person,
-    required this.selected,
-    required this.onTap,
-  });
-
-  final SplitHowPerson person;
-  final bool selected;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = context.fincyColors;
-    final text = Theme.of(context).textTheme;
-    return Semantics(
-      button: true,
-      selected: selected,
-      excludeSemantics: true,
-      label: person.name,
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(Radii.card),
-        child: SizedBox(
-          width: _payerWidth,
-          child: Padding(
-            padding: const EdgeInsets.symmetric(vertical: Space.s4),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                DecoratedBox(
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    border: Border.all(
-                      color: selected
-                          ? colors.accent
-                          : colors.accent.withValues(alpha: 0),
-                      width: SplitsTokens.selectStroke,
-                    ),
-                  ),
-                  child: Padding(
-                    padding: const EdgeInsets.all(Space.s4),
-                    child: Opacity(
-                      opacity: selected ? 1 : .75,
-                      child: PersonOrb(
-                        id: person.id,
-                        hue: person.hue,
-                        size: _payerOrb,
-                      ),
-                    ),
-                  ),
-                ),
-                const SizedBox(height: Space.s4),
-                Text(
-                  person.name,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: text.labelLarge!.copyWith(
-                    color: selected ? colors.accent : colors.text2,
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-const _payerWidth = 72.0;
-const _payerOrb = 56.0;
-
-/// The five ways to split as plain text tabs, the chosen one underlined in
-/// the accent colour. Each is keyed `split-how-tab-<index>`.
-class _ModeTabs extends StatelessWidget {
-  const _ModeTabs({
-    required this.labels,
-    required this.selected,
-    required this.onChanged,
-  });
-
-  final List<String> labels;
-  final int selected;
-  final ValueChanged<int> onChanged;
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = context.fincyColors;
-    final text = Theme.of(context).textTheme.labelLarge!;
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        border: Border(bottom: BorderSide(color: colors.line)),
-      ),
-      child: Row(
-        children: [
-          for (var i = 0; i < labels.length; i++)
-            Expanded(
-              child: Semantics(
-                button: true,
-                selected: i == selected,
-                excludeSemantics: true,
-                label: labels[i],
-                child: InkWell(
-                  key: ValueKey('split-how-tab-$i'),
-                  onTap: () => onChanged(i),
-                  child: Container(
-                    height: Space.minTarget,
-                    alignment: Alignment.center,
-                    decoration: BoxDecoration(
-                      border: Border(
-                        bottom: BorderSide(
-                          color: i == selected
-                              ? colors.accent
-                              : colors.accent.withValues(alpha: 0),
-                          width: SplitsTokens.selectStroke,
-                        ),
-                      ),
-                    ),
-                    padding: const EdgeInsets.symmetric(horizontal: Space.s4),
-                    child: FittedBox(
-                      fit: BoxFit.scaleDown,
-                      child: Text(
-                        labels[i],
-                        maxLines: 1,
-                        style: text.copyWith(
-                          color: i == selected ? colors.accent : colors.text2,
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-            ),
-        ],
-      ),
-    );
-  }
-}
-
 /// The line above Done: "Adds up to ₹517.00" with a tick when the split
 /// works, or what is left or over in the error colour.
 class _Meter extends StatelessWidget {
@@ -628,7 +504,7 @@ class _Meter extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = context.fincyColors;
-    final color = ok ? colors.accent : colors.error;
+    final color = ok ? colors.soft : colors.danger;
     return Row(
       mainAxisAlignment: MainAxisAlignment.end,
       children: [

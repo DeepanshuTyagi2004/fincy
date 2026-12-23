@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../support/fake_api.dart';
+import '../../support/settle_steps.dart';
 import '../../support/shell_harness.dart';
 import '../../support/splits_app.dart';
 import '../../support/splits_harness.dart';
@@ -102,10 +103,10 @@ void main() {
   ) async {
     final api = _api();
     await openSplits(tester, api, location: '/settle/$rohanId');
-    await tester.enterText(find.widgetWithText(TextField, '1240'), '99');
-    await _tap(tester, find.text('Record a payment I received'));
+    await settleType(tester, '99');
+    await settleCash(tester);
     expect(api.count('POST', '/v1/settlements'), 1);
     expect(find.text(_left), findsOneWidget);
-    expect(find.widgetWithText(TextField, '99'), findsOneWidget);
+    expect(find.text('Record ₹99'), findsOneWidget);
   });
 }

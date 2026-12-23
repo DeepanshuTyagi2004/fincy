@@ -1,7 +1,7 @@
 import 'package:fincy_engine/fincy_engine.dart'
     show Direction, LedgerClass, LedgerEntry;
 
-import '../../app/format.dart';
+import 'settle_parts.dart' show settleLeftPaise;
 
 /// How many days back a suggested payment can be.
 const suggestedDays = 30;
@@ -9,15 +9,12 @@ const suggestedDays = 30;
 /// How many suggestions the settle page shows.
 const maxSuggestions = 4;
 
-/// How many search results the settle page shows.
-const maxSearchResults = 8;
-
 /// Whether [entry] can take part in a split or a settle-up: a payment going
 /// the given [direction] that counts (not turned off, not a transfer between
 /// the user's own accounts), is not inside a linked group (suggested or
 /// clubbed: the group's net is what counts) and is not already split or
-/// linked to a settle-up. One rule for the swipe, the Payment step and the
-/// settle picker.
+/// linked to a settle-up. One rule for the swipe and the Payment step (the
+/// settle picker is [canSettleWith]).
 bool canSplitOrSettle(LedgerEntry entry, {required Direction direction}) =>
     entry.direction == direction &&
     entry.cashPartOf == null &&
@@ -28,12 +25,16 @@ bool canSplitOrSettle(LedgerEntry entry, {required Direction direction}) =>
     entry.settlementId == null;
 
 /// Whether [e] can be picked to settle up: money in when the user is
-/// [receiving], money out when paying; see [canSplitOrSettle].
+/// [receiving], money out when paying. One payment can serve several
+/// settle-ups, so an earlier link only matters when it took all of it.
 bool canSettleWith(LedgerEntry e, {required bool receiving}) =>
-    canSplitOrSettle(
-      e,
-      direction: receiving ? Direction.credit : Direction.debit,
-    );
+    e.direction == (receiving ? Direction.credit : Direction.debit) &&
+    e.cashPartOf == null &&
+    !e.excluded &&
+    e.ledgerClass != LedgerClass.transfer &&
+    e.groupStatus == null &&
+    e.splitId == null &&
+    settleLeftPaise(e) > 0;
 
 /// Lower-case words of [name], at least three letters, to match against payee
 /// names.
@@ -76,32 +77,4 @@ List<LedgerEntry> suggestPayments(
   final rest = pool.where((e) => !matchesPerson(e, name)).toList()
     ..sort(byDate);
   return [...named, ...rest].take(maxSuggestions).toList();
-}
-
-/// The payments whose payee, UPI ID or amount holds [query], newest first, at
-/// most [maxSearchResults]. Any date.
-List<LedgerEntry> searchPayments(
-  List<LedgerEntry> ledger,
-  String query, {
-  required bool receiving,
-}) {
-  final q = query.trim().toLowerCase();
-  if (q.isEmpty) return const [];
-  final amount = q.replaceAll(RegExp(r'[₹,\s]'), '');
-  bool hit(LedgerEntry e) =>
-      [
-        e.counterparty,
-        e.upiId,
-        e.merchantName,
-      ].whereType<String>().any((s) => s.toLowerCase().contains(q)) ||
-      (amount.isNotEmpty &&
-          formatRupees(
-            e.paidAmount,
-            paise: true,
-          ).replaceAll(RegExp(r'[₹,\s]'), '').contains(amount));
-  final found = [
-    for (final e in ledger)
-      if (canSettleWith(e, receiving: receiving) && hit(e)) e,
-  ]..sort((a, b) => b.occurredAt.compareTo(a.occurredAt));
-  return found.take(maxSearchResults).toList();
 }

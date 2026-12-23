@@ -7,6 +7,8 @@ import '../../app/theme/fincy_colors.dart';
 import '../../app/theme/tokens.dart';
 import '../../app/theme/txn_tokens.dart';
 import '../../l10n/gen/app_localizations.dart';
+import '../../widgets/fincy_card.dart';
+import '../../widgets/search_field.dart';
 import '../../widgets/amount_text.dart';
 import '../../widgets/fincy_segmented.dart';
 import '../transaction/entry_display.dart';
@@ -122,14 +124,10 @@ class _SplitPaymentStepState extends State<SplitPaymentStep> {
         const SizedBox(height: Space.s16),
         Padding(
           padding: const EdgeInsets.only(bottom: Space.s12),
-          child: TextField(
-            key: const ValueKey('split-pay-search'),
+          child: FincySearchField(
+            fieldKey: const ValueKey('split-pay-search'),
             controller: _query,
-            textInputAction: TextInputAction.search,
-            decoration: InputDecoration(
-              hintText: l10n.splitPaySearch,
-              prefixIcon: const Icon(Icons.search_rounded),
-            ),
+            hint: l10n.splitPaySearch,
             onChanged: (_) => setState(() {}),
           ),
         ),
@@ -141,16 +139,44 @@ class _SplitPaymentStepState extends State<SplitPaymentStep> {
               style: text.bodyMedium!.copyWith(color: colors.text2),
             ),
           ),
-        for (final e in shown)
-          _PaymentRow(
-            entry: e,
-            today: widget.today,
-            selected: e.id == widget.selectedTxnId,
-            onTap: () => widget.onPick(e),
+        for (final entries in _byDay(shown)) ...[
+          FincyCard(
+            padding: FincyCard.inset,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Text(
+                  splitDateText(
+                    l10n,
+                    istDay(entries.first.occurredAt),
+                    widget.today,
+                  ),
+                  style: text.bodySmall!.copyWith(color: colors.soft),
+                ),
+                for (final e in entries)
+                  _PaymentRow(
+                    entry: e,
+                    today: widget.today,
+                    selected: e.id == widget.selectedTxnId,
+                    onTap: () => widget.onPick(e),
+                  ),
+              ],
+            ),
           ),
+          const SizedBox(height: Space.s8),
+        ],
       ],
     );
   }
+}
+
+/// [shown] split into runs of the same IST day, in order.
+List<List<LedgerEntry>> _byDay(List<LedgerEntry> shown) {
+  final days = <DateTime, List<LedgerEntry>>{};
+  for (final e in shown) {
+    (days[istDay(e.occurredAt)] ??= []).add(e);
+  }
+  return days.values.toList();
 }
 
 class _PaymentRow extends StatelessWidget {
@@ -211,10 +237,10 @@ class _PaymentRow extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(width: Space.s8),
-                AmountText(paid, paise: paid.value % 100 != 0),
+                Flexible(child: AmountText(paid, paise: paid.value % 100 != 0)),
                 if (selected) ...[
                   const SizedBox(width: Space.s8),
-                  Icon(Icons.check_rounded, color: colors.accent),
+                  Icon(Icons.check_rounded, color: colors.text),
                 ],
               ],
             ),

@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:fincy/features/splits/contact_picker.dart';
 import 'package:fincy/features/splits/phone_number.dart';
 import 'package:fincy/widgets/list_row.dart';
+import 'package:fincy/widgets/fincy_chip.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -117,7 +118,7 @@ void main() {
         {'userId': _aditiId},
       );
       // The Fincy person is picked, so nothing asks for them to join.
-      expect(find.widgetWithText(FilterChip, 'Aditi Rao'), findsOneWidget);
+      expect(find.widgetWithText(FincyChip, 'Aditi Rao'), findsOneWidget);
       expect(find.textContaining('needs to join'), findsNothing);
     });
 
@@ -134,11 +135,11 @@ void main() {
           location: '/split/new',
           keys: await keysWithKabir(owes: 0),
         );
-        await _tap(tester, find.widgetWithText(FilterChip, 'Kabir Shah'));
+        await _tap(tester, find.widgetWithText(FincyChip, 'Kabir Shah'));
         expect(api.count('POST', '/v1/people/lookup'), 1);
         expect(api.count('POST', '/v1/connections'), onFincy ? 1 : 0);
-        FilterChip chip(String who) =>
-            tester.widget(find.widgetWithText(FilterChip, who));
+        FincyChip chip(String who) =>
+            tester.widget(find.widgetWithText(FincyChip, who));
         expect(chip('Kabir Shah').selected, !onFincy);
         if (onFincy) expect(chip('Aditi Rao').selected, isTrue);
       });
@@ -401,8 +402,8 @@ void main() {
         await _tap(tester, find.text('Pick from contacts'));
         expect(find.text('Pick from contacts'), findsNothing);
         // Not in the balances: shown from the pick itself, ticked.
-        final chip = find.widgetWithText(FilterChip, 'Aditi Rao');
-        expect(tester.widget<FilterChip>(chip).selected, isTrue);
+        final chip = find.widgetWithText(FincyChip, 'Aditi Rao');
+        expect(tester.widget<FincyChip>(chip).selected, isTrue);
         await tester.enterText(
           find.widgetWithText(TextField, 'Amount (₹)'),
           '100',
@@ -436,7 +437,7 @@ void main() {
           ]),
         );
       await openSplits(tester, api, location: '/split/new');
-      expect(find.widgetWithText(FilterChip, 'Aditi Rao'), findsOneWidget);
+      expect(find.widgetWithText(FincyChip, 'Aditi Rao'), findsOneWidget);
     });
 
     shellTest('a request sent and not answered shows as invited, waiting', (
@@ -526,7 +527,7 @@ void main() {
       expect(find.text('Which number?'), findsNothing);
       expect(
         tester
-            .widget<FilterChip>(find.widgetWithText(FilterChip, 'Kabir Shah'))
+            .widget<FincyChip>(find.widgetWithText(FincyChip, 'Kabir Shah'))
             .selected,
         isTrue,
       );

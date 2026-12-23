@@ -9,12 +9,12 @@ import '../../app/theme/fincy_colors.dart';
 import '../../app/theme/tokens.dart';
 import '../../app/user_name.dart';
 import '../../l10n/gen/app_localizations.dart';
+import '../../widgets/fincy_button.dart';
 import '../../widgets/confirm_dialog.dart';
 import '../../widgets/fincy_bottom_sheet.dart';
 import '../../widgets/states.dart';
 import '../shell/fincy_snack.dart';
 import 'people_repository.dart' show peopleProvider;
-import 'round_action.dart';
 import 'share_text.dart';
 import 'split_drawer.dart';
 import 'split_form.dart';
@@ -227,7 +227,7 @@ class _Detail extends StatelessWidget {
           const SizedBox(height: Space.s16),
           Text(
             l10n.splitsDetailPhotos(e.fileIds.length),
-            style: text.bodySmall!.copyWith(color: colors.text2),
+            style: text.bodySmall!.copyWith(color: colors.soft),
           ),
           const SizedBox(height: Space.s8),
           SplitPhotoStrip(fileIds: e.fileIds),
@@ -238,19 +238,19 @@ class _Detail extends StatelessWidget {
             inline(e.createdBy),
             formatIstDate(e.createdAt),
           ),
-          style: text.bodySmall!.copyWith(color: colors.text3),
+          style: text.bodySmall!.copyWith(color: colors.faint),
         ),
         if (e.updatedBy != null)
           Text(
             l10n.splitsDetailEditedBy(inline(e.updatedBy!)),
-            style: text.bodySmall!.copyWith(color: colors.text3),
+            style: text.bodySmall!.copyWith(color: colors.faint),
           ),
         if (e.deleted)
           Text(
             l10n.splitsDetailDeletedBy(
               e.deletedBy == null ? l10n.splitsSomeone : inline(e.deletedBy!),
             ),
-            style: text.bodyMedium!.copyWith(color: colors.error),
+            style: text.bodyMedium!.copyWith(color: colors.danger),
           )
         else ...[
           if (error != null) ...[
@@ -259,40 +259,34 @@ class _Detail extends StatelessWidget {
               liveRegion: true,
               child: Text(
                 error!,
-                style: text.bodyMedium!.copyWith(color: colors.error),
+                style: text.bodyMedium!.copyWith(color: colors.danger),
               ),
             ),
           ],
           const SizedBox(height: Space.s24),
-          Row(
-            children: [
-              Expanded(
-                child: RoundAction(
-                  key: const ValueKey('detail-edit'),
-                  icon: Icons.edit_outlined,
-                  label: l10n.splitsDetailEdit,
-                  color: colors.accent,
-                  onTap: busy ? null : onEdit,
-                ),
-              ),
-              Expanded(
-                child: RoundAction(
-                  key: const ValueKey('detail-share'),
-                  icon: Icons.ios_share,
-                  label: l10n.splitsDetailShare,
-                  onTap: busy ? null : onShare,
-                ),
-              ),
-              Expanded(
-                child: RoundAction(
-                  key: const ValueKey('detail-delete'),
-                  icon: Icons.delete_outline_rounded,
-                  label: l10n.splitsDetailDelete,
-                  color: colors.error,
-                  onTap: busy ? null : onDelete,
-                ),
-              ),
-            ],
+          ButtonPair(
+            secondary: FincyButton(
+              key: const ValueKey('detail-edit'),
+              kind: FincyButtonKind.secondary,
+              icon: Icons.edit_outlined,
+              label: l10n.splitsDetailEdit,
+              onPressed: busy ? null : onEdit,
+            ),
+            primary: FincyButton(
+              key: const ValueKey('detail-share'),
+              kind: FincyButtonKind.secondary,
+              icon: Icons.ios_share,
+              label: l10n.splitsDetailShare,
+              onPressed: busy ? null : onShare,
+            ),
+          ),
+          const SizedBox(height: Space.s12),
+          FincyButton(
+            key: const ValueKey('detail-delete'),
+            kind: FincyButtonKind.destructive,
+            icon: Icons.delete_outline_rounded,
+            label: l10n.splitsDetailDelete,
+            onPressed: busy ? null : onDelete,
           ),
         ],
       ],

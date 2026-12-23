@@ -1,12 +1,9 @@
-import 'package:fincy/app/theme/orb_tokens.dart';
-import 'package:fincy/app/theme/tokens.dart';
 import 'package:fincy/features/splits/splits_widgets.dart';
-import 'package:fincy/widgets/orb.dart';
-import 'package:fincy/widgets/rings.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../support/fake_api.dart';
+import '../../support/settle_steps.dart';
 import '../../support/shell_harness.dart';
 import '../../support/splits_app.dart';
 import '../../support/splits_harness.dart';
@@ -29,9 +26,9 @@ void main() {
       tester,
     ) async {
       await openSplits(tester, splitsApi(), location: '/settle/$rohanId');
-      final button = tester.getRect(find.text('Record a payment I received'));
-      final field = tester.getRect(find.byKey(const ValueKey('settle-amount')));
-      expect(field.bottom, lessThan(button.top));
+      final button = tester.getRect(find.text('Next'));
+      final amount = tester.getRect(find.byKey(const ValueKey('amount-total')));
+      expect(amount.bottom, lessThan(button.top));
       expect(button.bottom, greaterThan(844 - 120));
     });
 
@@ -53,32 +50,18 @@ void main() {
         (_) => const FakeReply(200, {'ticket': 'tk-1'}),
       );
 
-    shellTest('countdown: orb on top, timer in the middle, actions at the '
-        'bottom', (tester) async {
-      final api = waitApi()
-        ..on(
-          'GET',
-          '/v1/me',
-          (_) => const FakeReply(200, {'id': meId, 'orbHue': 'cyan'}),
-        );
-      await openSplits(tester, api, location: '/split/wait');
-      // The user's own orb, in the hue they picked on their profile.
-      expect(tester.widget<Orb>(find.byType(Orb)).hue, OrbHue.cyan);
-      final orb = tester.getRect(find.byType(Orb));
-      final timer = tester.getRect(find.byType(Rings));
+    shellTest('countdown: title on top, the seconds under it, the actions '
+        'last', (tester) async {
+      await openSplits(tester, waitApi(), location: '/split/wait');
       final title = tester.getRect(find.text('One moment'));
-      final unlimited = tester.getRect(find.text('Go unlimited'));
+      final seconds = tester.getRect(find.text('10'));
       final save = tester.getRect(find.text('Save split'));
-      // The orb stands alone above the rings, not on them.
-      expect(orb.bottom, lessThan(timer.top));
-      expect(orb.top, lessThan(844 / 4));
-      expect(orb.center.dx, closeTo(390 / 2, 1));
-      // The timer sits mid-screen, the title and actions below it.
-      expect(timer.center.dy, closeTo(844 / 2, 844 / 8));
-      expect(timer.bottom, lessThan(title.top));
-      expect(title.bottom, lessThan(unlimited.top));
-      expect(unlimited.bottom, lessThan(save.top));
-      expect(save.bottom, greaterThan(844 - 120));
+      final skip = tester.getRect(find.text('Skip the wait with Premium'));
+      expect(title.top, lessThan(844 / 4));
+      expect(title.bottom, lessThan(seconds.top));
+      expect(seconds.center.dx, closeTo(390 / 2, 1));
+      expect(seconds.bottom, lessThan(save.top));
+      expect(save.bottom, lessThan(skip.top));
       await tester.pump(const Duration(seconds: 10));
     });
 
@@ -124,22 +107,19 @@ void main() {
       }
     }
 
-    shellTest('settle: rings on top, the caption clear of them, the amount '
+    shellTest('settle: who on top, the line clear of the amount, the amount '
         'live', (tester) async {
       await openSplits(tester, splitsApi(), location: '/settle/$rohanId');
-      final rings = tester.getRect(find.byType(Rings));
-      final caption = tester.getRect(find.text('Rohan Mehta owes you ₹1,240'));
-      expect(rings.top, lessThan(844 / 3));
-      expect(caption.top - rings.bottom, greaterThanOrEqualTo(Space.s16));
-      await tester.enterText(
-        find.byKey(const ValueKey('settle-amount')),
-        '1000',
+      final who = tester.getRect(find.text('Rohan Mehta'));
+      final amount = tester.getRect(find.byKey(const ValueKey('amount-total')));
+      final line = tester.getRect(
+        find.text('Rohan owes ₹1,240. This settles it.'),
       );
-      await tester.pump();
-      expect(find.text('+₹1,000', findRichText: true), findsOneWidget);
-      await tester.enterText(find.byKey(const ValueKey('settle-amount')), '');
-      await tester.pump();
-      expect(find.text('₹0', findRichText: true), findsOneWidget);
+      expect(who.top, lessThan(844 / 4));
+      expect(line.top, greaterThanOrEqualTo(amount.bottom));
+      await settleType(tester, '1000');
+      expect(settleAmount(tester), contains('1,000'));
+      expect(find.text('Out of ₹1,240. ₹240 stays open.'), findsOneWidget);
     });
 
     shellTest('group: scrolled content fades under the header', (tester) async {

@@ -4006,29 +4006,11 @@ abstract class AppLocalizations {
   /// **'Balances cancel out'**
   String get splitsBalancesCancelOut;
 
-  /// Splits: Settle up with {name}
-  ///
-  /// In en, this message translates to:
-  /// **'Settle up with {name}'**
-  String splitsSettleTitle(String name);
-
-  /// Splits: Receiving
-  ///
-  /// In en, this message translates to:
-  /// **'Receiving'**
-  String get splitsReceiving;
-
   /// Settle up: shown instead of Paying or Receiving when balances cancel out.
   ///
   /// In en, this message translates to:
   /// **'No money moves'**
   String get splitsNoMoney;
-
-  /// Splits: Paying
-  ///
-  /// In en, this message translates to:
-  /// **'Paying'**
-  String get splitsPaying;
 
   /// Splits: Amount
   ///
@@ -4318,12 +4300,6 @@ abstract class AppLocalizations {
   /// **'Your first 3 went straight through. The 4th and 5th each wait 10 seconds.'**
   String get splitsWaitBody;
 
-  /// Under the countdown's big number
-  ///
-  /// In en, this message translates to:
-  /// **'{seconds, plural, =1{second to go} other{seconds to go}}'**
-  String splitsWaitSecondsToGo(int seconds);
-
   /// Splits: {seconds, plural, =1{1 second to go} other{{seconds} seconds
   ///
   /// In en, this message translates to:
@@ -4341,12 +4317,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Could not start the countdown'**
   String get splitsWaitErrorTitle;
-
-  /// Splits: Go unlimited
-  ///
-  /// In en, this message translates to:
-  /// **'Go unlimited'**
-  String get splitsGoUnlimited;
 
   /// Splits: You've used today's free splits
   ///
@@ -10085,12 +10055,6 @@ abstract class AppLocalizations {
   /// **'Same name'**
   String get settlePickedSuggestName;
 
-  /// No description provided for @settlePickedSuggestClose.
-  ///
-  /// In en, this message translates to:
-  /// **'Suggested'**
-  String get settlePickedSuggestClose;
-
   /// No description provided for @settleReceivedIn.
   ///
   /// In en, this message translates to:
@@ -10193,12 +10157,6 @@ abstract class AppLocalizations {
   /// **'{count, plural, =1{Use this payment} other{Use {count} payments}}'**
   String settleUse(int count);
 
-  /// No description provided for @settleClearDates.
-  ///
-  /// In en, this message translates to:
-  /// **'Clear dates'**
-  String get settleClearDates;
-
   /// No description provided for @settleRecordedBy.
   ///
   /// In en, this message translates to:
@@ -10289,12 +10247,6 @@ abstract class AppLocalizations {
   /// **'Linked payment'**
   String get settleLinkedPayment;
 
-  /// Settle-up detail: the linked payment.
-  ///
-  /// In en, this message translates to:
-  /// **'{payee} · {amount} · {date}'**
-  String settleLinkedLine(String payee, String amount, String date);
-
   /// Settle-up detail: how much of the payment counted.
   ///
   /// In en, this message translates to:
@@ -10366,18 +10318,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'No payment matches.'**
   String get settleNoMatch;
-
-  /// Settle page: tooltip of the clear button on the picked payment.
-  ///
-  /// In en, this message translates to:
-  /// **'Change payment'**
-  String get settleChangePayment;
-
-  /// Settle page: typed amount is more than the payment.
-  ///
-  /// In en, this message translates to:
-  /// **'This payment was {max}. Use at most that.'**
-  String settleAmountOver(String max);
 
   /// Settle-up row subtitle in a group when the user is not a party.
   ///
@@ -13919,24 +13859,6 @@ abstract class AppLocalizations {
   /// **'10 digits'**
   String get signInPhoneDigits;
 
-  /// Short label of the one-tap login button in a row.
-  ///
-  /// In en, this message translates to:
-  /// **'One-tap'**
-  String get signInTruecallerShort;
-
-  /// Short label of the Google button in a row.
-  ///
-  /// In en, this message translates to:
-  /// **'Google'**
-  String get signInGoogleShort;
-
-  /// Short label of the Apple button in a row.
-  ///
-  /// In en, this message translates to:
-  /// **'Apple'**
-  String get signInAppleShort;
-
   /// Headline of the practice card step.
   ///
   /// In en, this message translates to:
@@ -14476,6 +14398,60 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Stays on this phone'**
   String get emailFactStays;
+
+  /// No description provided for @helpShortTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Help'**
+  String get helpShortTitle;
+
+  /// No description provided for @helpTopic1.
+  ///
+  /// In en, this message translates to:
+  /// **'Messages'**
+  String get helpTopic1;
+
+  /// No description provided for @helpTopic2.
+  ///
+  /// In en, this message translates to:
+  /// **'Privacy'**
+  String get helpTopic2;
+
+  /// No description provided for @helpTopic3.
+  ///
+  /// In en, this message translates to:
+  /// **'Splits'**
+  String get helpTopic3;
+
+  /// No description provided for @helpTopic4.
+  ///
+  /// In en, this message translates to:
+  /// **'Premium'**
+  String get helpTopic4;
+
+  /// A day heading in another year, for example Tuesday, 8 December 2025.
+  ///
+  /// In en, this message translates to:
+  /// **'{day} {year}'**
+  String dayWithYear(String day, String year);
+
+  /// A day with no money in.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing received'**
+  String get calendarNoReceived;
+
+  /// Receipt section: payments that are not spending.
+  ///
+  /// In en, this message translates to:
+  /// **'Not in the total'**
+  String get todayNotCounted;
+
+  /// Quiet line under the trend chart.
+  ///
+  /// In en, this message translates to:
+  /// **'Twelve months: {total}'**
+  String trendsYearTotal(String total);
 }
 
 class _AppLocalizationsDelegate

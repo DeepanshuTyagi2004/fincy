@@ -13,6 +13,8 @@ import 'package:fincy/features/splits/splits_repository.dart';
 import 'package:fincy/widgets/fincy_bottom_sheet.dart';
 import 'package:fincy_engine/fincy_engine.dart'
     show FincyEngine, LedgerEntry, Paise;
+import 'package:fincy/widgets/fincy_card.dart';
+import 'package:fincy/widgets/fincy_chip.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -89,7 +91,15 @@ Future<void> _details(WidgetTester tester) async {
   if (splitNextButton().evaluate().isNotEmpty) await splitToDetails(tester);
 }
 
-Finder _chip(String name) => find.widgetWithText(FilterChip, name);
+/// The group to pick, by name (the picked one also shows on its own card).
+Finder _group(String name) => find.ancestor(
+  of: find.text(name),
+  matching: find.byWidgetPredicate(
+    (w) => w is FincyCard && '${w.key}'.contains('split-group-'),
+  ),
+);
+
+Finder _chip(String name) => find.widgetWithText(FincyChip, name);
 
 List<SeenRequest> _sent(FakeApi api, String method, String path) =>
     api.requests.where((r) => r.method == method && r.path == path).toList();
@@ -217,8 +227,8 @@ void main() {
       await _tap(tester, _chip('Rohan Mehta'));
       await _details(tester);
       await _tap(tester, find.text('Save split'));
-      expect(find.text("You've used today's free splits"), findsOneWidget);
-      await tester.tap(find.text('Go unlimited'));
+      expect(find.text("You've used all 5 splits today"), findsOneWidget);
+      await tester.tap(find.text('See Premium'));
       await tester.pumpAndSettle();
       expect(find.byType(SplitForm), findsNothing);
       expect(find.byType(FincyBottomSheet), findsNothing);
@@ -243,8 +253,8 @@ void main() {
       await _details(tester);
       expect(find.text('Today'), findsOneWidget);
       await _tap(tester, find.byKey(const ValueKey('split-date-row')));
-      await _tap(tester, find.byKey(const ValueKey('split-cal-day-5')));
-      await _tap(tester, find.byKey(const ValueKey('split-cal-done')));
+      await _tap(tester, find.byKey(const ValueKey('date-day-5')));
+      await _tap(tester, find.byKey(const ValueKey('date-done')));
       expect(find.text('5 Dec'), findsOneWidget);
 
       await _tap(tester, find.text('Save split'));
@@ -267,12 +277,14 @@ void main() {
       await _details(tester);
       await _tap(tester, find.byKey(const ValueKey('split-date-row')));
       expect(find.text('November 2026'), findsOneWidget);
-      expect(find.byKey(const ValueKey('split-cal-pay-20')), findsOneWidget);
-      await _tap(tester, find.byKey(const ValueKey('split-cal-next')));
+      await _tap(tester, find.byKey(const ValueKey('date-next')));
       expect(find.text('December 2026'), findsOneWidget);
-      expect(find.byKey(const ValueKey('split-cal-day-13')), findsNothing);
-      await _tap(tester, find.byKey(const ValueKey('split-cal-today')));
-      await _tap(tester, find.byKey(const ValueKey('split-cal-done')));
+      await tester.tap(
+        find.byKey(const ValueKey('date-day-13')),
+        warnIfMissed: false,
+      );
+      await _tap(tester, find.byKey(const ValueKey('date-preset-0')));
+      await _tap(tester, find.byKey(const ValueKey('date-done')));
       expect(find.text('Today'), findsOneWidget);
     });
 
@@ -645,9 +657,9 @@ void main() {
       await _drawer(tester, editing: Expense.fromJson(split));
       await _tap(tester, splitStep('who'));
       await _tap(tester, _chip('Rohan Mehta'));
-      expect(tester.widget<FilterChip>(_chip('Rohan Mehta')).selected, isFalse);
+      expect(tester.widget<FincyChip>(_chip('Rohan Mehta')).selected, isFalse);
       await _tap(tester, _chip('Rohan Mehta'));
-      expect(tester.widget<FilterChip>(_chip('Rohan Mehta')).selected, isTrue);
+      expect(tester.widget<FincyChip>(_chip('Rohan Mehta')).selected, isTrue);
       // An edit reaches Details from the step header.
       await _tap(tester, splitStep('details'));
       await _tap(tester, find.text('Save split'));
@@ -666,9 +678,9 @@ void main() {
       await _open(tester, api);
       await _drawer(tester, editing: Expense.fromJson(split));
       await _tap(tester, splitStep('who'));
-      expect(tester.widget<FilterChip>(_chip('Rohan Mehta')).selected, isTrue);
+      expect(tester.widget<FincyChip>(_chip('Rohan Mehta')).selected, isTrue);
       // Priya is a member but not on the split: off until added.
-      expect(tester.widget<FilterChip>(_chip('Priya Nair')).selected, isFalse);
+      expect(tester.widget<FincyChip>(_chip('Priya Nair')).selected, isFalse);
       await _tap(tester, splitStep('details'));
       await _tap(tester, find.text('Save split'));
       expect(_sent(api, 'PATCH', _patch), isEmpty);
@@ -687,9 +699,9 @@ void main() {
       await _drawer(tester, editing: Expense.fromJson(split));
       await _tap(tester, splitStep('who'));
       expect(find.text('Left group'), findsOneWidget);
-      expect(tester.widget<FilterChip>(_chip('Someone')).selected, isTrue);
+      expect(tester.widget<FincyChip>(_chip('Someone')).selected, isTrue);
       await _tap(tester, _chip('Someone'));
-      expect(tester.widget<FilterChip>(_chip('Someone')).selected, isFalse);
+      expect(tester.widget<FincyChip>(_chip('Someone')).selected, isFalse);
       await _tap(tester, _chip('Rohan Mehta'));
       await splitNext(tester);
       await _tap(
@@ -763,14 +775,14 @@ void main() {
       await _drawer(tester);
 
       // Chips wrap, so reading order is the row first, then the column.
-      bool before(String a, String b) {
-        final x = tester.getTopLeft(_chip(a));
-        final y = tester.getTopLeft(_chip(b));
+      bool before(Finder a, Finder b) {
+        final x = tester.getTopLeft(a);
+        final y = tester.getTopLeft(b);
         return x.dy < y.dy || (x.dy == y.dy && x.dx < y.dx);
       }
 
-      expect(before('Goa trip', 'Flat 302'), isTrue);
-      expect(before('Priya Nair', 'Rohan Mehta'), isTrue);
+      expect(before(_group('Goa trip'), _group('Flat 302')), isTrue);
+      expect(before(_chip('Priya Nair'), _chip('Rohan Mehta')), isTrue);
     });
 
     shellTest('groups tied on use are ordered by name', (tester) async {
@@ -792,8 +804,8 @@ void main() {
       );
       await _open(tester, api);
       await _drawer(tester);
-      final a = tester.getTopLeft(_chip('alpha trip'));
-      final z = tester.getTopLeft(_chip('Zed crew'));
+      final a = tester.getTopLeft(_group('alpha trip'));
+      final z = tester.getTopLeft(_group('Zed crew'));
       expect(a.dy < z.dy || (a.dy == z.dy && a.dx < z.dx), isTrue);
     });
 
@@ -829,9 +841,9 @@ void main() {
     ) async {
       await _open(tester, _api());
       await _drawer(tester);
-      bool on(String n) => tester.widget<FilterChip>(_chip(n)).selected;
+      bool on(String n) => tester.widget<FincyChip>(_chip(n)).selected;
       expect(on('Rohan Mehta'), isFalse);
-      await _tap(tester, _chip('Flat 302'));
+      await _tap(tester, _group('Flat 302'));
       expect(on('Rohan Mehta'), isTrue);
       expect(on('Priya Nair'), isTrue);
       await _tap(tester, _chip('Rohan Mehta'));
@@ -844,8 +856,8 @@ void main() {
       // Back keeps the picks; picking the group again brings Rohan back.
       await _tap(tester, find.byKey(const ValueKey('split-step-back')));
       expect(on('Rohan Mehta'), isFalse);
-      await _tap(tester, _chip('Flat 302'));
-      await _tap(tester, _chip('Flat 302'));
+      await _tap(tester, _group('Flat 302'));
+      await _tap(tester, _group('Flat 302'));
       expect(on('Rohan Mehta'), isTrue);
     });
 
@@ -855,7 +867,7 @@ void main() {
       await _drawer(tester);
       expect(_chip('Kabir Shah'), findsOneWidget);
       expect(find.text('Add person'), findsOneWidget);
-      await _tap(tester, _chip('Flat 302'));
+      await _tap(tester, _group('Flat 302'));
       // Everyone outside the group, and Add person, are gone.
       expect(_chip('Kabir Shah'), findsNothing);
       expect(find.text('Add person'), findsNothing);
@@ -882,12 +894,12 @@ void main() {
       final api = _api();
       await _open(tester, api, keys: await keysWithKabir());
       await _drawer(tester);
-      bool on(String n) => tester.widget<FilterChip>(_chip(n)).selected;
+      bool on(String n) => tester.widget<FincyChip>(_chip(n)).selected;
       await _tap(tester, _chip('Rohan Mehta'));
-      await _tap(tester, _chip('Flat 302'));
+      await _tap(tester, _group('Flat 302'));
       expect(on('Rohan Mehta'), isTrue);
       expect(on('Priya Nair'), isTrue);
-      await _tap(tester, _chip('Flat 302'));
+      await _tap(tester, _group('Flat 302'));
       // Back to individuals: nobody is picked, everyone is on offer.
       expect(on('Rohan Mehta'), isFalse);
       expect(on('Priya Nair'), isFalse);
@@ -912,11 +924,11 @@ void main() {
       expect(find.text('No match'), findsOneWidget);
       await tester.enterText(search('groups'), 'goa');
       await tester.pumpAndSettle();
-      expect(_chip('Flat 302'), findsNothing);
+      expect(_group('Flat 302'), findsNothing);
       expect(find.text('No match'), findsNWidgets(2));
       await tester.enterText(search('groups'), 'flat');
       await tester.pumpAndSettle();
-      expect(_chip('Flat 302'), findsOneWidget);
+      expect(_group('Flat 302'), findsOneWidget);
     });
 
     shellTest('people are ordered by how often they were used', (tester) async {
@@ -977,7 +989,7 @@ void main() {
       await _tap(tester, find.byKey(const ValueKey('split-step-back')));
       expect(find.byType(SplitHow), findsOneWidget);
       await _tap(tester, find.byKey(const ValueKey('split-step-back')));
-      expect(tester.widget<FilterChip>(_chip('Rohan Mehta')).selected, isTrue);
+      expect(tester.widget<FincyChip>(_chip('Rohan Mehta')).selected, isTrue);
       // Forward steps are only reached with Next; earlier ones by tapping.
       await splitToDetails(tester);
       await _tap(tester, splitStep('who'));

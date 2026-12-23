@@ -2734,26 +2734,9 @@
   "@splitsBalancesCancelOut": {
     "description": "Totals that are zero while someone still owes"
   },
-  "splitsSettleTitle": "Settle up with {name}",
-  "@splitsSettleTitle": {
-    "description": "Splits: Settle up with {name}",
-    "placeholders": {
-      "name": {
-        "type": "String"
-      }
-    }
-  },
-  "splitsReceiving": "Receiving",
-  "@splitsReceiving": {
-    "description": "Splits: Receiving"
-  },
   "splitsNoMoney": "No money moves",
   "@splitsNoMoney": {
     "description": "Settle up: shown instead of Paying or Receiving when balances cancel out."
-  },
-  "splitsPaying": "Paying",
-  "@splitsPaying": {
-    "description": "Splits: Paying"
   },
   "splitsAmount": "Amount",
   "@splitsAmount": {
@@ -2917,15 +2900,6 @@
   "@splitsWaitBody": {
     "description": "Splits: Free plan: 3 splits a day without waiting"
   },
-  "splitsWaitSecondsToGo": "{seconds, plural, =1{second to go} other{seconds to go}}",
-  "@splitsWaitSecondsToGo": {
-    "description": "Under the countdown's big number",
-    "placeholders": {
-      "seconds": {
-        "type": "int"
-      }
-    }
-  },
   "splitsWaitSemantics": "{seconds, plural, =1{1 second to go} other{{seconds} seconds to go}}",
   "@splitsWaitSemantics": {
     "description": "Splits: {seconds, plural, =1{1 second to go} other{{seconds} seconds",
@@ -2942,10 +2916,6 @@
   "splitsWaitErrorTitle": "Could not start the countdown",
   "@splitsWaitErrorTitle": {
     "description": "Splits: Could not start the countdown"
-  },
-  "splitsGoUnlimited": "Go unlimited",
-  "@splitsGoUnlimited": {
-    "description": "Splits: Go unlimited"
   },
   "splitsLimitTitle": "You've used all 5 splits today",
   "@splitsLimitTitle": {
@@ -8004,7 +7974,6 @@
   "settleUndoFailed": "Could not undo this. Delete it from the history.",
   "settlePickedSuggestExact": "Exact match",
   "settlePickedSuggestName": "Same name",
-  "settlePickedSuggestClose": "Suggested",
   "settleReceivedIn": "Received in {month}",
   "@settleReceivedIn": {"placeholders": {"month": {"type": "String"}}},
   "settleSentIn": "Sent in {month}",
@@ -8029,7 +7998,6 @@
   "settleBackToParts": "Back to the parts",
   "settleUse": "{count, plural, =1{Use this payment} other{Use {count} payments}}",
   "@settleUse": {"placeholders": {"count": {"type": "int"}}},
-  "settleClearDates": "Clear dates",
   "settleRecordedBy": "Recorded by",
   "settleDelete": "Delete settle-up",
   "settleLinkedNote": "Which payments you linked stays on this phone. The part used here does not count as income.",
@@ -8081,21 +8049,6 @@
   "settleLinkedPayment": "Linked payment",
   "@settleLinkedPayment": {
     "description": "Settle-up detail: label of the payment on this phone."
-  },
-  "settleLinkedLine": "{payee} · {amount} · {date}",
-  "@settleLinkedLine": {
-    "description": "Settle-up detail: the linked payment.",
-    "placeholders": {
-      "payee": {
-        "type": "String"
-      },
-      "amount": {
-        "type": "String"
-      },
-      "date": {
-        "type": "String"
-      }
-    }
   },
   "settleUsed": "{amount} used",
   "@settleUsed": {
@@ -8149,19 +8102,6 @@
   "settleNoMatch": "No payment matches.",
   "@settleNoMatch": {
     "description": "Settle page: search found nothing."
-  },
-  "settleChangePayment": "Change payment",
-  "@settleChangePayment": {
-    "description": "Settle page: tooltip of the clear button on the picked payment."
-  },
-  "settleAmountOver": "This payment was {max}. Use at most that.",
-  "@settleAmountOver": {
-    "description": "Settle page: typed amount is more than the payment.",
-    "placeholders": {
-      "max": {
-        "type": "String"
-      }
-    }
   },
   "settleRowFromTo": "{from} paid {to}",
   "@settleRowFromTo": {
@@ -10299,12 +10239,6 @@
   "@welcomeExampleGroceriesAmount": {"description": "Sample amount."},
   "signInPhoneDigits": "10 digits",
   "@signInPhoneDigits": {"description": "Placeholder of the mobile number field."},
-  "signInTruecallerShort": "One-tap",
-  "@signInTruecallerShort": {"description": "Short label of the one-tap login button in a row."},
-  "signInGoogleShort": "Google",
-  "@signInGoogleShort": {"description": "Short label of the Google button in a row."},
-  "signInAppleShort": "Apple",
-  "@signInAppleShort": {"description": "Short label of the Apple button in a row."},
   "practiceTitle": "Swipe right for yes, left for later.",
   "@practiceTitle": {"description": "Headline of the practice card step."},
   "practiceBody": "When Fincy is not sure, it asks. Try it on this card.",
@@ -10423,5 +10357,24 @@
   "ruleForget": "Forget",
   "ruleKeep": "Keep",
   "emailFactReads": "Only bank alert emails",
-  "emailFactStays": "Stays on this phone"
+  "emailFactStays": "Stays on this phone",
+  "helpShortTitle": "Help",
+  "helpTopic1": "Messages",
+  "helpTopic2": "Privacy",
+  "helpTopic3": "Splits",
+  "helpTopic4": "Premium",
+  "dayWithYear": "{day} {year}",
+  "@dayWithYear": {
+    "description": "A day heading in another year, for example Tuesday, 8 December 2025.",
+    "placeholders": {"day": {"type": "String"}, "year": {"type": "String"}}
+  },
+  "calendarNoReceived": "Nothing received",
+  "@calendarNoReceived": {"description": "A day with no money in."},
+  "todayNotCounted": "Not in the total",
+  "@todayNotCounted": {"description": "Receipt section: payments that are not spending."},
+  "trendsYearTotal": "Twelve months: {total}",
+  "@trendsYearTotal": {
+    "description": "Quiet line under the trend chart.",
+    "placeholders": {"total": {"type": "String"}}
+  }
 }

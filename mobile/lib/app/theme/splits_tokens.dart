@@ -82,6 +82,17 @@ abstract final class SplitsTokens {
   /// Selected ring and tab underline thickness (How step).
   static const double selectStroke = 2;
 
+  /// The wait's drain line, and a day's split box.
+  static const double drainWidth = 160;
+  static const double useBoxHeight = 44;
+
+  /// How long the server has to say what a new split meets; after that the
+  /// form opens and the wait appears on save.
+  static const Duration allowanceWait = Duration(seconds: 2);
+
+  /// A group to pick on the Who step.
+  static const double groupCardWidth = 120;
+
   /// Invite message field: longest height in lines.
   static const int inviteMessageMaxLines = 6;
 }

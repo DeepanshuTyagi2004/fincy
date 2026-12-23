@@ -1,11 +1,13 @@
 import 'dart:async';
 
+import 'package:fincy/app/format.dart';
 import 'package:fincy/app/providers.dart';
 import 'package:fincy/app/routes.dart';
 import 'package:fincy/features/splits/group_page.dart';
 import 'package:fincy/features/splits/person_page.dart';
 import 'package:fincy/features/splits/settle_page.dart';
 import 'package:fincy/features/transaction/transaction_page.dart';
+import 'package:fincy/widgets/fincy_button.dart';
 import 'package:fincy_engine/fincy_engine.dart'
     show Direction, FincyEngine, LedgerEntry, Paise;
 import 'package:flutter/material.dart';
@@ -14,6 +16,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../support/fake_api.dart';
+import '../../support/settle_steps.dart';
 import '../../support/shell_harness.dart';
 import '../../support/splits_app.dart';
 import '../../support/splits_harness.dart';
@@ -50,8 +53,16 @@ FincyEngine _engine(WidgetTester tester) => ProviderScope.containerOf(
   tester.element(find.byType(Scaffold).first),
 ).read(engineProvider);
 
-Future<List<LedgerEntry>> _ledger(WidgetTester tester) async =>
-    (await tester.runAsync(() => _engine(tester).watchLedger().first))!;
+Future<List<LedgerEntry>> _ledger(WidgetTester tester) async {
+  // A write still under way holds the database: let it finish first.
+  for (var i = 0; i < 5; i++) {
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 20)),
+    );
+    await tester.pump(const Duration(milliseconds: 100));
+  }
+  return (await tester.runAsync(() => _engine(tester).watchLedger().first))!;
+}
 
 Future<int> _idOf(
   WidgetTester tester,
@@ -71,15 +82,22 @@ Future<void> _tap(WidgetTester tester, Finder finder) async {
 /// Runs an engine write inside the test's clock, like the app does.
 Future<void> _write(WidgetTester tester, Future<void> write) async {
   await tester.pumpAndSettle();
-  await write;
+  var done = false;
+  final result = write.whenComplete(() => done = true);
+  for (var i = 0; i < 50 && !done; i++) {
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 20)),
+    );
+    await tester.pump(const Duration(milliseconds: 100));
+  }
+  expect(done, isTrue, reason: 'the engine write never finished');
+  await result;
 }
 
-Finder _amountField() => find.byKey(const ValueKey('settle-amount'));
-
-String _amountText(WidgetTester tester) =>
-    tester.widget<TextField>(_amountField()).controller!.text;
-
 Finder _pay(int id) => find.byKey(ValueKey('settle-pay-$id'));
+
+String _day(DateTime d) =>
+    '${d.year}-${'${d.month}'.padLeft(2, '0')}-${'${d.day}'.padLeft(2, '0')}';
 
 List<Object?> _posted(FakeApi api) => [
   for (final r in api.requests)
@@ -92,46 +110,185 @@ bool _chai(LedgerEntry e) => e.counterparty == 'CHAI POINT';
 
 void main() {
   group('settle with a payment', () {
+    /// Types the amount (null keeps what is owed) and opens the picker.
+    Future<void> pick(WidgetTester tester, {String? amount}) async {
+      if (amount != null) await settleType(tester, amount);
+      await settleTap(tester, 'settle-next');
+      await settleTap(tester, 'settle-how-bank');
+    }
+
+    /// Ticks [ids] in the picker and uses them.
+    Future<void> use(WidgetTester tester, List<int> ids) async {
+      for (final id in ids) {
+        await _tap(tester, _pay(id).first);
+      }
+      await settleTap(tester, 'settle-pick-use');
+    }
+
+    /// From the parts, through the check step, to the record.
+    Future<void> record(WidgetTester tester) async {
+      await settleTap(tester, 'settle-next');
+      await settleTap(tester, 'settle-record');
+    }
+
+    String partAmount(WidgetTester tester, int i) =>
+        (tester
+                    .widget<TextButton>(
+                      find.byKey(ValueKey('settle-part-amount-$i')),
+                    )
+                    .child!
+                as Text)
+            .data!;
+
+    String when(WidgetTester tester) => tester
+        .widgetList<Text>(
+          find.descendant(
+            of: find.byKey(const ValueKey('settle-when')),
+            matching: find.byType(Text),
+          ),
+        )
+        .last
+        .data!;
+
+    Finder noteField() => find.byKey(const ValueKey('settle-note-field'));
+
     shellTest('only received payments are offered when being paid', (
       tester,
     ) async {
       await _open(tester, _api(), '/settle/$rohanId');
       final credit = await _idOf(tester, _credit);
+      await pick(tester);
       expect(find.text('Pick a payment'), findsOneWidget);
       expect(find.text('Suggested'), findsOneWidget);
       expect(_pay(credit), findsOneWidget);
-      expect(find.byKey(const ValueKey('settle-picked')), findsNothing);
       for (final e in await _ledger(tester)) {
         if (!_credit(e)) expect(_pay(e.id), findsNothing);
       }
     });
 
-    shellTest('picking fills the amount; part of it can be used and linked', (
+    shellTest('picking fills the part; part of it can be used and linked', (
       tester,
     ) async {
       final api = _api();
       await _open(tester, api, '/settle/$rohanId');
       final credit = await _idOf(tester, _credit);
-      await _tap(tester, _pay(credit));
-      expect(find.byKey(const ValueKey('settle-picked')), findsOneWidget);
+      await pick(tester);
+      await use(tester, [credit]);
       // The payment is ₹1,00,000; ₹1,240 is open.
-      expect(_amountText(tester), '1240');
-      await tester.enterText(_amountField(), '820');
-      await tester.pump();
-      await _tap(tester, find.text('Record a payment I received'));
+      expect(partAmount(tester, 0), '₹1,240');
+      await settleTap(tester, 'settle-part-amount-0');
+      await settleType(tester, '820');
+      await settleTap(tester, 'settle-part-save');
+      expect(
+        find.textContaining('₹420 of ₹1,240 is not covered'),
+        findsOneWidget,
+      );
+      await record(tester);
+      final date = istDay((await _entry(tester, credit)).occurredAt);
       expect(_posted(api), [
         {
           'withUserId': rohanId,
           'paise': 82000,
           'direction': 'received',
-          'occurredOn': '2026-12-09',
+          'occurredOn': _day(date),
         },
       ]);
       expect(find.byType(SettlePage), findsNothing);
       final linked = await _entry(tester, credit);
-      expect(linked.settlementId, 'st1');
-      expect(linked.settledPaise?.value, 82000);
+      expect(linked.settlementLinks, {'st1': Paise(82000)});
       expect(linked.amount.value, 10000000 - 82000);
+    });
+
+    shellTest('several payments and cash make one settle-up; nothing about '
+        'the payments is sent', (tester) async {
+      final api = _api();
+      await _open(tester, api, '/settle/$priyaId');
+      final chai = await _idOf(tester, _chai);
+      final other = await _idOf(
+        tester,
+        (e) => !_credit(e) && !_chai(e) && e.paidAmount.value >= 3000,
+      );
+      await pick(tester);
+      await use(tester, [chai]);
+      expect(partAmount(tester, 0), '₹120');
+      await _tap(tester, find.text('Add payment'));
+      await use(tester, [other]);
+      // Cut the second to ₹30, then the rest as cash.
+      await settleTap(tester, 'settle-part-amount-1');
+      await settleType(tester, '30');
+      await settleTap(tester, 'settle-part-save');
+      await _tap(tester, find.text('Add ₹200 as cash'));
+      expect(find.text('This settles it exactly.'), findsOneWidget);
+      await record(tester);
+
+      final sent = _posted(api).single! as Map;
+      expect(sent['paise'], 35000);
+      expect(sent['note'], 'Cash ₹200');
+      expect(sent.keys.toSet(), {
+        'withUserId',
+        'paise',
+        'direction',
+        'occurredOn',
+        'note',
+      });
+      expect((await _entry(tester, chai)).settlementLinks, {
+        'st1': Paise(12000),
+      });
+      expect((await _entry(tester, other)).settlementLinks, {
+        'st1': Paise(3000),
+      });
+    });
+
+    for (final (choice, paise, linked, note) in const [
+      ('carry', 100000, 100000, null),
+      ('trim', 35000, 35000, null),
+      ('other', 35000, 35000, 'The other ₹650 was for: Tickets'),
+    ]) {
+      shellTest('more than is owed: $choice', (tester) async {
+        final api = _api();
+        await _open(tester, api, '/settle/$priyaId');
+        final big = await _idOf(
+          tester,
+          (e) => !_credit(e) && e.paidAmount.value >= 100000,
+        );
+        await pick(tester, amount: '1000');
+        await use(tester, [big]);
+        await settleTap(tester, 'settle-next');
+        await settleTap(tester, 'settle-over-$choice');
+        if (choice == 'other') {
+          await tester.enterText(
+            find.byKey(const ValueKey('settle-why')),
+            'Tickets',
+          );
+          await tester.pump();
+        }
+        await record(tester);
+        final sent = _posted(api).single! as Map;
+        expect(sent['paise'], paise);
+        expect(sent['note'], note);
+        expect((await _entry(tester, big)).settledPaise?.value, linked);
+      });
+    }
+
+    shellTest('Undo after recording deletes it and frees the payments', (
+      tester,
+    ) async {
+      final api = _api();
+      await _open(tester, api, '/person/$priyaId');
+      await _tap(tester, find.text('Settle up'));
+      final chai = await _idOf(tester, _chai);
+      await pick(tester);
+      await use(tester, [chai]);
+      await record(tester);
+      expect((await _entry(tester, chai)).settlementId, 'st1');
+
+      await _tap(tester, find.text('Undo'));
+      expect(api.count('DELETE', '/v1/settlements/st1'), 1);
+      expect((await _entry(tester, chai)).settlementId, isNull);
+      expect(
+        find.text('Settle-up removed. Nothing is recorded.'),
+        findsOneWidget,
+      );
     });
 
     shellTest('a retry answered with a since deleted settle-up links nothing', (
@@ -140,8 +297,9 @@ void main() {
       final api = _api(created: settlementJson()..['deleted'] = true);
       await _open(tester, api, '/settle/$priyaId');
       final chai = await _idOf(tester, _chai);
-      await _tap(tester, _pay(chai));
-      await _tap(tester, find.text('Record a payment I made'));
+      await pick(tester);
+      await use(tester, [chai]);
+      await record(tester);
       expect((await _entry(tester, chai)).settlementId, isNull);
     });
 
@@ -152,10 +310,13 @@ void main() {
       await _open(tester, api, '/person/$priyaId');
       await _tap(tester, find.text('Settle up'));
       final chai = await _idOf(tester, _chai);
-      await _tap(tester, _pay(chai));
+      await pick(tester);
+      await use(tester, [chai]);
+      await settleTap(tester, 'settle-next');
       final answer = Completer<void>();
       api.gate = answer.future;
-      await _tap(tester, find.text('Record a payment I made'));
+      await tester.tap(find.byKey(const ValueKey('settle-record')));
+      await tester.pump();
       GoRouter.of(tester.element(find.byType(SettlePage))).pop();
       await tester.pumpAndSettle();
       expect(find.byType(SettlePage), findsNothing);
@@ -170,120 +331,105 @@ void main() {
       expect(find.byType(PersonPage), findsOneWidget);
     });
 
-    shellTest('a payment smaller than the open amount caps the prefill', (
+    shellTest('a part can never be more than the payment', (tester) async {
+      final api = _api();
+      await _open(tester, api, '/settle/$priyaId');
+      await pick(tester);
+      await use(tester, [await _idOf(tester, _chai)]);
+      await settleTap(tester, 'settle-part-amount-0');
+      await settleType(tester, '121');
+      expect(
+        tester
+            .widget<FincyButton>(find.byKey(const ValueKey('settle-part-save')))
+            .onPressed,
+        isNull,
+      );
+      // Exactly the payment is fine.
+      await settleType(tester, '120');
+      await settleTap(tester, 'settle-part-save');
+      expect(partAmount(tester, 0), '₹120');
+      expect(_posted(api), isEmpty);
+    });
+
+    shellTest('a removed part can be brought back, or stays out', (
       tester,
     ) async {
-      final api = _api();
-      await _open(tester, api, '/settle/$priyaId');
-      await _tap(tester, _pay(await _idOf(tester, _chai)));
-      // ₹120 of the ₹350 owed.
-      expect(_amountText(tester), '120');
-      await _tap(tester, find.text('Record a payment I made'));
-      expect(_posted(api).single, containsPair('occurredOn', '2026-12-07'));
-      expect(
-        (await _entry(tester, await _idOf(tester, _chai))).settledPaise,
-        isNotNull,
-      );
+      await _open(tester, _api(), '/settle/$priyaId');
+      await pick(tester);
+      await use(tester, [await _idOf(tester, _chai)]);
+      await settleTap(tester, 'settle-part-remove-0');
+      expect(find.byKey(const ValueKey('settle-part-0')), findsNothing);
+      await _tap(tester, find.text('Undo'));
+      expect(partAmount(tester, 0), '₹120');
     });
 
-    shellTest('more than the payment is refused', (tester) async {
-      final api = _api();
-      await _open(tester, api, '/settle/$priyaId');
-      await _tap(tester, _pay(await _idOf(tester, _chai)));
-      await tester.enterText(_amountField(), '121');
-      await tester.pump();
-      await _tap(tester, find.text('Record a payment I made'));
-      expect(find.textContaining('This payment was'), findsOneWidget);
-      expect(_posted(api), isEmpty);
-      // Exactly the payment is fine.
-      await tester.enterText(_amountField(), '120');
-      await tester.pump();
-      await _tap(tester, find.text('Record a payment I made'));
-      expect(_posted(api), hasLength(1));
-    });
-
-    shellTest('the pick can be cleared and a typed amount used', (
+    shellTest('the day is today, or that of the picked payment', (
       tester,
     ) async {
       final api = _api();
       await _open(tester, api, '/settle/$priyaId');
       final chai = await _idOf(tester, _chai);
-      await _tap(tester, _pay(chai));
-      await _tap(tester, find.byKey(const ValueKey('settle-unpick')));
-      expect(find.byKey(const ValueKey('settle-picked')), findsNothing);
-      await tester.enterText(_amountField(), '500');
-      await tester.pump();
-      await _tap(tester, find.text('Record a payment I made'));
-      expect(_posted(api).single, containsPair('occurredOn', '2026-12-12'));
-      expect((await _entry(tester, chai)).settlementId, isNull);
-    });
-
-    shellTest('the day starts today, follows the picked payment, and goes '
-        'back to today when the pick is cleared', (tester) async {
-      await _open(tester, _api(), '/settle/$priyaId');
-      Finder dateText(String t) => find.descendant(
-        of: find.byKey(const ValueKey('split-date-row')),
-        matching: find.text(t),
-      );
-      expect(dateText('Today'), findsOneWidget);
-      await _tap(tester, _pay(await _idOf(tester, _chai)));
-      expect(dateText('7 Dec'), findsOneWidget);
-      await _tap(tester, find.byKey(const ValueKey('settle-unpick')));
-      expect(dateText('Today'), findsOneWidget);
+      await pick(tester);
+      await use(tester, [chai]);
+      await settleTap(tester, 'settle-next');
+      expect(when(tester), '7 Dec');
+      // Without the payment the day is today again.
+      await settleTap(tester, 'splits-back');
+      await settleTap(tester, 'settle-part-remove-0');
+      await _tap(tester, find.text('Add cash'));
+      await settleType(tester, '500');
+      await settleTap(tester, 'settle-part-save');
+      await settleTap(tester, 'settle-next');
+      await settleTap(tester, 'settle-over-carry');
+      await settleTap(tester, 'settle-next');
+      expect(when(tester), 'Today');
     });
 
     shellTest('a day chosen in the calendar is the one posted', (tester) async {
       final api = _api();
       await _open(tester, api, '/settle/$rohanId');
-      await _tap(tester, find.byKey(const ValueKey('split-date-row')));
-      await _tap(tester, find.byKey(const ValueKey('split-cal-day-5')));
-      await _tap(tester, find.byKey(const ValueKey('split-cal-done')));
-      await _tap(tester, find.text('Record a payment I received'));
+      await settleTap(tester, 'settle-next');
+      await settleTap(tester, 'settle-how-cash');
+      await settleTap(tester, 'settle-next');
+      await settleTap(tester, 'settle-when');
+      await settleTap(tester, 'date-day-5');
+      await settleTap(tester, 'date-done');
+      await settleTap(tester, 'settle-record');
       expect(_posted(api).single, containsPair('occurredOn', '2026-12-05'));
     });
 
-    shellTest('the note is sent trimmed', (tester) async {
-      final api = _api();
-      await _open(tester, api, '/settle/$rohanId');
-      await tester.enterText(
-        find.byKey(const ValueKey('settle-note-field')),
-        '  cash at lunch  ',
-      );
-      await tester.pump();
-      await _tap(tester, find.text('Record a payment I received'));
-      expect(_posted(api).single, containsPair('note', 'cash at lunch'));
-    });
-
-    shellTest('a blank note is left out', (tester) async {
-      final bare = _api();
-      await _open(tester, bare, '/settle/$rohanId');
-      await tester.enterText(
-        find.byKey(const ValueKey('settle-note-field')),
-        '   ',
-      );
-      await tester.pump();
-      await _tap(tester, find.text('Record a payment I received'));
-      expect(_posted(bare).single, isNot(contains('note')));
-    });
+    for (final (typed, sent) in const [
+      ('  lunch  ', 'lunch · Cash ₹1,240'),
+      ('   ', 'Cash ₹1,240'),
+    ]) {
+      shellTest('the note "$typed" is sent with the cash line', (tester) async {
+        final api = _api();
+        await _open(tester, api, '/settle/$rohanId');
+        await settleTap(tester, 'settle-next');
+        await settleTap(tester, 'settle-how-cash');
+        await settleTap(tester, 'settle-next');
+        await tester.enterText(noteField(), typed);
+        await tester.pump();
+        await settleTap(tester, 'settle-record');
+        expect(_posted(api).single, containsPair('note', sent));
+      });
+    }
 
     shellTest('the note stops at 200 characters', (tester) async {
-      await _open(tester, _api(), '/settle/$rohanId');
-      await tester.enterText(
-        find.byKey(const ValueKey('settle-note-field')),
-        'x' * 250,
-      );
+      final api = _api();
+      await _open(tester, api, '/settle/$rohanId');
+      await settleTap(tester, 'settle-next');
+      await settleTap(tester, 'settle-how-cash');
+      await settleTap(tester, 'settle-next');
+      await tester.enterText(noteField(), 'x' * 250);
       await tester.pump();
-      expect(
-        tester
-            .widget<TextField>(find.byKey(const ValueKey('settle-note-field')))
-            .controller!
-            .text,
-        hasLength(200),
-      );
+      await settleTap(tester, 'settle-record');
+      expect((_posted(api).single! as Map)['note'], 'x' * 200);
     });
 
     shellTest('search finds any payment, or says none match', (tester) async {
       await _open(tester, _api(), '/settle/$priyaId');
+      await pick(tester);
       final search = find.byKey(const ValueKey('settle-search'));
       await tester.enterText(search, 'swiggy');
       await tester.pump();
@@ -299,15 +445,16 @@ void main() {
       expect(find.text('Suggested'), findsOneWidget);
     });
 
-    shellTest('no payments at all says to type an amount', (tester) async {
+    shellTest('no payments at all says to add it by hand', (tester) async {
       await openSplits(
         tester,
         _api(),
         location: '/settle/$priyaId',
         clock: () => _clock,
       );
+      await pick(tester);
       expect(
-        find.text('No recent payments. Search, or type an amount below.'),
+        find.text('No recent payments. Add it by hand, or as cash.'),
         findsOneWidget,
       );
     });
@@ -316,13 +463,15 @@ void main() {
       final api = _api();
       await _open(tester, api, '/settle/$priyaId');
       final chai = await _idOf(tester, _chai);
-      await _tap(tester, _pay(chai));
+      await pick(tester);
+      await use(tester, [chai]);
+      await settleTap(tester, 'settle-next');
       // The payment gets split meanwhile: the engine refuses the link.
       await _write(
         tester,
         _engine(tester).setSplitShare(chai, splitId: 's', myShare: Paise(100)),
       );
-      await _tap(tester, find.text('Record a payment I made'));
+      await settleTap(tester, 'settle-record');
       expect(_posted(api), hasLength(1));
       expect(find.byType(SettlePage), findsNothing);
       expect((await _entry(tester, chai)).settlementId, isNull);
@@ -336,19 +485,24 @@ void main() {
         keys: await keysWithKabir(),
         messages: sampleMessages,
       );
-      expect(find.text('Pick a payment'), findsNothing);
-      expect(find.byKey(const ValueKey('settle-search')), findsNothing);
+      expect(find.byKey(const ValueKey('settle-how-bank')), findsNothing);
+      expect(find.text('Record a payment I received'), findsOneWidget);
     });
 
-    shellTest('a linked payment is not offered again', (tester) async {
+    shellTest('a used up payment is not offered; a part used one says what '
+        'is left', (tester) async {
       await _open(tester, _api(), '/settle/$rohanId');
       final credit = await _idOf(tester, _credit);
-      await _write(
+      Future<void> link(int paise) => _write(
         tester,
         _engine(
           tester,
-        ).setSettlementLink(credit, settlementId: 'x', settled: Paise(100)),
+        ).setSettlementLink(credit, settlementId: 'x', settled: Paise(paise)),
       );
+      await link(100);
+      await pick(tester);
+      expect(find.textContaining('left to use'), findsWidgets);
+      await link(10000000);
       await tester.pumpAndSettle();
       expect(_pay(credit), findsNothing);
     });
@@ -681,8 +835,8 @@ void main() {
       await _tap(tester, find.text('Settled ₹1,240 · 12 Dec 2026'));
       expect(find.text('Linked payment'), findsOneWidget);
       expect(find.textContaining('₹1,00,000'), findsWidgets);
-      expect(find.text('₹820.00 used'), findsOneWidget);
-      await _tap(tester, find.byKey(const ValueKey('settle-linked-payment')));
+      expect(find.textContaining('₹820 used'), findsOneWidget);
+      await _tap(tester, find.byKey(ValueKey('settle-linked-payment-$credit')));
       expect(find.byType(TransactionPage), findsOneWidget);
     });
 

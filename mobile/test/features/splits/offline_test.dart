@@ -8,13 +8,16 @@ import 'package:fincy/features/splits/person_page.dart';
 import 'package:fincy/features/splits/person_view.dart';
 import 'package:fincy/features/splits/splits_page.dart';
 import 'package:fincy/features/splits/splits_repository.dart';
+import 'package:fincy/widgets/fincy_card.dart';
 import 'package:fincy/widgets/states.dart';
+import 'package:fincy/widgets/fincy_chip.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../support/fake_api.dart';
 import '../../support/memory_key_store.dart';
+import '../../support/settle_steps.dart';
 import '../../support/shell_harness.dart';
 import '../../support/splits_app.dart';
 import '../../support/splits_harness.dart';
@@ -27,7 +30,14 @@ class _NoOwnerKeys extends MemoryKeyStore {
       : super.read(name);
 }
 
-Finder _chip(String name) => find.widgetWithText(FilterChip, name);
+Finder _group(String name) => find.ancestor(
+  of: find.text(name),
+  matching: find.byWidgetPredicate(
+    (w) => w is FincyCard && '${w.key}'.contains('split-group-'),
+  ),
+);
+
+Finder _chip(String name) => find.widgetWithText(FincyChip, name);
 
 Future<void> _tap(WidgetTester tester, Finder finder) async {
   await tester.ensureVisible(finder);
@@ -174,7 +184,7 @@ void main() {
     shellTest('a refresh shows loading, not the old net', (tester) async {
       final api = splitsApi();
       await openSplits(tester, api, location: '/settle/$rohanId');
-      expect(find.widgetWithText(TextField, '1240'), findsOneWidget);
+      expect(settleAmount(tester), contains('1,240'));
       api.gate = Completer<void>().future;
       _container(tester).invalidate(balancesProvider);
       await tester.pump();
@@ -271,7 +281,7 @@ void main() {
           FakeReply(200, groupDetail()),
         ]);
       await openSplits(tester, api, location: '/split/new');
-      await _tap(tester, _chip('Flat 302'));
+      await _tap(tester, _group('Flat 302'));
       expect(find.byType(UnreachableState), findsOneWidget);
       await tester.tap(find.text('Try again'));
       await tester.pumpAndSettle();
@@ -305,7 +315,7 @@ void main() {
       final api = splitsApi()
         ..on('GET', '/v1/groups/$flatId', (_) => const FakeReply(500, {}));
       await openSplits(tester, api, location: '/split/new');
-      await _tap(tester, _chip('Flat 302'));
+      await _tap(tester, _group('Flat 302'));
       expect(find.byType(UnreachableState), findsOneWidget);
       expect(find.text('Save split'), findsNothing);
     });

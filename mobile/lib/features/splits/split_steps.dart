@@ -75,7 +75,7 @@ class SplitStepHeader extends StatelessWidget {
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: text.labelLarge!.copyWith(
-                            color: s == step ? colors.accent : colors.text2,
+                            color: s == step ? colors.text : colors.soft,
                           ),
                         ),
                       ),
@@ -93,7 +93,7 @@ class SplitStepHeader extends StatelessWidget {
                   height: _progressHeight,
                   margin: const EdgeInsets.symmetric(horizontal: Space.s4),
                   decoration: BoxDecoration(
-                    color: steps.indexOf(s) <= at ? colors.accent : colors.line,
+                    color: steps.indexOf(s) <= at ? colors.text : colors.line,
                     borderRadius: BorderRadius.circular(_progressHeight),
                   ),
                 ),

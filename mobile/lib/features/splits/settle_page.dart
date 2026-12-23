@@ -1,6 +1,4 @@
-import 'dart:math' show min;
-
-import 'package:fincy_engine/fincy_engine.dart' show LedgerEntry, Paise;
+import 'package:fincy_engine/fincy_engine.dart' show Paise;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:uuid/uuid.dart';
@@ -8,24 +6,35 @@ import 'package:uuid/uuid.dart';
 import '../../app/format.dart';
 import '../../app/providers.dart';
 import '../../app/theme/fincy_colors.dart';
+import '../../app/theme/fincy_type.dart';
 import '../../app/theme/splits_tokens.dart';
 import '../../app/theme/tokens.dart';
 import '../../l10n/gen/app_localizations.dart';
-import '../../widgets/amount_text.dart';
+import '../../widgets/amount_calc.dart';
+import '../../widgets/amount_calculator.dart';
+import '../../widgets/amount_pad.dart';
+import '../../widgets/app_tile.dart';
 import '../../widgets/fincy_button.dart';
+import '../../widgets/fincy_check.dart';
+import '../../widgets/fincy_chip.dart';
+import '../../widgets/fincy_date_picker.dart';
 import '../../widgets/fincy_scaffold.dart';
-import '../../widgets/fincy_card.dart';
-import '../../widgets/rings.dart';
+import '../../widgets/list_row.dart';
+import '../../widgets/screen_header.dart';
 import '../../widgets/states.dart';
+import '../../widgets/thread_meter.dart';
 import '../shell/fincy_snack.dart';
+import '../transaction/entry_display.dart';
+import '../transaction/txn_tile.dart';
 import 'pending_people.dart';
-import '../profile/profile_providers.dart';
 import 'people_repository.dart';
-import 'settle_payment_picker.dart';
 import 'person_view.dart';
+import 'settle_parts.dart';
+import 'settle_payment_picker.dart';
+import 'settlement_link.dart';
 import 'split_date_row.dart';
-import 'split_math.dart';
 import 'split_save.dart';
+import 'splits_models.dart';
 import 'splits_repository.dart';
 import 'splits_widgets.dart';
 
@@ -33,8 +42,10 @@ import 'splits_widgets.dart';
 const settleNoteMaxLength = 200;
 
 /// Settle up, a full screen. Records a settlement the user made themselves (on
-/// the server for a Fincy user, on this device for a person not on Fincy yet).
-/// Fincy never starts or hands off a payment.
+/// the server for a Fincy user, on this device for a person not on Fincy yet),
+/// made of one or more parts: payments Fincy has (all or some of each), cash,
+/// or one written down by hand (spec C). Fincy never starts or hands off a
+/// payment, and which payments were used never leaves the phone.
 class SettlePage extends ConsumerWidget {
   const SettlePage({super.key, required this.id, this.groupId});
 
@@ -74,42 +85,57 @@ class SettlePage extends ConsumerWidget {
               title: l10n.splitsNotFoundTitle,
               message: l10n.splitsNotFoundMessage,
             )
-          : _Form(person: view.named(l10n.splitsSomeone), groupId: groupId),
+          : _Flow(person: view.named(l10n.splitsSomeone), groupId: groupId),
     );
     return FincyScaffold(
-      body: Column(
-        children: [
-          SplitsHeader(
-            title: shown == null
-                ? l10n.splitsSettleUp
-                : l10n.splitsSettleTitle(firstName(shown.name)),
-          ),
-          Expanded(child: body),
-        ],
-      ),
+      body: shown == null
+          ? Column(
+              children: [
+                SplitsHeader(title: l10n.splitsSettleUp),
+                Expanded(child: body),
+              ],
+            )
+          : body,
     );
   }
 }
 
-class _Form extends ConsumerStatefulWidget {
-  const _Form({required this.person, required this.groupId});
+/// The steps of a settle-up, as they stack.
+enum _Step { amount, how, parts, part, other, extra, confirm }
+
+/// What to do with money above what is due.
+enum _Over { carry, trim, other }
+
+String _money(int paise) => formatRupees(Paise(paise), paise: paise % 100 != 0);
+
+class _Flow extends ConsumerStatefulWidget {
+  const _Flow({required this.person, required this.groupId});
 
   final PersonView person;
   final String? groupId;
 
   @override
-  ConsumerState<_Form> createState() => _FormState();
+  ConsumerState<_Flow> createState() => _FlowState();
 }
 
-class _FormState extends ConsumerState<_Form> {
-  late final TextEditingController _amount = TextEditingController(
-    text: widget.person.net == 0 ? '' : paiseToInput(widget.person.net.abs()),
-  );
+class _FlowState extends ConsumerState<_Flow> {
+  late AmountCalc _calc = AmountCalc(initialPaise: widget.person.net.abs());
   final _note = TextEditingController();
+  final _why = TextEditingController();
+  final List<_Step> _steps = [_Step.amount];
 
-  /// The day the money changed hands (IST calendar day): today, or the picked
-  /// payment's day, or what the user chose.
-  late DateTime _day = istDay(ref.read(nowProvider));
+  /// What is being settled, as typed on the first step.
+  int _target = 0;
+  List<SettlePart> _parts = [];
+  _Over? _over;
+
+  /// The part on the edit step: its index in [_parts], or null for a new one.
+  int? _editing;
+  SettlePart? _draft;
+  late AmountCalc _partCalc = AmountCalc();
+
+  /// The day chosen by hand; null follows the latest payment, else today.
+  DateTime? _day;
   bool _busy = false;
   String? _error;
   bool _notConnected = false;
@@ -118,55 +144,230 @@ class _FormState extends ConsumerState<_Form> {
   /// saver sends an earlier form's instead while that one has no answer.
   final _clientId = const Uuid().v4();
 
-  /// The payment picked to settle with (#187); null for a typed amount.
-  LedgerEntry? _payment;
-
   @override
   void dispose() {
-    _amount.dispose();
     _note.dispose();
+    _why.dispose();
     super.dispose();
   }
 
-  bool get _iOwe => widget.person.net < 0;
+  PersonView get _person => widget.person;
+  bool get _iOwe => _person.net < 0;
+  String get _first => firstName(_person.name);
+  int get _sum => partsTotal(_parts);
 
-  /// Records the settlement, then goes back. [paid]: the user paid them.
-  Future<void> _record(int paise, {required bool paid}) async {
-    final person = widget.person;
+  /// What is owed; with nothing owed, what is being recorded.
+  int get _due => _person.net == 0 ? _target : _person.net.abs();
+
+  bool get _overDue => _sum > _due;
+
+  /// The parts that count: an extra that is not carried is cut from the last.
+  List<SettlePart> get _counted =>
+      _overDue && (_over == _Over.trim || _over == _Over.other)
+      ? trimParts(_parts, _due)
+      : _parts;
+
+  int get _countedTotal => partsTotal(_counted);
+
+  DateTime get _date {
+    if (_day case final day?) return day;
+    final days = [
+      for (final p in _parts)
+        if (p.payment case final payment?) istDay(payment.occurredAt),
+    ]..sort();
+    return days.isEmpty ? istDay(ref.read(nowProvider)) : days.last;
+  }
+
+  void _go(_Step step) {
+    // An undo offer belongs to the step it was made on, and would cover the
+    // next step's button.
+    ScaffoldMessenger.of(context).clearSnackBars();
+    setState(() {
+      _error = null;
+      _steps.add(step);
+    });
+  }
+
+  void _back() {
+    if (_steps.length == 1) return leave(context);
+    setState(() {
+      _error = null;
+      _steps.removeLast();
+    });
+  }
+
+  /// Returns to the parts, adding the step when it is not on the way.
+  void _toParts() => setState(() {
+    _error = null;
+    final at = _steps.indexOf(_Step.parts);
+    if (at < 0) {
+      _steps
+        ..removeRange(_steps.length > 2 ? 2 : _steps.length, _steps.length)
+        ..add(_Step.parts);
+    } else {
+      _steps.removeRange(at + 1, _steps.length);
+    }
+  });
+
+  void _changed() => _over = null;
+
+  Future<void> _pickPayments() async {
+    final picked = await showSettlePaymentPicker(
+      context,
+      receiving: !_iOwe,
+      personName: _person.name,
+      target: _target,
+      otherParts: partsTotal([
+        for (final p in _parts)
+          if (p.payment == null) p,
+      ]),
+      picked: {
+        for (final p in _parts)
+          if (p.payment case final payment?) payment.id,
+      },
+    );
+    if (picked == null || !mounted) return;
+    setState(() {
+      _parts = takePayments(_parts, picked, target: _target);
+      _changed();
+    });
+    if (_parts.isNotEmpty) _toParts();
+  }
+
+  void _editPart(SettlePart part, int? index) {
+    _editing = index;
+    _draft = part;
+    final payment = part.payment;
+    _partCalc = AmountCalc(
+      initialPaise: part.paise,
+      maxPaise: payment == null ? maxAmountPaise : settleLeftPaise(payment),
+    );
+    _go(_Step.part);
+  }
+
+  /// A new part that is not a payment. Cash is one part: it is edited.
+  void _addPart(PartKind kind) {
+    final cash = kind == PartKind.cash
+        ? _parts.indexWhere((p) => p.kind == PartKind.cash)
+        : -1;
+    _toParts();
+    if (cash >= 0) return _editPart(_parts[cash], cash);
+    final rest = _target - _sum;
+    _editPart(SettlePart(kind, rest > 0 ? rest : 0), null);
+  }
+
+  void _savePart() {
+    final paise = _partCalc.paise;
+    if (paise == null) return;
+    setState(() {
+      final part = _draft!.withPaise(paise);
+      final index = _editing;
+      if (index == null) {
+        _parts = [..._parts, part];
+      } else {
+        _parts = [..._parts]..[index] = part;
+      }
+      _changed();
+      _steps.removeLast();
+    });
+  }
+
+  void _removePart(int index) {
+    final l10n = AppLocalizations.of(context);
+    final before = _parts;
+    final after = [..._parts]..removeAt(index);
+    setState(() {
+      _parts = after;
+      _changed();
+    });
+    showFincySnack(
+      ScaffoldMessenger.of(context),
+      l10n.settlePartRemoved,
+      actionLabel: l10n.settleUndo,
+      onAction: () {
+        if (mounted && identical(_parts, after)) {
+          setState(() {
+            _parts = before;
+            _changed();
+          });
+        }
+      },
+    );
+  }
+
+  /// What the others see: the user's note, then what was not a payment and,
+  /// when the extra was for something else, what for. Never anything about a
+  /// payment.
+  String? _noteToSend(AppLocalizations l10n) {
+    final extra = _sum - _due;
+    final said = [
+      if (_note.text.trim().isNotEmpty) _note.text.trim(),
+      for (final p in _counted)
+        if (p.kind == PartKind.cash)
+          l10n.settleCashNote(_money(p.paise))
+        else if (p.kind == PartKind.upi)
+          l10n.settleUpiNote(_money(p.paise))
+        else if (p.kind == PartKind.bank)
+          l10n.settleBankNote(_money(p.paise)),
+      if (_overDue && _over == _Over.other && _why.text.trim().isNotEmpty)
+        l10n.settleRestNote(_money(extra), _why.text.trim()),
+    ].join(' · ');
+    if (said.isEmpty) return null;
+    return said.characters.take(settleNoteMaxLength).toString();
+  }
+
+  /// Records the settlement, then goes back with an undo.
+  Future<void> _record(
+    int paise, {
+    required bool paid,
+    List<SettlePart> parts = const [],
+  }) async {
+    final l10n = AppLocalizations.of(context);
+    final messenger = ScaffoldMessenger.of(context);
+    final container = ProviderScope.containerOf(context, listen: false);
+    final person = _person;
+    final groupId = widget.groupId;
     setState(() {
       _busy = true;
       _error = null;
       _notConnected = false;
     });
     try {
-      await ref
+      final saved = await ref
           .read(splitSaverProvider)
           .settle(
             person,
-            groupId: widget.groupId,
+            groupId: groupId,
             paise: paise,
             paid: paid,
-            day: _day,
-            note: _note.text.trim().isEmpty ? null : _note.text.trim(),
+            day: _date,
+            note: person.pending ? null : _noteToSend(l10n),
             clientId: _clientId,
-            txnId: _payment?.id,
+            parts: paymentParts(parts),
           );
+      if (saved != null && !saved.deleted) {
+        showFincySnack(
+          messenger,
+          l10n.settledWith(_first),
+          actionLabel: l10n.settleUndo,
+          onAction: () => _undo(container, messenger, l10n, saved, (
+            id: person.id,
+            groupId: groupId,
+          )),
+        );
+      }
       if (mounted) leave(context);
     } on Object catch (e) {
       if (mounted && isAlreadySaved(e)) {
         // An earlier try got through. The fresh balance rebuilds this form,
         // so say it in a snack and show the history behind.
-        showFincySnack(
-          ScaffoldMessenger.of(context),
-          AppLocalizations.of(context).splitsAlreadySaved,
-        );
+        showFincySnack(messenger, l10n.splitsAlreadySaved);
         refreshSplits(ref);
         leave(context);
       } else if (mounted) {
         setState(() {
           _busy = false;
           _notConnected = isNotConnected(e);
-          final l10n = AppLocalizations.of(context);
           _error = _notConnected
               ? null
               : outOfGroupMessage(l10n, e) ?? l10n.splitsSettleFailed;
@@ -175,228 +376,685 @@ class _FormState extends ConsumerState<_Form> {
     }
   }
 
-  int? _validAmount() {
-    final l10n = AppLocalizations.of(context);
-    final paise = parsePaise(_amount.text);
-    if (paise == null) {
-      setState(() => _error = l10n.splitsAmountInvalid);
-      return null;
-    }
-    final payment = _payment;
-    if (payment != null && paise > payment.paidAmount.value) {
-      setState(
-        () => _error = l10n.settleAmountOver(
-          formatRupees(payment.paidAmount, paise: true),
-        ),
+  /// Takes the settle-up back: deleted on the server, its payments freed here.
+  /// Runs after the page has gone, so it holds no `ref`.
+  static Future<void> _undo(
+    ProviderContainer container,
+    ScaffoldMessengerState messenger,
+    AppLocalizations l10n,
+    Settlement saved,
+    PersonKey person,
+  ) async {
+    try {
+      await deleteSettlementLinked(
+        container.read(splitsRepositoryProvider),
+        container.read(engineProvider),
+        saved,
       );
-      return null;
+    } on Object {
+      showFincySnack(messenger, l10n.settleUndoFailed);
+      return;
     }
-    return paise;
+    invalidateSplitsData(container.invalidate);
+    container.invalidate(personViewProvider(person));
+    showFincySnack(messenger, l10n.settleUndone);
   }
 
-  /// Picks [payment] (or clears the pick): the amount becomes the smaller of
-  /// the payment and what is open with this person, and can be changed to use
-  /// part of the payment (#188).
-  void _pick(LedgerEntry? payment) {
-    setState(() {
-      _payment = payment;
-      _error = null;
-      // A payment brings its day; a typed amount starts again from today.
-      _day = istDay(payment?.occurredAt ?? ref.read(nowProvider));
-      if (payment != null) {
-        final open = widget.person.net.abs();
-        final paid = payment.paidAmount.value;
-        _amount.text = paiseToInput(open == 0 ? paid : min(paid, open));
-      }
-    });
-  }
-
-  Future<void> _recordTapped({required bool paid}) async {
-    final paise = _validAmount();
-    if (paise != null) await _record(paise, paid: paid);
+  /// What the balance reads after this settle-up.
+  String _after(AppLocalizations l10n, int left) {
+    if (left == 0) return l10n.settleAllSquare;
+    final amount = _money(left.abs());
+    final theyOwe = _iOwe ? left < 0 : left > 0;
+    if (left > 0) {
+      return theyOwe
+          ? l10n.settleTheyStillOwe(_first, amount)
+          : l10n.settleYouStillOwe(_first, amount);
+    }
+    return theyOwe
+        ? l10n.settleTheyNowOwe(_first, amount)
+        : l10n.settleYouNowOwe(_first, amount);
   }
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
+    final step = _steps.last;
+    final title = switch (step) {
+      _Step.amount || _Step.how => l10n.splitsSettleUp,
+      _Step.parts =>
+        _iOwe ? l10n.settleYouPaidThem(_first) : l10n.settleTheyPaidYou(_first),
+      _Step.part => switch (_draft!.kind) {
+        PartKind.payment => l10n.settlePartTitle,
+        PartKind.cash => l10n.settleCashTitle,
+        PartKind.upi => l10n.settleHandTitle(l10n.settleUpiName),
+        PartKind.bank => l10n.settleHandTitle(l10n.settleBankName),
+      },
+      _Step.other => l10n.settleOtherTitle,
+      _Step.extra => l10n.settleExtraTitle,
+      _Step.confirm => l10n.settleConfirmTitle,
+    };
+    final (body, actions) = switch (step) {
+      _Step.amount => _amountStep(l10n),
+      _Step.how => _howStep(l10n),
+      _Step.parts => _partsStep(l10n),
+      _Step.part => _partStep(l10n),
+      _Step.other => _otherStep(l10n),
+      _Step.extra => _extraStep(l10n),
+      _Step.confirm => _confirmStep(l10n),
+    };
     final colors = context.fincyColors;
-    final text = Theme.of(context).textTheme;
-    final person = widget.person;
-    final net = person.net;
-    final cancelsOut = person.cancelsOut;
-
-    // The hero shows what is being recorded: the typed amount, live.
-    final typed = parsePaise(_amount.text) ?? 0;
-    // The hero on top; the room above the pinned amount stays below it.
-    return PinnedBody(
-      body: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
+    return PopScope(
+      canPop: _steps.length == 1,
+      onPopInvokedWithResult: (popped, _) {
+        if (!popped) _back();
+      },
+      child: Column(
         children: [
-          // The orb on the outer ring sticks out above the rings' box.
-          const SizedBox(height: Space.s24),
-          Center(
-            child: Rings(
-              size: SplitsTokens.settleRings,
-              ringCount: 2,
-              center: Column(
+          FincyScreenHeader(
+            title: title,
+            oneLine: true,
+            backKey: const ValueKey('splits-back'),
+            onBack: _back,
+          ),
+          Expanded(
+            child: PinnedBody(
+              key: ValueKey(step),
+              body: body,
+              actions: Column(
                 mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  Text(
-                    cancelsOut
-                        ? l10n.splitsNoMoney
-                        : _iOwe
-                        ? l10n.splitsPaying
-                        : l10n.splitsReceiving,
-                    style: text.bodyMedium!.copyWith(color: colors.text2),
-                  ),
-                  AmountText(
-                    Paise(typed),
-                    paise: typed % 100 != 0,
-                    sign: _iOwe || typed == 0
-                        ? AmountSign.none
-                        : AmountSign.income,
-                    size: AmountSize.large,
-                    alignment: Alignment.center,
-                  ),
+                  if (_error != null) ...[
+                    Semantics(
+                      liveRegion: true,
+                      child: Text(
+                        _error!,
+                        style: FincyType.p.copyWith(color: colors.danger),
+                      ),
+                    ),
+                    const SizedBox(height: Space.s12),
+                  ],
+                  if (_notConnected) ...[
+                    const NotConnectedNotice(),
+                    const SizedBox(height: Space.s12),
+                  ],
+                  ...actions,
                 ],
               ),
-              satellites: [
-                RingSatellite(
-                  angle: 0,
-                  child: PersonOrb(
-                    id: person.id,
-                    hue: person.hue,
-                    size: SplitsTokens.ringOrb,
-                  ),
-                ),
-                RingSatellite(
-                  angle: SplitsTokens.settleMeAngle,
-                  ring: 1,
-                  child: PersonOrb(
-                    id: 'me',
-                    hue: ref.watch(profileProvider).value?.orbHue.name,
-                    size: SplitsTokens.ringOrb,
-                  ),
-                ),
-              ],
             ),
           ),
-          // Clear of the node travelling on the outer ring.
-          const SizedBox(height: Space.s16),
-          Text(
-            cancelsOut
-                ? l10n.splitsCancelOut(person.name)
-                : net == 0
-                ? widget.groupId != null && !person.pending
-                      ? l10n.splitsSettledInGroup(person.name)
-                      : l10n.splitsSettledWith(person.name)
-                : _iOwe
-                ? l10n.splitsYouOweAmount(
-                    person.name,
-                    formatRupees(Paise(-net), paise: net % 100 != 0),
-                  )
-                : l10n.splitsOwesYouAmount(
-                    person.name,
-                    formatRupees(Paise(net), paise: net % 100 != 0),
-                  ),
-            textAlign: TextAlign.center,
-            style: text.bodyMedium!.copyWith(color: colors.text3),
-          ),
-          // Pending people have no server settle-up: nothing to link.
-          if (!person.pending && !cancelsOut) ...[
-            const SizedBox(height: Space.s24),
-            SettlePaymentPicker(
-              receiving: !_iOwe,
-              personName: person.name,
-              selected: _payment,
-              onPick: _pick,
-            ),
-          ],
         ],
       ),
-      actions: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          // A person not on Fincy has no server settle-up: no day or note.
-          if (!person.pending) ...[
-            SplitDateRow(
-              day: _day,
-              today: istDay(ref.read(nowProvider)),
-              paymentDay: _payment == null
-                  ? null
-                  : istDay(_payment!.occurredAt),
-              onChanged: (day) => setState(() => _day = day),
-            ),
-            const SizedBox(height: Space.s12),
-          ],
-          FincyCard(
-            padding: FincyCard.inset,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+    );
+  }
+
+  TextStyle get _soft => FincyType.p.copyWith(color: context.fincyColors.soft);
+  TextStyle get _small => FincyType.s.copyWith(color: context.fincyColors.soft);
+
+  (Widget, List<Widget>) _amountStep(AppLocalizations l10n) {
+    final person = _person;
+    final net = person.net;
+    final cancelsOut = person.cancelsOut;
+    final paise = _calc.paise;
+    final String state;
+    if (cancelsOut) {
+      state = l10n.splitsCancelOut(person.name);
+    } else if (net == 0) {
+      state = widget.groupId != null && !person.pending
+          ? l10n.splitsSettledInGroup(person.name)
+          : l10n.splitsSettledWith(person.name);
+    } else if (paise != null && paise < net.abs()) {
+      state = l10n.settleStaysOpen(
+        _money(net.abs()),
+        _money(net.abs() - paise),
+      );
+    } else if (paise != null && paise > net.abs()) {
+      state = l10n.settleOverDue(_money(paise - net.abs()), _money(net.abs()));
+    } else if (_iOwe) {
+      state = l10n.settleYouOweSettles(_money(-net));
+    } else {
+      state = l10n.settleOwesSettles(_first, _money(net));
+    }
+    final body = Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Center(
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              PersonOrb(
+                id: person.id,
+                name: person.name,
+                size: SplitsTokens.chipOrb + Space.s12,
+              ),
+              const SizedBox(width: Space.s8),
+              Flexible(child: Text(person.name, style: FincyType.body)),
+            ],
+          ),
+        ),
+        const SizedBox(height: Space.s24),
+        Text(
+          cancelsOut
+              ? l10n.splitsNoMoney
+              : _iOwe
+              ? l10n.settleYouPaidThem(_first)
+              : l10n.settleTheyPaidYou(_first),
+          textAlign: TextAlign.center,
+          style: _soft,
+        ),
+        const SizedBox(height: Space.s16),
+        if (!cancelsOut) AmountReadout(calc: _calc),
+        const SizedBox(height: Space.s12),
+        Text(state, textAlign: TextAlign.center, style: _small),
+        if (!cancelsOut) ...[
+          const SizedBox(height: Space.s24),
+          AmountPad(onKey: (key) => setState(() => _calc = _calc.press(key))),
+        ],
+      ],
+    );
+    final VoidCallback? next;
+    final String label;
+    if (cancelsOut) {
+      label = l10n.splitsMarkSettled;
+      next = _busy ? null : () => _record(0, paid: false);
+    } else if (person.pending) {
+      // Not on Fincy: no payments to link, no day or note to send.
+      label = _iOwe ? l10n.splitsRecordPaid : l10n.splitsRecordReceived;
+      next = _busy || paise == null ? null : () => _record(paise, paid: _iOwe);
+    } else {
+      label = l10n.settleNext;
+      next = paise == null
+          ? null
+          : () {
+              if (paise != _target) {
+                _parts = [];
+                _changed();
+              }
+              _target = paise;
+              _go(_Step.how);
+            };
+    }
+    return (
+      body,
+      [
+        FincyButton(
+          key: const ValueKey('settle-next'),
+          label: label,
+          onPressed: next,
+        ),
+      ],
+    );
+  }
+
+  Widget _way(
+    Key key,
+    IconData icon,
+    String title,
+    String sub,
+    VoidCallback onTap,
+  ) => ListRow(
+    key: key,
+    icon: icon,
+    title: title,
+    subtitle: sub,
+    chevron: true,
+    onTap: onTap,
+  );
+
+  (Widget, List<Widget>) _howStep(AppLocalizations l10n) => (
+    Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text(
+          _iOwe
+              ? l10n.settleHowTo(_money(_target), _first)
+              : l10n.settleHowFrom(_money(_target), _first),
+          style: _soft,
+        ),
+        const SizedBox(height: Space.s12),
+        Text(
+          _iOwe ? l10n.settleHowPaid : l10n.settleHowReceived,
+          style: FincyType.say34,
+        ),
+        const SizedBox(height: Space.s24),
+        _way(
+          const ValueKey('settle-how-cash'),
+          Icons.account_balance_wallet_outlined,
+          l10n.settleCash,
+          l10n.settleCashSub,
+          () {
+            _parts = [SettlePart(PartKind.cash, _target)];
+            _changed();
+            _go(_Step.parts);
+          },
+        ),
+        _way(
+          const ValueKey('settle-how-bank'),
+          Icons.link_rounded,
+          l10n.settleByBank,
+          l10n.settleByBankSub,
+          _pickPayments,
+        ),
+        _way(
+          const ValueKey('settle-how-mix'),
+          Icons.call_split_rounded,
+          l10n.settleMix,
+          l10n.settleMixSub,
+          () => _go(_Step.parts),
+        ),
+      ],
+    ),
+    const [],
+  );
+
+  String _partTitle(AppLocalizations l10n, SettlePart p) => switch (p.kind) {
+    PartKind.payment =>
+      '${p.payment!.payeeLabelText(l10n)}, '
+          '${splitDateText(l10n, istDay(p.payment!.occurredAt), istDay(ref.read(nowProvider)))}',
+    PartKind.cash => l10n.settleCashPart,
+    PartKind.upi => l10n.settleUpiPart,
+    PartKind.bank => l10n.settleBankPart,
+  };
+
+  String _partSub(AppLocalizations l10n, SettlePart p) {
+    final payment = p.payment;
+    if (payment == null) {
+      return p.kind == PartKind.cash
+          ? l10n.settleCashSubPart
+          : l10n.settleHandSubPart;
+    }
+    final paid = payment.paidAmount.value;
+    final used = paid - settleLeftPaise(payment);
+    if (used > 0) return l10n.settlePartUsed(_money(paid), _money(used));
+    return p.paise < paid
+        ? l10n.settlePartOf(_money(paid))
+        : l10n.settlePartAll;
+  }
+
+  (Widget, List<Widget>) _partsStep(AppLocalizations l10n) {
+    final sum = _sum;
+    final short = _target - sum;
+    final over = sum - _due;
+    final String state;
+    if (_parts.isEmpty) {
+      state = l10n.settleNothingAdded;
+    } else if (over > 0) {
+      state = _iOwe
+          ? l10n.settleMoreThanOwedYou(_money(over))
+          : l10n.settleMoreThanOwedThem(_money(over), _first);
+    } else if (short > 0) {
+      state = l10n.settleNotCovered(
+        _money(short),
+        _money(_target),
+        _money(sum),
+      );
+    } else {
+      state = over == 0
+          ? l10n.settleExactly
+          : l10n.settleAfter(_after(l10n, _due - sum));
+    }
+    final body = Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        for (final (i, p) in _parts.indexed)
+          ListRow(
+            key: ValueKey('settle-part-$i'),
+            leading: p.payment == null
+                ? FincyAppTile.icon(
+                    p.kind == PartKind.cash
+                        ? Icons.account_balance_wallet_outlined
+                        : Icons.edit_outlined,
+                  )
+                : TxnTile(entry: p.payment!),
+            title: _partTitle(l10n, p),
+            subtitle: _partSub(l10n, p),
+            keepChildSemantics: true,
+            trailing: Row(
+              mainAxisSize: MainAxisSize.min,
               children: [
-                if (!cancelsOut)
-                  TextField(
-                    key: const ValueKey('settle-amount'),
-                    controller: _amount,
-                    onChanged: (_) => setState(() {}),
-                    keyboardType: const TextInputType.numberWithOptions(
-                      decimal: true,
-                    ),
-                    decoration: InputDecoration(
-                      labelText: l10n.splitsAmount,
-                      prefixText: '₹ ',
+                Flexible(
+                  child: TextButton(
+                    key: ValueKey('settle-part-amount-$i'),
+                    onPressed: () => _editPart(p, i),
+                    child: Text(
+                      _money(p.paise),
+                      semanticsLabel: l10n.settleChangeAmount(_money(p.paise)),
                     ),
                   ),
-                if (!person.pending)
-                  TextField(
-                    key: const ValueKey('settle-note-field'),
-                    controller: _note,
-                    maxLength: settleNoteMaxLength,
-                    textCapitalization: TextCapitalization.sentences,
-                    decoration: InputDecoration(
-                      labelText: l10n.settleNote,
-                      counterText: '',
-                    ),
-                  ),
+                ),
+                IconButton(
+                  key: ValueKey('settle-part-remove-$i'),
+                  tooltip: l10n.settleRemovePart,
+                  icon: const Icon(Icons.close_rounded),
+                  onPressed: () => _removePart(i),
+                ),
               ],
             ),
           ),
-          if (_error != null) ...[
-            const SizedBox(height: Space.s12),
-            Semantics(
-              liveRegion: true,
-              child: Text(
-                _error!,
-                style: text.bodyMedium!.copyWith(color: colors.error),
+        const SizedBox(height: Space.s16),
+        ButtonPair(
+          secondary: FincyButton(
+            kind: FincyButtonKind.secondary,
+            label: l10n.settleAddCash,
+            onPressed: () => _addPart(PartKind.cash),
+          ),
+          primary: FincyButton(
+            kind: FincyButtonKind.secondary,
+            label: l10n.settleAddPayment,
+            onPressed: _pickPayments,
+          ),
+        ),
+        const SizedBox(height: Space.s8),
+        ListRow(
+          key: const ValueKey('settle-add-other'),
+          icon: Icons.edit_outlined,
+          title: l10n.settleAddOther,
+          subtitle: l10n.settleAddOtherSub,
+          chevron: true,
+          onTap: () => _go(_Step.other),
+        ),
+      ],
+    );
+    return (
+      body,
+      [
+        Wrap(
+          alignment: WrapAlignment.spaceBetween,
+          crossAxisAlignment: WrapCrossAlignment.end,
+          spacing: Space.s12,
+          children: [
+            Text(
+              '${_money(sum)} ${l10n.settleInParts(_parts.length)}',
+              key: const ValueKey('settle-parts-total'),
+              style: FincyType.heading,
+            ),
+            Text(l10n.settleDue(_money(_due)), style: _small),
+          ],
+        ),
+        const SizedBox(height: Space.s8),
+        ThreadMeter(value: _due == 0 ? 0 : sum / _due),
+        const SizedBox(height: Space.s8),
+        Semantics(liveRegion: true, child: Text(state, style: _small)),
+        if (short > 0 && over <= 0 && _parts.isNotEmpty)
+          FincyButton(
+            kind: FincyButtonKind.text,
+            label: l10n.settleRestAsCash(_money(short)),
+            onPressed: () => setState(() {
+              final cash = _parts.indexWhere((p) => p.kind == PartKind.cash);
+              _parts = cash < 0
+                  ? [..._parts, SettlePart(PartKind.cash, short)]
+                  : ([..._parts]
+                      ..[cash] = _parts[cash].withPaise(
+                        _parts[cash].paise + short,
+                      ));
+              _changed();
+            }),
+          ),
+        const SizedBox(height: Space.s8),
+        FincyButton(
+          key: const ValueKey('settle-next'),
+          label: l10n.settleNext,
+          onPressed: sum == 0
+              ? null
+              : () => _go(_overDue ? _Step.extra : _Step.confirm),
+        ),
+      ],
+    );
+  }
+
+  (Widget, List<Widget>) _partStep(AppLocalizations l10n) {
+    final part = _draft!;
+    final payment = part.payment;
+    final index = _editing;
+    final left = payment == null ? null : settleLeftPaise(payment);
+    final others = _sum - (index == null ? 0 : _parts[index].paise);
+    final need = _target - others;
+    final paise = _partCalc.paise;
+    Widget fill(Key key, String label, int value) => FincyChip(
+      key: key,
+      label: label,
+      onTap: () => setState(
+        () => _partCalc = AmountCalc(
+          initialPaise: value,
+          maxPaise: _partCalc.maxPaise,
+        ),
+      ),
+    );
+    final body = Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text(
+          payment != null
+              ? _partTitle(l10n, part)
+              : _iOwe
+              ? l10n.settleHowTo(_money(_target), _first)
+              : l10n.settleHowFrom(_money(_target), _first),
+          textAlign: TextAlign.center,
+          style: _soft,
+        ),
+        const SizedBox(height: Space.s16),
+        AmountReadout(calc: _partCalc),
+        if (left != null && paise != null && paise < left)
+          Text(
+            l10n.settleNotUsed(_money(left - paise)),
+            textAlign: TextAlign.center,
+            style: _small,
+          ),
+        const SizedBox(height: Space.s12),
+        Wrap(
+          alignment: WrapAlignment.center,
+          spacing: Space.s8,
+          children: [
+            if (need > 0 && (left == null || need < left))
+              fill(
+                const ValueKey('settle-fill-rest'),
+                l10n.settleTheRest(_money(need)),
+                need,
+              ),
+            if (left != null)
+              fill(
+                const ValueKey('settle-fill-all'),
+                l10n.settleAllOf(_money(left)),
+                left,
+              ),
+          ],
+        ),
+        const SizedBox(height: Space.s12),
+        AmountPad(
+          onKey: (key) => setState(() => _partCalc = _partCalc.press(key)),
+        ),
+      ],
+    );
+    return (
+      body,
+      [
+        FincyButton(
+          key: const ValueKey('settle-part-save'),
+          label: l10n.settleSave,
+          onPressed: paise == null ? null : _savePart,
+        ),
+      ],
+    );
+  }
+
+  (Widget, List<Widget>) _otherStep(AppLocalizations l10n) => (
+    Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        _way(
+          const ValueKey('settle-other-cash'),
+          Icons.account_balance_wallet_outlined,
+          l10n.settleCash,
+          l10n.settleCashSub,
+          () {
+            _steps.removeLast();
+            _addPart(PartKind.cash);
+          },
+        ),
+        _way(
+          const ValueKey('settle-other-upi'),
+          Icons.smartphone_rounded,
+          l10n.settleUpiName,
+          l10n.settleHandSubPart,
+          () {
+            _steps.removeLast();
+            _addPart(PartKind.upi);
+          },
+        ),
+        _way(
+          const ValueKey('settle-other-bank'),
+          Icons.account_balance_outlined,
+          l10n.settleBankName,
+          l10n.settleHandSubPart,
+          () {
+            _steps.removeLast();
+            _addPart(PartKind.bank);
+          },
+        ),
+        const SizedBox(height: Space.s16),
+        Text(l10n.settleOtherNote, style: _small),
+      ],
+    ),
+    const [],
+  );
+
+  (Widget, List<Widget>) _extraStep(AppLocalizations l10n) {
+    final extra = _sum - _due;
+    Widget choice(_Over value, String title, String sub) => ListRow(
+      key: ValueKey('settle-over-${value.name}'),
+      title: title,
+      titleMaxLines: 2,
+      subtitle: sub,
+      selected: _over == value,
+      keepChildSemantics: true,
+      onTap: () => setState(() => _over = value),
+      trailing: FincyCheck(
+        value: _over == value,
+        radio: true,
+        label: title,
+        onChanged: (_) => setState(() => _over = value),
+      ),
+    );
+    return (
+      Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(
+            _iOwe
+                ? l10n.settleExtraYou(_money(extra))
+                : l10n.settleExtraThem(_money(extra), _first),
+            style: FincyType.say26,
+          ),
+          const SizedBox(height: Space.s24),
+          choice(_Over.carry, _after(l10n, -extra), l10n.settleCarrySub),
+          choice(_Over.trim, l10n.settleTrim(_money(_due)), l10n.settleTrimSub),
+          choice(
+            _Over.other,
+            l10n.settleElse,
+            l10n.settleElseSub(_money(_due)),
+          ),
+          if (_over == _Over.other)
+            TextField(
+              key: const ValueKey('settle-why'),
+              controller: _why,
+              maxLength: settleNoteMaxLength,
+              textCapitalization: TextCapitalization.sentences,
+              decoration: InputDecoration(
+                labelText: l10n.settleElseField,
+                counterText: '',
               ),
             ),
-          ],
-          if (_notConnected) ...[
-            const SizedBox(height: Space.s12),
-            const NotConnectedNotice(),
-          ],
-          const SizedBox(height: Space.s16),
-          if (cancelsOut)
-            FincyButton(
-              kind: FincyButtonKind.outline,
-              label: l10n.splitsMarkSettled,
-              onPressed: _busy ? null : () => _record(0, paid: false),
-            )
-          else if (_iOwe)
-            FincyButton(
-              kind: FincyButtonKind.outline,
-              label: l10n.splitsRecordPaid,
-              onPressed: _busy ? null : () => _recordTapped(paid: true),
-            )
-          else
-            FincyButton(
-              kind: FincyButtonKind.outline,
-              label: l10n.splitsRecordReceived,
-              onPressed: _busy ? null : () => _recordTapped(paid: false),
-            ),
         ],
       ),
+      [
+        FincyButton(
+          key: const ValueKey('settle-next'),
+          label: l10n.settleNext,
+          onPressed: _over == null ? null : () => _go(_Step.confirm),
+        ),
+      ],
+    );
+  }
+
+  (Widget, List<Widget>) _confirmStep(AppLocalizations l10n) {
+    final counted = _counted;
+    final total = _countedTotal;
+    final extra = _sum - _due;
+    final today = istDay(ref.read(nowProvider));
+    final payment = counted.where((p) => p.payment != null).firstOrNull;
+    Widget line(String label, String value) => Padding(
+      padding: const EdgeInsets.symmetric(vertical: Space.s8),
+      child: Row(
+        children: [
+          Expanded(child: Text(label, style: _soft)),
+          const SizedBox(width: Space.s12),
+          Flexible(
+            child: Text(value, textAlign: TextAlign.end, style: FincyType.body),
+          ),
+        ],
+      ),
+    );
+    final body = Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text(
+          '${_iOwe ? l10n.settleYouPaidThem(_first) : l10n.settleTheyPaidYou(_first)} '
+          '${_money(total)}',
+          style: FincyType.say26,
+        ),
+        const SizedBox(height: Space.s16),
+        for (final p in counted) line(_partTitle(l10n, p), _money(p.paise)),
+        line(l10n.settleAfterThis, _after(l10n, _due - total)),
+        InkWell(
+          key: const ValueKey('settle-when'),
+          onTap: () async {
+            final picked = await showFincyDatePicker(
+              context,
+              today: today,
+              initial: _date,
+              marked: payment == null
+                  ? null
+                  : istDay(payment.payment!.occurredAt),
+              markedLabel: l10n.splitDatePaidMark,
+            );
+            if (picked != null && mounted) setState(() => _day = picked);
+          },
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: Space.minTarget),
+            child: line(l10n.settleWhen, splitDateText(l10n, _date, today)),
+          ),
+        ),
+        TextField(
+          key: const ValueKey('settle-note-field'),
+          controller: _note,
+          maxLength: settleNoteMaxLength,
+          textCapitalization: TextCapitalization.sentences,
+          decoration: InputDecoration(
+            labelText: l10n.settleNote,
+            counterText: '',
+          ),
+        ),
+        if (extra > 0 && _over == _Over.trim)
+          Text(l10n.settleOutside(_money(extra)), style: _small),
+      ],
+    );
+    return (
+      body,
+      [
+        Text(
+          l10n.settleRecordsOnly,
+          textAlign: TextAlign.center,
+          style: _small,
+        ),
+        const SizedBox(height: Space.s8),
+        FincyButton(
+          key: const ValueKey('settle-record'),
+          label: l10n.settleRecord(_money(total)),
+          onPressed: _busy
+              ? null
+              : () => _record(total, paid: _iOwe, parts: counted),
+        ),
+      ],
     );
   }
 }

@@ -17,6 +17,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import '../../support/fake_api.dart';
 import '../../support/memory_key_store.dart';
+import '../../support/settle_steps.dart';
 import '../../support/shell_harness.dart';
 import '../../support/splits_app.dart';
 import '../../support/splits_harness.dart';
@@ -109,10 +110,12 @@ void main() {
       expect(find.text('Someone'), findsOneWidget);
       await tester.tap(find.text('Someone'));
       await tester.pumpAndSettle();
-      expect(find.text('Settle up with Someone'), findsOneWidget);
-      expect(find.text('Someone owes you ₹1,240'), findsOneWidget);
-      await tester.tap(find.text('Record a payment I received'));
-      await tester.pumpAndSettle();
+      expect(find.text('Someone paid you'), findsOneWidget);
+      expect(
+        find.text('Someone owes ₹1,240. This settles it.'),
+        findsOneWidget,
+      );
+      await settleCash(tester);
       final sent = api.requests.singleWhere((r) => r.method == 'POST');
       expect((sent.body! as Map)['groupId'], flatId);
     });
@@ -869,7 +872,7 @@ void main() {
       expect(find.text('₹500'), findsOneWidget);
       await tester.tap(find.text('Settle up'));
       await tester.pumpAndSettle();
-      expect(find.widgetWithText(TextField, '500'), findsOneWidget);
+      expect(settleAmount(tester), contains('500'));
     });
 
     shellTest('a group balance with zero global net is not "not found"', (

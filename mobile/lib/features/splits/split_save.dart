@@ -1,6 +1,6 @@
 import 'dart:async';
 
-import 'package:fincy_engine/fincy_engine.dart' show HandledHow;
+import 'package:fincy_engine/fincy_engine.dart' show HandledHow, Paise;
 import 'package:flutter/foundation.dart' show ValueChanged;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:uuid/uuid.dart';
@@ -115,10 +115,12 @@ class SplitSaver {
   }
 
   /// Records a settle-up with [person]: on the server for a Fincy user (and
-  /// links the payment [txnId] to it), on this device for anyone else. [paid]:
-  /// the user paid them. [clientId] is the form's id; an earlier try for this
-  /// person with no answer is sent with its own instead ([SaveTries]).
-  Future<void> settle(
+  /// links the payments in [parts] to it, on this phone only), on this device
+  /// for anyone else. [paid]: the user paid them. [clientId] is the form's id;
+  /// an earlier try for this person with no answer is sent with its own instead
+  /// ([SaveTries]). Returns what the server saved, for an undo; null for a
+  /// person not on Fincy.
+  Future<Settlement?> settle(
     PersonView person, {
     required String? groupId,
     required int paise,
@@ -126,8 +128,9 @@ class SplitSaver {
     required DateTime day,
     required String? note,
     required String clientId,
-    required int? txnId,
+    Map<int, Paise> parts = const {},
   }) async {
+    Settlement? made;
     if (person.pending) {
       await _ref.read(pendingPeopleProvider.notifier).addEntries([
         PendingEntry(
@@ -158,18 +161,19 @@ class SplitSaver {
         rethrow;
       }
       await tries.forget(id);
+      made = saved;
       // Saved: a failed link never fails it. A retry can be answered with a
       // settle-up deleted since: nothing to link then.
-      if (txnId != null && !saved.deleted) {
+      if (parts.isNotEmpty && !saved.deleted) {
         await linkSettlement(
           _ref.read(engineProvider),
-          txnId: txnId,
-          settlementId: saved.id,
-          settledPaise: paise,
+          settlementId: saved.linkId,
+          parts: parts,
         );
       }
     }
     invalidateSplitsData(_ref.invalidate);
     _ref.invalidate(personViewProvider((id: person.id, groupId: groupId)));
+    return made;
   }
 }

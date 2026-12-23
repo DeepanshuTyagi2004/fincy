@@ -4,6 +4,8 @@ import 'package:fincy/features/splits/split_form.dart';
 import 'package:fincy/features/splits/split_payment_step.dart';
 import 'package:fincy_engine/fincy_engine.dart'
     show Direction, FincyEngine, LedgerClass, LedgerEntry, Paise, TransferKind;
+import 'package:fincy/widgets/fincy_card.dart';
+import 'package:fincy/widgets/fincy_chip.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -123,6 +125,14 @@ Map<String, Object?> _body(FakeApi api) =>
     api.requests.singleWhere((r) => r.method == 'POST' && r.path == _post).body!
         as Map<String, Object?>;
 
+/// The group to pick, by name (the picked one also shows on its own card).
+Finder _group(String name) => find.ancestor(
+  of: find.text(name),
+  matching: find.byWidgetPredicate(
+    (w) => w is FincyCard && '${w.key}'.contains('split-group-'),
+  ),
+);
+
 void main() {
   group('splittablePayments', () {
     final now = DateTime.utc(2026, 12, 12);
@@ -224,7 +234,7 @@ void main() {
       expect(find.textContaining('₹1,499'), findsWidgets);
       final form = tester.widget<SplitForm>(find.byType(SplitForm));
       expect(form.args.txnId, isNull);
-      await _tap(tester, find.widgetWithText(FilterChip, 'Rohan Mehta'));
+      await _tap(tester, find.widgetWithText(FincyChip, 'Rohan Mehta'));
       await splitNext(tester);
       await splitHowDone(tester);
       // Dated the payment's day (IST).
@@ -252,7 +262,7 @@ void main() {
       await _tap(tester, find.byKey(const ValueKey('split-step-back')));
       expect(find.byIcon(Icons.check_rounded), findsOneWidget);
       await _tap(tester, _row(2));
-      await _tap(tester, find.widgetWithText(FilterChip, 'Rohan Mehta'));
+      await _tap(tester, find.widgetWithText(FincyChip, 'Rohan Mehta'));
       await _details(tester);
       await _tap(tester, find.text('Save split'));
       expect(_body(api)['paise'], 12000);
@@ -273,7 +283,7 @@ void main() {
       await _fill(tester, 'What was it for?', 'Auto fare');
       await _tap(tester, find.text('Next'));
       expect(find.text('Split ₹250.50'), findsOneWidget);
-      await _tap(tester, find.widgetWithText(FilterChip, 'Rohan Mehta'));
+      await _tap(tester, find.widgetWithText(FincyChip, 'Rohan Mehta'));
       await splitNext(tester);
       await splitHowDone(tester);
       expect(find.text('Today'), findsOneWidget);
@@ -343,13 +353,8 @@ void main() {
       await _drawer(tester, const SplitNewArgs(groupId: flatId));
       expect(splitStep('payment'), findsOneWidget);
       await _tap(tester, _row(2));
-      expect(
-        tester
-            .widget<FilterChip>(find.widgetWithText(FilterChip, 'Flat 302'))
-            .selected,
-        isTrue,
-      );
-      expect(find.widgetWithText(FilterChip, 'Rohan Mehta'), findsOneWidget);
+      expect(tester.widget<FincyCard>(_group('Flat 302')).selected, isTrue);
+      expect(find.widgetWithText(FincyChip, 'Rohan Mehta'), findsOneWidget);
     });
 
     shellTest('fits 320 dp at 200% text', (tester) async {

@@ -146,7 +146,7 @@ class _QuickCard extends StatelessWidget {
               Text(
                 line,
                 style: text.bodySmall!.copyWith(
-                  color: selected ? colors.accent : colors.text2,
+                  color: selected ? colors.text : colors.soft,
                 ),
               ),
             ],

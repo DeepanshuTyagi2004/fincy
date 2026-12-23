@@ -1,39 +1,78 @@
-import 'package:fincy_engine/fincy_engine.dart' show Direction, LedgerEntry;
+import 'package:fincy_engine/fincy_engine.dart'
+    show Direction, LedgerEntry, Paise;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../app/categories.dart';
+import '../../app/dealt.dart';
 import '../../app/format.dart';
 import '../../app/providers.dart' show ledgerProvider, nowProvider;
 import '../../app/theme/fincy_colors.dart';
+import '../../app/theme/fincy_type.dart';
 import '../../app/theme/tokens.dart';
 import '../../l10n/gen/app_localizations.dart';
 import '../../widgets/amount_text.dart';
+import '../../widgets/asking_card.dart';
+import '../../widgets/fincy_bottom_sheet.dart';
+import '../../widgets/fincy_button.dart';
 import '../../widgets/fincy_card.dart';
-import '../../widgets/section_header.dart';
+import '../../widgets/fincy_check.dart';
+import '../../widgets/fincy_date_picker.dart';
+import '../../widgets/list_row.dart';
+import '../../widgets/search_field.dart';
+import '../../widgets/thread_meter.dart';
 import '../transaction/entry_display.dart';
+import '../transaction/txn_tile.dart';
+import '../transactions/transaction_filter.dart';
 import 'payment_suggestions.dart';
-import 'splits_widgets.dart';
+import 'settle_parts.dart';
+import 'split_date_row.dart' show splitDateText;
 
-/// "Pick a payment" on the settle page (#187): the user's recent payments in
-/// the right direction (those with the person's name first), a search over all
-/// payments, and, once one is picked, that payment as a card. Nothing here
-/// leaves the phone.
+String _money(int paise) => formatRupees(Paise(paise), paise: paise % 100 != 0);
+
+/// "Pick a payment" for a settle-up (#187, spec C), like All transactions:
+/// search, date range, category and day cards, with several payments ticked.
+/// Returns the ticked payments, or null when closed. Nothing here leaves the
+/// phone.
+Future<List<LedgerEntry>?> showSettlePaymentPicker(
+  BuildContext context, {
+  required bool receiving,
+  required String personName,
+  required int target,
+  required int otherParts,
+  required Set<int> picked,
+}) => showFincyBottomSheet<List<LedgerEntry>>(
+  context,
+  framed: false,
+  builder: (_) => SettlePaymentPicker(
+    receiving: receiving,
+    personName: personName,
+    target: target,
+    otherParts: otherParts,
+    picked: picked,
+  ),
+);
+
 class SettlePaymentPicker extends ConsumerStatefulWidget {
   const SettlePaymentPicker({
     super.key,
     required this.receiving,
     required this.personName,
-    required this.selected,
-    required this.onPick,
+    required this.target,
+    required this.otherParts,
+    required this.picked,
   });
 
-  /// The user is being paid: a received payment is picked; else a sent one.
+  /// The user is being paid: received payments are picked; else sent ones.
   final bool receiving;
   final String personName;
-  final LedgerEntry? selected;
 
-  /// A payment was picked; null when the pick is cleared.
-  final ValueChanged<LedgerEntry?> onPick;
+  /// Paise to cover, and what parts that are not payments already cover.
+  final int target;
+  final int otherParts;
+
+  /// The payments already in the parts.
+  final Set<int> picked;
 
   @override
   ConsumerState<SettlePaymentPicker> createState() =>
@@ -42,6 +81,9 @@ class SettlePaymentPicker extends ConsumerStatefulWidget {
 
 class _SettlePaymentPickerState extends ConsumerState<SettlePaymentPicker> {
   final _query = TextEditingController();
+  late final Set<int> _picked = {...widget.picked};
+  String? _category;
+  DateTimeRange? _range;
 
   @override
   void dispose() {
@@ -49,21 +91,80 @@ class _SettlePaymentPickerState extends ConsumerState<SettlePaymentPicker> {
     super.dispose();
   }
 
-  Widget _row(AppLocalizations l10n, LedgerEntry e, {Widget? end}) {
-    final colors = context.fincyColors;
-    return OrbRow(
-      key: ValueKey('settle-pay-${e.id}'),
-      leading: Icon(
-        e.direction == Direction.credit
-            ? Icons.south_west_rounded
-            : Icons.north_east_rounded,
-        size: Sizes.tileIcon,
-        color: colors.text,
+  void _toggle(int id) => setState(() {
+    if (!_picked.remove(id)) _picked.add(id);
+  });
+
+  Future<void> _pickDates() async {
+    final range = await showFincyDateRangePicker(
+      context,
+      today: istDay(ref.read(nowProvider)),
+    );
+    if (range != null && mounted) setState(() => _range = range);
+  }
+
+  String _categoryOf(LedgerEntry e) => e.direction == Direction.credit
+      ? e.incomeCategory ?? 'other_income'
+      : e.pick;
+
+  Future<void> _pickCategory(List<LedgerEntry> pool) async {
+    final l10n = AppLocalizations.of(context);
+    final categories = {for (final e in pool) _categoryOf(e)};
+    final picked = await showFincyBottomSheet<String>(
+      context,
+      title: l10n.settleFilter,
+      builder: (sheet) => Column(
+        children: [
+          ListRow(
+            title: l10n.settleAnyCategory,
+            selected: _category == null,
+            onTap: () => Navigator.of(sheet).pop(''),
+          ),
+          for (final c in categories)
+            ListRow(
+              title: categoryLabel(l10n, c),
+              selected: _category == c,
+              onTap: () => Navigator.of(sheet).pop(c),
+            ),
+        ],
       ),
+    );
+    if (picked != null && mounted) {
+      setState(() => _category = picked.isEmpty ? null : picked);
+    }
+  }
+
+  Widget _row(
+    AppLocalizations l10n,
+    LedgerEntry e, {
+    required String subtitle,
+    String keyPrefix = 'settle-pay',
+  }) {
+    final on = _picked.contains(e.id);
+    return ListRow(
+      key: ValueKey('$keyPrefix-${e.id}'),
+      leading: TxnTile(entry: e),
       title: e.payeeLabelText(l10n),
-      subtitle: formatIstDate(e.occurredAt),
-      trailing: end ?? AmountText(e.paidAmount, paise: true),
-      onTap: end == null ? () => widget.onPick(e) : null,
+      subtitle: subtitle,
+      selected: on,
+      onTap: () => _toggle(e.id),
+      keepChildSemantics: true,
+      trailing: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Flexible(
+            child: AmountText(
+              e.paidAmount,
+              paise: e.paidAmount.value % 100 != 0,
+            ),
+          ),
+          FincyCheck(
+            value: on,
+            label: e.payeeLabelText(l10n),
+            onChanged: (_) => _toggle(e.id),
+          ),
+        ],
+      ),
     );
   }
 
@@ -71,86 +172,222 @@ class _SettlePaymentPickerState extends ConsumerState<SettlePaymentPicker> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final colors = context.fincyColors;
-    final text = Theme.of(context).textTheme;
-    final selected = widget.selected;
-    final header = SectionHeader(title: l10n.settlePickTitle);
-    if (selected != null) {
-      return Column(
+    final soft = FincyType.s.copyWith(color: colors.soft);
+    final now = ref.watch(nowProvider);
+    final today = istDay(now);
+    final ledger = ref.watch(ledgerProvider).value ?? const <LedgerEntry>[];
+    // A payment already in the parts stays in the list to be unticked.
+    final pool = [
+      for (final e in ledger)
+        if (canSettleWith(e, receiving: widget.receiving) ||
+            widget.picked.contains(e.id))
+          e,
+    ]..sort((a, b) => b.occurredAt.compareTo(a.occurredAt));
+    var filter = TransactionFilter(query: _query.text);
+    if (_range case final range?) {
+      filter = filter.withDates(range.start, range.end);
+    }
+    final shown = [
+      for (final e in filterEntries(
+        pool,
+        filter,
+        now,
+        categoryName: (c) => categoryLabel(l10n, c),
+      ))
+        if (_category == null || _categoryOf(e) == _category) e,
+    ];
+    final narrowed =
+        _query.text.trim().isNotEmpty || _range != null || _category != null;
+    final suggested = narrowed
+        ? const <LedgerEntry>[]
+        : suggestPayments(
+            ledger,
+            receiving: widget.receiving,
+            name: widget.personName,
+            now: now,
+          );
+    final days = <DateTime, List<LedgerEntry>>{};
+    for (final e in shown) {
+      (days[istDay(e.occurredAt)] ??= []).add(e);
+    }
+    final month = [
+      for (final e in pool)
+        if (istDay(e.occurredAt).year == today.year &&
+            istDay(e.occurredAt).month == today.month)
+          e,
+    ];
+    final monthTotal = month.fold(0, (sum, e) => sum + e.paidAmount.value);
+    final monthFree = month.fold(0, (sum, e) => sum + settleLeftPaise(e));
+    final chosen = [
+      for (final e in pool)
+        if (_picked.contains(e.id)) e,
+    ];
+    final sum = chosen.fold(0, (s, e) => s + settleLeftPaise(e));
+    final diff = sum + widget.otherParts - widget.target;
+    final state = chosen.isEmpty
+        ? widget.otherParts > 0
+              ? l10n.settleOtherParts(_money(widget.otherParts))
+              : l10n.settleTickHint
+        : diff < 0
+        ? l10n.settleShort(_money(-diff))
+        : diff > 0
+        ? l10n.settleOver(_money(diff))
+        : l10n.settleCovers;
+    String why(LedgerEntry e) {
+      final when = splitDateText(l10n, istDay(e.occurredAt), today);
+      final left = settleLeftPaise(e);
+      final reason = left < e.paidAmount.value
+          ? l10n.settleLeftToUse(_money(left))
+          : matchesPerson(e, widget.personName)
+          ? left == widget.target
+                ? l10n.settlePickedSuggestExact
+                : l10n.settlePickedSuggestName
+          : left == widget.target
+          ? l10n.settlePickedSuggestExact
+          : null;
+      return reason == null ? when : '$when · $reason';
+    }
+
+    String sub(LedgerEntry e) {
+      final left = settleLeftPaise(e);
+      return left < e.paidAmount.value
+          ? l10n.settleLeftToUse(_money(left))
+          : categoryLabel(l10n, _categoryOf(e));
+    }
+
+    return FincyBottomSheet(
+      title: l10n.settlePickTitle,
+      pinned: Column(
+        mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          header,
+          Wrap(
+            alignment: WrapAlignment.spaceBetween,
+            crossAxisAlignment: WrapCrossAlignment.end,
+            spacing: Space.s12,
+            children: [
+              Text(
+                '${_money(sum)} ${l10n.settleChosen}',
+                key: const ValueKey('settle-chosen'),
+                style: FincyType.heading,
+              ),
+              Text(l10n.settleToCover(_money(widget.target)), style: soft),
+            ],
+          ),
+          const SizedBox(height: Space.s8),
+          ThreadMeter(
+            value: widget.target == 0
+                ? 0
+                : (sum + widget.otherParts) / widget.target,
+          ),
+          const SizedBox(height: Space.s8),
+          Semantics(liveRegion: true, child: Text(state, style: soft)),
+          const SizedBox(height: Space.s8),
+          FincyButton(
+            key: const ValueKey('settle-pick-use'),
+            label: chosen.isEmpty
+                ? widget.picked.isEmpty
+                      ? l10n.settleChoosePayment
+                      : l10n.settleBackToParts
+                : l10n.settleUse(chosen.length),
+            onPressed: chosen.isEmpty && widget.picked.isEmpty
+                ? null
+                : () => Navigator.of(context).pop(chosen),
+          ),
+        ],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          if (month.isNotEmpty)
+            AskingCard(
+              dealt: ref.watch(dealtProvider('settle-picker')),
+              minHeight: 0,
+              header: Text(
+                widget.receiving
+                    ? l10n.settleReceivedIn(
+                        monthName(today.month, l10n.localeName),
+                      )
+                    : l10n.settleSentIn(
+                        monthName(today.month, l10n.localeName),
+                      ),
+                style: FincyType.p.copyWith(color: colors.askInk),
+              ),
+              title: _money(monthTotal),
+              body:
+                  '${l10n.settleHeroCount}: ${month.length} · '
+                  '${l10n.settleHeroFree}: ${_money(monthFree)}',
+            ),
           const SizedBox(height: Space.s12),
-          FincyCard(
-            key: const ValueKey('settle-picked'),
-            child: _row(
-              l10n,
-              selected,
-              end: Row(
-                mainAxisSize: MainAxisSize.min,
+          Row(
+            children: [
+              Expanded(
+                child: FincySearchField(
+                  fieldKey: const ValueKey('settle-search'),
+                  hint: l10n.settleSearchPayments,
+                  controller: _query,
+                  onChanged: (_) => setState(() {}),
+                ),
+              ),
+              IconButton(
+                key: const ValueKey('settle-filter-date'),
+                tooltip: l10n.settleDates,
+                isSelected: _range != null,
+                icon: const Icon(Icons.calendar_today_outlined),
+                onPressed: _range == null
+                    ? _pickDates
+                    : () => setState(() => _range = null),
+              ),
+              IconButton(
+                key: const ValueKey('settle-filter-category'),
+                tooltip: l10n.settleFilter,
+                isSelected: _category != null,
+                icon: const Icon(Icons.filter_list_rounded),
+                onPressed: () => _pickCategory(pool),
+              ),
+            ],
+          ),
+          if (suggested.isNotEmpty) ...[
+            const SizedBox(height: Space.s12),
+            FincyCard(
+              key: const ValueKey('settle-suggested'),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  Flexible(child: AmountText(selected.paidAmount, paise: true)),
-                  IconButton(
-                    key: const ValueKey('settle-unpick'),
-                    tooltip: l10n.settleChangePayment,
-                    icon: const Icon(Icons.close_rounded),
-                    onPressed: () => widget.onPick(null),
-                  ),
+                  Text(l10n.settleSuggested, style: soft),
+                  for (final e in suggested)
+                    _row(
+                      l10n,
+                      e,
+                      subtitle: why(e),
+                      keyPrefix: 'settle-suggest',
+                    ),
                 ],
               ),
             ),
-          ),
-        ],
-      );
-    }
-    final ledger = ref.watch(ledgerProvider).value ?? const <LedgerEntry>[];
-    final suggested = suggestPayments(
-      ledger,
-      receiving: widget.receiving,
-      name: widget.personName,
-      now: ref.watch(nowProvider),
-    );
-    final searching = _query.text.trim().isNotEmpty;
-    final found = searchPayments(
-      ledger,
-      _query.text,
-      receiving: widget.receiving,
-    );
-    final shown = searching ? found : suggested;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        header,
-        const SizedBox(height: Space.s12),
-        TextField(
-          key: const ValueKey('settle-search'),
-          controller: _query,
-          onChanged: (_) => setState(() {}),
-          decoration: InputDecoration(
-            labelText: l10n.settleSearchPayments,
-            prefixIcon: const Icon(Icons.search_rounded),
-          ),
-        ),
-        const SizedBox(height: Space.s12),
-        if (shown.isEmpty)
-          Text(
-            searching ? l10n.settleNoMatch : l10n.settleNoPayments,
-            style: text.bodyMedium!.copyWith(color: colors.text3),
-          )
-        else ...[
-          if (!searching) ...[
-            Text(
-              l10n.settleSuggested,
-              style: text.bodySmall!.copyWith(color: colors.text2),
-            ),
-            const SizedBox(height: Space.s8),
           ],
-          FincyCard(
-            child: Column(
-              children: separated([for (final e in shown) _row(l10n, e)]),
+          if (shown.isEmpty)
+            Padding(
+              padding: const EdgeInsets.only(top: Space.s16),
+              child: Text(
+                narrowed ? l10n.settleNoMatch : l10n.settleNoPayments,
+                style: soft,
+              ),
             ),
-          ),
+          for (final MapEntry(key: day, value: entries) in days.entries) ...[
+            const SizedBox(height: Space.s12),
+            FincyCard(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Text(splitDateText(l10n, day, today), style: soft),
+                  for (final e in entries) _row(l10n, e, subtitle: sub(e)),
+                ],
+              ),
+            ),
+          ],
         ],
-      ],
+      ),
     );
   }
 }

@@ -7,12 +7,14 @@ import 'package:go_router/go_router.dart';
 import 'package:uuid/uuid.dart';
 
 import '../../app/api/api_exception.dart';
+import '../../app/auth/entitlement.dart';
 import '../../app/providers.dart';
 import '../../app/routes.dart';
 import '../../app/theme/fincy_colors.dart';
 import '../../app/theme/splits_tokens.dart';
 import '../../app/theme/tokens.dart';
 import '../../l10n/gen/app_localizations.dart';
+import '../../widgets/amount_calculator.dart';
 import '../../widgets/amount_text.dart';
 import '../../widgets/fincy_bottom_sheet.dart';
 import '../../widgets/fincy_button.dart';
@@ -26,6 +28,7 @@ import 'invite_to_fincy_sheet.dart';
 import 'pending_people.dart';
 import 'people_repository.dart';
 import 'split_date_row.dart';
+import 'split_gate.dart';
 import 'split_form_popup.dart';
 import 'split_how.dart';
 import 'split_note_row.dart';
@@ -83,6 +86,10 @@ class _Who {
 
 /// How a [SplitForm] ended.
 enum SplitResult { saved, cancelled }
+
+/// What stands before a new split's form (spec B): asking the server, the 10
+/// second wait, the daily limit, or nothing.
+enum _Gate { asking, wait, limit, open }
 
 /// Where a [SplitForm] is shown. A page pushes the countdown and the limit as
 /// screens; a popup (the payment alert) and a sheet (the in-app drawer) are
@@ -211,6 +218,14 @@ class _SplitFormState extends ConsumerState<SplitForm> {
   /// The group detail last handed to the saved copy.
   GroupDetail? _remembered;
 
+  /// Asked once, before the form of a new split. An edit never asks.
+  late _Gate _gate = widget.editing == null ? _Gate.asking : _Gate.open;
+  int? _splitsToday;
+
+  /// The ticket of a wait sat through before the form: sent with the save, so
+  /// the user never waits twice for one split.
+  String? _ticket;
+
   /// Popup only: the countdown is running inside the form (it completes with
   /// the ticket, or null when the user gives up) ...
   Completer<String?>? _wait;
@@ -220,6 +235,86 @@ class _SplitFormState extends ConsumerState<SplitForm> {
 
   /// Popup and sheet: one compact sheet, not a page.
   bool get _compact => widget.host != SplitFormHost.page;
+
+  @override
+  void initState() {
+    super.initState();
+    // Premium never waits, so there is nothing to ask.
+    if (ref.read(entitlementProvider).premium) _gate = _Gate.open;
+    if (_gate == _Gate.asking) unawaited(_askAllowance());
+  }
+
+  /// The server alone decides; with no answer (offline, slow, an older
+  /// server) the form opens and saving enforces the rules as before.
+  Future<void> _askAllowance() async {
+    var answer = const SplitAllowance(SplitGateStep.open);
+    try {
+      answer = await ref
+          .read(splitsRepositoryProvider)
+          .allowance()
+          .timeout(SplitsTokens.allowanceWait);
+    } on Object {
+      // Open, see above.
+    }
+    if (!mounted) return;
+    setState(() {
+      _splitsToday = answer.splitsToday;
+      _gate = switch (answer.step) {
+        SplitGateStep.open => _Gate.open,
+        SplitGateStep.wait => _Gate.wait,
+        SplitGateStep.limit => _Gate.limit,
+      };
+    });
+  }
+
+  /// The wait or the limit in place of the form; null when the form shows.
+  Widget? _gateView(AppLocalizations l10n) {
+    // Premium never waits: bought from here, the form opens.
+    ref.listen(entitlementProvider.select((e) => e.premium), (_, premium) {
+      if (premium && _gate != _Gate.open) setState(() => _gate = _Gate.open);
+    });
+    final premium = _compact
+        ? widget.onOpenApp == null
+              ? null
+              : () => widget.onOpenApp!(Routes.paywall)
+        : () {
+            context.push(Routes.paywall);
+          };
+    return switch (_gate) {
+      _Gate.open => null,
+      _Gate.asking => const Wrap(
+        spacing: Space.s8,
+        runSpacing: Space.s8,
+        children: [
+          SplitChipPlaceholder(),
+          SplitChipPlaceholder(),
+          SplitChipPlaceholder(),
+        ],
+      ),
+      _Gate.wait => SplitWaitView(
+        splitsToday: _splitsToday,
+        onPremium: premium,
+        continueLabel: _needsPayment
+            ? l10n.splitsWaitChoose
+            : l10n.splitsWaitContinue,
+        thenLabel: _needsPayment
+            ? l10n.splitsWaitThenPick
+            : l10n.splitsWaitThenForm,
+        onResult: (ticket) {
+          // Closing the wait closes the split.
+          if (ticket == null) return widget.onDone(SplitResult.cancelled);
+          setState(() {
+            _ticket = ticket;
+            _gate = _Gate.open;
+          });
+        },
+      ),
+      _Gate.limit => SplitLimitView(
+        onPremium: premium,
+        onNotNow: () => widget.onDone(SplitResult.cancelled),
+      ),
+    };
+  }
 
   /// Starts the form from the split being edited: who paid and what each owes
   /// as exact amounts, the people outside a group as picked.
@@ -551,7 +646,10 @@ class _SplitFormState extends ConsumerState<SplitForm> {
             if (!p.pending) p.id,
         ],
       );
-      var outcome = await send(request);
+      final ticket = _ticket;
+      var outcome = await send(
+        ticket == null ? request : request.withTicket(ticket),
+      );
       if (outcome is SplitNeedsCountdown) {
         if (!mounted) return;
         final ticket = await _waitForTicket();
@@ -656,15 +754,33 @@ class _SplitFormState extends ConsumerState<SplitForm> {
     final serverError = loaded?.meId == null ? loaded?.error : null;
     final groupError = group?.error;
     final members = group?.value?.members ?? loaded?.groupMembers[_groupId];
+    final gate = _gateView(l10n);
+    if (gate != null) {
+      return framed(
+        _compact
+            ? gate
+            : SingleChildScrollView(
+                padding: const EdgeInsets.all(Space.screen),
+                child: gate,
+              ),
+      );
+    }
+    final openApp = widget.onOpenApp;
+    final popupPremium = openApp == null ? null : () => openApp(Routes.paywall);
     if (_wait case final wait?) {
       return framed(
-        SplitPopupWait(onResult: wait.complete, onOpenApp: widget.onOpenApp),
+        SplitWaitView(
+          continueLabel: l10n.splitsSave,
+          thenLabel: l10n.splitsWaitThenSave,
+          onPremium: popupPremium,
+          onResult: wait.complete,
+        ),
       );
     }
     if (_limited) {
       return framed(
-        SplitPopupLimit(
-          onOpenApp: widget.onOpenApp,
+        SplitLimitView(
+          onPremium: popupPremium,
           onNotNow: () => setState(() => _limited = false),
         ),
       );
@@ -886,6 +1002,11 @@ class _SplitFormState extends ConsumerState<SplitForm> {
       decoration: InputDecoration(
         labelText: l10n.splitsAmountLabel,
         prefixText: '₹ ',
+        suffixIcon: AmountCalculatorButton(
+          key: const ValueKey('split-amount-calc'),
+          controller: _amount,
+          onChanged: (_) => setState(() => _error = null),
+        ),
       ),
       onChanged: (_) => setState(() => _error = null),
     );
@@ -1152,6 +1273,7 @@ class _SplitFormState extends ConsumerState<SplitForm> {
                   OrbRow(
                     leading: PersonOrb(
                       id: i == 0 ? 'me' : everyone[i].id,
+                      name: everyone[i].name,
                       hue: everyone[i].hue,
                       size: SplitsTokens.rowOrb,
                     ),

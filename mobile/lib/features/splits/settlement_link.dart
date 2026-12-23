@@ -1,14 +1,17 @@
+import 'dart:math' show min;
+
 import 'package:fincy_engine/fincy_engine.dart'
     show FincyEngine, LedgerEntry, Paise;
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../app/providers.dart' show ledgerProvider;
+import '../../app/providers.dart' show engineProvider, ledgerProvider;
 import 'splits_models.dart';
 import 'splits_repository.dart';
 
-/// The payments on this phone that are linked to a settle-up, by settle-up id.
-/// Only the phone that linked a payment has it (#187).
+/// The payments on this phone that are linked to a settle-up, by settle-up id
+/// (one of them: for "is anything linked"). Only the phone that linked a
+/// payment has it (#187).
 final settlementPaymentsProvider = Provider<Map<String, LedgerEntry>>((ref) {
   final ledger = ref.watch(ledgerProvider).value ?? const <LedgerEntry>[];
   return {
@@ -17,21 +20,33 @@ final settlementPaymentsProvider = Provider<Map<String, LedgerEntry>>((ref) {
   };
 });
 
-/// Links the payment [txnId] to the saved settle-up [settlementId]: [settled]
-/// of it is the settle-up. The settle-up is saved before this runs, so it never
-/// throws: a failure is logged by type only (the text of the error can carry
-/// amounts) and the settle-up stays as saved.
+/// Every payment behind one settle-up with the part of it used, oldest first;
+/// read again whenever the ledger changes.
+final settlementPartsProvider = FutureProvider.autoDispose
+    .family<List<({LedgerEntry payment, Paise part})>, String>((ref, id) {
+      ref.watch(ledgerProvider);
+      return ref.watch(engineProvider).paymentsForSettlement(id);
+    }, retry: (_, _) => null);
+
+/// Links the payments in [parts] (payment id to the part used) to the saved
+/// settle-up [settlementId]. A part is cut to what the payment still has, and
+/// a payment with nothing left is left out. The settle-up is saved before this
+/// runs, so it never throws: a failure is logged by type only (the text of the
+/// error can carry amounts) and the settle-up stays as saved.
 Future<void> linkSettlement(
   FincyEngine engine, {
-  required int txnId,
   required String settlementId,
-  required int settledPaise,
+  required Map<int, Paise> parts,
 }) => _logged('settlement link', () async {
-  await engine.setSettlementLink(
-    txnId,
-    settlementId: settlementId,
-    settled: Paise(settledPaise),
-  );
+  final usable = <int, Paise>{};
+  for (final MapEntry(key: txnId, value: part) in parts.entries) {
+    final left = await engine.settlementLeft(txnId, except: settlementId);
+    final paise = min(part.value, left.value);
+    if (paise > 0) usable[txnId] = Paise(paise);
+  }
+  if (usable.isNotEmpty) {
+    await engine.setSettlementLinks(settlementId, usable);
+  }
 });
 
 /// Frees the parts of the payments this phone linked to [settlementId]. Never
@@ -42,8 +57,8 @@ Future<void> unlinkSettlement(FincyEngine engine, String settlementId) =>
       () => engine.clearSettlementLinks(settlementId),
     );
 
-/// Deletes [settlement] on the server, then unlinks its payment on this
-/// phone. Throws only when the server refuses; the link is then kept.
+/// Deletes [settlement] on the server, then unlinks its payments on this
+/// phone. Throws only when the server refuses; the links are then kept.
 Future<void> deleteSettlementLinked(
   SplitsRepository repo,
   FincyEngine engine,

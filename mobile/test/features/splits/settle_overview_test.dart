@@ -122,7 +122,10 @@ void main() {
     expect(find.byKey(const ValueKey('settle-linked-glyph')), findsOneWidget);
 
     await _tap(tester, find.byKey(const ValueKey('settle-row-st2')));
-    expect(find.byKey(const ValueKey('settle-linked-payment')), findsOneWidget);
+    expect(
+      find.byKey(ValueKey('settle-linked-payment-$credit')),
+      findsOneWidget,
+    );
     await _tap(tester, find.byKey(const ValueKey('settle-detail-delete')));
     expect(find.textContaining('in every group it covered'), findsOneWidget);
     await _tap(tester, find.text('Delete').last);

@@ -103,6 +103,18 @@ class BalanceNotSettled implements Exception {
   String toString() => 'BalanceNotSettled';
 }
 
+/// What a new split meets: the form, the 10 second wait, or the daily limit.
+enum SplitGateStep { open, wait, limit }
+
+class SplitAllowance {
+  const SplitAllowance(this.step, [this.splitsToday]);
+
+  final SplitGateStep step;
+
+  /// Splits already made today (IST); null when not known.
+  final int? splitsToday;
+}
+
 /// Groups, balances, splits and settlements, all decided by the server.
 class SplitsRepository {
   const SplitsRepository(this.api);
@@ -184,6 +196,18 @@ class SplitsRepository {
   Future<String> ticket() async {
     final json = await api.post('/v1/splits/ticket') as Map<String, Object?>;
     return json['ticket']! as String;
+  }
+
+  /// What a new split will meet today, asked before the form is shown. Only
+  /// advice: the server still decides when the split is saved. Throws on any
+  /// failure (offline, an older server with no such route).
+  Future<SplitAllowance> allowance() async {
+    final json = await api.get('/v1/splits/allowance') as Map<String, Object?>;
+    return SplitAllowance(switch (json['step']) {
+      'wait' => SplitGateStep.wait,
+      'limit' => SplitGateStep.limit,
+      _ => SplitGateStep.open,
+    }, json['splitsToday'] as int?);
   }
 
   /// [clientId] is the form's id: the same one on every try, so the server
