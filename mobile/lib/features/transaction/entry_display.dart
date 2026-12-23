@@ -131,7 +131,7 @@ extension EntryDisplay on LedgerEntry {
             ? l10n.txnTypeIncomeGuess(categoryLabel(l10n, incomeGuess!))
             : categoryLabel(l10n, 'other_income'),
       TxnKind.selfTransfer || TxnKind.cardBill => transferLabel(l10n),
-      TxnKind.check => l10n.txnTypeCheck,
+      TxnKind.check => excluded ? l10n.txnNotPayment : l10n.txnTypeCheck,
       TxnKind.linked =>
         linkedCount == null
             ? l10n.txnTypeLinkedPlain

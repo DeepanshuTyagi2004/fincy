@@ -485,7 +485,7 @@ void main() {
     expect(sheet.splitId, 's1');
   });
 
-  testWidgets('Split this on an already split payment opens its split', (
+  testWidgets('Open split on an already split payment opens its split', (
     tester,
   ) async {
     final split = entry(
@@ -509,7 +509,7 @@ void main() {
       settle: false,
     );
     await tester.pump(const Duration(seconds: 1));
-    await tester.tap(find.text('Split this'));
+    await tester.tap(find.text('Open split'));
     await tester.pump(const Duration(seconds: 1));
     expect(
       tester.widget<SplitDetailSheet>(find.byType(SplitDetailSheet)).splitId,

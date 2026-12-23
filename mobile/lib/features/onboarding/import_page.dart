@@ -331,7 +331,7 @@ class _ImportPageState extends ConsumerState<ImportPage> {
                 children: [
                   DotDigits('${progress?.scanned ?? 0}'),
                   Text(
-                    l10n.importMessagesRead,
+                    l10n.importMessagesRead(progress?.scanned ?? 0),
                     style: Theme.of(context).textTheme.bodySmall,
                   ),
                 ],
@@ -359,7 +359,7 @@ class _Tiles extends StatelessWidget {
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Expanded(child: _Tile('$parsed', l10n.importPaymentsFound)),
+            Expanded(child: _Tile('$parsed', l10n.importPaymentsFound(parsed))),
             const SizedBox(width: Space.s12),
             Expanded(child: _Tile('$duplicates', l10n.importAlreadySaved)),
           ],

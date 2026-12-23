@@ -95,8 +95,12 @@ class TransactionPage extends ConsumerWidget {
         return _Detail(
           entry: shown,
           // A clubbed member is shown as its own payment, but it stays part of
-          // the group: no split from it.
+          // the group: no split from it, and no payee card (the group's net is
+          // what the month counts).
           canSplit: canSwipeToSplit(matches.first),
+          splitLabel: _splitLabel(l10n, matches.first),
+          onOpenSplit: () => startSplit(context, matches.first),
+          clubbed: matches.first.groupStatus == GroupStatus.clubbed,
           onChangeCategory: () => _changeCategory(context, ref, matches.first),
           onLooksRight: () => _looksRight(context, ref, matches.first),
           onNotPayment: (excluded) =>
@@ -174,12 +178,20 @@ extension on TransactionPage {
     final action = await showMoreSheet(
       context,
       transfer: found.isTransfer,
+      cardBill: found.transfer == TransferKind.cardBill,
+      splitLabel: _splitLabel(AppLocalizations.of(context), found),
       unsure: found.showsUnsure,
       looksRightLabel: found.isHeldGuess
           ? _heldConfirmLabel(AppLocalizations.of(context), found)
           : null,
       manual: found.isManual,
       cashPart: found.cashPartOf != null,
+      // A hand-added entry is deleted instead; a clubbed one leaves its group
+      // first.
+      canExclude:
+          !found.isManual &&
+          !found.excluded &&
+          found.groupStatus != GroupStatus.clubbed,
     );
     if (!context.mounted || action == null) return;
     switch (action) {
@@ -201,6 +213,8 @@ extension on TransactionPage {
         );
       case MoreAction.looksRight:
         await _looksRight(context, ref, found);
+      case MoreAction.notPayment:
+        await _setExcluded(context, ref, found, true);
       case MoreAction.editEntry:
         await _editEntry(context, ref, found);
       case MoreAction.deleteEntry:
@@ -208,6 +222,15 @@ extension on TransactionPage {
     }
   }
 }
+
+/// "Open split" on a split payment, "Split this" where a swipe would split,
+/// else null: no split action.
+String? _splitLabel(AppLocalizations l10n, LedgerEntry entry) =>
+    entry.splitId != null
+    ? l10n.txnOpenSplit
+    : canSwipeToSplit(entry)
+    ? l10n.txnSplitThis
+    : null;
 
 /// Changes the name and note of a hand-added entry. An entry with no name of
 /// its own is titled by its category, as when it was added.
@@ -558,8 +581,14 @@ class _SettleUp extends ConsumerWidget {
 /// What a held guess was read as, in words.
 String _heldReading(AppLocalizations l10n, LedgerEntry entry) {
   final amount = formatRupees(entry.amount, paise: true);
+  final credit = entry.direction == Direction.credit;
+  if (entry.payee == null) {
+    return credit
+        ? l10n.txnHeldReceivedNoPayee(amount)
+        : l10n.txnHeldSpentNoPayee(amount);
+  }
   final payee = entry.payeeLabelText(l10n);
-  return entry.direction == Direction.credit
+  return credit
       ? l10n.txnHeldReceived(amount, payee)
       : l10n.txnHeldSpent(amount, payee);
 }
@@ -573,6 +602,9 @@ class _Detail extends StatelessWidget {
   const _Detail({
     required this.entry,
     required this.canSplit,
+    required this.splitLabel,
+    required this.onOpenSplit,
+    required this.clubbed,
     required this.onChangeCategory,
     required this.onLooksRight,
     required this.onNotPayment,
@@ -589,10 +621,36 @@ class _Detail extends StatelessWidget {
   /// Whether the payment can be split by swiping it.
   final bool canSplit;
 
+  /// The split button's words; null for no button.
+  final String? splitLabel;
+
+  /// What that button does.
+  final VoidCallback onOpenSplit;
+
+  /// Part of a clubbed group.
+  final bool clubbed;
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final text = Theme.of(context).textTheme;
+    // A transfer is in no total, so a category on it would change nothing.
+    final category = entry.isTransfer
+        ? null
+        : FincyButton(
+            label: l10n.txnChangeCategory,
+            kind: FincyButtonKind.secondary,
+            onPressed: onChangeCategory,
+          );
+    final split = splitLabel == null
+        ? null
+        : FincyButton(
+            label: splitLabel!,
+            kind: FincyButtonKind.outline,
+            onPressed: onOpenSplit,
+          );
+    final safeBottom = MediaQuery.paddingOf(context).bottom;
+    final hasBar = category != null || split != null;
     return Column(
       children: [
         Expanded(
@@ -601,11 +659,11 @@ class _Detail extends StatelessWidget {
             enabled: canSplit,
             onSplit: () => startSplit(context, entry),
             child: SingleChildScrollView(
-              padding: const EdgeInsets.fromLTRB(
+              padding: EdgeInsets.fromLTRB(
                 Space.screen,
                 Space.s16,
                 Space.screen,
-                Space.s16,
+                Space.s16 + (hasBar ? 0 : safeBottom),
               ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -699,7 +757,10 @@ class _Detail extends StatelessWidget {
                     child: FincyCard(child: PaymentDetailRows(entry: entry)),
                   ),
                   ViewOriginalSms(entry: entry),
-                  if (entry.payee != null) ...[
+                  if (entry.payee != null &&
+                      !clubbed &&
+                      (entry.ledgerClass == LedgerClass.spend ||
+                          entry.ledgerClass == LedgerClass.income)) ...[
                     const SizedBox(height: Space.s12),
                     Entrance(index: 2, child: PayeeMonth(entry: entry)),
                   ],
@@ -708,41 +769,26 @@ class _Detail extends StatelessWidget {
             ),
           ),
         ),
-        FincyBottomBar(
-          child: Padding(
-            padding: EdgeInsets.fromLTRB(
-              Space.screen,
-              Space.s8,
-              Space.screen,
-              Space.s16 + MediaQuery.paddingOf(context).bottom,
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                // A cash part is split with its payment, never by itself.
-                if (entry.cashPartOf != null)
-                  FincyButton(
-                    label: l10n.txnChangeCategory,
-                    kind: FincyButtonKind.secondary,
-                    onPressed: onChangeCategory,
-                  )
-                else
-                  _ButtonPair(
-                    first: FincyButton(
-                      label: l10n.txnChangeCategory,
-                      kind: FincyButtonKind.secondary,
-                      onPressed: onChangeCategory,
-                    ),
-                    second: FincyButton(
-                      label: l10n.txnSplitThis,
-                      kind: FincyButtonKind.outline,
-                      onPressed: () => startSplit(context, entry),
-                    ),
-                  ),
-              ],
+        if (hasBar)
+          FincyBottomBar(
+            child: Padding(
+              padding: EdgeInsets.fromLTRB(
+                Space.screen,
+                Space.s8,
+                Space.screen,
+                Space.s16 + safeBottom,
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  if (category != null && split != null)
+                    _ButtonPair(first: category, second: split)
+                  else
+                    (category ?? split)!,
+                ],
+              ),
             ),
           ),
-        ),
       ],
     );
   }

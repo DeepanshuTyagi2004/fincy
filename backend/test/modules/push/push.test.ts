@@ -251,7 +251,7 @@ describe('splits', () => {
     // The actor is left out; every current member (even a non-participant) gets it.
     expect(sent.at(-1)!.tokens.sort()).toEqual([tb, tc].sort());
     expect(sent.at(-1)!.tokens).not.toContain(ta);
-    expect(sent.at(-1)!.msg).toEqual({ title: 'Fincy', body: 'Asha added ₹1,25,000 in Goa', data: { kind: 'split_added', splitId: res.body.id, groupId: gid } });
+    expect(sent.at(-1)!.msg).toEqual({ title: 'Fincy', body: 'Asha added a ₹1,25,000 split in Goa', data: { kind: 'split_added', splitId: res.body.id, groupId: gid } });
   });
 
   it('a one-to-one split goes to the other participant', async () => {
@@ -260,7 +260,7 @@ describe('splits', () => {
     const [tb, tc] = [await tokenFor(b.id), await tokenFor(c.id)];
     const res = await send('post', '/v1/splits', a.id, split(a.id, b.id, { paise: 125050, shares: [{ userId: a.id, paise: 25 }, { userId: b.id, paise: 125025 }] }));
     expect(res.status).toBe(201);
-    expect(lastTo(tb)!.msg).toEqual({ title: 'Fincy', body: 'Asha added ₹1,250.50 with you', data: { kind: 'split_added', splitId: res.body.id } });
+    expect(lastTo(tb)!.msg).toEqual({ title: 'Fincy', body: 'Asha added a ₹1,250.50 split with you', data: { kind: 'split_added', splitId: res.body.id } });
     expect(lastTo(tc)).toBeUndefined();
   });
 
@@ -391,6 +391,9 @@ describe('splits', () => {
       const jobs: PushMessage[] = [];
       await createSplitEvents(async (j) => void jobs.push(j.msg)).settlement(em(), a.id, b.id, 5);
       expect(jobs[0]!.body).toBe('Someone recorded a ₹0.05 settle-up with you');
+      // Balances that cancelled out moved no money, so no "₹0".
+      await createSplitEvents(async (j) => void jobs.push(j.msg)).settlementDeleted(em(), a.id, b.id, crypto.randomUUID(), 0);
+      expect(jobs[1]!.body).toBe('Someone removed a settle-up with you');
     } finally {
       errs.mockRestore();
     }

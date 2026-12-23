@@ -1,3 +1,4 @@
+import 'package:fincy/app/mask_amounts.dart';
 import 'package:fincy/features/splits/splits_page.dart';
 import 'package:fincy/features/splits/splits_repository.dart';
 import 'package:flutter/material.dart';
@@ -5,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../support/fake_api.dart';
+import '../../support/memory_key_store.dart';
 import '../../support/shell_harness.dart';
 import '../../support/splits_app.dart';
 import '../../support/splits_harness.dart';
@@ -43,8 +45,18 @@ void main() {
     expect(find.text('Settled up'), findsNothing);
   });
 
-  shellTest('a zero net reads Settled up', (tester) async {
+  shellTest('a zero net with money both ways reads cancel out', (tester) async {
     await openSplits(tester, _api(owed: 35000, owe: 35000));
+    expect(find.text('Balances cancel out'), findsOneWidget);
+    expect(find.text('Settled up'), findsNothing);
+  });
+
+  shellTest('nothing either way reads Settled up', (tester) async {
+    await openSplits(
+      tester,
+      _api(owed: 0)
+        ..on('GET', '/v1/balances', (_) => const FakeReply(200, <Object?>[])),
+    );
     expect(find.text('Settled up'), findsOneWidget);
   });
 
@@ -57,6 +69,15 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byType(SplitsPage), findsOneWidget);
     expect(find.text('Owed to you'), findsOneWidget);
+  });
+
+  shellTest('home chip masks the amount while Home hides amounts', (
+    tester,
+  ) async {
+    final keys = MemoryKeyStore()..values['mask_amounts'] = 'on'.codeUnits;
+    await openSplits(tester, _api(), location: '/home', keys: keys);
+    expect(find.text('Owed to you $maskedAmount'), findsOneWidget);
+    expect(find.textContaining('1,240'), findsNothing);
   });
 
   shellTest('home chip hidden at 0', (tester) async {

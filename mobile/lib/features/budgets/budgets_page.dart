@@ -316,7 +316,8 @@ class _OverallGauge extends StatelessWidget {
     final big = formatRupees(
       over ? Paise(-usage.remaining.value) : usage.remaining,
     );
-    final perDay = daysLeft > 0 && !over
+    // Under a rupee a day is no allowance worth showing.
+    final perDay = daysLeft > 0 && usage.remaining.value ~/ daysLeft >= 100
         ? l10n.budgetsPerDay(
             formatRupees(Paise(usage.remaining.value ~/ daysLeft)),
             daysLeft,

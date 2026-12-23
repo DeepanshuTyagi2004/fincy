@@ -15,6 +15,7 @@ import '../../widgets/confirm_dialog.dart';
 import '../../widgets/fincy_bottom_sheet.dart';
 import '../../widgets/fincy_card.dart';
 import '../shell/fincy_snack.dart';
+import '../profile/profile_providers.dart';
 import '../transaction/entry_display.dart';
 import 'people_repository.dart' show peopleProvider;
 import 'round_action.dart';
@@ -23,10 +24,6 @@ import 'split_receipt.dart' show splitDay;
 import 'splits_models.dart';
 import 'splits_repository.dart';
 import 'splits_widgets.dart';
-
-/// `12 Dec`: a settle-up's day in a row title.
-String settlementDay(BuildContext context, DateTime d) =>
-    '${d.day} ${monthShort(d.month, Localizations.localeOf(context).languageCode)}';
 
 String _money(int paise) => formatRupees(Paise(paise), paise: paise % 100 != 0);
 
@@ -69,10 +66,7 @@ class SettlementRow extends ConsumerWidget {
         size: Sizes.tileIcon,
         color: colors.text,
       ),
-      title: l10n.settleRowTitle(
-        _money(s.paise),
-        settlementDay(context, s.occurredOn),
-      ),
+      title: l10n.settleRowTitle(_money(s.paise), splitDay(s.occurredOn)),
       subtitle: settlementWho(l10n, s, nameOf),
       trailing: linked
           ? Icon(
@@ -130,8 +124,15 @@ Future<void> openLinkedSettlement(
     if (remove) await unlinkSettlement(engine, id);
     return;
   }
-  final people = ref.read(peopleProvider).value ?? const <Member>[];
-  final me = ref.read(meIdProvider).value;
+  // Waited for: a cold start has loaded neither yet, and names would be lost.
+  var people = const <Member>[];
+  String? me;
+  try {
+    people = await ref.read(peopleProvider.future);
+    me = await ref.read(meIdProvider.future);
+  } on Object {
+    // Shown without names.
+  }
   String nameOf(String userId) => userId == me
       ? l10n.splitsYou
       : people
@@ -171,6 +172,16 @@ class SettlementDetailSheet extends ConsumerStatefulWidget {
 }
 
 class _SettlementDetailSheetState extends ConsumerState<SettlementDetailSheet> {
+  /// The payer's colour: the user's own, or that person's.
+  String? _hueOf(String userId) => userId == ref.watch(meIdProvider).value
+      ? ref.watch(profileProvider).value?.orbHue.name
+      : ref
+            .watch(peopleProvider)
+            .value
+            ?.where((m) => m.userId == userId)
+            .firstOrNull
+            ?.orbHue;
+
   bool _busy = false;
 
   /// Why the delete did not happen; null while there is nothing to say.
@@ -257,7 +268,11 @@ class _SettlementDetailSheetState extends ConsumerState<SettlementDetailSheet> {
                 const SizedBox(height: Space.s16),
                 Row(
                   children: [
-                    PersonOrb(id: s.fromUserId, size: Space.s24),
+                    PersonOrb(
+                      id: s.fromUserId,
+                      hue: _hueOf(s.fromUserId),
+                      size: Space.s24,
+                    ),
                     const SizedBox(width: Space.s8),
                     Expanded(
                       child: Text(

@@ -185,7 +185,10 @@ class _TransactionsPageState extends ConsumerState<TransactionsPage> {
         out.add(
           d == DateTime.utc(today.year, today.month, today.day)
               ? l10n.transactionsToday
-              : DateFormat('EEE d MMM', locale).format(d),
+              : DateFormat(
+                  d.year == today.year ? 'EEE d MMM' : 'EEE d MMM y',
+                  locale,
+                ).format(d),
         );
       }
       out.add(e);
@@ -194,27 +197,25 @@ class _TransactionsPageState extends ConsumerState<TransactionsPage> {
   }
 
   /// The IST day the month card's ring stands on: the last day of a past
-  /// month the dates pick (Last month, or a linked range inside one month),
-  /// else today.
-  DateTime _ringDay(DateTime now) {
+  /// range the dates pick (Last month, or a linked range), else today. Null
+  /// with no date range: the figure is then no month's.
+  DateTime? _ringDay(DateTime now) {
     final today = istNow(now);
     if (_filter.date == DatePreset.lastMonth) {
       return DateTime.utc(today.year, today.month, 0);
     }
     final from = _filter.from;
     final to = _filter.to;
+    if (from == null && to == null) {
+      return _filter.date == DatePreset.any ? null : today;
+    }
+    if (to == null || !to.isBefore(DateTime.utc(today.year, today.month))) {
+      return today;
+    }
+    // A range inside one month stands on that month's last day.
     final oneMonth =
-        from != null &&
-        to != null &&
-        from.year == to.year &&
-        from.month == to.month;
-    final past =
-        oneMonth &&
-        DateTime.utc(
-          from.year,
-          from.month,
-        ).isBefore(DateTime.utc(today.year, today.month));
-    return past ? DateTime.utc(from.year, from.month + 1, 0) : today;
+        from != null && from.year == to.year && from.month == to.month;
+    return oneMonth ? DateTime.utc(to.year, to.month + 1, 0) : to;
   }
 
   /// Spent and received over exactly the rows the list shows.
@@ -232,38 +233,55 @@ class _TransactionsPageState extends ConsumerState<TransactionsPage> {
     );
   }
 
-  /// "Spent 1-7 Dec": what the totals count, and over which days.
+  /// The days the totals cover: the linked range, else the date pill, else
+  /// all the history the plan shows. Payments picked by a card (a tip, a
+  /// habit) have no period of their own: the chip names the card.
+  String _period(AppLocalizations l10n, DateTime now, bool premium) {
+    final from = _filter.from;
+    final to = _filter.to;
+    if (from == null && to == null) {
+      return switch (_filter.date) {
+        DatePreset.week => l10n.transactionsPeriodWeek,
+        DatePreset.thisMonth => l10n.transactionsPeriodThisMonth,
+        DatePreset.lastMonth => l10n.transactionsPeriodLastMonth,
+        DatePreset.any when _filter.ids != null => '',
+        DatePreset.any =>
+          premium ? l10n.transactionsPeriodAll : l10n.transactionsPeriodFree,
+      };
+    }
+    final locale = Localizations.localeOf(context).toString();
+    final withYear = _otherYear(from, to, istNow(now));
+    final end = _dayFormat(locale, withYear);
+    if (from != null && from == to) return end.format(from);
+    final sameMonth =
+        from != null &&
+        to != null &&
+        from.year == to.year &&
+        from.month == to.month;
+    final start = sameMonth ? DateFormat.d(locale) : end;
+    return l10n.transactionsSummaryRange(
+      from == null ? '…' : start.format(from),
+      to == null ? '…' : end.format(to),
+    );
+  }
+
+  /// "Spent 1–7 Dec": what the totals count, and over which days.
   String _sliceLabel(
     AppLocalizations l10n,
     String? subject,
     Direction? direction,
+    DateTime now,
+    bool premium,
   ) {
-    final locale = Localizations.localeOf(context).toString();
-    final from = _filter.from;
-    final to = _filter.to;
-    var range = '';
-    if (from != null || to != null) {
-      final sameMonth =
-          from != null &&
-          to != null &&
-          from.year == to.year &&
-          from.month == to.month;
-      final start = sameMonth
-          ? DateFormat.d(locale)
-          : DateFormat('d MMM', locale);
-      range = l10n.transactionsSummaryRange(
-        from == null ? '…' : start.format(from),
-        to == null ? '…' : DateFormat('d MMM', locale).format(to),
-      );
+    final period = _period(l10n, now, premium);
+    final received = direction == Direction.credit;
+    // With no direction picked the figure is still what was spent.
+    if (subject != null && !received) {
+      return l10n.transactionsSummaryAt(subject, period).trim();
     }
-    if (subject != null && direction == Direction.debit) {
-      return l10n.transactionsSummaryAt(subject, range).trim();
-    }
-    return l10n.transactionsSummarySlice(switch (direction) {
-      Direction.debit => 'spent',
-      Direction.credit => 'received',
-      _ => 'other',
-    }, range).trim();
+    return l10n
+        .transactionsSummarySlice(received ? 'received' : 'spent', period)
+        .trim();
   }
 
   /// The slivers under the header.
@@ -300,11 +318,11 @@ class _TransactionsPageState extends ConsumerState<TransactionsPage> {
           ];
     final locked = visible.length != matched.length;
     final subject = spendSubject(entries, _filter);
-    // An income category chip holds only received money, so it reads as the
-    // Received chip does.
+    // An income category chip and a payer's slice hold only received money, so
+    // they read as the Received chip does.
     final direction =
         _filter.direction ??
-        (kIncomeCategories.contains(_filter.category)
+        (_filter.payers != null || kIncomeCategories.contains(_filter.category)
             ? Direction.credit
             : null);
     // The card's amount is spend, or income when received; its payment count
@@ -373,6 +391,7 @@ class _TransactionsPageState extends ConsumerState<TransactionsPage> {
             (e) => matchesCategory(e, 'other_income'),
           ),
           subject: subject,
+          today: istNow(now),
           onQuery: (q) => _set(query: q),
           onCategory: (c) => _set(category: () => c),
           onSubcategory: (s) => _set(subcategory: () => s),
@@ -396,7 +415,7 @@ class _TransactionsPageState extends ConsumerState<TransactionsPage> {
                       ? (_filter.needsReviewOnly
                             ? l10n.transactionsSummaryReview
                             : l10n.transactionsSummaryUnsure)
-                      : _sliceLabel(l10n, subject, direction),
+                      : _sliceLabel(l10n, subject, direction, now, premium),
                   direction: direction,
                   showAmount: !countsRows,
                 )
@@ -413,7 +432,9 @@ class _TransactionsPageState extends ConsumerState<TransactionsPage> {
                           (premium || !e.occurredAt.isBefore(cutoff)))
                         e,
                   ].length,
-                  label: l10n.transactionsMonthTotal,
+                  label: _filter.direction == Direction.credit
+                      ? l10n.transactionsMonthReceived
+                      : l10n.transactionsMonthSpent,
                   direction: _filter.direction,
                 ),
         ),
@@ -431,6 +452,7 @@ class _Filters extends StatelessWidget {
     required this.hasCredits,
     required this.hasOtherIncome,
     required this.subject,
+    required this.today,
     required this.onQuery,
     required this.onCategory,
     required this.onSubcategory,
@@ -453,6 +475,9 @@ class _Filters extends StatelessWidget {
   /// pill.
   final bool hasOtherIncome;
   final String? subject;
+
+  /// The IST date today, so a date in another year shows its year.
+  final DateTime today;
   final ValueChanged<String> onQuery;
   final ValueChanged<String?> onCategory;
   final ValueChanged<String?> onSubcategory;
@@ -525,6 +550,7 @@ class _Filters extends StatelessWidget {
               child: _LinkedChip(
                 filter: filter,
                 subject: subject,
+                today: today,
                 onClear: onClearLinked,
               ),
             ),
@@ -617,6 +643,7 @@ class _LinkedChip extends StatelessWidget {
   const _LinkedChip({
     required this.filter,
     required this.subject,
+    required this.today,
     required this.onClear,
   });
 
@@ -624,6 +651,7 @@ class _LinkedChip extends StatelessWidget {
 
   /// The merchant or payee of a Top spends link.
   final String? subject;
+  final DateTime today;
   final VoidCallback onClear;
 
   String _label(AppLocalizations l10n, String locale) {
@@ -651,15 +679,19 @@ class _LinkedChip extends StatelessWidget {
         to != null &&
         from.year == to.year &&
         from.month == to.month;
+    final withYear = _otherYear(from, to, today);
     if (subject != null && sameMonth) {
-      parts.add(DateFormat.MMM(locale).format(from));
+      final month = withYear ? DateFormat.yMMM(locale) : DateFormat.MMM(locale);
+      parts.add(month.format(from));
     } else if (from != null || to != null) {
-      final fmt = DateFormat.MMMd(locale);
+      final fmt = _dayFormat(locale, withYear);
       parts.add(
-        l10n.transactionsRangeChip(
-          from == null ? '…' : fmt.format(from),
-          to == null ? '…' : fmt.format(to),
-        ),
+        from != null && from == to
+            ? fmt.format(from)
+            : l10n.transactionsRangeChip(
+                from == null ? '…' : fmt.format(from),
+                to == null ? '…' : fmt.format(to),
+              ),
       );
     }
     final insight = filter.insight;
@@ -679,7 +711,7 @@ class _LinkedChip extends StatelessWidget {
           null => '',
           PaymentMethod.upi => l10n.methodUpi,
           PaymentMethod.card => l10n.methodCard,
-          PaymentMethod.other => l10n.methodOther,
+          PaymentMethod.other => l10n.compareMethodOther,
         },
         switch (insight.dayKind) {
           null => '',
@@ -696,7 +728,14 @@ class _LinkedChip extends StatelessWidget {
         insight.bank ?? '',
       ]);
     }
-    if (filter.payers != null) parts.add(l10n.transactionsPayersChip);
+    if (filter.payers case final payers?) {
+      // One named payer says who; a set, or payments with no payer, does not.
+      parts.add(
+        payers.length == 1 && payers.single.isNotEmpty
+            ? payers.single
+            : l10n.transactionsPayersChip,
+      );
+    }
     return parts.where((p) => p.isNotEmpty).join(' · ');
   }
 
@@ -767,6 +806,14 @@ class _LinkedChip extends StatelessWidget {
   }
 }
 
+/// `5 Dec`, or `5 Dec 2025` [withYear].
+DateFormat _dayFormat(String locale, bool withYear) =>
+    DateFormat(withYear ? 'd MMM y' : 'd MMM', locale);
+
+/// Whether an end of the range is in another year than [today].
+bool _otherYear(DateTime? from, DateTime? to, DateTime today) =>
+    [?from, ?to].any((d) => d.year != today.year);
+
 /// The day label over a group of rows (prototype `.dayh`).
 class _DayHeader extends StatelessWidget {
   const _DayHeader({required this.label});
@@ -803,8 +850,8 @@ class _MonthCard extends StatelessWidget {
   });
 
   /// The IST day the ring stands on: its month is named, and the arc is lit
-  /// up to it.
-  final DateTime day;
+  /// up to it. Null for no ring.
+  final DateTime? day;
 
   /// False on a list that only counts its rows (to review, unsure).
   final bool showAmount;
@@ -817,7 +864,7 @@ class _MonthCard extends StatelessWidget {
   final bool reading;
   final int count;
 
-  /// What the figure counts: "Month total" or a filter's "Spent 1-7 Dec".
+  /// What the figure counts: "Spent this month" or a filter's "Spent 1–7 Dec".
   final String label;
 
   /// Received view: the figure is what came in, and there is no "in" pill.
@@ -828,9 +875,6 @@ class _MonthCard extends StatelessWidget {
     final l10n = AppLocalizations.of(context);
     final colors = context.fincyColors;
     final text = Theme.of(context).textTheme;
-    final locale = Localizations.localeOf(context).toString();
-    final days = DateUtils.getDaysInMonth(day.year, day.month);
-    final month = DateFormat.MMM(locale).format(day);
     final waiting = reading || summary?.settled == false;
     final s = waiting ? null : summary;
     final received = direction == Direction.credit;
@@ -845,28 +889,10 @@ class _MonthCard extends StatelessWidget {
         padding: FincyCard.inset,
         child: Row(
           children: [
-            Semantics(
-              label: l10n.transactionsMonthLabel(month, day.day, days),
-              excludeSemantics: true,
-              child: Rings(
-                size: TxInboxTokens.monthRings,
-                ringCount: 2,
-                center: Stack(
-                  alignment: Alignment.center,
-                  children: [
-                    DotArc(
-                      total: TxInboxTokens.monthArcDots,
-                      lit: (TxInboxTokens.monthArcDots * day.day / days)
-                          .round(),
-                      teal: 1,
-                      radius: TxInboxTokens.monthArcRadius,
-                    ),
-                    Text(month, style: text.labelLarge),
-                  ],
-                ),
-              ),
-            ),
-            const SizedBox(width: Space.s12),
+            if (day case final day?) ...[
+              _MonthRing(day: day),
+              const SizedBox(width: Space.s12),
+            ],
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -912,6 +938,41 @@ class _MonthCard extends StatelessWidget {
                 ],
               ),
             ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// The rings around [day]'s month, its arc lit up to that day.
+class _MonthRing extends StatelessWidget {
+  const _MonthRing({required this.day});
+
+  final DateTime day;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final locale = Localizations.localeOf(context).toString();
+    final days = DateUtils.getDaysInMonth(day.year, day.month);
+    final month = DateFormat.MMM(locale).format(day);
+    return Semantics(
+      label: l10n.transactionsMonthLabel(month, day.day, days),
+      excludeSemantics: true,
+      child: Rings(
+        size: TxInboxTokens.monthRings,
+        ringCount: 2,
+        center: Stack(
+          alignment: Alignment.center,
+          children: [
+            DotArc(
+              total: TxInboxTokens.monthArcDots,
+              lit: (TxInboxTokens.monthArcDots * day.day / days).round(),
+              teal: 1,
+              radius: TxInboxTokens.monthArcRadius,
+            ),
+            Text(month, style: Theme.of(context).textTheme.labelLarge),
           ],
         ),
       ),

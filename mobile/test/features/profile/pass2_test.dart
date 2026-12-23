@@ -46,6 +46,10 @@ void main() {
         line(60000, MoneyPersonality.balanced, spent),
         "You're ₹400 over budget this month.",
       );
+      expect(
+        line(100000, MoneyPersonality.balanced, spent),
+        "You've used your whole budget this month.",
+      );
     });
 
     test('with no budget the line speaks of last month, which it rates', () {
@@ -212,7 +216,7 @@ void main() {
       await rig.pump(tester, engine, location: '/rules');
       expect(find.text('Learned from you'), findsOneWidget);
       expect(find.text('1 from you'), findsOneWidget);
-      expect(find.text('0 shared'), findsOneWidget);
+      expect(find.textContaining('shared'), findsNothing);
       expect(find.text('What Fincy learned'), findsOneWidget);
 
       await tester.tap(find.byTooltip('Change category for swiggy'));

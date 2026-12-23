@@ -52,7 +52,7 @@ Future<FincyEngine> _open(
 void main() {
   shellTest('shows the progress and the count left', (t) async {
     await _open(t, [guessed(hour: 5), noGuess(hour: 4)]);
-    expect(find.text('2 left'), findsOneWidget);
+    expect(find.text('2 cards left'), findsOneWidget);
     expect(_labelled('0 of 2 sorted'), findsOneWidget);
     expect(find.text('Swipe right for yes, left for later'), findsOneWidget);
   });
@@ -88,10 +88,10 @@ void main() {
     await settleReal(t);
     expect((await t.runAsync(engine.rules))!.single.category, 'groceries');
     expect(find.text('All caught up for today'), findsOneWidget);
-    expect(find.text('0 left'), findsOneWidget);
+    expect(find.text('0 cards left'), findsOneWidget);
     // The done text counts what this page answered, like Just paid's page.
     expect(
-      find.text('1 payment dealt with today. New payments show up here.'),
+      find.text('1 payment sorted here. New payments show up here.'),
       findsOneWidget,
     );
     await t.tap(find.text('Back to Home'));
@@ -145,7 +145,7 @@ void main() {
     await settleReal(t);
     expect(t.widget<FullQuestionCard>(_card).question.key, isNot(first));
     expect((await todayOf(t, engine)).last.snoozed, isTrue);
-    expect(find.text('2 left'), findsOneWidget);
+    expect(find.text('2 cards left'), findsOneWidget);
   });
 
   shellTest('Change, then a category, sorts just this payment', (t) async {
@@ -171,7 +171,7 @@ void main() {
     final id = t.widget<FullQuestionCard>(_card).question.shown.id;
     await t.runAsync(() => engine.markHandled(id, HandledHow.split));
     await settleReal(t);
-    expect(find.text('1 left'), findsOneWidget);
+    expect(find.text('1 card left'), findsOneWidget);
     expect(_labelled('0 of 1 sorted'), findsOneWidget);
   });
 
@@ -246,7 +246,7 @@ void main() {
     await pickJust(t, 'shopping');
     await settleReal(t);
     expect(
-      find.text('2 payments dealt with today. New payments show up here.'),
+      find.text('2 payments sorted here. New payments show up here.'),
       findsOneWidget,
     );
     expect(await todayOf(t, engine), isEmpty);
@@ -430,7 +430,7 @@ void main() {
       ctrl.add([payment(1, guess: 'groceries'), payment(2)]);
       await settleReal(t);
       expect((await t.runAsync(engine.rules))!, isEmpty);
-      expect(find.text('2 left'), findsOneWidget);
+      expect(find.text('2 cards left'), findsOneWidget);
     });
 
     shellTest('a payment gone when its answer lands comes back', (t) async {
@@ -439,7 +439,7 @@ void main() {
       ctrl.add([payment(2)]);
       await settleReal(t);
       expect((await t.runAsync(engine.rules))!, isEmpty);
-      expect(find.text('1 left'), findsOneWidget);
+      expect(find.text('1 card left'), findsOneWidget);
     });
 
     shellTest('a pick for a payment that is gone brings the card back', (

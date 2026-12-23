@@ -2,6 +2,9 @@ import 'dart:async';
 
 import 'package:fincy/features/inbox/inbox_store.dart';
 import 'package:fincy/app/auth/auth_state.dart';
+import 'package:fincy/features/splits/url_opener.dart';
+import 'package:fincy/features/premium/terms_page.dart';
+import 'package:fincy/app/fincy_config.dart';
 import 'package:fincy/app/ledger_writes.dart';
 import 'package:fincy/app/onboarding_flag.dart';
 import 'package:fincy/features/auth/otp_page.dart';
@@ -97,6 +100,36 @@ void main() {
       expect(_button('Continue with Apple'), findsNothing);
     });
 
+    shellTest('Terms and Privacy policy open, signed out', (tester) async {
+      final opened = <Uri>[];
+      var ok = true;
+      final f = await pumpFlow(
+        tester,
+        overrides: [
+          urlOpenerProvider.overrideWithValue((uri) async {
+            if (!ok) throw StateError('no browser');
+            opened.add(uri);
+            return true;
+          }),
+        ],
+      );
+      await tester.tapOnText(find.textRange.ofSubstring('Terms'));
+      await tester.pumpAndSettle();
+      expect(find.byType(TermsPage), findsOneWidget);
+      await tester.pageBack();
+      await tester.pumpAndSettle();
+      await tester.tapOnText(find.textRange.ofSubstring('Privacy policy'));
+      await tester.pumpAndSettle();
+      expect(opened, [Uri.parse(FincyConfig.privacyUrl)]);
+      ok = false;
+      await tester.tapOnText(find.textRange.ofSubstring('Privacy policy'));
+      await tester.pump();
+      expect(find.text('Could not open the link.'), findsOneWidget);
+      await tester.pump(const Duration(seconds: 5));
+      await tester.pumpAndSettle();
+      expect(f.auth, isA<SignedOut>());
+    });
+
     shellTest('Apple shows on iPhone, Truecaller when the device can', (
       tester,
     ) async {
@@ -140,7 +173,7 @@ void main() {
     for (final (kind, text) in [
       (SignInFailureKind.network, 'No connection'),
       (SignInFailureKind.tooManyAttempts, 'Too many attempts'),
-      (SignInFailureKind.unavailable, 'not available on this build'),
+      (SignInFailureKind.unavailable, 'not available on this phone'),
       (SignInFailureKind.invalidPhone, 'Enter a 10-digit'),
       (SignInFailureKind.invalidCode, 'not right'),
       (SignInFailureKind.identityConflict, 'already linked to another Fincy'),

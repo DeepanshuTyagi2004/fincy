@@ -40,7 +40,10 @@ void main() {
           dark: dark,
         );
         expect(tester.takeException(), isNull);
-        expect(find.text('Touch to unlock'), findsOneWidget);
+        expect(
+          find.text("Use your phone's screen lock to continue."),
+          findsOneWidget,
+        );
         // The actions stay on screen, pinned at the foot.
         expect(tester.getBottomLeft(_button('Unlock')).dy, lessThan(568));
       });
@@ -87,7 +90,9 @@ void main() {
       expect(find.text('Unlock Fincy'), findsOneWidget);
       expect(f.auth, isA<Locked>());
       denied.result = UnlockResult.success;
-      await tester.tap(_button('Use phone PIN instead'));
+      // One button: the phone's own prompt offers the PIN.
+      expect(find.textContaining('PIN'), findsNothing);
+      await tester.tap(_button('Unlock'));
       await tester.pumpAndSettle();
       expect(denied.reasons, hasLength(2));
       expect(f.auth, isA<Ready>());

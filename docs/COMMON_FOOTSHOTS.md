@@ -44,6 +44,8 @@ Mistakes that are easy to make in this project and costly to fix later. Add new 
 
 ## Android and platform
 - **Assuming the manifest permission equals Play approval.** `READ_SMS` / `RECEIVE_SMS` are restricted. Without an approved declaration the app is rejected. Treat it as a release gate.
+- **An AutoPay notice is not a payment.** "UPI AutoPay successfully created towards X ... for Rs. 2,250" arrived beside the real debit from another bank and was read as a second payment. An AutoPay that is created, changed, paused or revoked moves no money unless the message also says debited, credited, deducted or executed (`_noticeUnlessCompleted`, `autopay_notice_test.dart`).
+- **Sorting a held guess confirms it.** Choosing a category on a payment held in review also counts it, and the "Not a payment" button then went away, so a misread notice could not be taken out again. The More menu offers "Not a payment" for every payment Fincy read.
 - **Reading SMS through the notification listener.** Adding Google Messages or an OEM messaging app to the listener allowlist reads SMS without the SMS permission. Play bans deriving SMS data "using alternative methods", and it can cost the SMS exception. Allowlist bank and UPI apps only.
 - **SMS-derived data in third-party SDKs.** An analytics event like `txn_categorised {merchant: …}` or a crash breadcrumb holding an amount sends SMS-derived data to a third party. Play allows SMS data only for core features, never for analytics, ads or resale. Log enums and counts only.
 - **Heavy work in `BroadcastReceiver.onReceive`.** It has about 10 seconds and runs on the main thread. Use `goAsync()`, do only the gate and the encrypted queue append on a background executor, kick WorkManager, then `finish()`.
@@ -570,3 +572,8 @@ The cash part of a split share (#96) is a transaction with no events, the same s
 - **Symptom:** "Next EMI is due on 03/01/27", "Cancel in app" or "Do not click on suspicious links" after a completed payment made no row, and a rescan took a counted one out.
 - **Fix:** only a clear failure counts anywhere (`_undone`). A weak word (`_doubt`) counts up to the sentence with the amount, never after "if", and then the generic reading is used. "is due" and "timed out" there also hold the row. Never drop a message on a weak word.
 
+## A fixed title over a figure that switches
+
+- **Symptom:** Insights on Received showed "Spending overview" over the money received, "3 categories" over payers, and a tap opened a calendar that shows spending only. The same bug was on many screens.
+- **Cause:** the number follows the tab, but the words and the tap around it were fixed; one test even pinned the fixed title.
+- **Fix:** choose the words and the route in the same `switch` as the number (`UI_RULES.md`, "Words that follow the data"). Test each side of a switch for its words, not only its number.

@@ -276,7 +276,7 @@ class SplitPopupWait extends StatelessWidget {
                         DotDigits('$remaining'),
                         const SizedBox(height: Space.s8),
                         Text(
-                          l10n.splitsWaitSeconds,
+                          l10n.splitsWaitSecondsToGo(remaining),
                           style: text.bodyMedium!.copyWith(color: colors.text2),
                         ),
                       ],
@@ -376,7 +376,7 @@ class SplitPopupLimit extends StatelessWidget {
         if (onOpenApp != null) ...[
           FincyButton(
             kind: FincyButtonKind.outline,
-            label: l10n.splitsSeePremium,
+            label: l10n.splitsGoUnlimited,
             onPressed: () => onOpenApp(Routes.paywall),
           ),
           const SizedBox(height: Space.s12),

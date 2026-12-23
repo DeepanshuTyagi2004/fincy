@@ -1,6 +1,7 @@
 import 'package:fincy/app/format.dart';
 import 'package:fincy/app/mask_amounts.dart';
 import 'package:fincy/features/home/hero_card.dart';
+import 'package:fincy/features/shell/chooser.dart';
 import 'package:fincy/features/calendar/month_calendar_card.dart';
 import 'package:fincy/widgets/amount_text.dart';
 import 'package:fincy_engine/fincy_engine.dart';
@@ -48,6 +49,30 @@ void main() {
       // The hero, the card's masks, every row (five), and nothing with a rupee figure is left.
       expect(_masked(), findsNWidgets(1 + 5 + card.evaluate().length));
       expect(find.textContaining('₹4', findRichText: true), findsNothing);
+    });
+
+    shellTest('on: the + chooser over Home masks its amounts too', (
+      tester,
+    ) async {
+      await _openHome(tester, hide: true);
+      await tester.tap(find.byKey(const ValueKey('nav-plus')));
+      await tester.pumpAndSettle();
+      final chooser = find.byType(Chooser);
+      expect(
+        find.descendant(
+          of: chooser,
+          matching: find.textContaining(maskedAmount),
+        ),
+        findsNWidgets(3),
+      );
+      expect(
+        find.descendant(of: chooser, matching: find.textContaining('₹1')),
+        findsNothing,
+      );
+      expect(
+        find.bySemanticsLabel('CHAI POINT, $maskedAmount'),
+        findsOneWidget,
+      );
     });
 
     shellTest('tapping the hero peeks, then it hides again', (tester) async {

@@ -331,8 +331,9 @@ class ViewOriginalSms extends ConsumerWidget {
   }
 }
 
-/// Payments to the same payee in the transaction's month: count and total,
-/// one dot column per day, this payment's day in teal. "Same payee" is the
+/// Payments to the same payee (or from the same payer) in the transaction's
+/// month: count and total, one dot column per day, this payment's day in teal.
+/// Nothing for a payment that is neither spend nor income. "Same payee" is the
 /// group Top spends and the list filter use ([spendGroupKey]), so the count
 /// here is the count they show.
 class PayeeMonth extends ConsumerWidget {
@@ -342,6 +343,10 @@ class PayeeMonth extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    if (entry.ledgerClass != LedgerClass.spend &&
+        entry.ledgerClass != LedgerClass.income) {
+      return const SizedBox.shrink();
+    }
     final all = ref.watch(ledgerProvider).value ?? const <LedgerEntry>[];
     final now = ref.watch(nowProvider);
     final l10n = AppLocalizations.of(context);
@@ -371,9 +376,19 @@ class PayeeMonth extends ConsumerWidget {
       perDay[at.day - 1]++;
     }
     final payee = entry.payee!;
-    final title = when.year == today.year && when.month == today.month
-        ? l10n.txnPayeeThisMonth(payee)
-        : l10n.txnPayeeInMonth(payee, monthName(when.month, locale));
+    final income = entry.ledgerClass == LedgerClass.income;
+    final String title;
+    if (when.year == today.year && when.month == today.month) {
+      title = income
+          ? l10n.txnPayerThisMonth(payee)
+          : l10n.txnPayeeThisMonth(payee);
+    } else {
+      final name = monthName(when.month, locale);
+      final month = when.year == today.year ? name : '$name ${when.year}';
+      title = income
+          ? l10n.txnPayerInMonth(payee, month)
+          : l10n.txnPayeeInMonth(payee, month);
+    }
     final summary = l10n.txnPayeeSummary(formatRupees(total), count);
 
     return FincyCard(

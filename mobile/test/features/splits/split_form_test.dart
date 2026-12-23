@@ -244,7 +244,7 @@ void main() {
       await openSplits(tester, api, size: const Size(320, 640), textScale: 2);
       await _openPopup(tester, results: [], opened: []);
       await _saveWithRohan(tester);
-      expect(find.text('See Premium'), findsOneWidget);
+      expect(find.text('Go unlimited'), findsOneWidget);
       expect(tester.takeException(), isNull);
     });
 
@@ -368,7 +368,7 @@ void main() {
       expect(results, [SplitResult.cancelled]);
     });
 
-    shellTest('popup limit shows See Premium and calls onOpenApp', (
+    shellTest('popup limit shows Go unlimited and calls onOpenApp', (
       tester,
     ) async {
       final api = _api(
@@ -383,7 +383,7 @@ void main() {
       await _saveWithRohan(tester);
 
       expect(find.text("You've used today's free splits"), findsOneWidget);
-      await tester.tap(find.text('See Premium'));
+      await tester.tap(find.text('Go unlimited'));
       expect(opened, [Routes.paywall]);
       // Not now goes back to the form, nothing is saved.
       await tester.tap(find.text('Not now'));

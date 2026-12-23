@@ -10,6 +10,7 @@ import 'package:fincy/widgets/orb.dart';
 import 'package:fincy/widgets/satellite.dart';
 import 'package:fincy/widgets/states.dart';
 import 'package:fincy_engine/fincy_engine.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter/services.dart';
@@ -362,6 +363,20 @@ void main() {
       expect(find.textContaining('counts once'), findsOneWidget);
       await tapText(tester, 'How are splits counted?');
       expect(find.textContaining('counts once'), findsNothing);
+      await tapText(tester, 'Why does Fincy need SMS access?');
+      expect(find.textContaining('most payments'), findsOneWidget);
+    });
+
+    shellTest('iPhone help promises no SMS reading', (tester) async {
+      debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
+      addTearDown(() => debugDefaultTargetPlatformOverride = null);
+      final rig = await _rig();
+      final engine = await openEngine(tester);
+      await rig.pump(tester, engine, location: '/help');
+      expect(find.textContaining('SMS'), findsNothing);
+      await tapText(tester, 'How does Fincy see my payments?');
+      expect(find.textContaining('link Gmail'), findsOneWidget);
+      debugDefaultTargetPlatformOverride = null;
     });
   });
 

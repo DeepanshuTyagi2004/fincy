@@ -2566,6 +2566,7 @@ final class FincyEngine {
     await _periodRows(fromUtc, toUtc),
     excluded: await _excludedIds(),
     scans: await _matchedScans(),
+    cashPartIds: (await cashParts(_db)).keys.toSet(),
     resolver: await rules_.loadResolver(_db),
     merchantName: (id) => _merchants.byId(id)?.name,
     merchantColor: (id) => _merchants.byId(id)?.color,

@@ -1,5 +1,7 @@
 import 'dart:convert';
 
+import 'package:fincy/app/auth/entitlement.dart';
+import 'package:fincy/app/routes.dart';
 import 'package:fincy/features/splits/countdown_page.dart';
 import 'package:fincy/features/splits/limit_page.dart';
 import 'package:fincy/features/splits/new_split_page.dart';
@@ -14,7 +16,10 @@ import 'package:fincy/widgets/dot_matrix.dart';
 import 'package:fincy/widgets/fincy_button.dart';
 import 'package:fincy/widgets/states.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/legacy.dart' show StateProvider;
 import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../support/fake_api.dart';
 import '../../support/shell_harness.dart';
@@ -77,6 +82,8 @@ List<SeenRequest> _posts(FakeApi api) =>
 Map<String, Object?> _body(SeenRequest r) =>
     {...r.body! as Map<String, Object?>}..remove('clientId');
 
+final _bought = StateProvider<bool>((_) => false);
+
 void main() {
   group('new split', () {
     shellTest('splits equally and saves; remainder paise are deterministic', (
@@ -88,7 +95,8 @@ void main() {
       await _fill(tester, 'What was it for?', 'Dinner');
       await _tap(tester, _chip('Rohan Mehta'));
       await _tap(tester, _chip('Priya Nair'));
-      expect(find.text('3 people · ₹333.33 each'), findsOneWidget);
+      // One pays a paisa more, so it is "about".
+      expect(find.text('3 people · about ₹333.33 each'), findsOneWidget);
       await _tap(tester, find.text('Save split'));
       expect(_body(_posts(api).single), {
         'paise': 100000,
@@ -119,7 +127,8 @@ void main() {
       await _tap(tester, find.text('Save split'));
       expect(
         find.text(
-          'You can add people you share a group with. Invite others with a code.',
+          'You can only split with people in a group with you or who accepted '
+          'your request. Create a group to invite them.',
         ),
         findsOneWidget,
       );
@@ -137,6 +146,22 @@ void main() {
       await _tap(tester, find.text('Save split'));
       expect(
         find.text('Pick at least one person to split with.'),
+        findsOneWidget,
+      );
+      expect(_posts(api), isEmpty);
+    });
+
+    shellTest('a split nobody else shares says what to change', (tester) async {
+      final api = _api();
+      await openSplits(tester, api, location: '/split/new');
+      await _fill(tester, 'Amount (₹)', '100');
+      await _tap(tester, _chip('Rohan Mehta'));
+      await _tap(tester, _howRow('Paid by you · split equally'));
+      await _tap(tester, find.byKey(const ValueKey('split-how-in-$rohanId')));
+      await _tap(tester, find.byKey(const ValueKey('split-how-done')));
+      await _tap(tester, find.text('Save split'));
+      expect(
+        find.text('Give someone else a share of this split.'),
         findsOneWidget,
       );
       expect(_posts(api), isEmpty);
@@ -677,6 +702,29 @@ void main() {
     ) async {
       await openSplits(tester, _api(), location: '/split/limit');
       await tester.tap(find.text('Go unlimited'));
+      await tester.pumpAndSettle();
+      expect(find.byType(LimitPage), findsNothing);
+    });
+
+    shellTest('the block screen leaves once Premium is active', (tester) async {
+      await openSplits(
+        tester,
+        _api(),
+        location: '/split/new',
+        overrides: [
+          entitlementProvider.overrideWith(
+            (ref) => Entitlement(premium: ref.watch(_bought)),
+          ),
+        ],
+      );
+      GoRouter.of(
+        tester.element(find.byType(Scaffold).first),
+      ).push(Routes.splitLimit);
+      await tester.pumpAndSettle();
+      expect(find.byType(LimitPage), findsOneWidget);
+      ProviderScope.containerOf(
+        tester.element(find.byType(LimitPage)),
+      ).read(_bought.notifier).state = true;
       await tester.pumpAndSettle();
       expect(find.byType(LimitPage), findsNothing);
     });

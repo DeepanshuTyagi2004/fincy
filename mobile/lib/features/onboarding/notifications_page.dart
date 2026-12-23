@@ -56,23 +56,23 @@ class _NotificationsPageState extends ConsumerState<NotificationsPage> {
           satellites: [
             firstRunSatellite(
               FirstRunTokens.pairAngles[0],
-              l10n.notifChipSplit,
+              l10n.notifSplit,
               teal: true,
             ),
-            firstRunSatellite(FirstRunTokens.pairAngles[1], l10n.notifUnusual),
+            firstRunSatellite(FirstRunTokens.pairAngles[1], l10n.notifPayments),
           ],
         ),
       ),
       body: [
         FirstRunRow(
+          icon: Icons.receipt_long_outlined,
+          title: l10n.notifPayments,
+          body: l10n.notifPaymentsBody,
+        ),
+        FirstRunRow(
           icon: Icons.group_outlined,
           title: l10n.notifSplit,
           body: l10n.notifSplitBody,
-        ),
-        FirstRunRow(
-          icon: Icons.warning_amber_outlined,
-          title: l10n.notifUnusual,
-          body: l10n.notifUnusualBody,
         ),
       ],
       actions: [

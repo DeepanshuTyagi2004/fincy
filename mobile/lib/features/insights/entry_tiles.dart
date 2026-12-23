@@ -157,7 +157,16 @@ class _SaveMoreCard extends StatelessWidget {
                     teal: dots(rate),
                     radius: InsightsTokens.saveRingRadius,
                   ),
-                  Text('$rate%', style: text.titleSmall),
+                  if (rate >= 0)
+                    Text('$rate%', style: text.titleSmall)
+                  else
+                    Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text('${-rate}%', style: text.titleSmall),
+                        Text(l10n.insightsSaveOver, style: text.labelSmall),
+                      ],
+                    ),
                 ],
               ),
             ),

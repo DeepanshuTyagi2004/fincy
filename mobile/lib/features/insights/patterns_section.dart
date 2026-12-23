@@ -148,7 +148,10 @@ class _Groups extends StatelessWidget {
         ),
       if (shownAuto.isNotEmpty)
         _Group(
-          label: l10n.patternsGroupAuto,
+          // Confirmed rows sort first: with none shown, all are off.
+          label: shownAuto.first.status == PatternStatus.confirmed
+              ? l10n.patternsGroupAuto
+              : l10n.patternStatusOff,
           child: PatternCardStack(
             cards: [
               for (final c in shownAuto)

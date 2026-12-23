@@ -122,7 +122,7 @@ void main() {
       tester.getSize(find.byKey(const ValueKey('just-paid-close'))),
       const Size(48, 48),
     );
-    expect(_text('3 left'), findsOneWidget);
+    expect(_text('3 cards left'), findsOneWidget);
     expect(_labelled('0 of 3 sorted'), findsOneWidget);
     expect(_text('Swipe right for yes, left for later'), findsOneWidget);
     expect(_text('Just paid'), findsNothing);
@@ -172,13 +172,13 @@ void main() {
     await _open(tester, feed);
     feed.add([_q(9), _q(1), _q(2)]);
     await settleReal(tester);
-    expect(_text('2 left'), findsOneWidget);
+    expect(_text('2 cards left'), findsOneWidget);
     expect(_text('Payee1'), findsWidgets);
     await tester.tap(find.byKey(const ValueKey('pill-yes')));
     await settleReal(tester);
     expect(_text('Payee2'), findsWidgets);
     expect(_text('Payee9'), findsNothing);
-    expect(_text('1 left'), findsOneWidget);
+    expect(_text('1 card left'), findsOneWidget);
   });
 
   shellTest('the next card shows its payee from the first frame of the flight '
@@ -201,7 +201,7 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('pill-yes')));
     await settleReal(tester);
     expect(_labelled('1 of 3 sorted'), findsOneWidget);
-    expect(_text('2 left'), findsOneWidget);
+    expect(_text('2 cards left'), findsOneWidget);
     final bar = tester.getSize(
       find.byKey(const ValueKey('just-paid-progress')),
     );
@@ -214,7 +214,7 @@ void main() {
     await _open(tester, _feed([_q(1), _q(2)]));
     await _swipe(tester, -700);
     expect(find.byKey(const ValueKey('card-payee2')), findsOneWidget);
-    expect(_text('2 left'), findsOneWidget);
+    expect(_text('2 cards left'), findsOneWidget);
     await _swipe(tester, -700);
     expect(find.byKey(const ValueKey('card-payee1')), findsOneWidget);
     expect(_labelled('0 of 2 sorted'), findsOneWidget);
@@ -227,15 +227,15 @@ void main() {
       _text('Payee1 is Food. Every Payee1 payment from now on.'),
       findsOneWidget,
     );
-    expect(_text('1 left'), findsOneWidget);
+    expect(_text('1 card left'), findsOneWidget);
   });
 
   shellTest('Undo brings the answered card back', (tester) async {
     await _open(tester, _feed([_q(1), _q(2)]));
     await _swipe(tester, 700);
-    expect(_text('1 left'), findsOneWidget);
+    expect(_text('1 card left'), findsOneWidget);
     await _after(tester, () => tester.tap(find.text('Undo')));
-    expect(_text('2 left'), findsOneWidget);
+    expect(_text('2 cards left'), findsOneWidget);
     expect(_labelled('0 of 2 sorted'), findsOneWidget);
     expect(find.byKey(const ValueKey('card-payee1')), findsOneWidget);
   });
@@ -286,7 +286,7 @@ void main() {
       await tester.tap(find.byKey(const ValueKey('pill-yes')));
       await check(tester);
       expect(find.byKey(const ValueKey('card-payee1')), findsNothing);
-      expect(_text('1 left'), findsOneWidget);
+      expect(_text('1 card left'), findsOneWidget);
     });
 
     shellTest('a category row on the back flies the card off ($tag)', (
@@ -298,7 +298,7 @@ void main() {
       await pickJust(tester, 'groceries');
       await check(tester);
       expect(find.byKey(const ValueKey('card-payee1')), findsNothing);
-      expect(_text('1 left'), findsOneWidget);
+      expect(_text('1 card left'), findsOneWidget);
     });
   }
 
@@ -324,7 +324,7 @@ void main() {
       await settleReal(tester);
       final rules = (await tester.runAsync(engine.rules))!;
       expect(rules.map((r) => r.pick), ['groceries']);
-      expect(_text('1 left'), findsOneWidget);
+      expect(_text('1 card left'), findsOneWidget);
     });
 
     shellTest('Yes tapped twice answers once ($tag)', (tester) async {
@@ -342,7 +342,7 @@ void main() {
       );
       await settleReal(tester);
       expect((await tester.runAsync(engine.rules))!, hasLength(1));
-      expect(_text('1 left'), findsOneWidget);
+      expect(_text('1 card left'), findsOneWidget);
     });
   }
 
@@ -380,7 +380,10 @@ void main() {
     await _after(tester, () => pickJust(tester, 'groceries'));
     expect(_text('This Payee1 payment is Groceries.'), findsOneWidget);
     expect(find.byKey(const ValueKey('card-payee2')), findsOneWidget);
-    expect(_text('1 left'), findsOneWidget);
+    expect(_text('1 card left'), findsOneWidget);
+    // One answer was for one payment only: no promise about new ones.
+    await _swipe(tester, 700);
+    expect(_text('2 payments sorted.'), findsOneWidget);
   });
 
   shellTest('the back button flips back; a flipped card does not swipe', (
@@ -391,9 +394,9 @@ void main() {
     await tester.pumpAndSettle();
     await _swipe(tester, 700);
     expect(find.byKey(const ValueKey('cat-search')), findsOneWidget);
-    expect(_text('2 left'), findsOneWidget);
+    expect(_text('2 cards left'), findsOneWidget);
     await _swipe(tester, -700);
-    expect(_text('2 left'), findsOneWidget);
+    expect(_text('2 cards left'), findsOneWidget);
     await tester.tap(find.byKey(const ValueKey('full-back-button')));
     await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('cat-search')), findsNothing);
@@ -402,7 +405,7 @@ void main() {
   shellTest('a card with no guess does not swipe right', (tester) async {
     await _open(tester, _feed([_q(1, guess: null), _q(2)]));
     await _swipe(tester, 700);
-    expect(_text('2 left'), findsOneWidget);
+    expect(_text('2 cards left'), findsOneWidget);
     expect(find.byKey(const ValueKey('card-payee1')), findsOneWidget);
     // Picking from the back answers it.
     await tester.tap(find.byKey(const ValueKey('pill-change')));
@@ -438,7 +441,7 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('cat-search')), findsOneWidget);
-    expect(_text('2 left'), findsOneWidget);
+    expect(_text('2 cards left'), findsOneWidget);
     handle.dispose();
   });
 
@@ -457,7 +460,7 @@ void main() {
             .key,
         'payee2',
       );
-      expect(_text('2 left'), findsOneWidget);
+      expect(_text('2 cards left'), findsOneWidget);
       handle.dispose();
     });
 
@@ -472,7 +475,7 @@ void main() {
         _text('Payee1 is Food. Every Payee1 payment from now on.'),
         findsOneWidget,
       );
-      expect(_text('1 left'), findsOneWidget);
+      expect(_text('1 card left'), findsOneWidget);
       handle.dispose();
     });
 
@@ -486,7 +489,7 @@ void main() {
       expect(_text('Pick a category first'), findsOneWidget);
       await tester.pumpAndSettle();
       expect(find.byKey(const ValueKey('cat-search')), findsOneWidget);
-      expect(_text('2 left'), findsOneWidget);
+      expect(_text('2 cards left'), findsOneWidget);
       handle.dispose();
     });
   });
@@ -506,7 +509,7 @@ void main() {
       await tester.pump();
       expect(_text('Pick a category first'), findsNothing);
       await tester.pumpAndSettle();
-      expect(_text('2 left'), findsOneWidget);
+      expect(_text('2 cards left'), findsOneWidget);
     });
   }
 
@@ -595,7 +598,7 @@ void main() {
       _text('Payee1 is gym. Every Payee1 payment from now on.'),
       findsOneWidget,
     );
-    expect(_text('1 left'), findsOneWidget);
+    expect(_text('1 card left'), findsOneWidget);
   });
 
   shellTest('closing the editor answers nothing', (tester) async {
@@ -609,7 +612,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tapAt(const Offset(10, 10));
     await tester.pumpAndSettle();
-    expect(_text('1 left'), findsOneWidget);
+    expect(_text('1 card left'), findsOneWidget);
     expect(find.byKey(const ValueKey('cat-search')), findsOneWidget);
   });
 
@@ -628,7 +631,7 @@ void main() {
       ),
       findsOneWidget,
     );
-    expect(_text('0 left'), findsOneWidget);
+    expect(_text('0 cards left'), findsOneWidget);
     expect(_text('Swipe right for yes, left for later'), findsNothing);
     await tester.tap(_text('Back to Home'));
     await tester.pumpAndSettle();
@@ -657,7 +660,7 @@ void main() {
     shellTest('that card is first, all are counted', (tester) async {
       await _open(tester, _feed([_q(1), _q(2), _q(3)]), location: loc(_q(2)));
       expect(topKey(tester), 'payee2');
-      expect(_text('3 left'), findsOneWidget);
+      expect(_text('3 cards left'), findsOneWidget);
       expect(_labelled('0 of 3 sorted'), findsOneWidget);
     });
 
@@ -671,7 +674,7 @@ void main() {
       );
       expect(find.byType(HomePage), findsNothing);
       expect(topKey(tester), 'payee1');
-      expect(_text('1 left'), findsOneWidget);
+      expect(_text('1 card left'), findsOneWidget);
     });
 
     shellTest('a key that is not in the list opens the normal deck', (
@@ -679,7 +682,7 @@ void main() {
     ) async {
       await _open(tester, _feed([_q(1), _q(2)]), location: loc(_q(9)));
       expect(topKey(tester), 'payee1');
-      expect(_text('2 left'), findsOneWidget);
+      expect(_text('2 cards left'), findsOneWidget);
     });
   });
 
@@ -696,7 +699,7 @@ void main() {
     await _open(tester, feed);
     feed.add([_q(1), _q(3)]);
     await settleReal(tester);
-    expect(_text('2 left'), findsOneWidget);
+    expect(_text('2 cards left'), findsOneWidget);
     expect(_labelled('0 of 2 sorted'), findsOneWidget);
     await tester.tap(find.byKey(const ValueKey('pill-yes')));
     await settleReal(tester);
@@ -712,7 +715,7 @@ void main() {
     feed.add([_q(2)]);
     await settleReal(tester);
     expect(_labelled('1 of 2 sorted'), findsOneWidget);
-    expect(_text('1 left'), findsOneWidget);
+    expect(_text('1 card left'), findsOneWidget);
   });
 
   shellTest('a failed answer forgets the pick from the back', (tester) async {
@@ -750,9 +753,8 @@ void main() {
     // The first snack covers the pills: swipe the second card.
     await _swipe(tester, 700);
     expect(
-      _text(
-        '5 payments sorted. Fincy will sort new payments to these payees the same way.',
-      ),
+      // The payee-less answer wrote no rule, so nothing is promised.
+      _text('5 payments sorted.'),
       findsOneWidget,
     );
   });
@@ -864,7 +866,7 @@ void main() {
       // The top card did nothing wrong: no "pick first" for it.
       expect(_text('Pick a category first'), findsNothing);
       await settleReal(tester);
-      expect(_text('1 left'), findsOneWidget);
+      expect(_text('1 card left'), findsOneWidget);
       // The card on top still answers with its own guess.
       await _swipe(tester, 700);
       expect(_text('This Payee2 payment is Food.'), findsOneWidget);
@@ -993,13 +995,13 @@ void main() {
         location: Routes.justPaidIn(nov2026()),
       );
       expect(_text('Categorise Nov 2026'), findsOneWidget);
-      // 2 cards (3 + 2 payments): the same N the uncategorised line shows.
-      expect(_text('2 left'), findsOneWidget);
+      // 2 cards; the uncategorised line counts their 3 + 2 payments.
+      expect(_text('2 cards left'), findsOneWidget);
       expect(
         ProviderScope.containerOf(
           tester.element(find.byType(Scaffold).first),
         ).read(uncategorisedCountProvider(nov2026())).value,
-        2,
+        5,
       );
       expect(find.byKey(const ValueKey('card-payee7')), findsOneWidget);
       expect(find.byKey(const ValueKey('card-payee1')), findsNothing);

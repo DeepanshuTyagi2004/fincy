@@ -65,8 +65,7 @@ int _monthIndex(int year, int month) =>
 
 class _CalendarPageState extends ConsumerState<CalendarPage> {
   late final int _first;
-  late final int _last;
-  late final int _current;
+  late final int _opened;
   late final PageController _pages;
   late int _page = CalendarTokens.monthsBack;
   int? _selected;
@@ -79,18 +78,23 @@ class _CalendarPageState extends ConsumerState<CalendarPage> {
     );
   }
 
+  /// The month holding [now], read each time: it rolls over while the page
+  /// stays open.
+  int _currentMonth(DateTime now) {
+    final ist = istNow(now);
+    return _monthIndex(ist.year, ist.month);
+  }
+
   @override
   void initState() {
     super.initState();
     final now = istNow(ref.read(nowProvider));
-    _current = _monthIndex(now.year, now.month);
+    final current = _monthIndex(now.year, now.month);
     final opened = widget.year == null || widget.month == null
-        ? _current
+        ? current
         : _monthIndex(widget.year!, widget.month!);
+    _opened = opened;
     _first = opened - CalendarTokens.monthsBack;
-    // Months to come hold nothing: the newest page is the current month, or
-    // the opened one when a link points past it.
-    _last = opened > _current ? opened : _current;
     _pages = PageController(initialPage: CalendarTokens.monthsBack);
     // A link day outside the opened month (31 February, 0) selects nothing.
     final days = DateUtils.getDaysInMonth(
@@ -99,7 +103,7 @@ class _CalendarPageState extends ConsumerState<CalendarPage> {
     );
     final linked = widget.day;
     _selected = linked == null
-        ? (opened == _current ? now.day : null)
+        ? (opened == current ? now.day : null)
         : (linked >= 1 && linked <= days ? linked : null);
   }
 
@@ -121,7 +125,10 @@ class _CalendarPageState extends ConsumerState<CalendarPage> {
     final colors = context.fincyColors;
     final locale = Localizations.localeOf(context).toString();
     final shown = _monthAt(_page);
-    final lastPage = _last - _first;
+    // Months to come hold nothing: the newest page is the current month, or
+    // the opened one when a link points past it.
+    final current = _currentMonth(ref.watch(nowProvider));
+    final lastPage = (_opened > current ? _opened : current) - _first;
     // The warning for the month on show; none where Free cannot see the month.
     final showLine =
         ref.watch(entitlementProvider).premium ||
@@ -168,7 +175,9 @@ class _CalendarPageState extends ConsumerState<CalendarPage> {
               onPageChanged: (page) => setState(() {
                 _page = page;
                 final m = _monthAt(page);
-                _selected = _monthIndex(m.year, m.month) == _current
+                _selected =
+                    _monthIndex(m.year, m.month) ==
+                        _currentMonth(ref.read(nowProvider))
                     ? istNow(ref.read(nowProvider)).day
                     : null;
               }),
@@ -321,7 +330,9 @@ class _DayList extends ConsumerWidget {
           Padding(
             padding: const EdgeInsets.symmetric(vertical: Space.s16),
             child: Text(
-              l10n.calendarNoSpending,
+              from.isAfter(now)
+                  ? l10n.calendarDayFuture
+                  : l10n.calendarNoSpending,
               style: text.bodyMedium!.copyWith(color: colors.text2),
             ),
           )
