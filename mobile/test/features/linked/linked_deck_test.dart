@@ -123,6 +123,25 @@ void main() {
   });
 
   group('LinkDeckCard', () {
+    testWidgets('a suggestion of money in only still has a face', (
+      tester,
+    ) async {
+      final s = LinkSuggestion(
+        id: 3,
+        counterparty: 'Asha',
+        members: [
+          _entry(31, 50000, Direction.credit, _d(12, 3)),
+          _entry(32, 60000, Direction.credit, _d(12, 4)),
+        ],
+        net: const Paise(110000),
+        netDirection: Direction.credit,
+      );
+      await _pump(tester, LinkDeckCard(suggestion: s), const []);
+      expect(tester.takeException(), isNull);
+      expect(_text('Asha'), findsOneWidget);
+      expect(find.textContaining('1,100'), findsOneWidget);
+    });
+
     testWidgets('shows person, count and net, and opens the group', (
       tester,
     ) async {

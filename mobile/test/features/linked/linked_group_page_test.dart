@@ -5,6 +5,7 @@ import 'package:fincy/features/linked/linked_group_widgets.dart';
 import 'package:fincy/features/linked/linked_providers.dart';
 import 'package:fincy_engine/fincy_engine.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/semantics.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -578,6 +579,23 @@ void main() {
       );
       expect(remove.width, greaterThanOrEqualTo(48));
       expect(remove.height, greaterThanOrEqualTo(48));
+    });
+
+    testWidgets('a screen reader can take a payment out of a club', (
+      tester,
+    ) async {
+      final semantics = tester.ensureSemantics();
+      await _pump(tester, _group(status: GroupStatus.clubbed));
+      await tester.tap(find.byKey(const ValueKey('link-add')));
+      await tester.pumpAndSettle();
+      tester.semantics.performAction(
+        find.semantics.byLabel('Remove from group').first,
+        SemanticsAction.tap,
+      );
+      await tester.pumpAndSettle();
+      // The sheet closed with the choice.
+      expect(find.byKey(const ValueKey('link-remove-1')), findsNothing);
+      semantics.dispose();
     });
 
     testWidgets('separate: rows only, no bar', (tester) async {

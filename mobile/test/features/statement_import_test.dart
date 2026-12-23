@@ -7,6 +7,7 @@ import 'package:fincy/features/transactions/transactions_page.dart';
 import 'package:fincy/widgets/fincy_button.dart';
 import 'package:fincy_engine/fincy_engine.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/semantics.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../support/profile_harness.dart' show settleReal;
@@ -87,6 +88,7 @@ Future<(FincyEngine, _FakePdf)> _open(
   List<IncomingSms> messages = const [],
   TargetPlatform? platform,
   Size size = const Size(390, 844),
+  double textScale = 1,
 }) async {
   final engine = await openEngine(tester, messages: messages);
   await pumpApp(
@@ -94,6 +96,7 @@ Future<(FincyEngine, _FakePdf)> _open(
     engine,
     now: _now,
     size: size,
+    textScale: textScale,
     initialLocation: '/import-statement',
     platform: platform,
     reducedMotion: true,
@@ -137,9 +140,12 @@ void main() {
     shellTest('the first screen fits 320 x 568 at text scale 2', (
       tester,
     ) async {
-      tester.platformDispatcher.textScaleFactorTestValue = 2;
-      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
-      await _open(tester, _FakePdf([_statement]), size: const Size(320, 568));
+      await _open(
+        tester,
+        _FakePdf([_statement]),
+        size: const Size(320, 568),
+        textScale: 2,
+      );
       expect(tester.takeException(), isNull);
       expect(find.textContaining('not kept or sent'), findsOneWidget);
     });
@@ -312,6 +318,39 @@ void main() {
       await settleReal(tester);
       final rows = await _ledger(tester, engine);
       expect(rows.where((r) => r.account == '5678'), hasLength(5));
+    });
+
+    shellTest('a screen reader can pick the bank', (tester) async {
+      final semantics = tester.ensureSemantics();
+      await _open(tester, _FakePdf([_noBank]));
+      await _choose(tester);
+      await _change(tester);
+      tester.semantics.performAction(
+        find.semantics.byLabel('HDFC Bank'),
+        SemanticsAction.tap,
+      );
+      await tester.pump();
+      await tester.ensureVisible(_use);
+      await tester.tap(_use);
+      await settleReal(tester);
+      expect(find.text('HDFC Bank'), findsOneWidget);
+      semantics.dispose();
+    });
+
+    shellTest('money received only is said to be not counted', (tester) async {
+      await _open(
+        tester,
+        _FakePdf([
+          '''
+Canara Bank
+Account No : XXXXXXX1234
+Opening Balance 25,000.00
+02-12-2026 SALARY CREDIT 1,00,000.00 1,25,000.00
+''',
+        ]),
+      );
+      await _choose(tester);
+      expect(find.text('received and not counted yet'), findsOneWidget);
     });
 
     shellTest('a statement that names no bank waits for the user to pick', (

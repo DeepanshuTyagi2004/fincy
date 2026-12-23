@@ -16,15 +16,11 @@ class SilkColumn {
     required this.label,
     required this.value,
     required this.amount,
-    this.pigment,
   });
 
   final String label;
   final int value;
   final String amount;
-
-  /// Its category; null draws in ink over brass silk.
-  final Pigment? pigment;
 }
 
 /// Wide tinted columns (`c-bars` option 5). The chosen one turns to moving
@@ -106,8 +102,6 @@ class SilkColumns extends StatelessWidget {
     final colors = context.fincyColors;
     final column = columns[i];
     final on = i == selected;
-    final pigment = column.pigment;
-    final dye = pigment?.tones(colors.brightness, colors.page).dye;
     final share = top <= 0 ? 0.0 : (column.value / top).clamp(0.0, 1.0);
     final amountStyle = FincyType.s.copyWith(
       color: colors.text,
@@ -155,11 +149,11 @@ class SilkColumns extends StatelessWidget {
                   key: ValueKey('silk-column-$i'),
                   height: bar,
                   child: on
-                      ? Silk(pigment: pigment ?? Pigments.plain, cover: true)
+                      ? const Silk(pigment: Pigments.plain, cover: true)
                       : ColoredBox(
                           color: Color.lerp(
                             colors.page,
-                            dye ?? colors.text,
+                            colors.text,
                             ColumnTokens.paleShare,
                           )!,
                         ),

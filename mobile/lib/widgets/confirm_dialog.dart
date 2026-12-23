@@ -44,7 +44,7 @@ Future<T?> showFincyDialog<T>(
 /// The dialog on a silk foot: a card in the opposite colour to the page, quiet
 /// silk at its top, a large question, what happens next and two buttons (the
 /// confirming one first). [destructive] turns the silk and the confirm label to
-/// the danger colour. Without [secondaryLabel] there is one button. [child]
+/// the danger colour. [child]
 /// (a field, a list) goes between the message and the buttons.
 class SilkDialog extends StatelessWidget {
   const SilkDialog({
@@ -53,7 +53,7 @@ class SilkDialog extends StatelessWidget {
     required this.message,
     required this.confirmLabel,
     required this.onConfirm,
-    this.secondaryLabel,
+    required this.secondaryLabel,
     this.onSecondary,
     this.destructive = false,
     this.child,
@@ -63,7 +63,7 @@ class SilkDialog extends StatelessWidget {
   final String message;
   final String confirmLabel;
   final VoidCallback? onConfirm;
-  final String? secondaryLabel;
+  final String secondaryLabel;
   final VoidCallback? onSecondary;
   final bool destructive;
   final Widget? child;
@@ -123,7 +123,6 @@ class SilkDialog extends StatelessWidget {
       kind: destructive ? FincyButtonKind.destructive : FincyButtonKind.primary,
       onPressed: onConfirm,
     );
-    final second = secondaryLabel;
     return Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -139,17 +138,14 @@ class SilkDialog extends StatelessWidget {
         Text(message, style: FincyType.p.copyWith(color: turned.soft)),
         if (child != null) ...[const SizedBox(height: Space.s16), child!],
         const SizedBox(height: Space.s24),
-        if (second == null)
-          confirm
-        else
-          ButtonPair(
-            secondary: confirm,
-            primary: FincyButton(
-              label: second,
-              kind: FincyButtonKind.secondary,
-              onPressed: onSecondary,
-            ),
+        ButtonPair(
+          secondary: confirm,
+          primary: FincyButton(
+            label: secondaryLabel,
+            kind: FincyButtonKind.secondary,
+            onPressed: onSecondary,
           ),
+        ),
       ],
     );
   }

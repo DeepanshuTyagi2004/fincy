@@ -4762,15 +4762,6 @@
       }
     }
   },
-  "calendarBusiestDayMasked": "Busiest day: {date}",
-  "@calendarBusiestDayMasked": {
-    "description": "Busiest-day pill while amounts are hidden.",
-    "placeholders": {
-      "date": {
-        "type": "String"
-      }
-    }
-  },
   "calendarPrevMonth": "Previous month",
   "@calendarPrevMonth": {
     "description": "Tooltip of the button that shows the previous month."

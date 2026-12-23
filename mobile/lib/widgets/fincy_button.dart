@@ -25,7 +25,6 @@ class FincyButton extends StatefulWidget {
     this.kind = FincyButtonKind.primary,
     this.icon,
     this.leading,
-    this.iconOnly = false,
     this.expand = true,
     this.busy = false,
     this.loading = false,
@@ -38,10 +37,6 @@ class FincyButton extends StatefulWidget {
 
   /// A widget in place of [icon], such as a brand mark.
   final Widget? leading;
-
-  /// Show only the icon (or [leading]); [label] becomes what screen readers
-  /// say. The button is then a square [ControlTokens.buttonHeight] wide.
-  final bool iconOnly;
 
   /// Fill the available width, as the design's buttons do. Set false inside a
   /// row or any parent with unbounded width.
@@ -91,15 +86,12 @@ class _FincyButtonState extends State<FincyButton> {
           ),
         ),
         child: ConstrainedBox(
-          constraints: BoxConstraints(
+          constraints: const BoxConstraints(
             minHeight: ControlTokens.buttonHeight,
-            minWidth: widget.iconOnly ? ControlTokens.buttonHeight : 0,
           ),
           child: Padding(
             padding: EdgeInsets.symmetric(
-              horizontal: widget.iconOnly
-                  ? Space.s12
-                  : widget.kind == FincyButtonKind.text
+              horizontal: widget.kind == FincyButtonKind.text
                   ? Space.s8
                   : ControlTokens.buttonPadding,
               vertical: Space.s12,
@@ -126,37 +118,23 @@ class _FincyButtonState extends State<FincyButton> {
                     size: ControlTokens.smallIcon,
                     color: foreground,
                   ),
-                if (!widget.iconOnly) ...[
-                  if ((busy && !reduced) ||
-                      widget.leading != null ||
-                      widget.icon != null)
-                    const SizedBox(width: Space.s8),
-                  Flexible(
-                    child: Text(
-                      widget.label,
-                      textAlign: TextAlign.center,
-                      style: style,
-                    ),
+                if ((busy && !reduced) ||
+                    widget.leading != null ||
+                    widget.icon != null)
+                  const SizedBox(width: Space.s8),
+                Flexible(
+                  child: Text(
+                    widget.label,
+                    textAlign: TextAlign.center,
+                    style: style,
                   ),
-                ],
+                ),
               ],
             ),
           ),
         ),
       ),
     );
-    if (!widget.iconOnly) {
-      return Semantics(button: true, enabled: enabled, child: button);
-    }
-    return Semantics(
-      button: true,
-      enabled: enabled,
-      label: widget.label,
-      child: Tooltip(
-        message: widget.label,
-        excludeFromSemantics: true,
-        child: button,
-      ),
-    );
+    return Semantics(button: true, enabled: enabled, child: button);
   }
 }

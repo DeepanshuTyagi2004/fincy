@@ -222,7 +222,6 @@ class _Cell extends StatelessWidget {
 /// The body of the row always opens the payment (#130). With [ticked] set it
 /// is a suggestion row: a checkbox (48 dp) beside the body toggles through
 /// [onToggle]; an unticked row is dimmed and its amount struck through.
-/// [trailing] sits after the row (a clubbed group's remove button).
 class LinkedPaymentRow extends ConsumerWidget {
   const LinkedPaymentRow({
     super.key,
@@ -230,7 +229,6 @@ class LinkedPaymentRow extends ConsumerWidget {
     required this.title,
     this.onToggle,
     this.ticked,
-    this.trailing,
     this.tiled = false,
   });
 
@@ -241,7 +239,6 @@ class LinkedPaymentRow extends ConsumerWidget {
   final String title;
   final VoidCallback? onToggle;
   final bool? ticked;
-  final Widget? trailing;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -348,14 +345,7 @@ class LinkedPaymentRow extends ConsumerWidget {
         ),
       ),
     );
-    return trailing == null
-        ? card
-        : Row(
-            children: [
-              Expanded(child: card),
-              trailing!,
-            ],
-          );
+    return card;
   }
 }
 

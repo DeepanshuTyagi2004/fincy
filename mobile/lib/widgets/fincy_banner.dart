@@ -17,8 +17,7 @@ import 'silk.dart';
 enum FincyBannerStyle { soft, strip, line, silk }
 
 /// A notice on a page: what is wrong or waiting ([title], [detail]), one thing
-/// to do about it and a way to put it away. [category] colours it; without one
-/// it takes the plain brass. A `strip` draws the dismiss action as a close
+/// to do about it and a way to put it away. It takes the plain brass. A `strip` draws the dismiss action as a close
 /// button and runs edge to edge, so give it no side padding.
 class FincyBanner extends StatelessWidget {
   const FincyBanner({
@@ -27,15 +26,13 @@ class FincyBanner extends StatelessWidget {
     this.style = FincyBannerStyle.soft,
     this.detail,
     this.icon = Icons.info_outline_rounded,
-    this.category,
-    this.actionLabel,
-    this.onAction,
+    required String this.actionLabel,
+    required VoidCallback this.onAction,
     this.dismissLabel,
     this.onDismiss,
     this.actionKey,
     this.dismissKey,
-  }) : assert((actionLabel == null) == (onAction == null)),
-       assert((dismissLabel == null) == (onDismiss == null));
+  }) : assert((dismissLabel == null) == (onDismiss == null));
 
   final String title;
   final FincyBannerStyle style;
@@ -43,7 +40,6 @@ class FincyBanner extends StatelessWidget {
 
   /// Shown by the `soft` style only.
   final IconData icon;
-  final String? category;
   final String? actionLabel;
   final VoidCallback? onAction;
   final String? dismissLabel;
@@ -65,9 +61,6 @@ class FincyBanner extends StatelessWidget {
     },
   );
 
-  Pigment get _pigment =>
-      category == null ? Pigments.plain : Pigments.of(category!);
-
   List<Widget> _words(FincyColors colors) => [
     Text(
       title,
@@ -86,13 +79,12 @@ class FincyBanner extends StatelessWidget {
   Widget _links(FincyColors colors) => Wrap(
     spacing: Space.s16,
     children: [
-      if (actionLabel != null)
-        _Link(
-          key: actionKey,
-          label: actionLabel!,
-          onTap: onAction!,
-          color: colors.text,
-        ),
+      _Link(
+        key: actionKey,
+        label: actionLabel!,
+        onTap: onAction!,
+        color: colors.text,
+      ),
       if (dismissLabel != null)
         _Link(
           key: dismissKey,
@@ -122,26 +114,18 @@ class FincyBanner extends StatelessWidget {
           children: [
             Padding(
               padding: const EdgeInsets.only(top: Space.s4),
-              child: category == null
-                  ? FincyAppTile.icon(
-                      icon,
-                      color: Theme.of(context).brightness == Brightness.dark
-                          ? Pigments.plain.bright
-                          : Pigments.plain.deep,
-                    )
-                  : FincyAppTile.icon(icon, category: category),
+              child: FincyAppTile.icon(
+                icon,
+                color: Theme.of(context).brightness == Brightness.dark
+                    ? Pigments.plain.bright
+                    : Pigments.plain.deep,
+              ),
             ),
             const SizedBox(width: Space.s12),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  ..._words(colors),
-                  if (actionLabel == null && dismissLabel == null)
-                    const SizedBox(height: Space.s8)
-                  else
-                    _links(colors),
-                ],
+                children: [..._words(colors), _links(colors)],
               ),
             ),
           ],
@@ -161,13 +145,7 @@ class FincyBanner extends StatelessWidget {
         padding: const EdgeInsets.only(top: Space.s12, bottom: Space.s4),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            ..._words(colors),
-            if (actionLabel == null && dismissLabel == null)
-              const SizedBox(height: Space.s8)
-            else
-              _links(colors),
-          ],
+          children: [..._words(colors), _links(colors)],
         ),
       ),
     );
@@ -190,7 +168,7 @@ class FincyBanner extends StatelessWidget {
             color: FrameTokens.onDye,
           );
     return ColoredBox(
-      color: _pigment.bright,
+      color: Pigments.plain.bright,
       child: ConstrainedBox(
         constraints: const BoxConstraints(minHeight: FrameTokens.stripHeight),
         child: Padding(
@@ -242,7 +220,7 @@ class FincyBanner extends StatelessWidget {
       child: ColoredBox(
         color: colors.ask,
         child: Silk(
-          pigment: _pigment,
+          pigment: Pigments.plain,
           flow: SilkFlow.ribbon,
           child: Padding(
             padding: const EdgeInsets.all(Space.screen),

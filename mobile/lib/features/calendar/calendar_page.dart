@@ -380,7 +380,6 @@ class _MonthSilk extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final locale = Localizations.localeOf(context).toString();
-    final masked = AmountMask.of(context);
     final total = spend.values.fold(const Paise(0), (a, b) => a + b);
     // Busiest day: the earliest of equal days; none when nothing was spent.
     var busiest = 0;
@@ -417,16 +416,14 @@ class _MonthSilk extends StatelessWidget {
                 fit: BoxFit.scaleDown,
                 alignment: AlignmentDirectional.centerStart,
                 child: Text(
-                  masked ? maskedAmount : formatRupees(total),
+                  formatRupees(total),
                   key: const ValueKey('calendar-total'),
                   style: FincyType.n60.copyWith(color: turned.text),
                 ),
               ),
               if (date != null)
                 Text(
-                  masked
-                      ? l10n.calendarBusiestDayMasked(date)
-                      : l10n.calendarBusiestDay(date, formatRupees(peak)),
+                  l10n.calendarBusiestDay(date, formatRupees(peak)),
                   style: FincyType.s.copyWith(color: turned.soft),
                 ),
             ],
@@ -458,11 +455,7 @@ class _DayList extends StatelessWidget {
       DayHeading(
         day: DateTime.utc(month.year, month.month, day),
         now: now,
-        total: spent.value == 0
-            ? null
-            : AmountMask.of(context)
-            ? maskedAmount
-            : formatRupees(spent),
+        total: spent.value == 0 ? null : formatRupees(spent),
       ),
       const SizedBox(height: Space.s8),
       DayPayments(month: month, day: day),

@@ -6206,12 +6206,6 @@ abstract class AppLocalizations {
   /// **'Busiest day: {date} · {amount}'**
   String calendarBusiestDay(String date, String amount);
 
-  /// Busiest-day pill while amounts are hidden.
-  ///
-  /// In en, this message translates to:
-  /// **'Busiest day: {date}'**
-  String calendarBusiestDayMasked(String date);
-
   /// Tooltip of the button that shows the previous month.
   ///
   /// In en, this message translates to:

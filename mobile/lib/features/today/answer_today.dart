@@ -28,7 +28,6 @@ Future<bool> answerToday(
   // Only picks the category (the payment's own); [writeTodayAnswer] decides
   // between confirming and setting it.
   bool yes = false,
-  VoidCallback? onUndo,
 }) async {
   final id = p.entry.id;
   final live = ref
@@ -51,10 +50,7 @@ Future<bool> answerToday(
         : null,
   );
   final how = await writeTodayAnswer(engine, p, chosen, always: always);
-  Future<void> undo() async {
-    await engine.restoreAnswer(before);
-    onUndo?.call();
-  }
+  Future<void> undo() => engine.restoreAnswer(before);
 
   if (how == TodayWrite.confirmed) {
     showFincyIsland(
@@ -138,16 +134,14 @@ Future<bool> applyToday(
   OverlayState overlay,
   TodayPayment p,
   String category,
-  bool always, {
-  VoidCallback? onUndo,
-}) => answerToday(
+  bool always,
+) => answerToday(
   ref,
   overlay,
   p,
   category: category,
   always: always,
   yes: p.sorted && category == p.entry.pick,
-  onUndo: onUndo,
 );
 
 /// Whether the payment shows as sorted by the user ([CategorySource.userTxn]

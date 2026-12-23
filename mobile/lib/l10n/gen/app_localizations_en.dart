@@ -3808,11 +3808,6 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String calendarBusiestDayMasked(String date) {
-    return 'Busiest day: $date';
-  }
-
-  @override
   String get calendarPrevMonth => 'Previous month';
 
   @override
