@@ -1,5 +1,7 @@
 {
   "@@locale": "en",
+  "catSheetOrElse": "Or something else",
+  "catSheetSplitInstead": "Split instead",
   "appName": "Fincy",
   "@appName": {
     "description": "The app name, shown on the placeholder home."
@@ -7153,6 +7155,7 @@
   "settleNotLinked": "Your earlier try was saved, but the payments were not linked to it. Open the settle-up to link them.",
   "settleLinkPayments": "Link a payment",
   "settleChangePayments": "Change payments",
+  "groupSettingsSave": "Save",
   "settleSeveral": "Paid with several payments or cash",
   "@settleSeveral": {"description": "Settle up: leads into the payment picking steps."},
   "splitDone": "Done",

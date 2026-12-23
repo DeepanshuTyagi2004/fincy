@@ -68,6 +68,8 @@ Future<void> _openFromGroup(
   FakeApi api,
   ContactPicker picker,
 ) async {
+  // A second run must not keep the settings page of the first.
+  await tester.pumpWidget(const SizedBox());
   await openSplits(
     tester,
     api,

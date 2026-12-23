@@ -94,6 +94,18 @@ abstract class AppLocalizations {
   /// A list of this localizations delegate's supported locales.
   static const List<Locale> supportedLocales = <Locale>[Locale('en')];
 
+  /// No description provided for @catSheetOrElse.
+  ///
+  /// In en, this message translates to:
+  /// **'Or something else'**
+  String get catSheetOrElse;
+
+  /// No description provided for @catSheetSplitInstead.
+  ///
+  /// In en, this message translates to:
+  /// **'Split instead'**
+  String get catSheetSplitInstead;
+
   /// The app name, shown on the placeholder home.
   ///
   /// In en, this message translates to:
@@ -8831,6 +8843,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Change payments'**
   String get settleChangePayments;
+
+  /// No description provided for @groupSettingsSave.
+  ///
+  /// In en, this message translates to:
+  /// **'Save'**
+  String get groupSettingsSave;
 
   /// Settle up: leads into the payment picking steps.
   ///

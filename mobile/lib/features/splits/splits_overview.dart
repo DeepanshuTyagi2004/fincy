@@ -69,9 +69,9 @@ class _SplitsOverviewPageState extends ConsumerState<SplitsOverviewPage> {
         child: SingleChildScrollView(
           physics: const AlwaysScrollableScrollPhysics(),
           padding: EdgeInsets.fromLTRB(
-            Space.screen,
+            PinnedBody.cardSide,
             Space.s8,
-            Space.screen,
+            PinnedBody.cardSide,
             FincyContentInset.of(context) + Space.s24,
           ),
           child: _content(data, pending.requireValue),
@@ -133,10 +133,9 @@ class _SplitsOverviewPageState extends ConsumerState<SplitsOverviewPage> {
             );
     }
 
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
+    return CardLed(
+      card: _Total(data: data),
       children: [
-        _Total(data: data),
         const SizedBox(height: Space.s16),
         notice,
         if (!deviceOnly) ...[

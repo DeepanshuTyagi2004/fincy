@@ -16,7 +16,8 @@ final settlementPaymentsProvider = Provider<Map<String, LedgerEntry>>((ref) {
   final ledger = ref.watch(ledgerProvider).value ?? const <LedgerEntry>[];
   return {
     for (final e in ledger)
-      for (final id in e.settlementLinks.keys) id: e,
+      for (final MapEntry(:key, :value) in e.settlementLinks.entries)
+        if (value.value > 0) key: e,
   };
 });
 
@@ -25,8 +26,18 @@ final settlementPaymentsProvider = Provider<Map<String, LedgerEntry>>((ref) {
 final settlementPartsProvider = FutureProvider.autoDispose
     .family<List<({LedgerEntry payment, Paise part})>, String>((ref, id) {
       ref.watch(ledgerProvider);
-      return ref.watch(engineProvider).paymentsForSettlement(id);
+      return linkedPayments(ref.watch(engineProvider), id);
     }, retry: (_, _) => null);
+
+/// The payments behind [settlementId]. A part of ₹0 (a payment's amount was
+/// corrected down) is no part: it is not shown, and never sent back.
+Future<List<({LedgerEntry payment, Paise part})>> linkedPayments(
+  FincyEngine engine,
+  String settlementId,
+) async => [
+  for (final p in await engine.paymentsForSettlement(settlementId))
+    if (p.part.value > 0) p,
+];
 
 /// Links the payments in [parts] (payment id to the part used) to the saved
 /// settle-up [settlementId]. A part is cut to what the payment still has, and

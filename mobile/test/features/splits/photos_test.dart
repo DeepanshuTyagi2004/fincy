@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:typed_data';
+import 'dart:ui' as ui;
 
 import 'package:fincy/features/splits/files_repository.dart';
 import 'package:fincy/features/splits/group_avatar.dart' show fileBytesProvider;
@@ -50,12 +51,13 @@ class _FakeFiles extends FilesRepository {
 class _Rig {
   final files = _FakeFiles();
   final squares = <bool>[];
+  Uint8List picked = _png;
 
   List<Override> get overrides => [
     filesRepositoryProvider.overrideWithValue(files),
     photoPickerProvider.overrideWithValue((context, {required square}) async {
       squares.add(square);
-      return _png;
+      return picked;
     }),
   ];
 }
@@ -475,5 +477,41 @@ void main() {
       await tester.pump(const Duration(seconds: 1));
       expect(find.byKey(const ValueKey('photo-viewer')), findsNothing);
     });
+  });
+
+  // The thumbs above use a 1x1 picture, which would look like an empty viewer.
+  shellTest('the viewer draws the photo, as large as it has room for', (
+    tester,
+  ) async {
+    final rig = _Rig();
+    await tester.runAsync(() async {
+      final recorder = ui.PictureRecorder();
+      ui.Canvas(recorder).drawRect(
+        const ui.Rect.fromLTWH(0, 0, 600, 800),
+        ui.Paint()..color = const ui.Color(0xFF2E7D32),
+      );
+      final image = await recorder.endRecording().toImage(600, 800);
+      final data = await image.toByteData(format: ui.ImageByteFormat.png);
+      rig.picked = data!.buffer.asUint8List();
+    });
+    await openSplits(
+      tester,
+      _api(),
+      location: '/split/new',
+      overrides: rig.overrides,
+    );
+    await _tap(tester, _add);
+    await _tap(tester, find.byKey(const ValueKey('photo-open')));
+    final viewer = find.byKey(const ValueKey('photo-viewer'));
+    final shown = tester.widget<Image>(
+      find.descendant(of: viewer, matching: find.byType(Image)),
+    );
+    await tester.runAsync(
+      () => precacheImage(shown.image, tester.element(viewer)),
+    );
+    await tester.pumpAndSettle();
+    final drawn = find.descendant(of: viewer, matching: find.byType(RawImage));
+    expect(tester.widget<RawImage>(drawn).image, isNotNull);
+    expect(tester.getSize(drawn).width, greaterThan(300));
   });
 }

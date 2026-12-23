@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:fincy/app/format.dart';
 import 'package:fincy/app/providers.dart';
 import 'package:fincy_engine/fincy_engine.dart';
@@ -93,8 +95,30 @@ Map<String, Object?> _saved(LedgerEntry e) => {
   'occurredOn': istDay(e.occurredAt).toIso8601String().substring(0, 10),
 };
 
+/// A [shellTest] that lets every engine write finish, passed or failed: one
+/// still under way when the engine closes would hang the file for minutes.
+void _test(String name, Future<void> Function(WidgetTester tester) body) =>
+    shellTest(name, (tester) async {
+      try {
+        await body(tester);
+      } finally {
+        await _drain(tester);
+      }
+    });
+
+/// Writes are one at a time: once one more has run, the earlier ones have too.
+/// Gives up instead of waiting for ever.
+Future<void> _drain(WidgetTester tester) async {
+  if (find.byType(Scaffold).evaluate().isEmpty) return;
+  var done = false;
+  unawaited(_engine(tester).reclassify().whenComplete(() => done = true));
+  for (var i = 0; i < 50 && !done; i++) {
+    await _wait(tester);
+  }
+}
+
 void main() {
-  shellTest('a payment in two settle-ups has a row for each, and each opens '
+  _test('a payment in two settle-ups has a row for each, and each opens '
       'its own', (tester) async {
     final api = _api()
       ..on(
@@ -123,7 +147,7 @@ void main() {
   });
 
   group('a retry the server says it already has', () {
-    shellTest('links the payments to the saved settle-up', (tester) async {
+    _test('links the payments to the saved settle-up', (tester) async {
       final api = _api();
       await _open(tester, api, '/settle/$priyaId');
       final chai = await _chai(tester);
@@ -145,7 +169,7 @@ void main() {
       );
     });
 
-    shellTest('says so when the saved one cannot be found', (tester) async {
+    _test('says so when the saved one cannot be found', (tester) async {
       final api = _api();
       await _open(tester, api, '/settle/$priyaId');
       final chai = await _chai(tester);
@@ -159,7 +183,7 @@ void main() {
     });
   });
 
-  shellTest('a settle-up with no payment can have one linked', (tester) async {
+  _test('a settle-up with no payment can have one linked', (tester) async {
     final api = _api(settlements: [settlementJson(paid: true, paise: 35000)]);
     await _open(tester, api, '/person/$priyaId');
     final chai = await _chai(tester);
@@ -171,7 +195,7 @@ void main() {
     expect(find.text('Change payments'), findsOneWidget);
   });
 
-  shellTest('a long note is cut as the server counts it, the cash line kept', (
+  _test('a long note is cut as the server counts it, the cash line kept', (
     tester,
   ) async {
     final api = _api();
@@ -193,7 +217,7 @@ void main() {
     expect(note.runes.where((r) => r >= 0xD800 && r <= 0xDFFF), isEmpty);
   });
 
-  shellTest('a payment trimmed away does not set the date', (tester) async {
+  _test('a payment trimmed away does not set the date', (tester) async {
     final api = _api();
     await _open(tester, api, '/settle/$priyaId');
     final debits = [
@@ -217,7 +241,55 @@ void main() {
       body['occurredOn'],
       istDay(first.occurredAt).toIso8601String().substring(0, 10),
     );
-    // Lets the link finish before the engine closes.
+  });
+
+  _test('a part a corrected amount left at ₹0 shows nowhere and is never '
+      'sent back', (tester) async {
+    final api = _api(settlements: [settlementJson(paid: true, paise: 35000)]);
+    await _open(tester, api, '/person/$priyaId');
+    final chai = await _chai(tester);
+    final engine = _engine(tester);
+    for (final (id, paise) in const [('st2', 5000), ('st1', 7000)]) {
+      await _write(
+        tester,
+        engine.setSettlementLinks(id, {chai.id: Paise(paise)}),
+      );
+    }
+    // The amount is corrected down: st2 takes it all, st1 is left with ₹0.
+    await _write(
+      tester,
+      engine.database
+          .customStatement(
+            'update transactions set amount_paise = 5000 where id = ${chai.id}',
+          )
+          .then((_) => engine.reclassify()),
+    );
+    expect((await _chai(tester)).settlementLinks['st1'], const Paise(0));
+
+    GoRouter.of(
+      tester.element(find.byType(Scaffold).first),
+    ).go('/txn/${chai.id}');
+    await tester.pumpAndSettle();
+    expect(find.text('Settle-up ₹50'), findsOneWidget);
+    expect(find.text('Settle-up ₹0'), findsNothing);
+    GoRouter.of(
+      tester.element(find.byType(Scaffold).first),
+    ).go('/person/$priyaId');
+    await tester.pumpAndSettle();
+    await _tap(tester, find.textContaining('Settled ₹350'));
+    expect(
+      find.byKey(ValueKey('settle-linked-payment-${chai.id}')),
+      findsNothing,
+    );
+    final other = (await _ledger(
+      tester,
+    )).firstWhere((e) => e.direction == Direction.debit && e.id != chai.id);
+    await _tap(tester, find.text('Link a payment'));
+    await _use(tester, [other.id]);
     await _wait(tester);
+    final links = (await _ledger(
+      tester,
+    )).firstWhere((e) => e.id == other.id).settlementLinks;
+    expect(links['st1']!.value, greaterThan(0));
   });
 }

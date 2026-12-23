@@ -164,6 +164,8 @@ void main() {
         '100',
       );
       await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('split-who-tab-1')));
+      await tester.pumpAndSettle();
       final rohan = find.widgetWithText(FincyChip, 'Rohan Mehta');
       await tester.ensureVisible(rohan);
       await tester.pumpAndSettle();

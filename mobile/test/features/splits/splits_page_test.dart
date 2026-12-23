@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:fincy/app/theme/pigments.dart';
 import 'package:fincy/app/theme/tokens.dart';
 import 'package:fincy/features/splits/countdown_page.dart';
 import 'package:fincy/features/splits/group_page.dart';
@@ -21,6 +22,19 @@ import '../../support/splits_harness.dart';
 
 void main() {
   group('Splits tab', () {
+    shellTest('in paper a group tile keeps its light ink', (tester) async {
+      await openSplits(tester, splitsApi(), dark: false);
+      final name = tester.widget<RichText>(
+        find.descendant(
+          of: find.byKey(const ValueKey('group-card-$flatId')),
+          matching: find.byWidgetPredicate(
+            (w) => w is RichText && w.text.toPlainText() == 'Flat 302',
+          ),
+        ),
+      );
+      expect(name.text.style!.color, Pigments.onDeep);
+    });
+
     shellTest('shows the summary, groups and people from the server', (
       tester,
     ) async {

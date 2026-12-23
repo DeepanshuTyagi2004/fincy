@@ -295,6 +295,29 @@ class _FlowState extends ConsumerState<_Flow> {
     );
   }
 
+  /// A part's amount (tap to change it) and its remove button.
+  Widget _partEnd(AppLocalizations l10n, int i, SettlePart p) => Row(
+    mainAxisSize: MainAxisSize.min,
+    children: [
+      Flexible(
+        child: TextButton(
+          key: ValueKey('settle-part-amount-$i'),
+          onPressed: () => _editPart(p, i),
+          child: Text(
+            _money(p.paise),
+            semanticsLabel: l10n.settleChangeAmount(_money(p.paise)),
+          ),
+        ),
+      ),
+      IconButton(
+        key: ValueKey('settle-part-remove-$i'),
+        tooltip: l10n.settleRemovePart,
+        icon: const Icon(Icons.close_rounded),
+        onPressed: () => _removePart(i),
+      ),
+    ],
+  );
+
   /// What the others see: the user's note, then what was not a payment and,
   /// when the extra was for something else, what for. Never anything about a
   /// payment.
@@ -752,27 +775,9 @@ class _FlowState extends ConsumerState<_Flow> {
             title: _partTitle(l10n, p),
             subtitle: _partSub(l10n, p),
             keepChildSemantics: true,
-            trailing: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Flexible(
-                  child: TextButton(
-                    key: ValueKey('settle-part-amount-$i'),
-                    onPressed: () => _editPart(p, i),
-                    child: Text(
-                      _money(p.paise),
-                      semanticsLabel: l10n.settleChangeAmount(_money(p.paise)),
-                    ),
-                  ),
-                ),
-                IconButton(
-                  key: ValueKey('settle-part-remove-$i'),
-                  tooltip: l10n.settleRemovePart,
-                  icon: const Icon(Icons.close_rounded),
-                  onPressed: () => _removePart(i),
-                ),
-              ],
-            ),
+            // At large text the figure takes its own line, never broken.
+            trailing: stackButtons(context) ? null : _partEnd(l10n, i, p),
+            footer: stackButtons(context) ? _partEnd(l10n, i, p) : null,
           ),
         const SizedBox(height: Space.s16),
         ButtonPair(

@@ -1252,6 +1252,7 @@ class _SplitFormState extends ConsumerState<SplitForm> {
       final header = SplitPopupHeader(
         title: title,
         sourceLine: _payment.sourceLine,
+        payee: _payment.payee,
         editing:
             step == SplitStep.details || (_editAmount && step == SplitStep.who),
         canEditAmount: step == SplitStep.who,
@@ -1321,7 +1322,14 @@ class _SplitFormState extends ConsumerState<SplitForm> {
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [header, stepHeader, whoStep, ...notice],
+            children: [
+              header,
+              // The popup's first screen is its silk head and the pick; the
+              // steps show from How to split on.
+              if (widget.host != SplitFormHost.popup) stepHeader,
+              whoStep,
+              ...notice,
+            ],
           ),
         ),
         SplitStep.how => FincyBottomSheet(

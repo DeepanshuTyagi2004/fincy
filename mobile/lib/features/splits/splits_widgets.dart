@@ -360,10 +360,21 @@ const double actionsShare = .5;
 /// above the gesture bar and the keyboard (inputs and actions at the bottom).
 /// Bottom padding keeps the actions off the edge.
 class PinnedBody extends StatelessWidget {
-  const PinnedBody({super.key, required this.body, required this.actions});
+  const PinnedBody({
+    super.key,
+    required this.body,
+    required this.actions,
+    this.bodySide = Space.screen,
+  });
 
   final Widget body;
   final Widget actions;
+
+  /// The body's side margin: [cardSide] for a body led by a [CardLed].
+  final double bodySide;
+
+  /// How far a full silk card stands from the screen edge.
+  static const double cardSide = Space.s12;
 
   @override
   Widget build(BuildContext context) {
@@ -372,10 +383,10 @@ class PinnedBody extends StatelessWidget {
         Expanded(
           child: ScrollEdgeFade(
             child: SingleChildScrollView(
-              padding: const EdgeInsets.fromLTRB(
-                Space.screen,
+              padding: EdgeInsets.fromLTRB(
+                bodySide,
                 Space.s8,
-                Space.screen,
+                bodySide,
                 Space.s16,
               ),
               child: body,
@@ -550,5 +561,31 @@ class _TicketCountdownState extends ConsumerState<TicketCountdown> {
     remaining: _remaining,
     failed: _failed,
     reload: _load,
+  );
+}
+
+/// A silk card [PinnedBody.cardSide] from the screen edge, with the rows under
+/// it at the screen's usual margin.
+class CardLed extends StatelessWidget {
+  const CardLed({super.key, required this.card, required this.children});
+
+  final Widget card;
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      card,
+      Padding(
+        padding: const EdgeInsets.symmetric(
+          horizontal: Space.screen - PinnedBody.cardSide,
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: children,
+        ),
+      ),
+    ],
   );
 }

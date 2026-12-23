@@ -300,7 +300,10 @@ class _SettlementDetailSheetState extends ConsumerState<SettlementDetailSheet> {
           style: soft,
         ),
         const SizedBox(height: Space.s8),
-        AmountText(Paise(s.paise), size: AmountSize.large),
+        Align(
+          alignment: AlignmentDirectional.centerStart,
+          child: AmountText(Paise(s.paise), size: AmountSize.large),
+        ),
         const SizedBox(height: Space.s24),
         fact(l10n.splitDateLabel, splitDay(s.occurredOn)),
         fact(l10n.settleRecordedBy, widget.nameOf(s.createdBy)),

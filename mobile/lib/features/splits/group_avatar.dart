@@ -135,11 +135,20 @@ class GroupCover extends StatelessWidget {
               ),
             ),
           ),
-          DefaultTextStyle.merge(
-            style: const TextStyle(color: _ink),
-            child: IconTheme.merge(
-              data: const IconThemeData(color: _ink),
-              child: child,
+          // The theme too: a Material under here sets its own text style from
+          // it, which in paper is dark ink.
+          Theme(
+            data: Theme.of(context).copyWith(
+              textTheme: Theme.of(
+                context,
+              ).textTheme.apply(bodyColor: _ink, displayColor: _ink),
+            ),
+            child: DefaultTextStyle.merge(
+              style: const TextStyle(color: _ink),
+              child: IconTheme.merge(
+                data: const IconThemeData(color: _ink),
+                child: child,
+              ),
             ),
           ),
         ],

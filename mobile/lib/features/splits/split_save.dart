@@ -150,7 +150,7 @@ class SplitSaver {
             !sent.contains(
               _sentAs(s.paise, s.paid ?? false, s.groupId, s.occurredOn),
             ) ||
-            (await engine.paymentsForSettlement(s.linkId)).isNotEmpty) {
+            (await linkedPayments(engine, s.linkId)).isNotEmpty) {
           continue;
         }
         var left = s.paise;

@@ -111,7 +111,7 @@ void main() {
       await _tap(tester, find.text('Create group'));
       final kept = ProviderScope.containerOf(
         tester.element(find.byType(GroupPage)),
-      ).read(groupDealtProvider('group:g-new'));
+      ).read(dealDeckProvider).value!.peek('group:g-new')!;
       expect(kept.pigment, picked.pigment);
       expect(kept.flow, picked.flow);
     });

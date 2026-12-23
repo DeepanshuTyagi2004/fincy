@@ -151,7 +151,6 @@ class _NewGroupPageState extends ConsumerState<NewGroupPage> {
       if (colour != null) {
         final deck = await ref.read(dealDeckProvider.future);
         deck.keepAs('group:$_createdId', colour);
-        ref.invalidate(groupDealtProvider('group:$_createdId'));
       }
       await ref.read(pendingPeopleProvider.notifier).addToGroup(_createdId!, [
         for (final id in _picked)
@@ -331,14 +330,14 @@ class _NewGroupPageState extends ConsumerState<NewGroupPage> {
             ),
       ];
       body = PinnedBody(
-        body: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
+        bodySide: PinnedBody.cardSide,
+        body: CardLed(
+          card: _cover(context, [
+            for (final e in everyone)
+              if (_picked.contains(e.id)) e.name,
+            for (final m in _invitees) m.name,
+          ]),
           children: [
-            _cover(context, [
-              for (final e in everyone)
-                if (_picked.contains(e.id)) e.name,
-              for (final m in _invitees) m.name,
-            ]),
             const SizedBox(height: Space.s16),
             TextField(
               controller: _group,

@@ -598,7 +598,7 @@ class _SettleUp extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) => ListRow(
     key: ValueKey(
-      entry.settlementLinks.length == 1
+      entry.settlementLinks.values.where((p) => p.value > 0).length == 1
           ? 'txn-settle-up'
           : 'txn-settle-up-$settlementId',
     ),
@@ -758,10 +758,11 @@ class _Detail extends ConsumerWidget {
                     _CashPart(paymentId: entry.cashPartOf!),
                   ],
                   for (final MapEntry(:key, :value)
-                      in entry.settlementLinks.entries) ...[
-                    const SizedBox(height: Space.s8),
-                    _SettleUp(entry: entry, settlementId: key, part: value),
-                  ],
+                      in entry.settlementLinks.entries)
+                    if (value.value > 0) ...[
+                      const SizedBox(height: Space.s8),
+                      _SettleUp(entry: entry, settlementId: key, part: value),
+                    ],
                   if (entry.showsUnsure) ...[
                     const SizedBox(height: Space.s16),
                     FincyCard(

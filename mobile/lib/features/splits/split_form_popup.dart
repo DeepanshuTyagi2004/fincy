@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 
 import '../../app/theme/splits_tokens.dart';
 
 import '../../app/theme/fincy_colors.dart';
 import '../../app/theme/fincy_type.dart';
 import '../../app/theme/pigments.dart';
+import '../../app/theme/frame_tokens.dart';
 import '../../app/theme/tokens.dart';
 import '../../l10n/gen/app_localizations.dart';
 import '../../widgets/cover_card.dart';
@@ -26,12 +28,14 @@ class SplitPopupHeader extends StatelessWidget {
     required this.amountField,
     required this.onEdit,
     required this.onClose,
+    this.payee,
     this.cover,
     this.amount = '',
   });
 
   /// The payment popup's Who step: the head is a card in this silk, asking
   /// "Who is in?" under [amount]; [title] is not shown.
+  final String? payee;
   final Pigment? cover;
   final String amount;
 
@@ -87,6 +91,9 @@ class SplitPopupHeader extends StatelessWidget {
             ),
         ],
       ),
+      // Who was paid, then how and when.
+      if (payee case final name? when name.isNotEmpty)
+        Text(name, style: FincyType.body),
       if (sourceLine != null) Text(sourceLine!, style: FincyType.s),
     ],
   );
@@ -100,7 +107,7 @@ class SplitPopupHeader extends StatelessWidget {
       return Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          CoverCard(pigment: pigment, child: _asking(l10n)),
+          _SilkHead(pigment: pigment, child: _asking(l10n)),
           if (editing) ...[const SizedBox(height: Space.s12), amountField],
         ],
       );
@@ -277,7 +284,10 @@ class SplitPinnedBar extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        if (stackButtons(context) || (error != null && action != null)) ...[
+        if (message == null)
+          FincyButton(label: label, onPressed: onSave)
+        else if (stackButtons(context) ||
+            (error != null && action != null)) ...[
           lineText,
           const SizedBox(height: Space.s8),
           FincyButton(
@@ -314,4 +324,74 @@ class SplitChipPlaceholder extends StatelessWidget {
       ),
     ),
   );
+}
+
+/// The popup's head, silk from edge to edge of the sheet. It is drawn wider and
+/// taller than its place, so the sheet's clip takes the card's round corners.
+class _SilkHead extends StatelessWidget {
+  const _SilkHead({required this.pigment, required this.child});
+
+  final Pigment pigment;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    // FincyBottomSheet's padding around its content.
+    final side = MediaQuery.sizeOf(context).width < FrameTokens.narrowWidth
+        ? Space.s16
+        : Space.screen;
+    const top = Space.s12 + Radii.card;
+    return _Bleed(
+      side: side + Radii.card,
+      top: top,
+      child: CoverCard(
+        pigment: pigment,
+        padding: EdgeInsets.fromLTRB(
+          side + Radii.card,
+          top + Space.s8,
+          side + Radii.card,
+          Space.screen,
+        ),
+        child: child,
+      ),
+    );
+  }
+}
+
+/// Lays its child out [side] past both sides and [top] above its own box.
+class _Bleed extends SingleChildRenderObjectWidget {
+  const _Bleed({required this.side, required this.top, required super.child});
+
+  final double side;
+  final double top;
+
+  @override
+  RenderObject createRenderObject(BuildContext context) =>
+      _RenderBleed(side, top);
+
+  @override
+  void updateRenderObject(BuildContext context, _RenderBleed renderObject) =>
+      renderObject
+        ..side = side
+        ..top = top
+        ..markNeedsLayout();
+}
+
+class _RenderBleed extends RenderShiftedBox {
+  _RenderBleed(this.side, this.top) : super(null);
+
+  double side;
+  double top;
+
+  @override
+  void performLayout() {
+    child!.layout(
+      BoxConstraints.tightFor(width: constraints.maxWidth + 2 * side),
+      parentUsesSize: true,
+    );
+    (child!.parentData! as BoxParentData).offset = Offset(-side, -top);
+    size = constraints.constrain(
+      Size(constraints.maxWidth, child!.size.height - top),
+    );
+  }
 }

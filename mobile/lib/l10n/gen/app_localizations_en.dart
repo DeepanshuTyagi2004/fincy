@@ -9,6 +9,12 @@ class AppLocalizationsEn extends AppLocalizations {
   AppLocalizationsEn([String locale = 'en']) : super(locale);
 
   @override
+  String get catSheetOrElse => 'Or something else';
+
+  @override
+  String get catSheetSplitInstead => 'Split instead';
+
+  @override
   String get appName => 'Fincy';
 
   @override
@@ -5568,6 +5574,9 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get settleChangePayments => 'Change payments';
+
+  @override
+  String get groupSettingsSave => 'Save';
 
   @override
   String get settleSeveral => 'Paid with several payments or cash';

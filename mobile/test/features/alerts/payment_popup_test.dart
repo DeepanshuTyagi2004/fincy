@@ -189,6 +189,9 @@ Future<_Rig> _open(
 }
 
 Future<void> _saveWithRohan(WidgetTester tester) async {
+  // The popup's first screen has a tab for groups and one for people.
+  await tester.tap(find.byKey(const ValueKey('split-who-tab-1')));
+  await tester.pumpAndSettle();
   for (final f in [
     find.widgetWithText(FincyChip, 'Rohan Mehta'),
     find.text('Next'),
@@ -399,7 +402,7 @@ void main() {
       final entry = (await _today(tester, rig)).first.entry;
       final l10n = AppLocalizations.of(tester.element(find.byType(SplitForm)));
       expect(find.textContaining(entry.payeeLabelText(l10n)), findsWidgets);
-      expect(find.textContaining('Split ₹'), findsOneWidget);
+      expect(find.text('Who is in?'), findsOneWidget);
       expect(
         find.text(
           l10n.justPaidSubLine(

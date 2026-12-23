@@ -7,6 +7,7 @@ import '../../app/format.dart';
 import '../../app/theme/fincy_colors.dart';
 import '../../app/theme/tokens.dart';
 import '../../l10n/gen/app_localizations.dart';
+import '../../widgets/fincy_button.dart' show stackButtons;
 import '../../widgets/amount_text.dart';
 import '../../widgets/app_tile.dart';
 import '../../widgets/fincy_card.dart';
@@ -138,12 +139,15 @@ class SplitShares extends StatelessWidget {
           ListRow(
             leading: FincyAppTile.face(nameOf(s.userId)),
             title: nameOf(s.userId),
+            titleMaxLines: null,
             subtitle: s.userId == e.payerUserId
                 ? l10n.splitsPaidTheBill
                 : e.payerUserId == me
                 ? l10n.splitsOwesYou
                 : l10n.splitsOwesPerson(inline(e.payerUserId)),
-            trailing: AmountText(Paise(s.paise)),
+            // At large text the figure takes its own line.
+            trailing: stackButtons(context) ? null : AmountText(Paise(s.paise)),
+            footer: stackButtons(context) ? AmountText(Paise(s.paise)) : null,
           ),
       ],
     );

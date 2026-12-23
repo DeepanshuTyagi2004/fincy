@@ -70,12 +70,14 @@ class SplitStepHeader extends StatelessWidget {
                         minHeight: Space.minTarget,
                       ),
                       child: Center(
-                        child: Text(
-                          '${steps.indexOf(s) + 1}  ${_label(l10n, s)}',
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: text.labelLarge!.copyWith(
-                            color: s == step ? colors.text : colors.soft,
+                        child: FittedBox(
+                          fit: BoxFit.scaleDown,
+                          child: Text(
+                            '${steps.indexOf(s) + 1}  ${_label(l10n, s)}',
+                            maxLines: 1,
+                            style: text.labelLarge!.copyWith(
+                              color: s == step ? colors.text : colors.soft,
+                            ),
                           ),
                         ),
                       ),

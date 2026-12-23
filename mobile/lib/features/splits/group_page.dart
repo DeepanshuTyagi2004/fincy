@@ -485,10 +485,10 @@ class _ContentState extends ConsumerState<_Content> {
     return NotificationListener<ScrollNotification>(
       onNotification: _onScroll,
       child: PinnedBody(
-        body: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
+        bodySide: PinnedBody.cardSide,
+        body: CardLed(
+          card: _cover(context, net, others),
           children: [
-            _cover(context, net, others),
             const SizedBox(height: Space.s12),
             _pair(
               context,

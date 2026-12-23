@@ -93,8 +93,8 @@ void main() {
         'name': 'Flat 303',
       });
       // Closing the sheet afterwards does not send it again.
-      await tester.tapAt(const Offset(5, 5));
-      await tester.pumpAndSettle();
+      await _tap(tester, find.byKey(const ValueKey('group-settings-save')));
+      expect(find.byType(GroupSettingsSheet), findsNothing);
       expect(api.count('PATCH', _group), 1);
     });
 
@@ -105,8 +105,8 @@ void main() {
         find.widgetWithText(TextField, 'Group name'),
         'Flat 303',
       );
-      await tester.tapAt(const Offset(5, 5));
-      await tester.pumpAndSettle();
+      await _tap(tester, find.byKey(const ValueKey('group-settings-save')));
+      expect(find.byType(GroupSettingsSheet), findsNothing);
       expect(api.count('PATCH', _group), 1);
     });
 
@@ -179,7 +179,8 @@ void main() {
         ),
         findsOneWidget,
       );
-      expect(find.byType(GroupPage), findsOneWidget);
+      // Still under the settings page.
+      expect(find.byType(GroupPage, skipOffstage: false), findsOneWidget);
     });
 
     shellTest('settings read again after an edit can fail and retry', (

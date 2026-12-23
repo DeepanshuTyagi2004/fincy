@@ -12,10 +12,11 @@ import '../../app/theme/splits_tokens.dart';
 import '../../app/theme/tokens.dart';
 import '../../l10n/gen/app_localizations.dart';
 import '../../widgets/confirm_dialog.dart';
-import '../../widgets/fincy_bottom_sheet.dart';
 import '../../widgets/fincy_button.dart';
 import '../../widgets/fincy_icon_button.dart';
 import '../../widgets/fincy_card.dart';
+import '../../widgets/fincy_scaffold.dart';
+import '../../widgets/screen_header.dart';
 import '../../widgets/section_header.dart';
 import '../../widgets/states.dart';
 import 'add_person_sheet.dart';
@@ -31,15 +32,13 @@ import 'splits_widgets.dart';
 /// How the settings sheet ended for a group that is gone for the user.
 enum GroupSettingsResult { left, deleted }
 
-/// Opens the group's settings as a bottom sheet. When the user leaves or
-/// deletes the group it goes to the Splits tab.
+/// Opens the group's settings. When the user leaves or deletes the group it
+/// goes to the Splits tab.
 Future<void> showGroupSettings(BuildContext context, String groupId) async {
-  final l10n = AppLocalizations.of(context);
-  final result = await showFincyBottomSheet<GroupSettingsResult>(
-    context,
-    title: l10n.splitsGroupSettings,
-    builder: (_) => GroupSettingsSheet(groupId: groupId),
-  );
+  final result = await Navigator.of(context, rootNavigator: true)
+      .push<GroupSettingsResult>(
+        MaterialPageRoute(builder: (_) => _SettingsPage(groupId: groupId)),
+      );
   if (result != null && context.mounted) context.go(Routes.splits);
 }
 
@@ -63,6 +62,46 @@ Widget groupErrorState(
     fallbackTitle: l10n.splitsErrorTitle,
     fallbackMessage: l10n.splitsErrorMessage,
   );
+}
+
+class _SettingsPage extends StatelessWidget {
+  const _SettingsPage({required this.groupId});
+
+  final String groupId;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    void leave() => Navigator.of(context).maybePop();
+    return FincyScaffold(
+      body: Column(
+        children: [
+          FincyScreenHeader(
+            title: l10n.splitsGroupSettings,
+            oneLine: true,
+            onBack: leave,
+            // Leaving saves a changed name, so Save and back do the same.
+            action: TextButton(
+              key: const ValueKey('group-settings-save'),
+              onPressed: leave,
+              child: Text(l10n.groupSettingsSave),
+            ),
+          ),
+          Expanded(
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.fromLTRB(
+                PinnedBody.cardSide,
+                Space.s8,
+                PinnedBody.cardSide,
+                Space.s32,
+              ),
+              child: GroupSettingsSheet(groupId: groupId),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
 }
 
 /// Rename, photo, members, pending invites, leave and delete for one group.
@@ -297,47 +336,46 @@ class _SettingsBodyState extends ConsumerState<_SettingsBody> {
       onPopInvokedWithResult: (didPop, _) {
         if (didPop) _saveName();
       },
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          GroupCover(
-            art: GroupArt(groupId: _group.id, photoFileId: _group.photoFileId),
-            height: SplitsTokens.settingsCover,
-            child: Semantics(
-              label: l10n.splitsGroupPhotoLabel,
-              container: true,
-              explicitChildNodes: true,
-              child: Padding(
-                padding: const EdgeInsets.all(Space.s12),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    const SizedBox(height: SplitsTokens.settingsCover / 2),
-                    Wrap(
-                      spacing: Space.s8,
-                      runSpacing: Space.s8,
-                      children: [
+      child: CardLed(
+        card: GroupCover(
+          art: GroupArt(groupId: _group.id, photoFileId: _group.photoFileId),
+          height: SplitsTokens.settingsCover,
+          child: Semantics(
+            label: l10n.splitsGroupPhotoLabel,
+            container: true,
+            explicitChildNodes: true,
+            child: Padding(
+              padding: const EdgeInsets.all(Space.s12),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  const SizedBox(height: SplitsTokens.settingsCover / 2),
+                  Wrap(
+                    spacing: Space.s8,
+                    runSpacing: Space.s8,
+                    children: [
+                      GroupCoverButton(
+                        label: _group.photoFileId == null
+                            ? l10n.splitsGroupPhotoAdd
+                            : l10n.splitsGroupPhotoChange,
+                        icon: Icons.photo_camera_outlined,
+                        onPressed: _busy ? null : _changePhoto,
+                      ),
+                      if (_group.photoFileId != null)
                         GroupCoverButton(
-                          label: _group.photoFileId == null
-                              ? l10n.splitsGroupPhotoAdd
-                              : l10n.splitsGroupPhotoChange,
-                          icon: Icons.photo_camera_outlined,
-                          onPressed: _busy ? null : _changePhoto,
+                          label: l10n.splitsRemovePhoto,
+                          icon: Icons.delete_outline_rounded,
+                          onPressed: _busy ? null : _removePhoto,
                         ),
-                        if (_group.photoFileId != null)
-                          GroupCoverButton(
-                            label: l10n.splitsRemovePhoto,
-                            icon: Icons.delete_outline_rounded,
-                            onPressed: _busy ? null : _removePhoto,
-                          ),
-                      ],
-                    ),
-                  ],
-                ),
+                    ],
+                  ),
+                ],
               ),
             ),
           ),
+        ),
+        children: [
           const SizedBox(height: Space.s16),
           Focus(
             onFocusChange: (focused) {
