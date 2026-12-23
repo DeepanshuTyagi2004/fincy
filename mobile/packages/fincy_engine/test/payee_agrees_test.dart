@@ -40,4 +40,20 @@ void main() {
       expect(agrees(b, a), same);
     });
   }
+
+  for (final (a, b, same) in [
+    ('Swiggy', 'Zomato', false),
+    ('Swiggy', 'SWIGGY INSTAMART', true),
+    ('Swiggy', 'SWIGGY LIMITED', true),
+  ]) {
+    test('the shops $a and $b: ${same ? 'one payee' : 'two payees'}', () {
+      expect(agrees(a, b), same);
+      expect(agrees(b, a), same);
+    });
+  }
+
+  test('two UPI ids are one payee only when they are the same', () {
+    expect(agrees('asha.rao@okaxis', 'Asha.Rao@okaxis'), isTrue);
+    expect(agrees('asha.rao@okaxis', 'asha.rao@ybl'), isFalse);
+  });
 }

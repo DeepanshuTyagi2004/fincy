@@ -929,4 +929,18 @@ void main() {
       });
     }
   });
+
+  test(
+    'an alert that is all in the title counts, a doubtful one does not',
+    () async {
+      await notify('com.naviapp', '', title: 'You paid ₹45 to Asha Rao');
+      await notify(
+        'com.naviapp',
+        '',
+        title: 'You paid ₹70 to Asha Rao yesterday',
+        seconds: 5,
+      );
+      expect((await counted()).single.amount.value, 4500);
+    },
+  );
 }
