@@ -79,6 +79,8 @@ typedef EventKinds = ({
   List<String?> templateIds,
   // The packages and times of its notifications.
   List<({String app, DateTime at})> notified,
+  // The channels and times of its SMS and emails.
+  List<({Channel channel, DateTime at})> messaged,
   // Every message of it is a notification that names no account.
   bool open,
 });
@@ -471,7 +473,13 @@ class FincyDatabase extends _$FincyDatabase {
       final channel = Channel.values.byName(row.read(sourceEvents.channel)!);
       final held =
           byTxn[id] ??
-          (channels: {}, templateIds: [], notified: [], open: true);
+          (
+            channels: {},
+            templateIds: [],
+            notified: [],
+            messaged: [],
+            open: true,
+          );
       held.channels.add(channel);
       held.templateIds.add(row.read(sourceEvents.templateId));
       if (channel == Channel.notification) {
@@ -479,11 +487,17 @@ class FincyDatabase extends _$FincyDatabase {
           app: row.read(sourceEvents.sender)!,
           at: row.read(sourceEvents.receivedAt)!,
         ));
+      } else if (channel == Channel.sms || channel == Channel.email) {
+        held.messaged.add((
+          channel: channel,
+          at: row.read(sourceEvents.receivedAt)!,
+        ));
       }
       byTxn[id] = (
         channels: held.channels,
         templateIds: held.templateIds,
         notified: held.notified,
+        messaged: held.messaged,
         open:
             held.open &&
             channel == Channel.notification &&

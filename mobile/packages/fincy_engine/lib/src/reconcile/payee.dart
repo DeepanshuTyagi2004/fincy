@@ -150,6 +150,26 @@ final class PayeeBook {
         words.weakOrStrongGuess(cleanPayee(name)) == null;
   }
 
+  /// Whether [a] and [b] name one payee: a shared name word, the same UPI id
+  /// or the same directory merchant. Null when they cannot be compared: one
+  /// names no payee, a UPI id stands against a plain name, or a wallet or
+  /// bill-pay service says nothing of who was paid.
+  bool? agrees(ResolvedPayee a, ResolvedPayee b) {
+    final (ma, mb) = (a.merchant, b.merchant);
+    if ((ma?.intermediary ?? false) || (mb?.intermediary ?? false)) return null;
+    final (ua, ub) = (_upiOf(a.payee), _upiOf(b.payee));
+    if (ua != null && ub != null) return ua == ub;
+    if (ma != null && mb != null) {
+      return merchants.rootId(ma) == merchants.rootId(mb) ||
+          merchants.mentions(a.payee.name, mb) ||
+          merchants.mentions(b.payee.name, ma);
+    }
+    final (x, y) = (_plainWords(a.payee.name), _plainWords(b.payee.name));
+    if (x.isNotEmpty && y.isNotEmpty) return _overlap(x, y);
+    final named = x.isNotEmpty ? a.payee.name : b.payee.name;
+    return _wordInHandle(named, ua ?? ub) ? true : null;
+  }
+
   /// Whether [a] and [b] confidently name two different payees, so two
   /// messages are two payments. Only three cases count:
   /// - two directory merchants of different families (a `parent` chain, or one
@@ -185,6 +205,10 @@ final class PayeeBook {
         !_wordInHandle(nb, a.payee.upi);
   }
 }
+
+/// The name words of [name], none when it is a UPI id.
+Set<String> _plainWords(String? name) =>
+    name == null || name.contains('@') ? const {} : _nameWords(name);
 
 String? _upi(String? upi) {
   final clean = upi?.replaceAll(RegExp(r'\s+'), '').toLowerCase();

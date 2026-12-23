@@ -64,6 +64,7 @@ final class _Ledger {
     required this.typedIn,
     this.byCard = false,
     this.cash = false,
+    this.otherBank = false,
   }) : day = _istDay(row.occurredAt);
 
   final TxnRow row;
@@ -77,12 +78,17 @@ final class _Ledger {
 
   /// Cash from a machine.
   final bool cash;
+
+  /// A bank app's alert with no account, under another bank's name.
+  final bool otherBank;
 }
 
 /// How the engine tells whether a ledger row's bank is the statement's bank.
 typedef BankMatch = ({
   bool Function(String a, String b) sameBank,
   bool Function(String bank) isUnknownBank,
+  // Whether a ledger row's payee and a statement line's are one.
+  bool Function(String? name, String? upi, String? line) samePayee,
 });
 
 DateTime _istDay(DateTime utc) {
@@ -151,16 +157,18 @@ Future<List<_Planned>> _plan(
     final typedIn = events == null;
     final debitCard = events?.any(debitCardTemplateIds.contains) ?? false;
     final sameBank = banks.sameBank(t.bank, bank);
+    final anyBank = sameBank || banks.isUnknownBank(t.bank) || typedIn;
+    // A bank app's alert with no account may have paid from this bank.
+    final otherBank = !anyBank && (kinds[t.id]?.open ?? false);
     final onAccount =
-        (sameBank ||
-            banks.isUnknownBank(t.bank) ||
-            typedIn ||
-            (kinds[t.id]?.open ?? false)) &&
+        (anyBank || otherBank) &&
         (accountLast4 == null ||
             (t.accountLast4 == null
                 ? typedIn || debitCard || t.method != PaymentMethod.card.name
                 : sameAccount(t.accountLast4, accountLast4)));
-    if (onAccount) return _Ledger(t, typedIn: typedIn);
+    if (onAccount) {
+      return _Ledger(t, typedIn: typedIn, otherBank: otherBank);
+    }
     return debitCard && sameBank
         ? _Ledger(
             t,
@@ -196,12 +204,18 @@ Future<List<_Planned>> _plan(
     return ref != null && ref.isNotEmpty && l.row.reference == ref;
   }
 
+  // Another bank's line is this row's only when both name one payee.
+  bool samePayee(_Planned p, _Ledger l) =>
+      !l.otherBank ||
+      sameUtr(p, l) ||
+      banks.samePayee(l.row.counterparty, l.row.upiId, p.row.payee?.value);
+
   void assign(bool Function(_Planned, _Ledger) wanted) {
     for (final p in planned) {
       if (p.present) continue;
       final options = [
         for (final l in ledger)
-          if (fits(p, l) && wanted(p, l)) l,
+          if (fits(p, l) && samePayee(p, l) && wanted(p, l)) l,
       ];
       if (options.isEmpty) continue;
       // Two cards, one account: which of them is its card is unknown.

@@ -960,6 +960,7 @@ Future<int> recordTransaction(
   // Without a reference, the same payment seen on another channel (#103).
   var ambiguous = false;
   int? crossed;
+  var twins = const <int>[];
   if (linked == null && merged == null) {
     switch (await _crossChannelMatch(
       db,
@@ -971,8 +972,9 @@ Future<int> recordTransaction(
       debitCard: debitCardTemplateIds.contains(templateId),
       cash: isCashTemplateId(templateId),
     )) {
-      case MergeInto(:final txnId):
+      case MergeInto(twins: final others, :final txnId):
         crossed = txnId;
+        twins = others;
       case Ambiguous():
         ambiguous = true;
       case NoMatch():
@@ -994,6 +996,9 @@ Future<int> recordTransaction(
               ) &&
               await _heldAsUnclear(db, crossed))) {
     await _promoteReview(db, crossed, facts);
+  }
+  for (final twin in twins) {
+    await _holdTwin(db, twin);
   }
   final existing = linked ?? crossed;
   if (existing != null) {
@@ -1101,27 +1106,47 @@ bool _isUnsure(
           cashWithdrawal: isCashTemplateId(templateId),
         );
 
-/// Whether the held row [txnId] waits only because no message of it was clear:
-/// the user has not decided on it, and every message is a generic reading that
-/// would not count by itself. A row a rescan (#219), a second payment or a
-/// typed entry holds has a message that would, so it stays held.
-Future<bool> _heldAsUnclear(FincyDatabase db, int txnId) async {
-  final decided = await db
+/// Whether the user has answered about [txnId] or grouped it.
+Future<bool> _decided(FincyDatabase db, int txnId) async {
+  final row = await db
       .customSelect(
         'SELECT EXISTS (SELECT 1 FROM user_decisions WHERE txn_id = ?1) '
         'OR EXISTS (SELECT 1 FROM txn_group_members WHERE txn_id = ?1) AS d',
         variables: [Variable(txnId)],
       )
       .getSingle();
-  if (decided.read<bool>('d')) return false;
+  return row.read<bool>('d');
+}
+
+/// Holds a second row of a payment another app's notification also told of.
+/// Marked [unclearReason], so a message of its own still makes it count.
+Future<void> _holdTwin(FincyDatabase db, int txnId) async {
+  if (await _decided(db, txnId)) return;
+  await _hold(db, txnId);
+  await (db.update(db.sourceEvents)..where(
+        (e) => e.id.isInQuery(
+          db.selectOnly(db.txnEvents)
+            ..addColumns([db.txnEvents.eventId])
+            ..where(db.txnEvents.txnId.equals(txnId)),
+        ),
+      ))
+      .write(const SourceEventsCompanion(reason: Value(unclearReason)));
+}
+
+/// Whether the held row [txnId] waits only because no message of it was clear:
+/// the user has not decided on it, and every message is marked [unclearReason]
+/// or is a generic reading that would not count by itself. A row a rescan (#219), a second payment or a
+/// typed entry holds has a message that would, so it stays held.
+Future<bool> _heldAsUnclear(FincyDatabase db, int txnId) async {
+  if (await _decided(db, txnId)) return false;
   final row = await db.transactionById(txnId);
   final events = await (db.select(db.sourceEvents).join([
     innerJoin(db.txnEvents, db.txnEvents.eventId.equalsExp(db.sourceEvents.id)),
   ])..where(db.txnEvents.txnId.equals(txnId))).get();
   return events.every((e) {
     final event = e.readTable(db.sourceEvents);
-    return isGenericTemplateId(event.templateId) &&
-        (event.reason == unclearReason ||
+    return event.reason == unclearReason ||
+        isGenericTemplateId(event.templateId) &&
             !genericCountsAlone(
               direction: Direction.values.byName(event.direction!),
               accountLast4: event.accountLast4,
@@ -1131,7 +1156,7 @@ Future<bool> _heldAsUnclear(FincyDatabase db, int txnId) async {
               creditHint: row.creditHint,
               fromPaymentApp: event.channel == Channel.notification.name,
               cashWithdrawal: isCashTemplateId(event.templateId),
-            ));
+            );
   });
 }
 
@@ -1174,8 +1199,7 @@ Future<CrossDecision> _crossChannelMatch(
     for (final r in fitting)
       if (!_isHeldGuess(r, _kindsOf(kinds, r))) r,
   ];
-  final rows = sure.isEmpty ? fitting : sure;
-  return matchAcrossChannels(
+  CrossDecision among(List<TxnRow> rows) => matchAcrossChannels(
     facts: facts,
     channel: channel,
     isUnknownBank: parser.isUnknownBank,
@@ -1188,6 +1212,13 @@ Future<CrossDecision> _crossChannelMatch(
       for (final row in rows) _candidateOf(row, _kindsOf(kinds, row)),
     ],
   );
+
+  if (sure.isEmpty) return among(fitting);
+  final decision = among(sure);
+  // None of the sure rows fits: a held one may still be the payment.
+  return decision is NoMatch && sure.length < fitting.length
+      ? among(fitting)
+      : decision;
 }
 
 /// What [kinds] holds of [row]: nothing for a typed-in entry.
@@ -1197,6 +1228,7 @@ EventKinds _kindsOf(Map<int, EventKinds> kinds, TxnRow row) =>
       channels: const {},
       templateIds: const [],
       notified: const [],
+      messaged: const [],
       open: false,
     );
 
@@ -1216,6 +1248,7 @@ CrossCandidate _candidateOf(TxnRow row, EventKinds kinds) {
     cash: kinds.templateIds.any(isCashTemplateId),
     creditCard: !debitCard && row.method == PaymentMethod.card.name,
     notified: kinds.notified,
+    messaged: kinds.messaged,
     openBank: kinds.open,
   );
 }

@@ -1,4 +1,5 @@
 import 'package:fincy_engine/fincy_engine.dart';
+import 'package:fincy_engine/src/domain/counterparty.dart';
 import 'package:fincy_engine/src/parse/parser.dart';
 import 'package:fincy_engine/src/domain/transaction.dart';
 import 'package:fincy_engine/src/parse/strict.dart';
@@ -346,7 +347,7 @@ void main() {
               amount: const Paise(4500),
               direction: Direction.debit,
               balance: const Paise(100000),
-              payee: null,
+              payee: CounterpartyName.tryFrom('ASHA RAO'),
               reference: null,
               positionInDay: 0,
             ),
@@ -466,6 +467,12 @@ void main() {
     }
 
     test('small alerts count, on every app', () async {
+      // The IST day each message arrives, as an alert quotes it.
+      String day(int i) {
+        final ist = at.add(Duration(hours: i, minutes: 330));
+        return '${ist.day}-${ist.month}-${ist.year}';
+      }
+
       final shapes = <String Function(int, int)>[
         (a, r) => '₹$a debited from your account to Asha Rao',
         (a, r) => '₹$a credited to your account from Asha Rao',
@@ -473,7 +480,7 @@ void main() {
         (a, r) => 'Rs $a debited from A/c XX1234 to Asha Rao via UPI. Ref $r',
         (a, r) => 'You paid ₹$a to Asha Rao',
         (a, r) => 'You sent ₹$a to Asha Rao. UPI Ref No $r',
-        (a, r) => 'You received ₹$a from Asha Rao on 23-12-26',
+        (a, r) => 'You received ₹$a from Asha Rao on ${day(r % 100000)}',
         (a, r) => 'Paid ₹$a to Asha Rao. Avl Bal Rs 1,234.50',
         (a, r) => 'Received ₹$a from Asha Rao',
         (a, r) => 'Asha Rao paid you ₹$a',
@@ -515,5 +522,200 @@ void main() {
             sent[r.amount.value ~/ 100 - 20],
       ], isEmpty);
     });
+  });
+
+  const phonePe = 'com.phonepe.app';
+  const hdfcApp = 'com.hdfcbank.android.now';
+
+  group('two named payees join only when they agree', () {
+    test('two shops through two apps stay two payments', () async {
+      await notify(gpay, 'You paid ₹50.00 to Sharma Tea Stall');
+      await notify(phonePe, 'Paid ₹50 to Gupta Medicals', seconds: 60);
+      expect(await counted(), hasLength(2));
+    });
+
+    test('three credits from three people through three apps', () async {
+      await notify(gpay, 'You received ₹100 from Zubeda Lakdawala');
+      await notify(phonePe, 'Received ₹100 from Tenzin Wangmo', seconds: 20);
+      await notify(
+        'net.one97.paytm',
+        'Received ₹100 from Lobsang Dorje',
+        seconds: 40,
+      );
+      expect(await counted(), hasLength(3));
+    });
+
+    test('one shop spelt two ways is one payment', () async {
+      await notify(gpay, 'You paid ₹50.00 to Sharma Tea Stall');
+      await notify(phonePe, 'Paid ₹50 to SHARMA STALL', seconds: 30);
+      await expectOneCounted();
+    });
+
+    test('a UPI id against a name cannot be compared', () async {
+      await notify(gpay, 'You paid ₹50.00 to sharma.tea@okaxis');
+      await notify(phonePe, 'Paid ₹50 to Gupta Medicals', seconds: 30);
+      await expectOneCounted();
+    });
+
+    test('a bank app and another bank SMS naming two shops', () async {
+      await notify(
+        hdfcApp,
+        '₹50.00 debited from your account to Sharma Tea Stall',
+      );
+      await bankSms(
+        'Rs 50.00 debited from a/c XX9876 to Gupta Medicals. SBI',
+        seconds: 600,
+        sender: 'AD-SBIUPI',
+      );
+      expect(await counted(), hasLength(2));
+    });
+
+    test('another bank SMS first, then the bank app', () async {
+      await bankSms(
+        'Rs 50.00 debited from a/c XX9876 to Gupta Medicals. SBI',
+        seconds: 0,
+        sender: 'AD-SBIUPI',
+      );
+      await notify(
+        hdfcApp,
+        '₹50.00 debited from your account to Sharma Tea Stall',
+        seconds: 600,
+      );
+      expect(await counted(), hasLength(2));
+    });
+  });
+
+  group('a bank app that posts late', () {
+    Future<void> g() => notify(gpay, paid);
+    Future<void> s() => bankSms(
+      'Rs 45.00 debited from a/c XX1234 to Asha Rao.',
+      seconds: 5,
+      sender: 'AD-PNBSMS',
+    );
+    Future<void> p() => notify(pnbOne, bankDebit, seconds: 180);
+    for (final (name, order) in [
+      ('app, SMS, bank app', [g, s, p]),
+      ('app, bank app, SMS', [g, p, s]),
+      ('SMS, app, bank app', [s, g, p]),
+      ('SMS, bank app, app', [s, p, g]),
+      ('bank app, app, SMS', [p, g, s]),
+      ('bank app, SMS, app', [p, s, g]),
+    ]) {
+      test('counts once: $name', () async {
+        for (final step in order) {
+          await step();
+        }
+        expect(await counted(), hasLength(1));
+      });
+    }
+
+    test('a UPI app 3 minutes after the bank app and SMS', () async {
+      await notify(pnbOne, bankDebit);
+      await bankSms(
+        'Rs 45.00 debited from a/c XX1234 to Asha Rao.',
+        seconds: 5,
+        sender: 'AD-PNBSMS',
+      );
+      await notify(gpay, paid, seconds: 180);
+      await expectOneCounted();
+    });
+
+    test('a held second row counts once its own SMS comes', () async {
+      await p();
+      await g();
+      await s();
+      await bankSms(
+        'Rs 45.00 debited from a/c XX1234 to Asha Rao. Ref 634512345678',
+        seconds: 185,
+        sender: 'AD-PNBSMS',
+      );
+      expect(await counted(), hasLength(2));
+    });
+  });
+
+  group("a statement and a bank app's alert with no account", () {
+    Future<StatementPreview> statement(String bank, String? payee) =>
+        engine.previewStatement(
+          StatementReading(
+            bankId: bank.toLowerCase(),
+            accountLast4: '9876',
+            from: at,
+            to: at,
+            rows: [
+              StatementRow(
+                day: DateTime.utc(2026, 12, 23),
+                amount: const Paise(50000),
+                direction: Direction.debit,
+                balance: const Paise(100000),
+                payee: payee == null ? null : CounterpartyName.tryFrom(payee),
+                reference: null,
+                positionInDay: 0,
+              ),
+            ],
+            unreadable: 0,
+          ),
+          bank: bank,
+          accountLast4: '9876',
+        );
+
+    const alert = '₹500.00 debited from your account to Sharma Tea Stall';
+
+    test("another bank's line to another shop is added", () async {
+      await notify(hdfcApp, alert);
+      expect((await statement('SBI', 'GUPTA MEDICALS')).toAdd, 1);
+      expect((await statement('SBI', null)).toAdd, 1);
+      expect((await statement('SBI', 'SHARMA TEA')).toAdd, 0);
+    });
+
+    test("the app bank's own line matches as before", () async {
+      await notify(hdfcApp, alert);
+      expect((await statement('HDFC Bank', 'GUPTA MEDICALS')).toAdd, 0);
+    });
+  });
+
+  group('a strict notification in doubt is held', () {
+    for (final (title, body) in [
+      ('Pay Asha Rao again?', 'You paid ₹200 to Asha Rao on 23-11-26'),
+      ('', 'You paid ₹200 to Asha Rao yesterday'),
+      ('', 'You sent ₹200 to Asha Rao 5 days ago'),
+      ('', 'You received ₹500 from Asha Rao request'),
+      ('Payment processing', 'You paid ₹200 to Asha Rao'),
+      ('Personal loan', '₹50,000 credited to your account by Navi instantly'),
+      ('', 'Received ₹500 from Navi Loan this festive season'),
+      ('', 'You paid ₹200 to Asha Rao tomorrow'),
+      ('', 'You paid ₹200 to Asha Rao last week'),
+      ('', 'You sent ₹200 to Asha Rao, pending'),
+      ('', 'You paid ₹200 to Asha Rao. Pay again'),
+      ('', 'You received ₹500 from Asha Rao reward'),
+      ('', '₹500 credited to your account from Navi Rewards'),
+      ('Reminder', 'You paid ₹200 to Asha Rao'),
+      ('Offer', 'You received ₹500 from Navi'),
+      ('Monthly summary', 'You paid ₹2,000 to Asha Rao'),
+      ('', 'You paid ₹200 to Asha Rao on 01-12-2026'),
+      ('', 'You paid ₹200 to Asha Rao on 25 Dec'),
+      ('', 'You paid ₹200 to Asha Rao - win at HDFC Bank'),
+      ('', 'Paid ₹200 to Asha Rao in November'),
+      ('', 'You received ₹500 from Asha Rao, accept now'),
+      ('Collect request', 'Received ₹500 from Asha Rao'),
+    ]) {
+      test('"$title": "$body"', () async {
+        await notify('com.naviapp', body, title: title);
+        expect(await counted(), isEmpty);
+      });
+    }
+
+    for (final (title, body) in [
+      ('', 'You paid ₹200 to Asha Rao on 23-12-26'),
+      ('', 'You paid ₹200 to Asha Rao on 22 Dec 2026'),
+      ('Payment successful', 'You paid ₹200 to Asha Rao'),
+      ('Money received', 'Asha Rao paid you ₹200'),
+      ('Navi', 'Paid ₹200 to Asha Rao'),
+      ('₹200 paid', 'You paid ₹200 to Asha Rao'),
+    ]) {
+      test('a plain one counts: "$title": "$body"', () async {
+        await notify('com.naviapp', body, title: title);
+        expect(await counted(), hasLength(1));
+      });
+    }
   });
 }
