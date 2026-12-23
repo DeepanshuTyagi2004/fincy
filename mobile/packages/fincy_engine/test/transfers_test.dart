@@ -318,6 +318,152 @@ void main() {
     },
   );
 
+  group(
+    'two payments naming different parties are no self-transfer (#208)',
+    () {
+      Map<int, TransferMark> legs({
+        String? paid,
+        String? got,
+        String? paidUpi,
+        String? gotUpi,
+        String? reference,
+        String? user,
+      }) => run([
+        txn(
+          1,
+          Direction.debit,
+          account: '1111',
+          counterparty: paid,
+          upiId: paidUpi,
+          reference: reference,
+        ),
+        txn(
+          2,
+          Direction.credit,
+          account: '2222',
+          counterparty: got,
+          upiId: gotUpi,
+          reference: reference,
+          at: const Duration(minutes: 5),
+        ),
+      ], user: user);
+      bool paired(Map<int, TransferMark> m) => m[1]?.kind == TransferKind.pair;
+
+      test('different names, UPI ids or both do not pair', () {
+        expect(legs(paid: 'SHARMA STORES', got: 'PRIYA NAIR'), isEmpty);
+        expect(legs(paid: 'RAVI', got: 'PRIYA', user: 'Asha Verma'), isEmpty);
+        expect(legs(paidUpi: 'ravi@okaxis', gotUpi: 'priya@ybl'), isEmpty);
+        expect(
+          legs(paidUpi: '9812345678@ybl', gotUpi: '9899999999@ybl'),
+          isEmpty,
+        );
+        expect(legs(paidUpi: 'chaiwala@ybl', got: 'PRIYA NAIR'), isEmpty);
+        // A UPI id in the name field reads as one.
+        expect(legs(paid: 'irctc@sbi', got: 'PRIYA NAIR'), isEmpty);
+      });
+
+      test('a shared bank reference pairs whatever the names say', () {
+        expect(
+          paired(legs(paid: 'RAVI', got: 'PRIYA', reference: '600000000001')),
+          isTrue,
+        );
+      });
+
+      test('a leg that names nobody pairs', () {
+        expect(paired(legs(paid: 'PRIYA NAIR')), isTrue);
+        expect(paired(legs(got: 'PRIYA NAIR')), isTrue);
+        for (final nobody in [
+          'HDFC BANK',
+          'HDFC',
+          'A/c XX2222',
+          'Self',
+          'IMPS',
+        ]) {
+          expect(
+            paired(legs(paid: nobody, got: 'PRIYA NAIR')),
+            isTrue,
+            reason: nobody,
+          );
+        }
+        expect(paired(legs(paid: 'ODDITY', gotUpi: 'self@okicici')), isTrue);
+        // A phone-number UPI id cannot be compared with a name.
+        expect(
+          paired(legs(paidUpi: '9812345678@ybl', got: 'PRIYA NAIR')),
+          isTrue,
+        );
+      });
+
+      test('one party spelt two ways pairs, without a known user name', () {
+        for (final (paid, got) in [
+          ('DEEPANSHU TYAGI', 'DEEPANSHU TY'),
+          ('TYAGI DEEPANSHU', 'Mr Deepanshu Tyagi'),
+          ('D TYAGI', 'DEEPANSHU TYAGI'),
+          ('DEEPANSHUTYAGI', 'DEEPANSHU'),
+          ('MOHD ARIF', 'MOHAMMED A'),
+        ]) {
+          expect(
+            paired(legs(paid: paid, got: got)),
+            isTrue,
+            reason: '$paid / $got',
+          );
+        }
+        expect(
+          paired(legs(paidUpi: 'asha.verma@okicici', got: 'ASHA VERMA')),
+          isTrue,
+        );
+        expect(
+          paired(legs(paidUpi: 'asha99@okicici', gotUpi: 'asha@okhdfc')),
+          isTrue,
+        );
+        expect(
+          paired(
+            legs(paidUpi: '9812345678@ybl', gotUpi: '9812345678-2@okaxis'),
+          ),
+          isTrue,
+        );
+      });
+
+      test("a leg naming the user, or the user's UPI id, is no conflict", () {
+        expect(
+          paired(legs(paid: 'ASHA VE', got: 'PRIYA', user: 'Asha Verma')),
+          isTrue,
+        );
+        expect(
+          paired(
+            legs(paid: 'PRIYA', got: 'MRS ASHA VERMA', user: 'Asha Verma'),
+          ),
+          isTrue,
+        );
+        expect(
+          paired(legs(paidUpi: 'asha99@ybl', got: 'PRIYA', user: 'Asha Verma')),
+          isTrue,
+        );
+      });
+
+      test('a refused credit leaves the debit free for a better one', () {
+        final marks = run([
+          txn(1, Direction.debit, account: '1111', counterparty: 'PRIYA'),
+          txn(
+            2,
+            Direction.credit,
+            account: '2222',
+            counterparty: 'RAVI',
+            at: const Duration(minutes: 1),
+          ),
+          txn(
+            3,
+            Direction.credit,
+            account: '3333',
+            counterparty: 'PRIYA',
+            at: const Duration(minutes: 20),
+          ),
+        ]);
+        expect(marks.keys, {1, 3});
+        expect(marks[1]!.linkedId, 3);
+      });
+    },
+  );
+
   test('card bill beats pair beats own name', () {
     final marks = run([
       txn(1, Direction.debit, account: '1111', counterparty: 'CRED CLUB'),

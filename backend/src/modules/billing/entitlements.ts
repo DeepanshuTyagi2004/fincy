@@ -60,11 +60,23 @@ async function moveReferral(em: EntityManager, userId: string, before: number, a
   if (unused > 0) row.validUntil = new Date(after + unused);
 }
 
+/** For a user whose last purchase moved away (only ever after its period ended): the `store` row gives nothing. */
+async function dropStoreEntitlement(em: EntityManager, userId: string, actor: EventActor, reason: string): Promise<void> {
+  // A live account that held a purchase always has this row.
+  const row = await em.findOneOrFail(EntitlementSchema, { user: userId, entitlement: PREMIUM, source: 'store' });
+  const from = row.state;
+  if (ACCESS_STATE_LIST.includes(from)) row.state = 'expired';
+  const purchaseId = row.sourcePurchase!.id;
+  row.sourcePurchase = null;
+  writeEvent(em, { userId, purchaseId, from, to: row.state, reason, actor });
+}
+
 /**
  * Rebuilds the user's `store` entitlement from their purchases: the purchase
  * that grants access for longest wins, else the one that ends last. Writes an
- * `entitlement_events` row when the state changes. Call inside a transaction
- * after `lockUser`, and only for a user that has at least one purchase.
+ * `entitlement_events` row when the state changes, and always when the last
+ * purchase has moved to another account. Call inside a transaction after
+ * `lockUser`.
  */
 export async function recomputeStoreEntitlement(
   em: EntityManager,
@@ -74,6 +86,7 @@ export async function recomputeStoreEntitlement(
   now: Date,
 ): Promise<void> {
   const purchases = await em.find(StorePurchaseSchema, { user: userId });
+  if (purchases.length === 0) return dropStoreEntitlement(em, userId, actor, reason);
   const granting = purchases.filter((p) => grantsAccess(p.state, p.expiresAt, now));
   const pool = granting.length > 0 ? granting : purchases;
   const best = pool.reduce((a, b) => (ms(b.expiresAt) > ms(a.expiresAt) ? b : a));

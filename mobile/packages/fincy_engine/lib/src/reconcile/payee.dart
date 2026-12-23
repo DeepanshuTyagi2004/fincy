@@ -69,6 +69,57 @@ bool _wordInHandle(String? name, String? upi) {
   return _nameWords(name).any(handle.contains);
 }
 
+/// Words that make a name a bank, an account or a way of paying, not a party.
+final _notAParty = RegExp(
+  r'\b(bank|a/?c|acct|account|self|own|neft|imps|rtgs|upi|transfer)\b',
+  caseSensitive: false,
+);
+
+/// What identifies the party [p] names: words of its name and UPI handle, and
+/// the number of a phone-number handle. A name in [banks] identifies nobody.
+({Set<String> words, Set<String> numbers}) _partyIds(
+  Payee p,
+  Set<String> banks,
+) {
+  final words = <String>{};
+  final numbers = <String>{};
+  final name = p.name;
+  final named = name != null && name.contains('@');
+  if (name != null && !named && !_notAParty.hasMatch(name)) {
+    words.addAll(_nameWords(name).difference(banks));
+  }
+  for (final upi in [if (named) name, p.upi]) {
+    if (upi == null) continue;
+    final handle = upi.toLowerCase().split('@').first;
+    final letters = handle.replaceAll(RegExp(r'[^a-z]'), '');
+    final digits = handle.replaceAll(RegExp(r'[^0-9]'), '');
+    if (_notAParty.hasMatch(handle)) continue;
+    if (letters.length >= 3) {
+      words.add(letters);
+    } else if (digits.isNotEmpty) {
+      numbers.add(digits);
+    }
+  }
+  return (words: words, numbers: numbers);
+}
+
+bool _overlap(Set<String> a, Set<String> b) =>
+    a.any((x) => b.any((y) => x.contains(y) || y.contains(x)));
+
+/// Whether [a] and [b], the two other parties of a possible self-transfer,
+/// are both named and not as one party (#208). Stricter than
+/// [PayeeBook.conflict], where "cannot tell" covers one payment spelt by two
+/// apps: here a shop and a person differ. One shared word (or one inside the
+/// other) is one party, and a phone number cannot be compared with a name.
+bool differentParties(Payee a, Payee b, {Set<String> banks = const {}}) {
+  final (x, y) = (_partyIds(a, banks), _partyIds(b, banks));
+  if (_overlap(x.numbers, y.numbers)) return false;
+  if (x.words.isNotEmpty && y.words.isNotEmpty) {
+    return !_overlap(x.words, y.words);
+  }
+  return x.numbers.isNotEmpty && y.numbers.isNotEmpty;
+}
+
 /// A payee read once: its directory merchant, if it has one.
 typedef ResolvedPayee = ({Payee payee, Merchant? merchant});
 

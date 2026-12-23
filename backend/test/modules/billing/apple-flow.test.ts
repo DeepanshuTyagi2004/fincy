@@ -41,10 +41,15 @@ const verifier = (...sides: AppleSide[]) => createAppleVerifierFrom(() => sides)
 
 describe('appleEnvironments', () => {
   it('production needs the app id, sandbox needs the flag, production comes first', () => {
-    expect(appleEnvironments({ appId: 1, allowSandbox: true })).toEqual(['production', 'sandbox']);
-    expect(appleEnvironments({ appId: 1, allowSandbox: false })).toEqual(['production']);
-    expect(appleEnvironments({ appId: undefined, allowSandbox: true })).toEqual(['sandbox']);
-    expect(appleEnvironments({ appId: undefined, allowSandbox: false })).toEqual([]);
+    expect(appleEnvironments({ appId: 1, allowSandbox: true, reviewers: [] })).toEqual(['production', 'sandbox']);
+    expect(appleEnvironments({ appId: 1, allowSandbox: false, reviewers: [] })).toEqual(['production']);
+    expect(appleEnvironments({ appId: undefined, allowSandbox: true, reviewers: [] })).toEqual(['sandbox']);
+    expect(appleEnvironments({ appId: undefined, allowSandbox: false, reviewers: [] })).toEqual([]);
+  });
+
+  it('store reviewers need sandbox verification too, still after production', () => {
+    expect(appleEnvironments({ appId: 1, allowSandbox: false, reviewers: ['id'] })).toEqual(['production', 'sandbox']);
+    expect(appleEnvironments({ appId: 1, allowSandbox: false, reviewers: [] })).toEqual(['production']);
   });
 });
 

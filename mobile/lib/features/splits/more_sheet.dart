@@ -11,6 +11,7 @@ enum MoreAction {
   markTransfer,
   notTransfer,
   looksRight,
+  editEntry,
   deleteEntry,
 }
 
@@ -19,7 +20,8 @@ enum MoreAction {
 /// A [transfer] offers "Not a self-transfer", any other payment offers "Mark
 /// as self-transfer"; [unsure] adds "Looks right", or [looksRightLabel]
 /// when given (a held guess confirms in words about its direction). A
-/// [manual] entry (added by hand) adds "Delete entry" (#202).
+/// [manual] entry (added by hand) adds "Delete entry" (#202) and, unless it is
+/// the [cashPart] of a split, "Edit name and note".
 Future<MoreAction?> showMoreSheet(
   BuildContext context, {
   required bool transfer,
@@ -59,6 +61,12 @@ Future<MoreAction?> showMoreSheet(
             icon: Icons.check_circle_outline_rounded,
             title: looksRightLabel ?? l10n.txnLooksRight,
             onTap: () => Navigator.of(sheet).pop(MoreAction.looksRight),
+          ),
+        if (manual && !cashPart)
+          ListRow(
+            icon: Icons.edit_outlined,
+            title: l10n.txnEditEntry,
+            onTap: () => Navigator.of(sheet).pop(MoreAction.editEntry),
           ),
         if (manual)
           ListRow(

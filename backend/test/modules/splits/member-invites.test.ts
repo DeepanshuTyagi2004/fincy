@@ -428,13 +428,15 @@ describe('settling with a member who left', () => {
     const l = await user();
     const gid = await groupOf(a.id);
     await addMember(db.orm.em.fork(), gid, l.id);
-    // Nets cancel (l owes a 500, a owes l 500), so l may leave; deleting the second split revives a debt.
+    // Nets cancel (l owes a 500, a owes l 500), so l may leave.
     const one = await send('post', '/v1/splits', a.id, { groupId: gid, ...split(a.id, l.id) });
     const two = await send('post', '/v1/splits', l.id, { groupId: gid, ...split(l.id, a.id) });
     expect(one.status).toBe(201);
     expect(two.status).toBe(201);
     expect((await send('delete', `/v1/groups/${gid}/members/${l.id}`, l.id)).status).toBe(204);
-    expect((await send('delete', `/v1/splits/${two.body.id}`, a.id)).status).toBe(204);
+    // Deleting the second split would revive the debt (#209), so only data from before that rule holds one.
+    expect((await send('delete', `/v1/splits/${two.body.id}`, a.id)).body.error).toBe('left_member_owes');
+    await sql('update splits set deleted_at = now() where id = ?', [two.body.id]);
     const blocked = await send('delete', `/v1/groups/${gid}`, a.id);
     expect(blocked.status).toBe(409);
     expect(blocked.body.error).toBe('balance_not_settled');

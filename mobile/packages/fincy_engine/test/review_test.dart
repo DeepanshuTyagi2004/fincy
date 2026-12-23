@@ -210,7 +210,7 @@ void main() {
 
     test('an excluded row never pairs as a transfer', () async {
       await engine.ingest([
-        sms('AD-HDFCBK', 'Rs 500.00 debited from A/c XX1111 towards ODDITY'),
+        sms('AD-HDFCBK', 'Rs 500.00 debited from A/c XX1111 towards ASHA'),
         sms('AD-HDFCBK', 'Rs 500.00 credited to A/c XX2222 from ASHA RAO'),
       ]);
       expect((await ledger()).every((e) => e.transfer != null), isTrue);

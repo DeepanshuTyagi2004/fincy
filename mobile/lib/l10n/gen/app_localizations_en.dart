@@ -2349,6 +2349,14 @@ class AppLocalizationsEn extends AppLocalizations {
       'Your earlier try was saved. These changes were not.';
 
   @override
+  String get splitsLeftMemberOwes =>
+      'Nothing was changed: someone who left the group would owe money. Add them back to the group first.';
+
+  @override
+  String get splitsDeletedGroupOwes =>
+      'Nothing was changed: the group is deleted, and someone in it would owe money.';
+
+  @override
   String get splitsSaveFailed => 'Could not save the split. Try again.';
 
   @override
@@ -3792,6 +3800,10 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get saveErrorMessage =>
       'Something went wrong reading the data on this phone.';
+
+  @override
+  String get saveNoFreeTips =>
+      'No free tips are left this month. They open again next month.';
 
   @override
   String get saveEmptyTitle => 'Nothing to suggest yet';
@@ -6192,6 +6204,9 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get statementPreviewFailed =>
       'Couldn\'t check this statement. Try again.';
+
+  @override
+  String get txnEditEntry => 'Edit name and note';
 
   @override
   String get txnDeleteEntry => 'Delete entry';

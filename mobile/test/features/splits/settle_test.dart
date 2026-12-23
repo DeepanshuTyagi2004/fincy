@@ -4,7 +4,7 @@ import 'package:fincy/app/api/api_exception.dart';
 import 'package:fincy/app/local_data.dart';
 import 'package:fincy/features/splits/person_page.dart';
 import 'package:fincy/features/splits/settle_page.dart';
-import 'package:fincy/features/splits/settle_tries.dart';
+import 'package:fincy/features/splits/save_tries.dart';
 import 'package:fincy/features/splits/url_opener.dart';
 import 'package:fincy/widgets/states.dart';
 import 'package:flutter/material.dart';
@@ -24,11 +24,10 @@ FakeApi _api() =>
 class _NoTries extends MemoryKeyStore {
   @override
   Future<List<int>?> read(String name) async =>
-      name == settleTriesKey ? throw StateError('locked') : super.read(name);
+      name == saveTriesKey ? throw StateError('locked') : super.read(name);
 
   @override
-  Future<void> write(String name, List<int> value) async =>
-      name == settleTriesKey
+  Future<void> write(String name, List<int> value) async => name == saveTriesKey
       ? throw StateError('locked')
       : super.write(name, value);
 }
@@ -294,13 +293,13 @@ void main() {
       final api = splitsApi()..reply('POST', '/v1/settlements', [lost]);
       final keys = await openSplits(tester, api, location: '/person/$rohanId');
       await record(tester, api);
-      expect(keys.values[settleTriesKey], isNotEmpty);
+      expect(keys.values[saveTriesKey], isNotEmpty);
       final wipe = FutureProvider<void>(wipeLocalData);
       final scope = ProviderScope.containerOf(
         tester.element(find.byType(SettlePage)),
       );
       await tester.runAsync(() => scope.read(wipe.future));
-      expect(keys.values[settleTriesKey], isEmpty);
+      expect(keys.values[saveTriesKey], isEmpty);
     });
 
     shellTest('a key store that fails does not stop a settle-up', (

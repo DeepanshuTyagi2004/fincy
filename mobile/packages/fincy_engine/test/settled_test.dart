@@ -35,7 +35,7 @@ void main() {
       id: 4,
       sms: sms('Rs 300.00 credited to A/c XX2222 from ASHA RAO', 4, minute: 2),
     ),
-    (id: 3, sms: sms('Rs 300.00 debited from A/c XX1111 towards ODDITY', 3)),
+    (id: 3, sms: sms('Rs 300.00 debited from A/c XX1111 towards ASHA RAO', 3)),
     (
       id: 2,
       sms: sms('Rs 100.00 debited from A/c XX1111 towards SHOP', 2, minute: 9),

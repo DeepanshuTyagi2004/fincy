@@ -15,7 +15,6 @@ export const REGISTRY_CATEGORIES = [
   'entertainment',
   'travel',
   'personal_transfer',
-  'investments',
   'other',
 ] as const;
 export type RegistryCategory = (typeof REGISTRY_CATEGORIES)[number];

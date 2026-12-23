@@ -4018,6 +4018,18 @@ abstract class AppLocalizations {
   /// **'Your earlier try was saved. These changes were not.'**
   String get splitsAlreadySaved;
 
+  /// The server refused a split, edit, delete or settle-up that would put someone who left the group in debt.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing was changed: someone who left the group would owe money. Add them back to the group first.'**
+  String get splitsLeftMemberOwes;
+
+  /// The same refusal in a deleted group, where nobody can be added back.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing was changed: the group is deleted, and someone in it would owe money.'**
+  String get splitsDeletedGroupOwes;
+
   /// Splits: Could not save the split. Try again.
   ///
   /// In en, this message translates to:
@@ -6356,6 +6368,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Something went wrong reading the data on this phone.'**
   String get saveErrorMessage;
+
+  /// Save more, Free plan: shown when every open place was used with Not for me this month.
+  ///
+  /// In en, this message translates to:
+  /// **'No free tips are left this month. They open again next month.'**
+  String get saveNoFreeTips;
 
   /// Save more: shown when there are no tips.
   ///
@@ -9940,6 +9958,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Couldn\'t check this statement. Try again.'**
   String get statementPreviewFailed;
+
+  /// Transaction More menu: change the name and note of a hand-added entry.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit name and note'**
+  String get txnEditEntry;
 
   /// More sheet: delete an entry the user added by hand.
   ///

@@ -79,7 +79,9 @@ SavingsReport _report(
   bool settled = true,
   int? rate = 18,
   int? reach = 26,
+  int dismissed = 0,
 }) => SavingsReport(
+  dismissedThisMonth: dismissed,
   tips: tips,
   totalMonthly: Paise(tips.fold(0, (s, t) => s + t.monthlySaving.value)),
   settled: settled,
@@ -164,6 +166,66 @@ void main() {
       await tester.tap(find.text('Unlock with Premium'));
       await tester.pumpAndSettle();
       expect(find.byType(PaywallPage), findsOneWidget);
+    });
+  });
+
+  group('Free plan after "Not for me" (#211)', () {
+    shellTest('a dismissal keeps its free place this month', (tester) async {
+      await _open(
+        tester,
+        overrides: [_reportOf(_report(five.sublist(1), dismissed: 1))],
+      );
+      expect(find.text('See the payments'), findsNWidgets(2));
+      expect(find.text('Is netflix still worth it?'), findsOneWidget);
+      expect(find.textContaining('2 more tips'), findsOneWidget);
+      expect(find.textContaining('No free tips are left'), findsNothing);
+    });
+
+    for (final used in [3, 4]) {
+      shellTest('$used used: all locked, with a reason and Unlock', (
+        tester,
+      ) async {
+        await _open(
+          tester,
+          overrides: [_reportOf(_report(five, dismissed: used))],
+        );
+        expect(find.text('See the payments'), findsNothing);
+        expect(
+          find.text(
+            'No free tips are left this month. They open again next month.',
+          ),
+          findsOneWidget,
+        );
+        expect(find.textContaining('5 more tips'), findsOneWidget);
+        expect(find.text('Unlock with Premium'), findsOneWidget);
+        // The gauge has no payments to open, so it is not a button.
+        await tester.tap(find.text('from 18%'));
+        await tester.pumpAndSettle();
+        expect(find.byType(TransactionsPage), findsNothing);
+        expect(
+          _labelled('Savings rate 18 percent now, 26 percent with the changes'),
+          findsOneWidget,
+        );
+        expect(tester.takeException(), isNull);
+      });
+    }
+
+    shellTest('with a tip open the gauge lists its payments', (tester) async {
+      await _open(tester, overrides: [_reportOf(_report(five, dismissed: 2))]);
+      await tester.tap(find.text('from 18%'));
+      await tester.pumpAndSettle();
+      expect(find.byType(TransactionsPage), findsOneWidget);
+    });
+
+    shellTest('Premium is not affected', (tester) async {
+      await _open(
+        tester,
+        premium: true,
+        size: const Size(390, 4000),
+        overrides: [_reportOf(_report(five, dismissed: 3))],
+      );
+      expect(find.text('See the payments'), findsNWidgets(5));
+      expect(find.textContaining('No free tips'), findsNothing);
     });
   });
 
@@ -507,6 +569,8 @@ void main() {
       expect(find.text('Nothing to suggest yet'), findsOneWidget);
       final report = await tester.runAsync(() => engine.savingsTips(now));
       expect(report!.tips, isEmpty);
+      // Stamped with the app's clock, so it uses a free place of this month.
+      expect(report.dismissedThisMonth, 1);
     });
   });
 

@@ -19,13 +19,17 @@ export interface AppleSide {
 
 /**
  * Environments we accept, production first. Production needs the numeric app id
- * (Apple requires it); sandbox only when allowed. Sandbox never passes in
- * production unless `STORE_ALLOW_SANDBOX` is on (config rejects that combination).
+ * (Apple requires it); sandbox when allowed for everyone, or when there are store
+ * reviewers, whose accounts alone may then use it (`service.ts` refuses the rest).
  */
-export function appleEnvironments(c: { appId: number | undefined; allowSandbox: boolean }): ('production' | 'sandbox')[] {
+export function appleEnvironments(c: {
+  appId: number | undefined;
+  allowSandbox: boolean;
+  reviewers: readonly string[];
+}): ('production' | 'sandbox')[] {
   const list: ('production' | 'sandbox')[] = [];
   if (c.appId !== undefined) list.push('production');
-  if (c.allowSandbox) list.push('sandbox');
+  if (c.allowSandbox || c.reviewers.length > 0) list.push('sandbox');
   return list;
 }
 

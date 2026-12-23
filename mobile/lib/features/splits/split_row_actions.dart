@@ -19,6 +19,7 @@ import 'split_form.dart' show SplitNewArgs, SplitResult;
 import 'split_link.dart';
 import 'splits_models.dart';
 import 'splits_repository.dart';
+import 'splits_widgets.dart';
 
 /// Edits a saved split in the drawer; true when it was saved.
 Future<bool> editSplitRow(
@@ -46,16 +47,19 @@ Future<bool> deleteSplitRow(
   Expense e,
 ) async {
   final messenger = ScaffoldMessenger.of(context);
-  final message = AppLocalizations.of(context).splitDeleteFailed;
+  final l10n = AppLocalizations.of(context);
   try {
     await deleteSplitLinked(
       ref.read(splitsRepositoryProvider),
       ref.read(engineProvider),
       e.id,
     );
-  } on Object {
+  } on Object catch (e) {
     refreshSplits(ref);
-    showFincySnack(messenger, message);
+    showFincySnack(
+      messenger,
+      outOfGroupMessage(l10n, e) ?? l10n.splitDeleteFailed,
+    );
     return false;
   }
   refreshSplits(ref);

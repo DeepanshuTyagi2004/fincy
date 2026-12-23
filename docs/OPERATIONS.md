@@ -49,6 +49,24 @@ npm --prefix backend run comp:revoke -- --phone +919876543210
 cd backend && npx dotenvx run -f .env.production -- npx tsx src/cli/comp.ts grant --phone +91… --reason "…"
 ```
 
+## Store review: let a reviewer buy with sandbox purchases
+
+Apple reviews the app with sandbox purchases, and Google review and license testers use test purchases. Production refuses both, except from the accounts listed in `STORE_REVIEWER_USER_IDS` (`DECISIONS.md` #206, `SECURITY.md` §4.6).
+
+**Before submitting a build for review**
+
+1. Make the review account: sign in to the production app with the sign-in details you will give the reviewer in App Store Connect ("App Review Information") or the Play Console ("App access").
+2. Find its user id, in the production database: `select id from users where phone = '+91…' and deleted_at is null;`
+3. Set `STORE_REVIEWER_USER_IDS` in the production environment to that id (several: separate them with commas, nothing else). The server refuses to start on a value that is not a list of ids. Ids are personal data: do not paste them into tickets, chat or logs.
+4. Restart the backend. Leave `STORE_ALLOW_SANDBOX` unset; `true` is refused in production.
+5. Check that `APPLE_APP_ID` is set and that App Store Connect has the sandbox notification URL set to `/v1/webhooks/apple`.
+6. Check that the review account is Free, so the reviewer can see the paywall and buy.
+
+**After the review**
+
+- Clear `STORE_REVIEWER_USER_IDS` and restart. Sandbox access already granted lasts only to the end of its short sandbox period; renewals are refused from then on.
+- A reviewer who deletes the review account (Apple often tests deletion) and signs up again gets a new user id: add it.
+
 ## Sign a release build (Android)
 
 A release build stops without the release key. The key is made once by the owner and never goes in the repo (`key.properties`, `*.jks` and `*.keystore` are git-ignored).

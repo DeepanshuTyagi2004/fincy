@@ -77,10 +77,10 @@ describe('summarise rounding', () => {
 });
 
 describe('POST /v1/registry/votes', () => {
-  it('refuses a health vote: medical categories are never shared (#20)', async () => {
+  it('refuses health and investments votes: never shared (#20, #213)', async () => {
     const u = await voter();
     await vote(u.auth, HASH, 'health').expect(400);
-    await vote(u.auth, HASH, 'investments').expect(204);
+    await vote(u.auth, HASH, 'investments').expect(400);
   });
 
   it('401 without token', async () => {
