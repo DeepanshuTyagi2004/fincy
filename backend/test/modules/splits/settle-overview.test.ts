@@ -235,6 +235,36 @@ describe('a settle-up from Overview (no group)', () => {
     expect((await parts(a, b)).filter(([g]) => g === flat || g === trip)).toEqual([]);
   });
 
+  it.each([
+    { name: 'from Overview', inGroup: [false, false] },
+    { name: 'in the group', inGroup: [true, true] },
+    { name: 'from both', inGroup: [false, true] },
+  ])('a deleted account is never overpaid by two settle-ups $name at the same time', async ({ inGroup }) => {
+    const [a, b] = await pair();
+    const flat = await group('Flat', a, b);
+    await owes(b, a, 40000, flat);
+    await sql('update users set deleted_at = now() where id = ?', [b.id]);
+    const holder = new pg.Client({ connectionString: db.url });
+    await holder.connect();
+    await holder.query('begin');
+    await holder.query('lock table settlements in exclusive mode');
+    const both = Promise.all(
+      inGroup.map((grouped) =>
+        settle(a, b, 40000, 'received', { clientId: crypto.randomUUID(), ...(grouped ? { groupId: flat } : {}) }),
+      ),
+    );
+    for (let waiting = 0; waiting < 2; ) {
+      await new Promise((r) => setTimeout(r, 20));
+      const [row] = await sql(`select count(*)::int as n from pg_stat_activity where datname = current_database() and wait_event_type = 'Lock'`);
+      waiting = row!.n as number;
+    }
+    await holder.query('commit');
+    await holder.end();
+    expect((await both).map((r) => r.status).sort()).toEqual([201, 400]);
+    expect(await stored(a)).toBe(1);
+    expect(await parts(a, b)).toEqual([]);
+  });
+
   it.each(['group row', 'whole settle-up'])('deleting a %s removes every part; the push names the settle-up', async (what) => {
     const { a, b, flat, trip } = await mixed();
     const id = (await settle(a, b, 40000, 'received')).body.id as string;
