@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:math';
 
 import 'package:crypto/crypto.dart';
 import 'package:drift/drift.dart';
@@ -62,13 +63,20 @@ final class _Planned {
 final class _Ledger {
   _Ledger(
     this.row, {
+    required this.days,
     required this.typedIn,
     this.byCard = false,
     this.cash = false,
-  }) : day = _istDay(row.occurredAt);
+  });
 
   final TxnRow row;
-  final DateTime day;
+
+  /// The row's day and its copies': the statement may date the payment by any.
+  final List<DateTime> days;
+
+  /// How far [day] is from the nearest of [days].
+  int daysFrom(DateTime day) =>
+      days.map((d) => d.difference(day).inDays.abs()).reduce(min);
 
   /// The user typed this row in: no message stands behind it.
   final bool typedIn;
@@ -126,15 +134,24 @@ Future<List<_Planned>> _plan(
   final from = rows.map((r) => r.day).reduce((a, b) => a.isBefore(b) ? a : b);
   final to = rows.map((r) => r.day).reduce((a, b) => a.isAfter(b) ? a : b);
   const margin = Duration(days: _dayTolerance + 1);
+  final copies = await sameCopies(db);
+  final copyDays = <int, List<DateTime>>{};
+  for (final c in await (db.select(
+    db.transactions,
+  )..where((t) => t.id.isIn(copies.keys))).get()) {
+    (copyDays[rootOf(copies, c.id)] ??= []).add(_istDay(c.occurredAt));
+  }
   final inRange =
       await (db.select(db.transactions)..where(
             (t) =>
+                // A kept row may be out of range while a copy of it is not.
+                t.id.isIn(copyDays.keys) |
                 t.occurredAt.isBiggerOrEqualValue(
-                  from.subtract(margin + _istOffset),
-                ) &
-                t.occurredAt.isSmallerThanValue(
-                  to.add(margin + const Duration(days: 1)),
-                ),
+                      from.subtract(margin + _istOffset),
+                    ) &
+                    t.occurredAt.isSmallerThanValue(
+                      to.add(margin + const Duration(days: 1)),
+                    ),
           ))
           .get();
   final stamps = await _stampsOf(db, [for (final t in inRange) t.id]);
@@ -144,7 +161,6 @@ Future<List<_Planned>> _plan(
   // card payment of the same bank counts too, whatever ending it names. A card
   // payment that names none may be a credit card's: it never counts.
   final cash = await cashParts(db);
-  final copies = await sameCopies(db);
   _Ledger? candidate(TxnRow t) {
     // Cash of a split share: no bank ever lists it. A copy is the payment it
     // is linked to, listed once.
@@ -159,10 +175,12 @@ Future<List<_Planned>> _plan(
             (t.accountLast4 == null
                 ? typedIn || debitCard || t.method != PaymentMethod.card.name
                 : sameAccount(t.accountLast4, accountLast4)));
-    if (onAccount) return _Ledger(t, typedIn: typedIn);
+    final days = [_istDay(t.occurredAt), ...?copyDays[t.id]];
+    if (onAccount) return _Ledger(t, days: days, typedIn: typedIn);
     return debitCard && sameBank
         ? _Ledger(
             t,
+            days: days,
             typedIn: false,
             byCard: true,
             cash: events!.any(isCashTemplateId),
@@ -188,7 +206,7 @@ Future<List<_Planned>> _plan(
       !used.contains(l.row.id) &&
       l.row.direction == p.row.direction.name &&
       l.row.amountPaise == p.row.amount.value &&
-      l.day.difference(p.row.day).inDays.abs() <= _dayTolerance;
+      l.daysFrom(p.row.day) <= _dayTolerance;
 
   bool sameUtr(_Planned p, _Ledger l) {
     final ref = p.row.reference;
@@ -211,11 +229,7 @@ Future<List<_Planned>> _plan(
       options.sort((a, b) {
         // A row a message made is the likelier payment than one typed in.
         if (a.typedIn != b.typedIn) return a.typedIn ? 1 : -1;
-        final byDay = a.day
-            .difference(p.row.day)
-            .inDays
-            .abs()
-            .compareTo(b.day.difference(p.row.day).inDays.abs());
+        final byDay = a.daysFrom(p.row.day).compareTo(b.daysFrom(p.row.day));
         return byDay != 0 ? byDay : a.row.id.compareTo(b.row.id);
       });
       final pick = options.first;

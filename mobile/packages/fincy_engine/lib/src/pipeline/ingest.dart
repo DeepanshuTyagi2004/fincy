@@ -24,6 +24,7 @@ import '../reconcile/payee.dart';
 import '../reconcile/reconciler.dart';
 import '../store/database.dart';
 import 'cash_parts.dart';
+import 'same_payment.dart';
 
 enum IngestResult { parsed, duplicate, nonFinancial, rejected, unknown }
 
@@ -655,7 +656,7 @@ Future<void> _refreshGuess(
 String _holdOf(int typedId) => 'typed_hold:$typedId';
 
 /// The entries the user typed: no message made them. A split's cash part is
-/// not one.
+/// not one, nor is a copy: its messages are on the payment it is linked to.
 Future<List<TxnRow>> typedEntries(FincyDatabase db) async {
   final rows =
       await (db.select(db.transactions)..where(
@@ -666,9 +667,10 @@ Future<List<TxnRow>> typedEntries(FincyDatabase db) async {
           .get();
   if (rows.isEmpty) return const [];
   final cash = await cashParts(db);
+  final copies = await sameCopies(db);
   return [
     for (final r in rows)
-      if (!cash.containsKey(r.id)) r,
+      if (!cash.containsKey(r.id) && !copies.containsKey(r.id)) r,
   ];
 }
 

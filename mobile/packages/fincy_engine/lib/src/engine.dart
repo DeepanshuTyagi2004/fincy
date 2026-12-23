@@ -755,9 +755,16 @@ final class FincyEngine {
   /// and asks for the email-only rows to go.
   Future<int> deleteEmailOnlyTransactions() async {
     final removed = await _db.transaction(() async {
+      final typed = await typedKept(_db);
       await _unlinkUnderEmailOnly();
-      final ids = await _db.emailOnlyTransactionIds();
+      final emailOnly = (await _db.emailOnlyTransactionIds()).toSet();
+      // A typed entry stays, without the mail a link gave it.
+      await (_db.delete(
+        _db.txnEvents,
+      )..where((e) => e.txnId.isIn(emailOnly.intersection(typed)))).go();
+      final ids = [...emailOnly.difference(typed)];
       await _db.deleteTransactions(ids);
+      await dropEmailCopies(_db, typed);
       await _db.deleteUnusedEmailEvents();
       return ids.length;
     });
@@ -770,13 +777,7 @@ final class FincyEngine {
   /// is judged by messages it only holds for a copy.
   Future<void> _unlinkUnderEmailOnly() async {
     final emailOnly = (await _db.emailOnlyTransactionIds()).toSet();
-    final copies = await sameCopies(_db);
-    int depth(int id) => copies[id] == null ? 0 : 1 + depth(copies[id]!);
-    final under = [
-      for (final copy in copies.keys)
-        if (emailOnly.contains(rootOf(copies, copy))) copy,
-    ]..sort((a, b) => depth(a).compareTo(depth(b)));
-    for (final copy in under) {
+    for (final copy in copiesUnder(await sameCopies(_db), emailOnly)) {
       await unlinkCopy(_db, copy);
     }
   }
@@ -2405,7 +2406,12 @@ final class FincyEngine {
     int otherId,
   ) async {
     await _ensureClassified();
-    final linked = await linkCopy(_db, txnId, otherId);
+    final linked = await linkCopy(
+      _db,
+      txnId,
+      otherId,
+      isBank: (bank) => bank != manualBank && !_parser.isUnknownBank(bank),
+    );
     if (linked != null) await reclassify();
     return linked;
   }
@@ -2414,6 +2420,21 @@ final class FincyEngine {
   /// is a copy.
   Future<void> unlinkSamePayment(int copyId) async {
     await unlinkCopy(_db, copyId);
+    await reclassify();
+  }
+
+  /// Undoes every link under [keptId], all or none. Throws [ArgumentError]
+  /// unless it has copies.
+  Future<void> unlinkAllCopies(int keptId) async {
+    await _db.transaction(() async {
+      final copies = copiesUnder(await sameCopies(_db), {keptId});
+      if (copies.isEmpty) {
+        throw ArgumentError.value(keptId, 'keptId', 'has no copies');
+      }
+      for (final copy in copies) {
+        await unlinkCopy(_db, copy);
+      }
+    });
     await reclassify();
   }
 
