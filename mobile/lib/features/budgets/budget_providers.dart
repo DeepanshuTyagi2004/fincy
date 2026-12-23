@@ -2,7 +2,9 @@ import 'package:fincy_engine/fincy_engine.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../app/format.dart';
+import '../../app/import_controller.dart';
 import '../../app/providers.dart';
+import 'budget_amount.dart';
 
 /// Budget usage for the current IST month. Re-read whenever the settled
 /// ledger changes; invalidate it after `setBudget`, which does not touch the
@@ -13,6 +15,26 @@ final budgetUsageProvider = FutureProvider<List<BudgetUsage>>((ref) async {
   final engine = ref.watch(engineProvider);
   await untilSettled(ref);
   return engine.budgetUsage(ist.year, ist.month);
+});
+
+/// The overall budget to offer from past months, or null: none can be worked
+/// out, or history is still being read (or stopped part way), so the months
+/// may be incomplete (#95).
+final budgetSuggestionProvider = FutureProvider<BudgetSuggestion?>((ref) async {
+  ref.watch(ledgerProvider);
+  final now = ref.watch(nowProvider);
+  final engine = ref.watch(engineProvider);
+  final import = ref.watch(importControllerProvider);
+  if (import is ImportRunning ||
+      import is ImportRescanning ||
+      import is ImportFailed) {
+    return null;
+  }
+  await untilSettled(ref);
+  final suggestion = await engine.suggestedBudget(now: now);
+  return suggestion == null || suggestion.amount.value > maxBudgetPaise
+      ? null
+      : suggestion;
 });
 
 typedef SaveBudget =

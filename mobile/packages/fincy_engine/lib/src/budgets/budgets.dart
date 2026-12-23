@@ -31,6 +31,46 @@ final class BudgetUsage {
   bool get isOver => spent.value > limit.value;
 }
 
+/// A suggested overall monthly budget, from [months] complete months of the
+/// user's own spend.
+final class BudgetSuggestion {
+  const BudgetSuggestion({required this.amount, required this.months});
+
+  final Paise amount;
+  final int months;
+}
+
+/// How many complete months before the current one a suggestion looks at.
+const suggestionMonths = 3;
+
+/// A month is complete only when the stored payments start by this day of it
+/// (IST): a first month that starts later understates the spend.
+const suggestionStartDays = 5;
+
+/// The suggestion rounds up to [suggestionSmallStep] below
+/// [suggestionLargeFrom] and to [suggestionLargeStep] from there on.
+const suggestionSmallStep = Paise(50000);
+const suggestionLargeStep = Paise(100000);
+const suggestionLargeFrom = Paise(2000000);
+
+/// The median of [monthSpends] (each above zero), rounded up to a friendly
+/// step; null when there is none.
+BudgetSuggestion? suggestBudget(List<Paise> monthSpends) {
+  if (monthSpends.isEmpty) return null;
+  final sorted = [for (final m in monthSpends) m.value]..sort();
+  final middle = sorted.length ~/ 2;
+  final median = sorted.length.isOdd
+      ? sorted[middle]
+      : (sorted[middle - 1] + sorted[middle]) ~/ 2;
+  final step = median < suggestionLargeFrom.value
+      ? suggestionSmallStep.value
+      : suggestionLargeStep.value;
+  return BudgetSuggestion(
+    amount: Paise((median + step - 1) ~/ step * step),
+    months: sorted.length,
+  );
+}
+
 Future<List<Budget>> listBudgets(FincyDatabase db) async {
   final rows = await db.select(db.budgets).get();
   rows.sort((a, b) => a.category.compareTo(b.category));

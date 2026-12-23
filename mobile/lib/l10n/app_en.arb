@@ -8208,5 +8208,73 @@
   "txnOpenSplit": "Open split",
   "@txnOpenSplit": {
     "description": "Dialog button that opens the entry's split."
+  },
+  "budgetSuggestTitle": "Suggested: {amount} a month",
+  "@budgetSuggestTitle": {
+    "description": "Title of the Budgets empty state when a budget can be suggested.",
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "budgetSuggestBasis": "{months, plural, =1{Based on 1 month of your spending} other{Based on your last {months} months}}",
+  "@budgetSuggestBasis": {
+    "description": "Where the suggested budget comes from.",
+    "placeholders": {
+      "months": {
+        "type": "int"
+      }
+    }
+  },
+  "budgetSuggestSet": "Set this budget",
+  "@budgetSuggestSet": {
+    "description": "Button that sets the suggested budget in one tap."
+  },
+  "budgetSuggestOther": "Choose another amount",
+  "@budgetSuggestOther": {
+    "description": "Button that opens New budget from a suggestion."
+  },
+  "importNoneTitle": "No bank payments found",
+  "@importNoneTitle": {
+    "description": "End of the SMS import when nothing was found."
+  },
+  "importNoneBody": "Fincy did not find any bank payment messages it can read on this phone.",
+  "@importNoneBody": {
+    "description": "Under the no-payments title."
+  },
+  "importNoneNext": "What you can do next",
+  "@importNoneNext": {
+    "description": "Heading over the next steps after an empty import."
+  },
+  "importNoneGmail": "Link Gmail",
+  "@importNoneGmail": {
+    "description": "Next step: link Gmail."
+  },
+  "importNoneGmailBody": "Bank alert emails can add your payments.",
+  "@importNoneGmailBody": {
+    "description": "Under the Link Gmail next step."
+  },
+  "importNoneBank": "Ask for your bank",
+  "@importNoneBank": {
+    "description": "Next step: request a bank Fincy cannot read."
+  },
+  "importNoneBankBody": "{count, plural, =1{1 sender could not be read.} other{{count} senders could not be read.}}",
+  "@importNoneBankBody": {
+    "description": "Under the Ask for your bank next step.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "importUnreadLine": "{count, plural, =1{1 sender could not be read. Ask for your bank} other{{count} senders could not be read. Ask for your bank}}",
+  "@importUnreadLine": {
+    "description": "Quiet link after an import that could not read some senders.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
   }
 }

@@ -1,4 +1,5 @@
-import 'package:fincy_engine/fincy_engine.dart' show BudgetUsage;
+import 'package:fincy_engine/fincy_engine.dart'
+    show BudgetSuggestion, BudgetUsage;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -39,10 +40,25 @@ class _BudgetNewPageState extends ConsumerState<BudgetNewPage> {
   bool _failed = false;
   bool _saving = false;
 
+  /// The user typed in the amount field: a suggestion no longer fills it.
+  bool _edited = false;
+
   @override
   void dispose() {
     _amount.dispose();
     super.dispose();
+  }
+
+  /// Fills an untouched amount with [offer], and empties it again when the
+  /// offer no longer applies (another category).
+  void _fill(BudgetSuggestion? offer) {
+    if (_edited) return;
+    final text = offer == null ? '' : '${offer.amount.value ~/ 100}';
+    if (_amount.text == text) return;
+    _amount.value = TextEditingValue(
+      text: text,
+      selection: TextSelection.collapsed(offset: text.length),
+    );
   }
 
   /// The choices with a budget now; null stands for the overall one.
@@ -156,8 +172,14 @@ class _BudgetNewPageState extends ConsumerState<BudgetNewPage> {
     final text = Theme.of(context).textTheme;
     final colors = context.fincyColors;
     final premium = ref.watch(entitlementProvider).premium;
-    ref.watch(budgetUsageProvider);
+    final loaded = ref.watch(budgetUsageProvider).hasValue;
     final budgeted = _budgeted;
+    final suggestion = ref.watch(budgetSuggestionProvider).value;
+    // Only the overall budget is suggested, and only while there is none.
+    final offer = loaded && _category == null && !budgeted.contains(null)
+        ? suggestion
+        : null;
+    _fill(offer);
     final error = _invalid
         ? l10n.budgetNewAmountInvalid
         : _failed
@@ -296,8 +318,12 @@ class _BudgetNewPageState extends ConsumerState<BudgetNewPage> {
                       labelText: l10n.budgetNewAmountLabel,
                       prefixText: '₹ ',
                       errorText: error,
+                      helperText: offer == null || _edited
+                          ? null
+                          : l10n.budgetSuggestBasis(offer.months),
                     ),
                     onChanged: (_) => setState(() {
+                      _edited = true;
                       _invalid = false;
                       _failed = false;
                     }),

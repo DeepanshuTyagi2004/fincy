@@ -10012,6 +10012,78 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Open split'**
   String get txnOpenSplit;
+
+  /// Title of the Budgets empty state when a budget can be suggested.
+  ///
+  /// In en, this message translates to:
+  /// **'Suggested: {amount} a month'**
+  String budgetSuggestTitle(String amount);
+
+  /// Where the suggested budget comes from.
+  ///
+  /// In en, this message translates to:
+  /// **'{months, plural, =1{Based on 1 month of your spending} other{Based on your last {months} months}}'**
+  String budgetSuggestBasis(int months);
+
+  /// Button that sets the suggested budget in one tap.
+  ///
+  /// In en, this message translates to:
+  /// **'Set this budget'**
+  String get budgetSuggestSet;
+
+  /// Button that opens New budget from a suggestion.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose another amount'**
+  String get budgetSuggestOther;
+
+  /// End of the SMS import when nothing was found.
+  ///
+  /// In en, this message translates to:
+  /// **'No bank payments found'**
+  String get importNoneTitle;
+
+  /// Under the no-payments title.
+  ///
+  /// In en, this message translates to:
+  /// **'Fincy did not find any bank payment messages it can read on this phone.'**
+  String get importNoneBody;
+
+  /// Heading over the next steps after an empty import.
+  ///
+  /// In en, this message translates to:
+  /// **'What you can do next'**
+  String get importNoneNext;
+
+  /// Next step: link Gmail.
+  ///
+  /// In en, this message translates to:
+  /// **'Link Gmail'**
+  String get importNoneGmail;
+
+  /// Under the Link Gmail next step.
+  ///
+  /// In en, this message translates to:
+  /// **'Bank alert emails can add your payments.'**
+  String get importNoneGmailBody;
+
+  /// Next step: request a bank Fincy cannot read.
+  ///
+  /// In en, this message translates to:
+  /// **'Ask for your bank'**
+  String get importNoneBank;
+
+  /// Under the Ask for your bank next step.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 sender could not be read.} other{{count} senders could not be read.}}'**
+  String importNoneBankBody(int count);
+
+  /// Quiet link after an import that could not read some senders.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 sender could not be read. Ask for your bank} other{{count} senders could not be read. Ask for your bank}}'**
+  String importUnreadLine(int count);
 }
 
 class _AppLocalizationsDelegate
