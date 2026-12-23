@@ -742,7 +742,7 @@ void main() {
         expect(upgraded.read<String>('outcome'), 'parsed');
         expect(upgraded.read<String?>('template_id'), isNotNull);
         expect(upgraded.read<int?>('amount_paise'), isNotNull);
-        expect(upgraded.read<int>('bundle_version'), 12);
+        expect(upgraded.read<int>('bundle_version'), 13);
         expect(upgraded.read<String?>('reason'), isNull);
         final linked = await column(
           e,
@@ -1191,7 +1191,7 @@ void main() {
 
       /// A rescan, then the one of the next bundle.
       Future<void> rescanTwice(FakeArchive archive) async {
-        for (final version in [12, 13]) {
+        for (final version in [13, 14]) {
           final json = jsonDecode(bundleJson()) as Map<String, Object?>;
           engine = await openOn(jsonEncode({...json, 'version': version}));
           await engine.rescan(archive).drain<void>();
