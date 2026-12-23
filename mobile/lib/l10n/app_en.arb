@@ -9138,5 +9138,178 @@
   "subTaxesFeesFines": "Fines",
   "@subTaxesFeesFines": {
     "description": "Subcategory fines of the taxes_fees category."
+  },
+  "calcTitle": "Calculator",
+  "@calcTitle": {
+    "description": "Title of the calculator sheet and label of the calculator key and button."
+  },
+  "calcDelete": "Delete",
+  "@calcDelete": {
+    "description": "Screen reader label of the backspace key."
+  },
+  "calcDivide": "Divide",
+  "@calcDivide": {
+    "description": "Screen reader label of the ÷ key."
+  },
+  "calcMultiply": "Multiply",
+  "@calcMultiply": {
+    "description": "Screen reader label of the × key."
+  },
+  "calcSubtract": "Subtract",
+  "@calcSubtract": {
+    "description": "Screen reader label of the − key."
+  },
+  "calcAdd": "Add",
+  "@calcAdd": {
+    "description": "Screen reader label of the + key."
+  },
+  "calcDone": "Done",
+  "@calcDone": {
+    "description": "Calculator: use this amount."
+  },
+  "calcDivideByZero": "You cannot divide by zero.",
+  "@calcDivideByZero": {
+    "description": "Calculator error."
+  },
+  "calcNotPositive": "The total must be more than zero.",
+  "@calcNotPositive": {
+    "description": "Calculator error."
+  },
+  "calcAboveMax": "The total cannot be more than {amount}.",
+  "@calcAboveMax": {
+    "description": "Calculator error.",
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "datePickTitle": "Pick a date",
+  "@datePickTitle": {
+    "description": "Date picker title, one day."
+  },
+  "dateRangeTitle": "Pick dates",
+  "@dateRangeTitle": {
+    "description": "Date picker title, a range."
+  },
+  "datePrevMonth": "Month before",
+  "@datePrevMonth": {
+    "description": "Date picker arrow."
+  },
+  "dateNextMonth": "Month after",
+  "@dateNextMonth": {
+    "description": "Date picker arrow."
+  },
+  "datePrevYear": "Year before",
+  "@datePrevYear": {
+    "description": "Date picker arrow."
+  },
+  "dateNextYear": "Year after",
+  "@dateNextYear": {
+    "description": "Date picker arrow."
+  },
+  "dateChooseMonth": "Choose month and year",
+  "@dateChooseMonth": {
+    "description": "Date picker title button."
+  },
+  "dateBackToDays": "Back to the days",
+  "@dateBackToDays": {
+    "description": "Date picker title button while months show."
+  },
+  "dateClose": "Close",
+  "@dateClose": {
+    "description": "Date picker close button."
+  },
+  "dateDone": "Done",
+  "@dateDone": {
+    "description": "Date picker: use this date."
+  },
+  "dateSpan": "{from} to {to}",
+  "@dateSpan": {
+    "description": "A date range.",
+    "placeholders": {
+      "from": {
+        "type": "String"
+      },
+      "to": {
+        "type": "String"
+      }
+    }
+  },
+  "dateSpanOpen": "{from} to …",
+  "@dateSpanOpen": {
+    "description": "A date range whose end is not chosen yet.",
+    "placeholders": {
+      "from": {
+        "type": "String"
+      }
+    }
+  },
+  "dateLast7": "Last 7 days",
+  "@dateLast7": {
+    "description": "Date range preset."
+  },
+  "dateThisMonth": "This month",
+  "@dateThisMonth": {
+    "description": "Date range preset."
+  },
+  "dateLastMonth": "Last month",
+  "@dateLastMonth": {
+    "description": "Date range preset."
+  },
+  "dateMarked": "{day}, {label}",
+  "@dateMarked": {
+    "description": "Screen reader label of a marked day.",
+    "placeholders": {
+      "day": {
+        "type": "String"
+      },
+      "label": {
+        "type": "String"
+      }
+    }
+  },
+  "chartPoint": "{label}, {value}",
+  "@chartPoint": {
+    "description": "Screen reader value of a chart point, column or day.",
+    "placeholders": {
+      "label": {
+        "type": "String"
+      },
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "meterPercent": "{percent} percent",
+  "@meterPercent": {
+    "description": "Screen reader value of a progress meter.",
+    "placeholders": {
+      "percent": {
+        "type": "int"
+      }
+    }
+  },
+  "controlOn": "On",
+  "controlOff": "Off",
+  "searchClear": "Clear search",
+  "stepNumeralOf": "of {total}",
+  "@stepNumeralOf": {
+    "placeholders": {
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "stepNumeralLabel": "Step {step} of {total}",
+  "@stepNumeralLabel": {
+    "placeholders": {
+      "step": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
   }
 }

@@ -11134,6 +11134,204 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Fines'**
   String get subTaxesFeesFines;
+
+  /// Title of the calculator sheet and label of the calculator key and button.
+  ///
+  /// In en, this message translates to:
+  /// **'Calculator'**
+  String get calcTitle;
+
+  /// Screen reader label of the backspace key.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete'**
+  String get calcDelete;
+
+  /// Screen reader label of the ÷ key.
+  ///
+  /// In en, this message translates to:
+  /// **'Divide'**
+  String get calcDivide;
+
+  /// Screen reader label of the × key.
+  ///
+  /// In en, this message translates to:
+  /// **'Multiply'**
+  String get calcMultiply;
+
+  /// Screen reader label of the − key.
+  ///
+  /// In en, this message translates to:
+  /// **'Subtract'**
+  String get calcSubtract;
+
+  /// Screen reader label of the + key.
+  ///
+  /// In en, this message translates to:
+  /// **'Add'**
+  String get calcAdd;
+
+  /// Calculator: use this amount.
+  ///
+  /// In en, this message translates to:
+  /// **'Done'**
+  String get calcDone;
+
+  /// Calculator error.
+  ///
+  /// In en, this message translates to:
+  /// **'You cannot divide by zero.'**
+  String get calcDivideByZero;
+
+  /// Calculator error.
+  ///
+  /// In en, this message translates to:
+  /// **'The total must be more than zero.'**
+  String get calcNotPositive;
+
+  /// Calculator error.
+  ///
+  /// In en, this message translates to:
+  /// **'The total cannot be more than {amount}.'**
+  String calcAboveMax(String amount);
+
+  /// Date picker title, one day.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick a date'**
+  String get datePickTitle;
+
+  /// Date picker title, a range.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick dates'**
+  String get dateRangeTitle;
+
+  /// Date picker arrow.
+  ///
+  /// In en, this message translates to:
+  /// **'Month before'**
+  String get datePrevMonth;
+
+  /// Date picker arrow.
+  ///
+  /// In en, this message translates to:
+  /// **'Month after'**
+  String get dateNextMonth;
+
+  /// Date picker arrow.
+  ///
+  /// In en, this message translates to:
+  /// **'Year before'**
+  String get datePrevYear;
+
+  /// Date picker arrow.
+  ///
+  /// In en, this message translates to:
+  /// **'Year after'**
+  String get dateNextYear;
+
+  /// Date picker title button.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose month and year'**
+  String get dateChooseMonth;
+
+  /// Date picker title button while months show.
+  ///
+  /// In en, this message translates to:
+  /// **'Back to the days'**
+  String get dateBackToDays;
+
+  /// Date picker close button.
+  ///
+  /// In en, this message translates to:
+  /// **'Close'**
+  String get dateClose;
+
+  /// Date picker: use this date.
+  ///
+  /// In en, this message translates to:
+  /// **'Done'**
+  String get dateDone;
+
+  /// A date range.
+  ///
+  /// In en, this message translates to:
+  /// **'{from} to {to}'**
+  String dateSpan(String from, String to);
+
+  /// A date range whose end is not chosen yet.
+  ///
+  /// In en, this message translates to:
+  /// **'{from} to …'**
+  String dateSpanOpen(String from);
+
+  /// Date range preset.
+  ///
+  /// In en, this message translates to:
+  /// **'Last 7 days'**
+  String get dateLast7;
+
+  /// Date range preset.
+  ///
+  /// In en, this message translates to:
+  /// **'This month'**
+  String get dateThisMonth;
+
+  /// Date range preset.
+  ///
+  /// In en, this message translates to:
+  /// **'Last month'**
+  String get dateLastMonth;
+
+  /// Screen reader label of a marked day.
+  ///
+  /// In en, this message translates to:
+  /// **'{day}, {label}'**
+  String dateMarked(String day, String label);
+
+  /// Screen reader value of a chart point, column or day.
+  ///
+  /// In en, this message translates to:
+  /// **'{label}, {value}'**
+  String chartPoint(String label, String value);
+
+  /// Screen reader value of a progress meter.
+  ///
+  /// In en, this message translates to:
+  /// **'{percent} percent'**
+  String meterPercent(int percent);
+
+  /// No description provided for @controlOn.
+  ///
+  /// In en, this message translates to:
+  /// **'On'**
+  String get controlOn;
+
+  /// No description provided for @controlOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Off'**
+  String get controlOff;
+
+  /// No description provided for @searchClear.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear search'**
+  String get searchClear;
+
+  /// No description provided for @stepNumeralOf.
+  ///
+  /// In en, this message translates to:
+  /// **'of {total}'**
+  String stepNumeralOf(int total);
+
+  /// No description provided for @stepNumeralLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Step {step} of {total}'**
+  String stepNumeralLabel(int step, int total);
 }
 
 class _AppLocalizationsDelegate

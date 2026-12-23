@@ -16,8 +16,9 @@ import 'deck_height.dart';
 enum SwipeDirection { left, right }
 
 /// Colour of the right-swipe preview: the silver linked look, or the theme
-/// accent (a category answer).
-enum SwipeTone { linked, accent }
+/// accent (a category answer). [plain] is the Mono stack: ink previews, no
+/// edge glow and no ring glow.
+enum SwipeTone { linked, accent, plain }
 
 /// Lets a button row swipe the top card of a [SwipeDeck] as if it were dragged.
 class SwipeDeckController extends ChangeNotifier {
@@ -667,6 +668,7 @@ class _SwipeDeckState<T> extends State<SwipeDeck<T>>
             return Stack(
               fit: StackFit.expand,
               children: [
+                if (widget.rightTone != SwipeTone.plain) ...[
                 _edge(
                   key: 'swipeDeckGlowLeft',
                   alignment: Alignment.centerLeft,
@@ -680,6 +682,7 @@ class _SwipeDeckState<T> extends State<SwipeDeck<T>>
                   strength: left * (blockedLeft ? SwipeTokens.blockedGlow : 1),
                   strip: leftStrip,
                 ),
+                ],
               ],
             );
           },
@@ -716,8 +719,11 @@ class _SwipeDeckState<T> extends State<SwipeDeck<T>>
   );
 
   /// The colour of the right preview and its glow, by [SwipeDeck.rightTone].
-  Color _rightColor(FincyColors colors) =>
-      widget.rightTone == SwipeTone.accent ? colors.accent : colors.txn.linked;
+  Color _rightColor(FincyColors colors) => switch (widget.rightTone) {
+    SwipeTone.linked => colors.txn.linked,
+    SwipeTone.accent => colors.accent,
+    SwipeTone.plain => colors.text,
+  };
 
   /// The glow strip down the edge the card moves away from: [strip] faded
   /// in by [strength]. Only this wrapper is rebuilt per frame.
@@ -797,7 +803,7 @@ class _SwipeDeckState<T> extends State<SwipeDeck<T>>
           ),
           width: SwipeTokens.ringBorder,
         ),
-        boxShadow: club
+        boxShadow: club && widget.rightTone != SwipeTone.plain
             ? [
                 BoxShadow(
                   color: colors.accent.withValues(

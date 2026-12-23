@@ -6970,4 +6970,119 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get subTaxesFeesFines => 'Fines';
+
+  @override
+  String get calcTitle => 'Calculator';
+
+  @override
+  String get calcDelete => 'Delete';
+
+  @override
+  String get calcDivide => 'Divide';
+
+  @override
+  String get calcMultiply => 'Multiply';
+
+  @override
+  String get calcSubtract => 'Subtract';
+
+  @override
+  String get calcAdd => 'Add';
+
+  @override
+  String get calcDone => 'Done';
+
+  @override
+  String get calcDivideByZero => 'You cannot divide by zero.';
+
+  @override
+  String get calcNotPositive => 'The total must be more than zero.';
+
+  @override
+  String calcAboveMax(String amount) {
+    return 'The total cannot be more than $amount.';
+  }
+
+  @override
+  String get datePickTitle => 'Pick a date';
+
+  @override
+  String get dateRangeTitle => 'Pick dates';
+
+  @override
+  String get datePrevMonth => 'Month before';
+
+  @override
+  String get dateNextMonth => 'Month after';
+
+  @override
+  String get datePrevYear => 'Year before';
+
+  @override
+  String get dateNextYear => 'Year after';
+
+  @override
+  String get dateChooseMonth => 'Choose month and year';
+
+  @override
+  String get dateBackToDays => 'Back to the days';
+
+  @override
+  String get dateClose => 'Close';
+
+  @override
+  String get dateDone => 'Done';
+
+  @override
+  String dateSpan(String from, String to) {
+    return '$from to $to';
+  }
+
+  @override
+  String dateSpanOpen(String from) {
+    return '$from to …';
+  }
+
+  @override
+  String get dateLast7 => 'Last 7 days';
+
+  @override
+  String get dateThisMonth => 'This month';
+
+  @override
+  String get dateLastMonth => 'Last month';
+
+  @override
+  String dateMarked(String day, String label) {
+    return '$day, $label';
+  }
+
+  @override
+  String chartPoint(String label, String value) {
+    return '$label, $value';
+  }
+
+  @override
+  String meterPercent(int percent) {
+    return '$percent percent';
+  }
+
+  @override
+  String get controlOn => 'On';
+
+  @override
+  String get controlOff => 'Off';
+
+  @override
+  String get searchClear => 'Clear search';
+
+  @override
+  String stepNumeralOf(int total) {
+    return 'of $total';
+  }
+
+  @override
+  String stepNumeralLabel(int step, int total) {
+    return 'Step $step of $total';
+  }
 }
