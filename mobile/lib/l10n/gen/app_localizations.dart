@@ -7915,10 +7915,10 @@ abstract class AppLocalizations {
   /// **'Just paid'**
   String get justPaidTitle;
 
-  /// Just paid: how many questions are left.
+  /// Just paid: how many cards are left. One card can hold several payments of one payee, so it never says payments.
   ///
   /// In en, this message translates to:
-  /// **'{n} left'**
+  /// **'{n, plural, =1{1 card left} other{{n} cards left}}'**
   String justPaidLeft(int n);
 
   /// Just paid: text action that opens the full-screen page.

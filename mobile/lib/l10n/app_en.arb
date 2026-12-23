@@ -6402,9 +6402,9 @@
   "@justPaidTitle": {
     "description": "Home section and Full view: title of the payments Fincy asks about."
   },
-  "justPaidLeft": "{n} left",
+  "justPaidLeft": "{n, plural, =1{1 card left} other{{n} cards left}}",
   "@justPaidLeft": {
-    "description": "Just paid: how many questions are left.",
+    "description": "Just paid: how many cards are left. One card can hold several payments of one payee, so it never says payments.",
     "placeholders": {
       "n": {
         "type": "int"

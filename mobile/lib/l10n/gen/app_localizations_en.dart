@@ -4887,7 +4887,13 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String justPaidLeft(int n) {
-    return '$n left';
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$n cards left',
+      one: '1 card left',
+    );
+    return '$_temp0';
   }
 
   @override
