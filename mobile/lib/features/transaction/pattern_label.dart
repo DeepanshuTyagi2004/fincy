@@ -12,6 +12,7 @@ const _weekdays = {1, 2, 3, 4, 5};
 const _weekend = {6, 7};
 const _everyDay = {1, 2, 3, 4, 5, 6, 7};
 const _noon = 12;
+const _evening = 17;
 
 /// The name of the pattern, for its card and the "Matches your ..." line:
 /// "Weekday morning rides", "Recurring payments".
@@ -19,7 +20,7 @@ String patternTitle(AppLocalizations l10n, PatternCandidate c) =>
     switch (c.kind) {
       PatternKind.rides => l10n.patternTitleRides(
         _dayName(c.rule),
-        (c.rule?.startHour ?? 0) < _noon ? 'morning' : 'evening',
+        _partOfDay(c.rule?.startHour ?? 0),
       ),
       PatternKind.regularPayee => switch (_payee(c.rule)) {
         final payee? => l10n.patternTitleRegularPayeeNamed(payee),
@@ -125,6 +126,12 @@ String? _payee(PatternRule? rule) {
   final name = rule?.payeeName ?? rule?.payeeKey;
   return name == null || name.trim().isEmpty ? null : name.trim();
 }
+
+String _partOfDay(int hour) => hour < _noon
+    ? 'morning'
+    : hour < _evening
+    ? 'afternoon'
+    : 'evening';
 
 String _dayName(PatternRule? rule) {
   final days = rule?.weekdays;

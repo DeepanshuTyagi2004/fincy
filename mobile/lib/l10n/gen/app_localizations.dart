@@ -676,6 +676,18 @@ abstract class AppLocalizations {
   /// **'Spending overview'**
   String get insightsOverviewTitle;
 
+  /// Insights section title on the Overview tab, over spent and received.
+  ///
+  /// In en, this message translates to:
+  /// **'Month overview'**
+  String get insightsMonthOverviewTitle;
+
+  /// Insights section title on the Received tab.
+  ///
+  /// In en, this message translates to:
+  /// **'Money received'**
+  String get insightsReceivedTitle;
+
   /// Title of the empty category chart card on Insights.
   ///
   /// In en, this message translates to:
@@ -685,8 +697,14 @@ abstract class AppLocalizations {
   /// Message of the empty category chart card on Insights.
   ///
   /// In en, this message translates to:
-  /// **'Where your money went shows here once this month has transactions.'**
+  /// **'Where your money went shows here once this month has spending.'**
   String get insightsCategoriesMessage;
+
+  /// Empty Received chart on Insights.
+  ///
+  /// In en, this message translates to:
+  /// **'Where your money came from shows here once this month has money received.'**
+  String get insightsCategoriesReceivedMessage;
 
   /// Shown while the Insights totals load.
   ///
@@ -4756,6 +4774,12 @@ abstract class AppLocalizations {
   /// **'{count, plural, =1{1 category} other{{count} categories}}'**
   String insightsSliceCount(int count);
 
+  /// How many payers the Received pies hold.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 payer} other{{count} payers}}'**
+  String insightsPayerCount(int count);
+
   /// Spoken label of one Insights slice row.
   ///
   /// In en, this message translates to:
@@ -5023,7 +5047,7 @@ abstract class AppLocalizations {
   /// Insights detail row: the slice had nothing last month (short month name).
   ///
   /// In en, this message translates to:
-  /// **'Nothing in same days of {month}'**
+  /// **'Nothing in the same days of {month}'**
   String insightsChangeNone(String month);
 
   /// Spoken change: more than last month (full month name).
@@ -5401,7 +5425,7 @@ abstract class AppLocalizations {
   /// Pattern name: rides in a window of the day, e.g. Weekday morning rides.
   ///
   /// In en, this message translates to:
-  /// **'{days, select, weekday{Weekday} weekend{Weekend} daily{Daily} other{Regular}} {part, select, morning{morning} other{evening}} rides'**
+  /// **'{days, select, weekday{Weekday} weekend{Weekend} daily{Daily} other{Regular}} {part, select, morning{morning} afternoon{afternoon} other{evening}} rides'**
   String patternTitleRides(String days, String part);
 
   /// Pattern name: the same person paid again and again (payee unknown).
@@ -6049,8 +6073,14 @@ abstract class AppLocalizations {
   /// Compare filter chip when the payment method is not narrowed.
   ///
   /// In en, this message translates to:
-  /// **'UPI and cards'**
+  /// **'Any method'**
   String get compareFilterMethod;
+
+  /// Compare payment method that is neither UPI nor card.
+  ///
+  /// In en, this message translates to:
+  /// **'Other methods'**
+  String get compareMethodOther;
 
   /// Compare filter chip when weekdays and weekends both count.
   ///
@@ -6267,6 +6297,12 @@ abstract class AppLocalizations {
   /// **'There is no spending in either period with these filters.'**
   String get compareEmptyMessage;
 
+  /// Compare empty state with no filter on.
+  ///
+  /// In en, this message translates to:
+  /// **'There is no spending in either period.'**
+  String get compareEmptyUnfilteredMessage;
+
   /// Empty state of Compare: no past month is covered in full, so there is no average.
   ///
   /// In en, this message translates to:
@@ -6278,6 +6314,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Comparing your spending'**
   String get compareLoading;
+
+  /// Compare failed to load.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not compare your spending'**
+  String get compareErrorTitle;
 
   /// Save more screen: title.
   ///
@@ -6308,6 +6350,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'from {percent}%'**
   String saveGaugeNow(int percent);
+
+  /// Savings gauge: still overspending after the changes.
+  ///
+  /// In en, this message translates to:
+  /// **'{percent}% over'**
+  String saveGaugeOver(int percent);
+
+  /// Savings gauge: overspend now, as a percent over income.
+  ///
+  /// In en, this message translates to:
+  /// **'from {percent}% over'**
+  String saveGaugeNowOver(int percent);
 
   /// Save more gauge: screen-reader label.
   ///
@@ -6432,7 +6486,7 @@ abstract class AppLocalizations {
   /// Save more tip: weekend spend reason.
   ///
   /// In en, this message translates to:
-  /// **'{weekend} on weekends against {weekday} on weekdays in the last 4 weeks.'**
+  /// **'About {weekend} a day on weekends against {weekday} a day on weekdays, over the last 4 weeks.'**
   String saveTipWeekendWhy(String weekend, String weekday);
 
   /// Save more tip: category above its average headline.
@@ -6548,6 +6602,12 @@ abstract class AppLocalizations {
   /// **'{category} · {count, plural, =1{1 payment} other{{count} payments}}'**
   String insightsTopSpendMeta(String category, int count);
 
+  /// Top spends row for payments with no payee name.
+  ///
+  /// In en, this message translates to:
+  /// **'Unnamed payments'**
+  String get insightsTopSpendUnnamed;
+
   /// Label of the Save more card on Insights.
   ///
   /// In en, this message translates to:
@@ -6575,7 +6635,7 @@ abstract class AppLocalizations {
   /// Save more card reason when no tip is open.
   ///
   /// In en, this message translates to:
-  /// **'Fincy needs about four weeks of payments to spot where you could save.'**
+  /// **'No tips right now. Fincy looks at your last four weeks of payments.'**
   String get insightsSaveEmptyMessage;
 
   /// Spoken label of the savings ring.
@@ -6583,6 +6643,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Keeping {rate}% of last month\'s income, could reach {reach}%'**
   String insightsSaveRate(int rate, int reach);
+
+  /// Under the percent in the savings ring when more was spent than received.
+  ///
+  /// In en, this message translates to:
+  /// **'over'**
+  String get insightsSaveOver;
 
   /// Spoken label of the savings ring without a target.
   ///
@@ -6617,7 +6683,7 @@ abstract class AppLocalizations {
   /// Compare tile: the change in spending against last month. {change} is such as −13%.
   ///
   /// In en, this message translates to:
-  /// **'{change} vs same days of {month}'**
+  /// **'Spending {change} vs same days of {month}'**
   String insightsCompareChange(String change, String month);
 
   /// Compare tile reason when last month's same days have no spending.
@@ -6749,7 +6815,7 @@ abstract class AppLocalizations {
   /// Your habits: caption under the first-week percentage. It is the latest salary cycle; date is when that salary came in.
   ///
   /// In en, this message translates to:
-  /// **'of the 4 weeks after your {date} salary went in the first week'**
+  /// **'of what you spent in the 4 weeks after your {date} salary went in the first week'**
   String habitsSalaryShare(String date);
 
   /// Your habits: no salary found.
@@ -6960,6 +7026,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'No spending'**
   String get calendarNoSpending;
+
+  /// Calendar day list for a day after today.
+  ///
+  /// In en, this message translates to:
+  /// **'This day is still to come'**
+  String get calendarDayFuture;
 
   /// Heading above the chosen day's transactions, for example Tuesday, 8 December.
   ///

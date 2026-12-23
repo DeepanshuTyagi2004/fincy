@@ -229,6 +229,7 @@ List<TopSpend> summarizeTopSpends(
   List<PeriodRow> rows, {
   required Set<int> excluded,
   required Map<int, ScanRow> scans,
+  required Set<int> cashPartIds,
   required RuleResolver resolver,
   required String? Function(String merchantId) merchantName,
   required int? Function(String merchantId) merchantColor,
@@ -246,7 +247,13 @@ List<TopSpend> summarizeTopSpends(
     );
     groups
         .putIfAbsent(key, () => _Group(merchantId))
-        .add(txn, cls, counterparty ?? upiId ?? 'Unknown', resolver);
+        .add(
+          txn,
+          cls,
+          counterparty ?? upiId ?? 'Unknown',
+          resolver,
+          cashPart: cashPartIds.contains(txn.id),
+        );
   }
   final sorted = groups.values.toList()
     ..sort((x, y) {
@@ -283,8 +290,17 @@ final class _Group {
   String category = defaultCategory;
   DateTime? _latest;
 
-  void add(TxnRow txn, ClassRow? cls, String name, RuleResolver resolver) {
+  /// A [cashPart] (#203) adds to the total of its payment, but is not another
+  /// payment and is never the one a tap opens.
+  void add(
+    TxnRow txn,
+    ClassRow? cls,
+    String name,
+    RuleResolver resolver, {
+    required bool cashPart,
+  }) {
     total += effectiveAmountOf(txn, cls);
+    if (cashPart) return;
     count++;
     final at = txn.occurredAt;
     final newer =

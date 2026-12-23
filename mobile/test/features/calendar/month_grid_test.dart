@@ -200,6 +200,8 @@ void main() {
       find.bySemanticsLabel('Friday, 4 December, no spending'),
       findsOneWidget,
     );
+    // A day still to come is only named.
+    expect(find.bySemanticsLabel('Thursday, 31 December'), findsOneWidget);
     handle.dispose();
   });
 

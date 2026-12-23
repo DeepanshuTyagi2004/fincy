@@ -131,10 +131,14 @@ final compareProvider = FutureProvider.family<CompareResult, CompareQuery>((
   );
 });
 
-/// The banks that appear in the ledger, for the bank filter.
+/// The banks that appear in the ledger, for the bank filter. Entries typed in
+/// by hand sit under [manualBank], which is not a bank.
 final compareBanksProvider = Provider<List<String>>((ref) {
   final entries = ref.watch(ledgerProvider).value ?? const <LedgerEntry>[];
-  return ({for (final e in entries) e.bank}.toList()..sort());
+  return ({
+    for (final e in entries)
+      if (e.bank != manualBank) e.bank,
+  }.toList()..sort());
 });
 
 /// The savings tips and the figures over them, worked out on this phone.

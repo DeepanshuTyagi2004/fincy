@@ -122,7 +122,10 @@ class SaveMorePage extends ConsumerWidget {
                 tip: tip,
                 share: tip.monthlySaving.value / total,
                 onSeePayments: () => context.push(
-                  Routes.transactionsFiltered(ids: tip.evidenceTxnIds),
+                  Routes.transactionsFiltered(
+                    ids: tip.evidenceTxnIds,
+                    title: tipCopy(l10n, tip).title,
+                  ),
                 ),
                 onDismiss: () => _dismiss(ref, tip),
               ),
@@ -262,7 +265,13 @@ class _Gauge extends StatelessWidget {
     final l10n = AppLocalizations.of(context);
     final colors = context.fincyColors;
     final text = Theme.of(context).textTheme;
-    final label = l10n.saveGaugeSemantics(now, reach);
+    // A loss is money spent over what came in, never "kept -40%".
+    final sentence = now >= 0
+        ? l10n.saveGaugeText(now, tipCount, reach)
+        : reach < 0
+        ? l10n.saveGaugeTextCut(-now, tipCount, -reach)
+        : l10n.saveGaugeTextKeep(-now, tipCount, reach);
+    final label = now >= 0 ? l10n.saveGaugeSemantics(now, reach) : sentence;
     final dial = Stack(
       alignment: Alignment.center,
       children: [
@@ -279,9 +288,14 @@ class _Gauge extends StatelessWidget {
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Text('$reach%', style: text.titleLarge),
                 Text(
-                  l10n.saveGaugeNow(now),
+                  reach < 0 ? l10n.saveGaugeOver(-reach) : '$reach%',
+                  style: text.titleLarge,
+                ),
+                Text(
+                  now < 0
+                      ? l10n.saveGaugeNowOver(-now)
+                      : l10n.saveGaugeNow(now),
                   style: text.labelSmall!.copyWith(color: colors.text2),
                 ),
               ],
@@ -299,19 +313,18 @@ class _Gauge extends StatelessWidget {
           ChartTap(
             label: label,
             hint: l10n.chartOpensPayments,
-            onTap: (_, _) =>
-                context.push(Routes.transactionsFiltered(ids: evidenceIds)),
+            onTap: (_, _) => context.push(
+              Routes.transactionsFiltered(
+                ids: evidenceIds,
+                title: l10n.saveTitle,
+              ),
+            ),
             child: dial,
           ),
         const SizedBox(width: Space.s16),
         Expanded(
           child: Text(
-            // A loss is money spent over what came in, never "kept -40%".
-            now >= 0
-                ? l10n.saveGaugeText(now, tipCount, reach)
-                : reach < 0
-                ? l10n.saveGaugeTextCut(-now, tipCount, -reach)
-                : l10n.saveGaugeTextKeep(-now, tipCount, reach),
+            sentence,
             style: text.bodyMedium!.copyWith(color: colors.text2),
           ),
         ),

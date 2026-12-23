@@ -111,16 +111,20 @@ class PaymentsLabel extends StatelessWidget {
     required this.name,
     required this.route,
     required this.child,
+    this.label,
   });
 
   final String name;
+
+  /// Spoken instead of "Show payments for [name]".
+  final String? label;
   final String route;
   final Widget child;
 
   @override
   Widget build(BuildContext context) => Semantics(
     button: true,
-    label: AppLocalizations.of(context).habitShowPayments(name),
+    label: label ?? AppLocalizations.of(context).habitShowPayments(name),
     excludeSemantics: true,
     onTap: () => context.push(route),
     child: child,
@@ -721,7 +725,7 @@ class HabitTile extends StatelessWidget {
         Localizations.localeOf(context).toString(),
       ),
       isAmount = card.isAmount,
-      name = (card.name ?? card.facts)(
+      name = card.name?.call(
         AppLocalizations.of(context),
         Localizations.localeOf(context).toString(),
       ),
@@ -731,8 +735,8 @@ class HabitTile extends StatelessWidget {
   final String facts;
   final bool isAmount;
 
-  /// What a screen reader calls the card.
-  final String name;
+  /// What a screen reader calls the card; null to read the figure and facts.
+  final String? name;
 
   /// The payments the card opens (#130).
   final String route;
@@ -741,11 +745,17 @@ class HabitTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = context.fincyColors;
     final text = Theme.of(context).textTheme;
+    final masked = isAmount && AmountMask.of(context);
     return PatternSurface(
       child: OpensPayments(
         route: route,
         child: PaymentsLabel(
-          name: name,
+          name: name ?? facts,
+          label: name != null
+              ? null
+              : masked
+              ? facts
+              : '$figure $facts',
           route: route,
           child: Padding(
             padding: const EdgeInsets.all(Space.s16),
@@ -758,7 +768,7 @@ class HabitTile extends StatelessWidget {
                     constraints: const BoxConstraints(
                       maxWidth: Sizes.habitDigitsMax,
                     ),
-                    child: isAmount && AmountMask.of(context)
+                    child: masked
                         ? Text(maskedAmount, style: text.titleLarge)
                         : DotDigits(figure, on: colors.accent),
                   ),

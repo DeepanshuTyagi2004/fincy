@@ -58,6 +58,8 @@ class CompareBody extends StatelessWidget {
             title: l10n.compareEmptyTitle,
             message: noMonth
                 ? l10n.compareAverageShortMessage
+                : filters == null
+                ? l10n.compareEmptyUnfilteredMessage
                 : l10n.compareEmptyMessage,
           ),
         ),
@@ -372,7 +374,9 @@ class _DayCard extends StatelessWidget {
                             button: true,
                             excludeSemantics: true,
                             label: '${i + 1}',
-                            hint: l10n.chartOpensCalendar,
+                            hint: filters == null
+                                ? l10n.chartOpensCalendar
+                                : l10n.chartOpensPayments,
                             onTap: () => openDay(i),
                             child: GestureDetector(
                               behavior: HitTestBehavior.opaque,
