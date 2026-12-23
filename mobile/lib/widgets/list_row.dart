@@ -21,6 +21,7 @@ class ListRow extends StatelessWidget {
     this.semanticsLabel,
     this.titleMaxLines = 1,
     this.expanded,
+    this.selected,
   });
 
   final String title;
@@ -46,6 +47,10 @@ class ListRow extends StatelessWidget {
   /// For a row that opens and closes something under it: whether it is open,
   /// as told to a screen reader. Null for any other row.
   final bool? expanded;
+
+  /// Whether the row holds the current choice, as told to a screen reader.
+  /// Null for a row that is not a choice.
+  final bool? selected;
 
   @override
   Widget build(BuildContext context) {
@@ -116,6 +121,7 @@ class ListRow extends StatelessWidget {
       label: semanticsLabel,
       button: onTap != null,
       expanded: expanded,
+      selected: selected,
       excludeSemantics: semanticsLabel != null,
       child: Material(
         type: MaterialType.transparency,

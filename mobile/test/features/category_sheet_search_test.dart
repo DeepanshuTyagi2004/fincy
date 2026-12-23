@@ -1,4 +1,5 @@
 import 'package:fincy/app/categories.dart';
+import 'package:fincy/app/subcategories.dart';
 import 'package:fincy/features/categories/category_search.dart';
 import 'package:fincy/features/transaction/category_sheet.dart';
 import 'package:fincy/features/transactions/filter_chip.dart';
@@ -212,6 +213,95 @@ void main() {
       await tester.pumpAndSettle();
       expect(answers.single, (category: 'food', always: true));
     });
+
+    testWidgets('only one category is open across the pills and the rows', (
+      tester,
+    ) async {
+      CustomCategories.put(
+        const CustomCategory(
+          id: 'custom:hobby',
+          name: 'Hobby',
+          icon: 'pets',
+          colorIndex: 2,
+        ),
+      );
+      CustomSubcategories.put(
+        const CustomSubcategory(
+          id: 'custom:clay',
+          category: 'custom:hobby',
+          name: 'Clay',
+        ),
+      );
+      addTearDown(CustomSubcategories.clear);
+      await _open(tester, entry());
+      Future<void> tap(String key) async {
+        await tester.ensureVisible(find.byKey(ValueKey(key)));
+        await tester.pumpAndSettle();
+        await tester.tap(find.byKey(ValueKey(key)));
+        await tester.pumpAndSettle();
+      }
+
+      final own = find.byKey(const ValueKey('sub-just-custom:hobby'));
+      final builtIn = find.byKey(const ValueKey('sub-just-transport'));
+      await tap('cat-pill-custom:hobby');
+      expect(own, findsOneWidget);
+      await tap('cat-transport');
+      expect((own.evaluate().length, builtIn.evaluate().length), (0, 1));
+      await tap('cat-pill-custom:hobby');
+      expect((own.evaluate().length, builtIn.evaluate().length), (1, 0));
+    });
+
+    testWidgets('a collapsed current category is marked as selected', (
+      tester,
+    ) async {
+      final handle = tester.ensureSemantics();
+      await _open(
+        tester,
+        entry(category: 'transport', categorySource: CategorySource.userTxn),
+      );
+      final row = find.byKey(const ValueKey('cat-transport'));
+      await tester.ensureVisible(row);
+      await tester.pumpAndSettle();
+      await tester.tap(row);
+      await tester.pumpAndSettle();
+      expect(find.byKey(const ValueKey('sub-just-transport')), findsNothing);
+      expect(
+        tester.getSemantics(row),
+        isSemantics(isSelected: true, isExpanded: false),
+      );
+      Finder mark(Finder of) => find.descendant(
+        of: of,
+        matching: find.byIcon(Icons.radio_button_checked),
+      );
+      expect(mark(row), findsOneWidget);
+      final other = find.byKey(const ValueKey('cat-shopping'));
+      expect(mark(other), findsNothing);
+      expect(tester.getSemantics(other), isSemantics(isSelected: false));
+      handle.dispose();
+    });
+
+    for (final dark in [true, false]) {
+      testWidgets('an open row fits 320 dp at 200% text (dark: $dark)', (
+        tester,
+      ) async {
+        await _open(
+          tester,
+          entry(
+            category: 'transport',
+            subcategory: 'bike_taxi',
+            categorySource: CategorySource.userTxn,
+          ),
+          textScale: 2,
+          dark: dark,
+          size: smallPhone,
+        );
+        final chip = find.byKey(const ValueKey('sub-transport-bike_taxi'));
+        await tester.ensureVisible(chip);
+        await tester.pumpAndSettle();
+        expect(tester.widget<FilterPill>(chip).selected, isTrue);
+        expect(tester.takeException(), isNull);
+      });
+    }
 
     for (final dark in [true, false]) {
       testWidgets('fits 320 dp at 200% text (dark: $dark)', (tester) async {

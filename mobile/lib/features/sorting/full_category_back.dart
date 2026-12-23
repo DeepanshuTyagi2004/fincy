@@ -54,86 +54,92 @@ class _FullCategoryBackState extends State<FullCategoryBack> {
     final shown = q.shown;
     final payee = shown.payeeLabelText(l10n);
     final canRemember = q.rulePattern != null;
-    return FincyCard(
-      padding: const EdgeInsets.all(Space.s16),
-      child: SingleChildScrollView(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Row(
-              children: [
-                Semantics(
-                  button: true,
-                  label: l10n.budgetNewBack,
-                  excludeSemantics: true,
-                  onTap: widget.onBack,
-                  child: FincyCard(
-                    key: const ValueKey('full-back-button'),
-                    radius: Radii.pill,
+    return OpenCategory(
+      current: widget.sorted ?? q.guess,
+      child: FincyCard(
+        padding: const EdgeInsets.all(Space.s16),
+        child: SingleChildScrollView(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Row(
+                children: [
+                  Semantics(
+                    button: true,
+                    label: l10n.budgetNewBack,
+                    excludeSemantics: true,
                     onTap: widget.onBack,
-                    child: const SizedBox.square(
-                      dimension: Space.minTarget,
-                      child: Icon(Icons.arrow_back_rounded),
+                    child: FincyCard(
+                      key: const ValueKey('full-back-button'),
+                      radius: Radii.pill,
+                      onTap: widget.onBack,
+                      child: const SizedBox.square(
+                        dimension: Space.minTarget,
+                        child: Icon(Icons.arrow_back_rounded),
+                      ),
                     ),
                   ),
-                ),
-                const SizedBox(width: Space.s12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(l10n.justPaidWhatWas(payee), style: text.titleLarge),
-                      Text(
-                        l10n.categorySheetFor(
-                          payee,
-                          formatRupees(shown.amount, sign: shown.sign),
-                          formatIstDate(shown.occurredAt),
+                  const SizedBox(width: Space.s12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          l10n.justPaidWhatWas(payee),
+                          style: text.titleLarge,
                         ),
-                        style: text.bodySmall!.copyWith(color: colors.text2),
-                      ),
-                    ],
+                        Text(
+                          l10n.categorySheetFor(
+                            payee,
+                            formatRupees(shown.amount, sign: shown.sign),
+                            formatIstDate(shown.occurredAt),
+                          ),
+                          style: text.bodySmall!.copyWith(color: colors.text2),
+                        ),
+                      ],
+                    ),
                   ),
-                ),
-              ],
-            ),
-            const SizedBox(height: Space.s12),
-            CategorySearchField(
-              onChanged: (value) => setState(() => _query = value),
-            ),
-            const SizedBox(height: Space.s12),
-            CustomCategoryPills(
-              current: widget.sorted ?? q.guess,
-              query: _query,
-              onPick: widget.onPick,
-            ),
-            if (canRemember) ...[
-              FincySegmented(
-                keyPrefix: 'full-scope',
-                labels: [
-                  l10n.txnCategoryAlways(payee),
-                  l10n.txnCategoryJustThis,
                 ],
-                selected: widget.always ? 0 : 1,
-                onChanged: (i) => widget.onScope(i == 0),
+              ),
+              const SizedBox(height: Space.s12),
+              CategorySearchField(
+                onChanged: (value) => setState(() => _query = value),
+              ),
+              const SizedBox(height: Space.s12),
+              CustomCategoryPills(
+                current: widget.sorted ?? q.guess,
+                query: _query,
+                onPick: widget.onPick,
+              ),
+              if (canRemember) ...[
+                FincySegmented(
+                  keyPrefix: 'full-scope',
+                  labels: [
+                    l10n.txnCategoryAlways(payee),
+                    l10n.txnCategoryJustThis,
+                  ],
+                  selected: widget.always ? 0 : 1,
+                  onChanged: (i) => widget.onScope(i == 0),
+                ),
+                const SizedBox(height: Space.s8),
+              ],
+              Text(
+                !canRemember
+                    ? l10n.txnCategorySheetNoteNoPayee
+                    : widget.always
+                    ? l10n.txnCategorySheetNote(payee)
+                    : l10n.txnCategorySheetNoteOne,
+                style: text.bodySmall!.copyWith(color: colors.text3),
               ),
               const SizedBox(height: Space.s8),
+              CategoryRows(
+                current: widget.sorted ?? q.guess,
+                guess: q.guess,
+                query: _query,
+                onPick: widget.onPick,
+              ),
             ],
-            Text(
-              !canRemember
-                  ? l10n.txnCategorySheetNoteNoPayee
-                  : widget.always
-                  ? l10n.txnCategorySheetNote(payee)
-                  : l10n.txnCategorySheetNoteOne,
-              style: text.bodySmall!.copyWith(color: colors.text3),
-            ),
-            const SizedBox(height: Space.s8),
-            CategoryRows(
-              current: widget.sorted ?? q.guess,
-              guess: q.guess,
-              query: _query,
-              onPick: widget.onPick,
-            ),
-          ],
+          ),
         ),
       ),
     );

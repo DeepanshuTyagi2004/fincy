@@ -1,3 +1,4 @@
+import 'package:fincy_engine/fincy_engine.dart' show splitPick;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../app/clock.dart';
@@ -27,11 +28,19 @@ Future<bool> applyAlertAccepts(Ref ref) async {
   for (final accept in accepts) {
     try {
       final p = plan.show.where((t) => t.entry.id == accept.txnId).firstOrNull;
-      if (p != null && todayAnswerOf(p) == accept.category) {
+      // A notification posted before subcategories carries the main category
+      // of a sorted payment: it confirms what the payment has now.
+      final category =
+          p != null &&
+              p.sorted &&
+              accept.category == splitPick(p.entry.pick).category
+          ? p.entry.pick
+          : accept.category;
+      if (p != null && todayAnswerOf(p) == category) {
         await writeTodayAnswer(
           engine,
           p,
-          accept.category,
+          category,
           always: p.question.rulePattern != null,
         );
         wrote = true;

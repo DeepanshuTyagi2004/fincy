@@ -16,14 +16,10 @@ import '../../support/fake_api.dart';
 import '../../support/profile_harness.dart';
 import '../../support/pump_fincy.dart';
 import '../../support/shell_harness.dart';
+import '../../support/pick_just.dart';
 
 final _l10n = AppLocalizationsEn();
 final _december = DateTime.utc(2026, 12, 8);
-
-Finder _sheetChip(String label) => find.descendant(
-  of: find.byType(BottomSheet),
-  matching: find.widgetWithText(ChoiceChip, label),
-);
 
 final _premium = entitlementProvider.overrideWithValue(
   const Entitlement(premium: true),
@@ -222,7 +218,7 @@ void main() {
       await tester.tap(find.byTooltip('Change category for swiggy'));
       await tester.pumpAndSettle();
       expect(find.text('Move swiggy to'), findsOneWidget);
-      await tester.tap(_sheetChip('Groceries'));
+      await pickJust(tester, 'groceries');
       await settleReal(tester);
       final rules = (await tester.runAsync(engine.rules))!;
       expect(rules.single.category, 'groceries');
@@ -249,7 +245,7 @@ void main() {
       await tester.tap(find.byTooltip('Change category for swiggy'));
       await tester.pumpAndSettle();
       await tester.runAsync(engine.close);
-      await tester.tap(_sheetChip('Groceries'));
+      await pickJust(tester, 'groceries');
       await tester.pumpAndSettle();
       expect(find.text('That did not work. Try again.'), findsOneWidget);
     });

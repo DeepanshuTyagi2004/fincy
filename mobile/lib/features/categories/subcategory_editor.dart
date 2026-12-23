@@ -205,32 +205,15 @@ class _SubcategoryEditorState extends ConsumerState<_SubcategoryEditor> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final colors = context.fincyColors;
-    final text = Theme.of(context).textTheme;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        TextField(
-          key: const ValueKey('subcategory-name'),
+        CategoryNameField(
+          fieldKey: const ValueKey('subcategory-name'),
           controller: _name,
+          error: _error,
           autofocus: true,
-          maxLength: maxCategoryNameLength,
-          textCapitalization: TextCapitalization.sentences,
-          onChanged: (_) => setState(() => _error = null),
-          buildCounter:
-              (
-                context, {
-                required currentLength,
-                required isFocused,
-                required maxLength,
-              }) => Text(
-                l10n.categoryNameCounter(currentLength, maxLength ?? 0),
-                style: text.bodySmall!.copyWith(color: colors.text3),
-              ),
-          decoration: InputDecoration(
-            labelText: l10n.categoryNameLabel,
-            errorText: _error,
-          ),
+          onChanged: () => setState(() => _error = null),
         ),
         const SizedBox(height: Space.s16),
         FincyButton(

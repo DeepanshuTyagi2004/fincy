@@ -100,13 +100,15 @@ class _CompactCategoryBackState extends ConsumerState<CompactCategoryBack> {
             subcategories: true,
           );
     final creates = name.isNotEmpty && !hasExactCategory(l10n, name);
-    final chips = <Widget>[
+    // A subcategory's label is long: its chip takes a whole row.
+    final chips = <_Chip>[
       for (final c in shown)
         _Chip(
           key: ValueKey('back-chip-$c'),
           icon: categoryIcon(c),
           label: categoryLabel(l10n, c),
           selected: c == q.guess,
+          wide: splitPick(c).subcategory != null,
           onTap: () => _answer(c),
         ),
       if (creates)
@@ -118,6 +120,15 @@ class _CompactCategoryBackState extends ConsumerState<CompactCategoryBack> {
           onTap: () => _create(name),
         ),
     ];
+    final rows = <List<_Chip>>[];
+    for (final chip in chips) {
+      final last = rows.lastOrNull;
+      if (last != null && last.length == 1 && !last.first.wide && !chip.wide) {
+        last.add(chip);
+      } else {
+        rows.add([chip]);
+      }
+    }
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -160,14 +171,14 @@ class _CompactCategoryBackState extends ConsumerState<CompactCategoryBack> {
         const SizedBox(height: Space.s12),
         _Search(onChanged: (v) => setState(() => _query = v)),
         const SizedBox(height: Space.s12),
-        for (var i = 0; i < chips.length; i += 2) ...[
+        for (final row in rows) ...[
           Row(
             children: [
-              Expanded(child: chips[i]),
-              const SizedBox(width: Space.s8),
-              Expanded(
-                child: i + 1 < chips.length ? chips[i + 1] : const SizedBox(),
-              ),
+              Expanded(child: row.first),
+              if (!row.first.wide) ...[
+                const SizedBox(width: Space.s8),
+                Expanded(child: row.length > 1 ? row[1] : const SizedBox()),
+              ],
             ],
           ),
           const SizedBox(height: Space.s8),
@@ -235,8 +246,10 @@ class _Chip extends StatelessWidget {
     required this.onTap,
     this.selected = false,
     this.accent = false,
+    this.wide = false,
   });
 
+  final bool wide;
   final IconData icon;
   final String label;
   final VoidCallback onTap;
@@ -274,8 +287,9 @@ class _Chip extends StatelessWidget {
                 Expanded(
                   child: Text(
                     label,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
+                    // A wide chip wraps as far as it needs.
+                    maxLines: wide ? null : 1,
+                    overflow: wide ? null : TextOverflow.ellipsis,
                     style: Theme.of(
                       context,
                     ).textTheme.labelLarge!.copyWith(color: color),

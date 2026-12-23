@@ -24,6 +24,55 @@ String categoryProblemText(AppLocalizations l10n, CategoryProblem problem) =>
       CategoryProblem.unknown => l10n.profileActionFailed,
     };
 
+/// The name field of the category and subcategory editors: a counter up to
+/// the longest name, and [error] under it.
+class CategoryNameField extends StatelessWidget {
+  const CategoryNameField({
+    super.key,
+    this.fieldKey,
+    required this.controller,
+    required this.error,
+    required this.onChanged,
+    this.autofocus = false,
+  });
+
+  /// The key of the text field itself.
+  final Key? fieldKey;
+  final TextEditingController controller;
+  final String? error;
+  final VoidCallback onChanged;
+  final bool autofocus;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final colors = context.fincyColors;
+    final text = Theme.of(context).textTheme;
+    return TextField(
+      key: fieldKey,
+      controller: controller,
+      autofocus: autofocus,
+      maxLength: maxCategoryNameLength,
+      textCapitalization: TextCapitalization.sentences,
+      onChanged: (_) => onChanged(),
+      buildCounter:
+          (
+            context, {
+            required currentLength,
+            required isFocused,
+            required maxLength,
+          }) => Text(
+            l10n.categoryNameCounter(currentLength, maxLength ?? 0),
+            style: text.bodySmall!.copyWith(color: colors.text3),
+          ),
+      decoration: InputDecoration(
+        labelText: l10n.categoryNameLabel,
+        errorText: error,
+      ),
+    );
+  }
+}
+
 /// Opens the sheet that makes a category, or changes [existing]. Saves it
 /// itself, so a refused name is shown under the field. Resolves with the
 /// saved category, or null when dismissed. A new category starts with
@@ -152,26 +201,11 @@ class _CategoryEditorState extends ConsumerState<_CategoryEditor> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        TextField(
-          key: const ValueKey('category-name'),
+        CategoryNameField(
+          fieldKey: const ValueKey('category-name'),
           controller: _name,
-          maxLength: maxCategoryNameLength,
-          textCapitalization: TextCapitalization.sentences,
-          onChanged: (_) => setState(() => _error = null),
-          buildCounter:
-              (
-                context, {
-                required currentLength,
-                required isFocused,
-                required maxLength,
-              }) => Text(
-                l10n.categoryNameCounter(currentLength, maxLength ?? 0),
-                style: text.bodySmall!.copyWith(color: colors.text3),
-              ),
-          decoration: InputDecoration(
-            labelText: l10n.categoryNameLabel,
-            errorText: _error,
-          ),
+          error: _error,
+          onChanged: () => setState(() => _error = null),
         ),
         const SizedBox(height: Space.s8),
         Text(l10n.categoryIconTitle, style: text.titleSmall),

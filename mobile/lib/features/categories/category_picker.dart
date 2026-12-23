@@ -68,13 +68,47 @@ class CategorySearchFieldState extends State<CategorySearchField> {
   }
 }
 
+/// The one category of a picker whose subcategories are open, shared by its
+/// [CustomCategoryPills] and [CategoryRows], which must be under it. Starts on
+/// the category of [current], a category or a pick.
+class OpenCategory extends StatefulWidget {
+  const OpenCategory({super.key, required this.current, required this.child});
+
+  final String? current;
+  final Widget child;
+
+  @override
+  State<OpenCategory> createState() => _OpenCategoryState();
+}
+
+class _OpenCategoryState extends State<OpenCategory> {
+  late final _open = ValueNotifier(_categoryOf(widget.current));
+
+  @override
+  void dispose() {
+    _open.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) =>
+      _OpenScope(notifier: _open, child: widget.child);
+}
+
+class _OpenScope extends InheritedNotifier<ValueNotifier<String?>> {
+  const _OpenScope({required super.notifier, required super.child});
+
+  static ValueNotifier<String?> of(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<_OpenScope>()!.notifier!;
+}
+
 /// The user's own categories as one row of pills that scrolls sideways, under
 /// a small label, in the order of their use. Shown under the search field,
 /// only with no [query] (a search lists customs among its results) and only
 /// when the user has made one. [current], a category or a pick, is selected.
 /// With [subcategories], a category that has some opens its chips under the
 /// pills instead of being picked.
-class CustomCategoryPills extends ConsumerStatefulWidget {
+class CustomCategoryPills extends ConsumerWidget {
   const CustomCategoryPills({
     super.key,
     required this.current,
@@ -89,19 +123,14 @@ class CustomCategoryPills extends ConsumerStatefulWidget {
   final ValueChanged<String> onPick;
 
   @override
-  ConsumerState<CustomCategoryPills> createState() =>
-      _CustomCategoryPillsState();
-}
-
-class _CustomCategoryPillsState extends ConsumerState<CustomCategoryPills> {
-  late String? _open = _categoryOf(widget.current);
-
-  @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final open = _OpenScope.of(context);
     final custom = splitCustom(ref.watch(categoryOrderProvider)).custom;
-    final current = _categoryOf(widget.current);
-    final open = widget.subcategories && custom.contains(_open) ? _open : null;
-    if (widget.query.trim().isNotEmpty || custom.isEmpty) {
+    final selected = _categoryOf(current);
+    final opened = subcategories && custom.contains(open.value)
+        ? open.value
+        : null;
+    if (query.trim().isNotEmpty || custom.isEmpty) {
       return const SizedBox.shrink();
     }
     final l10n = AppLocalizations.of(context);
@@ -129,27 +158,27 @@ class _CustomCategoryPillsState extends ConsumerState<CustomCategoryPills> {
                   _Pill(
                     key: ValueKey('cat-pill-$c'),
                     category: c,
-                    selected: c == current,
-                    expanded: widget.subcategories && _hasSubcategories(c)
-                        ? c == open
+                    selected: c == selected,
+                    expanded: subcategories && _hasSubcategories(c)
+                        ? c == opened
                         : null,
-                    onTap: () => widget.subcategories && _hasSubcategories(c)
-                        ? setState(() => _open = c == _open ? null : c)
-                        : widget.onPick(c),
+                    onTap: () => subcategories && _hasSubcategories(c)
+                        ? open.value = c == open.value ? null : c
+                        : onPick(c),
                   ),
                   if (c != custom.last) const SizedBox(width: Space.s8),
                 ],
               ],
             ),
           ),
-          if (open != null && _hasSubcategories(open))
+          if (opened != null && _hasSubcategories(opened))
             Padding(
               padding: const EdgeInsets.only(top: Space.s8),
               child: SubcategoryChips(
-                category: open,
-                current: widget.current,
-                onPick: widget.onPick,
-                onAdd: () => addSubcategory(context, open, widget.onPick),
+                category: opened,
+                current: current,
+                onPick: onPick,
+                onAdd: () => addSubcategory(context, opened, onPick),
               ),
             ),
         ],
@@ -260,8 +289,6 @@ class CategoryRows extends ConsumerStatefulWidget {
 }
 
 class _CategoryRowsState extends ConsumerState<CategoryRows> {
-  late String? _open = _categoryOf(widget.current);
-
   Future<void> _create(String? initialName) async {
     final reduced = MediaQuery.disableAnimationsOf(context);
     final made = await showCategoryEditor(context, initialName: initialName);
@@ -277,6 +304,7 @@ class _CategoryRowsState extends ConsumerState<CategoryRows> {
     final colors = context.fincyColors;
     final name = widget.query.trim();
     final guess = widget.guess;
+    final open = _OpenScope.of(context);
     final current = _categoryOf(widget.current);
     final order = ref.watch(categoryOrderProvider);
     final fixed = widget.choices;
@@ -298,15 +326,28 @@ class _CategoryRowsState extends ConsumerState<CategoryRows> {
               iconColor: categoryColor(context, category),
               title: categoryLabel(l10n, category),
               subtitle: category == guess ? l10n.categoryFincysGuess : null,
-              expanded: category == _open,
-              trailing: Icon(
-                category == _open ? Icons.expand_less : Icons.expand_more,
-                color: category == current ? colors.accent : colors.text3,
+              expanded: category == open.value,
+              selected: category == current,
+              // The mark stays when the row is closed over the current pick.
+              trailing: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  if (category == current) ...[
+                    Icon(Icons.radio_button_checked, color: colors.accent),
+                    const SizedBox(width: Space.s8),
+                  ],
+                  Icon(
+                    category == open.value
+                        ? Icons.expand_less
+                        : Icons.expand_more,
+                    color: colors.text3,
+                  ),
+                ],
               ),
               onTap: () =>
-                  setState(() => _open = category == _open ? null : category),
+                  open.value = category == open.value ? null : category,
             ),
-            if (category == _open)
+            if (category == open.value)
               Padding(
                 padding: const EdgeInsets.only(bottom: Space.s8),
                 child: SubcategoryChips(

@@ -9,7 +9,7 @@ import 'package:fincy/features/sorting/question_parts.dart';
 import 'package:fincy/features/transaction/txn_tile.dart';
 import 'package:fincy_engine/fincy_engine.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter/semantics.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -290,6 +290,28 @@ void main() {
       expect(_t('Use for every Swiggy payment'), findsOneWidget);
       expect(t.widget<Switch>(find.byType(Switch)).value, isTrue);
     });
+
+    for (final scale in [1.0, 2.0]) {
+      testWidgets('a subcategory match stays readable at 320 dp, text $scale', (
+        t,
+      ) async {
+        await _mount(
+          t,
+          question(),
+          flipped: true,
+          textScale: scale,
+          size: smallPhone,
+        );
+        await t.enterText(find.byKey(const ValueKey('back-search')), 'bike t');
+        await t.pumpAndSettle();
+        final label = find.text('Transport · Bike taxi');
+        expect(
+          t.renderObject<RenderParagraph>(label).didExceedMaxLines,
+          isFalse,
+        );
+        expect(t.takeException(), isNull);
+      });
+    }
 
     testWidgets('the chip of the guess is the selected one', (t) async {
       final handle = t.ensureSemantics();

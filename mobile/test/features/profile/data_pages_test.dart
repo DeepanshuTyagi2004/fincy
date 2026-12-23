@@ -15,6 +15,24 @@ final _premium = entitlementProvider.overrideWithValue(
   const Entitlement(premium: true),
 );
 
+/// Opens the add form's category picker and picks [chip] of [category].
+Future<void> _pickForNewRule(
+  WidgetTester tester,
+  String category, {
+  String? chip,
+}) async {
+  Future<void> tap(String key) async {
+    await tester.ensureVisible(find.byKey(ValueKey(key)));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(ValueKey(key)));
+    await tester.pumpAndSettle();
+  }
+
+  await tap('rule-category');
+  await tap('cat-$category');
+  await tap(chip ?? 'sub-just-$category');
+}
+
 void main() {
   group('rules', () {
     shellTest('empty, add a rule, remove it', (tester) async {
@@ -31,8 +49,7 @@ void main() {
       expect(find.text('0 rules'), findsOneWidget);
 
       await tester.enterText(find.byType(TextField), ' Swiggy ');
-      await tester.tap(find.text('Groceries'));
-      await tester.pumpAndSettle();
+      await _pickForNewRule(tester, 'groceries');
       await tapText(tester, 'Save rule');
       await tester.drag(find.byType(ListView), const Offset(0, 2000));
       await tester.pumpAndSettle();
@@ -58,6 +75,41 @@ void main() {
       await tester.drag(find.byType(Scrollable).first, const Offset(0, 2000));
       await tester.pumpAndSettle();
       expect(find.text('Shop'), findsOneWidget);
+    });
+
+    for (final (name, chip, pick) in [
+      ('another subcategory', 'sub-transport-cab', 'transport/cab'),
+      ('none', 'sub-just-transport', 'transport'),
+    ]) {
+      shellTest('a rule\'s subcategory can be changed to $name', (
+        tester,
+      ) async {
+        final rig = ProfileRig(FakeApi());
+        final engine = await openEngine(tester);
+        await tester.runAsync(() => engine.upsertRule('vet', 'transport/auto'));
+        await rig.pump(tester, engine, location: '/rules');
+        await tester.tap(find.byTooltip('Change category for vet'));
+        await settleReal(tester);
+        await tester.ensureVisible(find.byKey(ValueKey(chip)));
+        await tester.pumpAndSettle();
+        await tester.tap(find.byKey(ValueKey(chip)));
+        await settleReal(tester);
+        final rules = (await tester.runAsync(engine.rules))!;
+        expect(rules.single.pick, pick);
+      });
+    }
+
+    shellTest('a rule can be added with a subcategory', (tester) async {
+      final rig = ProfileRig(FakeApi());
+      final engine = await openEngine(tester);
+      await rig.pump(tester, engine, location: '/rules');
+      await tester.enterText(find.byType(TextField), 'vet');
+      await tester.pumpAndSettle();
+      await _pickForNewRule(tester, 'transport', chip: 'sub-transport-cab');
+      expect(find.text('Transport · Cab'), findsOneWidget);
+      await tapText(tester, 'Save rule');
+      final rules = (await tester.runAsync(engine.rules))!;
+      expect(rules.single.pick, 'transport/cab');
     });
 
     shellTest('an unknown category key is shown capitalised', (tester) async {

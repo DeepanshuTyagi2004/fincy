@@ -323,7 +323,7 @@ void main() {
       );
       await settleReal(tester);
       final rules = (await tester.runAsync(engine.rules))!;
-      expect(rules.map((r) => r.category), ['groceries']);
+      expect(rules.map((r) => r.pick), ['groceries']);
       expect(_text('1 left'), findsOneWidget);
     });
 
