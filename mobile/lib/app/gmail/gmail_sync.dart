@@ -293,11 +293,13 @@ class GmailSync {
       final id = profile.historyId;
       final stuck = _ref.read(gmailStateProvider);
       // An unchanged id still runs a catch-up for Offline and Unreachable, so
-      // a failed "Sync now" can recover.
+      // a failed "Sync now" can recover, and while mail an older bundle read
+      // is still to be read again.
       if (id != null &&
           id == await store.historyId() &&
           stuck is! Offline &&
-          stuck is! Unreachable) {
+          stuck is! Unreachable &&
+          (await _ref.read(engineProvider).staleEmailIds()).isEmpty) {
         await _checked(email, now, generation);
         return;
       }
@@ -429,6 +431,7 @@ class GmailSync {
           if (!done || _rerun || cancelled()) return;
           if (whole) await _ref.read(engineProvider).markEmailRescanned();
           await store.saveLastSync(started);
+          if (!background && !await _reread(token, cancelled)) return;
           _completed = true;
           set(Linked(email, started));
           return;
@@ -449,6 +452,32 @@ class GmailSync {
       // Offline, or any other failure: the next open or resume tries again.
       set(Offline(email, last));
     }
+  }
+
+  /// Fetches again the mail an older bundle may have misread, which only the
+  /// mailbox still has. Each batch is saved as it goes, so a run that fails
+  /// goes on from there next time. False when cancelled or unlinked part-way.
+  Future<bool> _reread(String token, bool Function() cancelled) async {
+    final engine = _ref.read(engineProvider);
+    final client = _ref.read(gmailClientProvider);
+    final stale = await engine.staleEmailIds();
+    if (stale.isEmpty) return true;
+    try {
+      for (var i = 0; i < stale.length; i += _fetchBatch) {
+        final batch = stale.skip(i).take(_fetchBatch).toList();
+        final got = await Future.wait([
+          for (final id in batch) client.get(token, id),
+        ]);
+        if (cancelled() || _ref.read(gmailStateProvider) is NotLinked) {
+          return false;
+        }
+        // A deleted mail comes back null, and is not asked for again.
+        await engine.rereadEmails(Map.fromIterables(batch, got));
+      }
+    } finally {
+      await engine.classifyIfDirty();
+    }
+    return true;
   }
 
   /// Reads every page of every sender query. The first run (no [last]) is a

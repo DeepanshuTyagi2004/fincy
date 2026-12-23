@@ -91,8 +91,9 @@ Future<Ingested> ingestEmail(
   List<int> fingerprintKey,
   IncomingEmail email,
   Map<String, String?> userSenders,
-  int bundleVersion,
-) {
+  int bundleVersion, {
+  bool rescan = false,
+}) {
   final address = email.from.trim().toLowerCase();
   final sender = parser.emailSender(address, userSenders);
   return _ingest(
@@ -112,6 +113,7 @@ Future<Ingested> ingestEmail(
     sender == null
         ? const NonFinancial(NonFinancialKind.notBankSender)
         : parser.parseEmail(email, sender),
+    rescan: rescan,
   );
 }
 

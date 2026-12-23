@@ -513,10 +513,7 @@ final class FincyEngine {
     List<IncomingEmail> emails, {
     bool classify = true,
   }) async {
-    final senders = {
-      for (final s in await _db.select(_db.emailSenders).get())
-        s.address: s.bankId,
-    };
+    final senders = await _userSenders();
     return _ingestAll([
       for (final e in emails)
         () => ingestEmail(
@@ -529,6 +526,67 @@ final class FincyEngine {
           _bundleVersion,
         ),
     ], classify: classify);
+  }
+
+  Future<Map<String, String?>> _userSenders() async => {
+    for (final s in await _db.select(_db.emailSenders).get())
+      s.address: s.bankId,
+  };
+
+  /// Gmail ids of the payments the generic reader took from an email under an
+  /// older bundle, newest first. The mail is not stored, so the app fetches it
+  /// again and hands it to [rereadEmails].
+  Future<List<String>> staleEmailIds() {
+    final e = _db.sourceEvents;
+    return (_db.selectOnly(e)
+          ..addColumns([e.externalId])
+          ..where(
+            e.channel.equals(Channel.email.name) &
+                e.outcome.equals('parsed') &
+                e.templateId.isIn(genericTemplateIds) &
+                e.bundleVersion.isSmallerThanValue(_bundleVersion),
+          )
+          ..orderBy([OrderingTerm.desc(e.receivedAt)]))
+        .map((row) => row.read(e.externalId)!)
+        .get();
+  }
+
+  /// Reads the [staleEmailIds] mails again, keyed by id, and takes back what
+  /// an older bundle misread, as [rescan] does for SMS. A null mail can no
+  /// longer be read: its payment stays. Either way the id is not stale again.
+  /// The caller classifies afterwards ([classifyIfDirty]), and calls this
+  /// after [markEmailRescanned]: a fake reference still stored would look like
+  /// the mail's real one.
+  Future<void> rereadEmails(Map<String, IncomingEmail?> mails) async {
+    await _ensureClassified();
+    final senders = await _userSenders();
+    for (final MapEntry(key: id, value: mail) in mails.entries) {
+      await _db.transaction(() async {
+        // A sender the user has since removed says nothing about the payment.
+        if (mail != null &&
+            _parser.emailSender(mail.from.trim().toLowerCase(), senders) !=
+                null) {
+          await ingestEmail(
+            _db,
+            _parser,
+            _payees,
+            _key,
+            mail,
+            senders,
+            _bundleVersion,
+            rescan: true,
+          );
+        }
+        await (_db.update(_db.sourceEvents)..where(
+              (e) =>
+                  e.channel.equals(Channel.email.name) &
+                  e.externalId.equals(id),
+            ))
+            .write(SourceEventsCompanion(bundleVersion: Value(_bundleVersion)));
+        await _db.markEmailSeen(id, _bundleVersion);
+      });
+    }
+    _markChanged(null);
   }
 
   /// Reads payment-app notifications the platform queued. Only packages the
