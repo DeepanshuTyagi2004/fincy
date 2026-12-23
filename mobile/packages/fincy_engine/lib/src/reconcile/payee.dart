@@ -42,6 +42,9 @@ bool nameInHandle(String? name, String? upi) {
 
 final _digitOrAt = RegExp(r'[\d@]');
 
+/// Words in front of a shop's name that are no part of it.
+const _filler = {'new', 'shree', 'shri', 'sri', 'sree', 'the', 'and', 'jai'};
+
 /// Spellings of one given name that count as one word.
 const _sameWord = {
   'mohd': 'mohammed',
@@ -59,14 +62,16 @@ Set<String> _nameWords(String? name) => {
 };
 
 /// Whether a word of [name] is inside the handle of [upi].
-bool _wordInHandle(String? name, String? upi) {
-  if (upi == null) return false;
+bool _wordInHandle(String? name, String? upi) =>
+    upi != null && _inHandle(_nameWords(name), upi);
+
+bool _inHandle(Set<String> words, String upi) {
   final handle = upi
       .toLowerCase()
       .split('@')
       .first
       .replaceAll(RegExp(r'[^a-z0-9]'), '');
-  return _nameWords(name).any(handle.contains);
+  return words.any(handle.contains);
 }
 
 /// Words that make a name a bank, an account or a way of paying, not a party.
@@ -165,17 +170,18 @@ final class PayeeBook {
           merchants.mentions(a.payee.name, mb) ||
           merchants.mentions(b.payee.name, ma);
     }
-    final (x, y) = (_plainWords(a.payee.name), _plainWords(b.payee.name));
+    final (x, y) = (_shopName(a.payee.name), _shopName(b.payee.name));
     if (x.isNotEmpty && y.isNotEmpty) {
       // "Sharma Medicals" and "Gupta Medicals" share only their trade. A name
       // that is nothing else is compared as it stands.
       final (ownX, ownY) = (_ownWords(x), _ownWords(y));
       return ownX.isEmpty || ownY.isEmpty
-          ? _overlap(x, y)
-          : _overlap(ownX, ownY);
+          ? _sameName(x, y)
+          : _sameName(ownX, ownY);
     }
-    final named = x.isNotEmpty ? a.payee.name : b.payee.name;
-    return _wordInHandle(named, ua ?? ub) ? true : null;
+    final named = x.isNotEmpty ? x : y;
+    final upi = ua ?? ub;
+    return upi != null && _inHandle(_ownWords(named), upi) ? true : null;
   }
 
   /// [words] without those that say what a shop is or that it is a company.
@@ -220,9 +226,27 @@ final class PayeeBook {
   }
 }
 
-/// The name words of [name], none when it is a UPI id.
-Set<String> _plainWords(String? name) =>
-    name == null || name.contains('@') ? const {} : _nameWords(name);
+/// The words of [name] that [PayeeBook.agrees] compares: none when it is a UPI
+/// id, no filler, "Laxmi" read as "Lakshmi".
+Set<String> _shopName(String? name) {
+  if (name == null || name.contains('@')) return const {};
+  final words = {
+    for (final w in _nameWords(name)) w == 'laxmi' ? 'lakshmi' : w,
+  };
+  final own = words.difference(_filler);
+  return own.isEmpty ? words : own;
+}
+
+/// Whether [a] and [b] share a word: the whole of it, or its first four
+/// letters or more ("RAMES" cut short, never "Ram" for "Ramesh").
+bool _sameName(Set<String> a, Set<String> b) => a.any(
+  (x) => b.any(
+    (y) =>
+        x == y ||
+        x.length >= 4 && y.startsWith(x) ||
+        y.length >= 4 && x.startsWith(y),
+  ),
+);
 
 String? _upi(String? upi) {
   final clean = upi?.replaceAll(RegExp(r'\s+'), '').toLowerCase();

@@ -27,6 +27,13 @@ void main() {
     ('Asha Rao', 'ASHA R', true),
     ('Medicals', 'Gupta Medicals', true),
     ('General Store', 'GENERAL STORE', true),
+    ('New Bombay Bakery', 'New Delhi Salon', false),
+    ('Shree Ganesh Sweets', 'Shree Sai Pharmacy', false),
+    ('Sri The Sharma', 'Sri The Gupta', false),
+    ('Ram Tea Stall', 'Ramesh Medicals', false),
+    ('Anand Stores', 'Sadanand Stores', false),
+    ('Lakshmi Traders', 'LAXMI TRADERS', true),
+    ('Rames Kumar', 'RAMESH', true),
   ]) {
     test('$a and $b: ${same ? 'one payee' : 'two payees'}', () {
       expect(agrees(a, b), same);

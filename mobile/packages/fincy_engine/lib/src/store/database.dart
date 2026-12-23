@@ -81,6 +81,8 @@ typedef EventKinds = ({
   List<({String app, DateTime at})> notified,
   // The channels and times of its SMS and emails.
   List<({Channel channel, DateTime at})> messaged,
+  // The row it was held as a possible twin of, while only apps tell of it.
+  int? twinOf,
   // Every message of it is a notification that names no account.
   bool open,
 });
@@ -88,6 +90,10 @@ typedef EventKinds = ({
 /// The `reason` of a generic reading of a `strict` source that is not plainly
 /// one completed alert.
 const unclearReason = 'unclear';
+
+/// Followed by a transaction id: the event's row is held as a possible twin of
+/// that counted row (see `matchAcrossChannels`).
+const twinReasonPrefix = 'twin:';
 
 @DriftDatabase(
   tables: [
@@ -465,6 +471,7 @@ class FincyDatabase extends _$FincyDatabase {
             sourceEvents.sender,
             sourceEvents.receivedAt,
             sourceEvents.accountLast4,
+            sourceEvents.reason,
           ])
           ..where(txnEvents.txnId.isIn(txnIds));
     final byTxn = <int, EventKinds>{};
@@ -478,6 +485,7 @@ class FincyDatabase extends _$FincyDatabase {
             templateIds: [],
             notified: [],
             messaged: [],
+            twinOf: null,
             open: true,
           );
       held.channels.add(channel);
@@ -498,6 +506,7 @@ class FincyDatabase extends _$FincyDatabase {
         templateIds: held.templateIds,
         notified: held.notified,
         messaged: held.messaged,
+        twinOf: held.twinOf ?? _twinOf(row.read(sourceEvents.reason)),
         open:
             held.open &&
             channel == Channel.notification &&
@@ -713,3 +722,8 @@ class FincyDatabase extends _$FincyDatabase {
     ),
   );
 }
+
+int? _twinOf(String? reason) =>
+    reason != null && reason.startsWith(twinReasonPrefix)
+    ? int.tryParse(reason.substring(twinReasonPrefix.length))
+    : null;

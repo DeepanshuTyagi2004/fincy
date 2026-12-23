@@ -961,6 +961,15 @@ Future<int> recordTransaction(
   var ambiguous = false;
   int? crossed;
   var twins = const <int>[];
+  var promote = false;
+  int? twinOf;
+  // A message read for sure, from a listed bank.
+  final clear =
+      !doubted &&
+      !unclear &&
+      !unlisted &&
+      !parser.isUnknownBank(facts.bank) &&
+      !_isUnsure(facts, channel, unlisted: unlisted, templateId: templateId);
   if (linked == null && merged == null) {
     switch (await _crossChannelMatch(
       db,
@@ -969,12 +978,16 @@ Future<int> recordTransaction(
       facts,
       channel,
       app: app,
+      clear: clear,
       debitCard: debitCardTemplateIds.contains(templateId),
       cash: isCashTemplateId(templateId),
     )) {
-      case MergeInto(twins: final others, :final txnId):
+      case MergeInto(twins: final others, promote: final own, :final txnId):
         crossed = txnId;
         twins = others;
+        promote = own;
+      case TwinOf(:final txnId):
+        twinOf = txnId;
       case Ambiguous():
         ambiguous = true;
       case NoMatch():
@@ -982,10 +995,12 @@ Future<int> recordTransaction(
   }
   // A template reading on another channel makes a held generic one count, and
   // so does a generic one that counts by itself, for a row held only because
-  // nothing that told of it was clear.
+  // nothing that told of it was clear. A clear message also counts a possible
+  // twin that turned out to be a payment of its own.
   if (crossed != null &&
       !unlisted &&
       (!generic ||
+          clear && promote && !await _decided(db, crossed) ||
           !doubted &&
               !unclear &&
               !_isUnsure(
@@ -998,7 +1013,7 @@ Future<int> recordTransaction(
     await _promoteReview(db, crossed, facts);
   }
   for (final twin in twins) {
-    await _holdTwin(db, twin);
+    await _holdTwin(db, twin, of: crossed!);
   }
   final existing = linked ?? crossed;
   if (existing != null) {
@@ -1011,19 +1026,22 @@ Future<int> recordTransaction(
       await (db.update(db.transactions)..where((t) => t.id.equals(existing)))
           .write(TransactionsCompanion(occurredAt: Value(facts.occurredAt)));
     }
+    // A message that is not clear never renames a counted row's bank.
+    final keepBank = !clear && row.ledgerClass != LedgerClass.needsReview.name;
     if (channel != Channel.sms) {
       // Another channel only fills what the row lacks.
-      await _fillMissing(db, parser, row, facts);
+      await _fillMissing(db, parser, row, facts, keepBank: keepBank);
     } else if (!held.channels.contains(Channel.sms)) {
       // The first SMS of a row an email or notification made: SMS facts win,
       // but a companion SMS (no payee, arrival time only) just fills gaps.
       await (companion
-          ? _fillMissing(db, parser, row, facts)
-          : _fillFrom(db, row, facts, takeBank: true));
+          ? _fillMissing(db, parser, row, facts, keepBank: keepBank)
+          : _fillFrom(db, row, facts, takeBank: !keepBank));
     }
     // A bank app's alert with no account may have paid from another bank: the
     // message that names the account names the bank.
     if (held.open &&
+        !keepBank &&
         facts.accountLast4 != null &&
         !parser.isUnknownBank(facts.bank)) {
       await (db.update(db.transactions)..where((t) => t.id.equals(existing)))
@@ -1054,6 +1072,7 @@ Future<int> recordTransaction(
                       unclear ||
                       hold ||
                       ambiguous ||
+                      twinOf != null ||
                       _isUnsure(
                         facts,
                         channel,
@@ -1082,6 +1101,17 @@ Future<int> recordTransaction(
   if (ambiguous) {
     await (db.update(db.sourceEvents)..where((e) => e.id.equals(eventId)))
         .write(const SourceEventsCompanion(reason: Value(ambiguousReason)));
+  }
+  // Only an alert that would otherwise count is marked a possible twin.
+  if (twinOf != null &&
+      !doubted &&
+      !unclear &&
+      !_isUnsure(facts, channel, unlisted: unlisted, templateId: templateId)) {
+    await (db.update(
+      db.sourceEvents,
+    )..where((e) => e.id.equals(eventId))).write(
+      SourceEventsCompanion(reason: Value('$twinReasonPrefix$twinOf')),
+    );
   }
   return txnId;
 }
@@ -1118,9 +1148,9 @@ Future<bool> _decided(FincyDatabase db, int txnId) async {
   return row.read<bool>('d');
 }
 
-/// Holds a second row of a payment another app's notification also told of.
-/// Marked [unclearReason], so a message of its own still makes it count.
-Future<void> _holdTwin(FincyDatabase db, int txnId) async {
+/// Holds a second row of the payment of [of], told by another app. Its events
+/// say so, so a later message can still tell the two apart.
+Future<void> _holdTwin(FincyDatabase db, int txnId, {required int of}) async {
   if (await _decided(db, txnId)) return;
   await _hold(db, txnId);
   await (db.update(db.sourceEvents)..where(
@@ -1130,7 +1160,7 @@ Future<void> _holdTwin(FincyDatabase db, int txnId) async {
             ..where(db.txnEvents.txnId.equals(txnId)),
         ),
       ))
-      .write(const SourceEventsCompanion(reason: Value(unclearReason)));
+      .write(SourceEventsCompanion(reason: Value('$twinReasonPrefix$of')));
 }
 
 /// Whether the held row [txnId] waits only because no message of it was clear:
@@ -1170,6 +1200,7 @@ Future<CrossDecision> _crossChannelMatch(
   TransactionFacts facts,
   Channel channel, {
   required String? app,
+  required bool clear,
   required bool debitCard,
   required bool cash,
 }) async {
@@ -1205,7 +1236,9 @@ Future<CrossDecision> _crossChannelMatch(
     isUnknownBank: parser.isUnknownBank,
     sameBank: parser.sameBank,
     payees: payees,
+    isBankApp: (package) => parser.notificationApp(package)?.bank != null,
     app: app,
+    clear: clear,
     debitCard: debitCard,
     cash: cash,
     candidates: [
@@ -1229,6 +1262,7 @@ EventKinds _kindsOf(Map<int, EventKinds> kinds, TxnRow row) =>
       templateIds: const [],
       notified: const [],
       messaged: const [],
+      twinOf: null,
       open: false,
     );
 
@@ -1250,6 +1284,12 @@ CrossCandidate _candidateOf(TxnRow row, EventKinds kinds) {
     notified: kinds.notified,
     messaged: kinds.messaged,
     openBank: kinds.open,
+    counted: row.ledgerClass != LedgerClass.needsReview.name,
+    twinOf:
+        row.ledgerClass == LedgerClass.needsReview.name &&
+            kinds.channels.every((c) => c == Channel.notification)
+        ? kinds.twinOf
+        : null,
   );
 }
 
@@ -1422,15 +1462,18 @@ Future<void> _fillMissing(
   FincyDatabase db,
   Parser parser,
   TxnRow row,
-  TransactionFacts facts,
-) => (db.update(db.transactions)..where((t) => t.id.equals(row.id))).write(
+  TransactionFacts facts, {
+  bool keepBank = false,
+}) => (db.update(db.transactions)..where((t) => t.id.equals(row.id))).write(
   TransactionsCompanion(
     counterparty: Value(row.counterparty ?? facts.counterparty?.value),
     upiId: Value(row.upiId ?? facts.upiId?.value),
     reference: Value(row.reference ?? facts.reference),
     accountLast4: Value(_longer(row.accountLast4, facts.accountLast4)),
     bank: Value(
-      parser.isUnknownBank(row.bank) && !parser.isUnknownBank(facts.bank)
+      !keepBank &&
+              parser.isUnknownBank(row.bank) &&
+              !parser.isUnknownBank(facts.bank)
           ? facts.bank
           : row.bank,
     ),

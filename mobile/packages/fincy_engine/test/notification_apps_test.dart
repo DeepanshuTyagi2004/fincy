@@ -617,7 +617,7 @@ void main() {
         sender: 'AD-PNBSMS',
       );
       await notify(gpay, paid, seconds: 180);
-      await expectOneCounted();
+      expect(await counted(), hasLength(1));
     });
 
     test('a held second row counts once its own SMS comes', () async {
@@ -713,6 +713,217 @@ void main() {
       ('₹200 paid', 'You paid ₹200 to Asha Rao'),
     ]) {
       test('a plain one counts: "$title": "$body"', () async {
+        await notify('com.naviapp', body, title: title);
+        expect(await counted(), hasLength(1));
+      });
+    }
+  });
+
+  group('the cross-app table', () {
+    const shop = 'You paid ₹50.00 to Sharma Tea Stall';
+    const phonePeShop = 'Paid ₹50 to Sharma Tea Stall';
+    var mails = 0;
+    Future<void> mail(
+      String body, {
+      required int seconds,
+      String from = 'alerts@hdfcbank.net',
+    }) => engine.ingestEmails([
+      emailOf(
+        id: 'table${mails++}',
+        from: from,
+        body: body,
+        at: at.add(Duration(seconds: seconds)),
+      ),
+    ]);
+
+    /// Every order of [steps], each on a fresh ledger.
+    void everyOrder(
+      String name,
+      Map<String, Future<void> Function()> steps,
+      Future<void> Function() verify,
+    ) {
+      Iterable<List<String>> orders(List<String> of) sync* {
+        if (of.isEmpty) yield [];
+        for (final first in of) {
+          for (final rest in orders([...of]..remove(first))) {
+            yield [first, ...rest];
+          }
+        }
+      }
+
+      for (final order in orders(steps.keys.toList())) {
+        test('$name: ${order.join(', ')}', () async {
+          for (final step in order) {
+            await steps[step]!();
+          }
+          await verify();
+        });
+      }
+    }
+
+    Future<void> two() async => expect(await counted(), hasLength(2));
+    Future<void> one() async => expect(await counted(), hasLength(1));
+
+    everyOrder('a second app 4 minutes after an email', {
+      'Google Pay': () => notify(gpay, shop),
+      'email': () => mail(
+        'Rs 50.00 debited from account XX1234 to Sharma Tea Stall on '
+        '23-12-2026.',
+        seconds: 1,
+      ),
+      'PhonePe': () => notify(phonePe, phonePeShop, seconds: 240),
+    }, two);
+
+    everyOrder('a second app 10 minutes after an SMS', {
+      'Google Pay': () => notify(gpay, shop),
+      'SMS': () => bankSms(
+        'Rs 50.00 debited from a/c XX1234 to Sharma Tea Stall.',
+        seconds: 1,
+      ),
+      'PhonePe': () => notify(phonePe, phonePeShop, seconds: 600),
+    }, two);
+
+    everyOrder('two payments 5 hours apart and an email with no payee', {
+      'Google Pay': () => notify(gpay, shop),
+      'PhonePe': () => notify(phonePe, phonePeShop, seconds: 18000),
+      'email': () => mail(
+        'Rs 50.00 debited from account XX1234 on 23-12-2026.',
+        seconds: 9000,
+      ),
+    }, two);
+
+    for (final (name, send) in [
+      (
+        'an EMI offer',
+        () => mail(
+          'Rs 50 debited from your account XX1234. Convert it to EMI today.',
+          seconds: 60,
+          from: 'offers@dbs.com',
+        ),
+      ),
+      (
+        'an SMS from an unlisted sender',
+        () => bankSms(
+          'Rs 50.00 debited from a/c XX1234 to Sharma Tea Stall.',
+          seconds: 60,
+          sender: 'AD-ZZQBNK',
+        ),
+      ),
+    ]) {
+      test('$name holds and relabels no counted row', () async {
+        await notify(gpay, shop);
+        await notify(phonePe, phonePeShop, seconds: 7200);
+        await send();
+        final rows = await counted();
+        expect(rows, hasLength(2));
+        expect(rows.map((e) => e.bank), everyElement(isNot(contains('DBS'))));
+        expect(rows.map((e) => e.bank), everyElement(isNot(contains('ZZQ'))));
+      });
+    }
+
+    test('a legal name beside a brand, 5 seconds apart', () async {
+      await notify(gpay, 'You paid ₹50.00 to Swiggy');
+      await notify(
+        pnbOne,
+        '₹50.00 debited from your account to BUNDL TECHNOLOGIES',
+        seconds: 5,
+      );
+      expect(await counted(), hasLength(1));
+      expect(await ledger(), hasLength(2));
+    });
+
+    everyOrder("a contact's name beside the legal one", {
+      'Google Pay': () => notify(gpay, 'You paid ₹50.00 to Mummy'),
+      'PNB ONE': () => notify(
+        pnbOne,
+        '₹50.00 debited from A/c XX1234 to SUNITA DEVI via UPI',
+        seconds: 20,
+      ),
+      'SMS': () => bankSms(
+        'Rs 50.00 debited from a/c XX1234 to SUNITA DEVI.',
+        seconds: 5,
+        sender: 'AD-PNBSMS',
+      ),
+    }, one);
+
+    test('two payees of one kind of app stay two payments', () async {
+      await notify(gpay, 'You paid ₹50.00 to Mummy');
+      await notify(phonePe, 'Paid ₹50 to SUNITA DEVI', seconds: 20);
+      expect(await counted(), hasLength(2));
+    });
+
+    test('a held twin counts when the other row cannot be it', () async {
+      await notify(gpay, 'You paid ₹50.00 to Swiggy');
+      await notify(
+        pnbOne,
+        '₹50.00 debited from your account to BUNDL TECHNOLOGIES',
+        seconds: 5,
+      );
+      await bankSms(
+        'Rs 50.00 debited from a/c XX1234 to Zomato Ltd.',
+        seconds: 10,
+        sender: 'AD-PNBSMS',
+      );
+      expect(await counted(), hasLength(2));
+      expect(await ledger(), hasLength(2));
+    });
+
+    group('a bank app and a statement of another bank', () {
+      Future<void> import(String payee) async {
+        final reading = StatementReading(
+          bankId: 'sbi',
+          accountLast4: '9876',
+          from: at,
+          to: at,
+          rows: [
+            StatementRow(
+              day: DateTime.utc(2026, 12, 23),
+              amount: const Paise(50000),
+              direction: Direction.debit,
+              balance: const Paise(100000),
+              payee: CounterpartyName.tryFrom(payee),
+              reference: null,
+              positionInDay: 0,
+            ),
+          ],
+          unreadable: 0,
+        );
+        await engine.importStatement(
+          reading,
+          bank: 'SBI',
+          accountLast4: '9876',
+        );
+      }
+
+      Future<void> alert(String payee) => notify(
+        hdfcApp,
+        '₹500.00 debited from your account to $payee',
+        seconds: 86400,
+      );
+
+      everyOrder('a shop against a UPI id', {
+        'statement': () => import('GUPTA MEDICALS'),
+        'app': () => alert('sharma.tea@ybl'),
+      }, two);
+
+      everyOrder('one payee', {
+        'statement': () => import('SHARMA TEA'),
+        'app': () => alert('Sharma Tea Stall'),
+      }, one);
+    });
+  });
+
+  group('a title a strict app may write', () {
+    for (final (title, body) in [
+      ('Amount Debited', 'You paid ₹200 to Asha Rao'),
+      ('Debit alert on A/c XX1234', 'You paid ₹200 to Asha Rao'),
+      ('Dear Customer', 'You paid ₹200 to Asha Rao'),
+      ('Fund Transfer', 'You paid ₹200 to Asha Rao'),
+      ('Payment to Asha Rao', 'You paid ₹200 to Asha Rao'),
+      ('Asha Rao', 'You paid ₹200 to Asha Rao'),
+      ('', 'You paid ₹50 to Amazon Pay'),
+    ]) {
+      test('"$title": "$body" counts', () async {
         await notify('com.naviapp', body, title: title);
         expect(await counted(), hasLength(1));
       });

@@ -63,6 +63,8 @@ final class CrossCandidate {
     this.notified = const [],
     this.messaged = const [],
     this.openBank = false,
+    this.counted = true,
+    this.twinOf,
   });
 
   /// The payment a message from [channel] tells of, which has no row yet.
@@ -82,6 +84,8 @@ final class CrossCandidate {
        notified = const [],
        messaged = const [],
        openBank = channel == Channel.notification && facts.accountLast4 == null,
+       counted = true,
+       twinOf = null,
        creditCard = !debitCard && facts.method == PaymentMethod.card;
 
   final int id;
@@ -117,6 +121,12 @@ final class CrossCandidate {
   /// Only notifications naming no account tell of it: a bank's own app can
   /// pay from another bank's account, so its bank is not known.
   final bool openBank;
+
+  /// Whether it is in the totals, not waiting in review.
+  final bool counted;
+
+  /// The counted row it is held beside, as a possible twin of its payment.
+  final int? twinOf;
 
   /// Whether nothing it holds rules out cash from a machine: a UPI id or
   /// reference, a payee and a credit card all do.
@@ -194,13 +204,23 @@ sealed class CrossDecision {
 }
 
 final class MergeInto extends CrossDecision {
-  const MergeInto(this.txnId, {this.twins = const []});
+  const MergeInto(this.txnId, {this.twins = const [], this.promote = false});
 
   final int txnId;
 
-  /// Rows other apps' notifications made that this message fits as well: most
-  /// likely the same payment told again, so they are held, not counted twice.
+  /// Counted rows that are this payment told again by another app: they are
+  /// held as possible twins of [txnId].
   final List<int> twins;
+
+  /// [txnId] was a held possible twin and is now a payment of its own.
+  final bool promote;
+}
+
+/// The message gets its own row, held as a possible twin of [txnId].
+final class TwinOf extends CrossDecision {
+  const TwinOf(this.txnId);
+
+  final int txnId;
 }
 
 /// Two or more transactions fit: the message gets its own row, marked unsure.
@@ -213,18 +233,39 @@ final class NoMatch extends CrossDecision {
 }
 
 /// Decides whether [facts], read from [channel] (a notification of the package
-/// [app]), describe one of [candidates]. [candidates] already have the same amount and direction. A
-/// candidate counts when it holds no event of [channel] yet (but for
-/// notifications of other apps, within [twoAppsWindow] or beside an SMS or
-/// email of the row), its bank and
-/// account are compatible (equal, or one side unknown or missing), it is
-/// inside a window of one of its channel pairings, and its payee does not
-/// confidently conflict with the message's ([PayeeBook.conflict]: a different
-/// payment of the same amount is no fit). Where only that they are two apps,
-/// or a bank app's unknown bank, lets them join, two payees named must also
-/// agree ([PayeeBook.agrees]). Exactly one fits: merge. An SMS or email that
-/// fits several rows of different apps' notifications takes the nearest and
-/// has the others held.
+/// [app]), describe one of [candidates], which have the same amount and
+/// direction. A candidate must not hold an event of [channel] yet (but for
+/// another app's notification, below), its bank and account must be compatible
+/// (equal, or one side unknown or missing), it must be inside a window of one
+/// of its channel pairings, and its payee must not confidently conflict with
+/// the message's ([PayeeBook.conflict]). Exactly one fits: merge. Several:
+/// ambiguous.
+///
+/// Where several apps may tell of one payment, this table rules. N is the
+/// incoming notification, R an existing row; "conflict" is
+/// [PayeeBook.conflict], "agrees" is [PayeeBook.agrees], a bank app is one
+/// [isBankApp] knows the bank of. An app never joins a row it told of already.
+///
+/// | | Case | Result |
+/// |---|---|---|
+/// | T1 | R holds an SMS or email; N names its known bank and account within 15 minutes of that message; no conflict | join |
+/// | T1 | else R holds no other app's notification | the rules above |
+/// | T1 | else N within 2 minutes of that notification; no conflict | join |
+/// | T1 | else one of R and N is a bank app, the other not, R counts, the payee does not disagree and the message is within 15 minutes | N is held as a possible twin |
+/// | T2 | R holds only other apps' notifications; N within 2 minutes; conflict | two counted rows |
+/// | T2 | agrees, or cannot tell | join |
+/// | T2 | disagrees, no conflict, one a bank app and the other not | N is held as a possible twin |
+/// | T2 | disagrees, no conflict, any other pair | two counted rows |
+/// | T2 | over 2 minutes | two counted rows |
+/// | T3 | an SMS or email fits several rows of notifications only | a counted row before a held twin; then the same account, an agreeing payee, the nearest |
+/// | T3 | a held possible twin | joined and counted only when the row it is held beside conflicts with the message |
+/// | T4 | that message holds another of those rows as a twin | only when it is [clear] (read for sure, from a listed bank), one row is a bank app's and the other not, payees do not disagree, and both rows and the message lie within 15 minutes of each other |
+/// | T4 | a message that is not [clear] fits several | ambiguous; it holds nothing and relabels no counted row |
+/// | T5 | a bank app's alert with no account and a statement-only row of another bank | join only when agrees |
+///
+/// A bank app can pay from another bank's account, so an alert naming no
+/// account fits any bank; an SMS or email of another bank joins it only when
+/// the payees do not disagree.
 ///
 /// A payment only a statement has seen has a day, not a time: any message of
 /// the same IST day or the day either side is inside its window, and its bank
@@ -244,8 +285,10 @@ CrossDecision matchAcrossChannels({
   required List<CrossCandidate> candidates,
   required bool Function(String bank) isUnknownBank,
   required bool Function(String a, String b) sameBank,
+  required bool Function(String app) isBankApp,
   required PayeeBook payees,
   String? app,
+  bool clear = true,
   bool debitCard = false,
   bool cash = false,
 }) {
@@ -260,45 +303,99 @@ CrossDecision matchAcrossChannels({
     debitCard: debitCard,
     cash: cash,
   );
+  final notification = channel == Channel.notification;
+  ResolvedPayee payeeOf(CrossCandidate c) =>
+      payees.resolve((name: c.counterparty, upi: c.upiId));
+  // A notification app shows the name from the user's contacts.
+  bool conflicts(CrossCandidate c, {bool? people}) => payees.conflict(
+    incoming,
+    payeeOf(c),
+    people:
+        people ??
+        !notification &&
+            (c.channels.contains(Channel.sms) ||
+                c.channels.contains(Channel.email) ||
+                isStatementOnly(c.channels)),
+  );
+  bool fromBankApp(CrossCandidate c) => c.notified.any((n) => isBankApp(n.app));
+  bool oneBankApp(CrossCandidate c) =>
+      app != null && isBankApp(app) != fromBankApp(c);
+  bool near(DateTime a, DateTime b, Duration window) =>
+      a.difference(b).abs() <= window;
+  final byId = {for (final c in candidates) c.id: c};
+
   final byAccount = <CrossCandidate>[];
   final byCard = <CrossCandidate>[];
+  final twinned = <CrossCandidate>[];
   var doubt = false;
   for (final c in candidates) {
-    final twoApps =
-        channel == Channel.notification && c.channels.contains(channel);
     // No events: a typed-in entry, which no message describes.
-    if (c.channels.isEmpty ||
-        (twoApps
-            ? !_anotherApp(app, facts.occurredAt, c)
-            : c.channels.contains(channel)) ||
+    if (c.channels.isEmpty) continue;
+    if (c.twinOf != null) {
+      final beside = byId[c.twinOf];
+      if (notification || !clear || beside == null || !conflicts(beside)) {
+        continue;
+      }
+    }
+    final anotherApp = notification && c.channels.contains(channel);
+    final otherBank =
+        !isUnknownBank(own.bank) &&
+        !isUnknownBank(c.bank) &&
+        !sameBank(own.bank, c.bank);
+    if (!anotherApp && c.channels.contains(channel) ||
         !_bankFits(own, c, isUnknownBank, sameBank) ||
-        // Two apps, or a bank app's alert meeting another bank's message.
-        (twoApps ||
-                (own.openBank || c.openBank) &&
-                    !isUnknownBank(own.bank) &&
-                    !isUnknownBank(c.bank) &&
-                    !sameBank(own.bank, c.bank)) &&
-            payees.agrees(
-                  incoming,
-                  payees.resolve((name: c.counterparty, upi: c.upiId)),
-                ) ==
-                false ||
         !_timeFits(channel, facts.occurredAt, c) ||
         !_referenceFits(facts.reference, c) ||
-        _cashAgainstUpi(own, c) ||
-        payees.conflict(
-          incoming,
-          payees.resolve((name: c.counterparty, upi: c.upiId)),
-          // A notification app shows the name from the user's contacts. Two
-          // apps still tell two people apart: a second payment is as likely.
-          people:
-              twoApps ||
-              channel != Channel.notification &&
-                  (c.channels.contains(Channel.sms) ||
-                      c.channels.contains(Channel.email) ||
-                      isStatementOnly(c.channels)),
-        )) {
+        _cashAgainstUpi(own, c)) {
       continue;
+    }
+    // A bank app's alert with no account meeting another bank's message.
+    if (otherBank && (own.openBank || c.openBank)) {
+      final agreed = payees.agrees(incoming, payeeOf(c));
+      if (isStatementOnly(c.channels)) {
+        if (agreed != true) continue;
+      } else if (agreed == false && !(anotherApp && c.messaged.isEmpty)) {
+        continue;
+      }
+    }
+    if (!anotherApp) {
+      if (conflicts(c)) continue;
+    } else {
+      if (app == null || c.notified.any((n) => n.app == app)) continue;
+      final atOnce = c.notified.any(
+        (n) => near(n.at, facts.occurredAt, twoAppsWindow),
+      );
+      final vouching = c.messaged.any(
+        (m) => near(m.at, facts.occurredAt, notificationWindow),
+      );
+      final sameKnownAccount =
+          !isUnknownBank(own.bank) &&
+          !isUnknownBank(c.bank) &&
+          sameBank(own.bank, c.bank) &&
+          own.accountLast4 != null &&
+          c.accountLast4 != null &&
+          sameAccount(own.accountLast4, c.accountLast4);
+      final possibleTwin =
+          c.counted &&
+          oneBankApp(c) &&
+          _accountFits(own.accountLast4, c.accountLast4);
+      if (vouching && sameKnownAccount && !conflicts(c, people: false)) {
+        // Joins on the SMS or email that names the account.
+      } else if (!atOnce) {
+        if (vouching &&
+            possibleTwin &&
+            !conflicts(c, people: false) &&
+            payees.agrees(incoming, payeeOf(c)) != false) {
+          twinned.add(c);
+        }
+        continue;
+      } else if (conflicts(c, people: true)) {
+        continue;
+      } else if (c.messaged.isEmpty &&
+          payees.agrees(incoming, payeeOf(c)) == false) {
+        if (possibleTwin) twinned.add(c);
+        continue;
+      }
     }
     if (_accountFits(facts.accountLast4, c.accountLast4)) {
       byAccount.add(c);
@@ -313,61 +410,81 @@ CrossDecision matchAcrossChannels({
     }
   }
   final fitting = byAccount.isEmpty ? byCard : byAccount;
-  return switch (fitting.length) {
-    0 => doubt ? const Ambiguous() : const NoMatch(),
-    1 => MergeInto(fitting.single.id),
-    _ when _toldByApps(channel, fitting, payees) => _nearest(
-      facts.occurredAt,
-      fitting,
-    ),
-    _ => const Ambiguous(),
-  };
-}
-
-/// Whether [rows], which one message of [channel] fits, may all be its payment
-/// as different apps told it: an SMS or email, rows of notifications only, no
-/// app twice, and no two payees that differ.
-bool _toldByApps(Channel channel, List<CrossCandidate> rows, PayeeBook payees) {
-  if (channel != Channel.sms && channel != Channel.email) return false;
-  final apps = <String>{};
-  final named = <ResolvedPayee>[];
-  for (final row in rows) {
-    if (row.channels.any((c) => c != Channel.notification)) return false;
-    final own = {for (final n in row.notified) n.app};
-    if (own.any(apps.contains)) return false;
-    apps.addAll(own);
-    final payee = payees.resolve((name: row.counterparty, upi: row.upiId));
-    if (named.any((other) => payees.agrees(payee, other) == false)) {
-      return false;
+  if (fitting.isEmpty) {
+    if (twinned.isNotEmpty) {
+      return TwinOf(_preferred(own, twinned, incoming, payees).first.id);
     }
-    named.add(payee);
+    return doubt ? const Ambiguous() : const NoMatch();
   }
-  return true;
-}
-
-/// Joins the row nearest [at]; the others are its twins.
-MergeInto _nearest(DateTime at, List<CrossCandidate> rows) {
-  Duration gap(CrossCandidate c) => c.occurredAt.difference(at).abs();
-  final sorted = [...rows]..sort((a, b) => gap(a).compareTo(gap(b)));
+  if (fitting.length == 1) {
+    final only = fitting.single;
+    return MergeInto(only.id, promote: only.twinOf != null);
+  }
+  // T3: only an SMS or email chooses between rows apps made.
+  if (notification ||
+      !clear ||
+      fitting.any(
+        (c) => c.channels.any((held) => held != Channel.notification),
+      )) {
+    return const Ambiguous();
+  }
+  final counted = [
+    for (final c in fitting)
+      if (c.counted && c.twinOf == null) c,
+  ];
+  final sorted = _preferred(
+    own,
+    counted.isEmpty ? fitting : counted,
+    incoming,
+    payees,
+  );
+  final chosen = sorted.first;
+  bool told(CrossCandidate c) =>
+      chosen.counted &&
+      c.counted &&
+      fromBankApp(c) != fromBankApp(chosen) &&
+      payees.agrees(payeeOf(c), payeeOf(chosen)) != false &&
+      !payees.conflict(payeeOf(c), payeeOf(chosen)) &&
+      near(c.occurredAt, chosen.occurredAt, notificationWindow) &&
+      near(c.occurredAt, facts.occurredAt, notificationWindow) &&
+      near(chosen.occurredAt, facts.occurredAt, notificationWindow);
   return MergeInto(
-    sorted.first.id,
-    twins: [for (final c in sorted.skip(1)) c.id],
+    chosen.id,
+    twins: [
+      for (final c in sorted.skip(1))
+        if (told(c)) c.id,
+    ],
+    promote: chosen.twinOf != null,
   );
 }
 
-/// Whether a notification of [app] may tell of the payment other apps'
-/// notifications made [c] of: two from one app are two payments. Another app
-/// posts it at once, unless an SMS or email of the row vouches for the payment:
-/// then the usual window to that message holds.
-bool _anotherApp(String? app, DateTime at, CrossCandidate c) =>
-    app != null &&
-    c.notified.every((n) => n.app != app) &&
-    (c.notified.any((n) => n.at.difference(at).abs() <= twoAppsWindow) ||
-        c.messaged.any(
-          (m) => withinWindow(Channel.notification, {
-            m.channel,
-          }, m.at.difference(at).abs()),
-        ));
+/// [rows] in the order a message of [own] takes them: the same account, then
+/// an agreeing payee, then the nearest in time.
+List<CrossCandidate> _preferred(
+  CrossCandidate own,
+  List<CrossCandidate> rows,
+  ResolvedPayee incoming,
+  PayeeBook payees,
+) {
+  int rank(CrossCandidate c) {
+    final account =
+        own.accountLast4 != null &&
+        c.accountLast4 != null &&
+        sameAccount(own.accountLast4, c.accountLast4);
+    final payee = payees.agrees(
+      incoming,
+      payees.resolve((name: c.counterparty, upi: c.upiId)),
+    );
+    return (account ? 0 : 2) + (payee == true ? 0 : 1);
+  }
+
+  Duration gap(CrossCandidate c) =>
+      c.occurredAt.difference(own.occurredAt).abs();
+  return [...rows]..sort((a, b) {
+    final byRank = rank(a).compareTo(rank(b));
+    return byRank != 0 ? byRank : gap(a).compareTo(gap(b));
+  });
+}
 
 bool _bankFits(
   CrossCandidate incoming,
