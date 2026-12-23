@@ -184,9 +184,9 @@ extension EntryDisplay on LedgerEntry {
     };
   }
 
+  /// What `TxnTile` shows for a name with no letter or digit for initials.
   IconData get icon => switch (ledgerClass) {
     _ when isManual => Icons.edit_note_rounded,
-    LedgerClass.transfer => Icons.swap_horiz_rounded,
     LedgerClass.income => Icons.account_balance_wallet_outlined,
     _ => switch (method) {
       PaymentMethod.upi => Icons.north_east_rounded,

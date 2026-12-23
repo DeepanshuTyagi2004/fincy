@@ -8,6 +8,6 @@ void main() {
     for (final c in kCategories) {
       expect(categoryLabel(l10n, c), isNot(c));
     }
-    expect(categoryLabel(l10n, 'pets'), 'Pets');
+    expect(categoryLabel(l10n, 'unknown'), 'Unknown');
   });
 }

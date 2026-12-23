@@ -1330,6 +1330,96 @@ abstract class AppLocalizations {
   /// **'Investments'**
   String get categoryInvestments;
 
+  /// Name of the mobile & internet spending category.
+  ///
+  /// In en, this message translates to:
+  /// **'Mobile & internet'**
+  String get categoryPhoneInternet;
+
+  /// Name of the education spending category.
+  ///
+  /// In en, this message translates to:
+  /// **'Education'**
+  String get categoryEducation;
+
+  /// Name of the personal care spending category.
+  ///
+  /// In en, this message translates to:
+  /// **'Personal care'**
+  String get categoryPersonalCare;
+
+  /// Name of the fitness & sports spending category.
+  ///
+  /// In en, this message translates to:
+  /// **'Fitness & sports'**
+  String get categoryFitness;
+
+  /// Name of the home & repairs spending category.
+  ///
+  /// In en, this message translates to:
+  /// **'Home & repairs'**
+  String get categoryHomeCare;
+
+  /// Name of the home help & laundry spending category.
+  ///
+  /// In en, this message translates to:
+  /// **'Home help & laundry'**
+  String get categoryHouseholdHelp;
+
+  /// Name of the vehicle care spending category.
+  ///
+  /// In en, this message translates to:
+  /// **'Vehicle care'**
+  String get categoryVehicle;
+
+  /// Name of the kids spending category.
+  ///
+  /// In en, this message translates to:
+  /// **'Kids'**
+  String get categoryKids;
+
+  /// Name of the pets spending category.
+  ///
+  /// In en, this message translates to:
+  /// **'Pets'**
+  String get categoryPets;
+
+  /// Name of the gifts spending category.
+  ///
+  /// In en, this message translates to:
+  /// **'Gifts'**
+  String get categoryGifts;
+
+  /// Name of the donations spending category.
+  ///
+  /// In en, this message translates to:
+  /// **'Donations'**
+  String get categoryDonations;
+
+  /// Name of the insurance spending category.
+  ///
+  /// In en, this message translates to:
+  /// **'Insurance'**
+  String get categoryInsurance;
+
+  /// Name of the loan & emi spending category.
+  ///
+  /// In en, this message translates to:
+  /// **'Loan & EMI'**
+  String get categoryLoanEmi;
+
+  /// Name of the taxes & fees spending category.
+  ///
+  /// In en, this message translates to:
+  /// **'Taxes & fees'**
+  String get categoryTaxesFees;
+
+  /// Name of the cash withdrawal spending category.
+  ///
+  /// In en, this message translates to:
+  /// **'Cash withdrawal'**
+  String get categoryCash;
+
   /// Name of the other spending category.
   ///
   /// In en, this message translates to:

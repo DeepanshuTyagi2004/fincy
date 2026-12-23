@@ -21,6 +21,7 @@ import '../../widgets/pill.dart';
 import 'entry_display.dart';
 import 'income_guess.dart';
 import 'original_sms.dart';
+import 'txn_tile.dart';
 
 /// How a payment reads by class: the hero pill, its icon and the label of the
 /// account row.
@@ -92,15 +93,12 @@ class PaymentHero extends ConsumerWidget {
         : null;
     return Column(
       children: [
-        FincyCard(
-          radius: Radii.pill,
+        // The row's own tile, scaled up, so the payment looks the same in both
+        // places.
+        ExcludeSemantics(
           child: SizedBox.square(
             dimension: Sizes.heroTile,
-            child: Icon(
-              entry.icon,
-              size: Sizes.heroTileIcon,
-              color: colors.text,
-            ),
+            child: FittedBox(child: TxnTile(entry: entry)),
           ),
         ),
         const SizedBox(height: Space.s12),

@@ -1050,6 +1050,66 @@
   "@categoryInvestments": {
     "description": "Name of the investments category."
   },
+  "categoryPhoneInternet": "Mobile & internet",
+  "@categoryPhoneInternet": {
+    "description": "Name of the mobile & internet spending category."
+  },
+  "categoryEducation": "Education",
+  "@categoryEducation": {
+    "description": "Name of the education spending category."
+  },
+  "categoryPersonalCare": "Personal care",
+  "@categoryPersonalCare": {
+    "description": "Name of the personal care spending category."
+  },
+  "categoryFitness": "Fitness & sports",
+  "@categoryFitness": {
+    "description": "Name of the fitness & sports spending category."
+  },
+  "categoryHomeCare": "Home & repairs",
+  "@categoryHomeCare": {
+    "description": "Name of the home & repairs spending category."
+  },
+  "categoryHouseholdHelp": "Home help & laundry",
+  "@categoryHouseholdHelp": {
+    "description": "Name of the home help & laundry spending category."
+  },
+  "categoryVehicle": "Vehicle care",
+  "@categoryVehicle": {
+    "description": "Name of the vehicle care spending category."
+  },
+  "categoryKids": "Kids",
+  "@categoryKids": {
+    "description": "Name of the kids spending category."
+  },
+  "categoryPets": "Pets",
+  "@categoryPets": {
+    "description": "Name of the pets spending category."
+  },
+  "categoryGifts": "Gifts",
+  "@categoryGifts": {
+    "description": "Name of the gifts spending category."
+  },
+  "categoryDonations": "Donations",
+  "@categoryDonations": {
+    "description": "Name of the donations spending category."
+  },
+  "categoryInsurance": "Insurance",
+  "@categoryInsurance": {
+    "description": "Name of the insurance spending category."
+  },
+  "categoryLoanEmi": "Loan & EMI",
+  "@categoryLoanEmi": {
+    "description": "Name of the loan & emi spending category."
+  },
+  "categoryTaxesFees": "Taxes & fees",
+  "@categoryTaxesFees": {
+    "description": "Name of the taxes & fees spending category."
+  },
+  "categoryCash": "Cash withdrawal",
+  "@categoryCash": {
+    "description": "Name of the cash withdrawal spending category."
+  },
   "categoryOther": "Other",
   "@categoryOther": {
     "description": "Name of the other spending category."

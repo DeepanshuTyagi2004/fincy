@@ -1,12 +1,15 @@
 import 'package:fincy/app/import_controller.dart' show platformProvider;
 import 'package:fincy/app/providers.dart';
+import 'package:fincy/app/theme/tokens.dart';
 import 'package:fincy/features/transaction/payment_detail_parts.dart';
 import 'package:fincy/features/transaction/original_sms.dart';
+import 'package:fincy/features/transaction/txn_tile.dart';
 import 'package:fincy_engine/fincy_engine.dart';
 import 'package:fincy/widgets/dot_matrix.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
+import 'package:flutter_svg/flutter_svg.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 
@@ -140,6 +143,42 @@ void main() {
     expect(find.text('Spent'), findsNothing);
   });
 
+  testWidgets('hero shows the same logo as the transaction row', (
+    tester,
+  ) async {
+    await _pump(
+      tester,
+      PaymentHero(
+        entry: entry(counterparty: 'Blinkit', merchantId: 'blinkit'),
+        showPills: false,
+      ),
+    );
+    final logo = find.descendant(
+      of: find.byType(TxnTile),
+      matching: find.byWidgetPredicate((w) => w is SvgPicture || w is Image),
+    );
+    expect(logo, findsOneWidget);
+    // Drawn at the hero size, not the row's.
+    expect(tester.getRect(find.byType(TxnTile)).width, Sizes.heroTile);
+  });
+
+  for (final (method, icon) in [
+    (PaymentMethod.card, Icons.credit_card_outlined),
+    (PaymentMethod.other, Icons.receipt_long_outlined),
+  ]) {
+    testWidgets('hero with no initials to show says how it was paid: '
+        '${method.name}', (tester) async {
+      await _pump(
+        tester,
+        PaymentHero(
+          entry: entry(counterparty: '***', method: method),
+          showPills: false,
+        ),
+      );
+      expect(find.byIcon(icon), findsOneWidget);
+    });
+  }
+
   group('ViewOriginalSms', () {
     final button = find.byKey(const ValueKey('txn-view-sms'));
     List<Override> on(TargetPlatform p, {SourceSmsRef? source}) => [
@@ -233,6 +272,7 @@ void main() {
         patternsProvider.overrideWith((ref) => Stream.value(const [])),
       ],
     );
-    expect(find.byIcon(Icons.link_rounded), findsOneWidget);
+    // The tile and the pill.
+    expect(find.byIcon(Icons.link_rounded), findsNWidgets(2));
   });
 }

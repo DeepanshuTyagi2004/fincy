@@ -766,6 +766,51 @@ class AppLocalizationsEn extends AppLocalizations {
   String get categoryInvestments => 'Investments';
 
   @override
+  String get categoryPhoneInternet => 'Mobile & internet';
+
+  @override
+  String get categoryEducation => 'Education';
+
+  @override
+  String get categoryPersonalCare => 'Personal care';
+
+  @override
+  String get categoryFitness => 'Fitness & sports';
+
+  @override
+  String get categoryHomeCare => 'Home & repairs';
+
+  @override
+  String get categoryHouseholdHelp => 'Home help & laundry';
+
+  @override
+  String get categoryVehicle => 'Vehicle care';
+
+  @override
+  String get categoryKids => 'Kids';
+
+  @override
+  String get categoryPets => 'Pets';
+
+  @override
+  String get categoryGifts => 'Gifts';
+
+  @override
+  String get categoryDonations => 'Donations';
+
+  @override
+  String get categoryInsurance => 'Insurance';
+
+  @override
+  String get categoryLoanEmi => 'Loan & EMI';
+
+  @override
+  String get categoryTaxesFees => 'Taxes & fees';
+
+  @override
+  String get categoryCash => 'Cash withdrawal';
+
+  @override
   String get categoryOther => 'Other';
 
   @override

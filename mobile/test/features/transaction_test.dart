@@ -137,7 +137,6 @@ void main() {
         ],
       );
       expect(find.text('Card'), findsOneWidget);
-      expect(find.byIcon(Icons.credit_card_outlined), findsWidgets);
     });
 
     shellTest('the payee strip counts this payee in the entry month only', (
@@ -355,7 +354,6 @@ void main() {
       await pumpApp(tester, engine, initialLocation: '/txn/$id');
       expect(find.text('Added by you'), findsOneWidget);
       expect(find.text('Food'), findsWidgets);
-      expect(find.byIcon(Icons.edit_note_rounded), findsOneWidget);
       expect(find.text('Method'), findsNothing);
       expect(find.text('Paid from'), findsNothing);
     });
