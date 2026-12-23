@@ -215,6 +215,14 @@ void main() {
       await tester.tap(find.text('from 18%'));
       await tester.pumpAndSettle();
       expect(find.byType(TransactionsPage), findsOneWidget);
+      // The list carries the name of the card it came from (#133).
+      expect(
+        tester
+            .widget<TransactionsPage>(find.byType(TransactionsPage))
+            .initial
+            .title,
+        'Save more',
+      );
     });
 
     shellTest('Premium is not affected', (tester) async {
@@ -255,7 +263,13 @@ void main() {
       expect(find.textContaining('₹499 goes out each month'), findsOneWidget);
       expect(find.textContaining('seen in 4 months'), findsOneWidget);
       expect(find.text('Weekends cost more than weekdays'), findsOneWidget);
-      expect(find.textContaining('₹9,000 on weekends'), findsOneWidget);
+      expect(
+        find.text(
+          'About ₹1,125 a day on weekends against ₹600 a day on weekdays, '
+          'over the last 4 weeks.',
+        ),
+        findsOneWidget,
+      );
       expect(find.text('Shopping is above your usual'), findsOneWidget);
       expect(find.textContaining('Your usual is ₹10,000'), findsOneWidget);
       expect(
@@ -342,6 +356,9 @@ void main() {
           ],
         );
         expect(find.text(text), findsOneWidget);
+        expect(find.text(reach < 0 ? '10% over' : '5%'), findsOneWidget);
+        expect(find.text('from 40% over'), findsOneWidget);
+        expect(find.textContaining('-'), findsNothing);
       });
     }
 
@@ -353,6 +370,9 @@ void main() {
         ],
       );
       expect(find.text('140%'), findsOneWidget);
+      // A loss is a percent over, never "-20%".
+      expect(find.text('from 20% over'), findsOneWidget);
+      expect(find.textContaining('-20%'), findsNothing);
       expect(tester.takeException(), isNull);
     });
   });
@@ -431,7 +451,7 @@ void main() {
       await tester.tap(find.text('See the payments'));
       await tester.pumpAndSettle();
       expect(find.byType(TransactionsPage), findsOneWidget);
-      expect(find.text('Selected payments'), findsOneWidget);
+      expect(find.text('Fewer food delivery orders'), findsOneWidget);
       expect(find.byKey(const ValueKey('txn-row-1')), findsOneWidget);
       expect(find.byKey(const ValueKey('txn-row-2')), findsOneWidget);
       expect(find.byKey(const ValueKey('txn-row-3')), findsNothing);

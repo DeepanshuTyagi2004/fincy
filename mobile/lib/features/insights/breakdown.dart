@@ -58,6 +58,7 @@ List<Slice> breakdown(
     spent,
     (at) => !at.isBefore(range.fromUtc) && at.isBefore(range.toUtc),
   );
+  final unnamed = sums.containsKey('');
   var other = sums.remove('') ?? 0;
   var otherBefore = last[''] ?? 0;
   final sorted = sums.entries.toList()
@@ -89,11 +90,17 @@ List<Slice> breakdown(
         previous: Paise(otherBefore),
         isOther: true,
         categories: spent
-            ? {defaultCategory, for (final e in sorted.skip(keep.length)) e.key}
+            ? {
+                if (unnamed) defaultCategory,
+                for (final e in sorted.skip(keep.length)) e.key,
+              }
             : const {},
         payers: spent
             ? const {}
-            : {'', for (final e in sorted.skip(keep.length)) e.key},
+            : {
+                if (unnamed) '',
+                for (final e in sorted.skip(keep.length)) e.key,
+              },
       ),
   ];
 }

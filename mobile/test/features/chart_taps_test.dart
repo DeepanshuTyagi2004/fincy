@@ -361,7 +361,10 @@ void main() {
         size: _tall,
       );
       await _tapChart(tester, .5, .5);
-      expect(_where(tester), Routes.transactionsFiltered(ids: [1, 2, 3]));
+      expect(
+        _where(tester),
+        Routes.transactionsFiltered(ids: [1, 2, 3], title: 'Save more'),
+      );
     });
 
     shellTest('the compare day card opens the calendar for that day', (

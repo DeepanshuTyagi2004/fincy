@@ -539,13 +539,25 @@
   "@insightsOverviewTitle": {
     "description": "Insights section title on the Overview tab."
   },
+  "insightsMonthOverviewTitle": "Month overview",
+  "@insightsMonthOverviewTitle": {
+    "description": "Insights section title on the Overview tab, over spent and received."
+  },
+  "insightsReceivedTitle": "Money received",
+  "@insightsReceivedTitle": {
+    "description": "Insights section title on the Received tab."
+  },
   "insightsCategoriesTitle": "Nothing to show yet",
   "@insightsCategoriesTitle": {
     "description": "Title of the empty category chart card on Insights."
   },
-  "insightsCategoriesMessage": "Where your money went shows here once this month has transactions.",
+  "insightsCategoriesMessage": "Where your money went shows here once this month has spending.",
   "@insightsCategoriesMessage": {
     "description": "Message of the empty category chart card on Insights."
+  },
+  "insightsCategoriesReceivedMessage": "Where your money came from shows here once this month has money received.",
+  "@insightsCategoriesReceivedMessage": {
+    "description": "Empty Received chart on Insights."
   },
   "insightsLoading": "Adding up this month",
   "@insightsLoading": {
@@ -3247,6 +3259,15 @@
       }
     }
   },
+  "insightsPayerCount": "{count, plural, =1{1 payer} other{{count} payers}}",
+  "@insightsPayerCount": {
+    "description": "How many payers the Received pies hold.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "insightsSliceLabel": "{name}, {percent} percent, {amount}",
   "@insightsSliceLabel": {
     "description": "Spoken label of one Insights slice row.",
@@ -3483,7 +3504,7 @@
       }
     }
   },
-  "insightsChangeNone": "Nothing in same days of {month}",
+  "insightsChangeNone": "Nothing in the same days of {month}",
   "@insightsChangeNone": {
     "description": "Insights detail row: the slice had nothing last month (short month name).",
     "placeholders": {
@@ -3840,7 +3861,7 @@
   "@txnSaveFailed": {
     "description": "Shown when saving a transfer or looks-right decision failed."
   },
-  "patternTitleRides": "{days, select, weekday{Weekday} weekend{Weekend} daily{Daily} other{Regular}} {part, select, morning{morning} other{evening}} rides",
+  "patternTitleRides": "{days, select, weekday{Weekday} weekend{Weekend} daily{Daily} other{Regular}} {part, select, morning{morning} afternoon{afternoon} other{evening}} rides",
   "@patternTitleRides": {
     "description": "Pattern name: rides in a window of the day, e.g. Weekday morning rides.",
     "placeholders": {
@@ -4361,9 +4382,13 @@
   "@compareFilterBank": {
     "description": "Compare filter chip when no bank is chosen."
   },
-  "compareFilterMethod": "UPI and cards",
+  "compareFilterMethod": "Any method",
   "@compareFilterMethod": {
     "description": "Compare filter chip when the payment method is not narrowed."
+  },
+  "compareMethodOther": "Other methods",
+  "@compareMethodOther": {
+    "description": "Compare payment method that is neither UPI nor card."
   },
   "compareFilterDay": "Every day",
   "@compareFilterDay": {
@@ -4601,6 +4626,10 @@
   "@compareEmptyMessage": {
     "description": "Empty state of Compare: why."
   },
+  "compareEmptyUnfilteredMessage": "There is no spending in either period.",
+  "@compareEmptyUnfilteredMessage": {
+    "description": "Compare empty state with no filter on."
+  },
   "compareAverageShortMessage": "An average needs a full month of payments before this one.",
   "@compareAverageShortMessage": {
     "description": "Empty state of Compare: no past month is covered in full, so there is no average."
@@ -4608,6 +4637,10 @@
   "compareLoading": "Comparing your spending",
   "@compareLoading": {
     "description": "Loading message of Compare."
+  },
+  "compareErrorTitle": "Could not compare your spending",
+  "@compareErrorTitle": {
+    "description": "Compare failed to load."
   },
   "saveTitle": "Save more",
   "@saveTitle": {
@@ -4633,6 +4666,24 @@
   "saveGaugeNow": "from {percent}%",
   "@saveGaugeNow": {
     "description": "Save more gauge: the savings rate now, under the rate with the tips.",
+    "placeholders": {
+      "percent": {
+        "type": "int"
+      }
+    }
+  },
+  "saveGaugeOver": "{percent}% over",
+  "@saveGaugeOver": {
+    "description": "Savings gauge: still overspending after the changes.",
+    "placeholders": {
+      "percent": {
+        "type": "int"
+      }
+    }
+  },
+  "saveGaugeNowOver": "from {percent}% over",
+  "@saveGaugeNowOver": {
+    "description": "Savings gauge: overspend now, as a percent over income.",
     "placeholders": {
       "percent": {
         "type": "int"
@@ -4800,7 +4851,7 @@
   "@saveTipWeekendTitle": {
     "description": "Save more tip: weekend spend headline."
   },
-  "saveTipWeekendWhy": "{weekend} on weekends against {weekday} on weekdays in the last 4 weeks.",
+  "saveTipWeekendWhy": "About {weekend} a day on weekends against {weekday} a day on weekdays, over the last 4 weeks.",
   "@saveTipWeekendWhy": {
     "description": "Save more tip: weekend spend reason.",
     "placeholders": {
@@ -4980,6 +5031,10 @@
       }
     }
   },
+  "insightsTopSpendUnnamed": "Unnamed payments",
+  "@insightsTopSpendUnnamed": {
+    "description": "Top spends row for payments with no payee name."
+  },
   "insightsSaveEyebrow": "Save more",
   "@insightsSaveEyebrow": {
     "description": "Label of the Save more card on Insights."
@@ -5006,7 +5061,7 @@
   "@insightsSaveEmptyTitle": {
     "description": "Save more card title when no tip is open."
   },
-  "insightsSaveEmptyMessage": "Fincy needs about four weeks of payments to spot where you could save.",
+  "insightsSaveEmptyMessage": "No tips right now. Fincy looks at your last four weeks of payments.",
   "@insightsSaveEmptyMessage": {
     "description": "Save more card reason when no tip is open."
   },
@@ -5021,6 +5076,10 @@
         "type": "int"
       }
     }
+  },
+  "insightsSaveOver": "over",
+  "@insightsSaveOver": {
+    "description": "Under the percent in the savings ring when more was spent than received."
   },
   "insightsSaveRateOnly": "Keeping {rate}% of last month's income",
   "@insightsSaveRateOnly": {
@@ -5068,7 +5127,7 @@
   "@insightsCompareTile": {
     "description": "Title of the Compare tile on Insights."
   },
-  "insightsCompareChange": "{change} vs same days of {month}",
+  "insightsCompareChange": "Spending {change} vs same days of {month}",
   "@insightsCompareChange": {
     "description": "Compare tile: the change in spending against last month. {change} is such as −13%.",
     "placeholders": {
@@ -5200,7 +5259,7 @@
   "@habitsSalaryTitle": {
     "description": "Your habits: after-salary card heading."
   },
-  "habitsSalaryShare": "of the 4 weeks after your {date} salary went in the first week",
+  "habitsSalaryShare": "of what you spent in the 4 weeks after your {date} salary went in the first week",
   "@habitsSalaryShare": {
     "description": "Your habits: caption under the first-week percentage. It is the latest salary cycle; date is when that salary came in.",
     "placeholders": {
@@ -5504,6 +5563,10 @@
   "calendarNoSpending": "No spending",
   "@calendarNoSpending": {
     "description": "Shown under the calendar when the chosen day has no transactions."
+  },
+  "calendarDayFuture": "This day is still to come",
+  "@calendarDayFuture": {
+    "description": "Calendar day list for a day after today."
   },
   "calendarDayTitle": "{weekday}, {day} {month}",
   "@calendarDayTitle": {

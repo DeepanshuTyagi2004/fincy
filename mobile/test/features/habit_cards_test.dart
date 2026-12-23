@@ -183,13 +183,24 @@ void main() {
           builder: (context) => HabitTile.card(median, context: context),
         ),
       );
+      final semantics = tester.ensureSemantics();
       await _pump(tester, engine, tile(true));
+      // A screen reader hears the figure, but not while it is hidden.
+      expect(
+        find.bySemanticsLabel('your typical payment, in ₹'),
+        findsOneWidget,
+      );
       expect(find.text(maskedAmount), findsOneWidget);
       expect(find.byType(DotDigits), findsNothing);
       expect(find.text('your typical payment, in ₹'), findsOneWidget);
       await _pump(tester, engine, tile(false));
       expect(find.text(maskedAmount), findsNothing);
       expect(find.byType(DotDigits), findsOneWidget);
+      expect(
+        find.bySemanticsLabel('${median.figure} your typical payment, in ₹'),
+        findsOneWidget,
+      );
+      semantics.dispose();
     });
 
     shellTest('a percent figure is not masked', (tester) async {

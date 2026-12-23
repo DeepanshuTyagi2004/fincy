@@ -265,7 +265,7 @@ void main() {
       );
       final handle = tester.ensureSemantics();
       expect(
-        find.bySemanticsLabel('Show payments for your typical payment, in ₹'),
+        find.bySemanticsLabel('1,250 your typical payment, in ₹'),
         findsOneWidget,
       );
       handle.dispose();

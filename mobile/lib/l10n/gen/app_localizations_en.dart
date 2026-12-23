@@ -368,11 +368,21 @@ class AppLocalizationsEn extends AppLocalizations {
   String get insightsOverviewTitle => 'Spending overview';
 
   @override
+  String get insightsMonthOverviewTitle => 'Month overview';
+
+  @override
+  String get insightsReceivedTitle => 'Money received';
+
+  @override
   String get insightsCategoriesTitle => 'Nothing to show yet';
 
   @override
   String get insightsCategoriesMessage =>
-      'Where your money went shows here once this month has transactions.';
+      'Where your money went shows here once this month has spending.';
+
+  @override
+  String get insightsCategoriesReceivedMessage =>
+      'Where your money came from shows here once this month has money received.';
 
   @override
   String get insightsLoading => 'Adding up this month';
@@ -2799,6 +2809,17 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String insightsPayerCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count payers',
+      one: '1 payer',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String insightsSliceLabel(String name, int percent, String amount) {
     return '$name, $percent percent, $amount';
   }
@@ -2951,7 +2972,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String insightsChangeNone(String month) {
-    return 'Nothing in same days of $month';
+    return 'Nothing in the same days of $month';
   }
 
   @override
@@ -3189,6 +3210,7 @@ class AppLocalizationsEn extends AppLocalizations {
     });
     String _temp1 = intl.Intl.selectLogic(part, {
       'morning': 'morning',
+      'afternoon': 'afternoon',
       'other': 'evening',
     });
     return '$_temp0 $_temp1 rides';
@@ -3592,7 +3614,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get compareFilterBank => 'All banks';
 
   @override
-  String get compareFilterMethod => 'UPI and cards';
+  String get compareFilterMethod => 'Any method';
+
+  @override
+  String get compareMethodOther => 'Other methods';
 
   @override
   String get compareFilterDay => 'Every day';
@@ -3731,11 +3756,18 @@ class AppLocalizationsEn extends AppLocalizations {
       'There is no spending in either period with these filters.';
 
   @override
+  String get compareEmptyUnfilteredMessage =>
+      'There is no spending in either period.';
+
+  @override
   String get compareAverageShortMessage =>
       'An average needs a full month of payments before this one.';
 
   @override
   String get compareLoading => 'Comparing your spending';
+
+  @override
+  String get compareErrorTitle => 'Could not compare your spending';
 
   @override
   String get saveTitle => 'Save more';
@@ -3754,6 +3786,16 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String saveGaugeNow(int percent) {
     return 'from $percent%';
+  }
+
+  @override
+  String saveGaugeOver(int percent) {
+    return '$percent% over';
+  }
+
+  @override
+  String saveGaugeNowOver(int percent) {
+    return 'from $percent% over';
   }
 
   @override
@@ -3869,7 +3911,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String saveTipWeekendWhy(String weekend, String weekday) {
-    return '$weekend on weekends against $weekday on weekdays in the last 4 weeks.';
+    return 'About $weekend a day on weekends against $weekday a day on weekdays, over the last 4 weeks.';
   }
 
   @override
@@ -3976,6 +4018,9 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get insightsTopSpendUnnamed => 'Unnamed payments';
+
+  @override
   String get insightsSaveEyebrow => 'Save more';
 
   @override
@@ -3999,12 +4044,15 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get insightsSaveEmptyMessage =>
-      'Fincy needs about four weeks of payments to spot where you could save.';
+      'No tips right now. Fincy looks at your last four weeks of payments.';
 
   @override
   String insightsSaveRate(int rate, int reach) {
     return 'Keeping $rate% of last month\'s income, could reach $reach%';
   }
+
+  @override
+  String get insightsSaveOver => 'over';
 
   @override
   String insightsSaveRateOnly(int rate) {
@@ -4031,7 +4079,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String insightsCompareChange(String change, String month) {
-    return '$change vs same days of $month';
+    return 'Spending $change vs same days of $month';
   }
 
   @override
@@ -4112,7 +4160,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String habitsSalaryShare(String date) {
-    return 'of the 4 weeks after your $date salary went in the first week';
+    return 'of what you spent in the 4 weeks after your $date salary went in the first week';
   }
 
   @override
@@ -4267,6 +4315,9 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get calendarNoSpending => 'No spending';
+
+  @override
+  String get calendarDayFuture => 'This day is still to come';
 
   @override
   String calendarDayTitle(String weekday, String day, String month) {
