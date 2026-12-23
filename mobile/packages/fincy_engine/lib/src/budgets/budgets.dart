@@ -61,7 +61,7 @@ BudgetSuggestion? suggestBudget(List<Paise> monthSpends) {
   final middle = sorted.length ~/ 2;
   final median = sorted.length.isOdd
       ? sorted[middle]
-      : (sorted[middle - 1] + sorted[middle]) ~/ 2;
+      : (sorted[middle - 1] + sorted[middle] + 1) ~/ 2;
   final step = median < suggestionLargeFrom.value
       ? suggestionSmallStep.value
       : suggestionLargeStep.value;

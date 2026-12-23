@@ -31,6 +31,10 @@ final budgetSuggestionProvider = FutureProvider<BudgetSuggestion?>((ref) async {
     return null;
   }
   await untilSettled(ref);
+  // A backfill that read some pages and never finished (SMS access taken away
+  // midway) left months part read. With no page read there is nothing missing.
+  final history = await engine.importState();
+  if (!history.backfillDone && history.lowestId != null) return null;
   final suggestion = await engine.suggestedBudget(now: now);
   return suggestion == null || suggestion.amount.value > maxBudgetPaise
       ? null
