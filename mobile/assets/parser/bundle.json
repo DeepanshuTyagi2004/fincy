@@ -1,5 +1,5 @@
 {
-  "version": 12,
+  "version": 13,
   "gate": {
     "currency": "(?:rs\\.?|inr|₹)\\s*:?\\s*\\.?\\d|\\b(?:debited|credited)\\s+(?:by|with|for)\\s+\\d[\\d,]*\\.\\d{1,2}(?![\\w/:.-])"
   },
@@ -279,7 +279,13 @@
         "PNBCCD",
         "PNBCRD"
       ],
-      "verified": false
+      "verified": false,
+      "emailSenders": [
+        "@pnb.co.in",
+        "@pnb.bank.in"
+      ],
+      "emailVerified": false,
+      "strict": true
     },
     {
       "id": "bob",
@@ -290,7 +296,14 @@
         "BOBSMS",
         "BOBBNK"
       ],
-      "verified": false
+      "verified": false,
+      "emailSenders": [
+        "@bankofbaroda.com",
+        "@bankofbaroda.co.in",
+        "@bankofbaroda.bank.in"
+      ],
+      "emailVerified": false,
+      "strict": true
     },
     {
       "id": "union",
@@ -328,7 +341,13 @@
       "senders": [
         "BOIIND"
       ],
-      "verified": false
+      "verified": false,
+      "emailSenders": [
+        "@bankofindia.co.in",
+        "@bankofindia.bank.in"
+      ],
+      "emailVerified": false,
+      "strict": true
     },
     {
       "id": "central",
@@ -337,7 +356,13 @@
       "senders": [
         "CENTBK"
       ],
-      "verified": false
+      "verified": false,
+      "emailSenders": [
+        "@centralbank.co.in",
+        "@centralbank.bank.in"
+      ],
+      "emailVerified": false,
+      "strict": true
     },
     {
       "id": "idfc",
@@ -395,9 +420,11 @@
       ],
       "verified": false,
       "emailSenders": [
-        "@aubank.in"
+        "@aubank.in",
+        "@au.bank.in"
       ],
-      "emailVerified": false
+      "emailVerified": false,
+      "strict": true
     },
     {
       "id": "federal",
@@ -422,7 +449,13 @@
       "senders": [
         "IDBIBK"
       ],
-      "verified": false
+      "verified": false,
+      "emailSenders": [
+        "@idbi.co.in",
+        "@idbi.bank.in"
+      ],
+      "emailVerified": false,
+      "strict": true
     },
     {
       "id": "sbicard",
@@ -464,7 +497,13 @@
       "senders": [
         "ONECRD"
       ],
-      "verified": false
+      "verified": false,
+      "emailSenders": [
+        "no-reply@getonecard.app",
+        "@getonecard.app"
+      ],
+      "emailVerified": false,
+      "strict": true
     },
     {
       "id": "airtel_pb",
@@ -473,7 +512,14 @@
       "senders": [
         "AIRBNK"
       ],
-      "verified": false
+      "verified": false,
+      "emailSenders": [
+        "@airtelbank.com",
+        "@airtel.bank.in",
+        "@airtelpayments.bank.in"
+      ],
+      "emailVerified": false,
+      "strict": true
     },
     {
       "id": "jio_pb",
@@ -482,7 +528,13 @@
       "senders": [
         "JIOPBS"
       ],
-      "verified": false
+      "verified": false,
+      "emailSenders": [
+        "@jiobank.in",
+        "@jiopayments.bank.in"
+      ],
+      "emailVerified": false,
+      "strict": true
     },
     {
       "id": "bobcard",
@@ -537,7 +589,18 @@
         "HSBCIN",
         "HSBCIM"
       ],
-      "verified": false
+      "verified": false,
+      "emailSenders": [
+        "hsbc@hsbc.bank.in",
+        "@hsbc.bank.in",
+        "hsbc@mail.hsbc.co.in",
+        "alerts@mail.hsbc.co.in",
+        "@mail.hsbc.co.in",
+        "@notification.hsbc.co.in",
+        "@hsbc.co.in"
+      ],
+      "emailVerified": false,
+      "strict": true
     },
     {
       "id": "scb",
@@ -547,7 +610,13 @@
         "SCBANK",
         "FROMSC"
       ],
-      "verified": false
+      "verified": false,
+      "emailSenders": [
+        "@sc.com",
+        "@sc.bank.in"
+      ],
+      "emailVerified": false,
+      "strict": true
     },
     {
       "id": "sib",
@@ -556,7 +625,13 @@
       "senders": [
         "SIBSMS"
       ],
-      "verified": false
+      "verified": false,
+      "emailSenders": [
+        "@sib.co.in",
+        "@sib.bank.in"
+      ],
+      "emailVerified": false,
+      "strict": true
     },
     {
       "id": "cub",
@@ -567,7 +642,14 @@
         "CUBLTD",
         "CUBUPI"
       ],
-      "verified": false
+      "verified": false,
+      "emailSenders": [
+        "@cityunionbank.in",
+        "@cityunionbank.com",
+        "@cityunionbank.bank.in"
+      ],
+      "emailVerified": false,
+      "strict": true
     },
     {
       "id": "karnataka",
@@ -578,7 +660,14 @@
         "KARBNK",
         "KTKBNK"
       ],
-      "verified": false
+      "verified": false,
+      "emailSenders": [
+        "@ktkbank.com",
+        "@ktk.bank.in",
+        "@karnatakabank.bank.in"
+      ],
+      "emailVerified": false,
+      "strict": true
     },
     {
       "id": "kvb",
@@ -588,7 +677,13 @@
         "KVBANK",
         "KVBUPI"
       ],
-      "verified": false
+      "verified": false,
+      "emailSenders": [
+        "@kvbmail.com",
+        "@kvb.bank.in"
+      ],
+      "emailVerified": false,
+      "strict": true
     },
     {
       "id": "tmb",
@@ -599,7 +694,13 @@
         "TMBSMS",
         "TMBUPI"
       ],
-      "verified": false
+      "verified": false,
+      "emailSenders": [
+        "@tmbank.in",
+        "@tmb.bank.in"
+      ],
+      "emailVerified": false,
+      "strict": true
     },
     {
       "id": "dhanlaxmi",
@@ -608,7 +709,13 @@
       "senders": [
         "DHANBK"
       ],
-      "verified": false
+      "verified": false,
+      "emailSenders": [
+        "@dhanbank.co.in",
+        "@dhan.bank.in"
+      ],
+      "emailVerified": false,
+      "strict": true
     },
     {
       "id": "csb",
@@ -617,7 +724,13 @@
       "senders": [
         "CSBBNK"
       ],
-      "verified": false
+      "verified": false,
+      "emailSenders": [
+        "@csb.co.in",
+        "@csb.bank.in"
+      ],
+      "emailVerified": false,
+      "strict": true
     },
     {
       "id": "dcb",
@@ -627,7 +740,14 @@
         "DCBANK",
         "DCBBNK"
       ],
-      "verified": false
+      "verified": false,
+      "emailSenders": [
+        "alerts@dcbbank.com",
+        "@dcbbank.com",
+        "@dcb.bank.in"
+      ],
+      "emailVerified": false,
+      "strict": true
     },
     {
       "id": "dbs",
@@ -636,7 +756,15 @@
       "senders": [
         "DBSBNK"
       ],
-      "verified": false
+      "verified": false,
+      "emailSenders": [
+        "digibankalerts@dbs.com",
+        "digibankconnect@dbs.com",
+        "@dbs.com",
+        "@dbs.bank.in"
+      ],
+      "emailVerified": false,
+      "strict": true
     },
     {
       "id": "uco",
@@ -645,7 +773,13 @@
       "senders": [
         "UCOBNK"
       ],
-      "verified": false
+      "verified": false,
+      "emailSenders": [
+        "@ucobank.co.in",
+        "@uco.bank.in"
+      ],
+      "emailVerified": false,
+      "strict": true
     },
     {
       "id": "iob",
@@ -656,7 +790,14 @@
         "IOBBNK",
         "IOBCHN"
       ],
-      "verified": false
+      "verified": false,
+      "emailSenders": [
+        "@iob.in",
+        "@iobnet.co.in",
+        "@iob.bank.in"
+      ],
+      "emailVerified": false,
+      "strict": true
     },
     {
       "id": "bom",
@@ -665,7 +806,14 @@
       "senders": [
         "MAHABK"
       ],
-      "verified": false
+      "verified": false,
+      "emailSenders": [
+        "mahaalert@mahabank.co.in",
+        "@mahabank.co.in",
+        "@bankofmaharashtra.bank.in"
+      ],
+      "emailVerified": false,
+      "strict": true
     },
     {
       "id": "psb",
@@ -674,7 +822,14 @@
       "senders": [
         "PSBANK"
       ],
-      "verified": false
+      "verified": false,
+      "emailSenders": [
+        "@psb.co.in",
+        "@psb.bank.in",
+        "@punjabandsind.bank.in"
+      ],
+      "emailVerified": false,
+      "strict": true
     },
     {
       "id": "jk",
@@ -683,7 +838,13 @@
       "senders": [
         "JKBANK"
       ],
-      "verified": false
+      "verified": false,
+      "emailSenders": [
+        "@jkbmail.com",
+        "@jkb.bank.in"
+      ],
+      "emailVerified": false,
+      "strict": true
     },
     {
       "id": "equitas",
@@ -693,7 +854,14 @@
         "EQUTAS",
         "EQBANK"
       ],
-      "verified": false
+      "verified": false,
+      "emailSenders": [
+        "esfb-alerts@equitasbank.com",
+        "@equitasbank.com",
+        "@equitas.bank.in"
+      ],
+      "emailVerified": false,
+      "strict": true
     },
     {
       "id": "ujjivan",
@@ -702,7 +870,15 @@
       "senders": [
         "UJJIVN"
       ],
-      "verified": false
+      "verified": false,
+      "emailSenders": [
+        "@ujjivan.com",
+        "@ujjivansfb.in",
+        "@ujjivan.bank.in",
+        "@ujjivansfb.bank.in"
+      ],
+      "emailVerified": false,
+      "strict": true
     },
     {
       "id": "jana",
@@ -711,7 +887,13 @@
       "senders": [
         "JANABK"
       ],
-      "verified": false
+      "verified": false,
+      "emailSenders": [
+        "@janabank.com",
+        "@jana.bank.in"
+      ],
+      "emailVerified": false,
+      "strict": true
     },
     {
       "id": "suryoday",
@@ -721,7 +903,13 @@
         "SSFBNK",
         "SSBFNK"
       ],
-      "verified": false
+      "verified": false,
+      "emailSenders": [
+        "@suryodaybank.com",
+        "@suryoday.bank.in"
+      ],
+      "emailVerified": false,
+      "strict": true
     },
     {
       "id": "utkarsh",
@@ -731,7 +919,13 @@
         "UTKSFB",
         "UTKBNK"
       ],
-      "verified": false
+      "verified": false,
+      "emailSenders": [
+        "@utkarsh.bank",
+        "@utkarsh.bank.in"
+      ],
+      "emailVerified": false,
+      "strict": true
     },
     {
       "id": "esaf",
@@ -740,7 +934,13 @@
       "senders": [
         "ESAFSF"
       ],
-      "verified": false
+      "verified": false,
+      "emailSenders": [
+        "@esafbank.com",
+        "@esaf.bank.in"
+      ],
+      "emailVerified": false,
+      "strict": true
     },
     {
       "id": "saraswat",
@@ -749,7 +949,13 @@
       "senders": [
         "SARBNK"
       ],
-      "verified": false
+      "verified": false,
+      "emailSenders": [
+        "@saraswatbank.com",
+        "@saraswat.bank.in"
+      ],
+      "emailVerified": false,
+      "strict": true
     },
     {
       "id": "svc",
@@ -759,7 +965,13 @@
         "SVCBNK",
         "SVCTXN"
       ],
-      "verified": false
+      "verified": false,
+      "emailSenders": [
+        "@svcbank.com",
+        "@svc.bank.in"
+      ],
+      "emailVerified": false,
+      "strict": true
     },
     {
       "id": "ippb",
@@ -768,7 +980,13 @@
       "senders": [
         "IPBMSG"
       ],
-      "verified": false
+      "verified": false,
+      "emailSenders": [
+        "@ippbonline.in",
+        "@ippbonline.bank.in"
+      ],
+      "emailVerified": false,
+      "strict": true
     },
     {
       "id": "dop",
@@ -777,7 +995,12 @@
       "senders": [
         "DOPBNK"
       ],
-      "verified": false
+      "verified": false,
+      "emailSenders": [
+        "@indiapost.gov.in"
+      ],
+      "emailVerified": false,
+      "strict": true
     },
     {
       "id": "nsdl_pb",
@@ -786,7 +1009,13 @@
       "senders": [
         "NSDLPB"
       ],
-      "verified": false
+      "verified": false,
+      "emailSenders": [
+        "@nsdlbank.co.in",
+        "@nsdlpayments.bank.in"
+      ],
+      "emailVerified": false,
+      "strict": true
     },
     {
       "id": "fino_pb",
@@ -796,7 +1025,13 @@
         "FINOBK",
         "FINOPB"
       ],
-      "verified": false
+      "verified": false,
+      "emailSenders": [
+        "@finobank.com",
+        "@fino.bank.in"
+      ],
+      "emailVerified": false,
+      "strict": true
     },
     {
       "id": "citi",
@@ -814,7 +1049,13 @@
       "senders": [
         "KGBANK"
       ],
-      "verified": false
+      "verified": false,
+      "emailSenders": [
+        "@keralagbank.com",
+        "@kgb.bank.in"
+      ],
+      "emailVerified": false,
+      "strict": true
     },
     {
       "id": "kerala",
@@ -823,7 +1064,13 @@
       "senders": [
         "KELBNK"
       ],
-      "verified": false
+      "verified": false,
+      "emailSenders": [
+        "@keralabank.co.in",
+        "@kerala.bank.in"
+      ],
+      "emailVerified": false,
+      "strict": true
     }
   ],
   "templates": [
@@ -3133,6 +3380,449 @@
       "app": "kotak",
       "name": "Kotak Mobile Banking",
       "bank": "kotak"
+    },
+    {
+      "package": "com.hdfcbank.android.now",
+      "app": "hdfc",
+      "name": "HDFC Bank",
+      "bank": "hdfc",
+      "strict": true
+    },
+    {
+      "package": "com.kotak811mobilebankingapp.instantsavingsupiscanandpayrecharge",
+      "app": "kotak",
+      "name": "Kotak 811",
+      "bank": "kotak",
+      "strict": true
+    },
+    {
+      "package": "com.Version1",
+      "app": "pnb",
+      "name": "PNB ONE",
+      "bank": "pnb",
+      "strict": true
+    },
+    {
+      "package": "com.bankofbaroda.bobworlddmb",
+      "app": "bob",
+      "name": "bob World",
+      "bank": "bob",
+      "strict": true
+    },
+    {
+      "package": "com.canarabank.mobility",
+      "app": "canara",
+      "name": "Canara ai1",
+      "bank": "canara",
+      "strict": true
+    },
+    {
+      "package": "com.infrasoft.uboi",
+      "app": "union",
+      "name": "Union ease",
+      "bank": "union",
+      "strict": true
+    },
+    {
+      "package": "com.iexceed.ib.digitalbankingprod",
+      "app": "indian",
+      "name": "IndSMART",
+      "bank": "indian",
+      "strict": true
+    },
+    {
+      "package": "com.boi.ua.android",
+      "app": "boi",
+      "name": "BOI Mobile",
+      "bank": "boi",
+      "strict": true
+    },
+    {
+      "package": "com.centralbank.retail.omni",
+      "app": "central",
+      "name": "Cent eeZ",
+      "bank": "central",
+      "strict": true
+    },
+    {
+      "package": "com.idfcfirstbank.optimus",
+      "app": "idfc",
+      "name": "IDFC FIRST Bank",
+      "bank": "idfc",
+      "strict": true
+    },
+    {
+      "package": "in.irisbyyes.app",
+      "app": "yes",
+      "name": "IRIS by YES BANK",
+      "bank": "yes",
+      "strict": true
+    },
+    {
+      "package": "com.indusind.indie",
+      "app": "indusind",
+      "name": "IndusInd Bank",
+      "bank": "indusind",
+      "strict": true
+    },
+    {
+      "package": "com.ausmallfinancebank.amb",
+      "app": "au",
+      "name": "AU 0101",
+      "bank": "au",
+      "strict": true
+    },
+    {
+      "package": "com.fedmobile",
+      "app": "federal",
+      "name": "FedMobile",
+      "bank": "federal",
+      "strict": true
+    },
+    {
+      "package": "com.snapwork.IDBI",
+      "app": "idbi",
+      "name": "IDBI GO Mobile+",
+      "bank": "idbi",
+      "strict": true
+    },
+    {
+      "package": "com.rblbank.mobank",
+      "app": "rbl",
+      "name": "RBL MyBank",
+      "bank": "rbl",
+      "strict": true
+    },
+    {
+      "package": "com.rbl.rblmycard",
+      "app": "rbl",
+      "name": "RBL MyCard",
+      "bank": "rbl",
+      "strict": true
+    },
+    {
+      "package": "com.bandhan.mBandhanN",
+      "app": "bandhan",
+      "name": "mBandhan 2.0",
+      "bank": "bandhan",
+      "strict": true
+    },
+    {
+      "package": "com.bandhan.mBandhan",
+      "app": "bandhan",
+      "name": "mBandhan",
+      "bank": "bandhan",
+      "strict": true
+    },
+    {
+      "package": "com.ge.capital.konysbiapp",
+      "app": "sbicard",
+      "name": "SBI Card",
+      "bank": "sbicard",
+      "strict": true
+    },
+    {
+      "package": "com.americanexpress.android.acctsvcs.in",
+      "app": "amex",
+      "name": "Amex India",
+      "bank": "amex",
+      "strict": true
+    },
+    {
+      "package": "com.creditcard.onecard",
+      "app": "onecard",
+      "name": "OneCard",
+      "bank": "onecard",
+      "strict": true
+    },
+    {
+      "package": "com.bob.fe",
+      "app": "bobcard",
+      "name": "BOBCARD",
+      "bank": "bobcard",
+      "strict": true
+    },
+    {
+      "package": "in.hsbc.hsbcindia",
+      "app": "hsbc",
+      "name": "HSBC India",
+      "bank": "hsbc",
+      "strict": true
+    },
+    {
+      "package": "air.app.scb.breeze.android.main.in.prod",
+      "app": "scb",
+      "name": "SC Mobile India",
+      "bank": "scb",
+      "strict": true
+    },
+    {
+      "package": "com.SIBMobile",
+      "app": "sib",
+      "name": "SIB Mirror+",
+      "bank": "sib",
+      "strict": true
+    },
+    {
+      "package": "com.cub.plus.gui",
+      "app": "cub",
+      "name": "CUB All in one",
+      "bank": "cub",
+      "strict": true
+    },
+    {
+      "package": "com.lcode.kblmbank",
+      "app": "karnataka",
+      "name": "KBL Mobile Plus",
+      "bank": "karnataka",
+      "strict": true
+    },
+    {
+      "package": "com.kvb.mobilebanking",
+      "app": "kvb",
+      "name": "KVB DLite",
+      "bank": "kvb",
+      "strict": true
+    },
+    {
+      "package": "com.tmb.mbank",
+      "app": "tmb",
+      "name": "TMB MBank",
+      "bank": "tmb",
+      "strict": true
+    },
+    {
+      "package": "com.dhanlaxmi.dhansmart.mtc",
+      "app": "dhanlaxmi",
+      "name": "Dhanlaxmi Bank",
+      "bank": "dhanlaxmi",
+      "strict": true
+    },
+    {
+      "package": "com.csbbank.csbmobile",
+      "app": "csb",
+      "name": "CSBMobile+",
+      "bank": "csb",
+      "strict": true
+    },
+    {
+      "package": "com.dcb",
+      "app": "dcb",
+      "name": "DCB Bank",
+      "bank": "dcb",
+      "strict": true
+    },
+    {
+      "package": "com.dbs.in.digitalbank",
+      "app": "dbs",
+      "name": "digibank by DBS",
+      "bank": "dbs",
+      "strict": true
+    },
+    {
+      "package": "com.lcode.ucomobilebanking",
+      "app": "uco",
+      "name": "UCO mBanking Plus",
+      "bank": "uco",
+      "strict": true
+    },
+    {
+      "package": "com.iob.iobconnect",
+      "app": "iob",
+      "name": "IOB Connect",
+      "bank": "iob",
+      "strict": true
+    },
+    {
+      "package": "com.bom.lifestylebanking",
+      "app": "bom",
+      "name": "Zen Lyfe",
+      "bank": "bom",
+      "strict": true
+    },
+    {
+      "package": "com.psb.omniretail",
+      "app": "psb",
+      "name": "PSB UnIC",
+      "bank": "psb",
+      "strict": true
+    },
+    {
+      "package": "com.lcode.jkbmpay",
+      "app": "jk",
+      "name": "JKB mPay Delight+",
+      "bank": "jk",
+      "strict": true
+    },
+    {
+      "package": "com.equitas.elevate",
+      "app": "equitas",
+      "name": "Equitas 2.0",
+      "bank": "equitas",
+      "strict": true
+    },
+    {
+      "package": "com.ujjivanbank.mobilebankingApk",
+      "app": "ujjivan",
+      "name": "Ujjivan EZY",
+      "bank": "ujjivan",
+      "strict": true
+    },
+    {
+      "package": "com.janabank.mtc",
+      "app": "jana",
+      "name": "Jana Bank",
+      "bank": "jana",
+      "strict": true
+    },
+    {
+      "package": "com.suryoday.MB",
+      "app": "suryoday",
+      "name": "Suryoday Mobile Banking",
+      "bank": "suryoday",
+      "strict": true
+    },
+    {
+      "package": "com.utkarsh.mb",
+      "app": "utkarsh",
+      "name": "U-One by Utkarsh",
+      "bank": "utkarsh",
+      "strict": true
+    },
+    {
+      "package": "com.gbs.esafsuper",
+      "app": "esaf",
+      "name": "ESAF SUPER",
+      "bank": "esaf",
+      "strict": true
+    },
+    {
+      "package": "com.saraswat.mobilebankingv2",
+      "app": "saraswat",
+      "name": "Saraswat Bank Mobile Banking",
+      "bank": "saraswat",
+      "strict": true
+    },
+    {
+      "package": "com.saraswatbank.retailbanking",
+      "app": "saraswat",
+      "name": "Saraswat Bank GOMO NxT",
+      "bank": "saraswat",
+      "strict": true
+    },
+    {
+      "package": "com.svc.mobilenxt",
+      "app": "svc",
+      "name": "SVC NXT",
+      "bank": "svc",
+      "strict": true
+    },
+    {
+      "package": "com.svcmobile.main",
+      "app": "svc",
+      "name": "SVC Mobile",
+      "bank": "svc",
+      "strict": true
+    },
+    {
+      "package": "com.iexceed.appzillon.ippbMB",
+      "app": "ippb",
+      "name": "IPPB Mobile Banking",
+      "bank": "ippb",
+      "strict": true
+    },
+    {
+      "package": "com.finopaymentbank.mobile",
+      "app": "fino_pb",
+      "name": "FinoPay",
+      "bank": "fino_pb",
+      "strict": true
+    },
+    {
+      "package": "com.nsdlpb.jiffy",
+      "app": "nsdl_pb",
+      "name": "NSDL Jiffy",
+      "bank": "nsdl_pb",
+      "strict": true
+    },
+    {
+      "package": "com.keralabank.oneretail",
+      "app": "kerala",
+      "name": "KB Prime",
+      "bank": "kerala",
+      "strict": true
+    },
+    {
+      "package": "com.sbi.upi",
+      "app": "bhim_sbi_pay",
+      "name": "BHIM SBI Pay",
+      "strict": true
+    },
+    {
+      "package": "com.bankofbaroda.upi",
+      "app": "bob_e_pay",
+      "name": "bob e Pay",
+      "strict": true
+    },
+    {
+      "package": "com.mgs.pnbupi",
+      "app": "bhim_pnb",
+      "name": "BHIM PNB",
+      "strict": true
+    },
+    {
+      "package": "com.hdfcbank.payzapp",
+      "app": "payzapp",
+      "name": "PayZapp",
+      "strict": true
+    },
+    {
+      "package": "com.naviapp",
+      "app": "navi",
+      "name": "Navi",
+      "strict": true
+    },
+    {
+      "package": "money.super.payments",
+      "app": "supermoney",
+      "name": "super.money",
+      "strict": true
+    },
+    {
+      "package": "money.jupiter",
+      "app": "jupiter",
+      "name": "Jupiter",
+      "strict": true
+    },
+    {
+      "package": "com.mobikwik_new",
+      "app": "mobikwik_app",
+      "name": "MobiKwik app",
+      "strict": true
+    },
+    {
+      "package": "com.freecharge.android",
+      "app": "freecharge",
+      "name": "Freecharge",
+      "strict": true
+    },
+    {
+      "package": "in.gokiwi.kiwitpap",
+      "app": "kiwi",
+      "name": "Kiwi",
+      "strict": true
+    },
+    {
+      "package": "com.popclub.android",
+      "app": "pop_upi",
+      "name": "POP UPI",
+      "strict": true
+    },
+    {
+      "package": "in.jfs.jiofinance",
+      "app": "jiofinance",
+      "name": "JioFinance",
+      "strict": true
     }
   ]
 }

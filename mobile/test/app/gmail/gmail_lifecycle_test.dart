@@ -49,20 +49,20 @@ void main() {
       ],
     );
     await _real(tester);
-    expect(gmail.lists, hasLength(1));
+    expect(gmail.catchUps, hasLength(1));
 
     // A resume with nothing new is one profile call, no list (#141).
     now = now.add(const Duration(minutes: 1));
     tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
     await _real(tester);
-    expect(gmail.lists, hasLength(1));
+    expect(gmail.catchUps, hasLength(1));
 
     // New mail: the resume reads again.
     gmail.historyId = 'h2';
     now = now.add(const Duration(minutes: 1));
     tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
     await _real(tester);
-    expect(gmail.lists, hasLength(2));
+    expect(gmail.catchUps, hasLength(2));
   });
 
   shellTest('one poll without a Google token shows no error and no screen', (

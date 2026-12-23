@@ -1239,8 +1239,16 @@ final class FincyEngine {
     banks: _bankMatch,
   );
 
-  BankMatch get _bankMatch =>
-      (sameBank: _parser.sameBank, isUnknownBank: _parser.isUnknownBank);
+  BankMatch get _bankMatch => (
+    sameBank: _parser.sameBank,
+    isUnknownBank: _parser.isUnknownBank,
+    samePayee: (name, upi, line) =>
+        _payees.agrees(
+          _payees.resolve((name: name, upi: upi)),
+          _payees.resolve((name: line, upi: null)),
+        ) ==
+        true,
+  );
 
   /// Adds the rows of [reading] Fincy lacks, as payments from the `statement`
   /// channel, and returns how many. Rows already in the ledger are matched
@@ -1258,7 +1266,8 @@ final class FincyEngine {
       accountLast4: accountLast4,
       banks: _bankMatch,
     );
-    if (added > 0) await reclassify();
+    // A match may have made a held payment count, so this runs with none added.
+    await reclassify();
     return added;
   }
 

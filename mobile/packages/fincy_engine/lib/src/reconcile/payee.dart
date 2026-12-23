@@ -42,6 +42,9 @@ bool nameInHandle(String? name, String? upi) {
 
 final _digitOrAt = RegExp(r'[\d@]');
 
+/// Words in front of a shop's name that are no part of it.
+const _filler = {'new', 'shree', 'shri', 'sri', 'sree', 'the', 'and', 'jai'};
+
 /// Spellings of one given name that count as one word.
 const _sameWord = {
   'mohd': 'mohammed',
@@ -59,14 +62,16 @@ Set<String> _nameWords(String? name) => {
 };
 
 /// Whether a word of [name] is inside the handle of [upi].
-bool _wordInHandle(String? name, String? upi) {
-  if (upi == null) return false;
+bool _wordInHandle(String? name, String? upi) =>
+    upi != null && _inHandle(_nameWords(name), upi);
+
+bool _inHandle(Set<String> words, String upi) {
   final handle = upi
       .toLowerCase()
       .split('@')
       .first
       .replaceAll(RegExp(r'[^a-z0-9]'), '');
-  return _nameWords(name).any(handle.contains);
+  return words.any(handle.contains);
 }
 
 /// Words that make a name a bank, an account or a way of paying, not a party.
@@ -150,6 +155,54 @@ final class PayeeBook {
         words.weakOrStrongGuess(cleanPayee(name)) == null;
   }
 
+  /// Whether [p] may be what the user calls a person in their contacts
+  /// ("Mummy"): a name that is no UPI id, known merchant, company, shop or
+  /// known given name ("Ravi Kumar" is more likely the payee's own name).
+  bool mayBeContact(ResolvedPayee p) {
+    final name = p.payee.name;
+    return name != null &&
+        p.merchant == null &&
+        _upiOf(p.payee) == null &&
+        !_personLike(name) &&
+        !looksLikeCompany(name) &&
+        words.weakOrStrongGuess(cleanPayee(name)) == null;
+  }
+
+  /// Whether [a] and [b] name one payee: a shared name word (not one that
+  /// only says what the shop is), the same UPI id or the same directory
+  /// merchant. Null when they cannot be compared: one
+  /// names no payee, a UPI id stands against a plain name, or a wallet or
+  /// bill-pay service says nothing of who was paid.
+  bool? agrees(ResolvedPayee a, ResolvedPayee b) {
+    final (ma, mb) = (a.merchant, b.merchant);
+    if ((ma?.intermediary ?? false) || (mb?.intermediary ?? false)) return null;
+    final (ua, ub) = (_upiOf(a.payee), _upiOf(b.payee));
+    if (ua != null && ub != null) return ua == ub;
+    if (ma != null && mb != null) {
+      return merchants.rootId(ma) == merchants.rootId(mb) ||
+          merchants.mentions(a.payee.name, mb) ||
+          merchants.mentions(b.payee.name, ma);
+    }
+    final (x, y) = (_shopName(a.payee.name), _shopName(b.payee.name));
+    if (x.isNotEmpty && y.isNotEmpty) {
+      // "Sharma Medicals" and "Gupta Medicals" share only their trade. A name
+      // that is nothing else is compared as it stands.
+      final (ownX, ownY) = (_ownWords(x), _ownWords(y));
+      return ownX.isEmpty || ownY.isEmpty
+          ? _sameName(x, y)
+          : _sameName(ownX, ownY);
+    }
+    final named = x.isNotEmpty ? x : y;
+    final upi = ua ?? ub;
+    return upi != null && _inHandle(_ownWords(named), upi) ? true : null;
+  }
+
+  /// [words] without those that say what a shop is or that it is a company.
+  Set<String> _ownWords(Set<String> words) => {
+    for (final w in words)
+      if (!this.words.isTradeWord(w) && !looksLikeCompany(w)) w,
+  };
+
   /// Whether [a] and [b] confidently name two different payees, so two
   /// messages are two payments. Only three cases count:
   /// - two directory merchants of different families (a `parent` chain, or one
@@ -174,7 +227,7 @@ final class PayeeBook {
           !merchants.mentions(a.payee.name, mb) &&
           !merchants.mentions(b.payee.name, ma);
     }
-    final (ua, ub) = (_upi(a.payee.upi), _upi(b.payee.upi));
+    final (ua, ub) = (_upiOf(a.payee), _upiOf(b.payee));
     if (ua != null && ub != null && ua != ub) return true;
     if (!people || ma != null || mb != null) return false;
     final (na, nb) = (a.payee.name, b.payee.name);
@@ -186,7 +239,33 @@ final class PayeeBook {
   }
 }
 
+/// The words of [name] that [PayeeBook.agrees] compares: none when it is a UPI
+/// id, no filler, "Laxmi" read as "Lakshmi".
+Set<String> _shopName(String? name) {
+  if (name == null || name.contains('@')) return const {};
+  final words = {
+    for (final w in _nameWords(name)) w == 'laxmi' ? 'lakshmi' : w,
+  };
+  final own = words.difference(_filler);
+  return own.isEmpty ? words : own;
+}
+
+/// Whether [a] and [b] share a word: the whole of it, or its first four
+/// letters or more ("RAMES" cut short, never "Ram" for "Ramesh").
+bool _sameName(Set<String> a, Set<String> b) => a.any(
+  (x) => b.any(
+    (y) =>
+        x == y ||
+        x.length >= 4 && y.startsWith(x) ||
+        y.length >= 4 && x.startsWith(y),
+  ),
+);
+
 String? _upi(String? upi) {
   final clean = upi?.replaceAll(RegExp(r'\s+'), '').toLowerCase();
   return clean == null || clean.isEmpty ? null : clean;
 }
+
+/// The UPI id of [p]: some readings hold it where the name goes.
+String? _upiOf(Payee p) =>
+    _upi(p.upi) ?? ((p.name?.contains('@') ?? false) ? _upi(p.name) : null);

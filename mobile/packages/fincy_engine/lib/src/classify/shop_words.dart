@@ -128,6 +128,15 @@ final class ShopWords {
     for (final w in _weakStems) ?_weak[w],
   ]..sort((a, b) => b.letters.compareTo(a.letters));
 
+  late final Set<String> _tradeWords = {
+    for (final e in [..._strong.values, ..._weak.values])
+      ...e.phrase.split(' '),
+  }.difference(names);
+
+  /// Whether [word] says what a shop sells or is, not whose it is: "MEDICALS",
+  /// "STORE", "TEA".
+  bool isTradeWord(String word) => _tradeWords.contains(word.toUpperCase());
+
   /// Common given names and surnames; a payee word in it is never a shop word.
   final Set<String> names;
 

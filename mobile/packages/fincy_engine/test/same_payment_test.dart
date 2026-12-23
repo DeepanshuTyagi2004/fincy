@@ -956,7 +956,7 @@ void main() {
     }
 
     /// Imports a one-line statement of [bank] and returns how many it added.
-    Future<int> import(String account, {String bank = 'HDFC'}) =>
+    Future<int> import(String account, {String bank = 'HDFC', String? payee}) =>
         engine.importStatement(
           StatementReading(
             bankId: bank.toLowerCase(),
@@ -969,7 +969,7 @@ void main() {
                 amount: const Paise(45000),
                 direction: Direction.debit,
                 balance: const Paise(100000),
-                payee: null,
+                payee: payee == null ? null : CounterpartyName.tryFrom(payee),
                 reference: null,
                 positionInDay: 0,
               ),
@@ -1099,6 +1099,34 @@ void main() {
       expect(await import('2773'), 0);
     });
 
+    test('a bank app\'s alert only by the account of the other', () async {
+      final sms = await add(accountLast4: '111', counterparty: 'ZOMATO');
+      final app = await add(
+        channel: Channel.notification,
+        bank: 'ICICI',
+        counterparty: 'ZOMATO',
+      );
+      expect((await engine.linkSamePayment(app, sms))!.keptId, app);
+
+      expect(await import('333', bank: 'Canara', payee: 'ZOMATO'), 1);
+      expect(await import('444', bank: 'ICICI', payee: 'ZOMATO'), 1);
+      expect(await import('111', payee: 'ZOMATO'), 0);
+    });
+
+    test('a typed entry linked to a bank app\'s alert, by its payee', () async {
+      final entry = await typed();
+      final app = await add(
+        channel: Channel.notification,
+        bank: 'ICICI',
+        counterparty: 'ZOMATO',
+      );
+      expect((await engine.linkSamePayment(entry, app))!.keptId, entry);
+
+      expect(await import('333', bank: 'Canara', payee: 'SWIGGY'), 1);
+      expect(await import('111', payee: 'ZOMATO'), 0);
+      expect(await spend(), const Paise(65000));
+    });
+
     test('but not by a typed bank with less than a message says', () async {
       final sms = await add(accountLast4: '111');
       final entry = await add(channel: null);
@@ -1127,6 +1155,30 @@ void main() {
         expect(await import('111'), 0);
       },
     );
+  });
+
+  test('a possible twin linked to its payment counts once, and is held again '
+      'on undo', () async {
+    final kept = await add(channel: Channel.notification, bank: 'Google Pay');
+    final twin = await add(
+      channel: Channel.notification,
+      bank: 'PhonePe',
+      ledgerClass: 'needsReview',
+    );
+    await engine.database.customStatement(
+      "UPDATE source_events SET reason = 'twin:$kept' WHERE id = "
+      '(SELECT event_id FROM txn_events WHERE txn_id = $twin)',
+    );
+    await engine.reclassify();
+    final before = await entry(twin);
+
+    expect((await engine.linkSamePayment(kept, twin))!.keptId, kept);
+    expect(await spend(), const Paise(45000));
+    expect((await ledger()).map((e) => e.id), [kept]);
+
+    await engine.unlinkSamePayment(twin);
+    expect((await entry(twin)).ledgerClass, before.ledgerClass);
+    expect(await spend(), const Paise(45000));
   });
 
   group('a copied category keeps its subcategory', () {

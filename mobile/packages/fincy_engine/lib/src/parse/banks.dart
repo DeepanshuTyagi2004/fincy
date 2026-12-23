@@ -12,6 +12,7 @@ final class BankInfo {
     required this.verified,
     this.emailSenders = const [],
     this.emailVerified = false,
+    this.strict = false,
   });
 
   final String id;
@@ -23,11 +24,15 @@ final class BankInfo {
   final bool verified;
 
   /// Lower-case sender addresses (`alerts@hdfcbank.net`) or whole domains
-  /// (`@alerts.sbi.co.in`) the bank's alert emails come from.
+  /// (`@alerts.sbi.co.in`) the bank's alert emails come from. A `.bank.in`
+  /// domain covers its subdomains too.
   final List<String> emailSenders;
 
   /// True when [emailSenders] were seen on a real inbox.
   final bool emailVerified;
+
+  /// Its emails count by themselves only when plain (see `strict.dart`).
+  final bool strict;
 
   /// The words this bank calls itself in its messages, lower-case: its id, the
   /// words of its name, the initials of the name ("jkb", "ubi"), its sender
@@ -66,6 +71,7 @@ final class NotificationApp {
     required this.app,
     required this.name,
     this.bank,
+    this.strict = false,
   });
 
   final String package;
@@ -75,6 +81,10 @@ final class NotificationApp {
   /// is named.
   final String name;
   final String? bank;
+
+  /// Its notifications count by themselves only when plain (see
+  /// `strict.dart`).
+  final bool strict;
 }
 
 /// The sender code as [bySender] knows it: [rawCode] if listed, else

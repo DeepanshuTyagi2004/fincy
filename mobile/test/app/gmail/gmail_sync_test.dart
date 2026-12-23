@@ -116,7 +116,11 @@ void main() {
     // A `@domain` entry loses its `@`; an exact address keeps it.
     expect(q, contains(' OR alerts.sbi.co.in'));
     expect(q, contains('donotreply.sbiatm@alerts.sbi.co.in'));
-    expect(q, contains('rent@landlord.in'));
+    // A long sender list needs more than one query.
+    expect(
+      gmail.lists.map((u) => u.queryParameters['q']).join(' '),
+      contains('rent@landlord.in'),
+    );
     expect(q, contains(' OR '));
     final after =
         _now.subtract(gmailBackfillWindow).millisecondsSinceEpoch ~/ 1000;
@@ -162,8 +166,8 @@ void main() {
     });
     await sync().catchUp();
     expect(seen.last, 120);
-    expect(gmail.lists, hasLength(2));
-    expect(gmail.lists.last.queryParameters['pageToken'], isNotNull);
+    expect(gmail.catchUps, hasLength(2));
+    expect(gmail.catchUps.last.queryParameters['pageToken'], isNotNull);
   });
 
   test('catch-up resumes from last sync minus ten minutes', () async {
@@ -469,7 +473,7 @@ void main() {
       await linked();
       await sync().poll();
       expect(gmail.profiles, hasLength(1), reason: 'one profile call');
-      expect(gmail.lists, hasLength(1));
+      expect(gmail.catchUps, hasLength(1));
       expect(await store().historyId(), 'h1');
       expect(state(), isA<Linked>());
     });
@@ -499,7 +503,7 @@ void main() {
       gmail.historyId = 'h2';
       await sync().poll();
       expect(gmail.profiles, hasLength(1), reason: 'the catch-up reuses it');
-      expect(gmail.lists, hasLength(1));
+      expect(gmail.catchUps, hasLength(1));
       expect(await store().historyId(), 'h2');
     });
 
@@ -513,7 +517,7 @@ void main() {
       expect(await store().historyId(), 'h2', reason: 'the pre-run id');
       gmail.hold = null;
       await sync().poll();
-      expect(gmail.lists, hasLength(2));
+      expect(gmail.catchUps, hasLength(2));
       expect(await store().historyId(), 'h3');
     });
 
@@ -524,7 +528,7 @@ void main() {
         gmail.historyId = null;
         await sync().poll();
         await sync().poll();
-        expect(gmail.lists, hasLength(2));
+        expect(gmail.catchUps, hasLength(2));
         expect(await store().historyId(), isNull);
       },
     );
@@ -638,7 +642,7 @@ void main() {
       await linked();
       container.read(gmailStateProvider.notifier).set(const GmailLoading());
       await sync().poll();
-      expect(gmail.lists, hasLength(1));
+      expect(gmail.catchUps, hasLength(1));
     });
 
     test('an unreadable store is swallowed', () async {
@@ -681,14 +685,14 @@ void main() {
       expect(gmail.profiles, hasLength(1), reason: 'the catch-up only');
       gate.complete();
       await run;
-      expect(gmail.lists, hasLength(1));
+      expect(gmail.catchUps, hasLength(1));
     });
 
     test('two polls at once are one', () async {
       await linked();
       await Future.wait([sync().poll(), sync().poll()]);
       expect(gmail.profiles, hasLength(1));
-      expect(gmail.lists, hasLength(1));
+      expect(gmail.catchUps, hasLength(1));
     });
 
     test('a quota stop pauses polls for 2 minutes, then they resume', () async {
@@ -721,7 +725,7 @@ void main() {
         expect(gmail.lists, isEmpty);
         gmail.override = null;
         await sync().poll();
-        expect(gmail.lists, hasLength(1));
+        expect(gmail.catchUps, hasLength(1));
       },
     );
 
@@ -933,7 +937,7 @@ void main() {
     gate.complete();
     await run;
     await again;
-    expect(gmail.lists, hasLength(2));
+    expect(gmail.catchUps, hasLength(2));
     final whole = _now.subtract(gmailBackfillWindow).millisecondsSinceEpoch;
     expect(
       gmail.lists.last.queryParameters['q'],

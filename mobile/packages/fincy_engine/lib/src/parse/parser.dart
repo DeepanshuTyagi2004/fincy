@@ -16,6 +16,7 @@ import 'credit_hint.dart';
 import 'generic.dart';
 import 'outcome.dart';
 import 'safety.dart';
+import 'strict.dart';
 
 /// The `bank` of a payment read from an email whose sender names no bank.
 const unknownEmailBank = 'Email';
@@ -134,28 +135,74 @@ final class Parser {
   @internal
   EmailSender? emailSender(String from, Map<String, String?> userSenders) {
     final address = from.trim().toLowerCase();
+    if (!_address.hasMatch(address)) return null;
+    // A sender the user added is trusted: the user chose it.
+    final added = userSenders.containsKey(address);
     for (final b in _bundle.banks) {
       for (final s in b.emailSenders) {
-        if (address == s || (s.startsWith('@') && address.endsWith(s))) {
-          return EmailSender(b);
+        if (_sentBy(address, s)) {
+          return EmailSender(b, strict: b.strict && !added);
         }
       }
     }
-    if (!userSenders.containsKey(address)) return null;
-    return EmailSender(_byId[userSenders[address]]);
+    return added ? EmailSender(_byId[userSenders[address]]) : null;
   }
+
+  /// One `@`, and a host with no empty label.
+  static final _address = RegExp(r'^[^@]+@[^@.]+(?:\.[^@.]+)*$');
+
+  /// Whether [address] is [entry], or is at the domain an `@domain` entry
+  /// names. A `.bank.in` entry also covers its subdomains: only a licensed
+  /// bank can hold such a domain, and alerts often come from one of its own
+  /// subdomains (`alerts.sbi.bank.in`). Any other domain is matched exactly.
+  static bool _sentBy(String address, String entry) =>
+      address == entry ||
+      entry.startsWith('@') &&
+          (address.endsWith(entry) ||
+              entry.endsWith('.bank.in') &&
+                  address.endsWith('.${entry.substring(1)}'));
 
   /// Parses an email already matched to [sender] by [emailSender].
   ParseOutcome parseEmail(IncomingEmail email, EmailSender sender) {
     final bank = sender.bank;
-    return _read(
+    final text = '${email.subject.reveal()}\n${email.body.reveal()}';
+    final outcome = _read(
       Channel.email,
-      '${email.subject.reveal()}\n${email.body.reveal()}',
+      text,
       email.receivedAt,
       codes: bank == null ? const {} : bank.senders.toSet(),
       bank: bank == null ? unknownEmailBank : _bankNameOf(bank.senders.first),
     );
+    return sender.strict
+        ? _heldUnless(
+            outcome,
+            (facts) => isPlainEmail(
+              email.subject.reveal(),
+              email.body.reveal(),
+              facts,
+            ),
+          )
+        : outcome;
   }
+
+  /// [outcome], held for the user when it is a generic reading that [plain]
+  /// does not trust. A template reading is as sure as before.
+  ParseOutcome _heldUnless(
+    ParseOutcome outcome,
+    bool Function(TransactionFacts) plain,
+  ) =>
+      outcome is Parsed &&
+          isGenericTemplateId(outcome.stamp.templateId) &&
+          !plain(outcome.facts)
+      ? Parsed(
+          outcome.facts,
+          outcome.stamp,
+          kind: outcome.kind,
+          companion: outcome.companion,
+          doubted: outcome.doubted,
+          unclear: true,
+        )
+      : outcome;
 
   /// The app a notification from [package] comes from, or null when Fincy
   /// does not read that package.
@@ -165,12 +212,20 @@ final class Parser {
   /// Parses a notification already matched to [app].
   ParseOutcome parseNotification(IncomingNotification n, NotificationApp app) {
     final bank = app.bank == null ? null : _byId[app.bank];
-    return _read(
+    final outcome = _read(
       Channel.notification,
       '${n.title.reveal()}\n${n.text.reveal()}',
       n.postedAt,
       codes: {app.app.toUpperCase(), if (bank != null) ...bank.senders},
       bank: bank == null ? app.name : _bankNameOf(bank.senders.first),
+    );
+    if (!app.strict) return outcome;
+    return _heldUnless(
+      outcome,
+      (facts) => isPlainNotification(n.title.reveal(), n.text.reveal(), facts, [
+        app.name,
+        if (bank != null) ...[bank.name, rowNameOf(bank)],
+      ]),
     );
   }
 
@@ -194,6 +249,11 @@ final class Parser {
     final id = _bankIdByName[a];
     return id != null && id == _bankIdByName[b];
   }
+
+  /// Whether [bank] is a name a listed bank's rows carry, not the code of a
+  /// sender the bank list does not know.
+  @internal
+  bool isListedBank(String bank) => _bankIdByName.containsKey(bank);
 
   /// True for a `bank` value that names no bank (an app or an email with no
   /// bank behind it): any bank fits it when messages are merged.
@@ -233,6 +293,7 @@ final class Parser {
       outcome.stamp,
       kind: outcome.kind,
       companion: outcome.companion,
+      doubted: outcome.doubted,
     );
   }
 
@@ -928,7 +989,10 @@ bool _matchesAny(List<RegExp> patterns, String text) =>
 /// The sender of a bank email: the bank behind it, or null for a sender the
 /// user added without naming a bank.
 final class EmailSender {
-  const EmailSender(this.bank);
+  const EmailSender(this.bank, {this.strict = false});
 
   final BankInfo? bank;
+
+  /// Its mail counts by itself only when plain (see `strict.dart`).
+  final bool strict;
 }
