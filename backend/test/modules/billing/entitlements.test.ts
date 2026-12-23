@@ -109,6 +109,81 @@ describe('referral entitlement (EntitlementPort)', () => {
   });
 });
 
+/** A referral month waits while a paid plan runs, and starts when its access ends (#85). */
+describe('a referral month beside a paid plan', () => {
+  const PAID_END = Date.parse('2027-01-05T11:00:00.000Z');
+  const NEXT_END = Date.parse('2027-02-05T11:00:00.000Z');
+  const port = createBillingEntitlements(() => NOW);
+  const referralEnd = async (u: string) =>
+    new Date((await sql("select valid_until from entitlements where user_id = ? and source = 'referral'", [u]))[0].valid_until).getTime();
+  /** The store's next answer for the same purchase. */
+  async function reverify(u: string, t: string, fixture: string, expiryTime?: number) {
+    const raw = googleFixture(fixture, u);
+    if (expiryTime !== undefined) raw.lineItems![0]!.expiryTime = new Date(expiryTime).toISOString();
+    h.play.subs.set(t, raw);
+    const res = await request(h.app)
+      .post('/v1/purchases/google')
+      .set('Authorization', await h.bearer(u))
+      .send({ productId: 'premium_monthly', purchaseToken: t });
+    expect(res.status).toBe(200);
+    return res.body;
+  }
+
+  it('earned while paying, it starts after the paid period and stacks there', async () => {
+    const u = await fresh();
+    await buy(u);
+    await port.grantReferral(em(), u, 30);
+    expect(await referralEnd(u)).toBe(PAID_END + 30 * DAY);
+    await port.grantReferral(em(), u, 30);
+    expect(await referralEnd(u)).toBe(PAID_END + 60 * DAY);
+    expect((await get(u, '/v1/entitlements')).body).toMatchObject({
+      premium: true,
+      source: 'store',
+      expiresAt: new Date(PAID_END).toISOString(),
+    });
+    expect(await port.isPremium(em(), u, new Date(PAID_END + 59 * DAY))).toBe(true);
+  });
+
+  it('running when a plan is bought, its unused time moves behind it, and behind each renewal once', async () => {
+    const u = await fresh();
+    await createBillingEntitlements(() => new Date(NOW.getTime() - 10 * DAY)).grantReferral(em(), u, 30);
+    const t = await buy(u);
+    expect(await referralEnd(u)).toBe(PAID_END + 20 * DAY);
+    await reverify(u, t, 'active');
+    expect(await referralEnd(u)).toBe(PAID_END + 20 * DAY);
+    const renewed = await reverify(u, t, 'active', NEXT_END);
+    expect(renewed).toMatchObject({ source: 'store', expiresAt: new Date(NEXT_END).toISOString() });
+    expect(await referralEnd(u)).toBe(NEXT_END + 20 * DAY);
+  });
+
+  it('starts at once when the paid access ends early', async () => {
+    const u = await fresh();
+    const t = await buy(u);
+    await port.grantReferral(em(), u, 30);
+    const after = await reverify(u, t, 'on-hold');
+    expect(after).toMatchObject({ premium: true, source: 'referral' });
+    expect(await referralEnd(u)).toBe(NOW.getTime() + 30 * DAY);
+  });
+
+  // Rows saved before the month waited for the plan: it ends inside the paid period.
+  it('that was running inside the paid period already is left as it is', async () => {
+    const u = await fresh();
+    const t = await buy(u);
+    await port.grantReferral(em(), u, 30);
+    const inside = new Date(PAID_END - 10 * DAY);
+    await sql("update entitlements set valid_until = ? where user_id = ? and source = 'referral'", [inside, u]);
+    await reverify(u, t, 'active', NEXT_END);
+    expect(await referralEnd(u)).toBe(inside.getTime());
+  });
+
+  it('that is already over is not brought back by a purchase', async () => {
+    const u = await fresh();
+    await createBillingEntitlements(() => new Date(NOW.getTime() - 90 * DAY)).grantReferral(em(), u, 30);
+    await buy(u);
+    expect(await referralEnd(u)).toBe(NOW.getTime() - 60 * DAY);
+  });
+});
+
 describe('purchases without an expiry', () => {
   it('give no access, on create and on update, and sort before dated entitlements', async () => {
     const u = await fresh();
@@ -141,7 +216,8 @@ describe('several purchases or sources', () => {
     const v = await fresh();
     await buy(v, 'canceled');
     await createBillingEntitlements(() => NOW).grantReferral(em(), v, 30);
-    expect((await get(v, '/v1/entitlements')).body).toMatchObject({ source: 'referral', state: 'active' });
+    // The referral month is waiting behind the paid plan, so the plan is what shows.
+    expect((await get(v, '/v1/entitlements')).body).toMatchObject({ source: 'store', state: 'canceled' });
   });
 });
 

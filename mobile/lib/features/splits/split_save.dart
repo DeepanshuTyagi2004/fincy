@@ -3,9 +3,11 @@ import 'dart:async';
 import 'package:fincy_engine/fincy_engine.dart' show HandledHow;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../app/api/api_exception.dart';
 import '../../app/providers.dart';
 import 'pending_people.dart';
 import 'person_view.dart';
+import 'settle_tries.dart';
 import 'settlement_link.dart';
 import 'split_detail_sheet.dart' show splitDetailProvider;
 import 'split_link.dart';
@@ -72,7 +74,8 @@ class SplitSaver {
 
   /// Records a settle-up with [person]: on the server for a Fincy user (and
   /// links the payment [txnId] to it), on this device for anyone else. [paid]:
-  /// the user paid them.
+  /// the user paid them. [clientId] is the form's id; an earlier try for this
+  /// person with no answer is sent with its own instead ([SettleTries]).
   Future<void> settle(
     PersonView person, {
     required String? groupId,
@@ -93,17 +96,25 @@ class SplitSaver {
         ),
       ]);
     } else {
-      final saved = await _ref
-          .read(splitsRepositoryProvider)
-          .settle(
-            withUserId: person.id,
-            paise: paise,
-            paid: paid,
-            groupId: groupId,
-            occurredOn: day,
-            note: note,
-            clientId: clientId,
-          );
+      final repo = _ref.read(splitsRepositoryProvider);
+      final tries = SettleTries(_ref.read(keyStoreProvider));
+      final id = await tries.idFor(person.id, fresh: clientId);
+      final Settlement saved;
+      try {
+        saved = await repo.settle(
+          withUserId: person.id,
+          paise: paise,
+          paid: paid,
+          groupId: groupId,
+          occurredOn: day,
+          note: note,
+          clientId: id,
+        );
+      } on ApiException catch (e) {
+        if (answersClientId(e)) await tries.forget(person.id);
+        rethrow;
+      }
+      await tries.forget(person.id);
       // Saved: a failed link never fails it. A retry can be answered with a
       // settle-up deleted since: nothing to link then.
       if (txnId != null && !saved.deleted) {
