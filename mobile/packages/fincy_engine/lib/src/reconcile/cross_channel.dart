@@ -607,6 +607,7 @@ CrossDecision matchAcrossChannels({
       holdsKind(c, bankApp: true) != holdsKind(chosen, bankApp: true) &&
       (payees.agrees(payeeOf(c), payeeOf(chosen)) != false || contactName(c)) &&
       !payees.conflict(payeeOf(c), payeeOf(chosen)) &&
+      _referenceFits(c.reference, chosen) &&
       near(c.occurredAt, chosen.occurredAt, notificationWindow) &&
       near(c.occurredAt, facts.occurredAt, notificationWindow) &&
       near(chosen.occurredAt, facts.occurredAt, notificationWindow);

@@ -634,29 +634,35 @@ void main() {
   });
 
   group("a statement and a bank app's alert with no account", () {
+    StatementReading reading(String bank, String? payee) => StatementReading(
+      bankId: bank.toLowerCase(),
+      accountLast4: '9876',
+      from: at,
+      to: at,
+      rows: [
+        StatementRow(
+          day: DateTime.utc(2026, 12, 23),
+          amount: const Paise(50000),
+          direction: Direction.debit,
+          balance: const Paise(100000),
+          payee: payee == null ? null : CounterpartyName.tryFrom(payee),
+          reference: null,
+          positionInDay: 0,
+        ),
+      ],
+      unreadable: 0,
+    );
     Future<StatementPreview> statement(String bank, String? payee) =>
         engine.previewStatement(
-          StatementReading(
-            bankId: bank.toLowerCase(),
-            accountLast4: '9876',
-            from: at,
-            to: at,
-            rows: [
-              StatementRow(
-                day: DateTime.utc(2026, 12, 23),
-                amount: const Paise(50000),
-                direction: Direction.debit,
-                balance: const Paise(100000),
-                payee: payee == null ? null : CounterpartyName.tryFrom(payee),
-                reference: null,
-                positionInDay: 0,
-              ),
-            ],
-            unreadable: 0,
-          ),
+          reading(bank, payee),
           bank: bank,
           accountLast4: '9876',
         );
+    Future<int> import(String payee) => engine.importStatement(
+      reading('SBI', payee),
+      bank: 'SBI',
+      accountLast4: '9876',
+    );
 
     const alert = '₹500.00 debited from your account to Sharma Tea Stall';
 
@@ -665,6 +671,25 @@ void main() {
       expect((await statement('SBI', 'GUPTA MEDICALS')).toAdd, 1);
       expect((await statement('SBI', null)).toAdd, 1);
       expect((await statement('SBI', 'SHARMA TEA')).toAdd, 0);
+    });
+
+    test("another bank's line for a held alert makes it count", () async {
+      await notify(hdfcApp, 'Hooray! $alert');
+      expect(await counted(), isEmpty);
+      expect(await import('SHARMA TEA'), 0);
+      expect(await ledger(), hasLength(1));
+      expect((await counted()).single.ledgerClass, LedgerClass.spend);
+    });
+
+    test('an alert the user answered about stays as it is', () async {
+      await notify(hdfcApp, 'Hooray! $alert');
+      final row = (await ledger()).single;
+      await engine.database.customStatement(
+        'INSERT INTO user_decisions (txn_id, kind, value, decided_at) '
+        "VALUES (${row.id}, 'x', 'y', 0)",
+      );
+      expect(await import('SHARMA TEA'), 0);
+      expect(await counted(), isEmpty);
     });
 
     test("the app bank's own line matches as before", () async {
@@ -1100,6 +1125,21 @@ void main() {
           expect(await ledger(), hasLength(payee.isEmpty ? 3 : 2));
         });
       }
+    });
+
+    test('two references stay two payments beside a bare SMS', () async {
+      await notify(
+        'in.org.npci.upiapp',
+        'Paid ₹50.00 to Asha Rao. UPI Ref 634512345678',
+      );
+      await notify(
+        hdfcApp,
+        '₹50.00 debited from A/c XX1234 to Asha Rao. UPI Ref 634512345679',
+        seconds: 20,
+      );
+      await two();
+      await bankSms('Rs 50.00 debited from a/c XX1234 to Asha Rao.');
+      await two();
     });
 
     group('a bank app and a statement of another bank', () {

@@ -9,6 +9,7 @@ import '../domain/transaction.dart';
 import '../ingest/channel.dart';
 import '../parse/generic.dart';
 import '../pipeline/cash_parts.dart';
+import '../pipeline/ingest.dart' show promoteConfirmed;
 import '../reconcile/cross_channel.dart' show narrationCouldBeCash;
 import '../store/database.dart';
 import 'statement_reader.dart';
@@ -384,6 +385,10 @@ Future<int> addStatementRows(
   );
   var added = 0;
   for (final p in planned) {
+    // The line is not added, so an unclear alert it matches must count.
+    if (p.match case _Ledger(otherBank: true, :final row)) {
+      await promoteConfirmed(db, row.id, p.row.direction);
+    }
     final at = p.addAt;
     if (at == null) continue;
     final row = p.row;

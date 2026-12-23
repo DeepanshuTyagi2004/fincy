@@ -187,12 +187,17 @@ final _dateLabel = RegExp(
   multiLine: true,
 );
 
+/// A day with no year right after a [_dateLabel], which needs no "on".
+final _bareDate = RegExp(
+  r'(?<day>\d{1,2})[-/](?<number>\d{1,2})(?![\d/-]|\.\d)',
+);
+
 /// Whether each date [text] labels as the transaction's is the IST day of [at]
 /// or the day before. Any other date ("RBI circular dated") is not looked at.
 bool _labelledDatesAreNow(String text, DateTime at) => _dateLabel
     .allMatches(text)
     .every(
-      (label) => _dates.every((pattern) {
+      (label) => [..._dates, _bareDate].every((pattern) {
         final m = pattern.matchAsPrefix(text, label.end);
         return m == null || _isNow(m as RegExpMatch, at);
       }),
@@ -262,6 +267,13 @@ final _holdsAnywhere = RegExp(
   caseSensitive: false,
 );
 
+/// What stands right before the amount when it is only promised: "Get Rs 500
+/// credited to your account".
+final _invites = RegExp(
+  r'\b(?:get|earn|grab|unlock|(?:will|can|to) receive)\b[^.!?\n]{0,30}$',
+  caseSensitive: false,
+);
+
 /// A subject that is not an alert's.
 final _notAnAlert = RegExp(
   r'\b(?:offers?|reminder|statement)\b',
@@ -298,6 +310,7 @@ bool isPlainEmail(String subject, String body, TransactionFacts facts) {
   }
   final sentence = text.substring(start, end);
   return !_doubt.hasMatch(text.substring(0, end)) &&
+      !_invites.hasMatch(text.substring(start, amount.start)) &&
       !_holdsAnywhere.hasMatch(text.substring(end)) &&
       (facts.reference != null ||
           _dates.any((pattern) => pattern.hasMatch(sentence))) &&

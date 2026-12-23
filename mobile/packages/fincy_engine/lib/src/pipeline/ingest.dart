@@ -310,7 +310,7 @@ Future<Ingested> _ingest(
           app: source.channel == Channel.notification ? source.sender : null,
         );
         if (recounted && !doubted && !unclear) {
-          await _promoteReview(db, txnId, facts);
+          await _promoteReview(db, txnId, facts.direction);
         } else if (rescan) {
           await _holdBesideTyped(db, txnId, typed ?? await typedEntries(db));
         }
@@ -648,7 +648,8 @@ Future<void> _refreshGuess(
   await (db.update(db.transactions)..where((t) => t.id.equals(row.id))).write(
     TransactionsCompanion(
       direction: Value(facts.direction.name),
-      // A row that counted stays counted unless the reading is now unsure.
+      // A row that counted stays counted, even when this reading alone would
+      // be held: an update never takes back a payment for that (#219).
       ledgerClass: Value(
         asTyped ||
                 held && row.ledgerClass != ledgerClassOf(facts.direction).name
@@ -917,7 +918,7 @@ Future<int> recordTransaction(
   final decision = reconcile(facts, candidates);
   final linked = decision is LinkTo ? decision.txnId : null;
   if (linked != null && !unlisted && !unclear) {
-    await _promoteReview(db, linked, facts);
+    await _promoteReview(db, linked, facts.direction);
   }
   // A reference link is exact. Otherwise a companion SMS and its detailed SMS
   // are the same payment (#6.2a), whichever arrived first.
@@ -942,7 +943,7 @@ Future<int> recordTransaction(
     if (merged != null && !generic) {
       // The bank's own alert makes a held generic reading count.
       await _fillFrom(db, merged, facts);
-      await _promoteReview(db, merged.id, facts);
+      await _promoteReview(db, merged.id, facts.direction);
     }
     if (found.rivals.isNotEmpty) {
       if (generic) {
@@ -1006,10 +1007,12 @@ Future<int> recordTransaction(
           sure &&
               (promote && !await _decided(db, crossed) ||
                   await _heldAsUnclear(db, crossed)))) {
-    await _promoteReview(db, crossed, facts);
+    await _promoteReview(db, crossed, facts.direction);
   }
   for (final twin in released) {
-    if (!await _decided(db, twin)) await _promoteReview(db, twin, facts);
+    if (!await _decided(db, twin)) {
+      await _promoteReview(db, twin, facts.direction);
+    }
   }
   final existing = linked ?? crossed;
   if (existing != null) {
@@ -1189,6 +1192,18 @@ Future<bool> _heldAsUnclear(FincyDatabase db, int txnId) async {
   });
 }
 
+/// Counts the row [txnId] once a statement line confirms it, when it waits
+/// only because no message of it was clear.
+Future<void> promoteConfirmed(
+  FincyDatabase db,
+  int txnId,
+  Direction direction,
+) async {
+  if (await _heldAsUnclear(db, txnId)) {
+    await _promoteReview(db, txnId, direction);
+  }
+}
+
 /// The same payment on another channel. A generic guess held in review is a
 /// candidate only when nothing else is: a template row next to it is the
 /// payment a later email or notification describes.
@@ -1336,17 +1351,13 @@ bool _isHeldGuess(TxnRow row, EventKinds kinds) =>
 
 /// A bank's own message for a payment an unlisted sender's message created
 /// first: the payment now counts, as the bank's direction says.
-Future<void> _promoteReview(
-  FincyDatabase db,
-  int txnId,
-  TransactionFacts facts,
-) =>
+Future<void> _promoteReview(FincyDatabase db, int txnId, Direction direction) =>
     (db.update(db.transactions)..where(
           (t) => t.id.equals(txnId) & t.ledgerClass.equals('needsReview'),
         ))
         .write(
           TransactionsCompanion(
-            ledgerClass: Value(ledgerClassOf(facts.direction).name),
+            ledgerClass: Value(ledgerClassOf(direction).name),
           ),
         );
 

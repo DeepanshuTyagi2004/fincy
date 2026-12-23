@@ -1217,7 +1217,8 @@ final class FincyEngine {
       accountLast4: accountLast4,
       banks: _bankMatch,
     );
-    if (added > 0) await reclassify();
+    // A match may have made a held payment count, so this runs with none added.
+    await reclassify();
     return added;
   }
 

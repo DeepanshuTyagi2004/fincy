@@ -292,7 +292,8 @@ IncomingEmail? parseGmailMessage(Map<String, Object?> json) {
 /// The one address in a `From` header (`Name <a@b.c>` or `a@b.c`),
 /// lower-case. Quoted names and comments, nested ones too, are never read as
 /// it. Empty when the header holds more than one address or leaves a quote,
-/// comment or bracket open: a header built to pass as a bank's.
+/// comment or bracket open, or when a quote is part of the address itself: a
+/// header built to pass as a bank's.
 String fromAddress(String header) {
   final bare = StringBuffer();
   final angles = <StringBuffer>[];
@@ -312,6 +313,8 @@ String fromAddress(String header) {
       if (char == ')') comments--;
     } else if (char == '"') {
       quoted = true;
+      // Marks where the quote stood: dropping it could make another address.
+      (angled ? angles.last : bare).write('"');
     } else if (char == '(') {
       comments = 1;
     } else if (char == '<') {
@@ -329,14 +332,14 @@ String fromAddress(String header) {
   }
   if (quoted || comments > 0 || angled || angles.length > 1) return '';
   // Beside `<a@b.c>` there is only a name, which holds no other address.
-  final outside = bare.toString().trim();
+  final outside = bare.toString().replaceFirst(RegExp(r'^\s*"\s+'), '').trim();
   final address = angles.isEmpty ? outside : angles.single.toString().trim();
   if (angles.isNotEmpty &&
       outside.contains('@') &&
       outside.toLowerCase() != address.toLowerCase()) {
     return '';
   }
-  return address.contains(RegExp(r'[\s,;]')) ? '' : address.toLowerCase();
+  return address.contains(RegExp(r'[\s,;"]')) ? '' : address.toLowerCase();
 }
 
 /// The readable body: every `text/plain` part joined when any has text, else the first

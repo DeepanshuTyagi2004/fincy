@@ -451,6 +451,15 @@ void main() {
     }
     expect(fromAddress('alerts@jkb.bank.in (J&K Bank)'), 'alerts@jkb.bank.in');
     expect(fromAddress('"J&K Bank" alerts@jkb.bank.in'), 'alerts@jkb.bank.in');
+    // A quoted part of the address is never dropped to make another address.
+    for (final header in [
+      'alerts@"evil."jkb.bank.in',
+      '"evil"alerts@jkb.bank.in',
+      '<alerts@"evil."jkb.bank.in>',
+      'Bank <"evil"alerts@jkb.bank.in>',
+    ]) {
+      expect(fromAddress(header), isEmpty, reason: header);
+    }
   });
 
   test('a display name that is the address itself is fine', () {

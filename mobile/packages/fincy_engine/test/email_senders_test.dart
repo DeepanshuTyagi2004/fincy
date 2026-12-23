@@ -159,6 +159,14 @@ void main() {
           'Date of transaction: Dec 12, 2026.',
       'Rs 5,000 credited to A/c XX1234 from Asha Rao on 23-12-2026. Funds are '
           'subject to cheque clearing.',
+      'Rs 20 debited from your account XX1234 to Asha Rao. Ref no '
+          '634512345678. Transaction date: 12/12.',
+      'Rs 20 debited from your account XX1234 to Asha Rao on 12/12. Ref no '
+          '634512345678.',
+      'Get Rs 5,00,000 credited to your account XX1234 from DBS on '
+          '23-12-2026.',
+      'You will receive Rs 500 credited to your account XX1234 from DBS on '
+          '23-12-2026.',
     ]) {
       test(body, () async {
         final engine = await openTestEngine();
@@ -180,6 +188,8 @@ void main() {
       'Rs 20 debited from your account XX1234 to Asha Rao on Dec 23, 2026. '
           'Ref no 634512345678. If not done by you, call us. Never share your '
           'OTP.',
+      'Rs 20 debited from your account XX1234 to Asha Rao. Ref no '
+          '634512345678. Transaction date: 23/12.',
     ]) {
       test('a plain one counts: $body', () async {
         final engine = await openTestEngine();
@@ -191,6 +201,22 @@ void main() {
         expect(rows.single.ledgerClass, LedgerClass.spend);
       });
     }
+  });
+
+  test('a credit alert counts, unlike an invitation to one', () async {
+    final engine = await openTestEngine();
+    addTearDown(engine.close);
+    await engine.ingestEmails([
+      emailOf(
+        from: 'alerts@dbs.com',
+        body:
+            'Rs 5,00,000 credited to your account XX1234 from DBS on '
+            '23-12-2026.',
+        at: at,
+      ),
+    ]);
+    final row = (await engine.watchLedger().first).single;
+    expect(row.ledgerClass, isNot(LedgerClass.needsReview));
   });
 
   test('a sender the user added is trusted, under its bank', () async {

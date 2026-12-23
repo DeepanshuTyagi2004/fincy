@@ -46,7 +46,7 @@
 
 ## 3. SMS or app-only issuers
 
-No evidence of per-transaction emails. Do not add senders for these; the SMS path covers them. The [2026-12-23 update](#update-2026-12-23-senders-for-the-remaining-banks-221-222) replaces this advice.
+No evidence of per-transaction emails. Do not add senders for these; the SMS path covers them. The [2026-12-23 update](#update-2026-12-23-senders-for-the-remaining-banks-223-226) replaces this advice.
 
 | Issuer | What the research found |
 |---|---|
