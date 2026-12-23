@@ -31,6 +31,7 @@ import '../splits/splits_repository.dart';
 import 'category_sheet.dart';
 import 'entry_display.dart';
 import 'payment_detail_parts.dart';
+import 'same_payment_sheet.dart';
 import 'swipe_to_split.dart';
 import '../shell/fincy_snack.dart';
 
@@ -46,7 +47,7 @@ class TransactionPage extends ConsumerWidget {
     final l10n = AppLocalizations.of(context);
     final ledger = ref.watch(ledgerProvider);
     // The More menu acts on the payment, so it shows only once there is one.
-    final found = ledger.value?.where((e) => e.id == id).firstOrNull;
+    final found = _find(ledger.value ?? const []);
     // A full-screen state keeps its button at the bottom, above the home
     // indicator, like the detail's own buttons.
     Widget pinned(Widget state) => FincyBottomBar(
@@ -68,8 +69,8 @@ class TransactionPage extends ConsumerWidget {
         ),
       ),
       data: (entries) {
-        final matches = entries.where((e) => e.id == id);
-        if (matches.isEmpty) {
+        final entry = _find(entries);
+        if (entry == null) {
           return pinned(
             ErrorState(
               title: l10n.txnNotFoundTitle,
@@ -82,13 +83,13 @@ class TransactionPage extends ConsumerWidget {
         }
         // A payment inside a clubbed group is reached from the group page:
         // show it as it reads on its own, not as the group's net (#105).
-        var shown = matches.first;
+        var shown = entry;
         if (shown.groupStatus == GroupStatus.clubbed) {
           final own = ref
               .watch(linkedGroupProvider(shown.groupId!))
               .value
               ?.members
-              .where((m) => m.id == id)
+              .where((m) => m.id == entry.id)
               .firstOrNull;
           if (own != null) shown = ownEntry(own);
         }
@@ -96,11 +97,11 @@ class TransactionPage extends ConsumerWidget {
           entry: shown,
           // A clubbed member is shown as its own payment, but it stays part of
           // the group: no split from it.
-          canSplit: canSwipeToSplit(matches.first),
-          onChangeCategory: () => _changeCategory(context, ref, matches.first),
-          onLooksRight: () => _looksRight(context, ref, matches.first),
+          canSplit: canSwipeToSplit(entry),
+          onChangeCategory: () => _changeCategory(context, ref, entry),
+          onLooksRight: () => _looksRight(context, ref, entry),
           onNotPayment: (excluded) =>
-              _setExcluded(context, ref, matches.first, excluded),
+              _setExcluded(context, ref, entry, excluded),
         );
       },
     );
@@ -166,6 +167,11 @@ class TransactionPage extends ConsumerWidget {
 }
 
 extension on TransactionPage {
+  /// The payment this page is for. After a link the id can be a copy's: the
+  /// page then shows the kept payment.
+  LedgerEntry? _find(List<LedgerEntry> entries) =>
+      entries.where((e) => e.id == id || e.copyIds.contains(id)).firstOrNull;
+
   Future<void> _more(
     BuildContext context,
     WidgetRef ref,
@@ -180,6 +186,7 @@ extension on TransactionPage {
           : null,
       manual: found.isManual,
       cashPart: found.cashPartOf != null,
+      copies: found.copyIds.isNotEmpty,
     );
     if (!context.mounted || action == null) return;
     switch (action) {
@@ -205,6 +212,10 @@ extension on TransactionPage {
         await _editEntry(context, ref, found);
       case MoreAction.deleteEntry:
         await _deleteEntry(context, ref, found);
+      case MoreAction.samePayment:
+        await _linkSamePayment(context, ref, found);
+      case MoreAction.notSamePayment:
+        await _unlinkSamePayment(context, ref, found);
     }
   }
 }
@@ -284,9 +295,68 @@ Future<void> _deleteEntry(
   }
 }
 
-/// The deleted row's alert would stay on the lock screen pointing at nothing:
-/// cancel it (the host drops the summary with its last child), then sync.
-/// A failure here never undoes the delete.
+/// Asks which payment [entry] was read as twice and links the two, so it
+/// counts once.
+Future<void> _linkSamePayment(
+  BuildContext context,
+  WidgetRef ref,
+  LedgerEntry entry,
+) async {
+  final other = await showSamePaymentSheet(context, entry.id);
+  if (other == null || !context.mounted) return;
+  final l10n = AppLocalizations.of(context);
+  final messenger = ScaffoldMessenger.of(context);
+  final engine = ref.read(engineProvider);
+  final ({int keptId, int copyId})? linked;
+  try {
+    linked = await engine.linkSamePayment(entry.id, other);
+  } on Object {
+    showFincySnack(messenger, l10n.txnSaveFailed);
+    return;
+  }
+  if (linked == null) {
+    showFincySnack(messenger, l10n.samePaymentBothTied);
+    return;
+  }
+  final copyId = linked.copyId;
+  showFincySnack(
+    messenger,
+    l10n.samePaymentLinked,
+    actionLabel: l10n.justPaidUndo,
+    // The page may be gone by the time of the tap: no context or ref here.
+    onAction: () async {
+      try {
+        await engine.unlinkSamePayment(copyId);
+      } on Object {
+        showFincySnack(messenger, l10n.txnSaveFailed);
+      }
+    },
+  );
+  if (context.mounted) await _dropAlert(ref, copyId);
+}
+
+/// Takes back every link to [entry]. Those linked to it directly go first:
+/// each takes its own copies with it, to be unlinked next.
+Future<void> _unlinkSamePayment(
+  BuildContext context,
+  WidgetRef ref,
+  LedgerEntry entry,
+) async {
+  final l10n = AppLocalizations.of(context);
+  final messenger = ScaffoldMessenger.of(context);
+  final engine = ref.read(engineProvider);
+  final saved = await _save(context, () async {
+    for (final copy in {...entry.directCopyIds, ...entry.copyIds}) {
+      await engine.unlinkSamePayment(copy);
+    }
+  });
+  if (saved) showFincySnack(messenger, l10n.samePaymentUnlinked);
+}
+
+/// The alert of a deleted row, or of a copy, would stay on the lock screen
+/// pointing at a payment that is gone: cancel it (the host drops the summary
+/// with its last child), then sync.
+/// A failure here never undoes the delete or the link.
 Future<void> _dropAlert(WidgetRef ref, int id) async {
   try {
     await ref.read(hostApiProvider).cancelPaymentAlerts([id]);

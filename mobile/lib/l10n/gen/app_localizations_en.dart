@@ -6296,4 +6296,30 @@ class AppLocalizationsEn extends AppLocalizations {
     );
     return '$_temp0';
   }
+
+  @override
+  String get txnSamePayment => 'Same as another payment';
+
+  @override
+  String get txnNotSamePayment => 'Not the same payment';
+
+  @override
+  String get samePaymentTitle => 'Which one is the same payment?';
+
+  @override
+  String get samePaymentNone =>
+      'No other payment of this amount within 7 days.';
+
+  @override
+  String get samePaymentPick => 'Link as the same payment';
+
+  @override
+  String get samePaymentLinked => 'Linked. Counted once.';
+
+  @override
+  String get samePaymentUnlinked => 'Both payments count again.';
+
+  @override
+  String get samePaymentBothTied =>
+      'Both have a split, settle-up or linked group. Remove one first.';
 }
