@@ -14,6 +14,7 @@ import '../../app/theme/home_tokens.dart';
 import '../../app/theme/tokens.dart';
 import '../../l10n/gen/app_localizations.dart';
 import '../../widgets/dot_matrix.dart';
+import '../../widgets/fincy_bottom_sheet.dart';
 import '../../widgets/fincy_button.dart';
 import '../../widgets/fincy_scaffold.dart';
 import '../../widgets/screen_header.dart';
@@ -24,6 +25,10 @@ import '../../widgets/fincy_segmented.dart';
 import '../splits/split_calendar_picker.dart';
 
 const _paisePerRupee = 100;
+
+/// Longest name and note an entry takes.
+const _maxName = 40;
+const _maxNote = 200;
 
 /// Hours past an IST midnight: the time of day an entry dated by picking a day
 /// gets (12:00 IST), like a statement row with no time.
@@ -85,6 +90,9 @@ class _AddExpensePageState extends ConsumerState<AddExpensePage> {
   late bool _received = widget.prefill.direction == Direction.credit;
   bool _saving = false;
 
+  /// The optional words for this entry, trimmed; empty when not given.
+  ({String name, String note}) _details = (name: '', note: '');
+
   /// The exact instant of the entry; null means now. Set by a prefill, or by
   /// picking another day.
   late DateTime? _at = widget.prefill.at;
@@ -137,6 +145,15 @@ class _AddExpensePageState extends ConsumerState<AddExpensePage> {
     });
   }
 
+  Future<void> _editDetails() async {
+    final edited = await showFincyBottomSheet<({String name, String note})>(
+      context,
+      title: AppLocalizations.of(context).addDetailsTitle,
+      builder: (_) => _DetailsForm(details: _details),
+    );
+    if (edited != null && mounted) setState(() => _details = edited);
+  }
+
   void _type(String keys) {
     final next = (_digits + keys).replaceFirst(RegExp(r'^0+'), '');
     if (next.length > AddTokens.maxRupeeDigits) return;
@@ -162,7 +179,10 @@ class _AddExpensePageState extends ConsumerState<AddExpensePage> {
     final router = GoRouter.of(context);
     final amount = _amount;
     final DateTime occurredAt = _at ?? ref.read(nowProvider);
-    final label = categoryLabel(l10n, _category);
+    // With no name of its own the entry is titled by its category.
+    final label = _details.name.isEmpty
+        ? categoryLabel(l10n, _category)
+        : _details.name;
     setState(() => _saving = true);
     try {
       final engine = ref.read(engineProvider);
@@ -174,6 +194,7 @@ class _AddExpensePageState extends ConsumerState<AddExpensePage> {
           category: _category,
           bank: widget.prefill.bank,
           accountLast4: widget.prefill.acct,
+          note: _details.note,
         );
       } else {
         await engine.addManualExpense(
@@ -183,6 +204,7 @@ class _AddExpensePageState extends ConsumerState<AddExpensePage> {
           category: _category,
           bank: widget.prefill.bank,
           accountLast4: widget.prefill.acct,
+          note: _details.note,
         );
       }
     } on Object {
@@ -278,7 +300,24 @@ class _AddExpensePageState extends ConsumerState<AddExpensePage> {
                                 ),
                               ),
                               const SizedBox(height: Space.s12),
-                              _DateRow(at: _at, onTap: _pickDay),
+                              Wrap(
+                                alignment: WrapAlignment.center,
+                                spacing: Space.s8,
+                                runSpacing: Space.s8,
+                                children: [
+                                  _DateRow(at: _at, onTap: _pickDay),
+                                  _Pill(
+                                    key: const ValueKey('add-details'),
+                                    icon: Icons.edit_outlined,
+                                    value: _details.name.isNotEmpty
+                                        ? _details.name
+                                        : _details.note.isNotEmpty
+                                        ? l10n.addNoteAdded
+                                        : l10n.addDetails,
+                                    onTap: _editDetails,
+                                  ),
+                                ],
+                              ),
                             ],
                           ),
                         ),
@@ -439,18 +478,44 @@ class _DateRow extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
-    final colors = context.fincyColors;
     final now = ref.watch(nowProvider);
     final day = at ?? now;
     final value = istDay(day) == istDay(now)
         ? l10n.addToday
         : formatIstDate(day);
+    return _Pill(
+      key: const ValueKey('add-date'),
+      icon: Icons.calendar_today_outlined,
+      value: value,
+      semantics: '${l10n.addDate}: $value',
+      onTap: onTap,
+    );
+  }
+}
+
+/// A rounded button under the amount: an icon and what it is set to.
+class _Pill extends StatelessWidget {
+  const _Pill({
+    super.key,
+    required this.icon,
+    required this.value,
+    required this.onTap,
+    this.semantics,
+  });
+
+  final IconData icon;
+  final String value;
+  final String? semantics;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.fincyColors;
     return Semantics(
       button: true,
-      label: '${l10n.addDate}: $value',
+      label: semantics ?? value,
       excludeSemantics: true,
       child: FincyCard(
-        key: const ValueKey('add-date'),
         radius: Radii.pill,
         onTap: onTap,
         child: ConstrainedBox(
@@ -460,11 +525,7 @@ class _DateRow extends ConsumerWidget {
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Icon(
-                  Icons.calendar_today_outlined,
-                  size: Sizes.tileIcon,
-                  color: colors.text2,
-                ),
+                Icon(icon, size: Sizes.tileIcon, color: colors.text2),
                 const SizedBox(width: Space.s8),
                 Flexible(
                   child: Text(
@@ -479,6 +540,66 @@ class _DateRow extends ConsumerWidget {
           ),
         ),
       ),
+    );
+  }
+}
+
+/// The name and note of an entry. Done hands both back; dismissing the sheet
+/// keeps what was there.
+class _DetailsForm extends StatefulWidget {
+  const _DetailsForm({required this.details});
+
+  final ({String name, String note}) details;
+
+  @override
+  State<_DetailsForm> createState() => _DetailsFormState();
+}
+
+class _DetailsFormState extends State<_DetailsForm> {
+  late final _name = TextEditingController(text: widget.details.name);
+  late final _note = TextEditingController(text: widget.details.note);
+
+  @override
+  void dispose() {
+    _name.dispose();
+    _note.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        TextField(
+          key: const ValueKey('add-name'),
+          controller: _name,
+          autofocus: true,
+          maxLength: _maxName,
+          textCapitalization: TextCapitalization.sentences,
+          textInputAction: TextInputAction.next,
+          decoration: InputDecoration(labelText: l10n.addNameLabel),
+        ),
+        TextField(
+          key: const ValueKey('add-note'),
+          controller: _note,
+          maxLength: _maxNote,
+          minLines: 1,
+          maxLines: AddTokens.noteLines,
+          textCapitalization: TextCapitalization.sentences,
+          decoration: InputDecoration(labelText: l10n.addNoteLabel),
+        ),
+        const SizedBox(height: Space.s8),
+        FincyButton(
+          key: const ValueKey('add-details-done'),
+          label: l10n.addDetailsDone,
+          onPressed: () => Navigator.pop(context, (
+            name: _name.text.trim(),
+            note: _note.text.trim(),
+          )),
+        ),
+      ],
     );
   }
 }

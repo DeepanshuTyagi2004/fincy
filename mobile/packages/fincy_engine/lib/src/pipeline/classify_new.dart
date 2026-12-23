@@ -11,6 +11,7 @@ import '../parse/bundle.dart';
 import '../rules/rules.dart';
 import '../scan/scan_match.dart';
 import '../store/database.dart';
+import 'cash_parts.dart';
 import 'classify_all.dart';
 
 /// The fast tier gives up, and the full classify runs instead, when the new
@@ -47,11 +48,12 @@ Future<bool> classifyNew(
   )..where((t) => t.id.isIn(ids))).get();
   final byId = {for (final r in fresh) r.id: r};
   var frontier = fresh;
+  final cash = await cashParts(db);
   while (frontier.isNotEmpty) {
     if (byId.length > fastTierMaxRows) return false;
     frontier = [
       for (final r in await _couldPairWith(db, frontier))
-        if (!byId.containsKey(r.id)) r,
+        if (!byId.containsKey(r.id) && !cash.containsKey(r.id)) r,
     ];
     for (final r in frontier) {
       byId[r.id] = r;
@@ -151,13 +153,14 @@ Future<List<LearnSample>> _storedSamples(FincyDatabase db) async {
         'c.ledger_class AS cls '
         'FROM transactions t JOIN txn_classification c ON c.txn_id = t.id '
         "WHERE c.ledger_class IN ('spend', 'income') "
+        'AND EXISTS (SELECT 1 FROM txn_events e WHERE e.txn_id = t.id) '
         'AND (t.counterparty IS NOT NULL OR t.upi_id IS NOT NULL) '
         'AND c.category_source IN (?, ?)',
         variables: [
           Variable.withString(CategorySource.userTxn.name),
           Variable.withString(CategorySource.userRule.name),
         ],
-        readsFrom: {db.transactions, db.txnClassification},
+        readsFrom: {db.transactions, db.txnClassification, db.txnEvents},
       )
       .get();
   return [
@@ -305,7 +308,9 @@ Future<Map<int, Map<String, int>>> _payeeCounts(
         'SELECT lower(trim(coalesce(t.upi_id, t.counterparty))) AS k, '
         't.id AS id, t.occurred_at AS at FROM transactions t '
         'JOIN txn_classification c ON c.txn_id = t.id '
-        "WHERE c.ledger_class = 'spend' AND t.id NOT IN "
+        "WHERE c.ledger_class = 'spend' AND NOT EXISTS (SELECT 1 FROM "
+        'user_decisions d WHERE d.txn_id = t.id AND d.kind = '
+        "'$decisionCashPart') AND t.id NOT IN "
         '(${List.filled(rowIds.length, '?').join(',')}) '
         'AND lower(trim(coalesce(t.upi_id, t.counterparty))) IN '
         '(${List.filled(keys.length, '?').join(',')})',

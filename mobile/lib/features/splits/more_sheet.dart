@@ -26,6 +26,7 @@ Future<MoreAction?> showMoreSheet(
   required bool unsure,
   String? looksRightLabel,
   bool manual = false,
+  bool cashPart = false,
 }) {
   final l10n = AppLocalizations.of(context);
   return showFincyBottomSheet<MoreAction>(
@@ -38,18 +39,21 @@ Future<MoreAction?> showMoreSheet(
           title: l10n.txnChangeCategory,
           onTap: () => Navigator.of(sheet).pop(MoreAction.changeCategory),
         ),
-        ListRow(
-          icon: Icons.call_split_rounded,
-          title: l10n.txnSplitThis,
-          onTap: () => Navigator.of(sheet).pop(MoreAction.split),
-        ),
-        ListRow(
-          icon: Icons.swap_horiz_rounded,
-          title: transfer ? l10n.txnNotTransfer : l10n.txnMarkTransfer,
-          onTap: () => Navigator.of(
-            sheet,
-          ).pop(transfer ? MoreAction.notTransfer : MoreAction.markTransfer),
-        ),
+        // A cash part is split and counted with its payment (#203).
+        if (!cashPart) ...[
+          ListRow(
+            icon: Icons.call_split_rounded,
+            title: l10n.txnSplitThis,
+            onTap: () => Navigator.of(sheet).pop(MoreAction.split),
+          ),
+          ListRow(
+            icon: Icons.swap_horiz_rounded,
+            title: transfer ? l10n.txnNotTransfer : l10n.txnMarkTransfer,
+            onTap: () => Navigator.of(
+              sheet,
+            ).pop(transfer ? MoreAction.notTransfer : MoreAction.markTransfer),
+          ),
+        ],
         if (unsure)
           ListRow(
             icon: Icons.check_circle_outline_rounded,

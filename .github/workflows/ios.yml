@@ -1,0 +1,33 @@
+name: iOS
+
+# Builds the iPhone app. Kept out of CI so that only
+# changes that can break the iOS build wait for a macOS runner.
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'mobile/ios/**'
+      - 'mobile/pubspec.*'
+      - '.github/workflows/ios.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: macos-15-intel
+    timeout-minutes: 60
+    defaults:
+      run:
+        working-directory: mobile
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2
+        with:
+          flutter-version: 3.41.1
+      - run: xcodebuild -version
+      - run: flutter pub get
+      - run: flutter build ios --simulator --debug
+      # Release mode compiles what debug does not (AOT, the release xcconfig).
+      - run: flutter build ios --release --no-codesign

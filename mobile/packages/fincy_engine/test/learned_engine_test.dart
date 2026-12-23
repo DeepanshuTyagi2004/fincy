@@ -20,25 +20,42 @@ void main() {
   setUp(open);
   tearDown(() => engine.close());
 
+  /// A payment a message made: it has a source event, unlike a typed-in one.
   Future<int> add(
     String? name, {
     Direction direction = Direction.debit,
     int rupees = 100,
-  }) => db
-      .into(db.transactions)
-      .insert(
-        TransactionsCompanion.insert(
-          amountPaise: (rupees + ++ref) * 100,
-          direction: direction.name,
-          ledgerClass: direction == Direction.debit
-              ? LedgerClass.spend.name
-              : LedgerClass.income.name,
-          occurredAt: noon.add(Duration(days: ref)),
-          bank: 'HDFC',
-          counterparty: Value(name),
-          method: PaymentMethod.upi.name,
-        ),
-      );
+  }) async {
+    final id = await db
+        .into(db.transactions)
+        .insert(
+          TransactionsCompanion.insert(
+            amountPaise: (rupees + ++ref) * 100,
+            direction: direction.name,
+            ledgerClass: direction == Direction.debit
+                ? LedgerClass.spend.name
+                : LedgerClass.income.name,
+            occurredAt: noon.add(Duration(days: ref)),
+            bank: 'HDFC',
+            counterparty: Value(name),
+            method: PaymentMethod.upi.name,
+          ),
+        );
+    final event = await db
+        .into(db.sourceEvents)
+        .insert(
+          SourceEventsCompanion.insert(
+            sender: 'VM-HDFCBK',
+            fingerprint: 'fp$ref',
+            receivedAt: noon,
+            outcome: 'parsed',
+          ),
+        );
+    await db
+        .into(db.txnEvents)
+        .insert(TxnEventsCompanion.insert(txnId: id, eventId: event));
+    return id;
+  }
 
   Future<LedgerEntry> entry(int id) async =>
       (await engine.watchLedger().first).firstWhere((e) => e.id == id);

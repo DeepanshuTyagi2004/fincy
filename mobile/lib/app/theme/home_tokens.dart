@@ -73,6 +73,9 @@ abstract final class AddTokens {
 
   /// Most digits of rupees the amount takes (below the 64-bit paise limit).
   static const int maxRupeeDigits = 9;
+
+  /// Most lines the note field grows to before it scrolls.
+  static const int noteLines = 3;
 }
 
 abstract final class ShellTokens {

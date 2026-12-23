@@ -109,6 +109,7 @@ List<CategoryQuestion> buildCategoryQuestions({
     _commonWords(entries),
   );
   for (final e in entries) {
+    if (e.cashPartOf != null) continue;
     if (_isUncategorised(e, now)) {
       if (period != null &&
           (e.occurredAt.isBefore(period.fromUtc) ||

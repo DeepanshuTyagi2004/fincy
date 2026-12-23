@@ -89,7 +89,9 @@ Future<CategoryChoice?> showCategorySheet(
               const SizedBox(height: Space.s8),
             ],
             Text(
-              !canRemember
+              entry.cashPartOf != null
+                  ? l10n.txnCategorySheetNoteCashPart
+                  : !canRemember
                   ? l10n.txnCategorySheetNoteNoPayee
                   : credit
                   ? l10n.txnCategorySheetNoteIncome(payee)

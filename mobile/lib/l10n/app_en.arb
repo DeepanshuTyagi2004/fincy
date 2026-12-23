@@ -3289,6 +3289,42 @@
   "@addSaveFailed": {
     "description": "Shown when writing the expense failed."
   },
+  "addDetails": "Add name or note",
+  "@addDetails": {
+    "description": "Add form button that opens the optional name and note."
+  },
+  "addNoteAdded": "Note added",
+  "@addNoteAdded": {
+    "description": "The same button once only a note was given."
+  },
+  "addDetailsTitle": "Name and note",
+  "@addDetailsTitle": {
+    "description": "Title of the sheet with the optional name and note."
+  },
+  "addNameLabel": "Name (optional)",
+  "@addNameLabel": {
+    "description": "Field label: what the entry is called."
+  },
+  "addNoteLabel": "Note (optional)",
+  "@addNoteLabel": {
+    "description": "Field label: a note on the entry."
+  },
+  "addDetailsDone": "Done",
+  "@addDetailsDone": {
+    "description": "Closes the name and note sheet, keeping what was typed."
+  },
+  "txnNote": "Note",
+  "@txnNote": {
+    "description": "Detail row label for the note on a hand-added entry."
+  },
+  "txnCashPart": "Cash part of a split",
+  "@txnCashPart": {
+    "description": "A payment Fincy added for the part of the user's split share paid some other way than the bank payment: its card on the detail page, its source, and its name when the payment named no payee."
+  },
+  "txnCategorySheetNoteCashPart": "This also changes the split payment it is part of.",
+  "@txnCategorySheetNoteCashPart": {
+    "description": "Category sheet note on the cash part of a split: its category is the split payment's."
+  },
   "sourceStatement": "Bank statement",
   "@sourceStatement": {
     "description": "Detail row value for a payment added from a bank statement."
