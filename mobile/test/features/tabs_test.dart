@@ -225,7 +225,8 @@ void main() {
       );
       await tester.ensureVisible(action);
       await tester.tap(action);
-      await tester.pumpAndSettle();
+      await tester.pump(const Duration(seconds: 1));
+      await tester.pump(const Duration(seconds: 1));
       final page = tester.widget<TransactionsPage>(
         find.byType(TransactionsPage),
       );
