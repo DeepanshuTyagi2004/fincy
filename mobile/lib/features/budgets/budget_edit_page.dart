@@ -54,6 +54,9 @@ class _BudgetEditPageState extends ConsumerState<BudgetEditPage> {
     super.dispose();
   }
 
+  /// The field's text without its grouping.
+  String get _digits => _amount.text.replaceAll(',', '');
+
   void _leave() =>
       context.canPop() ? context.pop() : context.go(Routes.budgets);
 
@@ -62,7 +65,7 @@ class _BudgetEditPageState extends ConsumerState<BudgetEditPage> {
     ..invalidate(overallBudgetProvider);
 
   void _set(int paise) {
-    final text = paiseToInput(paise);
+    final text = groupRupees(paiseToInput(paise));
     _amount.value = TextEditingValue(
       text: text,
       selection: TextSelection.collapsed(offset: text.length),
@@ -80,7 +83,7 @@ class _BudgetEditPageState extends ConsumerState<BudgetEditPage> {
       context.push(Routes.paywall);
       return;
     }
-    final paise = parseBudgetPaise(_amount.text);
+    final paise = parseBudgetPaise(_digits);
     if (paise == null) {
       setState(() {
         _invalid = true;
@@ -164,7 +167,7 @@ class _BudgetEditPageState extends ConsumerState<BudgetEditPage> {
     final view = usage == null
         ? null
         : BudgetView.monthly(usage, budgetDay(ref.watch(nowProvider)));
-    final typed = parseBudgetPaise(_amount.text) ?? view?.limit.value ?? 0;
+    final typed = parseBudgetPaise(_digits) ?? view?.limit.value ?? 0;
 
     return FincyScaffold(
       body: ListView(
@@ -186,30 +189,45 @@ class _BudgetEditPageState extends ConsumerState<BudgetEditPage> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  TextField(
-                    controller: _amount,
-                    keyboardType: const TextInputType.numberWithOptions(
-                      decimal: true,
+                  // Above the field, where large text can wrap it; read once,
+                  // as the field's name.
+                  ExcludeSemantics(
+                    child: Text(
+                      l10n.budgetNewAmountLabel,
+                      style: FincyType.s.copyWith(color: colors.soft),
                     ),
-                    inputFormatters: [
-                      FilteringTextInputFormatter.allow(RegExp(r'[0-9.]')),
-                    ],
+                  ),
+                  _Fitted(
+                    text: _amount.text,
                     style: FincyType.n60.copyWith(color: colors.text),
-                    decoration: InputDecoration(
-                      labelText: l10n.budgetNewAmountLabel,
-                      errorText: _invalid
-                          ? l10n.budgetNewAmountInvalid
-                          : _failed
-                          ? l10n.budgetNewFailed
-                          : null,
-                      errorMaxLines: 3,
-                      suffixIcon: AmountCalculatorButton(
+                    builder: (style) => Semantics(
+                      label: l10n.budgetNewAmountLabel,
+                      child: TextField(
                         controller: _amount,
-                        maxPaise: maxBudgetPaise,
+                        keyboardType: const TextInputType.numberWithOptions(
+                          decimal: true,
+                        ),
+                        inputFormatters: [
+                          FilteringTextInputFormatter.allow(RegExp(r'[0-9.]')),
+                          budgetGrouping,
+                        ],
+                        style: style,
+                        decoration: InputDecoration(
+                          errorText: _invalid
+                              ? l10n.budgetNewAmountInvalid
+                              : _failed
+                              ? l10n.budgetNewFailed
+                              : null,
+                          errorMaxLines: 3,
+                          suffixIcon: AmountCalculatorButton(
+                            controller: _amount,
+                            maxPaise: maxBudgetPaise,
+                            onChanged: (_) => _typed(),
+                          ),
+                        ),
                         onChanged: (_) => _typed(),
                       ),
                     ),
-                    onChanged: (_) => _typed(),
                   ),
                   const SizedBox(height: Space.s12),
                   Text(
@@ -271,4 +289,38 @@ class _BudgetEditPageState extends ConsumerState<BudgetEditPage> {
             formatRupees(Paise(perDay)),
           );
   }
+}
+
+/// Gives [builder] [style] shrunk until [text] fits the field, so a long
+/// amount at large text is never cut.
+class _Fitted extends StatelessWidget {
+  const _Fitted({
+    required this.text,
+    required this.style,
+    required this.builder,
+  });
+
+  final String text;
+  final TextStyle style;
+  final Widget Function(TextStyle style) builder;
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, box) {
+      final painter = TextPainter(
+        text: TextSpan(text: text, style: style),
+        textDirection: TextDirection.ltr,
+        textScaler: MediaQuery.textScalerOf(context),
+      )..layout();
+      // The calculator button and the caret take their share.
+      final room = box.maxWidth - Space.minTarget - Space.s8;
+      final width = painter.width;
+      painter.dispose();
+      return builder(
+        width <= room
+            ? style
+            : FincyType.sized(style, style.fontSize! * room / width),
+      );
+    },
+  );
 }

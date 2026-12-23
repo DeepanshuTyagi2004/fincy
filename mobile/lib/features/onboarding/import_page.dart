@@ -5,6 +5,7 @@ import 'package:fincy_engine/fincy_engine.dart'
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:intl/intl.dart' show NumberFormat;
 
 import '../../app/auth/auth_state.dart';
 import '../../app/gmail/gmail_state.dart';
@@ -117,7 +118,11 @@ class _ImportPageState extends ConsumerState<ImportPage> {
         : status is ImportRescanning
         ? (l10n.importRescanTitle, l10n.importRescanBody)
         : (l10n.importTitleRunning, null);
-    final hero = FirstRunHero(title: title, subtitle: subtitle);
+    final hero = FirstRunHero(
+      title: title,
+      subtitle: subtitle,
+      centered: failed,
+    );
 
     final gmail = ref.watch(gmailStateProvider);
     void finish() => step == null
@@ -125,10 +130,16 @@ class _ImportPageState extends ConsumerState<ImportPage> {
         : unawaited(ref.read(onboardingFlowProvider).advance(step));
 
     return FirstRunScaffold(
+      top: welcome ? const SizedBox(height: Space.s48) : null,
       hero: failed
           ? Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
+                SizedBox(
+                  height:
+                      MediaQuery.sizeOf(context).height *
+                      FirstRunTokens.brokenDrop,
+                ),
                 const _BrokenLine(),
                 const SizedBox(height: Space.s32),
                 hero,
@@ -325,16 +336,23 @@ class _Count extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = context.fincyColors;
     final big = (style ?? FincyType.say26).copyWith(color: colors.text);
+    // Grouped the Indian way, like every other count.
+    final shown = NumberFormat.decimalPattern('en_IN').format(value);
+    // As a line of the list the words lead it.
+    final said = row
+        ? '${label.characters.first.toUpperCase()}'
+              '${label.characters.skip(1)}'
+        : label;
     final number = FittedBox(
       fit: BoxFit.scaleDown,
       alignment: AlignmentDirectional.centerStart,
       child: Text(
-        '$value',
+        shown,
         style: row ? FincyType.amount.copyWith(color: colors.text) : big,
       ),
     );
     final words = Text(
-      label,
+      said,
       style: stacked || row ? FincyType.p.copyWith(color: colors.soft) : big,
     );
     return Semantics(
@@ -352,7 +370,7 @@ class _Count extends StatelessWidget {
                   Expanded(child: words),
                   const SizedBox(width: Space.s12),
                   Text(
-                    '$value',
+                    shown,
                     style: FincyType.amount.copyWith(color: colors.text),
                   ),
                 ],

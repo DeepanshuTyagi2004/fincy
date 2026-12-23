@@ -17,15 +17,22 @@ import 'fincy_button.dart';
 ///
 /// `AmountReadout(calc: calc)`
 class AmountReadout extends StatelessWidget {
-  const AmountReadout({super.key, required this.calc});
+  const AmountReadout({super.key, required this.calc, this.allowZero = false});
 
   final AmountCalc calc;
+
+  /// Zero is a value here (a share of a split), so nothing is said about it.
+  final bool allowZero;
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final colors = context.fincyColors;
-    final error = calc.isEmpty
+    final error =
+        calc.isEmpty ||
+            (allowZero &&
+                calc.error == AmountError.notPositive &&
+                calc.totalPaise == 0)
         ? null
         : switch (calc.error) {
             AmountError.divideByZero => l10n.calcDivideByZero,

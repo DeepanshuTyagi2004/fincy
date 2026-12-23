@@ -1,5 +1,8 @@
 {
   "@@locale": "en",
+  "linkedMemberWhen": "{direction}, {date}, {time}",
+  "@linkedMemberWhen": {"placeholders": {"direction": {"type": "String"}, "date": {"type": "String"}, "time": {"type": "String"}}},
+  "addOpenPad": "Number pad",
   "catSheetOrElse": "Or something else",
   "catSheetSplitInstead": "Split instead",
   "appName": "Fincy",
@@ -10546,5 +10549,15 @@
   "statementTickAll": "Tick all",
   "@statementTickAll": {"description": "Ticks every missing payment."},
   "statementNoName": "No name",
-  "@statementNoName": {"description": "A statement line with no payee."}
+  "@statementNoName": {"description": "A statement line with no payee."},
+  "settleChangedSquare": "The balance changed: you are all square now.",
+  "settleChangedTheyOwe": "The balance changed: {name} now owes you {amount}.",
+  "@settleChangedTheyOwe": {"placeholders": {"name": {"type": "String"}, "amount": {"type": "String"}}},
+  "settleChangedYouOwe": "The balance changed: you now owe {name} {amount}.",
+  "@settleChangedYouOwe": {"placeholders": {"name": {"type": "String"}, "amount": {"type": "String"}}},
+  "splitNoShareTitle": "No share",
+  "splitNoShareMessage": "{count, plural, =1{{names} has no share: they were added after the amounts were set.} other{{names} have no share: they were added after the amounts were set.}}",
+  "@splitNoShareMessage": {"placeholders": {"names": {"type": "String"}, "count": {"type": "int"}}},
+  "splitNoShareSave": "Save without them",
+  "splitNoShareChange": "Change the split"
 }

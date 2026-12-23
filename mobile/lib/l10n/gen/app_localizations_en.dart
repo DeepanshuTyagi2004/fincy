@@ -9,6 +9,14 @@ class AppLocalizationsEn extends AppLocalizations {
   AppLocalizationsEn([String locale = 'en']) : super(locale);
 
   @override
+  String linkedMemberWhen(String direction, String date, String time) {
+    return '$direction, $date, $time';
+  }
+
+  @override
+  String get addOpenPad => 'Number pad';
+
+  @override
   String get catSheetOrElse => 'Or something else';
 
   @override
@@ -9542,4 +9550,39 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get statementNoName => 'No name';
+
+  @override
+  String get settleChangedSquare =>
+      'The balance changed: you are all square now.';
+
+  @override
+  String settleChangedTheyOwe(String name, String amount) {
+    return 'The balance changed: $name now owes you $amount.';
+  }
+
+  @override
+  String settleChangedYouOwe(String name, String amount) {
+    return 'The balance changed: you now owe $name $amount.';
+  }
+
+  @override
+  String get splitNoShareTitle => 'No share';
+
+  @override
+  String splitNoShareMessage(String names, int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          '$names have no share: they were added after the amounts were set.',
+      one: '$names has no share: they were added after the amounts were set.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get splitNoShareSave => 'Save without them';
+
+  @override
+  String get splitNoShareChange => 'Change the split';
 }

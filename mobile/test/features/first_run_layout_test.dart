@@ -179,9 +179,9 @@ void main() {
         importOnOpen: true,
         initialLocation: '/onboarding/import',
       );
-      expect(find.text('messages read'), findsOneWidget);
-      expect(find.text('payments found'), findsOneWidget);
-      expect(find.text('already saved'), findsOneWidget);
+      expect(find.text('Messages read'), findsOneWidget);
+      expect(find.text('Payments found'), findsOneWidget);
+      expect(find.text('Already saved'), findsOneWidget);
     });
 
     shellTest('permission off lists what still works', (tester) async {

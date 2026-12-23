@@ -28,11 +28,14 @@ import '../../widgets/fincy_scaffold.dart';
 import '../../widgets/list_row.dart';
 import '../../widgets/locked_card.dart';
 import '../../widgets/screen_header.dart';
+import '../../widgets/silk.dart';
+import '../../widgets/silk_panel.dart';
 import '../../widgets/section_header.dart';
 import '../../widgets/states.dart';
 import '../../widgets/thread_meter.dart';
 import '../profile/profile_providers.dart' show overallBudgetProvider;
 import '../shell/fincy_snack.dart';
+import '../profile/profile_frame.dart' show EdgeCard, besideCards;
 import 'budget_data.dart';
 import 'budget_providers.dart';
 
@@ -101,8 +104,8 @@ class BudgetsPage extends ConsumerWidget {
 }
 
 EdgeInsets _pagePadding(BuildContext context) => EdgeInsets.only(
-  left: Space.screen,
-  right: Space.screen,
+  left: Space.s12,
+  right: Space.s12,
   bottom: FincyContentInset.of(context) + Space.s16,
 );
 
@@ -161,38 +164,55 @@ class _NoBudgetsState extends ConsumerState<_NoBudgets> {
       padding: _pagePadding(context),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          AskingCard(
-            dealt: ref.dealt('budget:suggestion'),
-            header: Text(l10n.budgetsSuggestedAll),
-            title: amount,
-            figure: Semantics(
-              header: true,
-              child: FittedBox(
-                fit: BoxFit.scaleDown,
-                alignment: AlignmentDirectional.centerStart,
-                child: Text(
-                  amount,
-                  style: FincyType.n74.copyWith(color: colors.askInk),
-                ),
-              ),
+        children: besideCards([
+          SilkPanel(
+            pigment: ref.dealt('budget:suggestion').pigment,
+            flow: SilkFlow.strands,
+            child: Builder(
+              builder: (context) {
+                final ink = context.fincyColors.text;
+                final soft = context.fincyColors.soft;
+                return Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    const SizedBox(height: Space.s48),
+                    Text(
+                      l10n.budgetsSuggestedAll,
+                      style: FincyType.body.copyWith(color: ink),
+                    ),
+                    Semantics(
+                      header: true,
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        alignment: AlignmentDirectional.centerStart,
+                        child: Text(
+                          amount,
+                          style: FincyType.n74.copyWith(color: ink),
+                        ),
+                      ),
+                    ),
+                    Text(
+                      l10n.budgetsSuggestMonthly(
+                        l10n.budgetSuggestBasis(suggestion.months),
+                      ),
+                      style: FincyType.p.copyWith(color: soft),
+                    ),
+                    const SizedBox(height: Space.s16),
+                    FincyButton(
+                      label: l10n.budgetSuggestSet,
+                      loading: _saving,
+                      onPressed: () => unawaited(_set(suggestion.amount)),
+                    ),
+                    const SizedBox(height: Space.s8),
+                    FincyButton(
+                      label: l10n.budgetSuggestOther,
+                      kind: FincyButtonKind.secondary,
+                      onPressed: widget.onChoose,
+                    ),
+                  ],
+                );
+              },
             ),
-            body: l10n.budgetsSuggestMonthly(
-              l10n.budgetSuggestBasis(suggestion.months),
-            ),
-            actions: [
-              AskingButton(
-                label: l10n.budgetSuggestSet,
-                filled: true,
-                onPressed: _saving
-                    ? null
-                    : () => unawaited(_set(suggestion.amount)),
-              ),
-              AskingButton(
-                label: l10n.budgetSuggestOther,
-                onPressed: widget.onChoose,
-              ),
-            ],
           ),
           const SizedBox(height: Space.s24),
           SectionHeader(title: l10n.budgetsStartOne),
@@ -213,7 +233,7 @@ class _NoBudgetsState extends ConsumerState<_NoBudgets> {
                 premium ? Routes.budgetNewFor(c) : Routes.paywall,
               ),
             ),
-        ],
+        ]),
       ),
     );
   }
@@ -241,11 +261,11 @@ class _BudgetList extends ConsumerWidget {
       padding: _pagePadding(context),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
+        children: besideCards([
           if (overall != null)
-            _Today(overall, onOpen: () => open(overall))
+            EdgeCard(child: _Today(overall, onOpen: () => open(overall)))
           else if (categories.isNotEmpty)
-            _Today(_sum(categories)),
+            EdgeCard(child: _Today(_sum(categories))),
           if (cards.isNotEmpty) ...[
             const SizedBox(height: Space.s24),
             SectionHeader(
@@ -275,7 +295,7 @@ class _BudgetList extends ConsumerWidget {
             kind: FincyButtonKind.secondary,
             onPressed: () => context.push(Routes.budgetNew),
           ),
-        ],
+        ]),
       ),
     );
   }

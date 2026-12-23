@@ -94,6 +94,18 @@ abstract class AppLocalizations {
   /// A list of this localizations delegate's supported locales.
   static const List<Locale> supportedLocales = <Locale>[Locale('en')];
 
+  /// No description provided for @linkedMemberWhen.
+  ///
+  /// In en, this message translates to:
+  /// **'{direction}, {date}, {time}'**
+  String linkedMemberWhen(String direction, String date, String time);
+
+  /// No description provided for @addOpenPad.
+  ///
+  /// In en, this message translates to:
+  /// **'Number pad'**
+  String get addOpenPad;
+
   /// No description provided for @catSheetOrElse.
   ///
   /// In en, this message translates to:
@@ -15022,6 +15034,48 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'No name'**
   String get statementNoName;
+
+  /// No description provided for @settleChangedSquare.
+  ///
+  /// In en, this message translates to:
+  /// **'The balance changed: you are all square now.'**
+  String get settleChangedSquare;
+
+  /// No description provided for @settleChangedTheyOwe.
+  ///
+  /// In en, this message translates to:
+  /// **'The balance changed: {name} now owes you {amount}.'**
+  String settleChangedTheyOwe(String name, String amount);
+
+  /// No description provided for @settleChangedYouOwe.
+  ///
+  /// In en, this message translates to:
+  /// **'The balance changed: you now owe {name} {amount}.'**
+  String settleChangedYouOwe(String name, String amount);
+
+  /// No description provided for @splitNoShareTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'No share'**
+  String get splitNoShareTitle;
+
+  /// No description provided for @splitNoShareMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{{names} has no share: they were added after the amounts were set.} other{{names} have no share: they were added after the amounts were set.}}'**
+  String splitNoShareMessage(String names, int count);
+
+  /// No description provided for @splitNoShareSave.
+  ///
+  /// In en, this message translates to:
+  /// **'Save without them'**
+  String get splitNoShareSave;
+
+  /// No description provided for @splitNoShareChange.
+  ///
+  /// In en, this message translates to:
+  /// **'Change the split'**
+  String get splitNoShareChange;
 }
 
 class _AppLocalizationsDelegate

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../app/theme/frame_tokens.dart';
 import '../../app/tab_order.dart';
 import '../../app/theme/fincy_colors.dart';
 import '../../app/theme/fincy_type.dart';
@@ -13,6 +14,7 @@ import '../../widgets/list_row.dart';
 import '../../widgets/silk_panel.dart';
 import '../shell/fincy_nav_bar.dart' show tabIcons, tabLabels;
 import 'profile_frame.dart';
+import '../../widgets/silk.dart';
 
 /// Settings › Tab order (#181): move the four bottom tabs up and down. A change
 /// applies at once; the first tab is where the app opens.
@@ -36,6 +38,7 @@ class TabOrderPage extends ConsumerWidget {
       children: [
         SilkPanel(
           pigment: Pigments.plain,
+          flow: SilkFlow.strands,
           child: Builder(
             builder: (context) {
               final ink = context.fincyColors.text;
@@ -47,38 +50,44 @@ class TabOrderPage extends ConsumerWidget {
                     l10n.tabOrderOpensOn,
                     style: FincyType.body.copyWith(color: ink),
                   ),
-                  Text(
-                    labels[order.first],
-                    style: FincyType.say48.copyWith(color: ink),
+                  MediaQuery.withClampedTextScaling(
+                    maxScaleFactor: FrameTokens.posterMaxScale,
+                    child: Text(
+                      labels[order.first],
+                      style: FincyType.say48.copyWith(color: ink),
+                    ),
                   ),
                   const SizedBox(height: Space.s16),
                   Divider(height: 1, color: context.fincyColors.line),
                   const SizedBox(height: Space.s12),
                   // A picture of the bottom bar; the rows below say the order.
                   ExcludeSemantics(
-                    child: Row(
-                      children: [
-                        for (final tab in order)
-                          Expanded(
-                            child: Column(
-                              children: [
-                                Icon(
-                                  tabIcons[tab],
-                                  color: tab == order.first ? ink : soft,
-                                ),
-                                FittedBox(
-                                  fit: BoxFit.scaleDown,
-                                  child: Text(
-                                    labels[tab],
-                                    style: FincyType.s.copyWith(
-                                      color: tab == order.first ? ink : soft,
+                    child: MediaQuery.withClampedTextScaling(
+                      maxScaleFactor: FrameTokens.posterMaxScale,
+                      child: Row(
+                        children: [
+                          for (final tab in order)
+                            Expanded(
+                              child: Column(
+                                children: [
+                                  Icon(
+                                    tabIcons[tab],
+                                    color: tab == order.first ? ink : soft,
+                                  ),
+                                  FittedBox(
+                                    fit: BoxFit.scaleDown,
+                                    child: Text(
+                                      labels[tab],
+                                      style: FincyType.s.copyWith(
+                                        color: tab == order.first ? ink : soft,
+                                      ),
                                     ),
                                   ),
-                                ),
-                              ],
+                                ],
+                              ),
                             ),
-                          ),
-                      ],
+                        ],
+                      ),
                     ),
                   ),
                 ],

@@ -3,11 +3,13 @@ import 'package:flutter/material.dart';
 import '../app/format.dart';
 import '../app/theme/fincy_colors.dart';
 import '../app/theme/fincy_type.dart';
+import '../app/theme/frame_tokens.dart';
 import '../app/theme/number_tokens.dart';
 import '../app/theme/tokens.dart';
 import '../l10n/gen/app_localizations.dart';
 import 'fincy_bottom_sheet.dart';
 import 'fincy_button.dart';
+import 'poster_text.dart';
 
 /// The one date picker (`docs/design/mono/studio/dates.js`), for one day.
 ///
@@ -264,7 +266,7 @@ class _FincyDatePickerState extends State<FincyDatePicker> {
             Expanded(
               child: Semantics(
                 header: true,
-                child: Text(
+                child: PosterText(
                   widget.title ??
                       (widget.range ? l10n.dateRangeTitle : l10n.datePickTitle),
                   style: FincyType.heading,
@@ -287,6 +289,9 @@ class _FincyDatePickerState extends State<FincyDatePicker> {
                   _says(l10n, locale),
                   key: const ValueKey('date-says'),
                   style: FincyType.say34.copyWith(color: colors.text),
+                  textScaler: MediaQuery.textScalerOf(
+                    context,
+                  ).clamp(maxScaleFactor: FrameTokens.posterMaxScale),
                 )
               : summary(
                   context,

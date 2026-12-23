@@ -24,6 +24,7 @@ import '../../widgets/section_header.dart';
 import '../../widgets/states.dart';
 import '../auth/auth_widgets.dart';
 import '../onboarding/onboarding_flow.dart';
+import '../onboarding/step_top.dart';
 import 'bank_request.dart';
 
 /// Ids of the banks that have messages in the inbox.
@@ -129,6 +130,7 @@ class _SupportedBanksPageState extends ConsumerState<SupportedBanksPage> {
     final children = _children(l10n);
     if (step != null) {
       return FirstRunScaffold(
+        top: StepTop(step),
         hero: FirstRunHero(
           title: l10n.banksSupportedTitle,
           subtitle: l10n.banksSupportedBody,

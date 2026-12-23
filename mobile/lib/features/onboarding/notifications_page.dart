@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:intl/intl.dart' show DateFormat;
 
 import '../../app/theme/fincy_colors.dart';
 import '../../app/theme/fincy_type.dart';
@@ -10,6 +11,8 @@ import '../../app/theme/tokens.dart';
 import 'sample_toast.dart';
 import 'step_top.dart';
 import '../../app/auth/auth_state.dart';
+import '../../app/format.dart';
+import '../../app/providers.dart';
 import '../../l10n/gen/app_localizations.dart';
 import '../../widgets/fincy_button.dart';
 import '../../widgets/first_run_scaffold.dart';
@@ -61,7 +64,17 @@ class _NotificationsPageState extends ConsumerState<NotificationsPage> {
             ),
           ),
         ),
-        const SizedBox(height: Space.s8),
+        ExcludeSemantics(
+          child: Text(
+            DateFormat(
+              'EEEE, d MMMM',
+              Localizations.localeOf(context).toString(),
+            ).format(istDay(ref.watch(nowProvider))),
+            textAlign: TextAlign.center,
+            style: FincyType.s.copyWith(color: colors.soft),
+          ),
+        ),
+        const SizedBox(height: Space.s16),
         SampleToast(title: l10n.notifPayments, body: l10n.notifPaymentsBody),
         SampleToast(title: l10n.notifSplit, body: l10n.notifSplitBody),
       ],

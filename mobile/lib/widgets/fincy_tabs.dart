@@ -5,6 +5,7 @@ import '../app/theme/fincy_colors.dart';
 import '../app/theme/fincy_type.dart';
 import '../app/theme/tokens.dart';
 import 'control_tap.dart';
+import 'poster_text.dart';
 
 /// Headline tabs at the top of a page ("Spent Received"): large light words,
 /// the chosen one bright. They wrap rather than cut at large text. Each is
@@ -48,7 +49,7 @@ class FincyTabs extends StatelessWidget {
                 onTap: () => onChanged(i),
                 child: Padding(
                   padding: const EdgeInsets.symmetric(vertical: Space.s8),
-                  child: Text(
+                  child: PosterText(
                     labels[i],
                     style: FincyType.say34.copyWith(
                       color: i == selected ? colors.text : dim,

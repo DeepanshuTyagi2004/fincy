@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../app/theme/frame_tokens.dart';
 import '../../app/format.dart';
 import '../../app/gmail/gmail_link.dart';
 import '../../app/gmail/gmail_state.dart';
@@ -162,7 +163,13 @@ class _EmailSectionState extends ConsumerState<EmailSection> {
                       ],
                     ),
                     const SizedBox(height: Space.s48),
-                    Text(status, style: FincyType.say34.copyWith(color: ink)),
+                    MediaQuery.withClampedTextScaling(
+                      maxScaleFactor: FrameTokens.posterMaxScale,
+                      child: Text(
+                        status,
+                        style: FincyType.say34.copyWith(color: ink),
+                      ),
+                    ),
                     const SizedBox(height: Space.s8),
                     Text(
                       l10n.emailLinkedAs(state.email),

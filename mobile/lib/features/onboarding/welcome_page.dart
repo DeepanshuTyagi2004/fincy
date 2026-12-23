@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../app/theme/frame_tokens.dart';
 import '../../app/import_controller.dart';
 import '../../app/onboarding_flag.dart';
 import '../../app/providers.dart';
@@ -115,9 +116,12 @@ class _Example extends StatelessWidget {
               const SizedBox(height: Space.s24),
               Semantics(
                 header: true,
-                child: Text(
-                  l10n.welcomeTitle,
-                  style: FincyType.say48.copyWith(color: ink),
+                child: MediaQuery.withClampedTextScaling(
+                  maxScaleFactor: FrameTokens.posterMaxScale,
+                  child: Text(
+                    l10n.welcomeTitle,
+                    style: FincyType.say48.copyWith(color: ink),
+                  ),
                 ),
               ),
               const SizedBox(height: Space.s24),
@@ -136,9 +140,12 @@ class _Example extends StatelessWidget {
               FittedBox(
                 fit: BoxFit.scaleDown,
                 alignment: AlignmentDirectional.centerStart,
-                child: Text(
-                  l10n.welcomeExampleAmount,
-                  style: FincyType.n60.copyWith(color: ink),
+                child: MediaQuery.withClampedTextScaling(
+                  maxScaleFactor: FrameTokens.posterMaxScale,
+                  child: Text(
+                    l10n.welcomeExampleAmount,
+                    style: FincyType.n60.copyWith(color: ink),
+                  ),
                 ),
               ),
               const SizedBox(height: Space.s12),

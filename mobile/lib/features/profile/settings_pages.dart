@@ -34,6 +34,7 @@ import '../../app/theme/fincy_colors.dart';
 import '../../app/theme/fincy_type.dart';
 import '../../app/theme/pigments.dart';
 import '../../app/theme/profile_tokens.dart';
+import '../../app/theme/frame_tokens.dart';
 import '../../app/theme/tokens.dart';
 import '../../l10n/gen/app_localizations.dart';
 import '../../widgets/cover_card.dart';
@@ -373,10 +374,13 @@ class _ThemeCard extends StatelessWidget {
                       : ProfileTokens.themeStroke,
                 ),
               ),
-              child: Text(
-                'Fincy',
-                maxLines: ProfileTokens.oneLine,
-                style: FincyType.say34.copyWith(color: colors.text),
+              child: MediaQuery.withClampedTextScaling(
+                maxScaleFactor: FrameTokens.posterMaxScale,
+                child: Text(
+                  'Fincy',
+                  maxLines: ProfileTokens.oneLine,
+                  style: FincyType.say34.copyWith(color: colors.text),
+                ),
               ),
             ),
             const SizedBox(height: Space.s8),
@@ -434,10 +438,13 @@ class _AlertsSectionState extends ConsumerState<_AlertsSection> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 const SizedBox(height: Space.s48),
-                Text(
-                  l10n.alertsHead,
-                  style: FincyType.say34.copyWith(
-                    color: context.fincyColors.text,
+                MediaQuery.withClampedTextScaling(
+                  maxScaleFactor: FrameTokens.posterMaxScale,
+                  child: Text(
+                    l10n.alertsHead,
+                    style: FincyType.say34.copyWith(
+                      color: context.fincyColors.text,
+                    ),
                   ),
                 ),
                 const SizedBox(height: Space.s8),
@@ -523,14 +530,17 @@ class _SecuritySectionState extends ConsumerState<_SecuritySection> {
                     color: ink,
                   ),
                   const SizedBox(height: Space.s16),
-                  Text(
-                    !available
-                        ? l10n.securityUnavailable
-                        : on == true
-                        ? l10n.securityLocked
-                        : l10n.securityOpen,
-                    textAlign: TextAlign.center,
-                    style: FincyType.say34.copyWith(color: ink),
+                  MediaQuery.withClampedTextScaling(
+                    maxScaleFactor: FrameTokens.posterMaxScale,
+                    child: Text(
+                      !available
+                          ? l10n.securityUnavailable
+                          : on == true
+                          ? l10n.securityLocked
+                          : l10n.securityOpen,
+                      textAlign: TextAlign.center,
+                      style: FincyType.say34.copyWith(color: ink),
+                    ),
                   ),
                   const SizedBox(height: Space.s16),
                   if (available)
@@ -576,10 +586,13 @@ class _AboutSection extends ConsumerWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 const SizedBox(height: ProfileTokens.aboutGap),
-                Text(
-                  'Fincy',
-                  style: FincyType.n74.copyWith(
-                    color: context.fincyColors.text,
+                MediaQuery.withClampedTextScaling(
+                  maxScaleFactor: FrameTokens.posterMaxScale,
+                  child: Text(
+                    'Fincy',
+                    style: FincyType.n74.copyWith(
+                      color: context.fincyColors.text,
+                    ),
                   ),
                 ),
                 if (version.isNotEmpty)
@@ -919,9 +932,12 @@ class _PrivacySection extends ConsumerWidget {
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               const SizedBox(height: Space.s48),
-                              Text(
-                                head,
-                                style: FincyType.say34.copyWith(color: ink),
+                              MediaQuery.withClampedTextScaling(
+                                maxScaleFactor: FrameTokens.posterMaxScale,
+                                child: Text(
+                                  head,
+                                  style: FincyType.say34.copyWith(color: ink),
+                                ),
                               ),
                               const SizedBox(height: Space.s8),
                               Text(
@@ -1048,9 +1064,12 @@ class _PlanSectionState extends ConsumerState<_PlanSection> {
                       style: soft,
                     )
                   else ...[
-                    Text(
-                      premium ? l10n.planPremium : l10n.planFree,
-                      style: FincyType.say34.copyWith(color: ink),
+                    MediaQuery.withClampedTextScaling(
+                      maxScaleFactor: FrameTokens.posterMaxScale,
+                      child: Text(
+                        premium ? l10n.planPremium : l10n.planFree,
+                        style: FincyType.say34.copyWith(color: ink),
+                      ),
                     ),
                     const SizedBox(height: Space.s8),
                     Text(
@@ -1331,9 +1350,12 @@ class _ConfirmScreenState extends State<_ConfirmScreen> {
       state: _PinnedActions(
         top: [
           const SizedBox(height: Space.s24),
-          Text(
-            widget.heading,
-            style: FincyType.say34.copyWith(color: context.fincyColors.text),
+          MediaQuery.withClampedTextScaling(
+            maxScaleFactor: FrameTokens.posterMaxScale,
+            child: Text(
+              widget.heading,
+              style: FincyType.say34.copyWith(color: context.fincyColors.text),
+            ),
           ),
           ...widget.extra,
           if (_error != null) ...[
@@ -1448,9 +1470,14 @@ class _DeleteSectionState extends ConsumerState<_DeleteSection> {
         state: _PinnedActions(
           top: [
             const SizedBox(height: Space.s24),
-            Text(
-              l10n.deleteDataRemainsTitle,
-              style: FincyType.say48.copyWith(color: context.fincyColors.text),
+            MediaQuery.withClampedTextScaling(
+              maxScaleFactor: FrameTokens.posterMaxScale,
+              child: Text(
+                l10n.deleteDataRemainsTitle,
+                style: FincyType.say48.copyWith(
+                  color: context.fincyColors.text,
+                ),
+              ),
             ),
             const SizedBox(height: Space.s12),
             Text(

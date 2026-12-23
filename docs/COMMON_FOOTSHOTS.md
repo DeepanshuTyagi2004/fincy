@@ -90,6 +90,7 @@ Mistakes that are easy to make in this project and costly to fix later. Add new 
 - **Soft delete skips database cascades.** `DELETE /v1/me` only sets `deleted_at`, so FK `on delete cascade` never runs. Each module cleans up explicitly (`cleanupDeletedAccount`), and background paths (reconcile, webhooks, voided notifications) must skip deleted users or they re-create data.
 - **A throwing referral or other optional hook rolls back sign-up.** Hooks that run inside the sign-in transaction (`onNewUser`) swallow and log their own errors.
 
+- **Never guess which row a `client_id_reused` meant.** Matching the saved settle-up by amount, day and group linked the wrong one, and failed when the server filed it under another group. The 409 carries its id (`settlementId`); without it, say the payments were not linked.
 - **A lost reply is not a failed save.** A timeout after `POST /v1/splits` or `/v1/settlements` can mean the row exists. A create that moves money needs a form-scoped `clientId` with a unique index; a read-then-insert check alone loses the race. An id that lives only in the form is lost when the form is reopened: keep it until the server answers (`SaveTries`). Key it by something a reopened form can rebuild: not by uploaded file ids, which change. And the replay of a saved row can be one deleted since: do not show that as saved.
 - **A settled debt can come back.** Deleting or editing a split or settle-up moves the balance of people who have left the group and are no longer told. Any new money write on a group must go through `sparingThoseOut` (#209), which also takes the group lock: without it two changes that are each harmless (pay off what they are owed, delete the split behind it) add up to a debt.
 - **A total across groups is not a place to save money.** A settle-up saved outside groups hid the total while every group still showed the debt. Write the rows where the debts are (`divideSettleUp`), and never drop a person just because their parts add up to zero.
@@ -274,6 +275,12 @@ Home "N unsure" counted one rule in the engine (`monthSummary`) while the list i
 A provider that awaits `untilSettled` (or watches `ledgerProvider`/`nowProvider`) rebuilds during a read and goes to `AsyncLoading` with the old value attached. Plain `.when(loading: ...)` shows the loading card then, so the Home month card became a "Loading your transactions" spinner for about 5 seconds after a pull, against #115. The settled-snapshot tests missed it because they only ingested rows (no rebuild).
 
 **Fix:** render settled-gated async values with `whenKept` (`app/async_keep.dart`): previous data stays, loading shows only with no value yet. A test must invalidate `ledgerProvider` while unsettled and assert no `LoadingState` (`reread_keeps_content_test.dart`).
+
+## A refresh that throws away a half-filled form (2026-12-24)
+
+The settle-up page rendered its flow from `when(skipLoadingOnRefresh: false)`, so any splits push during settling swapped the flow for a spinner and lost the amount, parts and notes. A failed refresh lost them too.
+
+**Fix:** a multi-step form holds the value it was built on once a fresh one arrived (`SettlePage._held`), takes newer values through `didUpdateWidget`, and says what changed. Choices made against the old value are asked again. A test must invalidate mid-flow, both with a good and a failing answer.
 
 ## Source label must follow channels; re-matched SMS must heal `inbox_id` (2026-12-09)
 

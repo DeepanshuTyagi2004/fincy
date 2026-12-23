@@ -8,6 +8,7 @@ import '../app/theme/pigments.dart';
 import '../app/theme/tokens.dart';
 import 'control_tap.dart';
 import 'fincy_button.dart';
+import 'poster_text.dart';
 import 'silk.dart';
 import 'states.dart';
 
@@ -129,7 +130,7 @@ class SilkDialog extends StatelessWidget {
       children: [
         Semantics(
           header: true,
-          child: Text(
+          child: PosterText(
             title,
             style: FincyType.say34.copyWith(color: turned.text),
           ),

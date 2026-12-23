@@ -10,6 +10,7 @@ import 'package:fincy/app/providers.dart' show engineProvider, keyStoreProvider;
 import 'package:fincy/features/profile/profile_providers.dart';
 import 'package:fincy/features/onboarding/notification_permission.dart';
 import 'package:fincy/features/splits/people_repository.dart';
+import 'package:fincy/widgets/fincy_toggle.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter/foundation.dart' show TargetPlatform;
 import 'package:flutter/material.dart'
@@ -21,7 +22,6 @@ import 'package:flutter/material.dart'
         Scaffold,
         SizedBox,
         SnackBar,
-        Switch,
         Text;
 import 'package:fincy_engine/fincy_engine.dart' show FincyEngine, Paise;
 import 'package:flutter_test/flutter_test.dart';
@@ -546,7 +546,7 @@ void main() {
       api.on('GET', '/v1/me', (_) => const FakeReply(500));
       await rig.pump(tester, engine, location: '/settings/notifications');
       await see(tester, find.text('Split updates'));
-      final sw = tester.widget<Switch>(find.byType(Switch).last);
+      final sw = tester.widget<FincyToggle>(find.byType(FincyToggle).last);
       expect(sw.value, isFalse);
       expect(sw.onChanged, isNull);
     },
@@ -564,13 +564,13 @@ void main() {
     rig = ProfileRig(api)..user = (userJson()..['splitPush'] = true);
     await rig.pump(tester, engine, location: '/settings/notifications');
     await see(tester, find.text('Split updates'));
-    expect(tester.widget<Switch>(find.byType(Switch).last).value, isTrue);
+    expect(tester.widget<FincyToggle>(find.byType(FincyToggle).last).value, isTrue);
     await tester.tap(find.text('Split updates'));
     await settleReal(tester);
     final patch = api.requests.singleWhere((r) => r.method == 'PATCH');
     expect(patch.path, '/v1/me');
     expect(patch.body, {'splitPush': false});
-    expect(tester.widget<Switch>(find.byType(Switch).last).value, isFalse);
+    expect(tester.widget<FincyToggle>(find.byType(FincyToggle).last).value, isFalse);
   });
 
   shellTest('split updates switch goes back when the save fails', (
@@ -584,7 +584,7 @@ void main() {
     await tester.tap(find.text('Split updates'));
     await settleReal(tester);
     expect(api.requests.where((r) => r.method == 'PATCH'), isNotEmpty);
-    expect(tester.widget<Switch>(find.byType(Switch).last).value, isTrue);
+    expect(tester.widget<FincyToggle>(find.byType(FincyToggle).last).value, isTrue);
     expect(find.byType(SnackBar), findsOneWidget);
   });
 

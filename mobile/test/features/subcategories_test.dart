@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:fincy/app/auth/auth_state.dart';
 import 'package:fincy/app/categories.dart';
 import 'package:fincy/app/routes.dart';
@@ -32,6 +34,10 @@ final _apply = Provider<Future<bool> Function()>(
 Finder _key(String key) => find.byKey(ValueKey(key));
 
 /// Scrolls [finder] into view, taps it and lets the engine finish.
+/// The control that opens a built-in row's subcategories.
+Finder _open(String row) =>
+    find.descendant(of: _key(row), matching: find.byIcon(Icons.chevron_right));
+
 Future<void> _tap(WidgetTester tester, Finder finder) async {
   await tester.ensureVisible(finder);
   await tester.pumpAndSettle();
@@ -541,7 +547,7 @@ void main() {
     await ProfileRig(
       FakeApi(),
     ).pump(tester, engine, location: '/settings/categories');
-    await _tap(tester, _key('builtin-gifts'));
+    await _tap(tester, _open('builtin-gifts'));
     expect(find.text(l10n.subcategoryEmpty), findsOneWidget);
     await _tap(tester, _key('subcategory-add'));
     await _saveName(tester, 'Birthday');
@@ -549,7 +555,16 @@ void main() {
     expect((made.category, made.name), ('gifts', 'Birthday'));
     expect(find.text('Birthday'), findsOneWidget);
 
-    await tester.runAsync(() => engine.setCategory(3, 'gifts/${made.id}'));
+    // The page watches the ledger, so the write runs beside the screen's own
+    // reads: inside runAsync it would wait for them for ever.
+    var written = false;
+    unawaited(
+      engine.setCategory(3, 'gifts/${made.id}').then((_) => written = true),
+    );
+    for (var i = 0; i < 20 && !written; i++) {
+      await settleReal(tester);
+    }
+    expect(written, isTrue);
     await _tap(tester, find.byTooltip('Edit Birthday'));
     await _saveName(tester, 'Wedding');
     made = (await tester.runAsync(engine.customSubcategories))!.single;
@@ -593,7 +608,7 @@ void main() {
         200,
         scrollable: find.byType(Scrollable).first,
       );
-      await _tap(tester, _key('builtin-transport'));
+      await _tap(tester, _open('builtin-transport'));
       expect(find.text('Bike taxi'), findsOneWidget);
       expect(find.byTooltip('Delete Auto'), findsNothing);
       expect(tester.takeException(), isNull);
@@ -614,7 +629,7 @@ void main() {
       200,
       scrollable: find.byType(Scrollable).first,
     );
-    await _tap(tester, _key('builtin-transport'));
+    await _tap(tester, _open('builtin-transport'));
     await _tap(tester, find.byTooltip('Edit Ferry'));
     await _saveName(tester, 'Metro');
     expect(find.text(l10n.categoryErrorDuplicate), findsOneWidget);

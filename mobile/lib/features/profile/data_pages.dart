@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../app/theme/frame_tokens.dart';
 import '../../app/auth/entitlement.dart';
 import '../../app/categories.dart';
 import '../../app/category_order.dart';
@@ -36,7 +37,6 @@ import '../categories/category_editor.dart';
 import '../categories/category_picker.dart';
 import '../categories/subcategory_chips.dart';
 import '../categories/subcategory_editor.dart';
-import '../../widgets/silk_panel.dart';
 import 'ledger_insights.dart';
 import 'profile_frame.dart';
 import 'profile_providers.dart';
@@ -67,7 +67,7 @@ class _RulesPageState extends ConsumerState<RulesPage> {
       context,
       () => ref.read(engineProvider).upsertRule(pattern, _category),
     );
-    if (!ok) return;
+    if (!ok || !mounted) return;
     _pattern.clear();
     ref.invalidate(rulesProvider);
   }
@@ -107,7 +107,7 @@ class _RulesPageState extends ConsumerState<RulesPage> {
       context,
       () => ref.read(engineProvider).upsertRule(rule.pattern, picked),
     );
-    if (ok) ref.invalidate(rulesProvider);
+    if (ok && mounted) ref.invalidate(rulesProvider);
   }
 
   /// Asks before a rule goes.
@@ -125,7 +125,7 @@ class _RulesPageState extends ConsumerState<RulesPage> {
       context,
       () => ref.read(engineProvider).removeRule(rule.pattern),
     );
-    if (ok) ref.invalidate(rulesProvider);
+    if (ok && mounted) ref.invalidate(rulesProvider);
   }
 
   @override
@@ -162,9 +162,12 @@ class _RulesPageState extends ConsumerState<RulesPage> {
                         ),
                       ),
                       const SizedBox(height: Space.s48),
-                      Text(
-                        l10n.rulesCount(rules.length),
-                        style: FincyType.say48.copyWith(color: ink),
+                      MediaQuery.withClampedTextScaling(
+                        maxScaleFactor: FrameTokens.posterMaxScale,
+                        child: Text(
+                          l10n.rulesCount(rules.length),
+                          style: FincyType.say48.copyWith(color: ink),
+                        ),
                       ),
                       Text(l10n.rulesFromYou(fromYou), style: soft),
                       if (rules.length > fromYou)
@@ -596,18 +599,21 @@ class _YearBodyState extends State<_YearBody> {
           ),
         ),
         const SizedBox(height: Space.s24),
-        SilkColumns(
-          semanticsLabel: l10n.yearColumnsLabel,
-          columns: [
-            for (final (i, m) in months.indexed)
-              SilkColumn(
-                label: initial(m),
-                value: spent[i],
-                amount: formatRupees(Paise(spent[i])),
-              ),
-          ],
-          selected: at,
-          onSelected: (i) => setState(() => _picked = i),
+        _asWide(
+          months.length,
+          SilkColumns(
+            semanticsLabel: l10n.yearColumnsLabel,
+            columns: [
+              for (final (i, m) in months.indexed)
+                SilkColumn(
+                  label: initial(m),
+                  value: spent[i],
+                  amount: formatRupees(Paise(spent[i])),
+                ),
+            ],
+            selected: at,
+            onSelected: (i) => setState(() => _picked = i),
+          ),
         ),
         const SizedBox(height: Space.s16),
         Semantics(
@@ -642,44 +648,47 @@ class _YearBodyState extends State<_YearBody> {
           style: FincyType.p.copyWith(color: colors.text),
         ),
         const SizedBox(height: Space.s12),
-        ExcludeSemantics(
-          child: Row(
-            children: [
-              for (final (i, m) in months.indexed)
-                Expanded(
-                  child: InkWell(
-                    key: ValueKey('calm-$i'),
-                    onTap: () => setState(() => _picked = i),
-                    child: Column(
-                      children: [
-                        Container(
-                          height: Space.minTarget,
-                          alignment: Alignment.center,
-                          margin: const EdgeInsets.all(Space.s4),
-                          decoration: BoxDecoration(
-                            color: colors.surface,
-                            borderRadius: BorderRadius.circular(Radii.small),
-                            border: Border.all(
-                              color: i == at ? colors.text : colors.line,
+        _asWide(
+          months.length,
+          ExcludeSemantics(
+            child: Row(
+              children: [
+                for (final (i, m) in months.indexed)
+                  Expanded(
+                    child: InkWell(
+                      key: ValueKey('calm-$i'),
+                      onTap: () => setState(() => _picked = i),
+                      child: Column(
+                        children: [
+                          Container(
+                            height: Space.minTarget,
+                            alignment: Alignment.center,
+                            margin: const EdgeInsets.all(Space.s4),
+                            decoration: BoxDecoration(
+                              color: colors.surface,
+                              borderRadius: BorderRadius.circular(Radii.small),
+                              border: Border.all(
+                                color: i == at ? colors.text : colors.line,
+                              ),
+                            ),
+                            child: FittedBox(
+                              fit: BoxFit.scaleDown,
+                              child: Text(
+                                tracked(m) ? '${calm(m)}' : '',
+                                style: FincyType.s.copyWith(color: colors.text),
+                              ),
                             ),
                           ),
-                          child: FittedBox(
+                          FittedBox(
                             fit: BoxFit.scaleDown,
-                            child: Text(
-                              tracked(m) ? '${calm(m)}' : '',
-                              style: FincyType.s.copyWith(color: colors.text),
-                            ),
+                            child: Text(initial(m), style: soft),
                           ),
-                        ),
-                        FittedBox(
-                          fit: BoxFit.scaleDown,
-                          child: Text(initial(m), style: soft),
-                        ),
-                      ],
+                        ],
+                      ),
                     ),
                   ),
-                ),
-            ],
+              ],
+            ),
           ),
         ),
         const SizedBox(height: Space.s8),
@@ -728,6 +737,13 @@ class _YearBodyState extends State<_YearBody> {
     );
   }
 }
+
+/// A year with few months keeps each month its own width, from the start.
+Widget _asWide(int months, Widget child) => FractionallySizedBox(
+  alignment: AlignmentDirectional.centerStart,
+  widthFactor: months / yearMonths,
+  child: child,
+);
 
 String milestoneTitle(AppLocalizations l10n, Milestone m) => switch (m) {
   Milestone.tracked30 => l10n.milestoneTracked30,
@@ -801,7 +817,7 @@ class MilestonesPage extends ConsumerWidget {
         ),
         const SizedBox(height: Space.s16),
         if (latest != null)
-          SilkPanel(
+          CoverCard(
             pigment: Pigments.plain,
             child: Builder(
               builder: (context) {
@@ -814,9 +830,12 @@ class MilestonesPage extends ConsumerWidget {
                       style: FincyType.body.copyWith(color: ink),
                     ),
                     const SizedBox(height: Space.s48),
-                    Text(
-                      milestoneTitle(l10n, latest.milestone),
-                      style: FincyType.say34.copyWith(color: ink),
+                    MediaQuery.withClampedTextScaling(
+                      maxScaleFactor: FrameTokens.posterMaxScale,
+                      child: Text(
+                        milestoneTitle(l10n, latest.milestone),
+                        style: FincyType.say34.copyWith(color: ink),
+                      ),
                     ),
                     if (latest.milestone == Milestone.firstRule) ...[
                       const SizedBox(height: Space.s16),
@@ -842,9 +861,12 @@ class MilestonesPage extends ConsumerWidget {
             milestoneTitle(l10n, next.milestone),
             style: FincyType.body.copyWith(color: colors.text),
           ),
-          Text(
-            '${next.value}',
-            style: FincyType.say34.copyWith(color: colors.text),
+          MediaQuery.withClampedTextScaling(
+            maxScaleFactor: FrameTokens.posterMaxScale,
+            child: Text(
+              '${next.value}',
+              style: FincyType.say34.copyWith(color: colors.text),
+            ),
           ),
           Text(
             l10n.milestoneOfTarget(next.target),

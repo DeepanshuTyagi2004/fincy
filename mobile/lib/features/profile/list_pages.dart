@@ -4,6 +4,7 @@ import 'package:fincy_engine/fincy_engine.dart' show Paise;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../app/theme/frame_tokens.dart';
 import '../../app/format.dart';
 import '../../app/import_controller.dart' show platformProvider;
 import '../../app/providers.dart';
@@ -121,9 +122,12 @@ class UpiPage extends StatelessWidget {
                   const SizedBox(height: Space.s48),
                   Semantics(
                     header: true,
-                    child: Text(
-                      l10n.upiEmptyTitle,
-                      style: FincyType.say34.copyWith(color: ink),
+                    child: MediaQuery.withClampedTextScaling(
+                      maxScaleFactor: FrameTokens.posterMaxScale,
+                      child: Text(
+                        l10n.upiEmptyTitle,
+                        style: FincyType.say34.copyWith(color: ink),
+                      ),
                     ),
                   ),
                   const SizedBox(height: Space.s8),
@@ -222,10 +226,12 @@ class LanguagePage extends ConsumerWidget {
       builder: (user) => ProfileFrame(
         title: l10n.languageTitle,
         children: [
-          _LanguagePreview(
-            language: appLanguages.firstWhere(
-              (l) => l.code == user.language,
-              orElse: () => appLanguages.first,
+          EdgeCard(
+            child: _LanguagePreview(
+              language: appLanguages.firstWhere(
+                (l) => l.code == user.language,
+                orElse: () => appLanguages.first,
+              ),
             ),
           ),
           const SizedBox(height: Space.s16),
@@ -358,9 +364,12 @@ class InvitePage extends ConsumerWidget {
                       style: FincyType.body.copyWith(color: ink),
                     ),
                     const SizedBox(height: Space.s48),
-                    Text(
-                      l10n.inviteOneMonth,
-                      style: FincyType.say48.copyWith(color: ink),
+                    MediaQuery.withClampedTextScaling(
+                      maxScaleFactor: FrameTokens.posterMaxScale,
+                      child: Text(
+                        l10n.inviteOneMonth,
+                        style: FincyType.say48.copyWith(color: ink),
+                      ),
                     ),
                     const SizedBox(height: Space.s48),
                     Divider(height: 1, color: context.fincyColors.line),
@@ -463,7 +472,7 @@ List<_Faq> _faqs(AppLocalizations l10n, {required bool ios}) => [
     question: l10n.helpFaq4Q,
     topic: l10n.helpTopic4,
     answer: l10n.helpFaq4A,
-    category: 'personal',
+    category: 'personal_transfer',
     action: l10n.helpSeePlan,
     route: Routes.settingsOf('plan'),
   ),
@@ -510,10 +519,13 @@ class HelpPage extends ConsumerWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 const SizedBox(height: Space.s48),
-                Text(
-                  l10n.helpHero,
-                  style: FincyType.say34.copyWith(
-                    color: context.fincyColors.text,
+                MediaQuery.withClampedTextScaling(
+                  maxScaleFactor: FrameTokens.posterMaxScale,
+                  child: Text(
+                    l10n.helpHero,
+                    style: FincyType.say34.copyWith(
+                      color: context.fincyColors.text,
+                    ),
                   ),
                 ),
                 for (var i = 0; i < faqs.length; i += 2) ...[
@@ -587,7 +599,13 @@ class HelpTopicPage extends ConsumerWidget {
                     ),
                   ),
                   const SizedBox(height: Space.s48),
-                  Text(lead, style: FincyType.say34.copyWith(color: ink)),
+                  MediaQuery.withClampedTextScaling(
+                    maxScaleFactor: FrameTokens.posterMaxScale,
+                    child: Text(
+                      lead,
+                      style: FincyType.say34.copyWith(color: ink),
+                    ),
+                  ),
                   if (faq.action != null) ...[
                     const SizedBox(height: Space.s24),
                     FincyButton(

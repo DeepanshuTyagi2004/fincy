@@ -226,6 +226,10 @@ class ApiClient {
       code: json is Map<String, Object?> && json['error'] is String
           ? json['error']! as String
           : null,
+      settlementId:
+          json is Map<String, Object?> && json['settlementId'] is String
+          ? json['settlementId']! as String
+          : null,
     );
   }
 

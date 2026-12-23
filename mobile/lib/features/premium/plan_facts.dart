@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../app/theme/frame_tokens.dart';
 import '../../app/theme/fincy_colors.dart';
 import '../../app/theme/fincy_type.dart';
 import '../../app/theme/pigments.dart';
@@ -7,8 +8,8 @@ import '../../app/theme/premium_tokens.dart';
 import '../../app/theme/tokens.dart';
 import '../../l10n/gen/app_localizations.dart';
 import '../../widgets/fincy_bottom_sheet.dart';
-import '../../widgets/silk_panel.dart';
 import '../transactions/transaction_filter.dart' show freeHistoryMonths;
+import '../../widgets/cover_card.dart';
 
 /// What Free and Premium hold, for the Plan page and the comparison sheet.
 /// Every line stands for a gate in the code (or decision #65/#66): add one
@@ -77,7 +78,7 @@ Future<void> showPlanCompare(
       return Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          SilkPanel(
+          CoverCard(
             pigment: Pigments.plain,
             child: Builder(
               builder: (context) {
@@ -86,9 +87,12 @@ Future<void> showPlanCompare(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     const SizedBox(height: Space.s48),
-                    Text(
-                      l10n.planPremium,
-                      style: FincyType.say34.copyWith(color: ink),
+                    MediaQuery.withClampedTextScaling(
+                      maxScaleFactor: FrameTokens.posterMaxScale,
+                      child: Text(
+                        l10n.planPremium,
+                        style: FincyType.say34.copyWith(color: ink),
+                      ),
                     ),
                     Text(
                       l10n.planComparePrices(yearly, monthly),
@@ -190,6 +194,12 @@ class PlanTable extends StatelessWidget {
           textAlign: align,
           style: FincyType.p.copyWith(color: color ?? colors.text),
         );
+    // A column's one word shrinks rather than break in two.
+    Widget head(String t, Color color) => FittedBox(
+      fit: BoxFit.scaleDown,
+      alignment: AlignmentDirectional.centerEnd,
+      child: words(t, color: color),
+    );
     Widget value(String? v, String column) => Semantics(
       label:
           '$column: '
@@ -216,8 +226,8 @@ class PlanTable extends StatelessWidget {
       children: [
         line(
           words(l10n.planTableWhat, color: colors.soft, align: TextAlign.start),
-          words(free, color: premium ? colors.soft : null),
-          words(paid, color: premium ? null : colors.soft),
+          head(free, premium ? colors.soft : colors.text),
+          head(paid, premium ? colors.text : colors.soft),
           colors.text,
         ),
         for (final (what, a, b) in rows)

@@ -158,10 +158,9 @@ class _PopupCategoryState extends ConsumerState<PopupCategory> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         PopupSilk(
-          // Read, not dealt: this engine must not rewrite the app's colours.
-          pigment: ref
-              .watch(groupDealtProvider('payment:${q.shown.id}'))
-              .pigment,
+          // The payment card's own key, so both wear one colour: dealt here
+          // when the app has not dealt it yet.
+          pigment: ref.dealt('payment:${q.shown.id}').pigment,
           children: [
             Row(
               children: [
@@ -288,6 +287,7 @@ class _PopupCategoryState extends ConsumerState<PopupCategory> {
                         style: FincyType.p.copyWith(color: colors.soft),
                       ),
                     ),
+                    const SizedBox(width: Space.s12),
                     FincyToggle(
                       value: widget.always,
                       onChanged: widget.onScope,

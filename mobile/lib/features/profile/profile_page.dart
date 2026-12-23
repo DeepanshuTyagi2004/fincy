@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../app/theme/frame_tokens.dart';
 import '../../app/catch_up.dart';
 import '../../app/refresh_actions.dart';
 import '../../app/providers.dart';
@@ -111,9 +112,12 @@ class ProfilePage extends ConsumerWidget {
                   if (user != null) ...[
                     Semantics(
                       header: true,
-                      child: Text(
-                        user.name,
-                        style: FincyType.say34.copyWith(color: ink),
+                      child: MediaQuery.withClampedTextScaling(
+                        maxScaleFactor: FrameTokens.posterMaxScale,
+                        child: Text(
+                          user.name,
+                          style: FincyType.say34.copyWith(color: ink),
+                        ),
                       ),
                     ),
                     if (user.phone != null)

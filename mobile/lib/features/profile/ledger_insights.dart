@@ -159,7 +159,8 @@ typedef YearData = ({
   List<MonthDays> months,
 });
 
-/// Months shown on the year page, ending with the current one.
+/// The most months the year page shows, ending with the current one; it starts
+/// at the first month with a payment.
 const int yearMonths = 7;
 
 /// A day is "under" when its spend stays within an even share of the overall
@@ -191,6 +192,12 @@ YearData yearData(
   var longest = 0;
   for (var i = yearMonths - 1; i >= 0; i--) {
     final first = DateTime.utc(today.year, today.month - i);
+    // Months before the first payment are left out; the current one stays.
+    if (i > 0 &&
+        (firstDay == null ||
+            first.isBefore(DateTime.utc(firstDay.year, firstDay.month)))) {
+      continue;
+    }
     final length = DateTime.utc(first.year, first.month + 1, 0).day;
     final share = monthlyBudgetPaise ~/ length;
     var monthUnder = 0;

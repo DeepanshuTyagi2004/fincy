@@ -260,7 +260,7 @@ void main() {
         ],
       );
       expect(find.text('₹4 above a usual month of ₹5.'), findsOneWidget);
-      await tester.tap(find.byKey(const ValueKey('calm-5')));
+      await tester.tap(find.byKey(const ValueKey('calm-0')));
       await tester.pumpAndSettle();
       expect(find.text('November 2026'), findsOneWidget);
     });

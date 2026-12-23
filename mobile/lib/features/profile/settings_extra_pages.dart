@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../app/theme/frame_tokens.dart';
 import '../../app/auth/entitlement.dart';
 import '../../app/fincy_config.dart';
 import '../../app/import_controller.dart';
@@ -33,6 +34,7 @@ import '../splits/url_opener.dart';
 import 'ledger_csv.dart';
 import 'profile_frame.dart';
 import 'profile_providers.dart';
+import '../../widgets/silk.dart';
 
 /// A short note under a section's rows. Announced when it changes.
 class _Note extends StatelessWidget {
@@ -358,15 +360,19 @@ class ImportSection extends ConsumerWidget {
         if (android) ...[
           SilkPanel(
             pigment: Pigments.plain,
+            flow: SilkFlow.ribbon,
             child: Builder(
               builder: (context) => Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   const SizedBox(height: Space.s48),
-                  Text(
-                    l10n.importCardTitle,
-                    style: FincyType.say34.copyWith(
-                      color: context.fincyColors.text,
+                  MediaQuery.withClampedTextScaling(
+                    maxScaleFactor: FrameTokens.posterMaxScale,
+                    child: Text(
+                      l10n.importCardTitle,
+                      style: FincyType.say34.copyWith(
+                        color: context.fincyColors.text,
+                      ),
                     ),
                   ),
                   const SizedBox(height: Space.s8),

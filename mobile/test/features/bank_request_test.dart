@@ -35,9 +35,7 @@ Future<Object?> _send(WidgetTester tester, ProfileRig rig) async {
   await tester.pumpAndSettle();
   await tester.tap(find.text('Send request'));
   await tester.pumpAndSettle();
-  return rig.api.requests
-      .firstWhere((r) => r.path == '/v1/bank-requests')
-      .body;
+  return rig.api.requests.firstWhere((r) => r.path == '/v1/bank-requests').body;
 }
 
 void main() {

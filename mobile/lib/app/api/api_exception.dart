@@ -16,22 +16,34 @@ enum ApiErrorKind {
 /// Carries the status and the server's short error code only, never a body:
 /// a body can hold tokens or personal data.
 class ApiException implements Exception {
-  const ApiException(this.status, {this.code});
+  const ApiException(this.status, {this.code, this.settlementId});
 
   /// No connection at all.
-  const ApiException.offline() : status = 0, code = 'offline';
+  const ApiException.offline()
+    : status = 0,
+      code = 'offline',
+      settlementId = null;
 
   /// A timeout or another failure with no usable answer.
-  const ApiException.unreachable() : status = 0, code = 'unreachable';
+  const ApiException.unreachable()
+    : status = 0,
+      code = 'unreachable',
+      settlementId = null;
 
   /// The local session could not be read. Not a network problem.
-  const ApiException.storage() : status = 0, code = 'storage';
+  const ApiException.storage()
+    : status = 0,
+      code = 'storage',
+      settlementId = null;
 
   /// The HTTP status, or 0 when there was no response.
   final int status;
 
   /// The `error` field of the server's JSON, such as `split_limit`.
   final String? code;
+
+  /// With `client_id_reused` on a settle-up: the one saved under that id.
+  final String? settlementId;
 
   ApiErrorKind get kind {
     if (code == 'offline') return ApiErrorKind.offline;

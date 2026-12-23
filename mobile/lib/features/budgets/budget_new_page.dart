@@ -32,13 +32,14 @@ import '../profile/profile_providers.dart' show overallBudgetProvider;
 import '../shell/fincy_snack.dart';
 import 'budget_amount.dart';
 import 'budget_data.dart';
+import 'budget_edit_page.dart';
 import 'budget_providers.dart';
 
 /// The longest name a custom budget takes.
 const _nameLength = 30;
 
 /// Categories offered before "More", so the pad stays in reach.
-const _chipCount = 7;
+const _chipCount = 4;
 
 enum _Step { one, build, payees, amount }
 
@@ -78,6 +79,10 @@ class _BudgetNewPageState extends ConsumerState<BudgetNewPage> {
 
   /// Every category is offered, not only the first [_chipCount].
   bool _allChips = false;
+
+  /// The link's category had a budget when the page opened: it is edited,
+  /// never written over as new. Null until the budgets are read.
+  bool? _existing;
 
   /// The custom budget being edited, once read.
   CustomBudget? _editing;
@@ -261,9 +266,16 @@ class _BudgetNewPageState extends ConsumerState<BudgetNewPage> {
     final paise = _amount(l10n);
     if (paise == null) return;
     final save = ref.read(saveBudgetProvider);
+    final engine = ref.read(engineProvider);
     await _save(() async {
+      // Undo puts back the limit this one replaces (none: removes it).
+      final old = (await engine.budgets())
+          .where((b) => b.category == category)
+          .firstOrNull
+          ?.monthlyLimit
+          .value;
       await save(category: category, monthlyPaise: paise);
-      return () => save(category: category, monthlyPaise: 0);
+      return () => save(category: category, monthlyPaise: old ?? 0);
     });
   }
 
@@ -357,9 +369,12 @@ class _BudgetNewPageState extends ConsumerState<BudgetNewPage> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    ref
-      ..watch(entitlementProvider)
-      ..watch(budgetUsageProvider);
+    ref.watch(entitlementProvider);
+    final usage = ref.watch(budgetUsageProvider).value;
+    if (widget.category != null && widget.customId == null && usage != null) {
+      _existing ??= usage.any((u) => u.category == widget.category);
+    }
+    if (_existing == true) return BudgetEditPage(category: widget.category);
     final title = switch (_step) {
       _Step.one => l10n.budgetNewTitle,
       _Step.build =>

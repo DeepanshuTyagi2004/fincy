@@ -10,12 +10,15 @@ import '../../app/theme/fincy_colors.dart';
 import '../../app/theme/tokens.dart';
 import '../../l10n/gen/app_localizations.dart';
 import '../../widgets/app_tile.dart';
+import '../../widgets/cover_card.dart';
 import '../../widgets/fincy_scaffold.dart';
 import '../../widgets/list_row.dart';
+import '../../widgets/locked_card.dart';
 import '../../widgets/fincy_refresh.dart';
 import '../../widgets/fincy_toggle.dart';
 import '../../widgets/screen_header.dart';
 import '../../widgets/section_header.dart';
+import '../../widgets/silk_panel.dart';
 import '../../widgets/states.dart';
 import '../shell/fincy_snack.dart';
 import 'profile_providers.dart';
@@ -82,14 +85,14 @@ class ProfileFrame extends StatelessWidget {
                         ? null
                         : const AlwaysScrollableScrollPhysics(),
                     padding: EdgeInsets.fromLTRB(
-                      Space.screen,
+                      Space.s12,
                       Space.s8,
-                      Space.screen,
+                      Space.s12,
                       bottom == null
                           ? FincyContentInset.of(context) + Space.s24
                           : Space.s16,
                     ),
-                    children: children,
+                    children: besideCards(children),
                   ),
                 ),
           ),
@@ -123,6 +126,33 @@ class ProfileFrame extends StatelessWidget {
           );
   }
 }
+
+/// A widget that holds a card: it takes the card's margin in [besideCards].
+class EdgeCard extends StatelessWidget {
+  const EdgeCard({super.key, required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => child;
+}
+
+/// For a list padded [Space.s12] at the sides: cards keep that margin,
+/// everything else is brought in to [Space.screen].
+List<Widget> besideCards(List<Widget> children) => [
+  for (final child in children)
+    child is EdgeCard ||
+            child is CoverCard ||
+            child is SilkPanel ||
+            child is LockedCard
+        ? child
+        : Padding(
+            padding: const EdgeInsets.symmetric(
+              horizontal: Space.screen - Space.s12,
+            ),
+            child: child,
+          ),
+];
 
 /// A titled group of open rows with hairlines between them.
 class RowGroup extends StatelessWidget {

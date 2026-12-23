@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../app/theme/frame_tokens.dart';
 import '../../app/routes.dart';
 import '../../app/theme/fincy_colors.dart';
 import '../../app/theme/fincy_type.dart';
@@ -11,6 +12,7 @@ import '../../l10n/gen/app_localizations.dart';
 import '../../widgets/cover_card.dart';
 import '../../widgets/fincy_button.dart';
 import '../../widgets/fincy_scaffold.dart';
+import 'profile_frame.dart';
 
 /// Shown once, right after the account and this phone's data were deleted.
 /// It holds no data of the person who left.
@@ -23,8 +25,8 @@ class AccountDeletedPage extends StatelessWidget {
     return FincyScaffold(
       body: SafeArea(
         child: ListView(
-          padding: const EdgeInsets.all(Space.screen),
-          children: [
+          padding: const EdgeInsets.all(Space.s12),
+          children: besideCards([
             CoverCard(
               pigment: Pigments.plain,
               child: Builder(
@@ -40,9 +42,12 @@ class AccountDeletedPage extends StatelessWidget {
                       const SizedBox(height: ProfileTokens.farewellGap),
                       Semantics(
                         header: true,
-                        child: Text(
-                          l10n.accountDeletedTitle,
-                          style: FincyType.n74.copyWith(color: ink),
+                        child: MediaQuery.withClampedTextScaling(
+                          maxScaleFactor: FrameTokens.posterMaxScale,
+                          child: Text(
+                            l10n.accountDeletedTitle,
+                            style: FincyType.n74.copyWith(color: ink),
+                          ),
                         ),
                       ),
                       const SizedBox(height: Space.s16),
@@ -60,7 +65,7 @@ class AccountDeletedPage extends StatelessWidget {
               label: l10n.accountDeletedStart,
               onPressed: () => context.go(Routes.signIn),
             ),
-          ],
+          ]),
         ),
       ),
     );

@@ -9,6 +9,7 @@ import 'package:fincy/features/budgets/budget_providers.dart';
 import 'package:fincy/features/profile/profile_providers.dart';
 import 'package:fincy/widgets/amount_pad.dart';
 import 'package:fincy/widgets/drag_line_chart.dart';
+import 'package:fincy/widgets/fincy_chip.dart';
 import 'package:fincy/features/transaction/transaction_row.dart';
 import 'package:fincy/app/routes.dart';
 import 'package:go_router/go_router.dart';
@@ -149,7 +150,7 @@ void main() {
         initialLocation: '/budgets',
         reducedMotion: true,
       );
-      expect(find.text('over of ₹1'), findsOneWidget);
+      expect(find.text('over the ₹1 limit'), findsOneWidget);
       expect(find.text('left of ₹10,00,000'), findsOneWidget);
       expect(find.text('Other'), findsOneWidget);
       expect(find.text('Zzz'), findsOneWidget);
@@ -268,17 +269,11 @@ void main() {
         reducedMotion: true,
       );
       await _tap(tester, find.text('Save budget'));
-      expect(
-        find.textContaining('Enter an amount above zero'),
-        findsOneWidget,
-      );
+      expect(find.textContaining('Enter an amount above zero'), findsOneWidget);
       await _type(tester, '99999999');
       await _tap(tester, find.text('Save budget'));
       expect(await tester.runAsync(engine.budgets), isEmpty);
-      expect(
-        find.textContaining('Enter an amount above zero'),
-        findsOneWidget,
-      );
+      expect(find.textContaining('Enter an amount above zero'), findsOneWidget);
     });
 
     shellTest('saves an overall budget, returns and can be undone', (
@@ -330,6 +325,63 @@ void main() {
         expect(find.byType(PaywallPage), findsOneWidget);
         await _tap(tester, find.byKey(const ValueKey('premium-back')));
       }
+    });
+
+    shellTest('Undo after saving over a budget puts the old limit back', (
+      tester,
+    ) async {
+      final engine = await openEngine(tester);
+      await pumpApp(
+        tester,
+        engine,
+        initialLocation: '/budgets',
+        reducedMotion: true,
+      );
+      await _openNew(tester);
+      // One is made behind the open page, so Save writes over it.
+      await tester.runAsync(() => engine.setBudget(monthlyPaise: 90000));
+      await _enter(tester, '1500');
+      await _tap(tester, find.text('Undo'));
+      final saved = (await tester.runAsync(engine.budgets))!;
+      expect(saved.single.monthlyLimit, const Paise(90000));
+    });
+
+    shellTest('a category that has a budget opens to be changed, not made', (
+      tester,
+    ) async {
+      final engine = await openEngine(tester);
+      await tester.runAsync(
+        () => engine.setBudget(category: 'food', monthlyPaise: 200000),
+      );
+      await pumpApp(
+        tester,
+        engine,
+        initialLocation: Routes.budgetNewFor('food'),
+        reducedMotion: true,
+        overrides: [entitlementProvider.overrideWithValue(_premium)],
+      );
+      expect(find.text('New budget'), findsNothing);
+      expect(find.text('Food budget'), findsOneWidget);
+      expect(find.widgetWithText(TextField, '2,000'), findsOneWidget);
+    });
+
+    shellTest('a category from a link is the picked chip', (tester) async {
+      final engine = await openEngine(tester);
+      await pumpApp(
+        tester,
+        engine,
+        // Past the first few chips.
+        initialLocation: Routes.budgetNewFor(kCategories[9]),
+        reducedMotion: true,
+        overrides: [entitlementProvider.overrideWithValue(_premium)],
+      );
+      expect(
+        tester
+            .widgetList<FincyChip>(find.byType(FincyChip))
+            .where((c) => c.selected)
+            .map((c) => c.category),
+        [kCategories[9]],
+      );
     });
 
     shellTest('Premium: saves a category budget', (tester) async {
@@ -519,9 +571,9 @@ void main() {
       expect(saved.id, id);
       expect(saved.amount, const Paise(100000));
 
-      GoRouter.of(tester.element(find.byType(Scaffold).last)).go(
-        Routes.budgetNewFor(null, custom: id),
-      );
+      GoRouter.of(
+        tester.element(find.byType(Scaffold).last),
+      ).go(Routes.budgetNewFor(null, custom: id));
       await tester.pumpAndSettle();
       await _tap(tester, find.text('Remove budget'));
       expect(find.text('Remove Trip budget?'), findsOneWidget);
@@ -734,10 +786,7 @@ void main() {
       );
       await tester.enterText(find.byType(TextField), '0');
       await _tap(tester, find.text('Save budget'));
-      expect(
-        find.textContaining('Enter an amount above zero'),
-        findsOneWidget,
-      );
+      expect(find.textContaining('Enter an amount above zero'), findsOneWidget);
       await tester.enterText(find.byType(TextField), '50');
       await _tap(tester, find.text('Save budget'));
       expect(
