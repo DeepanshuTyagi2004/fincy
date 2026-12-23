@@ -303,11 +303,36 @@ void main() {
     expect(registryCategory('custom:1/custom:2'), isNull);
   });
 
-  test('every catalog key is unique in its category', () {
-    expect(subcategoryKeys, hasLength(24));
-    expect(subcategoryKeys['transport'], contains('auto'));
-    for (final keys in subcategoryKeys.values) {
-      expect(keys.toSet(), hasLength(keys.length));
-    }
+  // Stored choices and rules hold these keys, so none may change or go.
+  test('the catalog is the one in the spec', () {
+    const table = {
+      'food': 'delivery restaurant cafe snacks',
+      'groceries': 'quick_delivery fruit_veg dairy meat_fish',
+      'transport': 'auto cab bike_taxi metro bus train parking_toll rental',
+      'fuel': 'petrol diesel cng ev_charging',
+      'shopping': 'clothes electronics home jewellery online',
+      'rent': 'house pg_hostel maintenance deposit',
+      'utilities': 'electricity water gas',
+      'subscriptions': 'video music apps news',
+      'entertainment': 'movies games events outings',
+      'travel': 'flights hotels train bus tours',
+      'health': 'doctor medicine tests hospital',
+      'investments': 'mutual_funds stocks gold deposits',
+      'phone_internet': 'mobile broadband tv',
+      'education': 'fees courses books',
+      'personal_care': 'salon spa cosmetics',
+      'fitness': 'gym sports yoga',
+      'home_care': 'repairs furniture appliances',
+      'household_help': 'maid cook laundry',
+      'vehicle': 'service wash parts',
+      'kids': 'school toys childcare',
+      'pets': 'food vet grooming',
+      'insurance': 'health life vehicle',
+      'loan_emi': 'home vehicle personal card',
+      'taxes_fees': 'income_tax bank_charges fines',
+    };
+    expect(subcategoryKeys, {
+      for (final MapEntry(:key, :value) in table.entries) key: value.split(' '),
+    });
   });
 }

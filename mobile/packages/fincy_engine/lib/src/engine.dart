@@ -2858,7 +2858,8 @@ final class FincyEngine {
           .map((rows) => [for (final p in rows) _candidateOf(p)]);
 
   /// Applies the pattern to every matching payment. [category] is required
-  /// when the candidate has none; it also overrides the suggested one.
+  /// when the candidate has none; it also overrides the suggested one. Of a
+  /// pick (`transport/auto`) only the main category is kept.
   Future<void> confirmPattern(String id, {String? category}) =>
       _answerPattern(id, PatternStatus.confirmed, category: category);
 
@@ -2879,7 +2880,10 @@ final class FincyEngine {
       _db,
       id,
       status,
-      category: category,
+      // Patterns have no subcategory, so a pick keeps its main category.
+      category: category == null
+          ? null
+          : subcategories_.readPick(category).category,
       nowUtc: DateTime.now().toUtc(),
     );
     await reclassify();

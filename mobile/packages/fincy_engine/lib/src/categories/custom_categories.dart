@@ -199,6 +199,8 @@ Future<void> deleteCustomCategory(
   final badTarget =
       target.isEmpty ||
       target == id ||
+      // A pick: what moves lands in a plain category.
+      splitPick(target).subcategory != null ||
       (isCustomCategory(target) && await _row(db, target) == null);
   if (await _row(db, id) == null || badTarget) {
     throw const CategoryException(CategoryProblem.unknown);
