@@ -561,3 +561,9 @@ The cash part of a split share (#96) is a transaction with no events, the same s
 - **Symptom:** importing 10,000 messages took nearly twice as long, and the engine check on GitHub passed its two minute limit.
 - **Cause:** matching a message looked up the events of every payment of its amount near it, one query for each: about 145 queries a message on a busy day.
 - **Fix:** `eventKindsOf` (`store/database.dart`) reads the events of all candidates in one query. `test/ingest_query_count_test.dart` fails when a message's queries grow with the ledger. Compute per message, never per row.
+
+## A failure word in a closing line
+
+- **Symptom:** "Next EMI is due on 03/01/27", "Cancel in app" or "Do not click on suspicious links" after a completed payment made no row, and a rescan took a counted one out.
+- **Fix:** only a clear failure counts anywhere (`_undone`). A weak word (`_doubt`) counts up to the sentence with the amount, never after "if", and then the generic reading is used. "is due" and "timed out" there also hold the row. Never drop a message on a weak word.
+

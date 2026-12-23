@@ -249,7 +249,7 @@ Future<Ingested> _ingest(
         await db.countNonFinancial(kind.name);
         await markEmailRead();
         return _noRow(IngestResult.nonFinancial);
-      case Parsed(:final facts, :final stamp, :final companion):
+      case Parsed(:final facts, :final stamp, :final companion, :final doubted):
         var eventId = await insertNew(
           kind: 'parsed',
           stamp: stamp,
@@ -280,6 +280,7 @@ Future<Ingested> _ingest(
               facts,
               stamp,
               typed,
+              doubted: doubted,
             );
           }
           return _noRow(IngestResult.duplicate);
@@ -294,8 +295,9 @@ Future<Ingested> _ingest(
           channel: source.channel,
           unlisted: unlisted,
           templateId: stamp.templateId,
+          doubted: doubted,
         );
-        if (recounted) {
+        if (recounted && !doubted) {
           await _promoteReview(db, txnId, facts);
         } else if (rescan) {
           await _holdBesideTyped(db, txnId, typed ?? await typedEntries(db));
@@ -504,8 +506,9 @@ Future<void> _refreshGuess(
   _Source source,
   TransactionFacts facts,
   ParserStamp stamp,
-  List<TxnRow>? typed,
-) async {
+  List<TxnRow>? typed, {
+  required bool doubted,
+}) async {
   final fingerprint = fingerprintOf(fingerprintKey, source.code!, source.text);
   final event = await _duplicateOf(db, fingerprint, source);
   if (event == null || !isGenericTemplateId(event.templateId)) return;
@@ -596,6 +599,7 @@ Future<void> _refreshGuess(
             );
       });
   var held =
+      doubted ||
       rival ||
       await _toldByAnotherCode(db, parser, source, facts, [
         for (final t in timed)
@@ -607,10 +611,12 @@ Future<void> _refreshGuess(
         unlisted: source.unlisted,
         templateId: templateId,
       );
+  // The row may have had no direction before this reading.
+  final reread = row.copyWith(direction: facts.direction.name);
   final asTyped =
       !held &&
       !_counted(row, event.templateId, source.channel) &&
-      await _takesTypedEntry(db, row, typed ?? await typedEntries(db));
+      await _takesTypedEntry(db, reread, typed ?? await typedEntries(db));
   held = held || asTyped;
   await (db.update(db.sourceEvents)..where((e) => e.id.equals(event.id))).write(
     _outcomeColumns(
@@ -883,6 +889,7 @@ Future<int> recordTransaction(
   required Channel channel,
   required bool unlisted,
   required String templateId,
+  bool doubted = false,
 }) async {
   final generic = isGenericTemplateId(templateId);
   final reference = facts.reference;
@@ -996,7 +1003,8 @@ Future<int> recordTransaction(
               direction: facts.direction.name,
               // An arrival that fits two payments waits in review too.
               ledgerClass:
-                  hold ||
+                  doubted ||
+                      hold ||
                       ambiguous ||
                       _isUnsure(
                         facts,

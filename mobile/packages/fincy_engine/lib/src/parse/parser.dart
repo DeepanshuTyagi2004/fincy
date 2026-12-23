@@ -458,7 +458,7 @@ final class Parser {
     final upi = group('upi');
     if (template.guarded) {
       // A shop may be called "Returned Goods": failure words count outside
-      // the payee, and the phrases that only a notice uses count anywhere.
+      // the payee. A clear failure counts anywhere.
       final outside = counterparty == null
           ? text
           : text.replaceFirst(counterparty, ' ');
@@ -466,6 +466,31 @@ final class Parser {
           template.direction == Direction.debit && _refunded.hasMatch(text) ||
           _notAPayment(outside, channel)) {
         return const Unknown(UnknownReason.noTemplate);
+      }
+      // A weak word about this payment leaves it to the generic reading. One
+      // further on closes a completed payment.
+      final amountAt = text.indexOf(group('amount')!, match.start);
+      // "Cr. to kirana@ybl. Ref:6338 timed out" is one sentence.
+      final end = sentenceEnd
+          .allMatches(text, amountAt)
+          .where((m) => !text.startsWith(_goesOn, m.end));
+      final about = text.substring(0, end.firstOrNull?.end ?? text.length);
+      if (_doubt.hasMatch(about) || _mandateNotice.hasMatch(text)) {
+        // Only the template knows this opening: without it no money moved.
+        if (!_hasMoneyWord(text.replaceFirst(_transferOpening, ''))) {
+          return const Unknown(UnknownReason.noTemplate);
+        }
+        final read = _readFallback(
+          channel,
+          fallbackBank,
+          receivedAt,
+          text,
+          bareAmount: bareAmount,
+          bankWords: bankWords,
+        );
+        return read is Parsed && _unpaid.hasMatch(about)
+            ? Parsed(read.facts, read.stamp, kind: read.kind, doubted: true)
+            : read;
       }
       // Cash is a mark only the generic reading carries.
       if (template.direction == Direction.debit && isCashWithdrawal(text)) {
@@ -836,16 +861,42 @@ final _refundOrReversal = RegExp(
   caseSensitive: false,
 );
 
-/// Said by a notice and never by a payment made: asked of a guarded
-/// template's whole text, payee included.
+/// A clear failure: asked of a guarded template's whole text, payee
+/// included.
 final _undone = RegExp(
   r'\bcould not\b|\bnot (?:be )?completed\b|\bdid not go through\b'
-  r'|\btimed out\b|\bunder process\b|\b(?:is|was|been) blocked\b'
-  r'|\bdishonou?red\b|\bon hold\b|\bsubject to\b|\bin error\b'
-  r'|\bonly after\b|\bon approval\b|\bhas requested\b|\bstanding instruction\b'
-  r'|\bdo not click\b|\bare fraud\b|\bis due\b|\bdue\. '
-  r'|\bcancel (?:before|in)\b'
-  r'|\bdebit hold\b',
+  r'|\bdishonou?red\b|\bdebit hold\b|\b(?:is|was|been) blocked\b'
+  r'|\bon approval\b|\bhas requested\b',
+  caseSensitive: false,
+);
+
+/// Words that also close completed payments ("Next EMI is due"): they count
+/// only up to the sentence with the amount, and not after "if".
+final _doubt = RegExp(
+  r'(?<!\bif\b[^.\n]{0,80})(?:\bis due\b|\bdue\. |\bcancel (?:before|in)\b'
+  r'|\bdo not click\b|\bare fraud\b|\bsubject to\b|\bon hold\b|\bin error\b'
+  r'|\btimed out\b|\bunder process\b|\bonly after\b'
+  r'|\bstanding instruction\b)',
+  caseSensitive: false,
+);
+
+final _goesOn = RegExp(r'\s*(?:to|(?:upi\s*)?ref|rrn)\b', caseSensitive: false);
+
+/// Doubt that not even the generic reading may count.
+final _unpaid = RegExp(
+  r'(?<!\bif\b[^.\n]{0,80})(?:\bis due\b|\btimed out\b)',
+  caseSensitive: false,
+);
+
+/// A mandate that can still be cancelled has not been paid.
+final _mandateNotice = RegExp(
+  r'\bmandate\b(?=[\s\S]*\bcancel (?:before|in)\b)',
+  caseSensitive: false,
+);
+
+/// The opening only the HDFC template reads as money moved.
+final _transferOpening = RegExp(
+  r'^\s*money transfer\s*:',
   caseSensitive: false,
 );
 

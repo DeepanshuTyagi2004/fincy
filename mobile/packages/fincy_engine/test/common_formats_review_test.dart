@@ -70,6 +70,19 @@ void main() {
     ]) {
       expect(narrationCouldBeCash(cash, reference), isTrue, reason: cash);
     }
+    for (final cash in [
+      'CASH WDL ATM',
+      'CASH WITHDRAWAL',
+      'TO ATM WDL',
+      'BY ATM WDL',
+      'TO CASH ATM',
+      'SELF ATM CASH',
+      'TO WITHDRAWAL TRANSFER ATM',
+    ]) {
+      expect(narrationCouldBeCash(cash, reference), isTrue, reason: cash);
+    }
+    expect(narrationCouldBeCash('CASH TEA STALL', reference), isFalse);
+    expect(narrationCouldBeCash('TO ATM WDL UPI', reference), isFalse);
     for (final shop in [
       'POS NFS STORES',
       'CHEMIST NFS STORES',
@@ -361,6 +374,65 @@ void main() {
         );
       });
     }
+  });
+
+  group('closing words do not undo a completed payment', () {
+    for (final (sender, body) in [
+      (
+        'VM-IDFCFB',
+        'Your A/C XXXXXXX1234 is debited by INR 1500.00 on 03/12/26 towards '
+            'BAJAJ FINANCE. RRN 633813409050. Next EMI is due on 03/01/27',
+      ),
+      (
+        'VM-IDFCFB',
+        'Your A/C XXXXXXX1234 is debited by INR 1500.00 on 03/12/26 to '
+            'NETFLIX. RRN 633813409051. Cancel in app',
+      ),
+      (
+        'VM-CBSSBI',
+        'Your A/C XXXXX229931 has a debit by transfer of Rs 1500.00 on '
+            '03/12/26 to KIRAN S. Do not click on suspicious links.-SBI',
+      ),
+      (
+        'VM-CBSSBI',
+        'Your A/C XXXXX229931 has credit for BY SALARY of Rs 1500.00 on '
+            '03/12/26. Bal is subject to clearing.-SBI',
+      ),
+      (
+        'VM-HDFCBK',
+        'Money Transfer:Rs 1500.00 from HDFC Bank A/c **7781 on 03-12-26 to '
+            'KIRAN S UPI: 633813409052\nIf txn timed out at merchant, call us',
+      ),
+      (
+        'VM-IDFCFB',
+        'Your A/C XXXXXXX1234 is debited by INR 1500.00 on 03/12/26 to '
+            'KIRAN S, if under process call us',
+      ),
+    ]) {
+      test(body, () async {
+        final row = (await read(sender, body)).single;
+        expect(counts(row), isTrue);
+      });
+    }
+
+    test('a payment only said to be due waits for the user', () async {
+      final row = (await read(
+        'VM-HDFCBK',
+        'INR 2,300.00 deducted from HDFC Bank A/c XX7781 on 05-DEC-26 '
+            'towards LIC OF INDIA is due. Keep balance ready',
+      )).single;
+      expect(counts(row), isFalse);
+    });
+
+    // A weak word beside the amount leaves it to the generic reading.
+    test('a weak word beside the amount never drops the message', () async {
+      final row = (await read(
+        'VM-IDFCFB',
+        'Your A/C XXXXXXX1234 is debited by INR 1500.00 on 03/12/26 to '
+            'KIRAN S in error entry of UPI Ref 633813409053',
+      )).single;
+      expect(row.accountLast4, '1234');
+    });
   });
 
   group('what follows the alert is kept', () {
@@ -769,6 +841,20 @@ void main() {
         expect(await spend(engine), 128000);
       });
     }
+
+    test('an alert with no direction before is held beside it', () async {
+      final (engine, archive) = await readBefore([
+        (
+          'VM-CENTBK',
+          'A/c XX1234 debited by Rs. 640.00 Total Bal: Rs. 900.00 CR. A/c '
+              'XX8890 credited (UPI Ref no 633813409060)-CBoI',
+        ),
+      ], type);
+      await engine.rescan(archive).drain<void>();
+      expect(await spend(engine), 64000);
+      await engine.rescan(archive).drain<void>();
+      expect(await spend(engine), 64000);
+    });
 
     test('one typed entry holds one payment', () async {
       final (engine, archive) = await readBefore([

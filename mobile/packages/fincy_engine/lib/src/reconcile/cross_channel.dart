@@ -132,10 +132,10 @@ final _cashNarration = RegExp(
 );
 
 /// Cash whatever the reference beside it: a machine gives its withdrawals 12
-/// digits too. Only where the row starts with it: inside a name, such a word
-/// may be a shop's, and so may "cash" alone.
+/// digits too. Only where the row starts with it, after words such as "TO" or
+/// "CASH": inside a name it may be a shop's, and so may "cash" alone.
 final _machineNarration = RegExp(
-  '^\\s*(?:$_machineWords)\\b(?!.*\\b(?:upi|imps|neft)\\b)',
+  '^\\s*(?:(?:to|by|self|cash|withdrawal|transfer)\\s+)*(?:$_machineWords)\\b(?!.*\\b(?:upi|imps|neft)\\b)',
   caseSensitive: false,
 );
 
