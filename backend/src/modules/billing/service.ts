@@ -106,7 +106,7 @@ export function createBillingService({ config, verifiers, now = () => new Date()
    * account takes it.
    */
   async function mayMove(em: EntityManager, purchase: PurchaseRow, userId: string, link: string): Promise<boolean> {
-    if (purchase.platform !== 'apple' || (await isDeleted(em, userId))) return false;
+    if (purchase.platform !== 'apple') return false;
     if (await isDeleted(em, purchase.user.id)) {
       return link === userId || (z.guid().safeParse(link).success && (await isDeleted(em, link)));
     }
@@ -182,8 +182,9 @@ export function createBillingService({ config, verifiers, now = () => new Date()
 
     await em.transactional(async (tem) => {
       await lockPurchase(tem, platform, storeId);
-      // Holds the caller's account before the replaced purchase is written below (see `isDeleted`).
-      await isDeleted(tem, userId);
+      // A deleted account takes nothing: nothing is written, and with no acknowledgement Google refunds it.
+      // Asked first, so the account is held before any of its rows is written (see `isDeleted`).
+      if (await isDeleted(tem, userId)) throw new HttpError(401, 'unauthorized');
       let purchase = await tem.findOne(StorePurchaseSchema, { platform, storePurchaseId: storeId }, { refresh: true });
       const moving = purchase !== null && purchase.user.id !== userId;
       const allowed = moving

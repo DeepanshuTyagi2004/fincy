@@ -420,6 +420,61 @@ describe('a sign-out while a refresh of the same session is committing', () => {
   });
 });
 
+describe('a session and a deletion or sign-out of every device at the same moment', () => {
+  async function account() {
+    const uid = `both-${++n}`;
+    const ph = phone();
+    const b = body({ idToken: fbToken({ uid, phoneNumber: ph }) });
+    const s = (await fb(b)).body;
+    const auth = { Authorization: `Bearer ${s.accessToken}` };
+    return {
+      b,
+      s,
+      userId: s.user.id as string,
+      devices: { sql: 'select 1 from devices where user_id = ? for update', params: [s.user.id] },
+      remove: () =>
+        request(t.app)
+          .delete('/v1/me')
+          .set(auth)
+          .send({ recentIdToken: fbToken({ uid, phoneNumber: ph, authAgeSec: 30 }) })
+          .then((r) => r),
+      logoutAll: () => request(t.app).post('/v1/auth/logout-all').set(auth).send({}).then((r) => r),
+    };
+  }
+  const live = (userId: string) => em().count(RefreshTokenSchema, { user: userId, revokedAt: null } as never);
+
+  // The refresh waits for the token row and the deletion comes behind it: without one lock order, a deadlock.
+  it('a refresh and an account deletion do not deadlock', async () => {
+    const a = await account();
+    const [refreshed, out] = await interleave(
+      t.db,
+      { sql: 'select 1 from refresh_tokens where user_id = ? for update', params: [a.userId] },
+      () => refreshReq(a.s.refreshToken, a.b.deviceId as string).then((r) => r),
+      a.remove,
+    );
+    expect([refreshed.status, out.status]).toEqual([200, 204]);
+    expect(await live(a.userId)).toBe(0);
+  });
+
+  it.each(['remove', 'logoutAll'] as const)('a sign-in that is committing does not outlive %s', async (how) => {
+    const a = await account();
+    // Held on its device row, the sign-in has read the account and not written its session.
+    const [signedIn, out] = await interleave(t.db, a.devices, () => fb(a.b).then((r) => r), a[how]);
+    expect([signedIn.status, out.status]).toEqual([200, 204]);
+    expect(await live(a.userId)).toBe(0);
+  });
+
+  it('a sign-in during an account deletion opens a new account', async () => {
+    const a = await account();
+    const [, signedIn] = await interleave(t.db, a.devices, a.remove, () => fb({ ...a.b, deviceId: `late-${++n}` }).then((r) => r));
+    expect(signedIn.status).toBe(200);
+    expect(signedIn.body).toMatchObject({ isNew: true });
+    expect(signedIn.body.user.id).not.toBe(a.userId);
+    expect(await live(a.userId)).toBe(0);
+    expect(await em().count(DeviceSchema, { user: a.userId, revokedAt: null } as never)).toBe(0);
+  });
+});
+
 describe('/v1/me', () => {
   async function me() {
     const b = body({ idToken: fbToken({ uid: `m-${++n}`, phoneNumber: phone() }) });

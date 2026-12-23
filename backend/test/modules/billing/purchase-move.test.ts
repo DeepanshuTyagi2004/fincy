@@ -3,7 +3,7 @@ import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { deleteAccount as softDelete } from '../../../src/modules/auth/auth.service.js';
 import { createBillingService } from '../../../src/modules/billing/service.js';
 import { cleanupDeletedAccount } from '../../../src/modules/wiring.js';
-import { appleFixture, billingHarness, googleFixture, NOW, type AppleFixture, type BillingHarness } from '../../support/billing.js';
+import { appleFixture, billingHarness, googleFixture, NOW, PACKAGE, type AppleFixture, type BillingHarness } from '../../support/billing.js';
 import { interleave } from '../../support/race.js';
 import { createDevice, createUser } from '../../support/users.js';
 
@@ -235,7 +235,6 @@ describe('an App Store subscription and a second Fincy account', () => {
 
   // Held on the device row, the deletion has erased the user row and not committed.
   it('an account being deleted as it claims a subscription is refused', async () => {
-    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
     const { a, s } = await held();
     s.lapse(a);
     await hook(s.id, 'EXPIRED');
@@ -248,9 +247,8 @@ describe('an App Store subscription and a second Fincy account', () => {
       () => deleteAccount(b),
       () => postApple(b, s.jws).then((r) => r),
     );
-    expect(res.status).toBe(409);
+    expect(res.status).toBe(401);
     expect(await ownerOf(s.id)).toBe(a);
-    warn.mockRestore();
   });
 
   // Both rows exist already, so nothing is inserted: the old row is written before the new one is applied,
@@ -277,6 +275,46 @@ describe('an App Store subscription and a second Fincy account', () => {
     expect(res.status).toBe(200);
     expect((await sql('select count(*)::int as c from entitlements where user_id = ?', [u]))[0].c).toBe(0);
     expect((await sql('select count(*)::int as c from store_purchases where user_id = ? and account_link is not null', [u]))[0].c).toBe(0);
+  });
+
+  // Held on the device row, the deletion has erased the user row and not committed.
+  it.each(['a new purchase', 'an upgrade'])('a deleted account takes nothing from %s posted during its deletion', async (what) => {
+    const u = await fresh();
+    await createDevice(h.db.orm.em.fork(), u);
+    const [old, next] = [`gone-old-${++n}`, `gone-new-${++n}`];
+    const post = async (purchaseToken: string) =>
+      request(h.app)
+        .post('/v1/purchases/google')
+        .set('Authorization', await h.bearer(u))
+        .send({ productId: 'premium_monthly', purchaseToken });
+    h.play.subs.set(old, googleFixture('active', u));
+    if (what === 'an upgrade') expect((await post(old)).status).toBe(200);
+    h.play.subs.set(next, {
+      ...googleFixture('active', u),
+      acknowledgementState: 'ACKNOWLEDGEMENT_STATE_PENDING',
+      ...(what === 'an upgrade' ? { linkedPurchaseToken: old } : {}),
+    });
+    const [, res] = await interleave(
+      h.db,
+      { sql: 'select 1 from devices where user_id = ? for update', params: [u] },
+      () => deleteAccount(u),
+      () => post(next).then((r) => r),
+    );
+    expect(res.status).toBe(401);
+    const nothing = async () => {
+      expect((await sql('select count(*)::int as c from entitlements where user_id = ?', [u]))[0].c).toBe(0);
+      expect((await sql('select count(*)::int as c from store_purchases where store_purchase_id = ?', [next]))[0].c).toBe(0);
+      // Never acknowledged, so Google refunds it.
+      expect(h.play.acked).not.toContain(next);
+    };
+    await nothing();
+    // Google's own message about it changes nothing either.
+    const data = Buffer.from(JSON.stringify({ packageName: PACKAGE, subscriptionNotification: { purchaseToken: next } })).toString('base64');
+    await createBillingService({ config: h.config, verifiers: { play: h.play, apple: h.apple }, now: () => NOW }).googleRtdn(h.db.orm.em.fork(), {
+      message: { messageId: `gone-${next}`, data },
+    });
+    expect(await outcomes()).toBe('unknown_purchase');
+    await nothing();
   });
 
   it('a Google purchase never moves', async () => {

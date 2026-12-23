@@ -79,6 +79,8 @@ async function findOrCreateUser(
     : null;
   if (byUid !== null && byPhone !== null && byUid.id !== byPhone.id) throw new HttpError(409, 'identity_conflict');
   const existing = byUid ?? byPhone;
+  // Deleted while we waited for it: look again, and the number signs up anew.
+  if (existing !== null && !(await lockLiveUser(em, existing.id))) return findOrCreateUser(em, identity);
   if (existing !== null) {
     // The number belongs to an account already linked to another Firebase identity.
     if (identity.firebaseUid && existing.firebaseUid && existing.firebaseUid !== identity.firebaseUid) {
@@ -153,6 +155,27 @@ export async function signIn(
  */
 const lockFamily = (em: EntityManager, familyId: string) =>
   em.execute('select pg_advisory_xact_lock(hashtextextended(?, 0))', [`refresh:${familyId}`]);
+
+/**
+ * The family locks of every live session of a user. Sorted, so two callers take them in the same order, and
+ * taken before the user or a token row, the order `refresh` uses.
+ */
+async function lockUserFamilies(em: EntityManager, userId: string): Promise<void> {
+  const families = await em.execute<{ family_id: string }[]>(
+    'select distinct family_id from refresh_tokens where user_id = ? and revoked_at is null order by family_id',
+    [userId],
+  );
+  for (const { family_id } of families) await lockFamily(em, family_id);
+}
+
+/**
+ * Holds a live account's row, so it is neither deleted nor signed out of every device before this transaction
+ * ends. False when it is already deleted. `no key update` leaves rows that reference the user free to be written.
+ */
+async function lockLiveUser(em: EntityManager, userId: string): Promise<boolean> {
+  const rows = await em.execute<unknown[]>('select 1 from users where id = ? and deleted_at is null for no key update', [userId]);
+  return rows.length > 0;
+}
 
 type RefreshOutcome = { ok: true; session: Session } | { ok: false; code: 'invalid_refresh' | 'refresh_reused' };
 
@@ -244,6 +267,7 @@ export async function deleteAccount(
 ): Promise<void> {
   await em.transactional(async (tem) => {
     const now = new Date();
+    await lockUserFamilies(tem, userId);
     await tem.nativeUpdate(
       UserSchema,
       { id: userId, deletedAt: null } as never,
@@ -259,9 +283,9 @@ export async function deleteAccount(
 export async function logoutAll(em: EntityManager, userId: string): Promise<void> {
   await em.transactional(async (tem) => {
     const now = new Date();
-    // Sorted, so two sign-outs of one user take the family locks in the same order.
-    const live = (await tem.find(RefreshTokenSchema, { user: userId, revokedAt: null } as never)) as any[];
-    for (const familyId of [...new Set(live.map((t) => t.familyId as string))].sort()) await lockFamily(tem, familyId);
+    await lockUserFamilies(tem, userId);
+    // Waits out a sign-in that is committing, so its session is revoked below.
+    await lockLiveUser(tem, userId);
     await tem.nativeUpdate(RefreshTokenSchema, { user: userId, revokedAt: null } as never, { revokedAt: now } as never);
     await tem.nativeUpdate(DeviceSchema, { user: userId, revokedAt: null } as never, { revokedAt: now } as never);
     await tem.nativeDelete(PushTokenSchema, { user: userId } as never);
