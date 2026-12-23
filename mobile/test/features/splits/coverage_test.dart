@@ -184,7 +184,7 @@ Future<LedgerEntry> _payment(WidgetTester tester, String payee) async =>
 
 void main() {
   group('settle up, the less travelled paths', () {
-    shellTest('a balance that turns around drops the parts and starts over', (
+    shellTest('a balance that turns around leaves the parts and their direction', (
       tester,
     ) async {
       final api = _settleApi();
@@ -193,14 +193,12 @@ void main() {
       await settleTap(tester, 'settle-how-cash');
       _balances(tester, api, [balance(rohanId, 'Rohan Mehta', -5000)]);
       await tester.pumpAndSettle();
-      expect(_key('amount-total'), findsOneWidget);
+      expect(find.text('Rohan paid you'), findsOneWidget);
       expect(
         find.text('The balance changed: you now owe Rohan ₹50.'),
         findsOneWidget,
       );
-      await settleTap(tester, 'settle-next');
-      await settleTap(tester, 'settle-how-mix');
-      expect(find.byKey(const ValueKey('settle-part-0')), findsNothing);
+      expect(_key('settle-part-0'), findsOneWidget);
     });
 
     shellTest('an extra that stops being one leaves its step', (tester) async {

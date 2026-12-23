@@ -204,6 +204,7 @@ class _SettlementDetailSheetState extends ConsumerState<SettlementDetailSheet> {
       }
       if (!mounted) return;
     }
+    final held = {for (final p in linked) p.payment.id: p.part.value};
     final picked = await showSettlePaymentPicker(
       context,
       receiving: s.paid == false,
@@ -211,7 +212,7 @@ class _SettlementDetailSheetState extends ConsumerState<SettlementDetailSheet> {
       target: s.paise,
       otherParts: 0,
       picked: {for (final p in linked) p.payment.id},
-      held: {for (final p in linked) p.payment.id: p.part.value},
+      held: held,
     );
     if (picked == null) return;
     if (picked.isEmpty) return unlinkSettlement(engine, s.linkId);
@@ -223,6 +224,7 @@ class _SettlementDetailSheetState extends ConsumerState<SettlementDetailSheet> {
         ],
         picked,
         target: s.paise,
+        held: held,
       ),
       s.paise,
     );

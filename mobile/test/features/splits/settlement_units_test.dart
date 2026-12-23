@@ -257,7 +257,8 @@ void main() {
         // Unticking drops that payment only.
         final less = takePayments(got, [part], target: 10000);
         expect([for (final p in less) p.payment?.id], [null, 2]);
-        expect(paymentParts(less), {2: Paise(5000)});
+        // Still short, so the kept one grows to what it has left.
+        expect(paymentParts(less), {2: Paise(8000)});
       },
     );
   });

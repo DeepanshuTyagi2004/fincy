@@ -392,7 +392,9 @@ void main() {
     await _fillSplit(tester);
     await _tap(tester, find.text('Paid by you · split equally'));
     await _tap(tester, find.byKey(const ValueKey('split-how-tab-1')));
+    // Every row typed: nothing is left to share with someone added.
     await splitPadType(tester, 'me', '60');
+    await splitPadType(tester, rohanId, '40');
     await _tap(tester, find.byKey(const ValueKey('split-how-done')));
     await _tap(tester, _chip('Priya Nair'));
     await _tap(tester, find.text('Save split'));

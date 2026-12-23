@@ -69,7 +69,11 @@ Widget groupErrorState(
 
 /// How the page's Save reaches the name field below it.
 class GroupNameSave {
-  Future<bool> Function()? save;
+  /// Saves the name, then leaves the page; only once, however often asked.
+  Future<void> Function()? leave;
+
+  /// True while a leave waits for the name to be saved.
+  final sending = ValueNotifier(false);
 }
 
 class _SettingsPage extends StatelessWidget {
@@ -91,15 +95,22 @@ class _SettingsPage extends StatelessWidget {
             onBack: leave,
             // Save leaves only once the name is saved. Back saves too, and
             // says so when that fails; back again drops the change.
-            action: TextButton(
-              key: const ValueKey('group-settings-save'),
-              onPressed: () async {
-                final navigator = Navigator.of(context);
-                if (await name.save?.call() ?? true) {
-                  if (context.mounted) navigator.pop();
-                }
-              },
-              child: Text(l10n.groupSettingsSave),
+            action: ValueListenableBuilder(
+              valueListenable: name.sending,
+              builder: (context, sending, _) => TextButton(
+                key: const ValueKey('group-settings-save'),
+                onPressed: sending
+                    ? null
+                    : () => name.leave == null
+                          ? Navigator.of(context).pop()
+                          : name.leave!(),
+                child: sending
+                    ? const SizedBox.square(
+                        dimension: Space.s16,
+                        child: CircularProgressIndicator(),
+                      )
+                    : Text(l10n.groupSettingsSave),
+              ),
             ),
           ),
           Expanded(
@@ -219,6 +230,26 @@ class _SettingsBodyState extends ConsumerState<_SettingsBody> {
   }
 
   void _refresh() => refreshSplits(ref);
+
+  bool _leaving = false;
+
+  /// Back and Save: waits for the name, then leaves once. Stays when the name
+  /// cannot be saved.
+  Future<void> _leavePage() async {
+    if (_leaving) return;
+    _leaving = true;
+    final sending = widget.name?.sending;
+    final navigator = Navigator.of(context);
+    sending?.value = true;
+    final saved = await _saveName();
+    if (!mounted) return;
+    if (saved) {
+      navigator.pop();
+    } else {
+      _leaving = false;
+      sending?.value = false;
+    }
+  }
 
   /// Sends a changed name; true once nothing is left to save. An empty name
   /// is put back.
@@ -369,7 +400,7 @@ class _SettingsBodyState extends ConsumerState<_SettingsBody> {
     final colors = context.fincyColors;
     final text = Theme.of(context).textTheme;
     final others = _group.members.where((m) => m.userId != widget.me).toList();
-    widget.name?.save = _saveName;
+    widget.name?.leave = _leavePage;
     return ValueListenableBuilder(
       valueListenable: _name,
       // A changed name holds a back until it is saved; one already refused
@@ -381,14 +412,13 @@ class _SettingsBodyState extends ConsumerState<_SettingsBody> {
               typed.isEmpty ||
               typed == (_saved ?? _group.name) ||
               typed == _refused,
-          onPopInvokedWithResult: (didPop, _) async {
+          onPopInvokedWithResult: (didPop, _) {
             if (didPop) {
               _left = true;
               if (typed != _refused) unawaited(_saveName());
               return;
             }
-            final navigator = Navigator.of(context);
-            if (await _saveName() && mounted) navigator.pop();
+            unawaited(_leavePage());
           },
           child: child!,
         );

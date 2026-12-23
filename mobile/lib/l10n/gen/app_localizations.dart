@@ -13902,6 +13902,12 @@ abstract class AppLocalizations {
   /// **'No name'**
   String get statementNoName;
 
+  /// No description provided for @settleChangedCancelOut.
+  ///
+  /// In en, this message translates to:
+  /// **'The balance changed: debts in your groups now cancel out.'**
+  String get settleChangedCancelOut;
+
   /// No description provided for @settleChangedSquare.
   ///
   /// In en, this message translates to:

@@ -8782,6 +8782,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get statementNoName => 'No name';
 
   @override
+  String get settleChangedCancelOut =>
+      'The balance changed: debts in your groups now cancel out.';
+
+  @override
   String get settleChangedSquare =>
       'The balance changed: you are all square now.';
 

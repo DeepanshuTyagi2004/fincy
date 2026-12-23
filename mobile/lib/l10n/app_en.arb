@@ -9443,6 +9443,7 @@
   "@statementTickAll": {"description": "Ticks every missing payment."},
   "statementNoName": "No name",
   "@statementNoName": {"description": "A statement line with no payee."},
+  "settleChangedCancelOut": "The balance changed: debts in your groups now cancel out.",
   "settleChangedSquare": "The balance changed: you are all square now.",
   "settleChangedTheyOwe": "The balance changed: {name} now owes you {amount}.",
   "@settleChangedTheyOwe": {"placeholders": {"name": {"type": "String"}, "amount": {"type": "String"}}},

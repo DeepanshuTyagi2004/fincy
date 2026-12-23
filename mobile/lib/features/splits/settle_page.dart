@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:uuid/uuid.dart';
 
+import '../../app/api/api_exception.dart';
 import '../../app/format.dart';
 import '../../app/providers.dart';
 import '../../app/theme/fincy_colors.dart';
@@ -29,6 +30,7 @@ import '../transaction/txn_tile.dart';
 import 'pending_people.dart';
 import 'people_repository.dart';
 import 'person_view.dart';
+import 'save_tries.dart';
 import 'settle_parts.dart';
 import 'settle_payment_picker.dart';
 import 'settlement_link.dart';
@@ -169,22 +171,32 @@ class _FlowState extends ConsumerState<_Flow> {
     final was = old.person.net;
     final now = _person.net;
     // Recording changes it too: the page is leaving then.
-    if (was == now || _busy) return;
+    if (_busy || (was == now && old.person.cancelsOut == _person.cancelsOut)) {
+      return;
+    }
     _netChanged = true;
+    // A settle-up sent with no answer is retried as it was sent.
+    if (_sentDue != null) return;
+    _followBalance(was);
+  }
+
+  /// Fits the form to a balance that was [was] when it was last read.
+  void _followBalance(int was) {
+    final now = _person.net;
     // What to do with an extra was chosen against the old balance.
     _over = null;
     if (_steps.length == 1) {
       if (_calc.paise == (was == 0 ? null : was.abs())) {
         _calc = AmountCalc(initialPaise: now.abs());
       }
-    } else if (was.sign * now.sign < 0) {
-      // Who pays whom turned around: the payments picked no longer fit.
-      _parts = [];
-      _steps.removeRange(1, _steps.length);
-    } else if (_steps.last == _Step.confirm && _overDue) {
-      _steps[_steps.length - 1] = _Step.extra;
-    } else if (_steps.last == _Step.extra && !_overDue) {
-      _steps.removeLast();
+    } else {
+      // The extra step is put back only where there is still one to ask about.
+      final asked = _steps.last == _Step.extra || _steps.last == _Step.confirm;
+      _steps.remove(_Step.extra);
+      if (asked && _overDue) {
+        if (_steps.last == _Step.confirm) _steps.removeLast();
+        _steps.add(_Step.extra);
+      }
     }
   }
 
@@ -196,12 +208,24 @@ class _FlowState extends ConsumerState<_Flow> {
   }
 
   PersonView get _person => widget.person;
-  bool get _iOwe => _person.net < 0;
+
+  /// Who pays whom: the balance's on the amount step, then what was entered
+  /// there. It is never turned round under the user.
+  bool _paid = false;
+
+  /// What was owed when a record was sent that has no answer yet.
+  int? _sentDue;
+
+  bool get _iOwe =>
+      _steps.length > 1 || _sentDue != null ? _paid : _person.net < 0;
   String get _first => firstName(_person.name);
   int get _sum => partsTotal(_parts);
 
-  /// What is owed; with nothing owed, what is being recorded.
-  int get _due => _person.net == 0 ? _target : _person.net.abs();
+  /// What is owed the way being recorded.
+  int get _owed => _iOwe ? -_person.net : _person.net;
+
+  /// What is owed; with nothing owed that way, what is being recorded.
+  int get _due => _sentDue ?? (_owed > 0 ? _owed : _target);
 
   bool get _overDue => _sum > _due;
 
@@ -253,7 +277,21 @@ class _FlowState extends ConsumerState<_Flow> {
     }
   });
 
-  void _changed() => _over = null;
+  void _changed() {
+    _over = null;
+    _sentDue = null;
+  }
+
+  /// Leaves the amount step for [paise], keeping which way it was entered.
+  void _enter(int paise) {
+    final paid = _iOwe;
+    if (paise != _target || paid != _paid) {
+      _parts = [];
+      _changed();
+    }
+    _target = paise;
+    _paid = paid;
+  }
 
   Future<void> _pickPayments() async {
     final picked = await showSettlePaymentPicker(
@@ -410,6 +448,12 @@ class _FlowState extends ConsumerState<_Flow> {
     final container = ProviderScope.containerOf(context, listen: false);
     final person = _person;
     final groupId = widget.groupId;
+    final net = person.net;
+    // Fixed now, so a retry says the same. A cancel-out has no amount to hold.
+    if (paise > 0 && !person.pending) {
+      _sentDue = _due;
+      _day = _date;
+    }
     setState(() {
       _busy = true;
       _error = null;
@@ -455,6 +499,12 @@ class _FlowState extends ConsumerState<_Flow> {
       } else if (mounted) {
         setState(() {
           _busy = false;
+          if (_person.net != net) _netChanged = true;
+          // Refused: nothing is saved, so the balance speaks again.
+          if (e is ApiException && answersClientId(e)) {
+            _sentDue = null;
+            if (_person.net != net) _followBalance(net);
+          }
           _notConnected = isNotConnected(e);
           _error = _notConnected
               ? null
@@ -489,6 +539,7 @@ class _FlowState extends ConsumerState<_Flow> {
   }
 
   String _changedLine(AppLocalizations l10n) {
+    if (_person.cancelsOut) return l10n.settleChangedCancelOut;
     final net = _person.net;
     if (net == 0) return l10n.settleChangedSquare;
     final amount = _money(net.abs());
@@ -499,7 +550,7 @@ class _FlowState extends ConsumerState<_Flow> {
 
   /// What is still open after [paid], in the direction of this settle-up. From
   /// the real balance: with nothing owed, any payment leaves one owing.
-  int _leftAfter(int paid) => _person.net.abs() - paid;
+  int _leftAfter(int paid) => _owed - paid;
 
   /// What the balance reads after this settle-up.
   String _after(AppLocalizations l10n, int left) {
@@ -602,7 +653,8 @@ class _FlowState extends ConsumerState<_Flow> {
   (Widget, List<Widget>) _amountStep(AppLocalizations l10n) {
     final person = _person;
     final net = person.net;
-    final cancelsOut = person.cancelsOut;
+    // A record with no answer is offered again, whatever the balance says now.
+    final cancelsOut = person.cancelsOut && _sentDue == null;
     final paise = _calc.paise;
     final String state;
     if (cancelsOut) {
@@ -656,7 +708,12 @@ class _FlowState extends ConsumerState<_Flow> {
         Text(state, textAlign: TextAlign.center, style: _small),
         if (!cancelsOut) ...[
           const SizedBox(height: Space.s24),
-          AmountPad(onKey: (key) => setState(() => _calc = _calc.press(key))),
+          AmountPad(
+            onKey: (key) => setState(() {
+              _calc = _calc.press(key);
+              _sentDue = null;
+            }),
+          ),
         ],
       ],
     );
@@ -674,16 +731,13 @@ class _FlowState extends ConsumerState<_Flow> {
       next = paise == null
           ? null
           : () {
-              if (paise != _target) {
-                _parts = [];
-                _changed();
-              }
-              _target = paise;
+              _enter(paise);
               _go(_Step.how);
             };
     }
     // The whole balance: recorded in one tap, the steps only on asking.
-    final quick = !cancelsOut && !person.pending && paise == net.abs();
+    final quick =
+        !cancelsOut && !person.pending && paise == (_sentDue ?? net.abs());
     return (
       body,
       [
@@ -694,10 +748,12 @@ class _FlowState extends ConsumerState<_Flow> {
             onPressed: _busy
                 ? null
                 : () {
+                    final paid = _iOwe;
                     _parts = [];
-                    _changed();
+                    _over = null;
                     _target = paise!;
-                    _record(paise, paid: _iOwe);
+                    _paid = paid;
+                    _record(paise, paid: paid);
                   },
           ),
           FincyButton(

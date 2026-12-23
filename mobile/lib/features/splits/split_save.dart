@@ -156,6 +156,18 @@ class SplitSaver {
     return linked;
   }
 
+  /// Whether the settle-up [savedId] is known to be deleted. False when the
+  /// server does not say (an older one) or cannot be asked.
+  Future<bool> _isDeleted(String? savedId) async {
+    if (savedId == null) return false;
+    try {
+      return (await _ref.read(splitsRepositoryProvider).settlement(savedId))
+          .deleted;
+    } on Object {
+      return false;
+    }
+  }
+
   /// Records a settle-up with [person]: on the server for a Fincy user (and
   /// links the payments in [parts] to it, on this phone only), on this device
   /// for anyone else. [paid]: the user paid them. [clientId] is the form's id;
@@ -186,18 +198,32 @@ class SplitSaver {
     } else {
       final repo = _ref.read(splitsRepositoryProvider);
       final tries = SaveTries(_ref.read(keyStoreProvider));
-      final id = await tries.idFor(person.id, fresh: clientId);
-      final Settlement saved;
+      var id = await tries.idFor(person.id, fresh: clientId);
+      Future<Settlement> send() => repo.settle(
+        withUserId: person.id,
+        paise: paise,
+        paid: paid,
+        groupId: groupId,
+        occurredOn: day,
+        note: note,
+        clientId: id,
+      );
+      // The earlier try got through and was deleted since: save it again.
+      Future<Settlement> sendAgain() async {
+        await tries.forget(id);
+        id = await tries.idFor(person.id, fresh: const Uuid().v4());
+        return send();
+      }
+
+      Settlement saved;
       try {
-        saved = await repo.settle(
-          withUserId: person.id,
-          paise: paise,
-          paid: paid,
-          groupId: groupId,
-          occurredOn: day,
-          note: note,
-          clientId: id,
-        );
+        try {
+          saved = await send();
+          if (saved.deleted) saved = await sendAgain();
+        } on ApiException catch (e) {
+          if (!isAlreadySaved(e) || !await _isDeleted(e.settlementId)) rethrow;
+          saved = await sendAgain();
+        }
       } on ApiException catch (e) {
         if (isAlreadySaved(e) && parts.isNotEmpty) {
           // The earlier try was saved and its payments never linked.
