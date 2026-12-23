@@ -1515,6 +1515,11 @@ class AppLocalizationsEn extends AppLocalizations {
   String get transactionsCategoryAll => 'All categories';
 
   @override
+  String transactionsSubcategoryAll(String category) {
+    return 'All $category';
+  }
+
+  @override
   String get transactionsEmptyTitle => 'No transactions yet';
 
   @override
@@ -6654,4 +6659,315 @@ class AppLocalizationsEn extends AppLocalizations {
     );
     return '$_temp0';
   }
+
+  @override
+  String categoryWithSubcategory(String category, String subcategory) {
+    return '$category · $subcategory';
+  }
+
+  @override
+  String get subcategoryNotSet => 'Not set';
+
+  @override
+  String subcategoryJust(String category) {
+    return 'Just $category';
+  }
+
+  @override
+  String get subcategoryAdd => '+ Add';
+
+  @override
+  String get subcategoryAddAction => 'Add subcategory';
+
+  @override
+  String get subcategoryNewTitle => 'New subcategory';
+
+  @override
+  String get subcategoryEditTitle => 'Rename subcategory';
+
+  @override
+  String subcategoryListTooltip(String name) {
+    return 'Subcategories of $name';
+  }
+
+  @override
+  String get subcategoryEmpty => 'No subcategories yet.';
+
+  @override
+  String subcategoryDeleteMessage(String category) {
+    return 'Its payments and rules stay in $category.';
+  }
+
+  @override
+  String get subcategoryDeleteAction => 'Delete';
+
+  @override
+  String get subFoodDelivery => 'Delivery';
+
+  @override
+  String get subFoodRestaurant => 'Restaurant';
+
+  @override
+  String get subFoodCafe => 'Cafe';
+
+  @override
+  String get subFoodSnacks => 'Snacks & sweets';
+
+  @override
+  String get subGroceriesQuickDelivery => 'Quick delivery';
+
+  @override
+  String get subGroceriesFruitVeg => 'Fruit & vegetables';
+
+  @override
+  String get subGroceriesDairy => 'Milk & dairy';
+
+  @override
+  String get subGroceriesMeatFish => 'Meat & fish';
+
+  @override
+  String get subTransportAuto => 'Auto';
+
+  @override
+  String get subTransportCab => 'Cab';
+
+  @override
+  String get subTransportBikeTaxi => 'Bike taxi';
+
+  @override
+  String get subTransportMetro => 'Metro';
+
+  @override
+  String get subTransportBus => 'Bus';
+
+  @override
+  String get subTransportTrain => 'Train';
+
+  @override
+  String get subTransportParkingToll => 'Parking & toll';
+
+  @override
+  String get subTransportRental => 'Rental';
+
+  @override
+  String get subFuelPetrol => 'Petrol';
+
+  @override
+  String get subFuelDiesel => 'Diesel';
+
+  @override
+  String get subFuelCng => 'CNG';
+
+  @override
+  String get subFuelEvCharging => 'EV charging';
+
+  @override
+  String get subShoppingClothes => 'Clothes & shoes';
+
+  @override
+  String get subShoppingElectronics => 'Electronics';
+
+  @override
+  String get subShoppingHome => 'Home';
+
+  @override
+  String get subShoppingJewellery => 'Jewellery';
+
+  @override
+  String get subShoppingOnline => 'Online';
+
+  @override
+  String get subRentHouse => 'House rent';
+
+  @override
+  String get subRentPgHostel => 'PG & hostel';
+
+  @override
+  String get subRentMaintenance => 'Maintenance';
+
+  @override
+  String get subRentDeposit => 'Deposit';
+
+  @override
+  String get subUtilitiesElectricity => 'Electricity';
+
+  @override
+  String get subUtilitiesWater => 'Water';
+
+  @override
+  String get subUtilitiesGas => 'Gas';
+
+  @override
+  String get subSubscriptionsVideo => 'Video';
+
+  @override
+  String get subSubscriptionsMusic => 'Music';
+
+  @override
+  String get subSubscriptionsApps => 'Apps & software';
+
+  @override
+  String get subSubscriptionsNews => 'News & reading';
+
+  @override
+  String get subEntertainmentMovies => 'Movies';
+
+  @override
+  String get subEntertainmentGames => 'Games';
+
+  @override
+  String get subEntertainmentEvents => 'Events';
+
+  @override
+  String get subEntertainmentOutings => 'Outings';
+
+  @override
+  String get subTravelFlights => 'Flights';
+
+  @override
+  String get subTravelHotels => 'Hotels';
+
+  @override
+  String get subTravelTrain => 'Train';
+
+  @override
+  String get subTravelBus => 'Bus';
+
+  @override
+  String get subTravelTours => 'Tours';
+
+  @override
+  String get subHealthDoctor => 'Doctor';
+
+  @override
+  String get subHealthMedicine => 'Medicine';
+
+  @override
+  String get subHealthTests => 'Tests';
+
+  @override
+  String get subHealthHospital => 'Hospital';
+
+  @override
+  String get subInvestmentsMutualFunds => 'Mutual funds';
+
+  @override
+  String get subInvestmentsStocks => 'Stocks';
+
+  @override
+  String get subInvestmentsGold => 'Gold';
+
+  @override
+  String get subInvestmentsDeposits => 'Deposits';
+
+  @override
+  String get subPhoneInternetMobile => 'Mobile';
+
+  @override
+  String get subPhoneInternetBroadband => 'Broadband';
+
+  @override
+  String get subPhoneInternetTv => 'TV & DTH';
+
+  @override
+  String get subEducationFees => 'Fees';
+
+  @override
+  String get subEducationCourses => 'Courses';
+
+  @override
+  String get subEducationBooks => 'Books';
+
+  @override
+  String get subPersonalCareSalon => 'Salon';
+
+  @override
+  String get subPersonalCareSpa => 'Spa';
+
+  @override
+  String get subPersonalCareCosmetics => 'Cosmetics';
+
+  @override
+  String get subFitnessGym => 'Gym';
+
+  @override
+  String get subFitnessSports => 'Sports';
+
+  @override
+  String get subFitnessYoga => 'Yoga';
+
+  @override
+  String get subHomeCareRepairs => 'Repairs';
+
+  @override
+  String get subHomeCareFurniture => 'Furniture';
+
+  @override
+  String get subHomeCareAppliances => 'Appliances';
+
+  @override
+  String get subHouseholdHelpMaid => 'Maid';
+
+  @override
+  String get subHouseholdHelpCook => 'Cook';
+
+  @override
+  String get subHouseholdHelpLaundry => 'Laundry';
+
+  @override
+  String get subVehicleService => 'Service';
+
+  @override
+  String get subVehicleWash => 'Wash';
+
+  @override
+  String get subVehicleParts => 'Parts';
+
+  @override
+  String get subKidsSchool => 'School';
+
+  @override
+  String get subKidsToys => 'Toys';
+
+  @override
+  String get subKidsChildcare => 'Childcare';
+
+  @override
+  String get subPetsFood => 'Food';
+
+  @override
+  String get subPetsVet => 'Vet';
+
+  @override
+  String get subPetsGrooming => 'Grooming';
+
+  @override
+  String get subInsuranceHealth => 'Health';
+
+  @override
+  String get subInsuranceLife => 'Life';
+
+  @override
+  String get subInsuranceVehicle => 'Vehicle';
+
+  @override
+  String get subLoanEmiHome => 'Home loan';
+
+  @override
+  String get subLoanEmiVehicle => 'Vehicle loan';
+
+  @override
+  String get subLoanEmiPersonal => 'Personal loan';
+
+  @override
+  String get subLoanEmiCard => 'Card EMI';
+
+  @override
+  String get subTaxesFeesIncomeTax => 'Income tax';
+
+  @override
+  String get subTaxesFeesBankCharges => 'Bank charges';
+
+  @override
+  String get subTaxesFeesFines => 'Fines';
 }

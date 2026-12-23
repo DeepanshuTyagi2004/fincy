@@ -9,7 +9,7 @@ import 'package:fincy/features/sorting/question_parts.dart';
 import 'package:fincy/features/transaction/txn_tile.dart';
 import 'package:fincy_engine/fincy_engine.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter/semantics.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -19,6 +19,7 @@ import '../../support/profile_harness.dart';
 import '../../support/pump_fincy.dart' show smallPhone;
 import '../../support/questions.dart';
 import '../../support/shell_harness.dart';
+import '../../support/pick_just.dart';
 
 class _Log {
   final answers = <(String, bool)>[];
@@ -290,6 +291,28 @@ void main() {
       expect(t.widget<Switch>(find.byType(Switch)).value, isTrue);
     });
 
+    for (final scale in [1.0, 2.0]) {
+      testWidgets('a subcategory match stays readable at 320 dp, text $scale', (
+        t,
+      ) async {
+        await _mount(
+          t,
+          question(),
+          flipped: true,
+          textScale: scale,
+          size: smallPhone,
+        );
+        await t.enterText(find.byKey(const ValueKey('back-search')), 'bike t');
+        await t.pumpAndSettle();
+        final label = find.text('Transport · Bike taxi');
+        expect(
+          t.renderObject<RenderParagraph>(label).didExceedMaxLines,
+          isFalse,
+        );
+        expect(t.takeException(), isNull);
+      });
+    }
+
     testWidgets('the chip of the guess is the selected one', (t) async {
       final handle = t.ensureSemantics();
       await _mount(t, question(), flipped: true);
@@ -331,7 +354,7 @@ void main() {
       await t.pumpAndSettle();
       expect(_t('Just this payment'), findsNothing);
       expect(find.byKey(const ValueKey('cat-scope-0')), findsNothing);
-      await t.tap(find.byKey(const ValueKey('cat-shopping')));
+      await pickJust(t, 'shopping');
       await t.pumpAndSettle();
       expect(log.answers, [('shopping', false)]);
     });
@@ -383,7 +406,7 @@ void main() {
       await t.tap(find.byKey(const ValueKey('back-more')));
       await t.pumpAndSettle();
       expect(_t('Choose a category'), findsOneWidget);
-      await t.tap(find.byKey(const ValueKey('cat-shopping')));
+      await pickJust(t, 'shopping');
       await t.pumpAndSettle();
       expect(log.answers, [('shopping', true)]);
       expect(log.scopes, [true]);
@@ -395,7 +418,7 @@ void main() {
       final log = await _mount(t, question(), flipped: true);
       await t.tap(find.byKey(const ValueKey('back-more')));
       await t.pumpAndSettle();
-      await t.tap(find.byKey(const ValueKey('cat-shopping')));
+      await pickJust(t, 'shopping');
       await t.pump();
       await t.pump(const Duration(milliseconds: 100));
       expect(find.byType(BottomSheet), findsOneWidget);
@@ -413,7 +436,7 @@ void main() {
       );
       await t.tap(find.byKey(const ValueKey('back-more')));
       await t.pumpAndSettle();
-      await t.tap(find.byKey(const ValueKey('cat-shopping')));
+      await pickJust(t, 'shopping');
       await t.pump();
       await t.pump(const Duration(milliseconds: 1));
       expect(log.answers, [('shopping', true)]);

@@ -37,7 +37,7 @@ Future<bool> answerToday(
       ?.where((t) => t.entry.id == id)
       .firstOrNull;
   if (live == null) return false;
-  final chosen = yes ? p.category : category;
+  final chosen = yes ? p.entry.pick : category;
   if (chosen == null) return false;
   final engine = ref.read(engineProvider);
   final l10n = AppLocalizations.of(messenger.context);
@@ -89,11 +89,12 @@ enum TodayWrite {
   once,
 }
 
-/// How the answer [category] for [p] is written: confirming the category the
-/// payment is already sorted into only marks it handled; else, with [always]
-/// and a payee, it is a rule; else it is this payment's own category.
+/// How the answer [category] (a category or a pick) for [p] is written:
+/// confirming what the payment is already sorted into only marks it handled;
+/// else, with [always] and a payee, it is a rule; else it is this payment's
+/// own category.
 TodayWrite _writeOf(TodayPayment p, String category, bool always) {
-  if (p.sorted && category == p.category) return TodayWrite.confirmed;
+  if (p.sorted && category == p.entry.pick) return TodayWrite.confirmed;
   return always && p.question.rulePattern != null
       ? TodayWrite.rule
       : TodayWrite.once;
@@ -124,10 +125,11 @@ Future<TodayWrite> writeTodayAnswer(
   return how;
 }
 
-/// What a right swipe or **Yes** says yes to: the category the payment is
-/// sorted into, else Fincy's guess; null when there is neither.
+/// What a right swipe or **Yes** says yes to: the pick the payment is sorted
+/// into (so its subcategory stays), else Fincy's guess; null when there is
+/// neither.
 String? todayAnswerOf(TodayPayment p) =>
-    p.sorted ? p.category : p.question.guess;
+    p.sorted ? p.entry.pick : p.question.guess;
 
 /// [answerToday] with a picked [category] (the Yes pill of a sorted payment
 /// picks its own category: that is a plain confirm).
@@ -144,7 +146,7 @@ Future<bool> applyToday(
   p,
   category: category,
   always: always,
-  yes: p.sorted && category == p.category,
+  yes: p.sorted && category == p.entry.pick,
   onUndo: onUndo,
 );
 

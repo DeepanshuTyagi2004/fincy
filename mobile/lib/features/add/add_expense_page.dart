@@ -1,4 +1,5 @@
-import 'package:fincy_engine/fincy_engine.dart' show Direction, Paise;
+import 'package:fincy_engine/fincy_engine.dart'
+    show Direction, Paise, splitPick;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -9,6 +10,7 @@ import '../../app/category_order.dart';
 import '../../app/format.dart';
 import '../../app/providers.dart';
 import '../../app/routes.dart';
+import '../../app/subcategories.dart';
 import '../../app/theme/fincy_colors.dart';
 import '../../app/theme/home_tokens.dart';
 import '../../app/theme/tokens.dart';
@@ -19,6 +21,8 @@ import '../../widgets/fincy_button.dart';
 import '../../widgets/fincy_scaffold.dart';
 import '../../widgets/screen_header.dart';
 import '../categories/category_editor.dart';
+import '../categories/subcategory_chips.dart';
+import '../categories/subcategory_editor.dart';
 import '../shell/fincy_snack.dart';
 import 'entry_details_form.dart';
 import '../../widgets/fincy_card.dart';
@@ -83,6 +87,8 @@ class AddExpensePage extends ConsumerStatefulWidget {
 class _AddExpensePageState extends ConsumerState<AddExpensePage> {
   /// Whole rupees typed so far, no leading zeros.
   String _digits = '';
+
+  /// A category, or a pick with a subcategory of it.
   late String _category = _received ? 'from_people' : kCategories.first;
   late bool _received = widget.prefill.direction == Direction.credit;
   bool _saving = false;
@@ -180,7 +186,7 @@ class _AddExpensePageState extends ConsumerState<AddExpensePage> {
     final DateTime occurredAt = _at ?? ref.read(nowProvider);
     // With no name of its own the entry is titled by its category.
     final label = _details.name.isEmpty
-        ? categoryLabel(l10n, _category)
+        ? categoryLabel(l10n, splitPick(_category).category)
         : _details.name;
     setState(() => _saving = true);
     try {
@@ -234,6 +240,11 @@ class _AddExpensePageState extends ConsumerState<AddExpensePage> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final colors = context.fincyColors;
+    final category = splitPick(_category).category;
+    void choose(String pick) => setState(() => _category = pick);
+    // Rebuilds when the user's own subcategories arrive or change.
+    ref.watch(customSubcategoriesProvider);
+    final chips = !_received && subcategoriesOf(category).isNotEmpty;
     final empty = _amount.value == 0;
     final shown = formatRupees(
       _amount,
@@ -331,14 +342,26 @@ class _AddExpensePageState extends ConsumerState<AddExpensePage> {
                         ),
                         const SizedBox(height: Space.s16),
                         _CategoryChips(
-                          selected: _category,
+                          selected: category,
                           categories: _received
                               ? incomeChoices('from_people')
                               : null,
-                          onChanged: (c) => setState(() => _category = c),
+                          onChanged: choose,
                         ),
+                        if (chips)
+                          SubcategoryChips(
+                            category: category,
+                            current: _category,
+                            onPick: choose,
+                            onAdd: () =>
+                                addSubcategory(context, category, choose),
+                            oneRow: true,
+                          ),
                         const SizedBox(height: Space.s16),
                         _Keypad(
+                          keyHeight: chips
+                              ? AddTokens.compactKeyHeight
+                              : AddTokens.keyHeight,
                           onKeys: _type,
                           onBackspace: _backspace,
                           backspaceLabel: l10n.addBackspace,
@@ -554,11 +577,13 @@ class _Pill extends StatelessWidget {
 
 class _Keypad extends StatelessWidget {
   const _Keypad({
+    required this.keyHeight,
     required this.onKeys,
     required this.onBackspace,
     required this.backspaceLabel,
   });
 
+  final double keyHeight;
   final ValueChanged<String> onKeys;
   final VoidCallback onBackspace;
   final String backspaceLabel;
@@ -567,6 +592,7 @@ class _Keypad extends StatelessWidget {
   Widget build(BuildContext context) {
     Widget key(String label) => _Key(
       key: ValueKey('key-$label'),
+      height: keyHeight,
       semantics: label,
       onTap: () => onKeys(label),
       child: Text(label, style: Theme.of(context).textTheme.titleLarge),
@@ -580,6 +606,7 @@ class _Keypad extends StatelessWidget {
         key('0'),
         _Key(
           key: const ValueKey('key-back'),
+          height: keyHeight,
           semantics: backspaceLabel,
           onTap: onBackspace,
           child: const Icon(Icons.backspace_outlined),
@@ -607,11 +634,13 @@ class _Keypad extends StatelessWidget {
 class _Key extends StatelessWidget {
   const _Key({
     super.key,
+    required this.height,
     required this.semantics,
     required this.onTap,
     required this.child,
   });
 
+  final double height;
   final String semantics;
   final VoidCallback onTap;
   final Widget child;
@@ -626,7 +655,7 @@ class _Key extends StatelessWidget {
         radius: Radii.card,
         onTap: onTap,
         child: SizedBox(
-          height: AddTokens.keyHeight,
+          height: height,
           child: Center(child: child),
         ),
       ),

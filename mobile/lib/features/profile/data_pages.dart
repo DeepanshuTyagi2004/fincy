@@ -6,7 +6,6 @@ import 'package:go_router/go_router.dart';
 
 import '../../app/auth/entitlement.dart';
 import '../../app/categories.dart';
-import '../../app/category_order.dart';
 import '../../app/format.dart';
 import '../../app/providers.dart';
 import '../../app/routes.dart';
@@ -21,7 +20,7 @@ import '../../widgets/list_row.dart';
 import '../../widgets/locked_card.dart';
 import '../../widgets/pill.dart';
 import '../../widgets/states.dart';
-import '../categories/category_editor.dart';
+import '../categories/category_picker.dart';
 import 'ledger_insights.dart';
 import 'profile_frame.dart';
 import 'profile_providers.dart';
@@ -57,38 +56,35 @@ class _RulesPageState extends ConsumerState<RulesPage> {
     ref.invalidate(rulesProvider);
   }
 
+  /// Opens the category picker with [current] marked. Resolves with the pick,
+  /// or null when dismissed.
+  Future<String?> _pickCategory(String title, String current) =>
+      showFincyBottomSheet<String>(
+        context,
+        title: title,
+        builder: (sheet) {
+          void pop(String pick) => Navigator.of(sheet).pop(pick);
+          return OpenCategory(
+            current: current,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                CustomCategoryPills(current: current, onPick: pop),
+                CategoryRows(current: current, onPick: pop),
+              ],
+            ),
+          );
+        },
+      );
+
   /// Asks for a new category and saves the rule under it.
   Future<void> _edit(CategoryRule rule) async {
     final l10n = AppLocalizations.of(context);
-    final order = customFirst(ref.read(categoryOrderProvider));
-    final picked = await showFincyBottomSheet<String>(
-      context,
-      title: l10n.rulesEditTitle(rule.pattern),
-      builder: (context) => Wrap(
-        spacing: Space.s8,
-        runSpacing: Space.s8,
-        children: [
-          for (final key in order)
-            ChoiceChip(
-              label: Text(categoryLabel(l10n, key)),
-              selected: key == rule.category,
-              onSelected: (_) => Navigator.of(context).pop(key),
-            ),
-          ActionChip(
-            key: const ValueKey('rule-edit-new-category'),
-            avatar: const Icon(Icons.add_rounded),
-            label: Text(l10n.categoryNew),
-            onPressed: () async {
-              final made = await showCategoryEditor(context);
-              if (made != null && context.mounted) {
-                Navigator.of(context).pop(made.id);
-              }
-            },
-          ),
-        ],
-      ),
+    final picked = await _pickCategory(
+      l10n.rulesEditTitle(rule.pattern),
+      rule.pick,
     );
-    if (picked == null || picked == rule.category || !mounted) return;
+    if (picked == null || picked == rule.pick || !mounted) return;
     final ok = await runGuarded(
       context,
       () => ref.read(engineProvider).upsertRule(rule.pattern, picked),
@@ -176,30 +172,21 @@ class _RulesPageState extends ConsumerState<RulesPage> {
               decoration: InputDecoration(labelText: l10n.rulesPatternLabel),
             ),
             const SizedBox(height: Space.s12),
-            Wrap(
-              spacing: Space.s8,
-              runSpacing: Space.s8,
-              children: [
-                for (final key in customFirst(ref.watch(categoryOrderProvider)))
-                  ChoiceChip(
-                    label: Text(
-                      categoryLabel(AppLocalizations.of(context), key),
-                    ),
-                    selected: key == _category,
-                    onSelected: (_) => setState(() => _category = key),
-                  ),
-                ActionChip(
-                  key: const ValueKey('rule-new-category'),
-                  avatar: const Icon(Icons.add_rounded),
-                  label: Text(l10n.categoryNew),
-                  onPressed: () async {
-                    final made = await showCategoryEditor(context);
-                    if (made != null && mounted) {
-                      setState(() => _category = made.id);
-                    }
-                  },
-                ),
-              ],
+            ListRow(
+              key: const ValueKey('rule-category'),
+              icon: categoryIcon(_category),
+              iconColor: categoryColor(context, _category),
+              title: categoryLabel(l10n, _category),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: () async {
+                final picked = await _pickCategory(
+                  l10n.splitsCategoryTitle,
+                  _category,
+                );
+                if (picked != null && mounted) {
+                  setState(() => _category = picked);
+                }
+              },
             ),
             const SizedBox(height: Space.s16),
             FincyButton(label: l10n.rulesAdd, onPressed: _add),
@@ -240,7 +227,7 @@ class _RuleCard extends StatelessWidget {
               children: [
                 Text(rule.pattern, style: text.titleMedium),
                 const SizedBox(height: Space.s8),
-                FincyPill(label: categoryLabel(l10n, rule.category)),
+                FincyPill(label: categoryLabel(l10n, rule.pick)),
                 const SizedBox(height: Space.s8),
                 Row(
                   children: [

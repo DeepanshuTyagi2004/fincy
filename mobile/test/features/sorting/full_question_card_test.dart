@@ -1,4 +1,8 @@
 import 'package:fincy/app/categories.dart';
+import 'package:fincy/app/category_order.dart';
+import 'package:fincy/app/providers.dart';
+import 'package:fincy/app/subcategories.dart';
+import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:fincy_engine/fincy_engine.dart';
 import 'package:fincy/features/sorting/full_question_card.dart';
 import 'package:flutter/material.dart';
@@ -7,6 +11,9 @@ import 'package:flutter_test/flutter_test.dart';
 
 import '../../support/pump_fincy.dart';
 import '../../support/questions.dart';
+import '../../support/pick_just.dart';
+import '../../support/shell_harness.dart';
+import '../today/today_harness.dart' show settleReal;
 
 const _small = Size(320, 640);
 
@@ -21,6 +28,7 @@ Future<List<(String, bool)>> _mount(
   double textScale = 1,
   bool dark = true,
   Size size = const Size(390, 844),
+  List<Override> overrides = const [],
 }) async {
   final answers = <(String, bool)>[];
   var isFlipped = flipped;
@@ -28,6 +36,7 @@ Future<List<(String, bool)>> _mount(
   await pumpFincy(
     t,
     ProviderScope(
+      overrides: overrides,
       child: Scaffold(
         body: StatefulBuilder(
           builder: (context, setState) => FullQuestionCard(
@@ -147,7 +156,7 @@ void main() {
         ),
         findsOneWidget,
       );
-      await t.tap(find.byKey(const ValueKey('cat-groceries')));
+      await pickJust(t, 'groceries');
       expect(answers, [('groceries', false)]);
     });
 
@@ -162,7 +171,7 @@ void main() {
         find.text('This payment has no payee, so only this payment changes.'),
         findsOneWidget,
       );
-      await t.tap(find.byKey(const ValueKey('cat-food')));
+      await pickJust(t, 'food');
       expect(answers, [('food', false)]);
     });
 
@@ -201,4 +210,45 @@ void main() {
       });
     }
   }
+
+  shellTest('a made subcategory answers only after its sheet has closed', (
+    t,
+  ) async {
+    final engine = await openEngine(t);
+    addTearDown(CustomSubcategories.clear);
+    final answers = await _mount(
+      t,
+      question(),
+      flipped: true,
+      overrides: [
+        engineProvider.overrideWithValue(engine),
+        // Live engine streams would outlast the engine at teardown.
+        categoryRankProvider.overrideWith((ref) => Stream.value(const [])),
+        customSubcategoriesProvider.overrideWith(
+          (ref) => Stream.value(const []),
+        ),
+      ],
+    );
+    Future<void> tap(Finder finder) async {
+      await t.ensureVisible(finder);
+      await t.pumpAndSettle();
+      await t.tap(finder);
+    }
+
+    await tap(find.byKey(const ValueKey('cat-transport')));
+    await t.pumpAndSettle();
+    await tap(find.byKey(const ValueKey('sub-add-transport')));
+    await t.pumpAndSettle();
+    await t.enterText(find.byKey(const ValueKey('subcategory-name')), 'Pool');
+    await tap(find.byKey(const ValueKey('subcategory-save')));
+    await t.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 100)),
+    );
+    await t.pump();
+    await t.pump(const Duration(milliseconds: 100));
+    expect(answers, isEmpty);
+    await settleReal(t);
+    await settleReal(t);
+    expect(answers.single.$1, startsWith('transport/custom:'));
+  });
 }

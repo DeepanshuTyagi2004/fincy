@@ -41,104 +41,111 @@ Future<CategoryChoice?> showCategorySheet(
   var scopeAlways = scopeChoice && (always ?? true);
   final unsorted = entry.categorySource == CategorySource.none;
   // An unsorted credit is "no category", so nothing but the guess is marked.
-  final current = unsorted && (guess != null || credit)
-      ? guess
-      : entry.category;
+  final current = unsorted && (guess != null || credit) ? guess : entry.pick;
   var query = '';
   return showFincyBottomSheet<CategoryChoice>(
     context,
     title: l10n.splitsCategoryTitle,
-    builder: (sheet) => StatefulBuilder(
-      builder: (sheet, setState) {
-        final colors = sheet.fincyColors;
-        final text = Theme.of(sheet).textTheme;
-        return Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Text(
-              l10n.categorySheetFor(
-                payee,
-                formatRupees(entry.amount, sign: entry.sign),
-                formatIstDate(entry.occurredAt),
+    builder: (sheet) => OpenCategory(
+      current: current,
+      child: StatefulBuilder(
+        builder: (sheet, setState) {
+          final colors = sheet.fincyColors;
+          final text = Theme.of(sheet).textTheme;
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text(
+                l10n.categorySheetFor(
+                  payee,
+                  formatRupees(entry.amount, sign: entry.sign),
+                  formatIstDate(entry.occurredAt),
+                ),
+                style: text.bodyMedium!.copyWith(color: colors.text2),
               ),
-              style: text.bodyMedium!.copyWith(color: colors.text2),
-            ),
-            const SizedBox(height: Space.s16),
-            CategorySearchField(
-              onChanged: (value) => setState(() => query = value),
-            ),
-            const SizedBox(height: Space.s16),
-            if (!credit)
-              CustomCategoryPills(
+              const SizedBox(height: Space.s16),
+              CategorySearchField(
+                onChanged: (value) => setState(() => query = value),
+              ),
+              const SizedBox(height: Space.s16),
+              if (!credit)
+                CustomCategoryPills(
+                  current: current,
+                  query: query,
+                  onPick: (category) => Navigator.of(
+                    sheet,
+                  ).pop((category: category, always: scopeAlways)),
+                ),
+              if (scopeChoice) ...[
+                FincySegmented(
+                  keyPrefix: 'cat-scope',
+                  labels: [
+                    l10n.txnCategoryAlways(payee),
+                    l10n.txnCategoryJustThis,
+                  ],
+                  selected: scopeAlways ? 0 : 1,
+                  onChanged: (i) => setState(() => scopeAlways = i == 0),
+                ),
+                const SizedBox(height: Space.s8),
+              ],
+              Text(
+                entry.cashPartOf != null
+                    ? l10n.txnCategorySheetNoteCashPart
+                    : entry.isManual
+                    ? l10n.txnCategorySheetNoteManual
+                    : !canRemember
+                    ? l10n.txnCategorySheetNoteNoPayee
+                    : credit
+                    ? l10n.txnCategorySheetNoteIncome(payee)
+                    : scopeAlways
+                    ? l10n.txnCategorySheetNote(payee)
+                    : l10n.txnCategorySheetNoteOne,
+                style: text.bodySmall!.copyWith(color: colors.text3),
+              ),
+              const SizedBox(height: Space.s8),
+              CategoryRows(
                 current: current,
+                guess: guess,
                 query: query,
+                choices: choices,
                 onPick: (category) => Navigator.of(
                   sheet,
                 ).pop((category: category, always: scopeAlways)),
               ),
-            if (scopeChoice) ...[
-              FincySegmented(
-                keyPrefix: 'cat-scope',
-                labels: [
-                  l10n.txnCategoryAlways(payee),
-                  l10n.txnCategoryJustThis,
-                ],
-                selected: scopeAlways ? 0 : 1,
-                onChanged: (i) => setState(() => scopeAlways = i == 0),
-              ),
-              const SizedBox(height: Space.s8),
             ],
-            Text(
-              entry.cashPartOf != null
-                  ? l10n.txnCategorySheetNoteCashPart
-                  : entry.isManual
-                  ? l10n.txnCategorySheetNoteManual
-                  : !canRemember
-                  ? l10n.txnCategorySheetNoteNoPayee
-                  : credit
-                  ? l10n.txnCategorySheetNoteIncome(payee)
-                  : scopeAlways
-                  ? l10n.txnCategorySheetNote(payee)
-                  : l10n.txnCategorySheetNoteOne,
-              style: text.bodySmall!.copyWith(color: colors.text3),
-            ),
-            const SizedBox(height: Space.s8),
-            CategoryRows(
-              current: current,
-              guess: guess,
-              query: query,
-              choices: choices,
-              onPick: (category) => Navigator.of(
-                sheet,
-              ).pop((category: category, always: scopeAlways)),
-            ),
-          ],
-        );
-      },
+          );
+        },
+      ),
     ),
   );
 }
 
 /// Lets the user pick one category when there is no payment to show, such as
-/// for a pattern with no suggested category. Resolves with the category key,
+/// for a pattern with no suggested category. A pattern keeps a main category
+/// only, so no subcategories are offered. Resolves with the category key,
 /// or null when dismissed.
 Future<String?> showCategoryPicker(BuildContext context) {
   final l10n = AppLocalizations.of(context);
   return showFincyBottomSheet<String>(
     context,
     title: l10n.splitsCategoryTitle,
-    builder: (sheet) => Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        CustomCategoryPills(
-          current: null,
-          onPick: (category) => Navigator.of(sheet).pop(category),
-        ),
-        CategoryRows(
-          current: null,
-          onPick: (category) => Navigator.of(sheet).pop(category),
-        ),
-      ],
+    builder: (sheet) => OpenCategory(
+      current: null,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          CustomCategoryPills(
+            current: null,
+            subcategories: false,
+            onPick: (category) => Navigator.of(sheet).pop(category),
+          ),
+          CategoryRows(
+            current: null,
+            subcategories: false,
+            onPick: (category) => Navigator.of(sheet).pop(category),
+          ),
+        ],
+      ),
     ),
   );
 }

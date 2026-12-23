@@ -4,6 +4,7 @@ import 'package:drift/drift.dart';
 
 import '../rules/rules.dart';
 import '../store/database.dart';
+import 'subcategories.dart' show splitPick;
 
 /// Id prefix of every category the user made; a built-in key never has it.
 const customCategoryPrefix = 'custom:';
@@ -17,9 +18,12 @@ bool isCustomCategory(String category) =>
     category.startsWith(customCategoryPrefix);
 
 /// The category to put in a registry contribution, or null when it must stay
-/// on the phone (a user's own category).
-String? registryCategory(String category) =>
-    isCustomCategory(category) ? null : category;
+/// on the phone (a user's own category). A subcategory never leaves the phone,
+/// so a pick gives only its main category.
+String? registryCategory(String pick) {
+  final category = splitPick(pick).category;
+  return isCustomCategory(category) ? null : category;
+}
 
 /// A category the user made.
 final class CustomCategory {
@@ -88,30 +92,38 @@ Future<CustomCategoryRow?> _row(FincyDatabase db, String id) => (db.select(
   db.customCategories,
 )..where((c) => c.id.equals(id))).getSingleOrNull();
 
-/// Checks [raw] against the rules and the names already taken; returns the
-/// stored form. [exceptId] is the category being renamed.
-Future<String> _validName(
-  FincyDatabase db,
-  String raw,
-  Set<String> reserved, {
-  String? exceptId,
-}) async {
+/// Checks [raw] against the rules and the names already [taken]; returns the
+/// stored form.
+String validCategoryName(String raw, {required Iterable<String> taken}) {
   final name = _clean(raw);
   if (name.isEmpty) throw const CategoryException(CategoryProblem.empty);
   if (name.length > maxCategoryNameLength) {
     throw const CategoryException(CategoryProblem.tooLong);
   }
-  final taken = {for (final r in reserved) _key(_clean(r))};
-  for (final r in await db.select(db.customCategories).get()) {
-    if (r.id != exceptId) taken.add(_key(r.name));
-  }
-  if (taken.contains(_key(name))) {
+  if (taken.any((t) => _key(_clean(t)) == _key(name))) {
     throw const CategoryException(CategoryProblem.duplicate);
   }
   return name;
 }
 
-String _newId() {
+/// [validCategoryName] against [reserved] and the other categories;
+/// [exceptId] is the one being renamed.
+Future<String> _validName(
+  FincyDatabase db,
+  String raw,
+  Set<String> reserved, {
+  String? exceptId,
+}) async => validCategoryName(
+  raw,
+  taken: [
+    ...reserved,
+    for (final r in await db.select(db.customCategories).get())
+      if (r.id != exceptId) r.name,
+  ],
+);
+
+/// A new id for a category or subcategory the user made.
+String newCustomId() {
   final random = Random.secure();
   final b = List<int>.generate(16, (_) => random.nextInt(256));
   b[6] = (b[6] & 0x0f) | 0x40;
@@ -131,7 +143,7 @@ Future<CustomCategory> createCustomCategory(
   Set<String> reserved = const {},
 }) async {
   final clean = await _validName(db, name, reserved);
-  final id = _newId();
+  final id = newCustomId();
   await db
       .into(db.customCategories)
       .insert(
@@ -176,7 +188,8 @@ Future<void> updateCustomCategory(
 
 /// Deletes a category and moves what used it to [moveTo]: the payments the
 /// user put in it, the payee rules, the pattern answers and the budget (kept
-/// only when [moveTo] has none). The caller reclassifies afterwards.
+/// only when [moveTo] has none). Its subcategories go with it, so what moved
+/// is in the plain [moveTo]. The caller reclassifies afterwards.
 Future<void> deleteCustomCategory(
   FincyDatabase db,
   String id, {
@@ -186,15 +199,31 @@ Future<void> deleteCustomCategory(
   final badTarget =
       target.isEmpty ||
       target == id ||
+      // A pick: what moves lands in a plain category.
+      splitPick(target).subcategory != null ||
       (isCustomCategory(target) && await _row(db, target) == null);
   if (await _row(db, id) == null || badTarget) {
     throw const CategoryException(CategoryProblem.unknown);
   }
-  await (db.update(db.userDecisions)
-        ..where((d) => d.kind.equals('category') & d.value.equals(id)))
-      .write(UserDecisionsCompanion(value: Value(target)));
-  await (db.update(db.categoryRules)..where((r) => r.category.equals(id)))
-      .write(CategoryRulesCompanion(category: Value(target)));
+  await (db.update(
+    db.userDecisions,
+  )..where((d) => d.kind.equals('category') & d.value.equals(id))).write(
+    UserDecisionsCompanion(
+      value: Value(target),
+      subcategory: const Value(null),
+    ),
+  );
+  await (db.update(
+    db.categoryRules,
+  )..where((r) => r.category.equals(id))).write(
+    CategoryRulesCompanion(
+      category: Value(target),
+      subcategory: const Value(null),
+    ),
+  );
+  await (db.delete(
+    db.customSubcategories,
+  )..where((s) => s.category.equals(id))).go();
   await (db.update(db.patternCandidates)..where((p) => p.category.equals(id)))
       .write(PatternCandidatesCompanion(category: Value(target)));
   final budget = await (db.select(

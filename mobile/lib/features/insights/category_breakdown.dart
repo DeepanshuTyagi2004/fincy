@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 
 import '../../app/categories.dart';
 import '../../app/format.dart';
+import '../../app/subcategories.dart';
 import '../../app/theme/fincy_colors.dart';
 import '../../app/theme/fincy_motion.dart';
 import '../../app/theme/home_tokens.dart';
@@ -31,6 +32,7 @@ class CategoryBreakdown extends StatefulWidget {
     required this.lastMonth,
     required this.lastMonthShort,
     this.onSeePayments,
+    this.onSeeSubcategory,
   });
 
   final String title;
@@ -45,6 +47,10 @@ class CategoryBreakdown extends StatefulWidget {
 
   /// Opens the payments a slice sums; null when the pies have none to open.
   final ValueChanged<Slice>? onSeePayments;
+
+  /// Opens the payments of one row of [Slice.subcategories]; its key is '' for
+  /// the payments with none.
+  final void Function(Slice slice, String sub)? onSeeSubcategory;
 
   @override
   State<CategoryBreakdown> createState() => _CategoryBreakdownState();
@@ -200,6 +206,20 @@ class _CategoryBreakdownState extends State<CategoryBreakdown> {
                 lastMonth: widget.lastMonth,
                 lastMonthShort: widget.lastMonthShort,
               ),
+              for (final sub in slices[selected].subcategories)
+                _SubRow(
+                  key: ValueKey('slice-sub-${sub.key ?? 'none'}'),
+                  label: sub.key == null
+                      ? l10n.subcategoryNotSet
+                      : subcategoryLabel(l10n, slices[selected].key, sub.key!),
+                  amount: sub.amount,
+                  onTap: widget.onSeeSubcategory == null
+                      ? null
+                      : () => widget.onSeeSubcategory!(
+                          slices[selected],
+                          sub.key ?? '',
+                        ),
+                ),
               if (widget.onSeePayments != null)
                 Align(
                   alignment: AlignmentDirectional.centerEnd,
@@ -557,6 +577,57 @@ class _Detail extends StatelessWidget {
                   ),
                 ),
               ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// One subcategory of the selected slice; a tap opens its payments.
+class _SubRow extends StatelessWidget {
+  const _SubRow({
+    super.key,
+    required this.label,
+    required this.amount,
+    required this.onTap,
+  });
+
+  final String label;
+  final Paise amount;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.fincyColors;
+    final text = Theme.of(context).textTheme;
+    return MergeSemantics(
+      child: Semantics(
+        button: onTap != null,
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(InsightsTokens.detailRadius),
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: Space.minTarget),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(
+                horizontal: Space.s12,
+                vertical: Space.s8,
+              ),
+              // At large text the amount moves under a long name.
+              child: Wrap(
+                alignment: WrapAlignment.spaceBetween,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                spacing: Space.s12,
+                children: [
+                  Text(
+                    label,
+                    style: text.bodyMedium!.copyWith(color: colors.text2),
+                  ),
+                  Text(formatRupees(amount), style: text.titleSmall),
+                ],
+              ),
             ),
           ),
         ),
