@@ -289,16 +289,50 @@ IncomingEmail? parseGmailMessage(Map<String, Object?> json) {
   );
 }
 
-final _angle = RegExp(r'<([^<>]+)>');
-
-/// A quoted display name or a comment: whatever address it holds is not the
-/// sender's.
-final _aside = RegExp(r'"(?:\\.|[^"\\])*"|\([^()]*\)');
-
-/// The address in a `From` header: `Name <a@b.c>` or `a@b.c`, lower-case.
+/// The one address in a `From` header (`Name <a@b.c>` or `a@b.c`),
+/// lower-case. Quoted names and comments, nested ones too, are never read as
+/// it. Empty when the header holds more than one address or leaves a quote,
+/// comment or bracket open: a header built to pass as a bank's.
 String fromAddress(String header) {
-  final m = _angle.allMatches(header.replaceAll(_aside, ' ')).lastOrNull;
-  return (m == null ? header : m.group(1)!).trim().toLowerCase();
+  final bare = StringBuffer();
+  final angles = <StringBuffer>[];
+  var comments = 0;
+  var quoted = false;
+  var angled = false;
+  var escaped = false;
+  for (final char in header.split('')) {
+    if (escaped) {
+      escaped = false;
+    } else if (char == r'\' && (quoted || comments > 0)) {
+      escaped = true;
+    } else if (quoted) {
+      quoted = char != '"';
+    } else if (comments > 0) {
+      if (char == '(') comments++;
+      if (char == ')') comments--;
+    } else if (char == '"') {
+      quoted = true;
+    } else if (char == '(') {
+      comments = 1;
+    } else if (char == '<') {
+      if (angled) return '';
+      angled = true;
+      angles.add(StringBuffer());
+    } else if (char == '>') {
+      if (!angled) return '';
+      angled = false;
+    } else if (char == ')') {
+      return '';
+    } else {
+      (angled ? angles.last : bare).write(char);
+    }
+  }
+  if (quoted || comments > 0 || angled || angles.length > 1) return '';
+  // Beside `<a@b.c>` there is only a name, which holds no address.
+  final outside = bare.toString().trim();
+  if (angles.isNotEmpty && outside.contains('@')) return '';
+  final address = angles.isEmpty ? outside : angles.single.toString().trim();
+  return address.contains(RegExp(r'[\s,;]')) ? '' : address.toLowerCase();
 }
 
 /// The readable body: every `text/plain` part joined when any has text, else the first

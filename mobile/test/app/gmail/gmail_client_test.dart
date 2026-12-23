@@ -430,4 +430,26 @@ void main() {
     expect(fromAddress('Bank <Alerts@JKB.bank.in>'), 'alerts@jkb.bank.in');
     expect(fromAddress(' a@b.co '), 'a@b.co');
   });
+
+  test('a header with more than one address or left open is refused', () {
+    for (final header in [
+      '<evil@gmail.com> (a (b) <alerts@jkb.bank.in>)',
+      r'<evil@gmail.com> (a \) <alerts@jkb.bank.in>)',
+    ]) {
+      expect(fromAddress(header), 'evil@gmail.com', reason: header);
+    }
+    for (final header in [
+      '<evil@gmail.com> "<alerts@jkb.bank.in>',
+      '<evil@gmail.com>, <alerts@jkb.bank.in>',
+      '<evil@gmail.com> (<alerts@jkb.bank.in>',
+      'evil@gmail.com, alerts@jkb.bank.in',
+      'evil@gmail.com <alerts@jkb.bank.in>',
+      '<alerts@jkb.bank.in',
+      'alerts@jkb.bank.in>',
+    ]) {
+      expect(fromAddress(header), isEmpty, reason: header);
+    }
+    expect(fromAddress('alerts@jkb.bank.in (J&K Bank)'), 'alerts@jkb.bank.in');
+    expect(fromAddress('"J&K Bank" alerts@jkb.bank.in'), 'alerts@jkb.bank.in');
+  });
 }
