@@ -31,7 +31,7 @@ final _hints = <(CreditHint, RegExp)>[
 /// "Mr."). What follows is a footer ("Get
 /// cashback on ...", "For refund queries call ...") and says nothing about this
 /// payment.
-final _sentenceEnd = RegExp(
+final sentenceEnd = RegExp(
   r'\n|(?<!\b(?:a/c|acct|rs|inr|no|nos|ref|txn|amt|mr|mrs|ms|dr|re))\.(?!\d)\s',
   caseSensitive: false,
 );
@@ -39,7 +39,7 @@ final _sentenceEnd = RegExp(
 /// What a credit's wording says it is, or null: always null for a debit.
 CreditHint? creditHintOf(String text, Direction direction) {
   if (direction != Direction.credit) return null;
-  final end = _sentenceEnd.firstMatch(text)?.start ?? text.length;
+  final end = sentenceEnd.firstMatch(text)?.start ?? text.length;
   final clause = text.substring(0, end);
   for (final (hint, pattern) in _hints) {
     if (pattern.hasMatch(clause)) return hint;
