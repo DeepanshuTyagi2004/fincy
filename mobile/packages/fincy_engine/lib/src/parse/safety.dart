@@ -2,6 +2,7 @@ import '../domain/money.dart';
 import '../domain/transaction.dart';
 import 'account_mentions.dart';
 import 'bundle.dart';
+import 'generic.dart' show paidYou;
 
 /// Amounts at or above this (₹1 crore) are treated as a mis-parse.
 const _ceiling = Paise(1000000000);
@@ -76,8 +77,13 @@ Direction? verbDirection(
   Set<String> bankWords = const {},
   List<AccountMention>? found,
 ]) {
-  // "Asha paid you ₹20": the money came in, whatever "paid" says alone.
-  if (_toYou.hasMatch(text) && !_debited.hasMatch(text)) {
+  // "Asha paid you ₹20": the money came in, whatever "paid" says alone. Only
+  // when those words hold the amount read and nothing else says money left.
+  final toYou = paidYou(text);
+  if (toYou != null &&
+      !bundle.debitWords.hasMatch(
+        text.replaceRange(toYou.start, toYou.end, ' '),
+      )) {
     return Direction.credit;
   }
   // "from your A/c X to your A/c Y" moves the user's own money.
@@ -97,12 +103,6 @@ Direction? verbDirection(
   if (debit == credit || debit && _paysOwnAccount(accounts)) return null;
   return debit ? Direction.debit : Direction.credit;
 }
-
-final _toYou = RegExp(
-  r'\b(?:paid|sent) you (?:₹|rs\.?|inr)\s*\d',
-  caseSensitive: false,
-);
-final _debited = RegExp(r'\bdebited\b', caseSensitive: false);
 
 final _fromYoursToYours = RegExp(
   r'\bfrom\s+your\s+(?:[\w-]+\s+){0,3}(?:a/c|acct|account|ac)\b'

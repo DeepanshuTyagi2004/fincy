@@ -211,11 +211,6 @@ final _payees = [
     caseSensitive: false,
   ),
   RegExp(r'\bfor\s+(?:imps|neft|rtgs)\s+-([^-\n]+)-', caseSensitive: false),
-  // "NAME paid you ₹20".
-  RegExp(
-    r'(?:^|[,:\n]\s*)([^\n.,:]{3,60}?) (?:has )?(?:paid|sent) you (?:₹|rs|inr)',
-    caseSensitive: false,
-  ),
   // "NAME has received Rs 21 from your A/c".
   RegExp(
     r'(?:^|[,:]\s*)([^\n.,:]{3,60}?) has received (?:rs|inr)',
@@ -605,10 +600,44 @@ bool isBankCardEnding(String text, String ending) {
 
 final _creditCard = RegExp(r'\bcredit\s*card\b', caseSensitive: false);
 
+final _paidYou = RegExp(
+  r'\b(?:paid|sent) you (?:₹|rs\.?|inr)[ :]{0,3}\d[\d,]*(?:\.\d+)?',
+  caseSensitive: false,
+);
+
+/// The "paid you ₹20" of [text] that holds the amount being read, or null. One
+/// that quotes another amount tells of another payment.
+RegExpMatch? paidYou(String text) {
+  // Asked of every message: the amount is only looked for beside the words.
+  if (!_paidYou.hasMatch(text)) return null;
+  final amount = _transactionAmount(text);
+  if (amount == null) return null;
+  return _paidYou
+      .allMatches(text)
+      .where((m) => m.start <= amount.start && amount.start < m.end)
+      .firstOrNull;
+}
+
+/// "NAME paid you", read just before [paidYou]. The gap is bounded: a long run
+/// of blank lines must not be searched from every line.
+final _payer = RegExp(
+  r'(?:^|[,:\n][ \t\r]{0,3})([^\n.,:]{3,60}?) (?:has )?(?=(?:paid|sent) you )',
+  caseSensitive: false,
+);
+
 /// The payee named in [text] by the first pattern that yields a real name.
 CounterpartyName? payeeIn(String text) {
   // Cash from a machine has no payee.
   if (isCashWithdrawal(text)) return null;
+  final toYou = paidYou(text);
+  if (toYou != null) {
+    final payer = _payer
+        .allMatches(text)
+        .where((m) => m.end == toYou.start)
+        .firstOrNull;
+    final name = payeeNameFrom(payer?.group(1));
+    if (name != null) return name;
+  }
   for (final pattern in _payees) {
     // "credited by Rs2000 on ... by NAME": the last pattern looks past an
     // amount to the next "by".
