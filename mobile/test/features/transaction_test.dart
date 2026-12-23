@@ -1076,6 +1076,117 @@ void main() {
     expect(rows.firstWhere((e) => e.id == 3).category, 'shopping');
   });
 
+  group('edit a hand-added entry\'s name and note', () {
+    Future<(FincyEngine, int)> openManual(
+      WidgetTester tester, {
+      String label = 'Food',
+      String? note,
+    }) async {
+      final engine = await openEngine(tester);
+      final id = (await tester.runAsync(
+        () => engine.addManualExpense(
+          amount: const Paise(48600),
+          occurredAt: DateTime.utc(2026, 12, 8, 6),
+          label: label,
+          category: 'food',
+          note: note,
+        ),
+      ))!;
+      await pumpApp(tester, engine, initialLocation: '/txn/$id');
+      return (engine, id);
+    }
+
+    Future<void> openEdit(WidgetTester tester) async {
+      await _openMore(tester);
+      await tester.tap(find.text('Edit name and note'));
+      await tester.pumpAndSettle();
+    }
+
+    String text(WidgetTester tester, String key) =>
+        tester.widget<TextField>(find.byKey(ValueKey(key))).controller!.text;
+
+    Future<LedgerEntry> saveAs(
+      WidgetTester tester,
+      FincyEngine engine, {
+      required String name,
+      required String note,
+    }) async {
+      await tester.enterText(find.byKey(const ValueKey('add-name')), name);
+      await tester.enterText(find.byKey(const ValueKey('add-note')), note);
+      await tester.tap(find.byKey(const ValueKey('add-details-done')));
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 100)),
+      );
+      await tester.pumpAndSettle();
+      return (await tester.runAsync(() => engine.watchLedger().first))!.single;
+    }
+
+    shellTest('saves a new name and note', (tester) async {
+      final (engine, _) = await openManual(tester);
+      await openEdit(tester);
+      // Titled by its category, so it has no name of its own yet.
+      expect(text(tester, 'add-name'), '');
+      final saved = await saveAs(
+        tester,
+        engine,
+        name: 'Lunch',
+        note: 'with Ravi',
+      );
+      expect(saved.counterparty, 'Lunch');
+      expect(saved.note, 'with Ravi');
+      expect(find.text('Lunch'), findsWidgets);
+      expect(find.text('with Ravi'), findsOneWidget);
+    });
+
+    shellTest('an emptied name goes back to the category', (tester) async {
+      final (engine, _) = await openManual(tester, label: 'Lunch', note: 'n');
+      await openEdit(tester);
+      expect(text(tester, 'add-name'), 'Lunch');
+      expect(text(tester, 'add-note'), 'n');
+      final saved = await saveAs(tester, engine, name: ' ', note: '');
+      expect(saved.counterparty, 'Food');
+      expect(saved.note, isNull);
+    });
+
+    shellTest('closing the sheet changes nothing', (tester) async {
+      final (engine, _) = await openManual(tester, label: 'Lunch');
+      await openEdit(tester);
+      await tester.enterText(find.byKey(const ValueKey('add-name')), 'Other');
+      await tester.tapAt(const Offset(10, 10));
+      await tester.pumpAndSettle();
+      final rows = await tester.runAsync(() => engine.watchLedger().first);
+      expect(rows!.single.counterparty, 'Lunch');
+    });
+
+    shellTest('a row the engine no longer has says it was not saved', (
+      tester,
+    ) async {
+      final engine = await openEngine(tester);
+      await pumpApp(
+        tester,
+        engine,
+        initialLocation: '/txn/1',
+        overrides: [
+          ledgerOf([entry(channels: const {})]),
+        ],
+      );
+      await openEdit(tester);
+      await tester.tap(find.byKey(const ValueKey('add-details-done')));
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 100)),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Could not save that. Try again.'), findsOneWidget);
+    });
+
+    shellTest('a message-made payment cannot be renamed', (tester) async {
+      final engine = await openEngine(tester, messages: sampleMessages);
+      await pumpApp(tester, engine, initialLocation: '/txn/3');
+      await _openMore(tester);
+      expect(find.text('Edit name and note'), findsNothing);
+    });
+  });
+
   group('delete a hand-added entry (#202)', () {
     Future<(FincyEngine, int)> openManual(
       WidgetTester tester, {

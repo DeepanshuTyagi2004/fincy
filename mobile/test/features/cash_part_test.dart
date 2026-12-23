@@ -73,6 +73,7 @@ void main() {
     await _load(tester);
     expect(find.text('Change category'), findsWidgets);
     expect(find.text('Delete entry'), findsOneWidget);
+    expect(find.text('Edit name and note'), findsNothing);
     expect(find.text('Split this payment'), findsNothing);
     expect(find.text('Mark as self-transfer'), findsNothing);
     Navigator.of(tester.element(find.text('Delete entry'))).pop();

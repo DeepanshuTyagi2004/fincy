@@ -2248,6 +2248,39 @@ final class FincyEngine {
     }
   }
 
+  /// Renames a hand-added entry and replaces its note (an empty note removes
+  /// it). The category stays the entry's own. Throws [ArgumentError] for an
+  /// empty [label], and for anything but a hand-added entry: a row a message
+  /// made, the cash part of a split, or an unknown id.
+  Future<void> editManualEntry(
+    int txnId, {
+    required String label,
+    String? note,
+  }) async {
+    final name = label.trim();
+    if (name.isEmpty) throw ArgumentError.value(label, 'label', 'empty');
+    await _db.transaction(() async {
+      await _requireNotCashPart(txnId);
+      final events = await (_db.select(
+        _db.txnEvents,
+      )..where((e) => e.txnId.equals(txnId))).get();
+      final renamed = events.isNotEmpty
+          ? 0
+          : await (_db.update(_db.transactions)
+                  ..where((t) => t.id.equals(txnId)))
+                .write(TransactionsCompanion(counterparty: Value(name)));
+      if (renamed == 0) {
+        throw ArgumentError.value(txnId, 'txnId', 'not a hand-added entry');
+      }
+      await (_db.delete(_db.userDecisions)
+            ..where((d) => d.txnId.equals(txnId) & d.kind.equals(decisionNote)))
+          .go();
+      await _storeNote(txnId, note);
+    });
+    // The name feeds the merchant match and a split's cash part.
+    await _classifySaved();
+  }
+
   /// Deletes a hand-added entry with everything keyed to it (#202): its
   /// classification, decisions, payment prompt and linked-group membership
   /// (a group it was in keeps its other members, and goes when fewer than two

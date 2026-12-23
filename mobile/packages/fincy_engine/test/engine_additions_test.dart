@@ -484,6 +484,87 @@ void main() {
     );
   }
 
+  group('editManualEntry', () {
+    final at = DateTime.utc(2026, 12, 5, 6);
+    Future<int> add({String? note}) => engine.addManualExpense(
+      amount: const Paise(60000),
+      occurredAt: at,
+      label: 'Food & dining',
+      category: 'food',
+      note: note,
+    );
+    Future<LedgerEntry> entry(int id) async =>
+        (await engine.watchLedger().first).singleWhere((e) => e.id == id);
+
+    test('changes the name and note, and wakes the ledger', () async {
+      final id = await add(note: 'old');
+      final seen = engine.watchLedger().map((l) => l.single.note);
+      final woke = expectLater(seen, emitsThrough('with Ravi'));
+      await engine.editManualEntry(id, label: ' Lunch ', note: ' with Ravi ');
+      await woke;
+      final edited = await entry(id);
+      expect(edited.counterparty, 'Lunch');
+      expect(edited.note, 'with Ravi');
+      expect(edited.category, 'food');
+      expect(edited.amount, const Paise(60000));
+      await engine.editManualEntry(id, label: 'Lunch', note: '  ');
+      expect((await entry(id)).note, isNull);
+    });
+
+    test('teaches no category from the new name', () async {
+      final id = await add();
+      await engine.editManualEntry(id, label: 'Ramu Kaka');
+      await engine.ingest([
+        smsOf('Rs 90.00 debited from A/c XX1234 to RAMU KAKA.', at),
+      ]);
+      final paid = (await engine.watchLedger().first).singleWhere(
+        (e) => e.id != id,
+      );
+      expect(paid.counterparty, 'RAMU KAKA');
+      expect(paid.category, isNot('food'));
+    });
+
+    test('keeps a split, renaming its cash part with it', () async {
+      final id = await add();
+      await engine.setSplitShare(
+        id,
+        splitId: 's1',
+        myShare: const Paise(70000),
+        splitAmount: const Paise(90000),
+      );
+      await engine.editManualEntry(id, label: 'Team dinner');
+      final all = await engine.watchLedger().first;
+      expect(all.singleWhere((e) => e.id == id).splitId, 's1');
+      final part = all.singleWhere((e) => e.cashPartOf == id);
+      expect(part.counterparty, 'Team dinner');
+      // The cash part is named by its payment, never by itself.
+      await expectLater(
+        engine.editManualEntry(part.id, label: 'Cash'),
+        throwsArgumentError,
+      );
+      // Deleted by the user, it does not come back with a rename.
+      await engine.deleteManualEntry(part.id);
+      await engine.editManualEntry(id, label: 'Dinner');
+      expect(await engine.watchLedger().first, hasLength(1));
+    });
+
+    test('refuses a message-made row, an unknown id and no name', () async {
+      await engine.ingest([
+        smsOf('Rs 90.00 debited from A/c XX1234 to RAMU KAKA.', at),
+      ]);
+      final paid = (await engine.watchLedger().first).single.id;
+      final mine = await add();
+      for (final (id, label) in [(paid, 'X'), (999, 'X'), (mine, '  ')]) {
+        await expectLater(
+          engine.editManualEntry(id, label: label, note: 'n'),
+          throwsArgumentError,
+        );
+      }
+      expect((await entry(paid)).counterparty, 'RAMU KAKA');
+      expect((await entry(paid)).note, isNull);
+    });
+  });
+
   group('addManualExpense', () {
     test(
       'lands in the ledger as a spend, in integer paise, IST month',

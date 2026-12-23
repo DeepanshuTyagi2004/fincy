@@ -16,10 +16,12 @@ import '../../app/theme/tokens.dart';
 import '../../l10n/gen/app_localizations.dart';
 import '../../widgets/confirm_dialog.dart';
 import '../../widgets/entrance.dart';
+import '../../widgets/fincy_bottom_sheet.dart';
 import '../../widgets/fincy_button.dart';
 import '../../widgets/fincy_scaffold.dart';
 import '../../widgets/fincy_card.dart';
 import '../../widgets/states.dart';
+import '../add/entry_details_form.dart';
 import '../alerts/payment_alerts.dart';
 import '../linked/linked_providers.dart';
 import '../splits/more_sheet.dart';
@@ -199,10 +201,42 @@ extension on TransactionPage {
         );
       case MoreAction.looksRight:
         await _looksRight(context, ref, found);
+      case MoreAction.editEntry:
+        await _editEntry(context, ref, found);
       case MoreAction.deleteEntry:
         await _deleteEntry(context, ref, found);
     }
   }
+}
+
+/// Changes the name and note of a hand-added entry. An entry with no name of
+/// its own is titled by its category, as when it was added.
+Future<void> _editEntry(
+  BuildContext context,
+  WidgetRef ref,
+  LedgerEntry entry,
+) async {
+  final l10n = AppLocalizations.of(context);
+  final title = categoryLabel(l10n, entry.category);
+  final name = entry.counterparty ?? title;
+  final edited = await showFincyBottomSheet<EntryDetails>(
+    context,
+    title: l10n.addDetailsTitle,
+    builder: (_) => EntryDetailsForm(
+      details: (name: name == title ? '' : name, note: entry.note ?? ''),
+    ),
+  );
+  if (edited == null || !context.mounted) return;
+  await _save(
+    context,
+    () => ref
+        .read(engineProvider)
+        .editManualEntry(
+          entry.id,
+          label: edited.name.isEmpty ? title : edited.name,
+          note: edited.note,
+        ),
+  );
 }
 
 /// Deletes a hand-added entry after a confirmation (#202). An entry with a

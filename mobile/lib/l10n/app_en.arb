@@ -8165,6 +8165,10 @@
   "@statementPreviewFailed": {
     "description": "Statement preview: error line when the counts could not be worked out."
   },
+  "txnEditEntry": "Edit name and note",
+  "@txnEditEntry": {
+    "description": "Transaction More menu: change the name and note of a hand-added entry."
+  },
   "txnDeleteEntry": "Delete entry",
   "@txnDeleteEntry": {
     "description": "More sheet: delete an entry the user added by hand."

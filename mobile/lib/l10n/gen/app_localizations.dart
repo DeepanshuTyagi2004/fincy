@@ -9947,6 +9947,12 @@ abstract class AppLocalizations {
   /// **'Couldn\'t check this statement. Try again.'**
   String get statementPreviewFailed;
 
+  /// Transaction More menu: change the name and note of a hand-added entry.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit name and note'**
+  String get txnEditEntry;
+
   /// More sheet: delete an entry the user added by hand.
   ///
   /// In en, this message translates to:

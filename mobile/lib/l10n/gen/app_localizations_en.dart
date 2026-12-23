@@ -6198,6 +6198,9 @@ class AppLocalizationsEn extends AppLocalizations {
       'Couldn\'t check this statement. Try again.';
 
   @override
+  String get txnEditEntry => 'Edit name and note';
+
+  @override
   String get txnDeleteEntry => 'Delete entry';
 
   @override
