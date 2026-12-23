@@ -57,6 +57,8 @@
 | CI | `.github/workflows/ci.yml`: `engine` (generated Drift code current, analyze, 100% coverage gate), `mobile` (analyze, `gen_contract --check`, test with the 100% coverage gate, Gradle unit tests on Java 17) and `backend` (typecheck, test) jobs on push and pull request to `main`. |
 | Docs | Overview, status (session handoff), decision log, coding rules, architecture (Phase 0 approved), Google Play compliance, checklists, footshots. |
 
+**One shared ledger read (audit #81):** the whole-ledger callers in `FincyEngine` (`watchLedger`, `watchCategoryQuestions`, `watchCategoryRanking`, `watchTodayPayments`, `paymentById`, `alertPlan` and the sort-a-payee lookup) go through `_readLedger`, so one write builds the rows and entries once, not once per caller. The build is shared while `FincyDatabase.stateVersion()` is unchanged: SQLite `total_changes()` (writes on this connection) and `data_version` (commits on other connections). It does not depend on drift's table notifications. A read inside `FincyDatabase.transaction` always builds and keeps nothing. A failed build is not kept, and `wipe()` and `close()` drop it. Only the last build is held. The shared lists and each entry's `channels` are unchangeable. A new whole-ledger caller must use `_readLedger`.
+
 ## 3. Repository layout (planned)
 
 Paths in this section are relative to `mobile/`. The backend is in `backend/` (see §11).

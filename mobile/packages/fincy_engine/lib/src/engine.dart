@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:collection';
 import 'dart:convert';
 import 'dart:math' show min;
 
@@ -371,6 +372,10 @@ final class AnswerState {
   final DecisionRow? _looksRight;
   final Map<int, PaymentPromptRow?> _marks;
 }
+
+/// Every payment with its classification row, and the entry built from each,
+/// both in the database's order. Shared between callers: never changed.
+typedef _Ledger = ({List<(TxnRow, ClassRow?)> rows, List<LedgerEntry> entries});
 
 /// The one entry point the app uses: SMS in, ledger out.
 final class FincyEngine {
@@ -1278,12 +1283,11 @@ final class FincyEngine {
         )
         .watch()
         .asyncMap((_) async {
-          final rows = await _db.classifiedTransactions();
-          rows.sort((a, b) {
-            final byTime = b.$1.occurredAt.compareTo(a.$1.occurredAt);
-            return byTime != 0 ? byTime : b.$1.id.compareTo(a.$1.id);
+          // A copy: the shared list keeps the database's order.
+          return [...(await _readLedger()).entries]..sort((a, b) {
+            final byTime = b.occurredAt.compareTo(a.occurredAt);
+            return byTime != 0 ? byTime : b.id.compareTo(a.id);
           });
-          return _entriesOf(rows);
         });
   }
 
@@ -1313,12 +1317,12 @@ final class FincyEngine {
         )
         .watch()
         .asyncMap((_) async {
-          final rows = await _db.classifiedTransactions();
+          final (:rows, :entries) = await _readLedger();
           final custom = await _db.select(_db.customCategories).get();
           final snoozes = await _db.select(_db.questionSnoozes).get();
           return buildCategoryQuestions(
             words: _shopWords,
-            entries: await _entriesOf(rows),
+            entries: entries,
             // Rules match the stored row's own payee, not a scan's.
             payeeKeys: {
               for (final (txn, _) in rows)
@@ -1355,10 +1359,10 @@ final class FincyEngine {
         )
         .watch()
         .asyncMap((_) async {
-          final rows = await _db.classifiedTransactions();
+          final entries = (await _readLedger()).entries;
           final custom = await _db.select(_db.customCategories).get();
           return rankCategoriesByUse(
-            entries: await _entriesOf(rows),
+            entries: entries,
             categoryKeys: [...categoryKeys, for (final c in custom) c.id],
             now: (now ?? DateTime.now)(),
           );
@@ -1401,11 +1405,11 @@ final class FincyEngine {
       at,
     )).show.where((p) => p.entry.id == txnId).firstOrNull;
     if (listed != null) return listed;
-    final rows = await _db.classifiedTransactions();
+    final (:rows, :entries) = await _readLedger();
     final custom = await _db.select(_db.customCategories).get();
     return buildPaymentById(
       words: _shopWords,
-      entries: await _entriesOf(rows),
+      entries: entries,
       id: txnId,
       payeeKeys: {
         for (final (txn, _) in rows)
@@ -1425,8 +1429,7 @@ final class FincyEngine {
   Future<({List<TodayPayment> show, AlertPlan plan})> _todayState(
     DateTime now,
   ) async {
-    final rows = await _db.classifiedTransactions();
-    final entries = await _entriesOf(rows);
+    final (:rows, :entries) = await _readLedger();
     final custom = await _db.select(_db.customCategories).get();
     final prompts = await _db.select(_db.paymentPrompts).get();
     final handled = {
@@ -1509,8 +1512,7 @@ final class FincyEngine {
   /// The ids of today's payments whose payee is [pattern]'s.
   Future<List<int>> _todayIdsOfPayee(String pattern, DateTime now) async {
     final want = rules_.normalizeRulePattern(pattern);
-    final rows = await _db.classifiedTransactions();
-    final entries = await _entriesOf(rows);
+    final (:rows, :entries) = await _readLedger();
     final keys = {
       for (final (txn, _) in rows)
         txn.id: ?payeeKeyOf(upiId: txn.upiId, counterparty: txn.counterparty),
@@ -1566,6 +1568,41 @@ final class FincyEngine {
       if (s.matchedTxnId != null) s.matchedTxnId!: s,
   };
 
+  /// The last whole-ledger read and the database state it was started at, so
+  /// every caller woken by one write shares one build (#81).
+  ({(int, int) version, Future<_Ledger> read})? _shared;
+
+  /// The whole ledger as it is now. A call made after a write never gets a
+  /// build started before it. Inside a transaction it always builds, and keeps
+  /// nothing: its writes can still roll back, and waiting for a build started
+  /// outside would deadlock.
+  Future<_Ledger> _readLedger() async {
+    if (_db.inTransaction) return _buildLedger();
+    final version = await _db.stateVersion();
+    final held = _shared;
+    if (held != null && held.version == version) return held.read;
+    final read = _buildLedger();
+    _shared = _closed ? null : (version: version, read: read);
+    // A failed build reaches those waiting for it and is not kept.
+    unawaited(
+      read.then<void>(
+        (_) {},
+        onError: (Object _) {
+          if (identical(_shared?.read, read)) _shared = null;
+        },
+      ),
+    );
+    return read;
+  }
+
+  Future<_Ledger> _buildLedger() async {
+    final rows = await _db.classifiedTransactions();
+    return (
+      rows: List<(TxnRow, ClassRow?)>.unmodifiable(rows),
+      entries: List<LedgerEntry>.unmodifiable(await _entriesOf(rows)),
+    );
+  }
+
   /// Entries for [rows], in the order given. [original] shows each payment's
   /// own amount and direction, as the members of a group do.
   Future<List<LedgerEntry>> _entriesOf(
@@ -1614,7 +1651,11 @@ final class FincyEngine {
           split: splits[txn.id],
           settle: settles[txn.id],
           scan: scans[txn.id],
-          channels: channels[txn.id],
+          // Unchangeable: callers of one build share the entry.
+          channels: switch (channels[txn.id]) {
+            null => null,
+            final found => UnmodifiableSetView(found),
+          },
           note: notes[txn.id],
           cashPartOf: cash[txn.id],
           original: original,
@@ -2843,14 +2884,18 @@ final class FincyEngine {
 
   /// Deletes every row of every table: the ledger, the budgets and the rules.
   /// Used once the account is deleted on the server.
-  Future<void> wipe() => _db.transaction(() async {
-    for (final table in _db.allTables) {
-      await _db.delete(table).go();
-    }
-  });
+  Future<void> wipe() async {
+    await _db.transaction(() async {
+      for (final table in _db.allTables) {
+        await _db.delete(table).go();
+      }
+    });
+    _shared = null;
+  }
 
   Future<void> close() async {
     _closed = true;
+    _shared = null;
     _fullTimer?.cancel();
     _fullTimer = null;
     await _runChanges.close();

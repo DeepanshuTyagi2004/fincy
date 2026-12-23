@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'package:drift/drift.dart';
 
@@ -97,6 +98,33 @@ class FincyDatabase extends _$FincyDatabase {
 
   @override
   int get schemaVersion => 14;
+
+  static const _inTransaction = #fincyInTransaction;
+
+  @override
+  Future<T> transaction<T>(
+    Future<T> Function() action, {
+    bool requireNew = false,
+  }) => super.transaction(
+    () => runZoned(action, zoneValues: {_inTransaction: true}),
+    requireNew: requireNew,
+  );
+
+  /// True in code running inside [transaction].
+  bool get inTransaction => Zone.current[_inTransaction] == true;
+
+  /// Two numbers that change with the data: rows written on this connection
+  /// (SQLite's `total_changes`, raw statements included) and commits made on
+  /// other connections (`data_version`). Equal values mean nothing was written
+  /// between the two reads. It holds for one connection only, so the executor
+  /// must not spread reads over a pool.
+  Future<(int, int)> stateVersion() async {
+    final row = await customSelect(
+      'SELECT total_changes() AS own, data_version AS other '
+      'FROM pragma_data_version',
+    ).getSingle();
+    return (row.read<int>('own'), row.read<int>('other'));
+  }
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
