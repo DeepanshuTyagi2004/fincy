@@ -197,7 +197,7 @@ void main() {
           ],
         );
         await see(tester, find.text('Hide amounts on Home'));
-        await see(tester, find.text('Terms of use'));
+        await see(tester, find.text('Terms'));
         await see(tester, find.text('Delete account'));
         expect(tester.takeException(), isNull);
       }

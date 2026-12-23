@@ -229,7 +229,8 @@ class _TransactionsPageState extends ConsumerState<TransactionsPage> {
   }
 
   /// The days the totals cover: the linked range, else the date pill, else
-  /// all the history the plan shows.
+  /// all the history the plan shows. Payments picked by a card (a tip, a
+  /// habit) have no period of their own: the chip names the card.
   String _period(AppLocalizations l10n, DateTime now, bool premium) {
     final from = _filter.from;
     final to = _filter.to;
@@ -238,6 +239,7 @@ class _TransactionsPageState extends ConsumerState<TransactionsPage> {
         DatePreset.week => l10n.transactionsPeriodWeek,
         DatePreset.thisMonth => l10n.transactionsPeriodThisMonth,
         DatePreset.lastMonth => l10n.transactionsPeriodLastMonth,
+        DatePreset.any when _filter.ids != null => '',
         DatePreset.any =>
           premium ? l10n.transactionsPeriodAll : l10n.transactionsPeriodFree,
       };
@@ -270,12 +272,11 @@ class _TransactionsPageState extends ConsumerState<TransactionsPage> {
     final received = direction == Direction.credit;
     // With no direction picked the figure is still what was spent.
     if (subject != null && !received) {
-      return l10n.transactionsSummaryAt(subject, period);
+      return l10n.transactionsSummaryAt(subject, period).trim();
     }
-    return l10n.transactionsSummarySlice(
-      received ? 'received' : 'spent',
-      period,
-    );
+    return l10n
+        .transactionsSummarySlice(received ? 'received' : 'spent', period)
+        .trim();
   }
 
   /// The slivers under the header.
@@ -312,11 +313,11 @@ class _TransactionsPageState extends ConsumerState<TransactionsPage> {
           ];
     final locked = visible.length != matched.length;
     final subject = spendSubject(entries, _filter);
-    // An income category chip holds only received money, so it reads as the
-    // Received chip does.
+    // An income category chip and a payer's slice hold only received money, so
+    // they read as the Received chip does.
     final direction =
         _filter.direction ??
-        (kIncomeCategories.contains(_filter.category)
+        (_filter.payers != null || kIncomeCategories.contains(_filter.category)
             ? Direction.credit
             : null);
     // The card's amount is spend, or income when received; its payment count

@@ -344,8 +344,14 @@ void main() {
       tester,
     ) async {
       final engine = await openEngine(tester);
-      final announced = [for (var i = 1; i <= 4; i++) _e(id: i)];
-      LedgerEntry now(int id, LedgerClass c, {TransferKind? transfer}) => entry(
+      final announced = [for (var i = 1; i <= 5; i++) _e(id: i)];
+      LedgerEntry now(
+        int id,
+        LedgerClass c, {
+        TransferKind? transfer,
+        bool excluded = false,
+      }) => entry(
+        excluded: excluded,
         id: id,
         ledgerClass: c,
         transfer: transfer,
@@ -367,6 +373,7 @@ void main() {
                 now(2, LedgerClass.transfer, transfer: TransferKind.cardBill),
                 now(3, LedgerClass.grouped),
                 now(4, LedgerClass.needsReview),
+                now(5, LedgerClass.needsReview, excluded: true),
               ],
             ]),
           ),
@@ -376,6 +383,7 @@ void main() {
       expect(find.textContaining('Paid ₹486 · '), findsOneWidget);
       expect(find.text('Linked · ₹486 · Swiggy'), findsOneWidget);
       expect(find.text('Check this: ₹486 · Swiggy'), findsOneWidget);
+      expect(find.text('Not a payment: ₹486 · Swiggy'), findsOneWidget);
       expect(find.textContaining('Spent'), findsNothing);
     });
 

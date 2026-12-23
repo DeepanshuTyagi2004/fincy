@@ -184,6 +184,8 @@ void main() {
           ).toString(),
         );
         expect(find.text(label), findsOneWidget);
+        // Only received money has a payer, so that is what the card sums.
+        expect(find.textContaining('Received · '), findsWidgets);
         await tester.pumpWidget(const SizedBox());
       }
     });
@@ -498,6 +500,9 @@ void main() {
         expect(find.text('Tue 8 Dec'), findsOneWidget);
         expect(find.text('Tue 10 Nov'), findsOneWidget);
         expect(find.text('Weekday morning rides'), findsOneWidget);
+        // They were picked, so no period is claimed for them.
+        expect(find.text('Spent'), findsWidgets);
+        expect(find.textContaining('all time'), findsNothing);
       },
     );
 

@@ -9,6 +9,7 @@ import 'package:fincy/app/providers.dart';
 import 'package:fincy/app/theme/tokens.dart';
 import 'package:fincy/widgets/dot_matrix.dart';
 import 'package:fincy/widgets/pill.dart';
+import 'package:fincy/widgets/section_header.dart';
 import 'package:fincy/widgets/states.dart';
 import 'package:fincy_engine/fincy_engine.dart';
 import 'package:flutter/material.dart';
@@ -200,6 +201,36 @@ void main() {
         }
       });
     }
+
+    shellTest('View all on Received opens the payments, not Trends', (
+      tester,
+    ) async {
+      final engine = await openEngine(tester);
+      await tester.runAsync(
+        () => engine.addManualIncome(
+          amount: const Paise(70000),
+          occurredAt: DateTime.utc(2026, 12, 5, 6),
+          label: 'Asha',
+        ),
+      );
+      await pumpApp(tester, engine, initialLocation: '/insights');
+      await tester.tap(_tab(2));
+      await tester.pumpAndSettle();
+      final action = find.descendant(
+        of: find.ancestor(
+          of: find.text('Money received'),
+          matching: find.byType(SectionHeader),
+        ),
+        matching: find.text('View all'),
+      );
+      await tester.ensureVisible(action);
+      await tester.tap(action);
+      await tester.pumpAndSettle();
+      final page = tester.widget<TransactionsPage>(
+        find.byType(TransactionsPage),
+      );
+      expect(page.initial.direction, Direction.credit);
+    });
 
     shellTest('the received total opens the money received, not the calendar', (
       tester,

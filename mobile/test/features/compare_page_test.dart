@@ -6,6 +6,7 @@ import 'package:fincy/features/premium/paywall_page.dart';
 import 'package:fincy/features/transactions/transactions_page.dart';
 import 'package:fincy/app/format.dart';
 import 'package:fincy_engine/fincy_engine.dart';
+import 'package:fincy/widgets/chart_tap.dart';
 import 'package:flutter/material.dart';
 import 'package:fincy/app/providers.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -441,6 +442,36 @@ void main() {
     final page = tester.widget<TransactionsPage>(find.byType(TransactionsPage));
     expect(page.initial.from, DateTime.utc(2026, 11));
     expect(page.initial.to, DateTime.utc(2026, 11, 9));
+  });
+
+  shellTest('the ring with nothing now opens the earlier period', (
+    tester,
+  ) async {
+    final engine = await _engine(tester);
+    final r = _result(0, 100);
+    await _open(
+      tester,
+      engine,
+      overrides: [
+        _fixed(
+          CompareResult(
+            comparison: r.comparison,
+            a: r.a,
+            b: [
+              (
+                fromUtc: istDayStartUtc(2026, 11, 1),
+                toUtc: istDayStartUtc(2026, 11, 9),
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+    await tester.tap(find.byType(ChartTap).first);
+    await tester.pump(const Duration(seconds: 1));
+    await tester.pump(const Duration(seconds: 1));
+    final page = tester.widget<TransactionsPage>(find.byType(TransactionsPage));
+    expect(page.initial.from, DateTime.utc(2026, 11));
   });
 
   shellTest('a past-year custom range keeps its year', (tester) async {

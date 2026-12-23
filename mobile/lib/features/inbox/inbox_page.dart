@@ -206,6 +206,7 @@ String _paymentTitle(AppLocalizations l10n, LedgerEntry entry) {
     TxnKind.selfTransfer => l10n.inboxPaymentMoved(amount, payee),
     TxnKind.cardBill => l10n.inboxPaymentCardBill(amount, payee),
     TxnKind.linked => l10n.inboxPaymentLinked(amount, payee),
+    TxnKind.check when entry.excluded => l10n.inboxPaymentNot(amount, payee),
     TxnKind.check => l10n.inboxPaymentCheck(amount, payee),
   };
 }

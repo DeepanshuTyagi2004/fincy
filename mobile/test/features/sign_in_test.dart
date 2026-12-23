@@ -100,7 +100,7 @@ void main() {
       expect(_button('Continue with Apple'), findsNothing);
     });
 
-    shellTest('Terms and Privacy Policy open, signed out', (tester) async {
+    shellTest('Terms and Privacy policy open, signed out', (tester) async {
       final opened = <Uri>[];
       var ok = true;
       final f = await pumpFlow(
@@ -118,11 +118,11 @@ void main() {
       expect(find.byType(TermsPage), findsOneWidget);
       await tester.pageBack();
       await tester.pumpAndSettle();
-      await tester.tapOnText(find.textRange.ofSubstring('Privacy Policy'));
+      await tester.tapOnText(find.textRange.ofSubstring('Privacy policy'));
       await tester.pumpAndSettle();
       expect(opened, [Uri.parse(FincyConfig.privacyUrl)]);
       ok = false;
-      await tester.tapOnText(find.textRange.ofSubstring('Privacy Policy'));
+      await tester.tapOnText(find.textRange.ofSubstring('Privacy policy'));
       await tester.pump();
       expect(find.text('Could not open the link.'), findsOneWidget);
       await tester.pump(const Duration(seconds: 5));

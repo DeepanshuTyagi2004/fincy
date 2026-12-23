@@ -334,10 +334,10 @@ void main() {
       expect(find.byType(LicensePage), findsOneWidget);
     });
 
-    shellTest('Terms of use opens the in-app Terms page', (tester) async {
+    shellTest('Terms opens the in-app Terms page', (tester) async {
       await _open(tester, '/settings');
-      await see(tester, find.text('Terms of use'));
-      await tester.tap(find.text('Terms of use'));
+      await see(tester, find.text('Terms'));
+      await tester.tap(find.text('Terms'));
       await settleReal(tester);
       expect(find.byType(TermsPage), findsOneWidget);
     });

@@ -2077,7 +2077,7 @@ abstract class AppLocalizations {
   /// No description provided for @aboutTerms.
   ///
   /// In en, this message translates to:
-  /// **'Terms of use'**
+  /// **'Terms'**
   String get aboutTerms;
 
   /// No description provided for @aboutLinkFailed.
@@ -2752,6 +2752,12 @@ abstract class AppLocalizations {
   /// **'Linked · {amount} · {payee}'**
   String inboxPaymentLinked(String amount, String payee);
 
+  /// Inbox row of a message the user marked as not a payment.
+  ///
+  /// In en, this message translates to:
+  /// **'Not a payment: {amount} · {payee}'**
+  String inboxPaymentNot(String amount, String payee);
+
   /// A payment notification for a payment Fincy could not place.
   ///
   /// In en, this message translates to:
@@ -2827,7 +2833,7 @@ abstract class AppLocalizations {
   /// Sign-in: the Privacy Policy link inside signInTerms.
   ///
   /// In en, this message translates to:
-  /// **'Privacy Policy'**
+  /// **'Privacy policy'**
   String get signInPrivacyLink;
 
   /// Spoken while a sign-in request runs.

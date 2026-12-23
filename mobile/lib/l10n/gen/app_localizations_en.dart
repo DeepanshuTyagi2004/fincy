@@ -1164,7 +1164,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get aboutPrivacyPolicy => 'Privacy policy';
 
   @override
-  String get aboutTerms => 'Terms of use';
+  String get aboutTerms => 'Terms';
 
   @override
   String get aboutLinkFailed => 'Could not open the link.';
@@ -1638,6 +1638,11 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String inboxPaymentNot(String amount, String payee) {
+    return 'Not a payment: $amount · $payee';
+  }
+
+  @override
   String inboxPaymentCheck(String amount, String payee) {
     return 'Check this: $amount · $payee';
   }
@@ -1678,7 +1683,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get signInTermsLink => 'Terms';
 
   @override
-  String get signInPrivacyLink => 'Privacy Policy';
+  String get signInPrivacyLink => 'Privacy policy';
 
   @override
   String get signInBusy => 'Signing in';

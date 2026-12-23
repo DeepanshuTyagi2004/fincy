@@ -210,6 +210,7 @@ class _InsightsPageState extends ConsumerState<InsightsPage> {
               Entrance(
                 index: 3,
                 // Trends is Premium (#70): Free taps through to the paywall.
+                // It charts spending only, so Received opens its payments.
                 child: SectionHeader(
                   title: switch (_tab) {
                     _InsightTab.overview => l10n.insightsMonthOverviewTitle,
@@ -217,11 +218,13 @@ class _InsightsPageState extends ConsumerState<InsightsPage> {
                     _InsightTab.received => l10n.insightsReceivedTitle,
                   },
                   actionLabel: l10n.insightsViewAll,
-                  onAction: () => PremiumGate.run(
-                    context,
-                    ref,
-                    () => context.push(Routes.trends),
-                  ),
+                  onAction: received
+                      ? openReceived
+                      : () => PremiumGate.run(
+                          context,
+                          ref,
+                          () => context.push(Routes.trends),
+                        ),
                 ),
               ),
               const SizedBox(height: Space.s16),

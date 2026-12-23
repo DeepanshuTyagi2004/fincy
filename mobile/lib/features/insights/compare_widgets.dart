@@ -73,7 +73,10 @@ class CompareBody extends StatelessWidget {
           then: c.b.spend,
           nowLabel: nowLabel,
           thenLabel: thenLabel,
-          range: result.a,
+          // Nothing spent now: the money on show is in the earlier period.
+          range: c.a.spend.value == 0 && result.b.length == 1
+              ? result.b.single
+              : result.a,
           filters: filters,
         ),
         const SizedBox(height: Space.s16),

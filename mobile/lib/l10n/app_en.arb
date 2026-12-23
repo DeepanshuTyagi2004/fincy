@@ -1232,7 +1232,7 @@
   "aboutVersion": "Version",
   "aboutLicences": "Open-source licences",
   "aboutPrivacyPolicy": "Privacy policy",
-  "aboutTerms": "Terms of use",
+  "aboutTerms": "Terms",
   "aboutLinkFailed": "Could not open the link.",
   "planManage": "Manage subscription",
   "planManageFailed": "Could not open the store page.",
@@ -1761,6 +1761,11 @@
       }
     }
   },
+  "inboxPaymentNot": "Not a payment: {amount} · {payee}",
+  "@inboxPaymentNot": {
+    "description": "Inbox row of a message the user marked as not a payment.",
+    "placeholders": {"amount": {"type": "String"}, "payee": {"type": "String"}}
+  },
   "inboxPaymentCheck": "Check this: {amount} · {payee}",
   "@inboxPaymentCheck": {
     "description": "A payment notification for a payment Fincy could not place.",
@@ -1825,7 +1830,7 @@
   "@signInTermsLink": {
     "description": "Sign-in: the Terms link inside signInTerms."
   },
-  "signInPrivacyLink": "Privacy Policy",
+  "signInPrivacyLink": "Privacy policy",
   "@signInPrivacyLink": {
     "description": "Sign-in: the Privacy Policy link inside signInTerms."
   },
