@@ -62,7 +62,7 @@ Where copies are skipped (each is a trap if missed):
 - statement import `candidate`, next to the cash-part filter;
 - the balance-gap `moves` query in the engine; `suggestedBudget`'s first row.
 
-`transactionsNear` and `transactionsNearAnyBank`: a hit that is a copy is replaced by its root kept row carrying the copy's `occurredAt` (`copyWith`), unless the root is itself a hit; one entry per root. So a later message near the copy joins the kept row.
+`transactionsNear` and `transactionsNearAnyBank`: a hit that is a copy is replaced by its root kept row; one entry per root, carrying (`copyWith`) the `occurredAt` of whichever hit under that root is nearest `at`, the root's own included when it is a hit. So a later message near the copy joins the kept row.
 
 `isUntouchedSingle`: false for a kept row (it always gets a decision or is guarded explicitly; do not rely on `looksRight`, which is not written when both are excluded). `deleteTransactions` also deletes the copies of the ids it deletes, transitively.
 
