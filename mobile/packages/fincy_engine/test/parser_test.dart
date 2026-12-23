@@ -38,7 +38,7 @@ void main() {
           expect(outcome, isA<Parsed>());
           final parsed = outcome as Parsed;
           final facts = parsed.facts;
-          expect(parsed.stamp.bundleVersion, 12);
+          expect(parsed.stamp.bundleVersion, 13);
           expect(facts.amount.value, expected['amountPaise']);
           expect(facts.direction.name, expected['direction']);
           expect(
@@ -59,7 +59,7 @@ void main() {
           final rejected = outcome as Rejected;
           expect(rejected.reason.name, expected['reason']);
           expect(rejected.stamp.templateId, expected['templateId']);
-          expect(rejected.stamp.bundleVersion, 12);
+          expect(rejected.stamp.bundleVersion, 13);
           expect(rejected.stamp.templateRev, 1);
         case 'unknown':
           expect(outcome, isA<Unknown>());
@@ -418,7 +418,7 @@ void main() {
 
   group('bundle loading', () {
     test('exposes the version', () {
-      expect(loadBundle().version, 12);
+      expect(loadBundle().version, 13);
     });
 
     test('rejects an invalid regex', () {

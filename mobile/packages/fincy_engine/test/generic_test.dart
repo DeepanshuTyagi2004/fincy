@@ -564,4 +564,36 @@ void main() {
       expect(o.facts.bank, 'Kotak');
     });
   });
+
+  test('"sent you" elsewhere in a message turns no debit into income', () {
+    final bundle = loadBundle();
+    for (final text in [
+      'Sent Rs.500.00 From HDFC Bank A/C x1234 To Asha Rao On 23/12/26. '
+          'Asha sent you Rs 20 earlier',
+      'Rs 500.00 spent on HDFC Bank Card x1234 at CROMA on 2026-12-23. Refer '
+          'a friend: we paid you Rs 100 last time',
+      'You paid ₹200 to Ravi. He sent you ₹500 last week',
+    ]) {
+      final facts = readGeneric(
+        text,
+        bundle: bundle,
+        bank: 'HDFC Bank',
+        receivedAt: DateTime.utc(2026, 12, 23, 10),
+      )!;
+      expect(facts.direction, isNot(Direction.credit), reason: text);
+      expect(
+        facts.counterparty?.value,
+        isNot(anyOf('Asha', 'He')),
+        reason: text,
+      );
+    }
+    final paidYou = readGeneric(
+      'Asha Rao paid you ₹20',
+      bundle: bundle,
+      bank: 'Google Pay',
+      receivedAt: DateTime.utc(2026, 12, 23, 10),
+    )!;
+    expect(paidYou.direction, Direction.credit);
+    expect(paidYou.counterparty?.value, 'Asha Rao');
+  });
 }

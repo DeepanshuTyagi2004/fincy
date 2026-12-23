@@ -38,6 +38,7 @@ final class Parsed extends ParseOutcome {
     this.kind = TemplateKind.payment,
     this.companion = false,
     this.doubted = false,
+    this.unclear = false,
   });
 
   final TransactionFacts facts;
@@ -48,6 +49,10 @@ final class Parsed extends ParseOutcome {
   /// The message says the money may not have moved: its row waits for the
   /// user.
   final bool doubted;
+
+  /// A generic reading of a `strict` source that is not plainly one completed
+  /// alert: its row waits for the user, until a clear message joins it.
+  final bool unclear;
 }
 
 final class NonFinancial extends ParseOutcome {

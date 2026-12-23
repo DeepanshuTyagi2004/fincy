@@ -718,6 +718,93 @@ void main() {
       expect((p.alreadyInFincy, p.toAdd), (1, 1));
     });
 
+    group("with an alert of another bank's app, which names no account", () {
+      Future<void> alert(int day, {String text = '', String ref = ''}) =>
+          engine.ingestNotifications([
+            notificationOf(
+              package: 'com.hdfcbank.android.now',
+              text:
+                  '$text₹700.00 debited from your account to Sharma Tea '
+                  'Stall$ref',
+              at: _at(day),
+            ),
+          ]);
+      Future<int> bankRow(int day) => _insertLedger(
+        engine,
+        rupees: 700,
+        at: _at(day),
+        last4: '111',
+        fromMessage: true,
+      );
+      StatementReading lines(String payee, {String? reference}) => _reading([
+        _row(10, 700, Direction.debit, 200, payee: payee, reference: reference),
+        _row(12, 700, Direction.debit, 100, payee: 'SHARMA TEA'),
+      ]);
+
+      /// The day of the alert's row, the bank and account it is on, whether it
+      /// counts, and the balance of the line stored on it.
+      Future<(int, String, String?, bool, int?)> alertRow() async {
+        final db = engine.database;
+        final row = await (db.select(
+          db.transactions,
+        )..where((t) => t.counterparty.equals('Sharma Tea Stall'))).getSingle();
+        final line = await (db.select(
+          db.sourceEvents,
+        )..where((e) => e.channel.equals('statement'))).getSingleOrNull();
+        final counted = (await engine.watchLedger().first)
+            .where((e) => e.ledgerClass != LedgerClass.needsReview)
+            .any((e) => e.id == row.id);
+        return (
+          row.occurredAt.toUtc().day,
+          row.bank,
+          row.accountLast4,
+          counted,
+          line?.balancePaise,
+        );
+      }
+
+      test(
+        'a line that moves onto it is stored on it, and it counts',
+        () async {
+          await bankRow(11);
+          await alert(9, text: 'Hooray! ');
+          expect(await alertRow(), (9, 'HDFC', null, false, null));
+          final reading = lines('SHARMA TEA');
+          expect(await import(reading), 0);
+          expect(await alertRow(), (9, 'Canara', '111', true, 20000));
+          expect(await import(reading), 0);
+          expect(await ledgerCount(), 2);
+        },
+      );
+
+      test(
+        'the line that gets it is stored on it, not the one that left',
+        () async {
+          await alert(11);
+          await bankRow(9);
+          final reading = lines('SHARMA TEA');
+          expect(await import(reading), 0);
+          expect(await alertRow(), (11, 'Canara', '111', true, 10000));
+          expect(await import(reading), 0);
+          expect(await ledgerCount(), 2);
+        },
+      );
+
+      test('a line to another payee does not move onto it', () async {
+        await bankRow(11);
+        await alert(9);
+        expect(await import(lines('GUPTA MEDICALS')), 1);
+        expect((await alertRow()).$2, 'HDFC');
+      });
+
+      test('a line with another reference does not move onto it', () async {
+        await bankRow(11);
+        await alert(9, ref: '. UPI Ref 634512345678');
+        expect(await import(lines('SHARMA TEA', reference: '634512345679')), 1);
+        expect((await alertRow()).$2, 'HDFC');
+      });
+    });
+
     group('by debit card', () {
       Future<(int, int)> counts(List<int> days) async {
         final p = await preview(

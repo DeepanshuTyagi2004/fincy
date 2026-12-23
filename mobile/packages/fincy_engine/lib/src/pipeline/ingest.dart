@@ -24,6 +24,7 @@ import '../reconcile/payee.dart';
 import '../reconcile/reconciler.dart';
 import '../store/database.dart';
 import 'cash_parts.dart';
+import 'classify_all.dart' show decisionLooksRight;
 
 enum IngestResult { parsed, duplicate, nonFinancial, rejected, unknown }
 
@@ -249,9 +250,16 @@ Future<Ingested> _ingest(
         await db.countNonFinancial(kind.name);
         await markEmailRead();
         return _noRow(IngestResult.nonFinancial);
-      case Parsed(:final facts, :final stamp, :final companion, :final doubted):
+      case Parsed(
+        :final facts,
+        :final stamp,
+        :final companion,
+        :final doubted,
+        :final unclear,
+      ):
         var eventId = await insertNew(
           kind: 'parsed',
+          reason: unclear ? unclearReason : null,
           stamp: stamp,
           facts: facts,
         );
@@ -263,6 +271,7 @@ Future<Ingested> _ingest(
             source,
             stamp,
             facts,
+            reason: unclear ? unclearReason : null,
           );
         }
         if (eventId == null) {
@@ -281,6 +290,7 @@ Future<Ingested> _ingest(
               stamp,
               typed,
               doubted: doubted,
+              unclear: unclear,
             );
           }
           return _noRow(IngestResult.duplicate);
@@ -296,9 +306,11 @@ Future<Ingested> _ingest(
           unlisted: unlisted,
           templateId: stamp.templateId,
           doubted: doubted,
+          unclear: unclear,
+          app: source.channel == Channel.notification ? source.sender : null,
         );
-        if (recounted && !doubted) {
-          await _promoteReview(db, txnId, facts);
+        if (recounted && !doubted && !unclear) {
+          await _promoteReview(db, txnId, facts.direction);
         } else if (rescan) {
           await _holdBesideTyped(db, txnId, typed ?? await typedEntries(db));
         }
@@ -508,6 +520,7 @@ Future<void> _refreshGuess(
   ParserStamp stamp,
   List<TxnRow>? typed, {
   required bool doubted,
+  required bool unclear,
 }) async {
   final fingerprint = fingerprintOf(fingerprintKey, source.code!, source.text);
   final event = await _duplicateOf(db, fingerprint, source);
@@ -563,19 +576,20 @@ Future<void> _refreshGuess(
     debitCard: debitCardTemplateIds.contains(templateId),
     cash: isCashTemplateId(templateId),
   );
+  final kinds = await db.eventKindsOf({
+    for (final t in [...near, ...onDay]) t.id,
+  });
   // Only a row that could be this payment, as ingest would judge it.
   bool fits(TxnRow t) =>
       t.id != row.id &&
       (t.reference == null || reference == null || t.reference == reference) &&
       (t.bank == facts.bank ||
+          _kindsOf(kinds, t).open ||
           parser.isUnknownBank(t.bank) ||
           parser.isUnknownBank(facts.bank) ||
           parser.sameBank(t.bank, facts.bank));
   final timed = near.where(fits).toList();
   final dated = onDay.where(fits).toList();
-  final kinds = await db.eventKindsOf({
-    for (final t in [...timed, ...dated]) t.id,
-  });
   final rival =
       [
         ...timed,
@@ -600,6 +614,7 @@ Future<void> _refreshGuess(
       });
   var held =
       doubted ||
+      unclear ||
       rival ||
       await _toldByAnotherCode(db, parser, source, facts, [
         for (final t in timed)
@@ -621,7 +636,7 @@ Future<void> _refreshGuess(
   await (db.update(db.sourceEvents)..where((e) => e.id.equals(event.id))).write(
     _outcomeColumns(
       'parsed',
-      null,
+      unclear ? unclearReason : null,
       ParserStamp(stamp.bundleVersion, templateId, stamp.templateRev),
       facts,
     ).copyWith(
@@ -633,7 +648,8 @@ Future<void> _refreshGuess(
   await (db.update(db.transactions)..where((t) => t.id.equals(row.id))).write(
     TransactionsCompanion(
       direction: Value(facts.direction.name),
-      // A row that counted stays counted unless the reading is now unsure.
+      // A row that counted stays counted, even when this reading alone would
+      // be held: an update never takes back a payment for that (#219).
       ledgerClass: Value(
         asTyped ||
                 held && row.ledgerClass != ledgerClassOf(facts.direction).name
@@ -864,15 +880,16 @@ Future<int?> _upgradeSkeleton(
   List<int> fingerprintKey,
   _Source source,
   ParserStamp stamp,
-  TransactionFacts facts,
-) async {
+  TransactionFacts facts, {
+  String? reason,
+}) async {
   final fingerprint = fingerprintOf(fingerprintKey, source.code!, source.text);
   final old = await _duplicateOf(db, fingerprint, source);
   if (old == null || (old.outcome != 'unknown' && old.outcome != 'rejected')) {
     return null;
   }
   await (db.update(db.sourceEvents)..where((e) => e.id.equals(old.id))).write(
-    _outcomeColumns('parsed', null, stamp, facts),
+    _outcomeColumns('parsed', reason, stamp, facts),
   );
   return old.id;
 }
@@ -890,6 +907,8 @@ Future<int> recordTransaction(
   required bool unlisted,
   required String templateId,
   bool doubted = false,
+  bool unclear = false,
+  String? app,
 }) async {
   final generic = isGenericTemplateId(templateId);
   final reference = facts.reference;
@@ -898,7 +917,9 @@ Future<int> recordTransaction(
       : await _sameReference(db, reference);
   final decision = reconcile(facts, candidates);
   final linked = decision is LinkTo ? decision.txnId : null;
-  if (linked != null && !unlisted) await _promoteReview(db, linked, facts);
+  if (linked != null && !unlisted && !unclear) {
+    await _promoteReview(db, linked, facts.direction);
+  }
   // A reference link is exact. Otherwise a companion SMS and its detailed SMS
   // are the same payment (#6.2a), whichever arrived first.
   var hold = false;
@@ -922,7 +943,7 @@ Future<int> recordTransaction(
     if (merged != null && !generic) {
       // The bank's own alert makes a held generic reading count.
       await _fillFrom(db, merged, facts);
-      await _promoteReview(db, merged.id, facts);
+      await _promoteReview(db, merged.id, facts.direction);
     }
     if (found.rivals.isNotEmpty) {
       if (generic) {
@@ -941,6 +962,16 @@ Future<int> recordTransaction(
   // Without a reference, the same payment seen on another channel (#103).
   var ambiguous = false;
   int? crossed;
+  var twins = const <int>[];
+  var released = const <int>[];
+  var promote = false;
+  int? twinOf;
+  // A message that counts by itself, and one that also names a listed bank.
+  final sure =
+      !doubted &&
+      !unclear &&
+      !_isUnsure(facts, channel, unlisted: unlisted, templateId: templateId);
+  final clear = sure && !parser.isUnknownBank(facts.bank);
   if (linked == null && merged == null) {
     switch (await _crossChannelMatch(
       db,
@@ -948,39 +979,75 @@ Future<int> recordTransaction(
       payees,
       facts,
       channel,
+      app: app,
+      clear: clear,
       debitCard: debitCardTemplateIds.contains(templateId),
       cash: isCashTemplateId(templateId),
     )) {
-      case MergeInto(:final txnId):
-        crossed = txnId;
+      case final MergeInto into:
+        crossed = into.txnId;
+        twins = into.twins;
+        released = into.released;
+        promote = into.promote;
+      case TwinOf(:final txnId):
+        twinOf = txnId;
       case Ambiguous():
         ambiguous = true;
-      case NoMatch():
+      case NoMatch(twins: final others):
+        twins = others;
     }
   }
-  // A template reading on another channel makes a held generic one count.
-  if (crossed != null && !generic && !unlisted) {
-    await _promoteReview(db, crossed, facts);
+  // A template reading on another channel makes a held generic one count, and
+  // so does a generic one that counts by itself, for a row held only because
+  // nothing that told of it was clear. Such a message also counts a possible
+  // twin that turned out to be a payment of its own.
+  if (crossed != null &&
+      !unlisted &&
+      (!generic ||
+          sure &&
+              (promote && !await _decided(db, crossed) ||
+                  await _heldAsUnclear(db, crossed)))) {
+    await _promoteReview(db, crossed, facts.direction);
+  }
+  for (final twin in released) {
+    if (!await _decided(db, twin)) {
+      await _promoteReview(db, twin, facts.direction);
+    }
   }
   final existing = linked ?? crossed;
   if (existing != null) {
     final row = await db.transactionById(existing);
     // A row only a statement has seen is on a day, at noon: the message knows
     // when the payment happened.
-    final fromStatement = isStatementOnly(await db.channelsOf(existing));
+    final held = _kindsOf(await db.eventKindsOf([existing]), row);
+    final fromStatement = isStatementOnly(held.channels);
     if (fromStatement) {
       await (db.update(db.transactions)..where((t) => t.id.equals(existing)))
           .write(TransactionsCompanion(occurredAt: Value(facts.occurredAt)));
     }
+    // A message Fincy does not trust never renames a counted row's bank. One
+    // from a listed bank that only lacks a payee does.
+    final keepBank =
+        (unlisted || doubted || unclear) &&
+        row.ledgerClass != LedgerClass.needsReview.name;
     if (channel != Channel.sms) {
       // Another channel only fills what the row lacks.
-      await _fillMissing(db, parser, row, facts);
-    } else if (!(await db.channelsOf(existing)).contains(Channel.sms)) {
+      await _fillMissing(db, parser, row, facts, keepBank: keepBank);
+    } else if (!held.channels.contains(Channel.sms)) {
       // The first SMS of a row an email or notification made: SMS facts win,
       // but a companion SMS (no payee, arrival time only) just fills gaps.
       await (companion
-          ? _fillMissing(db, parser, row, facts)
-          : _fillFrom(db, row, facts, takeBank: true));
+          ? _fillMissing(db, parser, row, facts, keepBank: keepBank)
+          : _fillFrom(db, row, facts, takeBank: !keepBank));
+    }
+    // A bank app's alert with no account may have paid from another bank: the
+    // message that names the account names the bank.
+    if (held.open &&
+        !keepBank &&
+        facts.accountLast4 != null &&
+        !parser.isUnknownBank(facts.bank)) {
+      await (db.update(db.transactions)..where((t) => t.id.equals(existing)))
+          .write(TransactionsCompanion(bank: Value(facts.bank)));
     }
     // The statement named the account. A debit card message names the card,
     // and the payment's later messages will too.
@@ -1004,8 +1071,10 @@ Future<int> recordTransaction(
               // An arrival that fits two payments waits in review too.
               ledgerClass:
                   doubted ||
+                      unclear ||
                       hold ||
                       ambiguous ||
+                      twinOf != null ||
                       _isUnsure(
                         facts,
                         channel,
@@ -1027,6 +1096,9 @@ Future<int> recordTransaction(
   await db
       .into(db.txnEvents)
       .insert(TxnEventsCompanion.insert(txnId: txnId, eventId: eventId));
+  for (final twin in twins) {
+    await _holdTwin(db, twin, of: txnId);
+  }
   // Whichever path made or found the row, it keeps the first hint it had.
   await fillCreditHint(db, txnId, facts);
   // Another payment of the same amount fits as well: Fincy cannot tell which
@@ -1034,6 +1106,14 @@ Future<int> recordTransaction(
   if (ambiguous) {
     await (db.update(db.sourceEvents)..where((e) => e.id.equals(eventId)))
         .write(const SourceEventsCompanion(reason: Value(ambiguousReason)));
+  }
+  // Only an alert that would otherwise count is marked a possible twin.
+  if (twinOf != null && sure) {
+    await (db.update(
+      db.sourceEvents,
+    )..where((e) => e.id.equals(eventId))).write(
+      SourceEventsCompanion(reason: Value('$twinReasonPrefix$twinOf')),
+    );
   }
   return txnId;
 }
@@ -1058,6 +1138,72 @@ bool _isUnsure(
           cashWithdrawal: isCashTemplateId(templateId),
         );
 
+/// Whether the user has answered about [txnId] or grouped it.
+Future<bool> _decided(FincyDatabase db, int txnId) async {
+  final row = await db
+      .customSelect(
+        'SELECT EXISTS (SELECT 1 FROM user_decisions WHERE txn_id = ?1) '
+        'OR EXISTS (SELECT 1 FROM txn_group_members WHERE txn_id = ?1) AS d',
+        variables: [Variable(txnId)],
+      )
+      .getSingle();
+  return row.read<bool>('d');
+}
+
+/// Holds a second row of the payment of [of], told by another app. Its events
+/// say so, so a later message can still tell the two apart.
+Future<void> _holdTwin(FincyDatabase db, int txnId, {required int of}) async {
+  if (await _decided(db, txnId)) return;
+  await _hold(db, txnId);
+  await (db.update(db.sourceEvents)..where(
+        (e) => e.id.isInQuery(
+          db.selectOnly(db.txnEvents)
+            ..addColumns([db.txnEvents.eventId])
+            ..where(db.txnEvents.txnId.equals(txnId)),
+        ),
+      ))
+      .write(SourceEventsCompanion(reason: Value('$twinReasonPrefix$of')));
+}
+
+/// Whether the held row [txnId] waits only because no message of it was clear:
+/// the user has not decided on it, and every message is marked [unclearReason]
+/// or is a generic reading that would not count by itself. A row a rescan (#219), a second payment or a
+/// typed entry holds has a message that would, so it stays held.
+Future<bool> _heldAsUnclear(FincyDatabase db, int txnId) async {
+  if (await _decided(db, txnId)) return false;
+  final row = await db.transactionById(txnId);
+  final events = await (db.select(db.sourceEvents).join([
+    innerJoin(db.txnEvents, db.txnEvents.eventId.equalsExp(db.sourceEvents.id)),
+  ])..where(db.txnEvents.txnId.equals(txnId))).get();
+  return events.every((e) {
+    final event = e.readTable(db.sourceEvents);
+    return event.reason == unclearReason ||
+        isGenericTemplateId(event.templateId) &&
+            !genericCountsAlone(
+              direction: Direction.values.byName(event.direction!),
+              accountLast4: event.accountLast4,
+              counterparty: event.counterparty,
+              upiId: event.upiId,
+              reference: event.reference,
+              creditHint: row.creditHint,
+              fromPaymentApp: event.channel == Channel.notification.name,
+              cashWithdrawal: isCashTemplateId(event.templateId),
+            );
+  });
+}
+
+/// Counts the row [txnId] once a statement line confirms it, when it waits
+/// only because no message of it was clear.
+Future<void> promoteConfirmed(
+  FincyDatabase db,
+  int txnId,
+  Direction direction,
+) async {
+  if (await _heldAsUnclear(db, txnId)) {
+    await _promoteReview(db, txnId, direction);
+  }
+}
+
 /// The same payment on another channel. A generic guess held in review is a
 /// candidate only when nothing else is: a template row next to it is the
 /// payment a later email or notification describes.
@@ -1067,6 +1213,8 @@ Future<CrossDecision> _crossChannelMatch(
   PayeeBook payees,
   TransactionFacts facts,
   Channel channel, {
+  required String? app,
+  required bool clear,
   required bool debitCard,
   required bool cash,
 }) async {
@@ -1086,6 +1234,7 @@ Future<CrossDecision> _crossChannelMatch(
     window: statementWindow,
   );
   final kinds = await db.eventKindsOf({...seen, for (final r in onDay) r.id});
+  final confirmed = await _confirmedTwins(db, kinds);
   final fitting = [
     ...near,
     for (final r in onDay)
@@ -1094,28 +1243,78 @@ Future<CrossDecision> _crossChannelMatch(
   ];
   final sure = [
     for (final r in fitting)
-      if (!_isHeldGuess(r, _kindsOf(kinds, r))) r,
+      if (confirmed.contains(r.id) ||
+          !_isHeldGuess(r, _kindsOf(kinds, r)) ||
+          // A possible twin says what the row it is held beside may be.
+          _kindsOf(kinds, r).twinOf != null)
+        r,
   ];
-  final rows = sure.isEmpty ? fitting : sure;
-  return matchAcrossChannels(
+  CrossDecision among(List<TxnRow> rows) => matchAcrossChannels(
     facts: facts,
     channel: channel,
     isUnknownBank: parser.isUnknownBank,
+    isListedBank: parser.isListedBank,
     sameBank: parser.sameBank,
     payees: payees,
+    isBankApp: (package) => parser.notificationApp(package)?.bank != null,
+    app: app,
+    clear: clear,
     debitCard: debitCard,
     cash: cash,
     candidates: [
-      for (final row in rows) _candidateOf(row, _kindsOf(kinds, row)),
+      for (final row in rows)
+        _candidateOf(
+          row,
+          _kindsOf(kinds, row),
+          confirmed: confirmed.contains(row.id),
+        ),
     ],
   );
+
+  if (sure.isEmpty) return among(fitting);
+  final decision = among(sure);
+  // None of the sure rows fits: a held one may still be the payment.
+  return decision is NoMatch && sure.length < fitting.length
+      ? among(fitting)
+      : decision;
+}
+
+/// The rows of [kinds] once held as a possible twin that the user said look
+/// right: each counts as a payment of its own.
+Future<Set<int>> _confirmedTwins(
+  FincyDatabase db,
+  Map<int, EventKinds> kinds,
+) async {
+  final twins = [
+    for (final MapEntry(:key, :value) in kinds.entries)
+      if (value.twinOf != null) key,
+  ];
+  if (twins.isEmpty) return const {};
+  final decided =
+      await (db.select(db.userDecisions)..where(
+            (d) => d.txnId.isIn(twins) & d.kind.equals(decisionLooksRight),
+          ))
+          .get();
+  return {for (final d in decided) d.txnId};
 }
 
 /// What [kinds] holds of [row]: nothing for a typed-in entry.
 EventKinds _kindsOf(Map<int, EventKinds> kinds, TxnRow row) =>
-    kinds[row.id] ?? (channels: const {}, templateIds: const []);
+    kinds[row.id] ??
+    (
+      channels: const {},
+      templateIds: const [],
+      notified: const [],
+      messaged: const [],
+      twinOf: null,
+      open: false,
+    );
 
-CrossCandidate _candidateOf(TxnRow row, EventKinds kinds) {
+CrossCandidate _candidateOf(
+  TxnRow row,
+  EventKinds kinds, {
+  bool confirmed = false,
+}) {
   final debitCard = kinds.templateIds.any(debitCardTemplateIds.contains);
   return CrossCandidate(
     id: row.id,
@@ -1130,6 +1329,16 @@ CrossCandidate _candidateOf(TxnRow row, EventKinds kinds) {
     debitCard: debitCard,
     cash: kinds.templateIds.any(isCashTemplateId),
     creditCard: !debitCard && row.method == PaymentMethod.card.name,
+    notified: kinds.notified,
+    messaged: kinds.messaged,
+    openBank: kinds.open,
+    counted: confirmed || row.ledgerClass != LedgerClass.needsReview.name,
+    confirmed: confirmed,
+    twinOf:
+        row.ledgerClass == LedgerClass.needsReview.name &&
+            kinds.channels.every((c) => c == Channel.notification)
+        ? kinds.twinOf
+        : null,
   );
 }
 
@@ -1142,17 +1351,13 @@ bool _isHeldGuess(TxnRow row, EventKinds kinds) =>
 
 /// A bank's own message for a payment an unlisted sender's message created
 /// first: the payment now counts, as the bank's direction says.
-Future<void> _promoteReview(
-  FincyDatabase db,
-  int txnId,
-  TransactionFacts facts,
-) =>
+Future<void> _promoteReview(FincyDatabase db, int txnId, Direction direction) =>
     (db.update(db.transactions)..where(
           (t) => t.id.equals(txnId) & t.ledgerClass.equals('needsReview'),
         ))
         .write(
           TransactionsCompanion(
-            ledgerClass: Value(ledgerClassOf(facts.direction).name),
+            ledgerClass: Value(ledgerClassOf(direction).name),
           ),
         );
 
@@ -1302,15 +1507,18 @@ Future<void> _fillMissing(
   FincyDatabase db,
   Parser parser,
   TxnRow row,
-  TransactionFacts facts,
-) => (db.update(db.transactions)..where((t) => t.id.equals(row.id))).write(
+  TransactionFacts facts, {
+  bool keepBank = false,
+}) => (db.update(db.transactions)..where((t) => t.id.equals(row.id))).write(
   TransactionsCompanion(
     counterparty: Value(row.counterparty ?? facts.counterparty?.value),
     upiId: Value(row.upiId ?? facts.upiId?.value),
     reference: Value(row.reference ?? facts.reference),
     accountLast4: Value(_longer(row.accountLast4, facts.accountLast4)),
     bank: Value(
-      parser.isUnknownBank(row.bank) && !parser.isUnknownBank(facts.bank)
+      !keepBank &&
+              parser.isUnknownBank(row.bank) &&
+              !parser.isUnknownBank(facts.bank)
           ? facts.bank
           : row.bank,
     ),
