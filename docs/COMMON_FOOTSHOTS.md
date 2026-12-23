@@ -530,3 +530,24 @@ The cash part of a split share (#96) is a transaction with no events, the same s
 - **Fix:** cash from a machine is marked by its template stamp and counts with no payee. When you tighten a payee rule, rescan a ledger built by `origin/main` and check every counted row.
 - **Also:** a payee deny list matches instruction phrases ("call us", "manage your"), never a first word: "Call A Cab" and "You Broadband" are shops.
 
+## Same facts, different stamp
+
+- **Symptom:** an old held ATM withdrawal stayed in review after an update, while a fresh import counted it.
+- **Cause:** the rescan refreshed a guess only when bank, direction, account or payee changed. Counting also depends on the template stamp (`generic.cash`).
+- **Fix:** `_refreshGuess` compares what of the stamp decides counting. A new rule keyed on the stamp goes into `_countingOf`.
+
+
+## Whose account: read every account once
+
+- **Symptom:** each fix to one transfer wording broke a neighbouring one. A loan's number was stored as the user's account, "your Avl Bal" held a debit, and one ATM withdrawal told under a card and under an account counted twice.
+- **Cause:** direction, account ending and own-transfer each had their own regexes for "whose account is this".
+- **Fix:** `accountMentions` (`parse/account_mentions.dart`) finds every account once and records only what the text states: the side of the payment, "your", a person's name, a loan or bill. Add a new wording there, never a regex in one caller. Where the text does not say, it says nothing, and the callers keep the plain reading (the first masked account).
+- **Names:** read the whole phrase before the account, never one word: "MOHAN S a/c", "ANAND MAHINDRA a/c". Only the sending bank's own words (`BankInfo.words`) are not a person, and "gold" or "royal" is an account type only after "your" or a bank word. "Your Airtel account" is not the user's bank account.
+- **Direction first, then the account:** in a credit the "to" account is the user's, in a debit the "from" account.
+- **Cash:** a withdrawal under a card's ending may be one payment only with something that could be cash (`cardAndAccount`, `narrationCouldBeCash`): never with a UPI id, a 12-digit reference, a shop or a credit card. "ATM" or "WDL" in a statement row is cash whatever its reference. A rescan must judge rivals as ingest does: two SMS of one kind are two payments.
+
+## One query per candidate row
+
+- **Symptom:** importing 10,000 messages took nearly twice as long, and the engine check on GitHub passed its two minute limit.
+- **Cause:** matching a message looked up the events of every payment of its amount near it, one query for each: about 145 queries a message on a busy day.
+- **Fix:** `eventKindsOf` (`store/database.dart`) reads the events of all candidates in one query. `test/ingest_query_count_test.dart` fails when a message's queries grow with the ledger. Compute per message, never per row.

@@ -116,7 +116,7 @@ Known gaps from review (deferred, small): cancelling an import takes up to one p
 
 ## Next up
 
-- **Bank reading, known gaps (2026-12-23):** held in review for lack of a payee or reference: interest, FD opening, debit card yearly fee, SBI "has a debit by transfer", BoB "credited with INR ... by UPI Ref". Not read: "refund of failed UPI txn ... credited", "EMI due on DATE ... debited" without "has been", Indian Bank ATM messages with no account.
+- **Bank reading, known gaps (2026-12-23):** held in review for lack of a payee or reference: interest, FD opening, debit card yearly fee, SBI "has a debit by transfer", BoB "credited with INR ... by UPI Ref". Not read: "refund of failed UPI txn ... credited", "EMI due on DATE ... debited" without "has been", Indian Bank ATM messages with no account. Not told apart: a statement row whose payee could not be read may join a card's cash withdrawal of the same amount and day; "credit card X bill paid by A/c Y" is stored under X; a name made only of the sending bank's own words is taken as the bank; "A/c X - NAME" and "A/c X [NAME]" are not read as a person's account. Also dropped: a card purchase with an "ATM withdrawal limit is ..." footer (older than #101). Eight findings of the automated review of PR #101 were merged unread and are fixed on `fix/bank-reading-review` (bundle v10), as are the findings of the reviews of that branch (whose account a message names, and cash joined to another payment); a phone must not get a build of `main` between the two.
 - **Small follow-ups from the audit fixes:** the app does not show a referral month that is waiting for a paid plan to end (#85).
 Candidates. The order is not agreed. Confirm with the owner before starting one.
 

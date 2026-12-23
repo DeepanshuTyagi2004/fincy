@@ -27,6 +27,9 @@ final class ParserBundle {
     required this.templates,
   });
 
+  /// The words any listed bank calls itself by ([BankInfo.words]).
+  late final Set<String> bankWords = {for (final b in banks) ...b.words};
+
   /// Throws [FormatException] on bad JSON, a missing or mistyped key, or an
   /// invalid regex.
   static ParserBundle fromJson(String json) {

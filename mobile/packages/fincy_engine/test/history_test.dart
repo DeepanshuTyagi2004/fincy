@@ -742,7 +742,7 @@ void main() {
         expect(upgraded.read<String>('outcome'), 'parsed');
         expect(upgraded.read<String?>('template_id'), isNotNull);
         expect(upgraded.read<int?>('amount_paise'), isNotNull);
-        expect(upgraded.read<int>('bundle_version'), 9);
+        expect(upgraded.read<int>('bundle_version'), 10);
         expect(upgraded.read<String?>('reason'), isNull);
         final linked = await column(
           e,
@@ -865,6 +865,40 @@ void main() {
         ]);
       });
 
+      for (final (name, sender, account) in [
+        ('another bank', 'VM-HDFCBK', '7788'),
+        ('another account of the bank', 'VM-SIBSMS', '7788'),
+      ]) {
+        test('a payment of $name does not hold it', () async {
+          final other = IncomingSms(
+            sender: sender,
+            body: RawText(
+              'Rs 310.00 debited from A/c XX$account to VPA other@ybl.',
+            ),
+            receivedAt: DateTime.utc(2026, 12, 2, 11),
+            inboxId: 2,
+          );
+          final archive = FakeArchive([
+            (id: 1, sms: paid()),
+            (id: 2, sms: other),
+          ]);
+          final old = await openOn(before());
+          await old.backfill(archive).drain<void>();
+          await old.close();
+          engine = await openOn(bundleJson());
+          await engine.rescan(archive).drain<void>();
+          expect(
+            await column(
+              engine,
+              "SELECT ledger_class FROM transactions WHERE account_last4 = "
+                  "'4411'",
+              'ledger_class',
+            ),
+            ['spend'],
+          );
+        });
+      }
+
       test('a rescan gives an unsure row its direction', () async {
         final archive = await readBefore(
           change:
@@ -948,6 +982,58 @@ void main() {
         expect((await engine.monthSummary(2026, 12)).spend, const Paise(31000));
       });
 
+      for (final (name, alert, spend) in [
+        ('a debit card alert', 'Debit Card XX4411 used: Rs 310.00 debited', 0),
+        ('an account alert', 'Rs 310.00 debited from A/c XX4411', 31000),
+      ]) {
+        test('$name beside a statement of another ending', () async {
+          final archive = FakeArchive([
+            (
+              id: 1,
+              sms: IncomingSms(
+                sender: 'VM-SIBSMS',
+                body: RawText('$alert to VPA kirana@ybl. UPI Ref 700000000032'),
+                receivedAt: DateTime.utc(2026, 12, 2, 10),
+                inboxId: 1,
+              ),
+            ),
+          ]);
+          final old = await openOn(before());
+          await old.backfill(archive).drain<void>();
+          final day = DateTime.utc(2026, 12, 1);
+          await old.importStatement(
+            StatementReading(
+              bankId: 'sib',
+              accountLast4: '9922',
+              from: day,
+              to: day,
+              unreadable: 0,
+              rows: [
+                StatementRow(
+                  day: day,
+                  amount: const Paise(31000),
+                  direction: Direction.debit,
+                  balance: const Paise(100000),
+                  payee: null,
+                  reference: null,
+                  positionInDay: 0,
+                ),
+              ],
+            ),
+            bank: 'South Indian Bank',
+            accountLast4: '9922',
+          );
+          await old.close();
+          engine = await openOn(bundleJson());
+          await engine.rescan(archive).drain<void>();
+          // The statement row always counts; the alert's row when not held.
+          expect(
+            (await engine.monthSummary(2026, 12)).spend,
+            Paise(31000 + spend),
+          );
+        });
+      }
+
       test('a twin with another reference is not a twin', () async {
         String paidTo(String ref) =>
             'Rs 20.00 debited from A/c XX4411 to VPA metro@ybl. UPI Ref $ref';
@@ -1021,6 +1107,50 @@ void main() {
       expect((await engine.monthSummary(2026, 12)).spend, const Paise(170000));
     });
 
+    test('a held cash withdrawal counts after a rescan, once', () async {
+      final archive = FakeArchive([
+        for (final (i, body) in [
+          'Rs.1700 withdrawn from A/c XX4411 at KOTAK ATM on 03-12-26.',
+          'Withdrawn Rs.900 From HDFC Bank Card x9922 At LAKE ROAD ATM On '
+              '2026-12-03:18:21:09',
+        ].indexed)
+          (
+            id: i + 1,
+            sms: IncomingSms(
+              sender: i == 0 ? 'VM-KOTAKB' : 'VM-HDFCBK',
+              body: RawText(body),
+              receivedAt: DateTime.utc(2026, 12, 3, 13 + i),
+              inboxId: i + 1,
+            ),
+          ),
+      ]);
+      final old = await openOn(bundleJson());
+      await old.backfill(archive).drain<void>();
+      // As the version before stored them: no cash stamp, held for review.
+      for (final sql in [
+        "UPDATE source_events SET template_id = 'generic' "
+            "WHERE template_id = 'generic.cash'",
+        "UPDATE source_events SET template_id = 'generic.debit_card' "
+            "WHERE template_id = 'generic.cash_debit_card'",
+        "UPDATE transactions SET ledger_class = 'needsReview'",
+      ]) {
+        await old.database.customStatement(sql);
+      }
+      await old.close();
+      engine = await openOn(bundleJson());
+      await engine.rescan(archive).drain<void>();
+      expect((await engine.monthSummary(2026, 12)).spend, const Paise(260000));
+      Future<Object> dump() async => [
+        for (final t in ['transactions', 'source_events'])
+          (await engine.database.customSelect('SELECT * FROM $t').get()).map(
+            (r) => '${r.data}',
+          ),
+      ].toString();
+      final once = await dump();
+      await engine.rescan(archive).drain<void>();
+      expect(await dump(), once);
+    });
+
     group('a counted row a newer bundle reads otherwise', () {
       // An older bundle: one that lacks what [change] takes out of the
       // classifier.
@@ -1061,11 +1191,11 @@ void main() {
 
       /// A rescan, then the one of the next bundle.
       Future<void> rescanTwice(FakeArchive archive) async {
-        for (final version in [9, 10]) {
+        for (final version in [10, 11]) {
           final json = jsonDecode(bundleJson()) as Map<String, Object?>;
           engine = await openOn(jsonEncode({...json, 'version': version}));
           await engine.rescan(archive).drain<void>();
-          if (version == 9) await engine.close();
+          if (version == 10) await engine.close();
         }
       }
 

@@ -1,6 +1,7 @@
 import '../domain/counterparty.dart';
 import '../domain/money.dart';
 import '../domain/transaction.dart';
+import 'account_mentions.dart';
 import 'bundle.dart';
 import 'credit_hint.dart';
 import 'safety.dart';
@@ -69,10 +70,13 @@ const debitCardTemplateIds = {
 const genericCashTemplateId = 'generic.cash';
 const genericCashDebitCardTemplateId = 'generic.cash_debit_card';
 
-/// Whether [templateId] marks a generic reading of a cash withdrawal.
+/// Whether [templateId] marks a reading of cash taken from a machine.
 bool isCashTemplateId(String? templateId) =>
     templateId == genericCashTemplateId ||
-    templateId == genericCashDebitCardTemplateId;
+    templateId == genericCashDebitCardTemplateId ||
+    templateId == 'hdfc_email_atm' ||
+    templateId == 'axis_email_atm' ||
+    templateId == 'indusind_email_atm';
 
 /// The stamps of generic readings.
 const genericTemplateIds = {
@@ -126,24 +130,6 @@ final _currency = RegExp(
 final _bareAmount = RegExp(
   r'\b(?:debited|credited)\s+(?:by|with|for)\s+(\d[\d,]*\.\d{1,2})'
   r'(?![\w/:.-])',
-  caseSensitive: false,
-);
-final _account = RegExp(
-  // "Ac" (PNB) only before a mask, so "AC" in a name is not an account. The
-  // bare words ("Bank XX1001", "from XXXXXX9722") only before a mask too.
-  r'(?:(?:a/c|acct|account|card|\bacc\b|\bac(?=\s*[x*]))'
-  r'(?:\s*(?:no\.?|number))?\s*(?:bill\s+)?(?:ending(?:\s*with)?\s*)?'
-  r'|\bbank\s+(?=[x*]{2})|\b(?:from|your)\s+(?=[x*]{4})'
-  r'|\bequitas-(?=\d{4}\b)|\bsfb cc\s+)'
-  // Masked, whatever stands before the mask: "9xxx0001", "011-222***-333".
-  r'(?:(?:\d[\d-]{0,11})?(?:[x*]+|\.{3})[-x*]*\s?(\d{3,18})|(\d{3,6}))(?!\d)',
-  caseSensitive: false,
-);
-
-/// An account written in full after "a/c". Only [accountLast4In] reads it: it
-/// does not let an unlisted sender's message through, as a mask does.
-final _fullAccountNumber = RegExp(
-  r'\ba/c\s*(?:no\.?\s*)?(\d{9,18})(?!\d)',
   caseSensitive: false,
 );
 // "from your VPA x@y" is the user's own id, not the payee's.
@@ -339,7 +325,7 @@ final _card = RegExp('card', caseSensitive: false);
 
 /// Whether [text] names an account or card ending. A bare number of 7 or more
 /// digits (a consumer or policy number) is not one; a masked one (`XX1234`) is.
-bool hasAccountMask(String text) => _account.hasMatch(text);
+bool hasAccountMask(String text) => accountPattern.hasMatch(text);
 
 /// A best-effort reading of a bank SMS no template fits: the first amount that
 /// is not the balance, the direction from the wording (unknown if it names
@@ -347,18 +333,26 @@ bool hasAccountMask(String text) => _account.hasMatch(text);
 /// when there is no amount or it fails the #88 limits. The caller has already
 /// ruled out promo, reminder and not-completed text. With [bareAmount] (a
 /// listed bank's SMS) an amount with no currency after "debited by" counts.
+/// [bankWords] are the sending bank's own ([BankInfo.words]).
 TransactionFacts? readGeneric(
   String text, {
   required ParserBundle bundle,
   required String bank,
   required DateTime receivedAt,
   bool bareAmount = false,
+  Set<String> bankWords = const {},
 }) {
   final bare = bareAmount ? _bareAmount.firstMatch(text)?.group(1) : null;
   final amount =
       _firstAmount(text) ?? (bare == null ? null : Paise.tryParseRupees(bare));
   if (amount == null || !amountInRange(amount)) return null;
-  final direction = verbDirection(text, bundle) ?? Direction.unknown;
+  final accounts = accountMentions(
+    text,
+    bankWords: bankWords,
+    anyBank: bundle.bankWords,
+  );
+  final direction =
+      verbDirection(text, bundle, bankWords, accounts) ?? Direction.unknown;
   return TransactionFacts(
     amount: amount,
     direction: direction,
@@ -373,7 +367,7 @@ TransactionFacts? readGeneric(
         : _card.hasMatch(text)
         ? PaymentMethod.card
         : PaymentMethod.other,
-    accountLast4: accountLast4In(text),
+    accountLast4: _movedAccount(text, direction, accounts),
     counterparty: payeeIn(text),
     upiId: _upiId(text),
     reference: referenceIn(text),
@@ -508,16 +502,49 @@ bool _looksLikeName(String raw) {
       _letterWord.allMatches(text).any((m) => !_fillerWords.contains(m[0]));
 }
 
-/// The account or card ending named in [text] (its last four digits), or null.
+/// The first account or card ending named in [text] (its last four digits), a
+/// masked or short one before one written in full. Null when none is.
 String? accountLast4In(String text) {
-  final masked = _account.firstMatch(text);
+  final masked = accountPattern.firstMatch(text);
   final account =
-      masked?.group(1) ??
-      masked?.group(2) ??
-      _fullAccountNumber.firstMatch(text)?.group(1);
+      masked?[1] ?? masked?[2] ?? fullNumberPattern.firstMatch(text)?[1];
   return account == null || account.length <= 4
       ? account
       : account.substring(account.length - 4);
+}
+
+/// The ending a payment of [direction] is stored under: [accountLast4In],
+/// unless the text puts that account on the other side of the payment (or it
+/// is a loan, a bill or a payee) and says which account is on this one.
+String? _movedAccount(
+  String text,
+  Direction direction,
+  List<AccountMention> accounts,
+) {
+  final first = accountLast4In(text);
+  if (direction == Direction.unknown) return first;
+  final (mine, theirs) = direction == Direction.debit
+      ? (MoneySide.out, MoneySide.into)
+      : (MoneySide.into, MoneySide.out);
+  final named = [
+    for (final a in accounts)
+      if (a.ending != null) a,
+  ];
+  final stored = named.where((a) => a.ending == first).firstOrNull;
+  if (stored == null) return first;
+  final notThisSide = stored.purpose
+      ? stored.side != mine
+      : stored.side == theirs && !stored.yours;
+  if (!notThisSide) return first;
+  for (final a in named) {
+    if (!a.purpose &&
+        !a.someones &&
+        !a.named &&
+        (a.side == mine || a.yours && a.side != theirs)) {
+      return a.ending;
+    }
+  }
+  return first;
 }
 
 /// The bank reference (UTR, RRN, UPI ref) named in [text], or null.
@@ -526,27 +553,57 @@ String? referenceIn(String text) =>
     _railReference.firstMatch(text)?.group(1);
 
 final _cashWithdrawal = RegExp(
-  r'\bwithdrawn\b[^\n]*\batm\b|\batm\b[^\n]*\bwithdrawn\b'
+  r'\bwithdrawn\b[^\n]{0,200}?\batm\b|\batm\b[^\n]{0,200}?\bwithdrawn\b'
   r'|\bwithdrawn\b[\s\S]{0,60}?\b(?:debit card\b|bank card\s+x)'
-  r'|(?:\b|\bnfs)cash\s*(?:wdl|withdrawal)\b|\batm[\s*/-]*(?:wdl|withdrawal)\b'
+  // Not "free cash withdrawals", or a limit or charges said to apply.
+  r'|(?<!\b(?:free|cardless) )(?:(?:\b|\bnfs)cash\s*|\batm[\s*/-]*)'
+  r'(?:wdl|withdrawal)\b(?!\s+(?:limit|facility'
+  r'|(?:charges?|fees?)\s+(?:apply|applicable|applies|may|will)))'
   // "thru card XX9239 ... ATM" (PNB).
   r'|\b(?:thru|through)\s+(?:debit\s*)?card\s+[x*]*\d+[^\n]{0,60}?\batm\b'
   // "debited ... thru ATM", never "by ATM annual fee".
   r'|\bdebited\b[^\n]{0,80}?\b(?:thru|through|by) atm\b'
   r'(?!\s+(?:annual|card|fee|charge))'
-  // SBI's "transaction number N for Rs.N by SBI Debit Card X at TERMINAL".
-  r'|\btransaction number \d+ for (?:rs\.?|inr)\s*[\d,.]+ by (?:[a-z]+ )?'
-  r'debit card\b',
+  // SBI's "transaction number N for Rs.N by SBI Debit Card X at TERMINAL":
+  // a machine's id, never a shop's name.
+  r'|\btransaction number \d+ for (?:rs\.?|inr)\s*[\d,.]{1,15} by '
+  r'(?:[a-z]+ )?debit card\b[^\n]{0,30}?\bat\s+(?=[a-z0-9]*\d{6})[a-z0-9]+\b',
   caseSensitive: false,
 );
 
-/// Whether [text] tells of cash taken from a machine.
-bool isCashWithdrawal(String text) => _cashWithdrawal.hasMatch(text);
+/// Whether [text] tells of cash taken from a machine. A purchase never does,
+/// whatever its footer says of withdrawals.
+bool isCashWithdrawal(String text) =>
+    !_purchase.hasMatch(text) && _cashWithdrawal.hasMatch(text);
+
+/// An amount spent, or a purchase named: never "you have spent 1".
+final _purchase = RegExp(
+  r'\bspent\s+(?:rs\.?|inr|₹|on\b|at\b|using\b|via\b)'
+  r'|(?:\b(?:rs\.?|inr)|₹)\s*:?\s*[\d,.]{1,15}\s+(?:(?:has been|was|is)\s+)?'
+  r'spent\b'
+  r'|\bpurchase (?:of|at)\b',
+  caseSensitive: false,
+);
+
+/// Whether [ending], the one cash in [text] is stored under, is a bank card's
+/// and not the account's. "HDFC Bank Card x1190" is a debit card though the
+/// message does not say so; a credit card is not one.
+bool isBankCardEnding(String text, String ending) {
+  final named = accountPattern
+      .allMatches(text)
+      .where((m) => (m[1] ?? m[2])!.endsWith(ending))
+      .firstOrNull;
+  return named != null &&
+      named[0]!.toLowerCase().startsWith('card') &&
+      (namesDebitCard(text) || !_creditCard.hasMatch(text));
+}
+
+final _creditCard = RegExp(r'\bcredit\s*card\b', caseSensitive: false);
 
 /// The payee named in [text] by the first pattern that yields a real name.
 CounterpartyName? payeeIn(String text) {
   // Cash from a machine has no payee.
-  if (_cashWithdrawal.hasMatch(text)) return null;
+  if (isCashWithdrawal(text)) return null;
   for (final pattern in _payees) {
     // "credited by Rs2000 on ... by NAME": the last pattern looks past an
     // amount to the next "by".

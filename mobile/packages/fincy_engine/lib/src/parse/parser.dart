@@ -60,6 +60,12 @@ final class Parser {
               _bankCodes[t]!.any(codes.contains),
         ),
       );
+
+  /// The words the banks of each sender code call themselves by.
+  late final Map<String, Set<String>> _wordsOfCode = {
+    for (final b in _bundle.banks)
+      for (final s in b.senders) s: b.words,
+  };
   late final Set<String> _companionIds = {
     for (final t in _bundle.templates)
       if (t.companion) t.id,
@@ -265,6 +271,7 @@ final class Parser {
     // A listed bank's own SMS may quote its amount with no currency
     // ("debited by 250.0"); an unlisted sender's never counts that way.
     final bareAmount = channel == Channel.sms && codes.isNotEmpty;
+    final bankWords = {for (final c in codes) ...?_wordsOfCode[c]};
     final normalised = text.replaceAll('\r\n', '\n');
     for (final template in _templatesFor(codes)) {
       if (!template.channels.contains(channel)) continue;
@@ -278,11 +285,19 @@ final class Parser {
           normalised,
           bank,
           bareAmount: bareAmount,
+          bankWords: bankWords,
         );
       }
     }
     return hasVerb
-        ? _readFallback(channel, bank, receivedAt, text, bareAmount: bareAmount)
+        ? _readFallback(
+            channel,
+            bank,
+            receivedAt,
+            text,
+            bareAmount: bareAmount,
+            bankWords: bankWords,
+          )
         : NonFinancial(_nonTransactionKind(text, receivedAt));
   }
 
@@ -358,6 +373,7 @@ final class Parser {
     DateTime receivedAt,
     String text, {
     required bool bareAmount,
+    required Set<String> bankWords,
   }) {
     final promo = _promoKind(text, receivedAt);
     if (promo != null) return NonFinancial(promo);
@@ -370,6 +386,7 @@ final class Parser {
             bank: bank,
             receivedAt: receivedAt,
             bareAmount: bareAmount,
+            bankWords: bankWords,
           );
     if (facts == null) return const Unknown(UnknownReason.noTemplate);
     // A bare "payment successful" text names neither account nor reference:
@@ -380,9 +397,10 @@ final class Parser {
         _confirmation.hasMatch(text);
     final billReceipt =
         facts.direction == Direction.credit && isCardBillReceipt(text);
+    final ending = facts.accountLast4;
     final cash =
         facts.direction == Direction.debit &&
-        facts.accountLast4 != null &&
+        ending != null &&
         isCashWithdrawal(text);
     return Parsed(
       facts,
@@ -393,12 +411,12 @@ final class Parser {
             ? genericCardPaymentTemplateId
             : confirmation
             ? genericConfirmationTemplateId
-            : namesDebitCard(text)
-            ? cash
-                  ? genericCashDebitCardTemplateId
-                  : genericDebitCardTemplateId
             : cash
-            ? genericCashTemplateId
+            ? isBankCardEnding(text, ending)
+                  ? genericCashDebitCardTemplateId
+                  : genericCashTemplateId
+            : namesDebitCard(text)
+            ? genericDebitCardTemplateId
             : genericTemplateId,
         1,
       ),
@@ -413,6 +431,7 @@ final class Parser {
     String text,
     String fallbackBank, {
     required bool bareAmount,
+    required Set<String> bankWords,
   }) {
     final stamp = ParserStamp(_bundle.version, template.id, template.rev);
     String? group(String name) =>
@@ -422,13 +441,14 @@ final class Parser {
     if (amount == null || amount.value <= 0) {
       return Rejected(RejectReason.invalidAmount, stamp);
     }
-    if (!passesSafety(template, amount, text, _bundle)) {
+    if (!passesSafety(template, amount, text, _bundle, bankWords)) {
       return _readFallback(
         channel,
         fallbackBank,
         receivedAt,
         text,
         bareAmount: bareAmount,
+        bankWords: bankWords,
       );
     }
     final occurredAt = template.hasDate ? _istInstant(group) : receivedAt;
@@ -560,6 +580,8 @@ final _footer = RegExp(
   r'(?:failed|fails)\b[^\n]{0,80}?\brevers'
   r'|\boffer\s*:'
   r'|\bto\s+convert\b'
+  r'|\b(?:atm|daily)\s+(?:cash\s+)?withdrawal limit\b'
+  r'|\bfor\s+(?:purchase\s+)?limit change\b'
   r'|\bget\s+(?:\d{1,2}%|rs\.?\s*\d[\d,]*)\s+(?:cashback|off)\b',
   caseSensitive: false,
 );
@@ -660,24 +682,25 @@ final _offerWords = RegExp(
   caseSensitive: false,
 );
 
-/// Whether the date [m] names has come by [receivedAt]. With no year it must
-/// be within the 45 days before.
+/// Whether the date [m] names has come by the day of [receivedAt] in India.
+/// With no year it must be within the 45 days before.
 bool _datePassed(RegExpMatch m, DateTime receivedAt) {
   final day = int.parse(m[1]!);
   final month = m[2] != null
       ? int.parse(m[2]!)
       : _months.indexOf(m[3]!.toLowerCase()) + 1;
   final year = int.tryParse(m[4] ?? '');
-  final latest = receivedAt.add(const Duration(days: 1));
+  final ist = receivedAt.toUtc().add(const Duration(hours: 5, minutes: 30));
+  final today = DateTime.utc(ist.year, ist.month, ist.day);
   if (year != null) {
     final full = year < 100 ? 2000 + year : year;
-    return !DateTime.utc(full, month, day).isAfter(latest);
+    return !DateTime.utc(full, month, day).isAfter(today);
   }
-  var date = DateTime.utc(receivedAt.year, month, day);
-  if (date.isAfter(latest)) {
-    date = DateTime.utc(receivedAt.year - 1, month, day);
+  var date = DateTime.utc(today.year, month, day);
+  if (date.isAfter(today)) {
+    date = DateTime.utc(today.year - 1, month, day);
   }
-  return receivedAt.difference(date) <= const Duration(days: 45);
+  return today.difference(date) <= const Duration(days: 45);
 }
 
 /// Future, unsuccessful, held or reversed wording. Templates are unaffected;

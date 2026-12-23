@@ -1,5 +1,5 @@
 {
-  "version": 9,
+  "version": 10,
   "gate": {
     "currency": "(?:rs\\.?|inr|₹)\\s*:?\\s*\\.?\\d|\\b(?:debited|credited)\\s+(?:by|with|for)\\s+\\d[\\d,]*\\.\\d{1,2}(?![\\w/:.-])"
   },
@@ -113,8 +113,8 @@
       "\\bnot (?:been )?successfully executed\\b",
       "\\bexecuted for (?:registration|creation)\\b",
       "\\brequested money\\b",
-      "\\bmandate\\b[^\\n]{0,120}?\\brevoked\\b",
-      "\\brequest of (?:rs\\.?|inr|₹)\\s*[\\d,.]{1,15} (?:has been )?sent\\b"
+      "(?<!\\bif\\b[^.\\n]{0,60})\\bmandate\\b(?:[^\\n]{0,120}?\\b(?:(?:has been|have been|was|is|stands|successfully)\\s+revoked\\b|revoked\\s+(?:successfully|by you)\\b)|\\s+revoked\\b)",
+      "(?<!\\b(?:debited|credited|spent)\\b[^\\n]{0,200})\\brequest of (?:rs\\.?|inr|₹)\\s*[\\d,.]{1,15} (?:has been )?sent\\b"
     ],
     "completedWords": [
       "(?<![a-z])(?:debited|credited|deducted|executed)\\b"

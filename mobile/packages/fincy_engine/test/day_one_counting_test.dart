@@ -20,12 +20,16 @@ void main() {
   });
   tearDown(() => engine.close());
 
-  Future<List<LedgerEntry>> read(String sender, String body) async {
+  Future<List<LedgerEntry>> read(
+    String sender,
+    String body, {
+    DateTime? at,
+  }) async {
     await engine.ingest([
       IncomingSms(
         sender: sender,
         body: RawText(body),
-        receivedAt: DateTime.utc(2026, 12, 4, 10),
+        receivedAt: at ?? DateTime.utc(2026, 12, 4, 10),
       ),
     ]);
     return engine.watchLedger().first;
@@ -303,6 +307,181 @@ void main() {
       test(body, () async {
         final rows = await read('VM-HDFCBK', body);
         expect(rows.where((r) => r.ledgerClass == LedgerClass.spend), isEmpty);
+      });
+    }
+  });
+
+  group('advice about revoking or fraud under a payment leaves it counted', () {
+    for (final footer in [
+      'This mandate can be revoked in net banking.',
+      'The mandate may be revoked from the app at any time.',
+      'If this mandate is revoked, no further debits happen.',
+      'Once revoked, the mandate cannot be restored.',
+      'Mandate not wanted? Get it revoked at any branch.',
+      'Beware: fraudsters send SMS asking for your PIN.',
+      'A request of Rs 1 sent by a stranger is not from us.',
+    ]) {
+      test(footer, () async {
+        final row = (await read(
+          'VM-HDFCBK',
+          'Rs 320.00 debited from A/c XX4411 to KIRANA HUB Ref 700000000401. '
+              '$footer',
+        )).single;
+        expect(row.ledgerClass, LedgerClass.spend);
+      });
+    }
+
+    for (final body in [
+      'Your mandate of Rs 320.00 towards SAMPLE TV from A/c XX4411 has been '
+          'revoked.',
+      'UPI mandate for Rs. 320 on A/c XX4411 is revoked by you.',
+    ]) {
+      test('not: $body', () async {
+        expect(await read('VM-HDFCBK', body), isEmpty);
+      });
+    }
+  });
+
+  group("the account is the one on the user's own leg", () {
+    for (final (body, account) in [
+      (
+        'Your a/c 123456789012 debited Rs 930 and credited to a/c XX4411 Ref '
+            '700000000402',
+        '9012',
+      ),
+      (
+        'Your Acct 123456789012 is debited with Rs 930 & Acct XX4411 credited. '
+            'UPI Ref 700000000403',
+        '9012',
+      ),
+      (
+        'Your a/c 123456789012 credited Rs 930 and debited from a/c XX4411 '
+            'Ref 700000000404',
+        '9012',
+      ),
+      (
+        'Rs 930 sent to a/c 123456789012 from A/c XX4411 Ref 700000000405',
+        '4411',
+      ),
+    ]) {
+      test(body, () async {
+        expect((await read('VM-CANBNK', body)).single.accountLast4, account);
+      });
+    }
+  });
+
+  group('a card purchase keeps its shop', () {
+    for (final (body, payee) in [
+      (
+        'Dear Customer, transaction number 5521 for Rs.170 by SBI Debit Card '
+            'X4411 at SAMPLE BOOKS on 03Dec26.',
+        'SAMPLE BOOKS',
+      ),
+      (
+        'Rs 170 spent on HDFC Bank Card XX4411 at SAMPLE BOOKS on 03-12-26. '
+            'Cash withdrawal at any ATM stays unchanged.',
+        'SAMPLE BOOKS',
+      ),
+      (
+        'Rs 170.00 debited from A/c XX4411 to SAMPLE BOOKS. Cash withdrawal '
+            'charges apply after five uses.',
+        'SAMPLE BOOKS',
+      ),
+    ]) {
+      test(body, () async {
+        final row = (await read('VM-ATMSBI', body)).single;
+        expect(row.counterparty, payee);
+        expect(row.ledgerClass, LedgerClass.spend);
+      });
+    }
+  });
+
+  group('a cashback dated after the day of receipt in India is an offer', () {
+    for (final (on, at, arrived) in [
+      ('05 Dec 2026', DateTime.utc(2026, 12, 4, 10), false),
+      ('05 Dec 2026', DateTime.utc(2026, 12, 4, 18, 29), false),
+      ('05 Dec 2026', DateTime.utc(2026, 12, 4, 18, 30), true),
+      ('05-12-26', DateTime.utc(2026, 12, 4, 10), false),
+      ('05 Dec', DateTime.utc(2026, 12, 4, 10), false),
+      ('05 Dec', DateTime.utc(2026, 12, 4, 19), true),
+      ('01 Jan', DateTime.utc(2026, 12, 31, 10), false),
+      ('01 Jan', DateTime.utc(2026, 12, 31, 19), true),
+      ('31 Dec', DateTime.utc(2026, 12, 31, 19), true),
+      ('01 Jan 2027', DateTime.utc(2026, 12, 31, 19), true),
+    ]) {
+      test('on $on, received $at', () async {
+        final rows = await read(
+          'VM-SBICRD',
+          'Cashback of Rs 41 credited to your SBI Card XX8812 on $on.',
+          at: at,
+        );
+        expect(rows.where((r) => r.direction == Direction.credit), [
+          if (arrived) anything,
+        ]);
+      });
+    }
+  });
+
+  group('a second account marked as the user\'s stays in review', () {
+    for (final other in [
+      'credited to a/c XX9922 (your savings account)',
+      'credited to a/c XX9922 (self)',
+      'credited to a/c XX9922 of yours',
+      'credited to a/c XX9922, your salary account,',
+      'credited to a/c XX9922 (linked to your PPF)',
+      'credited to your a/c XX9922',
+    ]) {
+      test(other, () async {
+        final row = (await read(
+          'VM-CANBNK',
+          'Your a/c XX4411 debited Rs 930 and $other Ref 700000000406',
+        )).single;
+        expect(row.ledgerClass, LedgerClass.needsReview);
+      });
+    }
+
+    test('their name in brackets, and a later "your", stay a debit', () async {
+      final row = (await read(
+        'VM-CANBNK',
+        'Your a/c XX4411 debited Rs 930 and credited to a/c XX9922 of KABIR '
+            'Ref 700000000407. Check your statement.',
+      )).single;
+      expect(row.direction, Direction.debit);
+    });
+  });
+
+  group("a named person's account first is never the user's debit", () {
+    for (final body in [
+      'KABIR a/c XX8890 debited Rs 930 and credited to a/c XX4411 Ref '
+          '700000000408',
+      'MR KABIR SEN A/C XX8890 is debited Rs 930 and credited to a/c XX4411 '
+          'Ref 700000000409',
+      "Kabir's account XX8890 debited Rs 930 & a/c XX4411 credited. Ref "
+          '700000000410',
+      'Rs 930: KABIR Acct XX8890 debited and credited to a/c XX4411 Ref '
+          '700000000411',
+    ]) {
+      test(body, () async {
+        final row = (await read('VM-CANBNK', body)).single;
+        expect(row.direction, isNot(Direction.debit));
+      });
+    }
+
+    for (final own in [
+      'SBI a/c XX8890',
+      'HDFC Bank A/c XX8890',
+      'ICICI Bank Acct XX8890',
+      'Dear Customer, a/c XX8890',
+      'SB A/c XX8890',
+      'Canara a/c XX8890',
+      'Your savings a/c XX8890',
+    ]) {
+      test(own, () async {
+        final row = (await read(
+          'VM-CANBNK',
+          '$own debited Rs 930 and credited to a/c XX4411 Ref 700000000412',
+        )).single;
+        expect(row.direction, Direction.debit);
       });
     }
   });
