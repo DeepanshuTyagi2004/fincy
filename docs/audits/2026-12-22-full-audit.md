@@ -39,7 +39,7 @@ Tick a task when its fix is merged. Delete this file when every task is done or 
 |---|---|---|---|---|---|---|
 | [x] | 17 | Android takes a payment but Premium stays off if the app closes or the server is unreachable before verification. Nothing retries; Play then refunds after 3 days. | `mobile/lib/app/premium/purchase_controller.dart` | Restore quietly at start and resume on Android; also grant from the Google webhook | M | Read |
 | [x] | 18 | A failed store launch leaves Buy and Restore disabled until restart. | `in_app_store_service.dart` | Treat a `false` launch result as an error | S | Read |
-| [ ] | 19 | On iPhone, a second Fincy account on the same Apple ID pays and never gets Premium. | backend `billing/service.ts` | Move the subscription when the old owner is deleted or the old period has ended | M | Read; Apple's id reuse is from our docs |
+| [x] | 19 | On iPhone, a second Fincy account on the same Apple ID pays and never gets Premium. | backend `billing/service.ts` | Move the subscription when the old owner is deleted or the old period has ended | M | Read; Apple's id reuse is from our docs |
 | [x] | 20 | Token refresh is limited to 5 a minute per IP address. Users behind one mobile carrier address block each other. | backend `auth.routes.ts` | High IP limit for refresh, keep the device limit | S | Read |
 | [x] | 21 | Release builds are signed with the debug key. Play rejects them, and testers cannot update later without losing their ledger. | `mobile/android/app/build.gradle.kts` | Use `key.properties`; fail the release build without it. The owner creates the key | S | Read |
 | [x] | 22 | The iOS app cannot compile: `PaymentAlerts.swift` is not in the project, and iOS 14 calls target iOS 13. | `ios/Runner.xcodeproj` | Add the file, raise the target. Needs a Mac with Xcode to confirm | S | Read |
@@ -60,7 +60,7 @@ Tick a task when its fix is merged. Delete this file when every task is done or 
 | [x] | 32 | CSV export writes the counted share, not the bank amount. | `profile/ledger_csv.dart` | S | Read |
 | [x] | 33 | False "money went out unseen" notices: debit-card spends, SBI's two bank names, several payments with no account. | engine `reconcile/balance_gaps.dart` | M | Read |
 | [x] | 34 | Tapping the balance notice never opens Balance checks. | `ScanLaunch.kt`, `scan_to_pay.dart` | S | Read |
-| [ ] | 35 | Two unrelated payments of one amount within 30 minutes are hidden as a self-transfer, even with different names. | engine `classify/transfers.dart` | M | Read |
+| [x] | 35 | Two unrelated payments of one amount within 30 minutes are hidden as a self-transfer, even with different names. | engine `classify/transfers.dart` | M | Read |
 | [x] | 36 | Two payments with different references merge across SMS and email. Do #2 first. | engine `reconcile/cross_channel.dart` | S | Read |
 | [x] | 37 | "Rs 500," is not read: the comma after the amount breaks it. | engine `parse/generic.dart`, `domain/money.dart` | S | Ran |
 | [x] | 38 | Recurring lists any frequent payee (a daily ₹20 chai shows as ₹20 a month). | engine `recurring/recurring.dart` | S | Read |
@@ -69,13 +69,13 @@ Tick a task when its fix is merged. Delete this file when every task is done or 
 | [x] | 41 | A fully settled person shows "Not found"; their history cannot be reached. | `person_view.dart`, `person_page.dart` | S | Read |
 | [x] | 42 | Your share goes stale when someone else edits or deletes a split and you do not open the push. Include the "Split link race" from `STATUS.md`. | `push.dart`, `split_detail_sheet.dart` | M | Reviewer |
 | [x] | 43 | A person saved as "not on Fincy" stays blocked after joining. | `add_person_sheet.dart`, `split_request.dart` | M | Reviewer |
-| [ ] | 44 | Someone who settled and left a group can be put back in debt without being told. | backend `splits.service.ts` | M | Reviewer |
+| [x] | 44 | Someone who settled and left a group can be put back in debt without being told. | backend `splits.service.ts` | M | Reviewer |
 | [x] | 45 | A share larger than the payment is not linked, or keeps the old share. | `engine.dart` `setSplitShare`, `split_link.dart` | S | Read |
 | [x] | 46 | A second payment notification with the same key is deleted unread. | `NotificationQueue.kt`, `notification_ingest.dart` | S | Read |
 | [x] | 47 | Picking a contact or photo from the Split popup closes it and loses the split. Needs a phone check. | `AndroidManifest.xml` (`noHistory`) | M | Read |
 | [x] | 48 | A group swipe can confirm a payment when the app starts cold (#170, #172). | `AlertAcceptReceiver.kt`, `SwipeSettleWorker` | M | Reviewer |
 | [x] | 49 | A closed engine can keep the ingest lease; new payments stop until the app restarts. | `IngestLease.kt` | S | Read |
-| [ ] | 50 | A lost reply to a token refresh signs the user out. | backend `auth.service.ts` `refresh` | M | Read |
+| [x] | 50 | A lost reply to a token refresh signs the user out. | backend `auth.service.ts` `refresh` | M | Read |
 | [x] | 51 | One key store read error replaces the device id, which signs the user out. | `session_store.dart` `DeviceId` | S | Read |
 | [x] | 52 | After account delete, a failed Play cancel or Firebase delete is never retried, so the user may keep being charged. | backend `me.routes.ts`, `account-deletion.ts` | M | Read |
 | [x] | 53 | Linked groups and patterns do not catch up after a background read. | `catch_up.dart`; engine `flushClassify` | S | Read |
