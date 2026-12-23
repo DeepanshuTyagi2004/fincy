@@ -17,8 +17,6 @@ const _excluded = {
       'permission_handler calls, which need a device and the owner\'s '
       'config; error mapping and unlock decisions live in covered files '
       '(sign_in_errors.dart, device_authenticator.dart)',
-  'lib/app/theme/tokens.dart':
-      'compile-time constants only, no executable lines (absent from lcov)',
   'lib/app/theme/fincy_motion.dart':
       'compile-time constants only, no executable lines (absent from lcov)',
   'lib/features/splits/url_opener.dart':
@@ -47,23 +45,17 @@ const _excluded = {
       'compile-time constants only, no executable lines (absent from lcov)',
   'lib/app/theme/sorting_tokens.dart':
       'compile-time constants only, no executable lines (absent from lcov)',
-  'lib/app/theme/rings_tokens.dart':
-      'compile-time constants only, no executable lines (absent from lcov)',
   'lib/app/theme/profile_tokens.dart':
       'compile-time constants only, no executable lines (absent from lcov)',
   'lib/app/theme/ripple_tokens.dart':
       'compile-time constants only, no executable lines (absent from lcov)',
   'lib/app/theme/habits_tokens.dart':
       'compile-time constants only, no executable lines (absent from lcov)',
-  'lib/app/theme/txinbox_tokens.dart':
-      'compile-time constants only, no executable lines (absent from lcov)',
   'lib/app/theme/first_run_tokens.dart':
       'compile-time constants only, no executable lines (absent from lcov)',
   'lib/app/theme/home_tokens.dart':
       'compile-time constants only, no executable lines (absent from lcov)',
   'lib/app/theme/premium_tokens.dart':
-      'compile-time constants only, no executable lines (absent from lcov)',
-  'lib/app/theme/budgets_tokens.dart':
       'compile-time constants only, no executable lines (absent from lcov)',
   'lib/app/theme/brand_colors.dart':
       'compile-time constants only, no executable lines (absent from lcov)',
@@ -84,6 +76,20 @@ const _excluded = {
   'lib/app/theme/refresh_tokens.dart':
       'compile-time constants only, no executable lines (absent from lcov)',
   'lib/app/theme/swipe_tokens.dart':
+      'compile-time constants only, no executable lines (absent from lcov)',
+  'lib/app/theme/lock_tokens.dart':
+      'compile-time constants only, no executable lines (absent from lcov)',
+  'lib/app/theme/bank_tokens.dart':
+      'compile-time constants only, no executable lines (absent from lcov)',
+  'lib/app/theme/frame_tokens.dart':
+      'compile-time constants only, no executable lines (absent from lcov)',
+  'lib/app/theme/orb_tokens.dart':
+      'compile-time constants only, no executable lines (absent from lcov)',
+  'lib/app/theme/control_tokens.dart':
+      'compile-time constants only, no executable lines (absent from lcov)',
+  'lib/app/theme/silk_tokens.dart':
+      'compile-time constants only, no executable lines (absent from lcov)',
+  'lib/app/theme/number_tokens.dart':
       'compile-time constants only, no executable lines (absent from lcov)',
 };
 
