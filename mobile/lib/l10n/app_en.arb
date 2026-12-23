@@ -3917,6 +3917,10 @@
       }
     }
   },
+  "patternFactsNone": "No payments right now",
+  "@patternFactsNone": {
+    "description": "Pattern facts: a pattern the user answered that has no payments left, for example after they were deleted."
+  },
   "patternFactsRecurring": "{count, plural, one{{count} payment} other{{count} payments}} · usually {range}",
   "@patternFactsRecurring": {
     "description": "Pattern facts: a recurring payment's count and usual amounts.",

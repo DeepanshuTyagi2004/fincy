@@ -240,20 +240,39 @@ bool matchesRule(
   };
 }
 
+/// The payments of [txns] the detectors look at: the last six months.
+List<PatternTxn> recentTxns(List<PatternTxn> txns, DateTime nowUtc) {
+  final cutoff = nowUtc
+      .toUtc()
+      .add(_istShift)
+      .subtract(const Duration(days: _lookbackDays));
+  return [
+    for (final t in txns)
+      if (!_wall(t.atIst).isBefore(cutoff)) t,
+  ];
+}
+
+/// The figures of a pattern that is about [payments]: how many there are and
+/// what they cost. With none there is no amount to give, only the count.
+Map<String, int> paymentFacts(List<PatternTxn> payments) {
+  final amounts = _sortedPaise(payments);
+  return {
+    'count': amounts.length,
+    if (amounts.isNotEmpty) ...{
+      'minPaise': amounts.first,
+      'maxPaise': amounts.last,
+      'medianPaise': _median(amounts),
+    },
+  };
+}
+
 /// Runs every detector over the debits of the last six months.
 List<PatternCandidate> detectPatterns(
   List<PatternTxn> txns, {
   required DateTime nowUtc,
   PatternPolicy policy = const PatternPolicy(),
 }) {
-  final cutoff = nowUtc
-      .toUtc()
-      .add(_istShift)
-      .subtract(const Duration(days: _lookbackDays));
-  final recent = [
-    for (final t in txns)
-      if (!_wall(t.atIst).isBefore(cutoff)) t,
-  ];
+  final recent = recentTxns(txns, nowUtc);
   final p2p = [
     for (final t in recent)
       if (t.p2p) t,
@@ -354,7 +373,6 @@ PatternCandidate _ridesCandidate(List<PatternTxn> kept) {
     'transport',
     PatternStatus.suggested,
     kept,
-    amounts,
   );
 }
 
@@ -395,7 +413,6 @@ List<PatternCandidate> _regularPayees(
         lunch && _median(amounts) < policy.foodMaxPaise ? 'food' : null,
         PatternStatus.suggested,
         kept,
-        amounts,
       ),
     );
   }
@@ -420,7 +437,6 @@ List<PatternCandidate> _recurring(
     ];
     final months = {for (final t in near) t.atIst.year * 12 + t.atIst.month};
     if (months.length < 3 || near.length > 2 * months.length) continue;
-    final amounts = _sortedPaise(near);
     final rule = PatternRule(
       weekdays: _weekdays,
       startHour: 0,
@@ -438,7 +454,6 @@ List<PatternCandidate> _recurring(
         median >= policy.rentMinPaise ? 'rent' : null,
         PatternStatus.suggested,
         near,
-        amounts,
       ),
     );
   }
@@ -518,7 +533,6 @@ PatternCandidate _candidate(
   String? category,
   PatternStatus status,
   List<PatternTxn> kept,
-  List<int> sortedAmounts,
 ) => PatternCandidate(
   id: patternId(kind, rule),
   kind: kind,
@@ -527,10 +541,7 @@ PatternCandidate _candidate(
   status: status,
   evidence: kept.length,
   facts: {
-    'count': kept.length,
-    'minPaise': sortedAmounts.first,
-    'maxPaise': sortedAmounts.last,
-    'medianPaise': _median(sortedAmounts),
+    ...paymentFacts(kept),
     'startHour': rule.startHour,
     'endHour': rule.endHour,
   },

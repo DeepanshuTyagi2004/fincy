@@ -43,6 +43,10 @@ String patternFacts(AppLocalizations l10n, PatternCandidate c) {
   final orders = _ordersPerWeek(f);
   final unit = fact('perWeekX10') == _tenths ? 'one' : 'other';
   return switch (c.kind) {
+    // An answered pattern stays listed when its last payment goes.
+    PatternKind.rides ||
+    PatternKind.regularPayee ||
+    PatternKind.recurring when fact('count') == 0 => l10n.patternFactsNone,
     PatternKind.rides || PatternKind.regularPayee => l10n.patternFactsPayments(
       fact('count'),
       range,

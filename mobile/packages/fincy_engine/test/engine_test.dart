@@ -535,6 +535,45 @@ void main() {
       expect(outside.patternId, isNull);
     });
 
+    test('an answered pattern no longer detected counts the payments that '
+        'are left', () async {
+      final ids = await seedRides();
+      await engine.confirmPattern((await rides()).id);
+
+      // Below the eight payments a rides pattern needs.
+      for (final id in ids.take(5)) {
+        await engine.deleteManualEntry(id);
+      }
+      final left = await rides();
+      expect(left.status, PatternStatus.confirmed);
+      expect(left.txnIds, unorderedEquals(ids.skip(5)));
+      expect(left.evidence, 7);
+      expect(left.facts['count'], 7);
+      expect(left.facts['minPaise'], 13000);
+      expect(left.facts['maxPaise'], 19000);
+      expect(left.facts['medianPaise'], 16000);
+
+      // A payment the pattern sorts later is one of its payments too.
+      final sorted = (await seedRides(round: 1, count: 1, amount: 9000)).single;
+      expect((await rides()).txnIds, unorderedEquals([...ids.skip(5), sorted]));
+    });
+
+    test('an answered pattern with no payments left keeps its answer and '
+        'counts none', () async {
+      final ids = await seedRides();
+      await engine.confirmPattern((await rides()).id);
+      await engine.turnOffPattern((await rides()).id);
+      for (final id in ids) {
+        await engine.deleteManualEntry(id);
+      }
+
+      final empty = await rides();
+      expect(empty.status, PatternStatus.off);
+      expect(empty.txnIds, isEmpty);
+      expect(empty.evidence, 0);
+      expect(empty.facts['count'], 0);
+    });
+
     test('watchPatterns emits again when a pattern changes', () async {
       await seedRides();
       final seen = <PatternStatus>[];

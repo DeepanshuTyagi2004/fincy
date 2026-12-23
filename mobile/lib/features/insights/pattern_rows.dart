@@ -89,14 +89,18 @@ class PatternCardStack extends StatelessWidget {
 class OpensPayments extends StatelessWidget {
   const OpensPayments({super.key, required this.route, required this.child});
 
-  final String route;
+  /// Null when there are no payments to open: the card is not a button.
+  final String? route;
   final Widget child;
 
   @override
   Widget build(BuildContext context) => Material(
     type: MaterialType.transparency,
     child: InkWell(
-      onTap: () => context.push(route),
+      onTap: switch (route) {
+        final route? => () => context.push(route),
+        null => null,
+      },
       excludeFromSemantics: true,
       child: child,
     ),
@@ -114,17 +118,22 @@ class PaymentsLabel extends StatelessWidget {
   });
 
   final String name;
-  final String route;
+
+  /// Null when there are no payments to open: [child] reads as it is.
+  final String? route;
   final Widget child;
 
   @override
-  Widget build(BuildContext context) => Semantics(
-    button: true,
-    label: AppLocalizations.of(context).habitShowPayments(name),
-    excludeSemantics: true,
-    onTap: () => context.push(route),
-    child: child,
-  );
+  Widget build(BuildContext context) => switch (route) {
+    final route? => Semantics(
+      button: true,
+      label: AppLocalizations.of(context).habitShowPayments(name),
+      excludeSemantics: true,
+      onTap: () => context.push(route),
+      child: child,
+    ),
+    null => child,
+  };
 }
 
 /// The card behind every pattern (#109): the theme's lit card gradient, a
@@ -645,7 +654,10 @@ class _PatternAutoRowState extends ConsumerState<PatternAutoRow>
     final on = c.status == PatternStatus.confirmed;
     final category = c.category;
     final title = patternTitle(l10n, c);
-    final route = Routes.transactionsFiltered(ids: c.txnIds, title: title);
+    // An empty id list would open every transaction.
+    final route = c.txnIds.isEmpty
+        ? null
+        : Routes.transactionsFiltered(ids: c.txnIds, title: title);
     final body = Padding(
       padding: const EdgeInsets.symmetric(
         horizontal: Space.s16,

@@ -5542,6 +5542,12 @@ abstract class AppLocalizations {
   /// **'{count, plural, one{{count} payment} other{{count} payments}} · usually {range} · {hours}'**
   String patternFactsPayments(int count, String range, String hours);
 
+  /// Pattern facts: a pattern the user answered that has no payments left, for example after they were deleted.
+  ///
+  /// In en, this message translates to:
+  /// **'No payments right now'**
+  String get patternFactsNone;
+
   /// Pattern facts: a recurring payment's count and usual amounts.
   ///
   /// In en, this message translates to:

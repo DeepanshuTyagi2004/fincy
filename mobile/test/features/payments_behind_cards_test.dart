@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:drift/drift.dart' show Value;
 import 'package:fincy/app/providers.dart';
 import 'package:fincy/app/routes.dart';
@@ -133,6 +135,49 @@ void main() {
       await tester.pumpAndSettle();
       expect(_where(tester).path, Routes.transactions);
       expect(_idsOf(_where(tester)), seeded.toSet());
+    });
+
+    shellTest('a confirmed card counts what its list shows after payments are '
+        'deleted, and opens nothing once none are left', (tester) async {
+      final engine = await openEngine(tester);
+      final seeded = (await _seedRides(tester, engine)).toList();
+      await _open(tester, engine);
+      await tester.tap(find.byKey(const ValueKey('pattern-yes')));
+      await tester.pumpAndSettle();
+      Future<void> delete(Iterable<int> ids) async {
+        // Pumped, not `runAsync`: the app's own queries hold the database.
+        for (final id in ids) {
+          var deleted = false;
+          unawaited(engine.deleteManualEntry(id).then((_) => deleted = true));
+          for (var i = 0; i < 20 && !deleted; i++) {
+            await tester.pump(const Duration(milliseconds: 100));
+          }
+          expect(deleted, isTrue);
+        }
+        await tester.pumpAndSettle();
+      }
+
+      await delete(seeded.skip(3));
+      expect(find.textContaining('3 payments ·'), findsOneWidget);
+      await tester.tap(find.byType(PatternAutoRow));
+      await tester.pumpAndSettle();
+      expect(_idsOf(_where(tester)), seeded.take(3).toSet());
+      for (final id in seeded.take(3)) {
+        expect(find.byKey(ValueKey('txn-row-$id')), findsOneWidget);
+      }
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+
+      await delete(seeded.take(3));
+      expect(find.text('No payments right now'), findsOneWidget);
+      expect(find.bySemanticsLabel(RegExp('^Show payments for')), findsNothing);
+      await tester.tap(find.byType(PatternAutoRow));
+      await tester.pumpAndSettle();
+      expect(_where(tester).path, Routes.insightsPatterns);
+      // The answer still holds, so it can still be turned off.
+      await tester.tap(find.byType(Switch));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const ValueKey('pattern-turn-off')), findsOneWidget);
     });
 
     shellTest('the card is one button for a screen reader', (tester) async {
