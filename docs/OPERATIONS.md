@@ -56,7 +56,7 @@ Apple reviews the app with sandbox purchases, and Google review and license test
 **Before submitting a build for review**
 
 1. Make the review account: sign in to the production app with the sign-in details you will give the reviewer in App Store Connect ("App Review Information") or the Play Console ("App access").
-2. Find its user id, in the production database: `select id from users where phone = '+91…' and deleted_at is null;`
+2. Find its user id, in the production database: `select id from users where phone_e164 = '+91…' and deleted_at is null;`
 3. Set `STORE_REVIEWER_USER_IDS` in the production environment to that id (several: separate them with commas, nothing else). The server refuses to start on a value that is not a list of ids. Ids are personal data: do not paste them into tickets, chat or logs.
 4. Restart the backend. Leave `STORE_ALLOW_SANDBOX` unset; `true` is refused in production.
 5. Check that `APPLE_APP_ID` is set and that App Store Connect has the sandbox notification URL set to `/v1/webhooks/apple`.

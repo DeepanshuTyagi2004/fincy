@@ -67,6 +67,8 @@ class _ImportPageState extends ConsumerState<ImportPage> {
   @override
   Widget build(BuildContext context) {
     ref.listen(importControllerProvider, (_, next) {
+      // A later read may have counted new senders.
+      if (next is ImportDone) ref.invalidate(unreadSenderCountProvider);
       if (_tried && next is ImportFailed) {
         setState(() => _failedAt = DateTime.now());
       }
@@ -85,7 +87,13 @@ class _ImportPageState extends ConsumerState<ImportPage> {
     // Watched from the start, so it is read by the time the import ends.
     final stored = ref.watch(ledgerProvider).value;
     final done = status is ImportDone;
-    final nothing = done && progress?.parsed == 0 && (stored?.isEmpty ?? false);
+    // A catch-up reports done from its start: only its last event says the read
+    // is over.
+    final nothing =
+        done &&
+        progress!.done &&
+        progress.parsed == 0 &&
+        (stored?.isEmpty ?? false);
     final unread = done ? ref.watch(unreadSenderCountProvider).value ?? 0 : 0;
 
     final (title, subtitle, rings) = failed

@@ -11,6 +11,7 @@ import {
 import { PushTokenSchema } from '../../../src/modules/push/push.entity.js';
 import { DeviceSchema, UserSchema } from '../../../src/modules/users/user.entity.js';
 import { testApp, type TestApp } from '../../support/app.js';
+import { interleave } from '../../support/race.js';
 import { createDevice, createUser } from '../../support/users.js';
 import { fakeDeps, fbToken } from './fakes.js';
 
@@ -388,6 +389,34 @@ describe('POST /v1/auth/logout', () => {
     const s = (await fb(body())).body;
     const res = await request(t.app).post('/v1/auth/logout').set('Authorization', `Bearer ${s.accessToken}`).send({});
     expect(res.status).toBe(400);
+  });
+});
+
+describe('a sign-out while a refresh of the same session is committing', () => {
+  it.each(['logout', 'logout-all', 'account deletion'])('%s leaves no usable token', async (how) => {
+    const uid = `race-${++n}`;
+    const ph = phone();
+    const b = body({ idToken: fbToken({ uid, phoneNumber: ph }) });
+    const s = (await fb(b)).body;
+    const auth = { Authorization: `Bearer ${s.accessToken}` };
+    const signOut = () => {
+      if (how === 'logout') return request(t.app).post('/v1/auth/logout').set(auth).send({ refreshToken: s.refreshToken });
+      if (how === 'logout-all') return request(t.app).post('/v1/auth/logout-all').set(auth).send({});
+      return request(t.app)
+        .delete('/v1/me')
+        .set(auth)
+        .send({ recentIdToken: fbToken({ uid, phoneNumber: ph, authAgeSec: 30 }) });
+    };
+    // Held on the device row, the refresh has inserted the replacement and not committed it.
+    const [refreshed, out] = await interleave(
+      t.db,
+      { sql: 'select 1 from devices where user_id = ? for update', params: [s.user.id] },
+      () => refreshReq(s.refreshToken, b.deviceId as string).then((r) => r),
+      () => signOut().then((r) => r),
+    );
+    expect([refreshed.status, out.status]).toEqual([200, 204]);
+    expect(await em().count(RefreshTokenSchema, { user: s.user.id, revokedAt: null } as never)).toBe(0);
+    expect((await refreshReq(refreshed.body.refreshToken, b.deviceId as string)).status).toBe(401);
   });
 });
 

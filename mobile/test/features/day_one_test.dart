@@ -12,6 +12,7 @@ import 'package:fincy/features/profile/email_section.dart';
 import 'package:fincy/platform/contract.g.dart';
 import 'package:fincy_engine/fincy_engine.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../support/fake_host_api.dart';
@@ -32,6 +33,38 @@ Future<FincyEngine> _engineWithHistory(WidgetTester tester) async {
   );
   return engine;
 }
+
+/// An inbox whose read stops after its newest page, as when SMS access is taken
+/// away midway.
+class _CutOff implements SmsArchive {
+  @override
+  Future<SmsPage> pageBefore(int? beforeId, int limit) async => beforeId == null
+      ? const SmsPage(admitted: [], scanned: 1, lowestId: 9, highestId: 9)
+      : throw StateError('access revoked');
+
+  @override
+  Future<SmsPage> pageAfter(int afterId, int limit) =>
+      throw StateError('unused');
+}
+
+/// An import whose status the test sets.
+class _Held extends ImportController {
+  @override
+  ImportStatus build() => ImportDone(_read(done: false));
+
+  void report(ImportStatus status) => state = status;
+}
+
+ImportProgress _read({required bool done}) => ImportProgress(
+  scanned: 0,
+  admitted: 0,
+  parsed: 0,
+  duplicates: 0,
+  rejected: 0,
+  unknown: 0,
+  nonFinancial: 0,
+  done: done,
+);
 
 Future<List<Budget>> _budgets(WidgetTester tester, FincyEngine engine) async =>
     (await tester.runAsync(engine.budgets))!;
@@ -212,6 +245,62 @@ void main() {
       expect(find.text('Set this budget'), findsNothing);
     });
 
+    shellTest('none from a history read that stopped part way', (tester) async {
+      final engine = await _engineWithHistory(tester);
+      await tester.runAsync(
+        () => expectLater(
+          engine.backfill(_CutOff()).drain<void>(),
+          throwsStateError,
+        ),
+      );
+      await pumpApp(
+        tester,
+        engine,
+        initialLocation: '/budgets',
+        reducedMotion: true,
+        smsGranted: false,
+      );
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 100)),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('No budgets yet'), findsOneWidget);
+      expect(find.text('Set this budget'), findsNothing);
+    });
+
+    shellTest('offered to someone who never gave SMS access', (tester) async {
+      final engine = await _engineWithHistory(tester);
+      await pumpApp(
+        tester,
+        engine,
+        initialLocation: '/budgets',
+        reducedMotion: true,
+        smsGranted: false,
+      );
+      expect(find.text('Set this budget'), findsOneWidget);
+    });
+
+    shellTest('a late offer clears the amount error', (tester) async {
+      final engine = await openEngine(tester);
+      final offer = Completer<BudgetSuggestion?>();
+      await pumpApp(
+        tester,
+        engine,
+        initialLocation: '/budget/new',
+        reducedMotion: true,
+        overrides: [
+          budgetSuggestionProvider.overrideWith((ref) => offer.future),
+        ],
+      );
+      await _tap(tester, 'Save budget');
+      final error = _amountField(tester).decoration!.errorText;
+      expect(error, isNotNull);
+      offer.complete(const BudgetSuggestion(amount: Paise(4500000), months: 1));
+      await tester.pumpAndSettle();
+      expect(_amountField(tester).controller!.text, '45000');
+      expect(_amountField(tester).decoration!.errorText, isNull);
+    });
+
     shellTest('the offer fits 320 dp at scale 2.0', (tester) async {
       final engine = await _engineWithHistory(tester);
       await pumpApp(
@@ -238,6 +327,36 @@ void main() {
       expect(find.text('Continue to Home'), findsOneWidget);
       await _tap(tester, 'Link Gmail');
       expect(find.byType(EmailSection), findsOneWidget);
+    });
+
+    shellTest('nothing found waits for the read to finish', (tester) async {
+      final engine = await openEngine(tester);
+      var unread = 0;
+      await pumpApp(
+        tester,
+        engine,
+        initialLocation: '/onboarding/import',
+        reducedMotion: true,
+        overrides: [
+          importControllerProvider.overrideWith(_Held.new),
+          unreadSenderCountProvider.overrideWith((ref) async => unread),
+        ],
+      );
+      expect(find.text('No bank payments found'), findsNothing);
+      final held =
+          ProviderScope.containerOf(
+                tester.element(find.byType(ImportPage)),
+              ).read(importControllerProvider.notifier)
+              as _Held;
+      held.report(ImportDone(_read(done: true)));
+      await tester.pumpAndSettle();
+      expect(find.text('No bank payments found'), findsOneWidget);
+      expect(find.text('Ask for your bank'), findsNothing);
+      // A later read counts a sender while the page stays open.
+      unread = 2;
+      held.report(ImportDone(_read(done: true)));
+      await tester.pumpAndSettle();
+      expect(find.text('Ask for your bank'), findsOneWidget);
     });
 
     shellTest('a linked Gmail is not offered; unread senders are', (

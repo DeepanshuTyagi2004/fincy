@@ -55,6 +55,7 @@ class _BudgetNewPageState extends ConsumerState<BudgetNewPage> {
     if (_edited) return;
     final text = offer == null ? '' : '${offer.amount.value ~/ 100}';
     if (_amount.text == text) return;
+    _invalid = false;
     _amount.value = TextEditingValue(
       text: text,
       selection: TextSelection.collapsed(offset: text.length),
