@@ -705,6 +705,14 @@ Future<bool> _takesTypedEntry(
             const Duration(days: 1)) {
       continue;
     }
+    // A rescan reads the entries once: this one may be linked away since.
+    if (await (db.select(db.userDecisions)..where(
+              (d) => d.txnId.equals(t.id) & d.kind.equals(decisionSamePayment),
+            ))
+            .getSingleOrNull() !=
+        null) {
+      continue;
+    }
     final held = await db.cursor(_holdOf(t.id));
     if (held == row.id) return true;
     if (held != null &&
