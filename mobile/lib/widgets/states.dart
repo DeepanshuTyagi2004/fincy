@@ -11,6 +11,7 @@ import '../l10n/gen/app_localizations.dart';
 import 'fincy_button.dart';
 import 'fincy_scaffold.dart';
 import 'fincy_wave.dart';
+import 'poster_text.dart';
 
 /// Shows the wait: the loading wave over its message. Under reduced motion the
 /// wave gives way to the message alone, so nothing animates.
@@ -335,13 +336,10 @@ class _StateLayout extends StatelessWidget {
             if (words != null)
               Semantics(
                 header: true,
-                child: MediaQuery.withClampedTextScaling(
-                  maxScaleFactor: FrameTokens.posterMaxScale,
-                  child: Text(
-                    words,
-                    style: (big ? _posterStyle : FincyType.say26).copyWith(
-                      color: colors.text,
-                    ),
+                child: PosterText(
+                  words,
+                  style: (big ? _posterStyle : FincyType.say26).copyWith(
+                    color: colors.text,
                   ),
                 ),
               ),

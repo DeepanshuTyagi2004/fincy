@@ -70,10 +70,10 @@ Finder _date(int day) => find.byKey(ValueKey('month-day-$day'));
 
 FincyIconButton _arrow(WidgetTester tester, String tooltip) =>
     tester.widget<FincyIconButton>(
-      find.widgetWithIcon(FincyIconButton, _icon[tooltip]!),
+      find.widgetWithIcon(FincyIconButton, thinIcon(_icon[tooltip]!)),
     );
 
-const _icon = {
+final _icon = {
   'prev': Icons.chevron_left_rounded,
   'next': Icons.chevron_right_rounded,
 };

@@ -8,8 +8,8 @@ import '../../app/theme/fincy_type.dart';
 import '../../app/theme/frame_tokens.dart';
 import '../../app/theme/home_tokens.dart';
 import '../../app/theme/tokens.dart';
+import '../../widgets/measure_height.dart';
 import '../../widgets/fincy_scaffold.dart';
-import '../sorting/measure_size.dart';
 
 /// The most lines a snack shows; longer text ends in an ellipsis so a small
 /// phone at large text still has room for it.

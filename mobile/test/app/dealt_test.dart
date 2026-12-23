@@ -49,20 +49,17 @@ void main() {
     expect(deck.peek('payment:0'), isNull);
   });
 
-  test('providers: derived until read, a broken store deals afresh', () async {
+  test('a broken store deals afresh', () async {
     final keys = MemoryKeyStore();
     await keys.write(dealtKey, utf8.encode('not json'));
     final container = ProviderContainer(
       overrides: [keyStoreProvider.overrideWithValue(keys)],
     );
     addTearDown(container.dispose);
-    expect(container.read(dealtProvider('payment:1')), isA<Dealt>());
     final deck = await container.read(dealDeckProvider.future);
-    expect(container.read(dealtProvider('payment:1')), deck.peek('payment:1'));
-    expect(
-      container.read(groupDealtProvider('group:x')),
-      Dealt.derived('group:x'),
-    );
+    expect(deck.peek('payment:1'), isNull);
+    final dealt = deck.of('payment:1');
+    expect(deck.peek('payment:1'), dealt);
   });
 
   test('every category has a pigment; own and unknown ones are stable', () {

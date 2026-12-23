@@ -22,6 +22,7 @@ import '../transaction/entry_display.dart';
 import '../transaction/pattern_label.dart';
 import '../transaction/txn_tile.dart';
 import 'inbox_store.dart';
+import '../../widgets/poster_text.dart';
 
 /// The notifications inbox by day: payments and new patterns (budget, split
 /// and security notices have no sender yet), newest first, unread ones marked
@@ -169,7 +170,7 @@ class _Empty extends StatelessWidget {
         const SizedBox(height: Space.s32),
         Semantics(
           header: true,
-          child: Text(
+          child: PosterText(
             l10n.inboxEmptyTitle,
             style: FincyType.say48.copyWith(color: colors.text),
           ),

@@ -1,3 +1,4 @@
+import 'package:flutter/cupertino.dart' show CupertinoIcons;
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
@@ -6,6 +7,8 @@ import '../app/theme/control_tokens.dart';
 import '../app/theme/fincy_colors.dart';
 import '../app/theme/fincy_type.dart';
 import '../app/theme/tokens.dart';
+import '../app/theme/frame_tokens.dart';
+import 'poster_text.dart';
 
 /// The top of a full screen: a bare back button and the optional [action] on
 /// one line, the large [title] under them. With [root] (a tab's own page) there
@@ -49,15 +52,20 @@ class FincyScreenHeader extends StatelessWidget {
         MediaQuery.textScalerOf(context).scale(1) >= TextScaling.stackButtons;
     final heading = Semantics(
       header: true,
-      child: MediaQuery.withClampedTextScaling(
-        maxScaleFactor: ControlTokens.titleMaxScale,
-        child: Text(
-          title,
-          style: (compact ? FincyType.heading : FincyType.say34).copyWith(
-            color: colors.text,
-          ),
-        ),
-      ),
+      child: compact && oneLine
+          ? Text(
+              title,
+              textScaler: MediaQuery.textScalerOf(
+                context,
+              ).clamp(maxScaleFactor: FrameTokens.posterMaxScale),
+              style: FincyType.heading.copyWith(color: colors.text),
+            )
+          : PosterText(
+              title,
+              style: (compact ? FincyType.heading : FincyType.say34).copyWith(
+                color: colors.text,
+              ),
+            ),
     );
     if (root) {
       return Padding(
@@ -81,11 +89,22 @@ class FincyScreenHeader extends StatelessWidget {
     final back = SizedBox.square(
       key: backKey,
       dimension: Space.minTarget,
-      child: BackButton(
-        color: colors.text,
-        onPressed:
-            onBack ??
-            () => context.canPop() ? context.pop() : context.go(Routes.home),
+      // The thin chevron of the picks in place of the platform's arrow.
+      child: Theme(
+        data: Theme.of(context).copyWith(
+          actionIconTheme: ActionIconThemeData(
+            backButtonIconBuilder: (_) => const Icon(
+              CupertinoIcons.chevron_back,
+              size: ControlTokens.icon,
+            ),
+          ),
+        ),
+        child: BackButton(
+          color: colors.text,
+          onPressed:
+              onBack ??
+              () => context.canPop() ? context.pop() : context.go(Routes.home),
+        ),
       ),
     );
     return Padding(

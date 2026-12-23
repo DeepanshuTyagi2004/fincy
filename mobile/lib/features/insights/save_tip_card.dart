@@ -10,9 +10,10 @@ import '../../app/theme/tokens.dart';
 import '../../l10n/gen/app_localizations.dart';
 import '../../widgets/app_tile.dart';
 import '../../widgets/fincy_button.dart';
-import '../../widgets/list_row.dart';
-import '../../widgets/silk_panel.dart';
 import 'tip_copy.dart';
+import '../../app/theme/control_tokens.dart';
+import '../../widgets/cover_card.dart';
+import '../../widgets/poster_text.dart';
 
 /// A tip's buttons: side by side, or stacked at large text.
 class _TipActions extends StatelessWidget {
@@ -77,9 +78,9 @@ class BiggestTipCard extends StatelessWidget {
     final l10n = AppLocalizations.of(context);
     final copy = tipCopy(l10n, tip);
     final pick = tipPick(tip);
-    return SilkPanel(
+    return CoverCard(
       pigment: pick == null ? Pigments.plain : Pigments.of(pick),
-      // The colours inside come from the card, which is opposite the page.
+      // The colours inside come from the card's dark ink.
       child: Builder(
         builder: (context) {
           final colors = context.fincyColors;
@@ -99,7 +100,7 @@ class BiggestTipCard extends StatelessWidget {
                 ),
               ),
               const SizedBox(height: Space.s12),
-              Text(
+              PosterText(
                 copy.title,
                 style: FincyType.say26.copyWith(color: colors.text),
               ),
@@ -139,26 +140,45 @@ class SaveTipCard extends StatelessWidget {
     final l10n = AppLocalizations.of(context);
     final colors = context.fincyColors;
     final copy = tipCopy(l10n, tip);
-    return ListRow(
-      leading: FincyAppTile.icon(copy.icon, category: tipPick(tip)),
-      title: copy.title,
-      titleMaxLines: InsightsTokens.titleLines,
-      trailing: FittedBox(
-        fit: BoxFit.scaleDown,
-        child: Text(
-          formatRupees(tip.monthlySaving),
-          style: FincyType.amount.copyWith(color: colors.text),
-        ),
-      ),
-      footer: Column(
+    // Tile and amount sit level with the title, the actions under the words.
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: Space.s12),
+      child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(copy.why, style: FincyType.s.copyWith(color: colors.soft)),
-          const SizedBox(height: Space.s8),
-          _TipActions(
-            kind: FincyButtonKind.text,
-            onSeePayments: onSeePayments,
-            onDismiss: onDismiss,
+          FincyAppTile.icon(copy.icon, category: tipPick(tip)),
+          const SizedBox(width: ControlTokens.rowGap),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Expanded(
+                      child: Text(
+                        copy.title,
+                        maxLines: InsightsTokens.titleLines,
+                        overflow: TextOverflow.ellipsis,
+                        style: Theme.of(context).textTheme.titleMedium,
+                      ),
+                    ),
+                    const SizedBox(width: Space.s12),
+                    Text(
+                      formatRupees(tip.monthlySaving),
+                      style: FincyType.amount.copyWith(color: colors.text),
+                    ),
+                  ],
+                ),
+                Text(copy.why, style: FincyType.s.copyWith(color: colors.soft)),
+                const SizedBox(height: Space.s8),
+                _TipActions(
+                  kind: FincyButtonKind.text,
+                  onSeePayments: onSeePayments,
+                  onDismiss: onDismiss,
+                ),
+              ],
+            ),
           ),
         ],
       ),

@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
+import '../app/theme/frame_tokens.dart';
 import '../app/theme/fincy_colors.dart';
 import '../app/theme/fincy_type.dart';
 import '../app/theme/first_run_tokens.dart';
@@ -180,7 +181,11 @@ class FirstRunHero extends StatelessWidget {
     this.subtitle,
     this.titleStyle,
     this.color,
+    this.centered = false,
   });
+
+  /// Headline and subtitle in the middle, not at the start.
+  final bool centered;
 
   /// The ink of the headline; the page's when null. A silk card passes its own.
   final Color? color;
@@ -198,10 +203,14 @@ class FirstRunHero extends StatelessWidget {
     children: [
       Semantics(
         header: true,
-        child: Text(
-          title,
-          style: (titleStyle ?? FincyType.say34).copyWith(
-            color: color ?? context.fincyColors.text,
+        child: MediaQuery.withClampedTextScaling(
+          maxScaleFactor: FrameTokens.posterMaxScale,
+          child: Text(
+            title,
+            textAlign: centered ? TextAlign.center : null,
+            style: (titleStyle ?? FincyType.say34).copyWith(
+              color: color ?? context.fincyColors.text,
+            ),
           ),
         ),
       ),
@@ -209,6 +218,7 @@ class FirstRunHero extends StatelessWidget {
         const SizedBox(height: Space.s12),
         FirstRunText(
           subtitle!,
+          centered: centered,
           color: color?.withValues(alpha: FirstRunTokens.silkSoft),
         ),
       ],

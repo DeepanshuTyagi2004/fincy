@@ -43,7 +43,7 @@ final _plain = <String, RegExp>{
   // The look Mono replaced: these parts are gone and stay gone.
   'old look import': RegExp(
     r'''import\s+'[^']*/(?:orb|rings|satellite|dot_arc|dot_digits|dot_meter|'''
-    r'''fluted_hero|line_chart|fincy_flight|flip_card)\.dart';''',
+    r'''fluted_hero|line_chart|fincy_flight|flip_card|dot_matrix)\.dart';''',
   ),
 };
 

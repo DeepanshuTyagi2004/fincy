@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 
 import '../app/dealt.dart';
@@ -7,12 +9,14 @@ import '../app/theme/number_tokens.dart';
 import '../app/theme/tokens.dart';
 import 'silk.dart';
 import 'swipe_deck.dart';
+import 'measure_height.dart';
+import 'poster_text.dart';
 
 /// The card that asks: the opposite of the page, over its dealt colour and
-/// silk, quiet enough for the words. It fills a bounded height (and scrolls
-/// when large text needs more), else it is at least [AskingTokens.height].
+/// silk, quiet enough for the words. It fills a bounded height (an
+/// [AskingStack] grows to fit it; elsewhere it scrolls when text needs more), else it is at least [AskingTokens.height].
 ///
-/// `AskingCard(dealt: ref.watch(dealtProvider('payment:$id')),
+/// `AskingCard(dealt: ref.dealt('payment:$id'),
 ///   header: Text(payee), title: '₹640 for groceries?', body: why,
 ///   actions: [AskingButton(label: yes, filled: true, onPressed: answer)])`
 class AskingCard extends StatelessWidget {
@@ -26,6 +30,7 @@ class AskingCard extends StatelessWidget {
     this.actions = const [],
     this.figure,
     this.minHeight = AskingTokens.height,
+    this.oneRow = false,
   });
 
   final Dealt dealt;
@@ -49,9 +54,55 @@ class AskingCard extends StatelessWidget {
   /// The answers, usually [AskingButton]s; they wrap when they do not fit.
   final List<Widget> actions;
 
+  /// Keeps the answers on one row, each label shrinking to its share.
+  final bool oneRow;
+
   @override
   Widget build(BuildContext context) {
     final colors = context.fincyColors;
+    // An [AskingStack] sizes itself by what the card's two ends need.
+    final need = _NeedScope.of(context);
+    Widget measured(int end, Widget child) => need == null
+        ? child
+        : MeasureHeight(onHeight: (h) => need.report(end, h), child: child);
+    final bottom = Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        const SizedBox(height: Space.s32),
+        figure ??
+            Semantics(
+              header: true,
+              child: PosterText(
+                title,
+                style: FincyType.say34.copyWith(color: colors.askInk),
+              ),
+            ),
+        if (body != null) ...[
+          const SizedBox(height: Space.s8),
+          Text(body!, style: FincyType.p.copyWith(color: colors.askSoft)),
+        ],
+        if (actions.isNotEmpty) ...[
+          const SizedBox(height: Space.s16),
+          if (oneRow)
+            Row(
+              spacing: Space.s8,
+              children: [
+                for (final action in actions)
+                  Expanded(
+                    // Longer words get more of the row.
+                    flex: action is AskingButton
+                        ? action.label.length + AskingTokens.flexPad
+                        : AskingTokens.flexPad,
+                    child: action,
+                  ),
+              ],
+            )
+          else
+            Wrap(spacing: Space.s8, runSpacing: Space.s8, children: actions),
+        ],
+      ],
+    );
     final card = LayoutBuilder(
       builder: (context, box) => SingleChildScrollView(
         child: ConstrainedBox(
@@ -65,39 +116,8 @@ class AskingCard extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                header ?? const SizedBox.shrink(),
-                Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    const SizedBox(height: Space.s32),
-                    figure ??
-                        Semantics(
-                          header: true,
-                          child: Text(
-                            title,
-                            style: FincyType.say34.copyWith(
-                              color: colors.askInk,
-                            ),
-                          ),
-                        ),
-                    if (body != null) ...[
-                      const SizedBox(height: Space.s8),
-                      Text(
-                        body!,
-                        style: FincyType.p.copyWith(color: colors.askSoft),
-                      ),
-                    ],
-                    if (actions.isNotEmpty) ...[
-                      const SizedBox(height: Space.s16),
-                      Wrap(
-                        spacing: Space.s8,
-                        runSpacing: Space.s8,
-                        children: actions,
-                      ),
-                    ],
-                  ],
-                ),
+                measured(0, header ?? const SizedBox.shrink()),
+                measured(1, bottom),
               ],
             ),
           ),
@@ -147,6 +167,11 @@ class AskingButton extends StatelessWidget {
     final shape = RoundedRectangleBorder(
       borderRadius: BorderRadius.circular(Radii.control),
     );
+    const padding = EdgeInsets.symmetric(horizontal: Space.s16);
+    final words = FittedBox(
+      fit: BoxFit.scaleDown,
+      child: Text(label, maxLines: AskingTokens.buttonLines, softWrap: false),
+    );
     return filled
         ? FilledButton(
             onPressed: onPressed,
@@ -154,9 +179,10 @@ class AskingButton extends StatelessWidget {
               backgroundColor: colors.askInk,
               foregroundColor: colors.ask,
               minimumSize: size,
+              padding: padding,
               shape: shape,
             ),
-            child: Text(label),
+            child: words,
           )
         : OutlinedButton(
             onPressed: onPressed,
@@ -164,11 +190,25 @@ class AskingButton extends StatelessWidget {
               foregroundColor: colors.askInk,
               side: BorderSide(color: colors.askLine),
               minimumSize: size,
+              padding: padding,
               shape: shape,
             ),
-            child: Text(label),
+            child: words,
           );
   }
+}
+
+/// Carries a card's measured ends up to its [AskingStack].
+class _NeedScope extends InheritedWidget {
+  const _NeedScope({required this.report, required super.child});
+
+  final void Function(int end, double height) report;
+
+  static _NeedScope? of(BuildContext context) =>
+      context.getInheritedWidgetOfExactType<_NeedScope>();
+
+  @override
+  bool updateShouldNotify(_NeedScope old) => false;
 }
 
 /// The stack of asking cards: swipe right for yes, left for later, on top of
@@ -232,6 +272,25 @@ class _AskingStackState<T> extends State<AskingStack<T>> {
   SwipeDeckController? _own;
   bool _hinting = false;
 
+  /// What each card's header and foot measured, by item key.
+  final _needs = <Object, List<double>>{};
+
+  void _report(Object key, int end, double height) {
+    final ends = _needs[key] ??= [0, 0];
+    if (!mounted || ends[end] == height) return;
+    setState(() => ends[end] = height);
+  }
+
+  double _need() {
+    var most = 0.0;
+    for (final item in widget.items) {
+      if (_needs[widget.itemKey(item)] case [final top, final foot]) {
+        most = math.max(most, top + foot + Space.screen * 2);
+      }
+    }
+    return most;
+  }
+
   SwipeDeckController get _deck =>
       widget.controller ?? (_own ??= SwipeDeckController());
 
@@ -249,7 +308,15 @@ class _AskingStackState<T> extends State<AskingStack<T>> {
     final deck = SwipeDeck<T>(
       items: widget.items,
       itemKey: widget.itemKey,
-      cardBuilder: (context, item) => widget.cardBuilder(context, item, _deck),
+      cardBuilder: (context, item) {
+        final key = widget.itemKey(item);
+        return _NeedScope(
+          report: (end, height) => _report(key, end, height),
+          child: Builder(
+            builder: (context) => widget.cardBuilder(context, item, _deck),
+          ),
+        );
+      },
       onSwiped: widget.onSwiped,
       leftLabel: widget.laterLabel,
       rightLabel: widget.yesLabel,
@@ -276,7 +343,8 @@ class _AskingStackState<T> extends State<AskingStack<T>> {
       context,
     ).scale(1).clamp(1.0, AskingTokens.maxGrowth);
     return SizedBox(
-      height: height * growth + (_hinting ? Space.minTarget : 0),
+      height:
+          math.max(height * growth, _need()) + (_hinting ? Space.minTarget : 0),
       child: deck,
     );
   }

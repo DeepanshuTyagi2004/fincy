@@ -35,6 +35,7 @@ import '../transaction/transaction_row.dart';
 import '../transaction/txn_tile.dart';
 import 'answer_today.dart';
 import 'today_providers.dart';
+import '../../widgets/poster_text.dart';
 
 /// Today's payments against a usual day (`/today`): the ones still to sort are
 /// asked first (the one with [startId] on top), then every payment of the day.
@@ -74,8 +75,9 @@ class _TodayPageState extends ConsumerState<TodayPage> {
     always: always,
   );
 
-  Future<void> _change(TodayPayment p) async {
-    final choice = await pickCategory(context, p.question);
+  /// [below] is under the page's mask, so the sheet hides what the page hides.
+  Future<void> _change(BuildContext below, TodayPayment p) async {
+    final choice = await pickCategory(below, p.question);
     if (choice == null || !mounted) return;
     await _answer(p, choice.category, always: choice.always);
   }
@@ -181,39 +183,49 @@ class _TodayPageState extends ConsumerState<TodayPage> {
         if (p.sorted) p,
     ];
     final linked = linkedCounts(ledger);
-    // What Fincy sorted itself is shown above, apart.
-    final sortedIds = {for (final p in sorted) p.entry.id};
+    // Each payment of the day shows once: asked, sorted by someone, or plain.
+    final openIds = {for (final p in open) p.entry.id};
     final rest = [
       for (final e in today)
-        if (!sortedIds.contains(e.id)) e,
+        if (!openIds.contains(e.id)) e,
     ];
+    // The card sits closer to the edges than the rows under it.
+    const rows = EdgeInsets.symmetric(horizontal: Space.s8);
     return ListView(
-      padding: padding,
+      padding: padding.copyWith(left: Space.s12, right: Space.s12),
       children: [
         PeekMask(
           child: _DayCard(now: now, total: total, usual: usual),
         ),
-        for (final p in unsorted) _row(context, p, now),
-        if (sorted.isNotEmpty) ...[
-          for (final p in sorted) _sortedRow(context, p, now),
-          const SizedBox(height: Space.s16),
-          FincyButton(
-            key: const ValueKey('today-looks-right'),
-            label: l10n.todayLooksRight,
-            onPressed: () => unawaited(_looksRight(sorted)),
-          ),
-        ],
-        if (rest.isNotEmpty) ...[
-          const SizedBox(height: Space.s24),
-          SectionHeader(title: l10n.askPayments(rest.length)),
-          for (final e in rest)
-            TransactionRow(
+        const SizedBox(height: Space.s24),
+        Padding(
+          padding: rows,
+          child: SectionHeader(title: l10n.askPayments(today.length)),
+        ),
+        for (final p in unsorted)
+          Padding(padding: rows, child: _row(context, p, now)),
+        for (final p in sorted)
+          Padding(padding: rows, child: _sortedRow(context, p, now)),
+        for (final e in rest)
+          Padding(
+            padding: rows,
+            child: TransactionRow(
               key: ValueKey('today-${e.id}'),
               entry: e,
               now: now,
               linkedCount: linked[e.groupId],
+              underDay: true,
             ),
-        ],
+          ),
+        if (sorted.isNotEmpty)
+          Padding(
+            padding: rows.copyWith(top: Space.s16),
+            child: FincyButton(
+              key: const ValueKey('today-looks-right'),
+              label: l10n.todayLooksRight,
+              onPressed: () => unawaited(_looksRight(sorted)),
+            ),
+          ),
       ],
     );
   }
@@ -238,7 +250,7 @@ class _TodayPageState extends ConsumerState<TodayPage> {
         (
           key: ValueKey('change-$id'),
           label: l10n.justPaidChange,
-          onPressed: () => unawaited(_changeSorted(p)),
+          onPressed: () => unawaited(_changeSorted(context, p)),
         ),
         (
           key: ValueKey('split-$id'),
@@ -249,8 +261,8 @@ class _TodayPageState extends ConsumerState<TodayPage> {
     );
   }
 
-  Future<void> _changeSorted(TodayPayment p) async {
-    final choice = await pickCategory(context, p.question);
+  Future<void> _changeSorted(BuildContext below, TodayPayment p) async {
+    final choice = await pickCategory(below, p.question);
     if (choice == null || !mounted) return;
     await applyToday(
       ref,
@@ -288,13 +300,13 @@ class _TodayPageState extends ConsumerState<TodayPage> {
           (
             key: ValueKey('change-$id'),
             label: l10n.justPaidChange,
-            onPressed: () => unawaited(_change(p)),
+            onPressed: () => unawaited(_change(context, p)),
           ),
         ] else
           (
             key: ValueKey('pick-$id'),
             label: l10n.justPaidPick,
-            onPressed: () => unawaited(_change(p)),
+            onPressed: () => unawaited(_change(context, p)),
           ),
         (
           key: ValueKey('split-$id'),
@@ -348,7 +360,7 @@ class _TodayPageState extends ConsumerState<TodayPage> {
       Semantics(
         header: true,
         liveRegion: true,
-        child: Text(
+        child: PosterText(
           l10n.todayAllCaughtUp,
           style: FincyType.say48.copyWith(color: colors.text),
         ),
@@ -454,6 +466,8 @@ class _DayCard extends StatelessWidget {
         builder: (context) {
           final colors = context.fincyColors;
           final soft = FincyType.s.copyWith(color: colors.soft);
+          // Hidden amounts show no bars: their lengths give the ratio away.
+          final masked = AmountMask.of(context);
           final most = usual != null && usual.value > total.value
               ? usual.value
               : total.value;
@@ -491,12 +505,12 @@ class _DayCard extends StatelessWidget {
                 fit: BoxFit.scaleDown,
                 alignment: AlignmentDirectional.centerStart,
                 child: Text(
-                  formatRupees(total),
+                  askMoney(context, total),
                   key: const ValueKey('today-total'),
                   style: FincyType.n74.copyWith(color: colors.text),
                 ),
               ),
-              if (usual != null) ...[
+              if (usual != null && !masked) ...[
                 Text(
                   total.value < usual.value
                       ? l10n.todayLess(

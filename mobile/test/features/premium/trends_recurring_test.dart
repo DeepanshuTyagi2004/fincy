@@ -8,7 +8,7 @@ import 'package:fincy/features/premium/trends_data.dart';
 import 'package:fincy/features/sorting/sorting_providers.dart';
 import 'package:fincy/app/format.dart';
 import 'package:fincy/features/transaction/txn_tile.dart';
-import 'package:fincy/widgets/dot_matrix.dart';
+import 'package:fincy/features/premium/premium_previews.dart';
 import 'package:fincy/widgets/drag_line_chart.dart';
 import 'package:fincy/widgets/fincy_card.dart';
 import 'package:fincy/widgets/locked_card.dart';
@@ -133,7 +133,7 @@ void main() {
       await _open(tester, '/trends', premium: false);
       expect(find.byType(LockedCard), findsOneWidget);
       expect(find.text('Trends are on Premium'), findsOneWidget);
-      expect(find.byType(DotMatrix), findsOneWidget); // the sample preview
+      expect(find.byType(TrendsLockPreview), findsOneWidget); // the sample
       await tester.tap(find.text('Unlock with Premium'));
       await tester.pumpAndSettle();
       expect(find.byType(PaywallPage), findsOneWidget);
@@ -150,10 +150,7 @@ void main() {
       final months = _months();
       await _open(tester, '/trends', months: months);
       final total = months.fold(const Paise(0), (sum, m) => sum + m.spend);
-      expect(
-        find.text('Twelve months: ${formatRupees(total)}'),
-        findsOneWidget,
-      );
+      expect(find.text('12 months: ${formatRupees(total)}'), findsOneWidget);
     });
 
     shellTest('Premium: month initials sit under the line', (tester) async {
@@ -171,12 +168,38 @@ void main() {
       // The card, and the one category that has it.
       expect(find.text('₹3,869'), findsWidgets);
       expect(find.text('−₹3,869'), findsOneWidget);
+      // Only December has payments: the months before it are not ₹0, and
+      // one month is no line.
+      expect(
+        find.byWidgetPredicate(
+          (w) => w is DragLineChart && w.semanticsLabel == 'Spent this month',
+        ),
+        findsNothing,
+      );
+      expect(find.text('One month: ₹3,869'), findsOneWidget);
+    });
+
+    shellTest('Premium: the line starts at the first month with data', (
+      tester,
+    ) async {
+      await _open(
+        tester,
+        '/trends',
+        months: [
+          for (final m in _months())
+            (
+              year: m.year,
+              month: m.month,
+              spend: Paise(m.month < 7 ? 0 : m.spend.value),
+              income: Paise(m.month < 7 ? 0 : m.income.value),
+            ),
+        ],
+      );
       final line = tester.widget<DragLineChart>(
         find.byType(DragLineChart).first,
       );
-      expect(line.semanticsLabel, 'Spent each month for the last 12 months');
-      expect(line.points, hasLength(12));
-      expect(line.points.last.value, 386900);
+      expect(line.semanticsLabel, 'Spent each month for the last 6 months');
+      expect(line.points, hasLength(6));
     });
 
     shellTest('Premium: the month\'s categories, against usual', (

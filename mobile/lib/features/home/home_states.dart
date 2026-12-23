@@ -9,6 +9,7 @@ import '../../app/theme/tokens.dart';
 import '../../l10n/gen/app_localizations.dart';
 import '../../widgets/fincy_button.dart';
 import '../../widgets/fincy_wave.dart';
+import '../../widgets/poster_text.dart';
 
 /// Home while the first read runs: what is happening in place of any number.
 /// [read] counts the messages read so far, when a read reports it.
@@ -33,7 +34,7 @@ class HomeReading extends StatelessWidget {
           children: [
             Text(month, style: soft),
             const SizedBox(height: Space.s8),
-            Text(
+            PosterText(
               l10n.homeReadingTitle,
               style: FincyType.say48.copyWith(color: colors.text),
             ),
@@ -107,7 +108,7 @@ class HomeFailed extends StatelessWidget {
         const SizedBox(height: Space.s24),
         Semantics(
           header: true,
-          child: Text(
+          child: PosterText(
             l10n.homeErrorTitle,
             style: FincyType.say34.copyWith(color: colors.text),
           ),
@@ -169,15 +170,12 @@ class HomeEmpty extends StatelessWidget {
           const SizedBox(height: Space.s32),
           Semantics(
             header: true,
-            child: MediaQuery.withClampedTextScaling(
-              maxScaleFactor: FrameTokens.posterMaxScale,
-              child: Text(
-                title,
-                style: FincyType.sized(
-                  FincyType.say48,
-                  FrameTokens.posterSize,
-                ).copyWith(color: colors.text),
-              ),
+            child: PosterText(
+              title,
+              style: FincyType.sized(
+                FincyType.say48,
+                FrameTokens.posterSize,
+              ).copyWith(color: colors.text),
             ),
           ),
           const SizedBox(height: Space.s32),

@@ -26,6 +26,7 @@ import '../sorting/uncategorised_line.dart';
 import 'insights_providers.dart';
 import 'save_tip_card.dart';
 import 'tip_copy.dart';
+import '../../widgets/poster_text.dart';
 
 /// "Save more" (#97, #99): the largest saving on its category's colour, the
 /// other tips with the payments behind each, and what they all come to. Free
@@ -205,7 +206,7 @@ class _Outcome extends StatelessWidget {
     final body = Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
+        PosterText(
           l10n.saveHeroSemantics(formatRupees(report.totalMonthly)),
           style: FincyType.say26.copyWith(color: colors.text),
         ),

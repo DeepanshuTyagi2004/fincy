@@ -17,6 +17,9 @@ import '../../widgets/fincy_scaffold.dart';
 import '../../widgets/screen_header.dart';
 import '../../widgets/states.dart';
 import 'balance_gaps.dart';
+import '../../widgets/list_row.dart';
+import '../../widgets/section_header.dart';
+import '../../widgets/poster_text.dart';
 
 /// The open balance gaps (#201), each with its amount to check or edit, Add
 /// and Not now, and Import statement to fill them from a bank statement.
@@ -41,37 +44,106 @@ class BalanceChecksPage extends ConsumerWidget {
                 onAction: () => ref.invalidate(balanceGapsProvider),
                 pinAction: true,
               ),
-              data: (open) => ListView(
-                padding: EdgeInsets.fromLTRB(
+              data: (open) {
+                final import = FincyButton(
+                  key: const ValueKey('balance-import'),
+                  label: l10n.balanceChecksImport,
+                  kind: FincyButtonKind.secondary,
+                  onPressed: () => context.push(Routes.statementImport),
+                );
+                final padding = EdgeInsets.fromLTRB(
                   Space.screen,
                   Space.s16,
                   Space.screen,
                   FincyContentInset.of(context) + Space.s16,
-                ),
-                children: [
-                  if (open.isEmpty)
-                    EmptyState(
-                      title: l10n.balanceChecksEmptyTitle,
-                      message: l10n.balanceChecksEmpty,
+                );
+                if (open.isNotEmpty) {
+                  return ListView(
+                    padding: padding,
+                    children: [
+                      for (final gap in open)
+                        _Gap(
+                          key: ValueKey(
+                            'gap-${gap.fromEventId}-${gap.toEventId}',
+                          ),
+                          gap: gap,
+                        ),
+                      const SizedBox(height: Space.s8),
+                      import,
+                    ],
+                  );
+                }
+                // Nothing to fix: what was looked at, and the button below.
+                return CustomScrollView(
+                  slivers: [
+                    SliverPadding(
+                      padding: padding.copyWith(bottom: 0),
+                      sliver: SliverList.list(
+                        children: [
+                          Semantics(
+                            header: true,
+                            child: PosterText(
+                              l10n.balanceChecksEmptyTitle,
+                              style: FincyType.say34.copyWith(
+                                color: context.fincyColors.text,
+                              ),
+                            ),
+                          ),
+                          const SizedBox(height: Space.s8),
+                          Text(
+                            l10n.balanceChecksEmpty,
+                            style: FincyType.p.copyWith(
+                              color: context.fincyColors.soft,
+                            ),
+                          ),
+                          const SizedBox(height: Space.s24),
+                          const _Accounts(),
+                        ],
+                      ),
                     ),
-                  for (final gap in open)
-                    _Gap(
-                      key: ValueKey('gap-${gap.fromEventId}-${gap.toEventId}'),
-                      gap: gap,
+                    SliverFillRemaining(
+                      hasScrollBody: false,
+                      child: Align(
+                        alignment: Alignment.bottomCenter,
+                        child: Padding(padding: padding, child: import),
+                      ),
                     ),
-                  const SizedBox(height: Space.s8),
-                  FincyButton(
-                    key: const ValueKey('balance-import'),
-                    label: l10n.balanceChecksImport,
-                    kind: FincyButtonKind.text,
-                    onPressed: () => context.push(Routes.statementImport),
-                  ),
-                ],
-              ),
+                  ],
+                );
+              },
             ),
           ),
         ],
       ),
+    );
+  }
+}
+
+/// The bank accounts Fincy has payments of. Nothing without any.
+class _Accounts extends ConsumerWidget {
+  const _Accounts();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
+    final counts = <(String, String), int>{};
+    for (final e in ref.watch(ledgerProvider).value ?? const <LedgerEntry>[]) {
+      final last4 = e.accountLast4;
+      if (last4 == null || e.bank.isEmpty) continue;
+      counts[(e.bank, last4)] = (counts[(e.bank, last4)] ?? 0) + 1;
+    }
+    if (counts.isEmpty) return const SizedBox.shrink();
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        SectionHeader(title: l10n.balanceByAccount),
+        for (final MapEntry(key: (bank, last4), value: count) in counts.entries)
+          ListRow(
+            key: ValueKey('account-$bank-$last4'),
+            title: l10n.askGapAccount(bank, last4),
+            subtitle: l10n.askPayments(count),
+          ),
+      ],
     );
   }
 }
@@ -142,7 +214,7 @@ class _GapState extends ConsumerState<_Gap> {
             ),
           ),
           const SizedBox(height: Space.s16),
-          Text(
+          PosterText(
             credit ? l10n.balanceAskReceived : l10n.balanceAskSpent,
             textAlign: TextAlign.center,
             style: FincyType.say26.copyWith(color: colors.text),

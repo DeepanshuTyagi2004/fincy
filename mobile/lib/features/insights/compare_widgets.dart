@@ -157,9 +157,15 @@ class _CompareBodyState extends State<CompareBody> {
               ),
           ],
           past: running(then, then.length),
+          // Every week, and always the last day.
           ticks: {
-            for (var i = 0; i < columns; i += InsightsTokens.waveTickStep)
+            for (
+              var i = 0;
+              i < columns - 1 - InsightsTokens.waveTickClear;
+              i += InsightsTokens.waveTickStep
+            )
               i: '${dayOf(i).day}',
+            columns - 1: '${dayOf(columns - 1).day}',
           },
           onPicked: (i) => setState(() => _day = i),
         ),

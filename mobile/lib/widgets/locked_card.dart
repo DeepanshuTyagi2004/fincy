@@ -113,7 +113,11 @@ class LockedCard extends StatelessWidget {
           Semantics(
             header: true,
             child: MediaQuery.withClampedTextScaling(
-              maxScaleFactor: FrameTokens.posterMaxScale,
+              // A long word at this size needs the whole of a narrow phone.
+              maxScaleFactor:
+                  MediaQuery.sizeOf(context).width < FrameTokens.narrow
+                  ? 1
+                  : FrameTokens.posterMaxScale,
               child: Text(
                 title,
                 style: FincyType.say48.copyWith(color: colors.text),

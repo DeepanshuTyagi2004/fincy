@@ -57,7 +57,10 @@ void main() {
     expect(find.text('Thu 10 December'), findsNothing);
     expect(find.byKey(const ValueKey('today-total')), findsOneWidget);
     expect(find.text('2 payments'), findsOneWidget);
-    expect(find.byType(TransactionRow), findsNWidgets(2));
+    // Each payment once: an open one is its question, not a row as well.
+    expect(find.byType(TransactionRow), findsNothing);
+    expect(find.textContaining('RAJU STORE'), findsOneWidget);
+    expect(find.textContaining('MOHAN'), findsOneWidget);
     expect(_starting('yes-'), findsOneWidget);
     expect(_starting('pick-'), findsOneWidget);
     expect(find.byKey(const ValueKey('today-looks-right')), findsNothing);

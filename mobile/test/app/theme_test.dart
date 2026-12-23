@@ -133,7 +133,6 @@ void main() {
         accentSoft: const Color(0xFF00000B),
         ink: const Color(0xFF00000C),
         glassLine: const Color(0xFF00000E),
-        dmOn: const Color(0xFF000012),
         dmOff: const Color(0xFF000013),
         error: const Color(0xFF000016),
         spend: const Color(0xFF000017),
@@ -201,7 +200,6 @@ void main() {
       expect(FincyDurations.m.inMilliseconds, 320);
       expect(FincyDurations.l.inMilliseconds, 480);
       expect(FincyStagger.item.inMilliseconds, 45);
-      expect(FincyStagger.dot.inMilliseconds, 7);
       expect(FincyCurves.standard, const Cubic(.2, 0, 0, 1));
       expect(FincyCurves.emphasized, const Cubic(.05, .7, .1, 1));
       expect(FincyCurves.accelerate, const Cubic(.3, 0, .8, .15));

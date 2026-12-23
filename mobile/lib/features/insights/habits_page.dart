@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:fincy_engine/fincy_engine.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -189,17 +191,28 @@ class _Times extends ConsumerWidget {
       fit: BoxFit.scaleDown,
       child: Text(text, style: style),
     );
+    // Large text widens every column; the table then scrolls sideways.
+    final growth = math.max(1.0, MediaQuery.textScalerOf(context).scale(1));
     Widget line(String label, List<Widget> middle, Widget end) => Row(
       children: [
-        SizedBox(width: HabitsTokens.dayLabelWidth, child: fit(label, axis)),
+        SizedBox(
+          width: HabitsTokens.dayLabelWidth * growth,
+          child: fit(label, axis),
+        ),
         for (final cell in middle) Expanded(child: cell),
-        SizedBox(width: HabitsTokens.totalWidth, child: end),
+        SizedBox(
+          width: HabitsTokens.totalWidth * growth,
+          child: Padding(
+            padding: const EdgeInsetsDirectional.only(start: Space.s8),
+            child: end,
+          ),
+        ),
       ],
     );
     Widget total(int paise) => Align(
       alignment: AlignmentDirectional.centerEnd,
       child: fit(
-        masked ? maskedAmount : formatRupees(Paise(paise)),
+        masked ? maskedAmount : formatRupees(Paise(paise), paise: false),
         axis.copyWith(color: colors.text),
       ),
     );
@@ -258,29 +271,53 @@ class _Times extends ConsumerWidget {
         title,
         Text(l10n.habitsOutlined, style: axis),
         const SizedBox(height: Space.s12),
-        line(
-          '',
-          [for (final n in names) Center(child: fit(n, axis))],
-          Align(
-            alignment: AlignmentDirectional.centerEnd,
-            child: fit(l10n.habitsAll, axis),
-          ),
+        LayoutBuilder(
+          builder: (context, box) {
+            final least =
+                (HabitsTokens.dayLabelWidth +
+                    HabitsTokens.totalWidth +
+                    _parts.length * Space.minTarget) *
+                growth;
+            final table = Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                line(
+                  '',
+                  [for (final n in names) Center(child: fit(n, axis))],
+                  Align(
+                    alignment: AlignmentDirectional.centerEnd,
+                    child: Semantics(
+                      label: l10n.habitsAllRounded,
+                      excludeSemantics: true,
+                      child: fit(l10n.habitsAll, axis),
+                    ),
+                  ),
+                ),
+                for (var d = 0; d < cells.length; d++)
+                  line(weekdayName(d + 1, locale), [
+                    for (var p = 0; p < _parts.length; p++) cell(d, p),
+                  ], total(sum(cells[d]))),
+                line(l10n.habitsAll, [
+                  for (var p = 0; p < _parts.length; p++)
+                    Center(
+                      child: fit(
+                        masked
+                            ? maskedAmount
+                            : _short(Paise(sum([for (final r in cells) r[p]]))),
+                        axis.copyWith(color: colors.text),
+                      ),
+                    ),
+                ], total(sum(cells.expand((r) => r)))),
+              ],
+            );
+            if (least <= box.maxWidth) return table;
+            return SingleChildScrollView(
+              key: const ValueKey('habits-table-scroll'),
+              scrollDirection: Axis.horizontal,
+              child: SizedBox(width: least, child: table),
+            );
+          },
         ),
-        for (var d = 0; d < cells.length; d++)
-          line(weekdayName(d + 1, locale), [
-            for (var p = 0; p < _parts.length; p++) cell(d, p),
-          ], total(sum(cells[d]))),
-        line(l10n.habitsAll, [
-          for (var p = 0; p < _parts.length; p++)
-            Center(
-              child: fit(
-                masked
-                    ? maskedAmount
-                    : _short(Paise(sum([for (final r in cells) r[p]]))),
-                axis.copyWith(color: colors.text),
-              ),
-            ),
-        ], total(sum(cells.expand((r) => r)))),
         const SizedBox(height: Space.s16),
         Text(
           l10n.habitsPeak(

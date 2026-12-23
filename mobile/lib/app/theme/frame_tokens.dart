@@ -62,6 +62,9 @@ abstract final class FrameTokens {
   static const double posterTracking = -.05;
   static const double posterMaxScale = 1.3;
 
+  /// Below this width a screen is narrow.
+  static const double narrow = 360;
+
   /// Snack bar (`c-snack` 2) and island (`note-sorted` 3).
   static const double snackPadY = 14;
   static const double snackPadX = 20;

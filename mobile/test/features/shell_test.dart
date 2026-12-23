@@ -4,7 +4,6 @@ import 'package:fincy/features/budgets/budgets_page.dart';
 import 'package:fincy/features/home/home_page.dart';
 import 'package:fincy/features/insights/insights_page.dart';
 import 'package:fincy/features/shell/chooser.dart';
-import 'package:fincy/features/shell/fincy_nav_bar.dart';
 import 'package:fincy/features/shell/not_found_page.dart';
 import 'package:fincy/features/splits/split_form.dart';
 import 'package:fincy/features/splits/splits_page.dart';
@@ -106,12 +105,16 @@ void main() {
       expect(find.textContaining('BIGBASKET'), findsNothing);
       expect(_inChooser('Split a bill'), findsOneWidget);
       expect(_inChooser('Add a payment'), findsOneWidget);
-      // The whole card, its bottom row too, sits above the nav bar.
+      // A sheet over everything, clear of the home indicator (34), and the
+      // scrim covers the status bar and the nav bar.
       expect(
         tester.getBottomLeft(find.byType(Chooser)).dy,
-        lessThanOrEqualTo(
-          tester.getTopLeft(find.byType(FincyNavBar)).dy + Space.s8,
-        ),
+        lessThanOrEqualTo(844 - 34),
+      );
+      expect(tester.getRect(_scrim), const Rect.fromLTWH(0, 0, 390, 844));
+      expect(
+        find.byKey(const ValueKey('nav-tab-1')).hitTestable(),
+        findsNothing,
       );
     });
 
@@ -150,9 +153,9 @@ void main() {
       await tester.tap(_plus);
       await tester.pumpAndSettle();
       expect(turns(), closeTo(.125, 1e-9));
-      // The + and the sheet's own X.
-      expect(find.bySemanticsLabel('Close'), findsNWidgets(2));
-      await tester.tap(_plus);
+      // Only the sheet's own X: the + lies under the scrim.
+      expect(find.bySemanticsLabel('Close'), findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey('chooser-close')));
       await tester.pumpAndSettle();
       expect(turns(), 0);
       expect(find.byType(Chooser), findsNothing);
@@ -192,7 +195,7 @@ void main() {
       await tester.tap(_plus);
       await tester.pumpAndSettle();
       expect(find.semantics.byLabel('Spent in December'), findsNothing);
-      await tester.tap(_plus);
+      await tester.tap(find.byKey(const ValueKey('chooser-close')));
       await tester.pumpAndSettle();
       expect(find.semantics.byLabel('Spent in December'), findsOneWidget);
       handle.dispose();
@@ -237,17 +240,6 @@ void main() {
       expect(_scrim, findsNothing);
     });
 
-    shellTest('a tab tap closes it and switches', (tester) async {
-      final engine = await openEngine(tester, messages: sampleMessages);
-      await pumpApp(tester, engine);
-      await tester.tap(_plus);
-      await tester.pumpAndSettle();
-      await tester.tap(_tab(1));
-      await tester.pumpAndSettle();
-      expect(find.byType(Chooser), findsNothing);
-      expect(find.byType(InsightsPage), findsOneWidget);
-    });
-
     shellTest('the system back gesture closes it', (tester) async {
       final engine = await openEngine(tester, messages: sampleMessages);
       await pumpApp(tester, engine);
@@ -290,6 +282,8 @@ void main() {
         await tester.pumpAndSettle();
         expect(tester.takeException(), isNull);
         expect(find.text('Add a payment'), findsOneWidget);
+        await tester.binding.handlePopRoute();
+        await tester.pumpAndSettle();
         await tester.tap(_tab(3));
         await tester.pumpAndSettle();
         expect(tester.takeException(), isNull);

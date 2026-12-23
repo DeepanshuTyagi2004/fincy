@@ -8,7 +8,6 @@ import 'package:fincy/widgets/month_wave.dart';
 import 'package:fincy/widgets/thread_meter.dart';
 import 'package:fincy/features/transactions/transactions_page.dart';
 import 'package:fincy/app/providers.dart';
-import 'package:fincy/widgets/dot_matrix.dart';
 import 'package:fincy/widgets/section_header.dart';
 import 'package:fincy/widgets/states.dart';
 import 'package:fincy_engine/fincy_engine.dart';
@@ -368,7 +367,6 @@ void main() {
           find.byKey(const ValueKey('splits-empty-split')),
           findsOneWidget,
         );
-        expect(find.byType(DotMatrix), findsNothing);
         if (path == '/budgets') {
           expect(find.textContaining('₹'), findsNothing);
           expect(find.textContaining(RegExp(r'\d')), findsNothing);

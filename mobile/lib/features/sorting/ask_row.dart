@@ -5,6 +5,7 @@ import '../../app/theme/fincy_type.dart';
 import '../../app/theme/tokens.dart';
 import '../../l10n/gen/app_localizations.dart';
 import '../../widgets/fincy_button.dart';
+import '../../widgets/poster_text.dart';
 
 /// One open question in a list: what it is about, the amount, what Fincy asks
 /// and why, then its answers.
@@ -38,6 +39,12 @@ class AskRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = context.fincyColors;
     final soft = FincyType.s.copyWith(color: colors.soft);
+    // Large text: the amount goes under the payee, so neither is squeezed.
+    final large =
+        MediaQuery.textScalerOf(context).scale(1) >= TextScaling.stackButtons;
+    final sum = amount == null
+        ? null
+        : Text(amount!, style: FincyType.n24.copyWith(color: colors.text));
     final head = Row(
       children: [
         if (leading case final leading?) ...[
@@ -55,13 +62,11 @@ class AskRow extends StatelessWidget {
                 style: FincyType.body.copyWith(color: colors.text),
               ),
               Text(when, style: soft),
+              if (large) ?sum,
             ],
           ),
         ),
-        if (amount case final amount?) ...[
-          const SizedBox(width: Space.s12),
-          Text(amount, style: FincyType.n24.copyWith(color: colors.text)),
-        ],
+        if (!large && sum != null) ...[const SizedBox(width: Space.s12), sum],
       ],
     );
     return DecoratedBox(
@@ -80,9 +85,9 @@ class AskRow extends StatelessWidget {
                     child: InkWell(onTap: onOpen, child: head),
                   ),
             const SizedBox(height: Space.s12),
-            Text(
+            PosterText(
               question,
-              style: FincyType.heading.copyWith(color: colors.text),
+              style: FincyType.say26.copyWith(color: colors.text),
             ),
             if (why.isNotEmpty) Text(why, style: soft),
             const SizedBox(height: Space.s12),

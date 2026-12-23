@@ -13,6 +13,7 @@ import '../transaction/entry_display.dart';
 import '../../widgets/control_tap.dart';
 import '../../widgets/fincy_icon_button.dart';
 import '../../widgets/silk.dart';
+import '../../widgets/poster_text.dart';
 
 /// Opening runs the card for 520 ms with the bottom row starting 40 ms later;
 /// closing is a 200 ms accelerate (MOTION.md §3). Durations are tokens.
@@ -245,7 +246,7 @@ class _SplitCard extends StatelessWidget {
                         ),
                       ),
                       const SizedBox(height: Space.s16),
-                      Text(
+                      PosterText(
                         l10n.chooserSplitBill,
                         style: FincyType.say26.copyWith(color: colors.askInk),
                       ),

@@ -28,10 +28,10 @@ import '../../widgets/locked_card.dart';
 import '../../widgets/screen_header.dart';
 import '../../widgets/section_header.dart';
 import '../../widgets/states.dart';
-import '../../widgets/silk_panel.dart';
 import '../sorting/uncategorised_line.dart';
 import 'premium_previews.dart';
 import 'trends_data.dart';
+import '../../widgets/cover_card.dart';
 
 /// Trends (Premium, decision #66): twelve months of spending on a line to
 /// drag along, and the chosen month's cash flow, all from the on-phone engine. A Free
@@ -114,10 +114,15 @@ class _TrendsBody extends ConsumerWidget {
               onAction: () => ref.invalidate(trendsProvider),
             ),
           ),
-          data: (months) =>
-              months.every((m) => m.spend.value == 0 && m.income.value == 0)
-              ? const _TrendsEmpty()
-              : _TrendsData(months: months),
+          data: (months) {
+            // Months before the first payment are unknown, not ₹0.
+            final first = months.indexWhere(
+              (m) => m.spend.value != 0 || m.income.value != 0,
+            );
+            return first < 0
+                ? const _TrendsEmpty()
+                : _TrendsData(months: months.sublist(first));
+          },
         );
   }
 }
@@ -159,8 +164,9 @@ class _TrendsDataState extends State<_TrendsData> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        SilkPanel(
-          pigment: Pigments.plain,
+        _TopCover(
+          at: at,
+          count: months.length,
           child: Builder(
             builder: (context) {
               final colors = context.fincyColors;
@@ -194,24 +200,27 @@ class _TrendsDataState extends State<_TrendsData> {
                       style: ink,
                     ),
                   ],
-                  const SizedBox(height: Space.s16),
-                  DragLineChart(
-                    semanticsLabel: l10n.trendsBarsLabel,
-                    color: colors.text,
-                    points: [
-                      for (final m in months)
-                        ChartPoint(
-                          label: monthName(m.month, locale),
-                          value: m.spend.value,
-                          amount: formatRupees(m.spend),
-                        ),
-                    ],
-                    ticks: {
-                      for (final (i, m) in months.indexed)
-                        i: monthName(m.month, locale).characters.first,
-                    },
-                    onPicked: (i) => setState(() => _picked = i),
-                  ),
+                  // One month is no line.
+                  if (months.length > 1) ...[
+                    const SizedBox(height: Space.s16),
+                    DragLineChart(
+                      semanticsLabel: l10n.trendsBarsLabel(months.length),
+                      color: colors.text,
+                      points: [
+                        for (final m in months)
+                          ChartPoint(
+                            label: monthName(m.month, locale),
+                            value: m.spend.value,
+                            amount: formatRupees(m.spend),
+                          ),
+                      ],
+                      ticks: {
+                        for (final (i, m) in months.indexed)
+                          i: monthName(m.month, locale).characters.first,
+                      },
+                      onPicked: (i) => setState(() => _picked = i),
+                    ),
+                  ],
                 ],
               );
             },
@@ -220,6 +229,7 @@ class _TrendsDataState extends State<_TrendsData> {
         const SizedBox(height: Space.s8),
         Text(
           l10n.trendsYearTotal(
+            months.length,
             formatRupees(
               months.fold(const Paise(0), (sum, m) => sum + m.spend),
             ),
@@ -266,6 +276,36 @@ class _TrendsDataState extends State<_TrendsData> {
   }
 }
 
+/// The category history of the last [count] months, the ones on show.
+List<Map<String, Paise>>? _historyOf(WidgetRef ref, int count) {
+  final all = ref.watch(trendsCategoriesProvider).value;
+  if (all == null || all.length < count) return null;
+  return all.sublist(all.length - count);
+}
+
+/// The chosen month's card, covered in the colour of its biggest category.
+class _TopCover extends ConsumerWidget {
+  const _TopCover({required this.at, required this.count, required this.child});
+
+  final int at;
+  final int count;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final month = _historyOf(ref, count)?[at];
+    final top = month == null || month.isEmpty
+        ? null
+        : month.entries
+              .reduce((a, b) => b.value.value > a.value.value ? b : a)
+              .key;
+    return CoverCard(
+      pigment: top == null ? Pigments.plain : Pigments.of(top),
+      child: child,
+    );
+  }
+}
+
 /// [sign] for a non-zero [amount]; none for zero, which is neither spent
 /// nor received ("₹0", never "−₹0").
 AmountSign _signOf(Paise amount, AmountSign sign) =>
@@ -281,10 +321,8 @@ class _ByCategory extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final history = ref.watch(trendsCategoriesProvider).value;
-    if (history == null || history.length != months.length) {
-      return const SizedBox.shrink();
-    }
+    final history = _historyOf(ref, months.length);
+    if (history == null) return const SizedBox.shrink();
     final picked = history[at].entries.where((e) => e.value.value > 0).toList()
       ..sort((a, b) => b.value.value.compareTo(a.value.value));
     if (picked.isEmpty) return const SizedBox.shrink();

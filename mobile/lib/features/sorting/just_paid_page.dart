@@ -7,7 +7,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../app/async_keep.dart';
 import '../../app/categories.dart';
-import '../../app/format.dart';
+import '../../app/mask_amounts.dart';
 import '../../app/providers.dart';
 import '../../app/routes.dart';
 import '../../app/theme/fincy_colors.dart';
@@ -30,6 +30,7 @@ import 'asks.dart';
 import 'period_label.dart';
 import 'question_when.dart';
 import 'sorting_providers.dart';
+import '../../widgets/poster_text.dart';
 
 /// Every open question as a list (`/just-paid`), the same ones Home stacks.
 ///
@@ -148,8 +149,9 @@ class _JustPaidPageState extends ConsumerState<JustPaidPage> {
     }
   }
 
-  Future<void> _change(CategoryQuestion q) async {
-    final choice = await pickCategory(context, q);
+  /// [below] is under the row's mask, so the sheet hides what the row hides.
+  Future<void> _change(BuildContext below, CategoryQuestion q) async {
+    final choice = await pickCategory(below, q);
     if (choice == null || !mounted) return;
     await _answer(q, choice.category, always: choice.always);
   }
@@ -213,13 +215,13 @@ class _JustPaidPageState extends ConsumerState<JustPaidPage> {
               (
                 key: ValueKey('change-$place'),
                 label: l10n.justPaidChange,
-                onPressed: () => unawaited(_change(question)),
+                onPressed: () => unawaited(_change(context, question)),
               ),
             ] else
               (
                 key: ValueKey('pick-$place'),
                 label: l10n.justPaidPick,
-                onPressed: () => unawaited(_change(question)),
+                onPressed: () => unawaited(_change(context, question)),
               ),
             (
               key: ValueKey('split-$place'),
@@ -290,19 +292,22 @@ class _JustPaidPageState extends ConsumerState<JustPaidPage> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final all = ref.watch(questionsFor(widget.period));
-    return FincyScaffold(
-      body: all.whenKept(
-        loading: () => LoadingState(message: l10n.homeLoading),
-        error: (_, _) => ErrorState(
-          title: l10n.homeErrorTitle,
-          message: l10n.homeErrorMessage,
-          actionLabel: l10n.homeErrorRetry,
-          onAction: () => widget.period == null
-              ? ref.invalidate(categoryQuestionsProvider)
-              : ref.invalidate(periodQuestionsProvider(widget.period!)),
-          pinAction: true,
+    // "Hide amounts on Home" covers these rows: they are Home's questions.
+    return AmountMaskScope(
+      child: FincyScaffold(
+        body: all.whenKept(
+          loading: () => LoadingState(message: l10n.homeLoading),
+          error: (_, _) => ErrorState(
+            title: l10n.homeErrorTitle,
+            message: l10n.homeErrorMessage,
+            actionLabel: l10n.homeErrorRetry,
+            onAction: () => widget.period == null
+                ? ref.invalidate(categoryQuestionsProvider)
+                : ref.invalidate(periodQuestionsProvider(widget.period!)),
+            pinAction: true,
+          ),
+          data: (questions) => _body(context, l10n, _ordered(_asks(questions))),
         ),
-        data: (questions) => _body(context, l10n, _ordered(_asks(questions))),
       ),
     );
   }
@@ -332,13 +337,24 @@ class _JustPaidPageState extends ConsumerState<JustPaidPage> {
                   ),
                 ),
               if (open.isEmpty)
-                ..._done(context, l10n)
+                PeekMask(
+                  child: Builder(
+                    builder: (context) => Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: _done(context, l10n),
+                    ),
+                  ),
+                )
               else ...[
                 Text(
                   l10n.justPaidOpenCount(open.length),
                   style: FincyType.p.copyWith(color: colors.soft),
                 ),
-                for (final ask in open) _row(context, ask),
+                for (final ask in open)
+                  PeekMask(
+                    key: ValueKey('peek-${_placeOf(ask)}'),
+                    child: Builder(builder: (context) => _row(context, ask)),
+                  ),
               ],
             ],
           ),
@@ -356,7 +372,7 @@ class _JustPaidPageState extends ConsumerState<JustPaidPage> {
       Semantics(
         header: true,
         liveRegion: true,
-        child: Text(
+        child: PosterText(
           l10n.justPaidAllCaughtUp,
           style: FincyType.say48.copyWith(color: colors.text),
         ),
@@ -375,7 +391,7 @@ class _JustPaidPageState extends ConsumerState<JustPaidPage> {
           title: q.shown.payeeLabelText(l10n),
           subtitle: categoryLabel(l10n, category),
           trailing: Text(
-            formatRupees(q.shown.amount),
+            askMoney(context, q.shown.amount),
             style: FincyType.amount.copyWith(color: colors.text),
           ),
           onTap: () => context.push(Routes.txn(q.shown.id)),

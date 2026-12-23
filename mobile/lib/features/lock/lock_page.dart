@@ -11,6 +11,9 @@ import '../../widgets/fincy_button.dart';
 import '../../widgets/first_run_scaffold.dart';
 import '../auth/auth_widgets.dart';
 import 'app_lock.dart';
+import '../../app/theme/fincy_type.dart';
+import '../../app/theme/lock_tokens.dart';
+import '../../widgets/poster_text.dart';
 
 /// Covers the app until the phone confirms the owner (biometric, with the
 /// device PIN as the fallback). Asks once when it opens, then on the button.
@@ -64,8 +67,7 @@ class _LockPageState extends ConsumerState<LockPage> {
       hero: Semantics(
         container: true,
         child: FirstRunSilkCard(
-          minHeight:
-              MediaQuery.sizeOf(context).height * FirstRunTokens.lockCardShare,
+          minHeight: MediaQuery.sizeOf(context).height * LockTokens.cardShare,
           onTap: unlock,
           children: [
             FirstRunHero(
@@ -77,15 +79,17 @@ class _LockPageState extends ConsumerState<LockPage> {
               padding: EdgeInsets.symmetric(vertical: Space.s24),
               child: Icon(Icons.fingerprint, size: FirstRunTokens.bigGlyph),
             ),
-            Text(l10n.lockTouch, textAlign: TextAlign.center),
+            PosterText(
+              l10n.lockTouch,
+              style: FincyType.say48.copyWith(color: FirstRunSilkCard.ink),
+            ),
           ],
         ),
       ),
-      body: [
+      actions: [
+        // Pinned with the button: under a tall card it would start off screen.
         if (_noLock || _failed)
           AuthError(_noLock ? l10n.lockUnavailable : l10n.lockFailed),
-      ],
-      actions: [
         FincyButton(
           label: l10n.lockButton,
           kind: FincyButtonKind.text,

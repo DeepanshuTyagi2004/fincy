@@ -83,7 +83,7 @@ class SilkDialog extends StatelessWidget {
         width: Sizes.maxContentWidth,
         child: SingleChildScrollView(
           child: Silk(
-            pigment: Pigments.of(destructive ? 'rent' : 'personal'),
+            pigment: Pigments.of(destructive ? 'rent' : 'personal_transfer'),
             flow: SilkFlow.ribbon,
             child: Padding(
               padding: const EdgeInsets.fromLTRB(

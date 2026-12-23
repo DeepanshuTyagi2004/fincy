@@ -30,7 +30,6 @@ import '../../widgets/month_wave.dart';
 import '../../widgets/screen_header.dart';
 import '../../widgets/section_header.dart';
 import '../../widgets/states.dart';
-import '../../widgets/silk_panel.dart';
 import '../linked/link_suggestion_card.dart';
 import '../transaction/entry_display.dart';
 import 'breakdown.dart';
@@ -39,6 +38,7 @@ import 'compare_periods.dart';
 import 'entry_tiles.dart';
 import 'insights_providers.dart';
 import 'top_spends.dart';
+import '../../widgets/cover_card.dart';
 
 enum _InsightTab { spent, received }
 
@@ -331,11 +331,16 @@ class _InsightsPageState extends ConsumerState<InsightsPage> {
           ExcludeSemantics(
             child: Stack(
               children: [
-                for (
-                  var day = 1;
-                  day <= days;
-                  day += InsightsTokens.waveTickStep
-                )
+                for (final day in [
+                  // Every week, and always the last day.
+                  for (
+                    var day = 1;
+                    day < days - InsightsTokens.waveTickClear;
+                    day += InsightsTokens.waveTickStep
+                  )
+                    day,
+                  days,
+                ])
                   if ((day - ist.day).abs() > InsightsTokens.waveTickClear)
                     tick(day, '$day'),
                 tick(ist.day, l10n.insightsWaveToday, strong: true),
@@ -417,7 +422,7 @@ class _StillWithYou extends StatelessWidget {
     final left = income - summary.spend.value;
     // A shortfall is spending over income, never a minus "kept".
     final over = left < 0;
-    return SilkPanel(
+    return CoverCard(
       pigment: Pigments.of('subscriptions'),
       child: Builder(
         builder: (context) {

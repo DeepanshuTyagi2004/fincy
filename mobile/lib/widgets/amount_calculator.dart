@@ -165,7 +165,7 @@ class AmountCalculatorButton extends StatelessWidget {
   Future<void> _open(BuildContext context) async {
     final paise = await showAmountCalculator(
       context,
-      initialPaise: parsePaise(controller.text) ?? 0,
+      initialPaise: parsePaise(controller.text.replaceAll(',', '')) ?? 0,
       maxPaise: maxPaise,
     );
     if (paise == null) return;

@@ -1,11 +1,12 @@
+import 'package:flutter/cupertino.dart' show CupertinoIcons;
 import 'package:flutter/material.dart';
 
 import '../../app/theme/fincy_colors.dart';
 import '../../app/theme/fincy_motion.dart';
-import '../../app/theme/control_tokens.dart';
 import '../../app/theme/frame_tokens.dart';
 import '../../app/theme/tokens.dart';
 import '../../l10n/gen/app_localizations.dart';
+import 'nav_glyph.dart';
 
 /// The icon of each tab, by branch index.
 const tabIcons = [
@@ -94,7 +95,6 @@ class FincyNavBar extends StatelessWidget {
                               Expanded(
                                 child: _NavItem(
                                   tab: tab,
-                                  icon: tabIcons[tab],
                                   label: labels[tab],
                                   selected: currentIndex == tab,
                                   onTap: onTab,
@@ -136,14 +136,13 @@ class FincyNavBar extends StatelessWidget {
 class _NavItem extends StatelessWidget {
   const _NavItem({
     required this.tab,
-    required this.icon,
     required this.label,
     required this.selected,
     required this.onTap,
   });
 
   final int tab;
-  final IconData icon;
+
   final String label;
   final bool selected;
   final ValueChanged<int> onTap;
@@ -166,10 +165,8 @@ class _NavItem extends StatelessWidget {
           onTap: () => onTap(tab),
           child: SizedBox(
             height: FrameTokens.navHeight,
-            child: Icon(
-              icon,
-              color: selected ? colors.text : colors.soft,
-              size: ControlTokens.icon,
+            child: Center(
+              child: NavGlyph(tab, color: selected ? colors.text : colors.soft),
             ),
           ),
         ),
@@ -211,7 +208,7 @@ class _PlusButton extends StatelessWidget {
             ),
             child: SizedBox.square(
               dimension: Sizes.fab,
-              child: Icon(Icons.add_rounded, color: colors.page),
+              child: Icon(CupertinoIcons.add, color: colors.page),
             ),
           ),
         ),
