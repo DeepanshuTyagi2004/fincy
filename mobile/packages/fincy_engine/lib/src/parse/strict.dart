@@ -150,27 +150,53 @@ const _months = [
 /// Whether each day [text] quotes is the IST day of [at] or the day before.
 /// An older or later one tells of another time than the alert's.
 bool _datesAreNow(String text, DateTime at) {
-  final ist = istWallClock(at);
-  final today = DateTime.utc(ist.year, ist.month, ist.day);
-  final days = [today, today.subtract(const Duration(days: 1))];
   return _dates.every(
-    (pattern) => pattern.allMatches(text).every((m) {
-      String? group(String name) =>
-          m.groupNames.contains(name) ? m.namedGroup(name) : null;
-      final written = group('month');
-      final month = written == null
-          ? int.parse(group('number')!)
-          : _months.indexOf(written.substring(0, 3).toLowerCase()) + 1;
-      final year = int.tryParse(group('year') ?? '');
-      return days.any(
-        (d) =>
-            d.day == int.parse(group('day')!) &&
-            d.month == month &&
-            (year == null || d.year % 100 == year % 100),
-      );
-    }),
+    (pattern) => pattern.allMatches(text).every((m) => _isNow(m, at)),
   );
 }
+
+/// Whether [m], a match of one of [_dates], is the IST day of [at] or the day
+/// before.
+bool _isNow(RegExpMatch m, DateTime at) {
+  final ist = istWallClock(at);
+  final today = DateTime.utc(ist.year, ist.month, ist.day);
+  String? group(String name) =>
+      m.groupNames.contains(name) ? m.namedGroup(name) : null;
+  final written = group('month');
+  final month = written == null
+      ? int.parse(group('number')!)
+      : _months.indexOf(written.substring(0, 3).toLowerCase()) + 1;
+  final year = int.tryParse(group('year') ?? '');
+  return [today, today.subtract(const Duration(days: 1))].any(
+    (d) =>
+        d.day == int.parse(group('day')!) &&
+        d.month == month &&
+        (year == null || d.year % 100 == year % 100),
+  );
+}
+
+/// What stands before a date that is the transaction's: "Transaction date",
+/// "Date of payment", "Transaction done on", or "Date" at the start of a line.
+final _dateLabel = RegExp(
+  r'(?:\b(?:transaction|txn|payment|purchase|debit|credit|value|posting)'
+  r' (?:date|(?:(?:done|made|dated) )?on)'
+  r'|\bdate of (?:the )?(?:transaction|txn|payment|purchase|debit|credit)'
+  r'|^date)\b(?: ?(?:&|and|/) ?time)?(?: (?:is|was))?'
+  r'[ \t\r\n]{0,5}[:-]?[ \t\r\n]{0,5}',
+  caseSensitive: false,
+  multiLine: true,
+);
+
+/// Whether each date [text] labels as the transaction's is the IST day of [at]
+/// or the day before. Any other date ("RBI circular dated") is not looked at.
+bool _labelledDatesAreNow(String text, DateTime at) => _dateLabel
+    .allMatches(text)
+    .every(
+      (label) => _dates.every((pattern) {
+        final m = pattern.matchAsPrefix(text, label.end);
+        return m == null || _isNow(m as RegExpMatch, at);
+      }),
+    );
 
 /// What a title may say beside a plain alert, besides the app's and bank's
 /// names. Any other word (an offer, a question, "processing") holds it.
@@ -217,18 +243,22 @@ bool isPlainNotification(
 }
 
 /// Where one sentence of a mail ends and the next begins: a blank line, or a
-/// stop before a capital that no short form ("no.", "A/c.") wrote.
+/// stop before a capital that no short form ("no.", "A/c.") wrote. Only the
+/// last of several stops is matched: matching the run is quadratic.
 final _sentenceEnd = RegExp(
   r'\n[ \t\r]{0,20}\n'
   r'|(?<!\b(?:rs|no|ref|acct|a/c|dr|mr|mrs|ms|st|txn|avl|bal))'
-  r'[.!?]+(?=[ \t\r\n]{1,3}[A-Z"(])',
+  r'[.!?](?=[ \t\r\n]{1,3}[A-Z"(])',
   caseSensitive: false,
 );
 
-/// The offers that hold a mail wherever they stand, footer or not.
-final _pitch = RegExp(
+/// The offers, and the money that is not cleared yet, that hold a mail wherever
+/// they stand, footer or not.
+final _holdsAnywhere = RegExp(
   r'\b(?:emi|loan|pre-?approved|eligible|convert (?:it|your|this|now|to)'
-  r'|avail (?:now|it|this|the))\b',
+  r'|avail (?:now|it|this|the)'
+  r'|subject to (?:[a-z]{1,15} ){0,3}(?:clearing|clearance|reali[sz]ation)'
+  r'|(?:cheque|chq) (?:clearing|clearance|reali[sz]ation))\b',
   caseSensitive: false,
 );
 
@@ -242,8 +272,9 @@ final _quoted = RegExp(_amount, caseSensitive: false);
 
 /// Whether a bank email says enough to count: the account, and the day of the
 /// transaction or a reference. The sentence that holds the amount, and all
-/// before it, must be free of doubt, and a day in that sentence must be the
-/// alert's own. What follows is footer, where only an offer holds it.
+/// before it, must be free of doubt, and a day in that sentence, or labelled as
+/// the transaction's anywhere, must be the alert's own. What follows is footer,
+/// where only an offer or uncleared money holds it.
 bool isPlainEmail(String subject, String body, TransactionFacts facts) {
   if (facts.accountLast4 == null || _notAnAlert.hasMatch(subject)) return false;
   final text = '$subject\n\n$body';
@@ -267,8 +298,9 @@ bool isPlainEmail(String subject, String body, TransactionFacts facts) {
   }
   final sentence = text.substring(start, end);
   return !_doubt.hasMatch(text.substring(0, end)) &&
-      !_pitch.hasMatch(text.substring(end)) &&
+      !_holdsAnywhere.hasMatch(text.substring(end)) &&
       (facts.reference != null ||
           _dates.any((pattern) => pattern.hasMatch(sentence))) &&
-      _datesAreNow(sentence, facts.occurredAt);
+      _datesAreNow(sentence, facts.occurredAt) &&
+      _labelledDatesAreNow(text, facts.occurredAt);
 }

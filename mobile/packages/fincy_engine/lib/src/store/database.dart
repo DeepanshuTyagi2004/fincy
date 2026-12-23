@@ -77,8 +77,8 @@ int effectiveAmountOf(TxnRow row, ClassRow? cls) =>
 typedef EventKinds = ({
   Set<Channel> channels,
   List<String?> templateIds,
-  // The packages and times of its notifications.
-  List<({String app, DateTime at})> notified,
+  // The packages, times and payees of its notifications.
+  List<({String app, DateTime at, String? name, String? upi})> notified,
   // The channels and times of its SMS and emails.
   List<({Channel channel, DateTime at})> messaged,
   // The row it was held as a possible twin of, while only apps tell of it.
@@ -471,6 +471,8 @@ class FincyDatabase extends _$FincyDatabase {
             sourceEvents.sender,
             sourceEvents.receivedAt,
             sourceEvents.accountLast4,
+            sourceEvents.counterparty,
+            sourceEvents.upiId,
             sourceEvents.reason,
           ])
           ..where(txnEvents.txnId.isIn(txnIds));
@@ -494,6 +496,8 @@ class FincyDatabase extends _$FincyDatabase {
         held.notified.add((
           app: row.read(sourceEvents.sender)!,
           at: row.read(sourceEvents.receivedAt)!,
+          name: row.read(sourceEvents.counterparty),
+          upi: row.read(sourceEvents.upiId),
         ));
       } else if (channel == Channel.sms || channel == Channel.email) {
         held.messaged.add((

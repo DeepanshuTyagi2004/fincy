@@ -151,6 +151,14 @@ void main() {
           '634512345678.',
       'Request of Rs 500 paid from A/c XX1234 received on 23-12-2026.',
       'Win big! Rs 500 paid from A/c XX1234 to Asha Rao on 23-12-2026.',
+      'You spent Rs 5,000 at Croma with card XX1234. Ref no 634512345678. '
+          'Transaction date 12-12-2026. Tell us how it went.',
+      'You spent Rs 5,000 at Croma with card XX1234. Ref no 634512345678.\n'
+          'Date & time:\n12 Dec 2026',
+      'Rs 500 debited from A/c XX1234 to Asha Rao. Ref no 634512345678. '
+          'Date of transaction: Dec 12, 2026.',
+      'Rs 5,000 credited to A/c XX1234 from Asha Rao on 23-12-2026. Funds are '
+          'subject to cheque clearing.',
     ]) {
       test(body, () async {
         final engine = await openTestEngine();
@@ -204,33 +212,44 @@ void main() {
     );
   });
 
-  test('a long run of gaps in an email is read in a moment', () {
-    final sender = parser.emailSender('alerts@dbs.com', const {})!;
-    final watch = Stopwatch()..start();
-    for (final gap in [
-      'on${' ' * 50000}x',
-      'date${' ' * 50000}x',
-      '\n' * 50000,
-      '\n ' * 25000,
-      '\r\n' * 25000,
-    ]) {
-      parser.parseEmail(
-        emailOf(
-          from: 'alerts@dbs.com',
-          body: 'Rs 20 debited from your account XX1234 $gap',
-          at: at,
-        ),
-        sender,
-      );
-    }
-    expect(watch.elapsed, lessThan(const Duration(seconds: 10)));
-  });
+  for (final (name, runs) in [
+    (
+      'gaps',
+      [
+        'on${' ' * 50000}x',
+        'date${' ' * 50000}x',
+        '\n' * 50000,
+        '\n ' * 25000,
+        '\r\n' * 25000,
+      ],
+    ),
+    ('stops', ['.' * 50000, '!' * 50000, '?' * 50000, '.!?' * 17000]),
+    ('labels', ['transaction date ' * 3000, 'subject to ' * 5000]),
+  ]) {
+    test('a long run of $name in an email is read in a moment', () {
+      final sender = parser.emailSender('alerts@dbs.com', const {})!;
+      final watch = Stopwatch()..start();
+      for (final run in runs) {
+        parser.parseEmail(
+          emailOf(
+            from: 'alerts@dbs.com',
+            body: 'Rs 20 debited from your account XX1234 $run',
+            at: at,
+          ),
+          sender,
+        );
+      }
+      expect(watch.elapsed, lessThan(const Duration(seconds: 10)));
+    });
+  }
 
   group('a strict email with a footer counts', () {
     const alert =
         'Rs 20 debited from your account XX1234 to Asha Rao on 23-12-2026. ';
     for (final footer in [
       'As per RBI circular dated 06-07-2017, report fraud within 3 days.',
+      'Transaction date: 22-12-2026. See the RBI circular of 06-07-2017.',
+      'Keep your cheque book safe.',
       'This transaction can be disputed by calling 1800111222.',
       'For offers visit our website.',
       'Calls will be recorded.',

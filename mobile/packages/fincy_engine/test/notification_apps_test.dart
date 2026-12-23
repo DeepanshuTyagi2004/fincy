@@ -868,6 +868,183 @@ void main() {
       expect(await ledger(), hasLength(2));
     });
 
+    for (final (name, message) in [
+      (
+        'an SMS',
+        () => bankSms(
+          'Rs 50.00 debited from a/c XX1234 to Sharma Tea Stall.',
+          seconds: 5,
+        ),
+      ),
+      (
+        'an email',
+        () => mail(
+          'Rs 50.00 debited from account XX1234 to Sharma Tea Stall on '
+          '23-12-2026.',
+          seconds: 5,
+        ),
+      ),
+    ]) {
+      everyOrder('two shops through two apps, and $name of the first', {
+        'Google Pay': () => notify(gpay, shop),
+        'message': message,
+        'PhonePe': () =>
+            notify(phonePe, 'Paid ₹50 to Gupta Medicals', seconds: 60),
+      }, two);
+    }
+
+    test('a shop only the bank app names is a possible twin', () async {
+      await notify(gpay, shop);
+      await bankSms(
+        'Rs 50.00 debited from a/c XX1234 to Sharma Tea Stall.',
+        seconds: 5,
+      );
+      await notify(
+        hdfcApp,
+        '₹50.00 debited from your account to Gupta Medicals',
+        seconds: 60,
+      );
+      expect(await counted(), hasLength(1));
+      expect(await ledger(), hasLength(2));
+    });
+
+    for (final account in ['your account', 'A/c XX1234']) {
+      everyOrder("a contact's name and a late alert on $account", {
+        'Google Pay': () => notify(gpay, 'You paid ₹50.00 to Mummy'),
+        'SMS': () => bankSms(
+          'Rs 50.00 debited from a/c XX1234 to SUNITA DEVI.',
+          seconds: 5,
+          sender: 'AD-PNBSMS',
+        ),
+        'PNB ONE': () => notify(
+          pnbOne,
+          '₹50.00 debited from $account to SUNITA DEVI via UPI',
+          seconds: 180,
+        ),
+      }, one);
+    }
+
+    for (final payee in ['Swiggy', 'Ravi Kumar', 'Gupta Medicals']) {
+      Future<void> app() => notify(gpay, 'You paid ₹50.00 to $payee');
+      Future<void> sms() =>
+          bankSms('Rs 50.00 debited from a/c XX1234 to ASHA RAO.', seconds: 65);
+      Future<void> late() => notify(
+        hdfcApp,
+        '₹50.00 debited from A/c XX1234 to ASHA RAO via UPI',
+        seconds: 400,
+      );
+      for (final (name, order) in [
+        ('SMS, HDFC app, Google Pay', [sms, late, app]),
+        ('HDFC app, SMS, Google Pay', [late, sms, app]),
+        ('Google Pay, HDFC app, SMS', [app, late, sms]),
+        ('HDFC app, Google Pay, SMS', [late, app, sms]),
+      ]) {
+        test('$payee is no contact\'s name for Asha Rao: $name', () async {
+          for (final step in order) {
+            await step();
+          }
+          await two();
+        });
+      }
+    }
+
+    test('a bank SMS with no payee vouches for one person only', () async {
+      await notify(gpay, 'You paid ₹50.00 to Ravi Kumar');
+      await bankSms('Rs 50.00 debited from a/c XX1234.', seconds: 100);
+      await notify(
+        hdfcApp,
+        '₹50.00 debited from A/c XX1234 to ASHA RAO via UPI',
+        seconds: 805,
+      );
+      expect(await counted(), hasLength(2));
+    });
+
+    everyOrder('one bank app and two shops through two apps', {
+      'PNB ONE': () => notify(
+        pnbOne,
+        '₹50.00 debited from A/c XX1234 to BUNDL TECHNOLOGIES via UPI',
+      ),
+      'PhonePe': () => notify(phonePe, 'Paid ₹50 to Swiggy', seconds: 5),
+      'Google Pay': () => notify(gpay, shop, seconds: 30),
+    }, two);
+
+    group('a message with no payee still names the bank', () {
+      Future<void> hdfcRow() async {
+        final row = (await counted()).single;
+        expect(row.bank, 'HDFC');
+        expect(row.counterparty, 'Asha Rao');
+        expect(await ledger(), hasLength(1));
+      }
+
+      Future<void> app() => notify(gpay, 'You paid ₹50.00 to Asha Rao');
+      everyOrder('an SMS', {
+        'Google Pay': app,
+        'SMS': () => bankSms('Rs 50.00 debited from a/c XX1234.', seconds: 5),
+      }, hdfcRow);
+      everyOrder('an email', {
+        'Google Pay': app,
+        'email': () =>
+            mail('Rs 50.00 debited from account XX1234.', seconds: 5),
+      }, hdfcRow);
+    });
+
+    everyOrder(
+      'an unlisted SMS is no other bank of a bank app',
+      {
+        'HDFC app': () =>
+            notify(hdfcApp, '₹50.00 debited from your account to Asha Rao'),
+        'unlisted SMS': () => bankSms(
+          'Rs 50.00 debited from a/c XX4321 to Asha Rao.',
+          seconds: 5,
+          sender: 'AD-ZZQBNK',
+        ),
+        'HDFC SMS': () => bankSms(
+          'Rs 50.00 debited from a/c XX1234 to Asha Rao.',
+          seconds: 10,
+        ),
+      },
+      () async {
+        expect((await counted()).single.bank, 'HDFC');
+        expect(await ledger(), hasLength(2));
+      },
+    );
+
+    group('a possible twin the user confirmed', () {
+      Future<void> confirmed() async {
+        await notify(gpay, 'You paid ₹50.00 to Swiggy');
+        await notify(
+          pnbOne,
+          '₹50.00 debited from your account to BUNDL TECHNOLOGIES',
+          seconds: 5,
+        );
+        final held = (await ledger()).singleWhere(
+          (e) => e.ledgerClass == LedgerClass.needsReview,
+        );
+        await engine.confirmLooksRight(held.id);
+        expect(await counted(), hasLength(2));
+      }
+
+      for (final payee in [' to BUNDL TECHNOLOGIES', ' to Swiggy', '']) {
+        test('takes its own SMS "$payee" and leaves the other', () async {
+          await confirmed();
+          await bankSms(
+            'Rs 50.00 debited from a/c XX1234$payee.',
+            seconds: 10,
+            sender: 'AD-PNBSMS',
+          );
+          expect(await counted(), hasLength(2));
+          await bankSms(
+            'Rs 50.00 debited from a/c XX9876 to Swiggy.',
+            seconds: 20,
+            sender: 'AD-SBIUPI',
+          );
+          expect(await counted(), hasLength(2));
+          // A bare SMS that fits both waits in a row of its own.
+          expect(await ledger(), hasLength(payee.isEmpty ? 3 : 2));
+        });
+      }
+    });
+
     group('a bank app and a statement of another bank', () {
       Future<void> import(String payee) async {
         final reading = StatementReading(

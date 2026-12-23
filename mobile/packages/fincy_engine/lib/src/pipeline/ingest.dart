@@ -24,6 +24,7 @@ import '../reconcile/payee.dart';
 import '../reconcile/reconciler.dart';
 import '../store/database.dart';
 import 'cash_parts.dart';
+import 'classify_all.dart' show decisionLooksRight;
 
 enum IngestResult { parsed, duplicate, nonFinancial, rejected, unknown }
 
@@ -1026,8 +1027,11 @@ Future<int> recordTransaction(
       await (db.update(db.transactions)..where((t) => t.id.equals(existing)))
           .write(TransactionsCompanion(occurredAt: Value(facts.occurredAt)));
     }
-    // A message that is not clear never renames a counted row's bank.
-    final keepBank = !clear && row.ledgerClass != LedgerClass.needsReview.name;
+    // A message Fincy does not trust never renames a counted row's bank. One
+    // from a listed bank that only lacks a payee does.
+    final keepBank =
+        (unlisted || doubted || unclear) &&
+        row.ledgerClass != LedgerClass.needsReview.name;
     if (channel != Channel.sms) {
       // Another channel only fills what the row lacks.
       await _fillMissing(db, parser, row, facts, keepBank: keepBank);
@@ -1220,6 +1224,7 @@ Future<CrossDecision> _crossChannelMatch(
     window: statementWindow,
   );
   final kinds = await db.eventKindsOf({...seen, for (final r in onDay) r.id});
+  final confirmed = await _confirmedTwins(db, kinds);
   final fitting = [
     ...near,
     for (final r in onDay)
@@ -1228,12 +1233,18 @@ Future<CrossDecision> _crossChannelMatch(
   ];
   final sure = [
     for (final r in fitting)
-      if (!_isHeldGuess(r, _kindsOf(kinds, r))) r,
+      if (confirmed.contains(r.id) ||
+          !_isHeldGuess(r, _kindsOf(kinds, r)) ||
+          // Never joined by a notification, but it tells which app the row it
+          // is held beside may have had.
+          channel == Channel.notification && _kindsOf(kinds, r).twinOf != null)
+        r,
   ];
   CrossDecision among(List<TxnRow> rows) => matchAcrossChannels(
     facts: facts,
     channel: channel,
     isUnknownBank: parser.isUnknownBank,
+    isListedBank: parser.isListedBank,
     sameBank: parser.sameBank,
     payees: payees,
     isBankApp: (package) => parser.notificationApp(package)?.bank != null,
@@ -1242,7 +1253,12 @@ Future<CrossDecision> _crossChannelMatch(
     debitCard: debitCard,
     cash: cash,
     candidates: [
-      for (final row in rows) _candidateOf(row, _kindsOf(kinds, row)),
+      for (final row in rows)
+        _candidateOf(
+          row,
+          _kindsOf(kinds, row),
+          confirmed: confirmed.contains(row.id),
+        ),
     ],
   );
 
@@ -1252,6 +1268,25 @@ Future<CrossDecision> _crossChannelMatch(
   return decision is NoMatch && sure.length < fitting.length
       ? among(fitting)
       : decision;
+}
+
+/// The rows of [kinds] once held as a possible twin that the user said look
+/// right: each counts as a payment of its own.
+Future<Set<int>> _confirmedTwins(
+  FincyDatabase db,
+  Map<int, EventKinds> kinds,
+) async {
+  final twins = [
+    for (final MapEntry(:key, :value) in kinds.entries)
+      if (value.twinOf != null) key,
+  ];
+  if (twins.isEmpty) return const {};
+  final decided =
+      await (db.select(db.userDecisions)..where(
+            (d) => d.txnId.isIn(twins) & d.kind.equals(decisionLooksRight),
+          ))
+          .get();
+  return {for (final d in decided) d.txnId};
 }
 
 /// What [kinds] holds of [row]: nothing for a typed-in entry.
@@ -1266,7 +1301,11 @@ EventKinds _kindsOf(Map<int, EventKinds> kinds, TxnRow row) =>
       open: false,
     );
 
-CrossCandidate _candidateOf(TxnRow row, EventKinds kinds) {
+CrossCandidate _candidateOf(
+  TxnRow row,
+  EventKinds kinds, {
+  bool confirmed = false,
+}) {
   final debitCard = kinds.templateIds.any(debitCardTemplateIds.contains);
   return CrossCandidate(
     id: row.id,
@@ -1284,7 +1323,8 @@ CrossCandidate _candidateOf(TxnRow row, EventKinds kinds) {
     notified: kinds.notified,
     messaged: kinds.messaged,
     openBank: kinds.open,
-    counted: row.ledgerClass != LedgerClass.needsReview.name,
+    counted: confirmed || row.ledgerClass != LedgerClass.needsReview.name,
+    confirmed: confirmed,
     twinOf:
         row.ledgerClass == LedgerClass.needsReview.name &&
             kinds.channels.every((c) => c == Channel.notification)

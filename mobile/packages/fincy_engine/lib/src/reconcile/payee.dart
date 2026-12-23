@@ -155,6 +155,19 @@ final class PayeeBook {
         words.weakOrStrongGuess(cleanPayee(name)) == null;
   }
 
+  /// Whether [p] may be what the user calls a person in their contacts
+  /// ("Mummy"): a name that is no UPI id, known merchant, company, shop or
+  /// known given name ("Ravi Kumar" is more likely the payee's own name).
+  bool mayBeContact(ResolvedPayee p) {
+    final name = p.payee.name;
+    return name != null &&
+        p.merchant == null &&
+        _upiOf(p.payee) == null &&
+        !_personLike(name) &&
+        !looksLikeCompany(name) &&
+        words.weakOrStrongGuess(cleanPayee(name)) == null;
+  }
+
   /// Whether [a] and [b] name one payee: a shared name word (not one that
   /// only says what the shop is), the same UPI id or the same directory
   /// merchant. Null when they cannot be compared: one

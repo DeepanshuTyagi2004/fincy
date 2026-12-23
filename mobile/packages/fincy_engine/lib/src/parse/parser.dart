@@ -250,6 +250,11 @@ final class Parser {
     return id != null && id == _bankIdByName[b];
   }
 
+  /// Whether [bank] is a name a listed bank's rows carry, not the code of a
+  /// sender the bank list does not know.
+  @internal
+  bool isListedBank(String bank) => _bankIdByName.containsKey(bank);
+
   /// True for a `bank` value that names no bank (an app or an email with no
   /// bank behind it): any bank fits it when messages are merged.
   @internal
