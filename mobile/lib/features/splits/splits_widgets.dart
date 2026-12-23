@@ -186,8 +186,8 @@ class SplitsHeader extends StatelessWidget {
   }
 }
 
-/// What a balance reads as: teal `+` when they owe the user, plain `−` when
-/// the user owes, "Settled" at zero.
+/// What an open balance reads as: teal `+` when they owe the user, plain `−`
+/// when the user owes. [net] is never zero.
 class BalanceAmount extends StatelessWidget {
   const BalanceAmount(
     this.net, {
@@ -202,17 +202,6 @@ class BalanceAmount extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    if (net == 0) {
-      return Align(
-        alignment: alignment,
-        child: Text(
-          AppLocalizations.of(context).splitsSettledUp,
-          style: Theme.of(
-            context,
-          ).textTheme.bodyMedium!.copyWith(color: context.fincyColors.text3),
-        ),
-      );
-    }
     return AmountText(
       Paise(net.abs()),
       sign: net > 0 ? AmountSign.income : AmountSign.spend,
@@ -475,23 +464,6 @@ class _ScrollEdgeFadeState extends State<ScrollEdgeFade> {
     );
   }
 }
-
-/// Gate content (countdown, block) centred on the screen, scrolling when it
-/// outgrows it (large text, small phones).
-Widget centredGate(List<Widget> children) => LayoutBuilder(
-  builder: (context, box) => SingleChildScrollView(
-    child: ConstrainedBox(
-      constraints: BoxConstraints(minHeight: box.maxHeight),
-      child: Center(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: children,
-        ),
-      ),
-    ),
-  ),
-);
 
 /// What [TicketCountdown] knows: the ticket (null until it arrives), the
 /// seconds left, and whether asking for the ticket failed.

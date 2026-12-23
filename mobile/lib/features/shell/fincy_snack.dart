@@ -105,6 +105,11 @@ void showFincySnack(
   );
 }
 
+/// Takes the showing snack away, and any waiting behind it: for an offer (an
+/// Undo) that no longer applies.
+void hideFincySnacks(ScaffoldMessengerState? messenger) =>
+    messenger?.clearSnackBars();
+
 /// Dismisses the snack on a sideways swipe (either way) or a downward one, and
 /// publishes its size in [fincySnackClearance] while it shows.
 class _SwipeAway extends StatefulWidget {

@@ -225,7 +225,7 @@ class _FlowState extends ConsumerState<_Flow> {
   void _go(_Step step) {
     // An undo offer belongs to the step it was made on, and would cover the
     // next step's button.
-    ScaffoldMessenger.of(context).clearSnackBars();
+    hideFincySnacks(ScaffoldMessenger.of(context));
     setState(() {
       _error = null;
       _steps.add(step);
