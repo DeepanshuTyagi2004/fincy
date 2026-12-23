@@ -80,7 +80,7 @@ void main() {
     await _load(tester);
 
     expect(find.text('Split this'), findsNothing);
-    await tester.tap(find.text('Change category'));
+    await tester.tap(find.byKey(const ValueKey('txn-category')));
     await _load(tester);
     expect(
       find.text('This also changes the split payment it is part of.'),

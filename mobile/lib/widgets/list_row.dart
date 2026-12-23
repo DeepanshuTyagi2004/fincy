@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/semantics.dart';
 
 import '../app/theme/control_tokens.dart';
 import '../app/theme/fincy_colors.dart';
@@ -23,6 +24,9 @@ class ListRow extends StatelessWidget {
     this.expanded,
     this.selected,
     this.chevron = false,
+    this.footer,
+    this.keepChildSemantics = false,
+    this.customSemanticsActions,
   });
 
   final String title;
@@ -56,10 +60,23 @@ class ListRow extends StatelessWidget {
   /// A chevron at the end, for a row that opens a page.
   final bool chevron;
 
+  /// Something small under the subtitle, such as a chip.
+  final Widget? footer;
+
+  /// For a row with its own buttons in [trailing] or [footer]:
+  /// [semanticsLabel] then stands in for the tile and the words only, and the
+  /// buttons stay reachable.
+  final bool keepChildSemantics;
+
+  /// Screen reader actions on the row's own node, such as a swipe's.
+  final Map<CustomSemanticsAction, VoidCallback>? customSemanticsActions;
+
   @override
   Widget build(BuildContext context) {
     final colors = context.fincyColors;
     final text = Theme.of(context).textTheme;
+    Widget spoken(Widget child) =>
+        keepChildSemantics ? ExcludeSemantics(child: child) : child;
 
     final row = ConstrainedBox(
       constraints: const BoxConstraints(minHeight: ControlTokens.rowHeight),
@@ -69,7 +86,7 @@ class ListRow extends StatelessWidget {
           builder: (context, box) => Row(
             children: [
               if (leading != null) ...[
-                leading!,
+                spoken(leading!),
                 const SizedBox(width: ControlTokens.rowGap),
               ] else if (icon != null) ...[
                 FincyAppTile.icon(icon!, color: iconColor),
@@ -79,19 +96,29 @@ class ListRow extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
-                      title,
-                      maxLines: titleMaxLines,
-                      overflow: TextOverflow.ellipsis,
-                      style: text.titleMedium,
-                    ),
-                    if (subtitle != null)
-                      Text(
-                        subtitle!,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: text.bodySmall!.copyWith(color: colors.soft),
+                    spoken(
+                      Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            title,
+                            maxLines: titleMaxLines,
+                            overflow: titleMaxLines == null ? null : TextOverflow.ellipsis,
+                            style: text.titleMedium,
+                          ),
+                          if (subtitle != null)
+                            Text(
+                              subtitle!,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: text.bodySmall!.copyWith(
+                                color: colors.soft,
+                              ),
+                            ),
+                        ],
                       ),
+                    ),
+                    ?footer,
                   ],
                 ),
               ),
@@ -126,7 +153,8 @@ class ListRow extends StatelessWidget {
       button: onTap != null,
       expanded: expanded,
       selected: selected,
-      excludeSemantics: semanticsLabel != null,
+      customSemanticsActions: customSemanticsActions,
+      excludeSemantics: semanticsLabel != null && !keepChildSemantics,
       child: Material(
         type: MaterialType.transparency,
         child: onTap == null ? row : InkWell(onTap: onTap, child: row),

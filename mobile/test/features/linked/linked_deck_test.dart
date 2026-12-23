@@ -1,3 +1,4 @@
+import 'package:fincy/app/providers.dart';
 import 'package:fincy/app/mask_amounts.dart';
 import 'package:fincy/app/routes.dart';
 import 'package:fincy/app/theme/fincy_colors.dart';
@@ -15,6 +16,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../support/entries.dart';
 import '../../support/pump_fincy.dart';
 
 LedgerEntry _entry(int id, int paise, Direction d, DateTime at) => LedgerEntry(
@@ -83,6 +85,9 @@ Future<GoRouter> _pump(
     ProviderScope(
       overrides: [
         linkSuggestionsProvider.overrideWith((_) => Stream.value(suggestions)),
+        // The silk would never settle.
+        ambientMotionProvider.overrideWithValue(false),
+        ledgerOf(const []),
       ],
       child: MaterialApp.router(
         routerConfig: router,
@@ -115,9 +120,9 @@ Color? _colourOf(WidgetTester tester, String t) =>
     tester.widget<RichText>(_text(t).first).text.style?.color;
 
 void main() {
-  test('the linked token is silver in both themes', () {
-    expect(TxnColors.dark.linked, const Color(0xFFC9C9CF));
-    expect(TxnColors.light.linked, const Color(0xFF5F5F68));
+  test('the linked token carries no category colour in either theme', () {
+    expect(TxnColors.dark.linked, const Color(0xFFA8A8A8));
+    expect(TxnColors.light.linked, const Color(0xFF5E5850));
   });
 
   group('LinkDeckCard', () {
@@ -201,6 +206,8 @@ void main() {
         _s(id: 8, who: 'Rohit Verma'),
       ]);
       expect(find.byType(LinkDeckCard), findsNWidgets(2));
+      await tester.ensureVisible(find.text('Rohit Verma'));
+      await tester.pumpAndSettle();
       await tester.tap(find.text('Rohit Verma'));
       await tester.pumpAndSettle();
       expect(_text('GROUP 8'), findsOneWidget);
@@ -268,7 +275,7 @@ void main() {
               ),
             )
             .color,
-        FincyColors.dark.txn.linked,
+        isNull,
       );
 
       await tester.tap(find.byKey(const ValueKey('link-mini-7')));

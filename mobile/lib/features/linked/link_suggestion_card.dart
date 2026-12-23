@@ -493,7 +493,6 @@ class LinkedNetAmount extends StatelessWidget {
     net,
     size: size,
     alignment: alignment,
-    color: context.fincyColors.txn.linked,
     sign: switch (direction) {
       Direction.debit => AmountSign.spend,
       Direction.credit => AmountSign.income,

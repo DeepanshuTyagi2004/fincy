@@ -33,6 +33,7 @@ class FincyAppTile extends StatelessWidget {
     this.background,
     this.tint,
     this.size = AppTileSize.normal,
+    this.ring = false,
   }) : icon = null,
        category = null,
        color = null,
@@ -46,6 +47,7 @@ class FincyAppTile extends StatelessWidget {
     this.category,
     this.color,
     this.size = AppTileSize.normal,
+    this.ring = false,
   }) : asset = null,
        name = null,
        bleed = false,
@@ -60,6 +62,7 @@ class FincyAppTile extends StatelessWidget {
     this.background,
     this.color,
     this.size = AppTileSize.normal,
+    this.ring = false,
   }) : asset = null,
        icon = null,
        category = null,
@@ -74,6 +77,7 @@ class FincyAppTile extends StatelessWidget {
     this.background,
     this.color,
     this.size = AppTileSize.normal,
+    this.ring = false,
   }) : asset = null,
        icon = null,
        category = null,
@@ -91,6 +95,10 @@ class FincyAppTile extends StatelessWidget {
   final Color? color;
   final Color? tint;
   final AppTileSize size;
+
+  /// A hairline round the tile, for a fill that would sink into the page (a
+  /// logo always has one).
+  final bool ring;
 
   @override
   Widget build(BuildContext context) {
@@ -167,7 +175,9 @@ class FincyAppTile extends StatelessWidget {
           position: DecorationPosition.foreground,
           decoration: BoxDecoration(
             borderRadius: radius,
-            border: path == null ? null : Border.all(color: colors.line),
+            border: path == null && !ring
+                ? null
+                : Border.all(color: colors.line),
           ),
           child: ClipRRect(
             borderRadius: radius,

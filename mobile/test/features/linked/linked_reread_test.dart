@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:fincy/app/routes.dart';
 import 'package:fincy/app/providers.dart';
 import 'package:fincy/features/insights/patterns_section.dart';
 import 'package:fincy/features/insights/insights_providers.dart';
@@ -36,6 +37,7 @@ void main() {
       tester,
       engine,
       size: const Size(390, 2400),
+      initialLocation: Routes.insights,
       overrides: [
         settledProvider.overrideWith((ref) async* {
           yield true;

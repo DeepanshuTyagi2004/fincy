@@ -168,6 +168,26 @@ class TransactionFilter {
     unsureOnly: unsureOnly,
   );
 
+  /// The same filter over the days [from] to [to] (IST, both included), as
+  /// the date picker gives them; they replace the date preset.
+  TransactionFilter withDates(DateTime from, DateTime to) => TransactionFilter(
+    query: query,
+    category: category,
+    subcategory: subcategory,
+    direction: direction,
+    unsureOnly: unsureOnly,
+    from: DateTime.utc(from.year, from.month, from.day),
+    to: DateTime.utc(to.year, to.month, to.day),
+    weekday: weekday,
+    band: band,
+    spendKey: spendKey,
+    insight: insight,
+    needsReviewOnly: needsReviewOnly,
+    payers: payers,
+    ids: ids,
+    title: title,
+  );
+
   /// A copy with the given parts changed. [category] and [direction] are
   /// wrapped so a caller can set them to null (All), as is [subcategory].
   /// Another category clears the subcategory.

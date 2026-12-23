@@ -7,7 +7,7 @@ import '../../app/providers.dart';
 import '../../app/subcategories.dart';
 import '../../app/theme/tokens.dart';
 import '../../l10n/gen/app_localizations.dart';
-import '../transactions/filter_chip.dart';
+import '../../widgets/fincy_chip.dart';
 
 /// The choices inside [category]: "Just {category}", each subcategory and
 /// "+ Add". [current], a category or a pick, is selected when it is one of
@@ -33,25 +33,33 @@ class SubcategoryChips extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     ref.watch(customSubcategoriesProvider);
     final l10n = AppLocalizations.of(context);
+    Widget chip(Key key, String label, bool selected, VoidCallback onTap) =>
+        FincyChip(
+          key: key,
+          label: label,
+          category: category,
+          selected: selected,
+          single: true,
+          onTap: onTap,
+        );
     final chips = [
-      FilterPill(
-        key: ValueKey('sub-just-$category'),
-        label: l10n.subcategoryJust(categoryLabel(l10n, category)),
-        selected: current == category,
-        onSelected: () => onPick(category),
+      chip(
+        ValueKey('sub-just-$category'),
+        l10n.subcategoryJust(categoryLabel(l10n, category)),
+        current == category,
+        () => onPick(category),
       ),
       for (final sub in subcategoriesOf(category))
-        FilterPill(
-          key: ValueKey('sub-$category-$sub'),
-          label: subcategoryLabel(l10n, category, sub),
-          selected: current == pickOf(category, sub),
-          onSelected: () => onPick(pickOf(category, sub)),
+        chip(
+          ValueKey('sub-$category-$sub'),
+          subcategoryLabel(l10n, category, sub),
+          current == pickOf(category, sub),
+          () => onPick(pickOf(category, sub)),
         ),
-      FilterPill(
+      FincyChip(
         key: ValueKey('sub-add-$category'),
         label: l10n.subcategoryAdd,
-        selected: false,
-        onSelected: onAdd,
+        onTap: onAdd,
       ),
     ];
     return oneRow

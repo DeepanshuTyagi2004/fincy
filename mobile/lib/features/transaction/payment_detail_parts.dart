@@ -10,14 +10,18 @@ import '../../app/import_controller.dart' show platformProvider;
 import '../../app/providers.dart';
 import '../../app/routes.dart';
 import '../../app/theme/fincy_colors.dart';
+import '../../app/theme/control_tokens.dart';
+import '../../app/theme/pigments.dart';
 import '../../app/theme/tokens.dart';
+import '../../app/theme/txn_tokens.dart';
 import '../../l10n/gen/app_localizations.dart';
 import '../../widgets/amount_text.dart';
-import '../../widgets/chart_tap.dart';
-import '../../widgets/dot_matrix.dart';
+import '../../widgets/app_tile.dart';
+import '../../widgets/control_tap.dart';
 import '../../widgets/fincy_button.dart';
-import '../../widgets/fincy_card.dart';
-import '../../widgets/pill.dart';
+import '../../widgets/fincy_chip.dart';
+import '../../widgets/list_row.dart';
+import '../../widgets/silk.dart';
 import 'entry_display.dart';
 import 'income_guess.dart';
 import 'original_sms.dart';
@@ -56,14 +60,17 @@ import 'txn_tile.dart';
   ),
 };
 
-/// The tile, payee and hero amount; with [showPills] also the direction and
-/// category pills and the line saying why that category.
+/// The payment itself. With [showPills] (the detail page) it is the whole top
+/// of the page by class: a spend is a slip on its category's silk, money
+/// received and a transfer are laid open on the page. Without, only the tile,
+/// payee and hero amount.
 class PaymentHero extends ConsumerWidget {
   const PaymentHero({
     super.key,
     required this.entry,
     this.showPills = true,
     this.customSemanticsActions,
+    this.onChangeCategory,
   });
 
   final LedgerEntry entry;
@@ -72,98 +79,358 @@ class PaymentHero extends ConsumerWidget {
   /// Screen reader actions, carried by the payee's own node.
   final Map<CustomSemanticsAction, VoidCallback>? customSemanticsActions;
 
+  /// What the category chip does; null draws it as a label only.
+  final VoidCallback? onChangeCategory;
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    if (!showPills) return _centred(context);
+    return switch (entry.ledgerClass) {
+      LedgerClass.income => _received(context, ref),
+      LedgerClass.transfer => _moved(context),
+      _ => _slip(context, ref),
+    };
+  }
+
+  Widget _payee(BuildContext context, {TextAlign? align, Color? color}) =>
+      Semantics(
+        customSemanticsActions: customSemanticsActions,
+        child: Text(
+          entry.payeeLabelText(AppLocalizations.of(context)),
+          textAlign: align,
+          maxLines: Sizes.payeeMaxLines,
+          overflow: TextOverflow.ellipsis,
+          style: Theme.of(
+            context,
+          ).textTheme.titleLarge!.copyWith(color: color),
+        ),
+      );
+
+  Widget _amount(AlignmentGeometry alignment) => AmountText(
+    entry.amount,
+    sign: entry.sign,
+    paise: true,
+    size: AmountSize.hero,
+    alignment: alignment,
+  );
+
+  Widget _centred(BuildContext context) => Column(
+    children: [
+      // The row's own tile, scaled up, so the payment looks the same in both
+      // places.
+      ExcludeSemantics(
+        child: TxnTile(entry: entry, size: AppTileSize.large),
+      ),
+      const SizedBox(height: Space.s12),
+      _payee(context, align: TextAlign.center),
+      const SizedBox(height: Space.s4),
+      _amount(Alignment.center),
+    ],
+  );
+
+  /// Why the row has its category, when there is something to say.
+  String? _why(AppLocalizations l10n, WidgetRef ref) {
+    if (entry.shownCategory == null) return null;
+    final pattern = ref
+        .watch(patternsProvider)
+        .value
+        ?.where((p) => p.id == entry.patternId)
+        .firstOrNull;
+    return entry.whyCategory(l10n, pattern: pattern);
+  }
+
+  Widget _slip(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
+    final colors = context.fincyColors;
+    final (directionLabel, _, _) = _classLabels(l10n, entry);
+    // Only a spend wears its category's colour.
+    final spend = entry.ledgerClass == LedgerClass.spend;
+    final shown = entry.shownCategory;
+    final tones = spend && shown != null ? colors.category(entry.category) : null;
+    final ink = tones?.onDye ?? colors.text;
+    final why = _why(l10n, ref);
+    final on = tones == null
+        ? colors
+        : colors.copyWith(
+            text: ink,
+            text2: ink,
+            text3: ink,
+            spend: ink,
+            income: ink,
+            line: ink.withValues(alpha: TxnTokens.onSilkLine),
+          );
+    final page = Theme.of(context);
+    final card = Theme(
+      data: page.copyWith(extensions: [on]),
+      child: Builder(
+        builder: (context) => Padding(
+          padding: const EdgeInsets.all(Space.screen),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Row(
+                children: [
+                  // The tile keeps the page's colours, not the slip's ink.
+                  Theme(
+                    data: page,
+                    child: ExcludeSemantics(child: TxnTile(entry: entry)),
+                  ),
+                  const SizedBox(width: Space.s12),
+                  Expanded(
+                    child: Align(
+                      alignment: AlignmentDirectional.centerEnd,
+                      child: tones != null
+                          ? _CategoryChip(
+                              category: entry.category,
+                              label: categoryLabel(l10n, shown!),
+                              fill: ink,
+                              ink: tones.dye,
+                              onTap: onChangeCategory,
+                            )
+                          : Text(
+                              directionLabel,
+                              style: Theme.of(
+                                context,
+                              ).textTheme.labelLarge!.copyWith(color: ink),
+                            ),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: Space.s24),
+              _payee(context, color: ink),
+              const SizedBox(height: Space.s8),
+              _amount(AlignmentDirectional.centerStart),
+              if (why != null) ...[
+                const SizedBox(height: Space.s8),
+                Text(
+                  why,
+                  style: Theme.of(
+                    context,
+                  ).textTheme.bodySmall!.copyWith(color: ink),
+                ),
+              ],
+              const SizedBox(height: Space.s16),
+              PaymentDetailRows(entry: entry, ruled: false),
+            ],
+          ),
+        ),
+      ),
+    );
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(Radii.card),
+      child: tones == null
+          ? ColoredBox(color: colors.raised, child: card)
+          : Silk(
+              pigment: Pigments.of(entry.category),
+              cover: true,
+              child: card,
+            ),
+    );
+  }
+
+  Widget _received(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
     final colors = context.fincyColors;
     final text = Theme.of(context).textTheme;
-    final (directionLabel, directionIcon, _) = _classLabels(l10n, entry);
     final shown = entry.shownCategory;
     final guess = entry.incomeGuess;
-    final category = shown == null ? null : categoryLabel(l10n, shown);
-    final pattern = showPills && category != null
-        ? ref
-              .watch(patternsProvider)
-              .value
-              ?.where((p) => p.id == entry.patternId)
-              .firstOrNull
-        : null;
-    final why = showPills && category != null
-        ? entry.whyCategory(l10n, pattern: pattern)
-        : null;
+    final why = _why(l10n, ref);
+    final category = shown ?? 'other_income';
+    final tones = colors.category(category);
     return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        // The row's own tile, scaled up, so the payment looks the same in both
-        // places.
-        ExcludeSemantics(
-          child: SizedBox.square(
-            dimension: Sizes.heroTile,
-            child: FittedBox(child: TxnTile(entry: entry)),
-          ),
-        ),
-        const SizedBox(height: Space.s12),
-        Semantics(
-          customSemanticsActions: customSemanticsActions,
-          child: Text(
-            entry.payeeLabelText(l10n),
-            textAlign: TextAlign.center,
-            maxLines: Sizes.payeeMaxLines,
-            overflow: TextOverflow.ellipsis,
-            style: text.titleLarge,
-          ),
-        ),
-        const SizedBox(height: Space.s4),
-        AmountText(
-          entry.amount,
-          sign: entry.sign,
-          paise: true,
-          size: AmountSize.hero,
-          alignment: Alignment.center,
-        ),
-        if (showPills) ...[
-          const SizedBox(height: Space.s12),
-          Wrap(
-            alignment: WrapAlignment.center,
-            spacing: Space.s8,
-            runSpacing: Space.s8,
-            children: [
-              FincyPill(label: directionLabel, icon: directionIcon),
-              if (guess != null) ...[
-                FincyPill(
-                  label: l10n.txnLooksLike(categoryLabel(l10n, guess)),
-                  icon: categoryIcon(guess),
-                  iconColor: categoryColor(context, guess),
-                ),
-                FincyPill(
-                  key: const ValueKey('guess-yes'),
-                  label: l10n.txnGuessYes,
-                  icon: Icons.check_rounded,
-                  onTap: () => confirmIncomeGuess(context, ref, entry, guess),
-                ),
-              ] else if (entry.txnKind == TxnKind.received && category == null)
-                FincyPill(
-                  label: categoryLabel(l10n, 'other_income'),
-                  icon: categoryIcon('other_income'),
-                  iconColor: categoryColor(context, 'other_income'),
-                )
-              else if (category != null)
-                FincyPill(
-                  label: category,
-                  icon: categoryIcon(entry.category),
-                  iconColor: categoryColor(context, entry.category),
-                ),
-            ],
-          ),
-          if (why != null) ...[
-            const SizedBox(height: Space.s8),
-            Text(
-              why,
-              textAlign: TextAlign.center,
-              style: text.bodySmall!.copyWith(color: colors.text2),
+        Row(
+          children: [
+            ExcludeSemantics(child: TxnTile(entry: entry)),
+            const SizedBox(width: Space.s12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  _payee(context),
+                  Text(
+                    l10n.txnWhenValue(
+                      formatIstDate(entry.occurredAt),
+                      formatIstTime(entry.occurredAt),
+                    ),
+                    style: text.bodySmall!.copyWith(color: colors.soft),
+                  ),
+                ],
+              ),
             ),
           ],
+        ),
+        const SizedBox(height: Space.s16),
+        _amount(AlignmentDirectional.centerStart),
+        const SizedBox(height: Space.s16),
+        Wrap(
+          spacing: Space.s12,
+          runSpacing: Space.s8,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          children: [
+            _CategoryChip(
+              category: guess ?? category,
+              label: guess != null
+                  ? l10n.txnLooksLike(categoryLabel(l10n, guess))
+                  : categoryLabel(l10n, category),
+              fill: tones.tint,
+              ink: colors.text,
+              onTap: onChangeCategory,
+            ),
+            if (guess != null)
+              FincyChip(
+                key: const ValueKey('guess-yes'),
+                label: l10n.txnGuessYes,
+                icon: Icons.check_rounded,
+                onTap: () => confirmIncomeGuess(context, ref, entry, guess),
+              )
+            else
+              Text(
+                l10n.txnCountsAsIncome,
+                style: text.bodySmall!.copyWith(color: colors.soft),
+              ),
+          ],
+        ),
+        if (why != null) ...[
+          const SizedBox(height: Space.s8),
+          Text(why, style: text.bodySmall!.copyWith(color: colors.soft)),
         ],
+        const SizedBox(height: Space.s16),
+        PaymentDetailRows(entry: entry, when: false),
       ],
+    );
+  }
+
+  /// One tall path from where the money left to where it went.
+  Widget _moved(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final colors = context.fincyColors;
+    final text = Theme.of(context).textTheme;
+    final last4 = entry.accountLast4;
+    final account = last4 == null
+        ? entry.bank
+        : l10n.txnBankAccount(entry.bank, last4);
+    final other = entry.payeeLabelText(l10n);
+    final out = entry.direction != Direction.credit;
+    Widget end(IconData icon, String name) => Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        FincyAppTile.icon(icon, size: AppTileSize.large),
+        const SizedBox(height: Space.s12),
+        Text(name, textAlign: TextAlign.center, style: text.titleMedium),
+      ],
+    );
+    final rail = Padding(
+      padding: const EdgeInsets.symmetric(vertical: Space.s12),
+      child: SizedBox(
+        width: ControlTokens.underline,
+        height: Space.s48,
+        child: ColoredBox(color: colors.faint),
+      ),
+    );
+    final bank = end(Icons.account_balance_outlined, account);
+    final there = end(
+      entry.transfer == TransferKind.cardBill
+          ? Icons.credit_card_outlined
+          : Icons.swap_horiz_rounded,
+      other,
+    );
+    return Column(
+      children: [
+        Semantics(
+          customSemanticsActions: customSemanticsActions,
+          child: out ? bank : there,
+        ),
+        rail,
+        _amount(Alignment.center),
+        Text(
+          l10n.txnWhenValue(
+            formatIstDate(entry.occurredAt),
+            formatIstTime(entry.occurredAt),
+          ),
+          style: text.bodySmall!.copyWith(color: colors.soft),
+        ),
+        rail,
+        out ? there : bank,
+        const SizedBox(height: Space.s12),
+        Text(
+          l10n.txnOwnMoney,
+          textAlign: TextAlign.center,
+          style: text.bodyMedium!.copyWith(color: colors.soft),
+        ),
+        const SizedBox(height: Space.s16),
+        PaymentDetailRows(entry: entry, when: false),
+      ],
+    );
+  }
+}
+
+/// The payment's category on the slip; a tap changes it.
+class _CategoryChip extends StatelessWidget {
+  const _CategoryChip({
+    required this.category,
+    required this.label,
+    required this.fill,
+    required this.ink,
+    required this.onTap,
+  });
+
+  final String category;
+  final String label;
+  final Color fill;
+  final Color ink;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final chip = DecoratedBox(
+      decoration: BoxDecoration(
+        color: fill,
+        borderRadius: BorderRadius.circular(Radii.control),
+      ),
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: Space.minTarget),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(
+            horizontal: Space.s16,
+            vertical: Space.s8,
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              ExcludeSemantics(
+                child: Icon(
+                  categoryIcon(category),
+                  size: ControlTokens.smallIcon,
+                  color: ink,
+                ),
+              ),
+              const SizedBox(width: Space.s8),
+              Flexible(
+                child: Text(
+                  label,
+                  style: Theme.of(
+                    context,
+                  ).textTheme.labelLarge!.copyWith(color: ink),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+    final tap = onTap;
+    return Semantics(
+      key: const ValueKey('txn-category'),
+      container: true,
+      button: tap != null,
+      label: tap == null ? label : '${l10n.txnChangeCategory}, $label',
+      excludeSemantics: true,
+      onTap: tap,
+      child: ControlTap(onTap: tap, radius: Radii.control, child: chip),
     );
   }
 }
@@ -175,10 +442,18 @@ class PaymentDetailRows extends StatelessWidget {
     super.key,
     required this.entry,
     this.compact = false,
+    this.when = true,
+    this.ruled = true,
   });
 
   final LedgerEntry entry;
   final bool compact;
+
+  /// False where the date already stands above.
+  final bool when;
+
+  /// A hairline above each row; false on the slip, which has one above them.
+  final bool ruled;
 
   @override
   Widget build(BuildContext context) {
@@ -193,61 +468,50 @@ class PaymentDetailRows extends StatelessWidget {
         : (last4 == null ? entry.bank : l10n.txnBankAccount(entry.bank, last4));
     final manual = entry.isManual;
     final note = entry.note;
-    return Column(
-      children: [
-        if (note != null)
-          DetailRow(
-            icon: Icons.notes_rounded,
-            label: l10n.txnNote,
-            value: note,
-          ),
-        DetailRow(
-          icon: Icons.schedule_rounded,
-          label: l10n.txnWhen,
-          value: l10n.txnWhenValue(
+    final rows = [
+      if (note != null) (l10n.txnNote, note),
+      if (when)
+        (
+          l10n.txnWhen,
+          l10n.txnWhenValue(
             formatIstDate(entry.occurredAt),
             formatIstTime(entry.occurredAt),
           ),
         ),
-        if (!manual)
-          DetailRow(
-            icon: Icons.account_balance_outlined,
-            label: accountLabel,
-            value: account,
-          ),
-        if (!manual && !compact)
-          DetailRow(
-            icon: Icons.north_east_rounded,
-            label: l10n.txnMethod,
-            value: method,
-          ),
-        DetailRow(
-          icon: Icons.chat_bubble_outline_rounded,
-          label: l10n.txnSource,
-          value: compact
-              ? entry.shortSourceLabel(l10n)
-              : entry.sourceLabel(l10n),
-          last: true,
-        ),
-      ],
+      if (!manual) (accountLabel, account),
+      if (!manual && !compact) (l10n.txnMethod, method),
+      (
+        l10n.txnSource,
+        compact ? entry.shortSourceLabel(l10n) : entry.sourceLabel(l10n),
+      ),
+    ];
+    final line = BorderSide(color: context.fincyColors.line);
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        border: ruled ? null : Border(top: line),
+      ),
+      child: Column(
+        children: [
+          for (final (label, value) in rows)
+            DetailRow(label: label, value: value, ruled: ruled),
+        ],
+      ),
     );
   }
 }
 
-/// One labelled line in the payment detail card.
+/// One labelled line of a payment: what it is left, its value right.
 class DetailRow extends StatelessWidget {
   const DetailRow({
     super.key,
-    required this.icon,
     required this.label,
     required this.value,
-    this.last = false,
+    this.ruled = true,
   });
 
-  final IconData icon;
   final String label;
   final String value;
-  final bool last;
+  final bool ruled;
 
   @override
   Widget build(BuildContext context) {
@@ -257,24 +521,13 @@ class DetailRow extends StatelessWidget {
       container: true,
       child: DecoratedBox(
         decoration: BoxDecoration(
-          border: last ? null : Border(bottom: BorderSide(color: colors.line)),
+          border: ruled ? Border(top: BorderSide(color: colors.line)) : null,
         ),
         child: Padding(
-          padding: const EdgeInsets.symmetric(
-            horizontal: LitTokens.padX,
-            vertical: Space.s12,
-          ),
+          padding: EdgeInsets.symmetric(vertical: ruled ? Space.s16 : Space.s4),
           child: LayoutBuilder(
             builder: (context, box) => Row(
               children: [
-                ExcludeSemantics(
-                  child: Icon(
-                    icon,
-                    size: Sizes.detailRowIcon,
-                    color: colors.text2,
-                  ),
-                ),
-                const SizedBox(width: Space.s12),
                 // The label takes what it needs up to a share of the row; the
                 // value gets the rest, so a date does not wrap beside a short
                 // label.
@@ -284,7 +537,7 @@ class DetailRow extends StatelessWidget {
                   ),
                   child: Text(
                     label,
-                    style: text.bodySmall!.copyWith(color: colors.text2),
+                    style: text.bodyMedium!.copyWith(color: colors.soft),
                   ),
                 ),
                 const SizedBox(width: Space.s12),
@@ -292,7 +545,7 @@ class DetailRow extends StatelessWidget {
                   child: Text(
                     value,
                     textAlign: TextAlign.end,
-                    style: text.titleSmall,
+                    style: text.titleSmall!.copyWith(color: colors.text),
                   ),
                 ),
               ],
@@ -307,32 +560,42 @@ class DetailRow extends StatelessWidget {
 /// "View original SMS": Android only, and only for a payment that came from an
 /// inbox message. Hidden while that is still being looked up.
 class ViewOriginalSms extends ConsumerWidget {
-  const ViewOriginalSms({super.key, required this.entry});
+  const ViewOriginalSms({super.key, required this.entry, this.paired = false});
 
   final LedgerEntry entry;
 
+  /// Beside another button: an outline with the short words.
+  final bool paired;
+
+  /// The message behind [entry], or null when there is none to show here.
+  static SourceSmsRef? sourceOf(WidgetRef ref, LedgerEntry entry) =>
+      entry.isManual || ref.watch(platformProvider) != TargetPlatform.android
+      ? null
+      : ref.watch(sourceSmsProvider(entry.id)).value;
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    if (entry.isManual ||
-        ref.watch(platformProvider) != TargetPlatform.android) {
-      return const SizedBox.shrink();
-    }
-    final source = ref.watch(sourceSmsProvider(entry.id)).value;
+    final source = sourceOf(ref, entry);
     if (source == null) return const SizedBox.shrink();
-    return Padding(
-      padding: const EdgeInsets.only(top: Space.s12),
-      child: FincyButton(
-        key: const ValueKey('txn-view-sms'),
-        label: AppLocalizations.of(context).smsViewOriginal,
-        kind: FincyButtonKind.text,
-        onPressed: () => showOriginalSmsSheet(context, source),
-      ),
+    final l10n = AppLocalizations.of(context);
+    final button = FincyButton(
+      key: const ValueKey('txn-view-sms'),
+      label: paired ? l10n.txnOriginalSms : l10n.smsViewOriginal,
+      icon: Icons.chat_bubble_outline_rounded,
+      kind: paired ? FincyButtonKind.secondary : FincyButtonKind.text,
+      onPressed: () => showOriginalSmsSheet(context, source),
     );
+    return paired
+        ? button
+        : Padding(
+            padding: const EdgeInsets.only(top: Space.s12),
+            child: button,
+          );
   }
 }
 
 /// Payments to the same payee (or from the same payer) in the transaction's
-/// month: count and total, one dot column per day, this payment's day in teal.
+/// month: count and total; a tap opens that day in the calendar (#106).
 /// Nothing for a payment that is neither spend nor income. "Same payee" is the
 /// group Top spends and the list filter use ([spendGroupKey]), so the count
 /// here is the count they show.
@@ -350,16 +613,10 @@ class PayeeMonth extends ConsumerWidget {
     final all = ref.watch(ledgerProvider).value ?? const <LedgerEntry>[];
     final now = ref.watch(nowProvider);
     final l10n = AppLocalizations.of(context);
-    final colors = context.fincyColors;
-    final text = Theme.of(context).textTheme;
     final locale = Localizations.localeOf(context).toString();
     final when = istNow(entry.occurredAt);
     final today = istNow(now);
 
-    final perDay = List<int>.filled(
-      DateTime.utc(when.year, when.month + 1, 0).day,
-      0,
-    );
     var total = const Paise(0);
     var count = 0;
     final group = entry.spendKey;
@@ -373,7 +630,6 @@ class PayeeMonth extends ConsumerWidget {
       }
       total += e.amount;
       count++;
-      perDay[at.day - 1]++;
     }
     final payee = entry.payee!;
     final income = entry.ledgerClass == LedgerClass.income;
@@ -389,40 +645,19 @@ class PayeeMonth extends ConsumerWidget {
           ? l10n.txnPayerInMonth(payee, month)
           : l10n.txnPayeeInMonth(payee, month);
     }
-    final summary = l10n.txnPayeeSummary(formatRupees(total), count);
-
-    return FincyCard(
-      padding: FincyCard.inset,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(title, style: text.titleMedium),
-          Text(summary, style: text.bodySmall!.copyWith(color: colors.text3)),
-          const SizedBox(height: Space.s12),
-          // A tap on a day opens that day in the calendar (#106).
-          ChartTap(
-            label: '$title, $summary',
-            hint: l10n.chartOpensCalendar,
-            semanticAt: (size) =>
-                ChartSlots.centre(size, when.day - 1, perDay.length),
-            onTap: (p, size) => context.push(
-              Routes.calendarOf(
-                when.year,
-                when.month,
-                day: slotOf(p.dx, size.width, perDay.length) + 1,
-              ),
-            ),
-            child: DotMatrix.bars(
-              [
-                for (final n in perDay)
-                  n > Sizes.payeeStripRows ? Sizes.payeeStripRows : n,
-              ],
-              semanticsLabel: '$title, $summary',
-              rows: Sizes.payeeStripRows,
-              accentIndex: when.day - 1,
-            ),
+    return MergeSemantics(
+      child: Semantics(
+        hint: l10n.chartOpensCalendar,
+        child: ListRow(
+          title: title,
+          titleMaxLines: 2,
+          subtitle: l10n.txnPayeeSummary(formatRupees(total), count),
+          icon: Icons.schedule_rounded,
+          chevron: true,
+          onTap: () => context.push(
+            Routes.calendarOf(when.year, when.month, day: when.day),
           ),
-        ],
+        ),
       ),
     );
   }

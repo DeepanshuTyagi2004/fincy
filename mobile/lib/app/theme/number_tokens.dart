@@ -12,6 +12,9 @@ abstract final class KeypadTokens {
   static const int rows = 4;
   static const double radius = 16;
 
+  /// The whole pad.
+  static const double height = rows * keyHeight + (rows - 1) * gap;
+
   /// The calculator key and the sign column, shut and open.
   static const double sideShut = 48;
   static const double sideOpen = 84;
@@ -76,6 +79,9 @@ abstract final class MonthGridTokens {
 /// The wave of the month (`wave.js`).
 abstract final class WaveTokens {
   static const double height = 132;
+
+  /// A day number sits centred on its place.
+  static const Offset labelShift = Offset(-.5, 0);
   static const double line = 2;
   static const double tick = 1;
 

@@ -6,7 +6,9 @@ import 'package:fincy/features/add/add_expense_page.dart';
 import 'package:fincy/features/home/home_page.dart';
 import 'package:fincy/features/shell/fincy_nav_bar.dart';
 import 'package:fincy/features/shell/fincy_snack.dart';
-import 'package:fincy/widgets/fincy_card.dart';
+import 'package:fincy/widgets/amount_calc.dart';
+import 'package:fincy/widgets/fincy_button.dart';
+import 'package:fincy/widgets/screen_header.dart';
 import 'package:fincy_engine/fincy_engine.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -14,7 +16,21 @@ import 'package:go_router/go_router.dart';
 
 import '../support/shell_harness.dart';
 
-Finder _key(String k) => find.byKey(ValueKey('key-$k'));
+Finder _key(String k) =>
+    find.byKey(ValueKey('amount-key-${k == 'back' ? CalcKeys.backspace : k}'));
+
+/// The screen's title; the button carries the same words.
+Finder _title(String words) => find.descendant(
+  of: find.byType(FincyScreenHeader),
+  matching: find.text(words),
+);
+
+/// The date chips can sit under the fold, over the pinned pad.
+Future<void> _openDates(WidgetTester tester) async {
+  await tester.ensureVisible(find.byKey(const ValueKey('add-date')));
+  await tester.pumpAndSettle();
+  await tester.tap(find.byKey(const ValueKey('add-date')));
+}
 
 /// The engine's database answers on real time, which the test clock does not
 /// advance.
@@ -57,7 +73,14 @@ void main() {
       await tester.pump();
       await tester.pump(const Duration(seconds: 1));
       await tester.pump(const Duration(seconds: 1)); // the bar's rise
-      final snack = tester.getRect(find.byType(FincyCard).last);
+      final snack = tester.getRect(
+        find
+            .descendant(
+              of: find.byType(SnackBar),
+              matching: find.byType(Material),
+            )
+            .first,
+      );
       final save = tester.getRect(_save);
       expect(save.overlaps(snack), isFalse);
       expect(save.bottom, lessThan(before.bottom));
@@ -71,17 +94,18 @@ void main() {
     ) async {
       final engine = await openEngine(tester);
       await pumpApp(tester, engine, initialLocation: '/home');
-      await tester.tap(find.text('Add'));
+      await tester.tap(find.byKey(const ValueKey('nav-plus')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Add a payment').last);
       await tester.pumpAndSettle();
       expect(find.byType(AddExpensePage), findsOneWidget);
       // Saved under today's IST date.
       expect(find.text('Today'), findsOneWidget);
 
-      // Zero and the leading-zero keys do nothing until a real digit.
+      // A zero is no amount: the button does nothing until a real digit.
       await tester.tap(_key('0'));
-      await tester.tap(_key('00'));
+      await tester.tap(_key('0'));
       await tester.pump();
-      expect(find.text('Save'), findsOneWidget);
       await tester.tap(_save);
       await _settle(tester);
       expect(find.byType(AddExpensePage), findsOneWidget);
@@ -185,11 +209,11 @@ void main() {
     ) async {
       final engine = await openEngine(tester);
       await pumpApp(tester, engine, initialLocation: '/add');
-      expect(find.text('Add expense'), findsOneWidget);
+      expect(_title('Add expense'), findsOneWidget);
       expect(find.byKey(const ValueKey('add-cat-food')), findsOneWidget);
       await tester.tap(find.byKey(const ValueKey('add-dir-1')));
       await tester.pumpAndSettle();
-      expect(find.text('Add money received'), findsOneWidget);
+      expect(_title('Add money received'), findsOneWidget);
       expect(find.byKey(const ValueKey('add-cat-food')), findsNothing);
       expect(find.byKey(const ValueKey('add-cat-new')), findsNothing);
       final chips = find.byWidgetPredicate(
@@ -217,7 +241,9 @@ void main() {
     ) async {
       final engine = await openEngine(tester);
       await pumpApp(tester, engine, initialLocation: '/home');
-      await tester.tap(find.text('Add'));
+      await tester.tap(find.byKey(const ValueKey('nav-plus')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Add a payment').last);
       await tester.pumpAndSettle();
       await fillDetails(tester, name: ' Chai wala ', note: 'two cups');
       expect(find.text('Chai wala'), findsOneWidget);
@@ -260,20 +286,20 @@ void main() {
     shellTest('date row picks an earlier day', (tester) async {
       final engine = await openEngine(tester);
       await pumpApp(tester, engine, initialLocation: '/add');
-      await tester.tap(find.byKey(const ValueKey('add-date')));
+      await _openDates(tester);
       await tester.pumpAndSettle();
-      await tester.tap(find.byKey(const ValueKey('split-cal-yesterday')));
+      await tester.tap(find.byKey(const ValueKey('date-day-7')));
       await tester.pump();
-      await tester.tap(find.byKey(const ValueKey('split-cal-done')));
+      await tester.tap(find.byKey(const ValueKey('date-done')));
       await tester.pumpAndSettle();
-      expect(find.text('8 Dec 2026'), findsOneWidget);
+      expect(find.text('7 Dec 2026'), findsOneWidget);
       await tester.tap(_key('7'));
       await tester.pump();
       await tester.tap(_save);
       await _settle(tester);
       final entry = (await _ledger(tester, engine)).single;
-      // 12:00 IST on 8 Dec.
-      expect(entry.occurredAt, DateTime.utc(2026, 12, 8, 6, 30));
+      // 12:00 IST on 7 Dec.
+      expect(entry.occurredAt, DateTime.utc(2026, 12, 7, 6, 30));
     });
 
     shellTest(
@@ -292,7 +318,7 @@ void main() {
             accountLast4: '1234',
           ),
         );
-        expect(find.text('Add money received'), findsOneWidget);
+        expect(_title('Add money received'), findsOneWidget);
         expect(find.bySemanticsLabel('Amount in rupees'), findsOneWidget);
         expect(find.text('5 Dec 2026'), findsOneWidget);
         await tester.tap(_save);
@@ -320,7 +346,7 @@ void main() {
           at: at,
         ),
       );
-      expect(find.text('Add expense'), findsOneWidget);
+      expect(_title('Add expense'), findsOneWidget);
       // The keypad shows what will be saved, paise and all.
       expect(find.bySemanticsLabel('Amount in rupees'), findsOneWidget);
       expect(
@@ -333,9 +359,7 @@ void main() {
       expect((await _ledger(tester, engine)).single.amount, const Paise(48050));
     });
 
-    shellTest('typing after a prefill with paise drops the paise', (
-      tester,
-    ) async {
+    shellTest('typing after a prefill replaces the amount', (tester) async {
       final engine = await openEngine(tester);
       await pumpApp(
         tester,
@@ -350,10 +374,7 @@ void main() {
       await tester.pump();
       await tester.tap(_save);
       await _settle(tester);
-      expect(
-        (await _ledger(tester, engine)).single.amount,
-        const Paise(4801 * 100),
-      );
+      expect((await _ledger(tester, engine)).single.amount, const Paise(100));
     });
 
     shellTest('re-picking the same day or the same direction changes nothing', (
@@ -363,14 +384,14 @@ void main() {
       await pumpApp(tester, engine, initialLocation: '/add');
       await tester.tap(find.byKey(const ValueKey('add-dir-0')));
       await tester.pump();
-      expect(find.text('Add expense'), findsOneWidget);
-      await tester.tap(find.byKey(const ValueKey('add-date')));
+      expect(_title('Add expense'), findsOneWidget);
+      await _openDates(tester);
       await tester.pumpAndSettle();
-      await tester.tap(find.byKey(const ValueKey('split-cal-done')));
+      await tester.tap(find.byKey(const ValueKey('date-done')));
       await tester.pumpAndSettle();
       expect(find.text('Today'), findsOneWidget);
       // Dismissing the picker keeps the day too.
-      await tester.tap(find.byKey(const ValueKey('add-date')));
+      await _openDates(tester);
       await tester.pumpAndSettle();
       await tester.tapAt(const Offset(10, 10));
       await tester.pumpAndSettle();
@@ -388,12 +409,10 @@ void main() {
     shellTest('picking an earlier day then today saves as now', (tester) async {
       final engine = await openEngine(tester);
       await pumpApp(tester, engine, initialLocation: '/add');
-      for (final chip in ['split-cal-yesterday', 'split-cal-today']) {
-        await tester.tap(find.byKey(const ValueKey('add-date')));
+      for (final chip in ['add-day-yesterday', 'add-day-today']) {
+        await tester.ensureVisible(find.byKey(ValueKey(chip)));
         await tester.pumpAndSettle();
         await tester.tap(find.byKey(ValueKey(chip)));
-        await tester.pump();
-        await tester.tap(find.byKey(const ValueKey('split-cal-done')));
         await tester.pumpAndSettle();
       }
       expect(find.text('Today'), findsOneWidget);
@@ -407,6 +426,46 @@ void main() {
       );
     });
 
+    shellTest('a sum is added up and paise can be typed', (tester) async {
+      final engine = await openEngine(tester);
+      await pumpApp(tester, engine, initialLocation: '/add');
+      await tester.tap(_key('4'));
+      await tester.tap(_key('.'));
+      await tester.tap(_key('5'));
+      await tester.tap(find.byKey(const ValueKey('amount-pad-calc')));
+      await tester.pumpAndSettle();
+      await tester.tap(_key(CalcKeys.add));
+      await tester.tap(_key('2'));
+      await tester.pump();
+      expect(find.text('4.5 + 2'), findsOneWidget);
+      expect(find.text('₹6.50'), findsOneWidget);
+      // A sum that comes to nothing cannot be saved.
+      await tester.tap(_key(CalcKeys.subtract));
+      await tester.tap(_key('9'));
+      await tester.pump();
+      expect(tester.widget<FincyButton>(_save).onPressed, isNull);
+      await tester.tap(_key('back'));
+      await tester.tap(_key('back'));
+      await tester.pump();
+      await tester.tap(_save);
+      await _settle(tester);
+      expect((await _ledger(tester, engine)).single.amount, const Paise(650));
+    });
+
+    for (final size in const [Size(390, 844), Size(320, 640)]) {
+      shellTest('the pad keys are on screen at ${size.width}', (tester) async {
+        final engine = await openEngine(tester);
+        await pumpApp(tester, engine, initialLocation: '/add', size: size);
+        // On the narrow phone the pad may have to be scrolled to.
+        if (size.width < 360) await tester.ensureVisible(_key('back'));
+        await tester.pumpAndSettle();
+        for (final key in ['1', 'back']) {
+          expect(_key(key).hitTestable(), findsOneWidget);
+        }
+        expect(tester.takeException(), isNull);
+      });
+    }
+
     shellTest('a bad prefill is ignored', (tester) async {
       final engine = await openEngine(tester);
       await pumpApp(
@@ -414,7 +473,7 @@ void main() {
         engine,
         initialLocation: '/add?dir=sideways&amount=x&at=y',
       );
-      expect(find.text('Add expense'), findsOneWidget);
+      expect(_title('Add expense'), findsOneWidget);
       expect(find.text('Today'), findsOneWidget);
     });
 

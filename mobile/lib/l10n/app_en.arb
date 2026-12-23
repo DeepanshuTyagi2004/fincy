@@ -127,15 +127,15 @@
   "@homeErrorRetry": {
     "description": "Retry button of the Home error state."
   },
-  "homeEmptyTitle": "No transactions yet",
+  "homeEmptyTitle": "Nothing spent yet",
   "@homeEmptyTitle": {
     "description": "Title of the Home empty state."
   },
-  "homeEmptyMessage": "New bank messages show up here once Fincy has read them.",
+  "homeEmptyMessage": "Your next payment shows up here by itself. You can also add one.",
   "@homeEmptyMessage": {
     "description": "Message of the Home empty state on Android."
   },
-  "homeEmptyAdd": "Add a transaction",
+  "homeEmptyAdd": "Add a payment",
   "@homeEmptyAdd": {
     "description": "Action in the Home empty section that opens the add-expense flow."
   },
@@ -143,15 +143,15 @@
   "@homeEmptyIos": {
     "description": "Message of the Home empty state on iPhone."
   },
-  "homePermissionTitle": "Allow SMS access",
+  "homePermissionTitle": "Let Fincy read bank messages",
   "@homePermissionTitle": {
     "description": "Title of the Home state when SMS access is missing."
   },
-  "homePermissionMessage": "Fincy reads your bank messages on this phone to find your transactions.",
+  "homePermissionMessage": "They stay on this phone. Without them you add payments by hand.",
   "@homePermissionMessage": {
     "description": "Message of the Home state when SMS access is missing."
   },
-  "homePermissionAction": "Allow SMS access",
+  "homePermissionAction": "Turn on",
   "@homePermissionAction": {
     "description": "Button that starts the SMS access flow."
   },
@@ -2731,7 +2731,7 @@
   "@splitsNoExpenses": {
     "description": "Splits: No expenses in this group yet."
   },
-  "splitsGroupSplit": "Split a bill",
+  "splitsGroupSplit": "Add a split",
   "@splitsGroupSplit": {
     "description": "Splits: Split a bill"
   },
@@ -6131,10 +6131,6 @@
   "@linkedChip": {
     "description": "Small chip on a payment Fincy thinks belongs to a group of linked payments."
   },
-  "linkedClub": "Club",
-  "@linkedClub": {
-    "description": "Button that counts a group of linked payments once, as its net."
-  },
   "linkedKeepSeparate": "Keep separate",
   "@linkedKeepSeparate": {
     "description": "Button that counts every payment of a suggested group on its own."
@@ -8470,10 +8466,6 @@
   "@statementImportTitle": {
     "description": "Title of the bank statement import page."
   },
-  "statementImportIntro": "Pick a bank statement PDF. Fincy reads it on this phone and adds the payments it is missing. The file and its text are not kept or sent anywhere.",
-  "@statementImportIntro": {
-    "description": "Statement import: what the page does and where the file stays."
-  },
   "statementImportPick": "Choose PDF",
   "@statementImportPick": {
     "description": "Statement import: button that opens the file picker."
@@ -8502,11 +8494,11 @@
   "@statementImportTryAgain": {
     "description": "Statement import: button on an error, picks a different file."
   },
-  "statementPasswordTitle": "Statement password",
+  "statementPasswordTitle": "This statement has a password",
   "@statementPasswordTitle": {
     "description": "Dialog title: the PDF is locked."
   },
-  "statementPasswordBody": "This PDF is locked. Fincy uses the password once to open it and does not keep it.",
+  "statementPasswordBody": "Banks often use your birth date or customer number. It is used once and not kept.",
   "@statementPasswordBody": {
     "description": "Dialog message: asks for the PDF password."
   },
@@ -8518,7 +8510,7 @@
   "@statementPasswordHint": {
     "description": "Dialog field hint: the PDF password."
   },
-  "statementPasswordOpen": "Unlock",
+  "statementPasswordOpen": "Open statement",
   "@statementPasswordOpen": {
     "description": "Dialog button: tries the password."
   },
@@ -8547,18 +8539,6 @@
       },
       "to": {
         "type": "String"
-      }
-    }
-  },
-  "statementCounts": "{already} already in Fincy · {added} new",
-  "@statementCounts": {
-    "description": "Statement preview: how many rows Fincy has and will add.",
-    "placeholders": {
-      "already": {
-        "type": "int"
-      },
-      "added": {
-        "type": "int"
       }
     }
   },
@@ -9929,5 +9909,407 @@
   "addWhoFrom": "Who from, or a note",
   "@addWhoFrom": {
     "description": "The line on the received-money card that opens the name and note."
-  }
+  },
+  "askTitle": "{amount} for {category}?",
+  "@askTitle": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      },
+      "category": {
+        "type": "String"
+      }
+    }
+  },
+  "askTitleNoGuess": "{amount}, what was it?",
+  "@askTitleNoGuess": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "askYesCategory": "Yes, {category}",
+  "@askYesCategory": {
+    "placeholders": {
+      "category": {
+        "type": "String"
+      }
+    }
+  },
+  "askPayments": "{n, plural, =1{1 payment} other{{n} payments}}",
+  "@askPayments": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "askToAnswer": "{n} to answer",
+  "@askToAnswer": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "askLinkTitle": "{n} payments with {name}",
+  "@askLinkTitle": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      },
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "askLinkBody": "Count these as one? {net}.",
+  "@askLinkBody": {
+    "placeholders": {
+      "net": {
+        "type": "String"
+      }
+    }
+  },
+  "askCountAsOne": "Count as one",
+  "askKeepApart": "Keep apart",
+  "askSeeLinked": "See them",
+  "askSeeAllLinked": "All linked",
+  "askGapReceived": "{amount} came in without a message",
+  "@askGapReceived": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "askGapSpent": "{amount} went out without a message",
+  "@askGapSpent": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "askGapAccount": "{bank} ••{account}",
+  "@askGapAccount": {
+    "placeholders": {
+      "bank": {
+        "type": "String"
+      },
+      "account": {
+        "type": "String"
+      }
+    }
+  },
+  "homeWaveSpent": "Spending by day in {month}",
+  "@homeWaveSpent": {
+    "placeholders": {
+      "month": {
+        "type": "String"
+      }
+    }
+  },
+  "homeWaveReceived": "Money received by day in {month}",
+  "@homeWaveReceived": {
+    "placeholders": {
+      "month": {
+        "type": "String"
+      }
+    }
+  },
+  "homeDayValue": "{date}, {amount}",
+  "@homeDayValue": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      },
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "homeDayPayments": "{n, plural, =0{No payments on {date}} =1{1 payment on {date}} other{{n} payments on {date}}}",
+  "@homeDayPayments": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      },
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "homeWholeMonth": "Whole month",
+  "homeAllPayments": "All payments",
+  "homeOwedLabel": "Owed to you",
+  "homeReadingTitle": "Reading your messages",
+  "homeReadingCount": "{n, plural, =1{1 message read} other{{n} messages read}}",
+  "@homeReadingCount": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "homeReadingWords": "Totals appear when Fincy has read them all.",
+  "homeReadingFoot": "Messages are read on this phone. Their text never leaves it.",
+  "homeErrorBank": "Bank messages",
+  "homeErrorUntouched": "Untouched",
+  "homeErrorSaved": "Saved payments",
+  "homeErrorNotLoading": "Not loading",
+  "homeErrorTotals": "{month} totals",
+  "@homeErrorTotals": {
+    "placeholders": {
+      "month": {
+        "type": "String"
+      }
+    }
+  },
+  "homeErrorHidden": "Hidden for now",
+  "homeErrorHelp": "Get help",
+  "homeImportStatement": "Import a statement",
+  "chooserSheetTitle": "Add or split",
+  "chooserSplitBill": "Split a bill",
+  "chooserSplitBody": "Share a payment with people.",
+  "chooserAddPayment": "Add a payment",
+  "chooserAddReceived": "Add money received",
+  "inboxEarlier": "Earlier",
+  "inboxNew": "New",
+  "inboxClearTitle": "Clear the inbox?",
+  "inboxClearMessage": "Your payments stay. Only these notices go.",
+  "inboxClearCancel": "Keep them",
+  "inboxArrives": "These show up here when they happen.",
+  "inboxArrivesPayments": "Payments",
+  "inboxArrivesPaymentsWhen": "As you pay",
+  "inboxArrivesPatterns": "Patterns",
+  "inboxArrivesPatternsWhen": "A new routine",
+  "calendarCompare": "Compare with {month}",
+  "@calendarCompare": {
+    "placeholders": {
+      "month": {
+        "type": "String"
+      }
+    }
+  },
+  "calendarDaySheet": "One day",
+  "calendarDayBefore": "Day before",
+  "calendarDayAfter": "Day after",
+  "justPaidOpenCount": "{n} left",
+  "@justPaidOpenCount": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "todayReview": "Review",
+  "todayLess": "{amount} less than a usual day",
+  "@todayLess": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "todayMore": "{amount} more than a usual day",
+  "@todayMore": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "todaySameAsUsual": "The same as a usual day",
+  "todayBar": "Today",
+  "todayUsualBar": "Usual",
+  "todayConfirmed": "{n, plural, =1{1 payment confirmed.} other{{n} payments confirmed.}}",
+  "@todayConfirmed": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "todayDealt": "{n, plural, =1{1 payment dealt with today.} other{{n} payments dealt with today.}} New payments show up here.",
+  "@todayDealt": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "todayTotal": "Total",
+  "todayUsualDay": "A usual day",
+  "balanceAskReceived": "Did you receive this?",
+  "balanceAskSpent": "Did you spend this?",
+  "balanceAddAmount": "Add {amount}",
+  "@balanceAddAmount": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "balanceEdit": "Edit",
+  "balanceEditLabel": "Edit the amount",
+  "linkedCountedAsOne": "Counted as one",
+  "linkedKeptApart": "Kept apart",
+  "statementYourStatement": "Your statement",
+  "@statementYourStatement": {
+    "description": "Words under the file outline on the statement import screen."
+  },
+  "statementTapToChoose": "Tap to choose a PDF",
+  "@statementTapToChoose": {
+    "description": "Line under Your statement."
+  },
+  "statementPrivacy": "Fincy reads it on this phone. The file and its text are not kept or sent anywhere.",
+  "@statementPrivacy": {
+    "description": "What happens to the picked file."
+  },
+  "statementMissed": "{count, plural, =0{Nothing to add} =1{Fincy missed 1 payment} other{Fincy missed {count} payments}}",
+  "@statementMissed": {
+    "description": "Headline of the statement preview.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "statementAlready": "{count} already in Fincy",
+  "@statementAlready": {
+    "description": "How many statement rows Fincy already has.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "statementChange": "Change",
+  "@statementChange": {
+    "description": "Opens the bank and account chooser."
+  },
+  "statementUseBank": "Use {bank}",
+  "@statementUseBank": {
+    "description": "Button that applies the chosen bank.",
+    "placeholders": {
+      "bank": {
+        "type": "String"
+      }
+    }
+  },
+  "statementSeePayments": "See payments",
+  "@statementSeePayments": {
+    "description": "Button when the statement has nothing new."
+  },
+  "askSeeInvites": "See invites",
+  "homeTabSpent": "Spent",
+  "homeTabReceived": "Received",
+  "homeAddByHand": "Add by hand",
+  "splitsOverallGet": "Overall you get back",
+  "splitsOverallOwe": "Overall you owe",
+  "splitsComingGoing": "{owed} coming in, {owe} going out",
+  "@splitsComingGoing": {
+    "placeholders": {
+      "owed": {
+        "type": "String"
+      },
+      "owe": {
+        "type": "String"
+      }
+    }
+  },
+  "splitsToCollect": "To collect",
+  "splitsToPay": "To pay",
+  "splitsEveryoneElse": "Everyone else",
+  "splitsInvitesWaiting": "{count, plural, =1{1 invite is waiting} other{{count} invites are waiting}}",
+  "@splitsInvitesWaiting": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "invitesTitle": "Invites",
+  "invitesEmptyTitle": "No invites",
+  "invitesEmptyMessage": "Invites from your friends show here.",
+  "invitesJoin": "Join {group}",
+  "@invitesJoin": {
+    "placeholders": {
+      "group": {
+        "type": "String"
+      }
+    }
+  },
+  "invitesSplitWithMe": "Split with me",
+  "invitesByline": "{name} · {date}",
+  "@invitesByline": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "splitsBalancesButton": "Balances",
+  "splitsSearchHint": "Title, person or amount",
+  "splitsWhoPaid": "Who paid",
+  "splitsWhoPaidNamed": "{name} paid",
+  "@splitsWhoPaidNamed": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "splitsAnyone": "Anyone",
+  "splitsDateChip": "Date",
+  "splitsAnyDate": "Any date",
+  "splitsDayToday": "Today",
+  "splitsDayYesterday": "Yesterday",
+  "splitsPickDates": "Pick dates",
+  "splitsUnsettled": "Unsettled",
+  "splitsClearFilters": "Clear filters",
+  "splitsNoMatches": "No matches",
+  "splitsNoMatchesBody": "Try another search or clear the filters.",
+  "splitsNothingUnsettled": "Nothing is unsettled in this group.",
+  "splitsSearchOlder": "Search older splits",
+  "splitsEveryoneSettled": "Everyone is settled up",
+  "splitsEmptyHeadline": "No open splits",
+  "splitsEmptySplitSub": "From a payment, or type an amount",
+  "splitsEmptyGroupSub": "Trips, flats, anything you share",
+  "splitsEmptyInviteTitle": "Invite friends",
+  "splitsEmptyInviteSub": "You both get 30 days of Premium",
+  "splitsAnotherColour": "Another colour",
+  "addPersonAdd": "Add",
+  "inviteEmailSub": "Choose an address",
+  "inviteMoreSub": "Any app on this phone",
+  "balanceGapMessageWhy": "Your balance changed and no message said why.",
+  "linkedCountSeparately": "Count separately",
+  "@linkedCountSeparately": {"description": "Takes a counted group apart."},
+  "linkedAddOrRemove": "Add or remove payments",
+  "@linkedAddOrRemove": {"description": "Opens the sheet with the payments of a group."},
+  "linkedRemove": "Remove",
+  "@linkedRemove": {"description": "Takes one payment out of a group."},
+  "linkedKeepApart": "Keep apart",
+  "@linkedKeepApart": {"description": "Answer: these are separate payments."},
+  "linkedCountAsOne": "Count {count} as one",
+  "@linkedCountAsOne": {"description": "Answer: count the ticked payments as one.", "placeholders": {"count": {"type": "int"}}},
+  "linkedSetsLeft": "{count, plural, =1{1 set left} other{{count} sets left}}",
+  "@linkedSetsLeft": {"description": "Suggestions still to answer.", "placeholders": {"count": {"type": "int"}}},
+  "linkedSetsLookOne": "{count, plural, =1{1 set of payments looks like one} other{{count} sets of payments look like one}}",
+  "@linkedSetsLookOne": {"description": "Headline of the waiting card.", "placeholders": {"count": {"type": "int"}}},
+  "linkedTotalsWait": "Your totals do not change until you say so.",
+  "@linkedTotalsWait": {"description": "Under the waiting headline."},
+  "linkedReviewThem": "Review them",
+  "@linkedReviewThem": {"description": "Opens the review of the suggestions."},
+  "linkedAsksHere": "Fincy asks here when payments look like one.",
+  "@linkedAsksHere": {"description": "Body of the empty linked page."},
+  "linkedSeeAllPayments": "See all payments",
+  "@linkedSeeAllPayments": {"description": "Button of the empty linked page."},
+  "linkedCountAsOneHint": "Count as one",
+  "@linkedCountAsOneHint": {"description": "Swipe-right hint on the review card."}
 }

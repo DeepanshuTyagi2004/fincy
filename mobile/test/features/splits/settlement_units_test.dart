@@ -1,3 +1,4 @@
+import 'package:fincy/app/providers.dart';
 import 'package:fincy/features/splits/payment_suggestions.dart';
 import 'package:fincy/features/splits/settlement_link.dart';
 import 'package:fincy/features/splits/split_payment_step.dart'
@@ -368,6 +369,8 @@ void main() {
         ProviderScope(
           overrides: [
             ledgerOf([entry(id: 8)]),
+            // The silk on the card would never settle.
+            ambientMotionProvider.overrideWithValue(false),
           ],
           child: const TransactionPage(id: 8),
         ),

@@ -1,3 +1,4 @@
+import 'package:fincy/widgets/fincy_check.dart';
 import 'package:fincy/app/providers.dart';
 import 'package:fincy/features/linked/linked_group_page.dart';
 import 'package:fincy/features/linked/linked_group_widgets.dart';
@@ -141,7 +142,7 @@ void main() {
   group('suggested group', () {
     testWidgets('hero, totals, rows and source tags', (tester) async {
       await _pump(tester, _group());
-      expect(_text('AS'), findsOneWidget);
+      expect(_text('A'), findsOneWidget);
       expect(_text('Aditya Sharma'), findsOneWidget);
       expect(_in('linked-hero-net', '+₹2,500'), findsOneWidget);
       expect(_text('net received · 4 payments · 3–7 Dec'), findsOneWidget);
@@ -152,12 +153,12 @@ void main() {
       expect(_text('Paid to Aditya Sharma'), findsOneWidget);
       expect(_text('Thu 3 Dec · 3:00 pm'), findsOneWidget);
       expect(_text('Mon 7 Dec · 10:00 am'), findsOneWidget);
-      for (final tag in ['UPI', 'MANUAL', 'EMAIL', 'NOTIFICATION']) {
+      for (final tag in ['UPI', 'Manual', 'Email', 'Notification']) {
         expect(_text(tag), findsOneWidget);
       }
       expect(_text('Club 4 payments'), findsOneWidget);
       expect(_text('Keep separate'), findsOneWidget);
-      expect(find.byType(Checkbox), findsNWidgets(4));
+      expect(find.byType(FincyCheck), findsNWidgets(4));
     });
 
     testWidgets('an SMS payment is tagged SMS', (tester) async {
@@ -198,7 +199,7 @@ void main() {
           netDirection: Direction.credit,
         ),
       );
-      expect(_text('STATEMENT'), findsOneWidget);
+      expect(_text('Statement'), findsOneWidget);
       expect(_text('SMS'), findsOneWidget);
     });
 
@@ -224,7 +225,7 @@ void main() {
           netDirection: Direction.credit,
         ),
       );
-      expect(_text('STATEMENT'), findsNothing);
+      expect(_text('Statement'), findsNothing);
       expect(_text('SMS'), findsNWidgets(2));
     });
 
@@ -252,7 +253,7 @@ void main() {
           netDirection: Direction.credit,
         ),
       );
-      expect(_text('MANUAL'), findsOneWidget);
+      expect(_text('Manual'), findsOneWidget);
       expect(_text('SMS'), findsOneWidget);
     });
 
@@ -269,7 +270,10 @@ void main() {
       // The unticked row is struck through; the others are not.
       expect(find.byKey(const ValueKey('linked-strike-2')), findsOneWidget);
       expect(find.byKey(const ValueKey('linked-strike-1')), findsNothing);
-      expect(tester.widget<Checkbox>(find.byType(Checkbox).at(1)).value, false);
+      expect(
+        tester.widget<FincyCheck>(find.byType(FincyCheck).at(1)).value,
+        false,
+      );
       // Ticking it again restores everything.
       await _tapRow(tester, 2);
       expect(_in('linked-hero-net', '+₹2,500'), findsOneWidget);
@@ -280,7 +284,7 @@ void main() {
       tester,
     ) async {
       await _pump(tester, _group());
-      final size = tester.getSize(find.byType(Checkbox).first);
+      final size = tester.getSize(find.byType(FincyCheck).first);
       expect(size.width, greaterThanOrEqualTo(48));
       expect(size.height, greaterThanOrEqualTo(48));
       await tester.tap(find.byKey(const ValueKey('linked-check-1')));
@@ -552,14 +556,17 @@ void main() {
       tester,
     ) async {
       await _pump(tester, _group(status: GroupStatus.clubbed));
-      expect(find.byType(Checkbox), findsNothing);
+      expect(find.byType(FincyCheck), findsNothing);
       expect(find.byKey(const ValueKey('link-club')), findsNothing);
       expect(find.byKey(const ValueKey('link-unclub')), findsOneWidget);
       expect(find.byKey(const ValueKey('link-add')), findsOneWidget);
-      expect(find.byKey(const ValueKey('link-remove-1')), findsOneWidget);
       expect(_in('linked-hero-net', '+₹2,500'), findsOneWidget);
       expect(find.byType(LinkedPaymentRow), findsNWidgets(4));
       expect(_text('Counted once, as the net.'), findsOneWidget);
+      // The ways out live in the sheet.
+      await tester.tap(find.byKey(const ValueKey('link-add')));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const ValueKey('link-remove-1')), findsOneWidget);
       final remove = tester.getSize(
         find.byKey(const ValueKey('link-remove-1')),
       );
@@ -570,7 +577,7 @@ void main() {
     testWidgets('separate: rows only, no bar', (tester) async {
       await _pump(tester, _group(status: null));
       expect(find.byType(LinkedPaymentRow), findsNWidgets(4));
-      expect(find.byType(Checkbox), findsNothing);
+      expect(find.byType(FincyCheck), findsNothing);
       expect(find.byType(LinkedBottomBar), findsNothing);
       expect(find.byKey(const ValueKey('link-unclub')), findsNothing);
     });
@@ -592,13 +599,6 @@ void main() {
   });
 
   group('helpers', () {
-    test('linkedInitials', () {
-      expect(linkedInitials('Ravi Kumar'), 'RK');
-      expect(linkedInitials('  asha  nair rao '), 'AN');
-      expect(linkedInitials('Ravi'), 'R');
-      expect(linkedInitials(' '), '');
-    });
-
     test('linkedDateRange', () {
       LedgerEntry at(DateTime d) => _m(1, Direction.debit, 100, d);
       String range(DateTime a, DateTime b) =>

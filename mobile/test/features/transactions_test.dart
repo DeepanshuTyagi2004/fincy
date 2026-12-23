@@ -1,3 +1,5 @@
+import 'package:fincy/features/home/home_page.dart';
+import 'package:fincy/widgets/fincy_date_picker.dart';
 import 'package:fincy/features/transactions/insight_query.dart';
 import 'package:fincy/features/transactions/transaction_filter.dart';
 import 'package:fincy/features/premium/paywall_page.dart';
@@ -19,12 +21,40 @@ import 'package:flutter_test/flutter_test.dart';
 import '../support/entries.dart';
 import '../support/pump_fincy.dart' show smallPhone;
 import '../support/shell_harness.dart';
-import 'package:fincy/widgets/fincy_card.dart';
 
 const _tall = Size(390, 2000);
 final _premium = entitlementProvider.overrideWithValue(
   const Entitlement(premium: true),
 );
+bool _isSpend(LedgerEntry e) => e.ledgerClass == LedgerClass.spend;
+
+/// The month card's payment count.
+Finder _count(int n) => find.byWidgetPredicate(
+  (w) =>
+      w is Text &&
+      w.key == const ValueKey('transactions-count') &&
+      w.data == '$n',
+);
+
+/// Picks [choice] in the filter sheet and closes it.
+Future<void> _filter(WidgetTester tester, Finder choice) async {
+  await tester.tap(find.byKey(const ValueKey('transactions-filter')));
+  await tester.pumpAndSettle();
+  final inSheet = find.descendant(
+    of: find.byType(BottomSheet),
+    matching: choice,
+  );
+  await tester.ensureVisible(inSheet);
+  await tester.pumpAndSettle();
+  await tester.tap(inSheet);
+  await tester.pumpAndSettle();
+  final done = find.byKey(const ValueKey('filter-done'));
+  await tester.ensureVisible(done);
+  await tester.pumpAndSettle();
+  await tester.tap(done);
+  await tester.pumpAndSettle();
+}
+
 final _search = find.byKey(const ValueKey('transactions-search'));
 
 Finder _row(int id) => find.byKey(ValueKey('txn-row-$id'));
@@ -86,13 +116,11 @@ void main() {
       await tester.pumpAndSettle();
     }
 
-    Finder ring() => find.bySemanticsLabel(RegExp(r'^\w{3}, day \d+ of \d+$'));
-
     shellTest('the month card names the direction', (tester) async {
       await open(tester, _entries);
-      expect(find.text('Spent this month'), findsOneWidget);
+      expect(find.text('Spent in December'), findsOneWidget);
       await tapPill(tester, 'Received');
-      expect(find.text('Received this month'), findsOneWidget);
+      expect(find.text('Received in December'), findsOneWidget);
     });
 
     shellTest('a slice names what it sums and its period', (tester) async {
@@ -102,14 +130,12 @@ void main() {
         ('This month', 'Spent this month'),
         ('Last 7 days', 'Spent in the last 7 days'),
       ]) {
-        await tapPill(tester, pill);
+        await _filter(tester, find.text(pill));
         expect(find.text(label), findsOneWidget);
-        expect(ring(), findsOneWidget);
       }
-      await tapPill(tester, 'Any date');
-      await tapPill(tester, 'Food');
+      await _filter(tester, find.text('Any date'));
+      await _filter(tester, find.text('Food'));
       expect(find.text('Spent · last 3 months'), findsOneWidget);
-      expect(ring(), findsNothing);
     });
 
     shellTest('Premium sums all time', (tester) async {
@@ -134,8 +160,6 @@ void main() {
       expect(find.text('Spent 5 Dec 2025'), findsOneWidget);
       expect(find.text('5 Dec 2025'), findsOneWidget);
       expect(find.text('Fri 5 Dec 2025'), findsOneWidget);
-      // A past range stands the ring on its own month.
-      expect(find.bySemanticsLabel('Dec, day 31 of 31'), findsOneWidget);
     });
 
     shellTest('a range across years names both years', (tester) async {
@@ -147,15 +171,6 @@ void main() {
       );
       expect(find.text('Spent 28 Dec 2025–3 Jan 2026'), findsOneWidget);
       expect(find.text('28 Dec 2025 to 3 Jan 2026'), findsOneWidget);
-    });
-
-    shellTest('a past range across months stands on its last day', (
-      tester,
-    ) async {
-      await open(tester, [
-        entry(at: DateTime.utc(2026, 11, 1, 6)),
-      ], location: '/transactions?from=2026-10-28&to=2026-11-03');
-      expect(find.bySemanticsLabel('Nov, day 3 of 30'), findsOneWidget);
     });
 
     shellTest('one payee in one month of another year', (tester) async {
@@ -198,7 +213,7 @@ void main() {
         entry(id: 1, at: DateTime.utc(2026, 12, 2, 18, 31)),
         entry(id: 2, at: DateTime.utc(2026, 12, 2, 18, 29)),
       ]);
-      await tapPill(tester, 'Last 7 days');
+      await _filter(tester, find.text('Last 7 days'));
       expect(_row(1), findsOneWidget);
       expect(_row(2), findsNothing);
     });
@@ -281,8 +296,8 @@ void main() {
       ],
     );
     expect(find.text('Today'), findsOneWidget);
-    expect(find.text('+₹85,000 in'), findsOneWidget);
-    expect(find.text('1 payment'), findsOneWidget);
+    expect(find.text('₹85,000'), findsOneWidget);
+    expect(_count(1), findsOneWidget);
   });
 
   shellTest('payments count follows the Spent view', (tester) async {
@@ -302,10 +317,10 @@ void main() {
       ],
     );
     // The transfer is in no total, so it is not one of the payments.
-    expect(find.text('1 payment'), findsOneWidget);
+    expect(_count(1), findsOneWidget);
     await tester.tap(find.text('Spent'));
     await tester.pumpAndSettle();
-    expect(find.text('1 payment'), findsOneWidget);
+    expect(_count(1), findsOneWidget);
   });
 
   shellTest('the month card counts the rows its amount sums', (tester) async {
@@ -328,18 +343,18 @@ void main() {
       ],
     );
     // All: the amount is spend, so two spend rows this month.
-    expect(find.text('2 payments'), findsOneWidget);
+    expect(_count(2), findsOneWidget);
     await tester.tap(find.text('Received'));
     await tester.pumpAndSettle();
-    expect(find.text('1 payment'), findsOneWidget);
+    expect(_count(1), findsOneWidget);
     // A narrowed list counts its rows of the shown class too.
     await tester.tap(find.text('All').first);
-    await tester.tap(find.text('This month'));
+    await _filter(tester, find.text('This month'));
     await tester.pumpAndSettle();
-    expect(find.text('2 payments'), findsOneWidget);
+    expect(_count(2), findsOneWidget);
   });
 
-  shellTest('the month ring is the month the date chip picks', (tester) async {
+  shellTest('the card sums the month the date chip picks', (tester) async {
     final engine = await openEngine(tester);
     await pumpApp(
       tester,
@@ -349,30 +364,19 @@ void main() {
       size: _tall,
       overrides: [ledgerOf(_entries)],
     );
-    await tester.ensureVisible(find.text('Last month'));
-    await tester.tap(find.text('Last month'));
+    await _filter(tester, find.text('Last month'));
     await tester.pumpAndSettle();
-    final card = find.byKey(const ValueKey('transactions-month-card'));
     expect(
-      find.descendant(of: card, matching: find.text('Nov')),
+      find.descendant(
+        of: find.byKey(const ValueKey('transactions-month-card')),
+        matching: find.text('Spent last month'),
+      ),
       findsOneWidget,
     );
-    expect(find.bySemanticsLabel('Nov, day 30 of 30'), findsOneWidget);
-  });
-
-  shellTest('a linked range inside a past month rings that month', (
-    tester,
-  ) async {
-    final engine = await openEngine(tester);
-    await pumpApp(
-      tester,
-      engine,
-      reducedMotion: true,
-      initialLocation: '/transactions?from=2026-11-01&to=2026-11-15',
-      size: _tall,
-      overrides: [ledgerOf(_entries)],
-    );
-    expect(find.bySemanticsLabel('Nov, day 30 of 30'), findsOneWidget);
+    // The choice stays on the page as a chip that takes it back.
+    await tester.tap(find.byKey(const ValueKey('active-date')));
+    await tester.pumpAndSettle();
+    expect(find.text('Spent in December'), findsOneWidget);
   });
 
   shellTest('a payee link names the payee it sums', (tester) async {
@@ -411,12 +415,9 @@ void main() {
         ]),
       ],
     );
-    final chip = find.byKey(const ValueKey('category-salary'));
-    await tester.ensureVisible(chip);
-    await tester.tap(chip);
-    await tester.pumpAndSettle();
+    await _filter(tester, find.byKey(const ValueKey('category-salary')));
     final card = find.byKey(const ValueKey('transactions-month-card'));
-    expect(find.text('1 payment'), findsOneWidget);
+    expect(_count(1), findsOneWidget);
     expect(
       find.descendant(
         of: card,
@@ -560,8 +561,6 @@ void main() {
       final label = tester.widget<Text>(
         find.descendant(of: chip, matching: find.byType(Text)),
       );
-      expect(label.overflow, TextOverflow.ellipsis);
-      expect(label.maxLines, 1);
       return label.data;
     }
 
@@ -685,9 +684,8 @@ void main() {
     // Day headers, and the month card above the list.
     expect(find.text('Tue 8 Dec'), findsWidgets);
     expect(find.text('Tue 1 Dec'), findsOneWidget);
-    expect(find.text('Spent this month'), findsOneWidget);
-    expect(find.text('Dec'), findsOneWidget);
-    expect(find.textContaining('payments'), findsOneWidget);
+    expect(find.text('Spent in December'), findsOneWidget);
+    expect(find.byKey(const ValueKey('transactions-count')), findsOneWidget);
     expect(
       tester.getTopLeft(_row(1)).dy,
       lessThan(tester.getTopLeft(_row(5)).dy),
@@ -714,6 +712,11 @@ void main() {
 
     Finder pill(String key) => find.byKey(ValueKey('category-$key'));
 
+    Future<void> openSheet(WidgetTester tester) async {
+      await tester.tap(find.byKey(const ValueKey('transactions-filter')));
+      await tester.pumpAndSettle();
+    }
+
     shellTest('shown when the ledger has a credit, never other income', (
       tester,
     ) async {
@@ -727,6 +730,7 @@ void main() {
         ),
         entry(id: 2, at: DateTime.utc(2026, 12, 8)),
       ]);
+      await openSheet(tester);
       for (final k in [
         'salary',
         'refund',
@@ -761,6 +765,7 @@ void main() {
           at: DateTime.utc(2026, 12, 8),
         ),
       ]);
+      await openSheet(tester);
       expect(pill('salary'), findsNothing);
       expect(pill('other_income'), findsNothing);
     });
@@ -799,6 +804,7 @@ void main() {
         ),
         entry(id: 5, at: at),
       ]);
+      await openSheet(tester);
       expect(pill('other_income'), findsOneWidget);
       await tester.ensureVisible(pill('other_income'));
       await tester.tap(pill('other_income'));
@@ -826,6 +832,7 @@ void main() {
           at: DateTime.utc(2026, 12, 8),
         ),
       ]);
+      await openSheet(tester);
       expect(pill('other_income'), findsOneWidget);
     });
 
@@ -833,11 +840,75 @@ void main() {
       tester,
     ) async {
       await open(tester, [entry(id: 2, at: DateTime.utc(2026, 12, 8))]);
+      await openSheet(tester);
       expect(pill('salary'), findsNothing);
       expect(pill('food'), findsOneWidget);
-      await tester.tap(find.text('Received'));
+      await tester.tap(find.byKey(const ValueKey('filter-direction-2')));
       await tester.pumpAndSettle();
       expect(pill('salary'), findsOneWidget);
+    });
+  });
+
+  group('the near miss and the sheet', () {
+    Future<void> open(WidgetTester tester) async {
+      final engine = await openEngine(tester);
+      await pumpApp(
+        tester,
+        engine,
+        reducedMotion: true,
+        initialLocation: '/transactions',
+        size: _tall,
+        overrides: [ledgerOf(_entries.where(_isSpend).toList())],
+      );
+    }
+
+    shellTest('nothing received says what was paid and shows it', (
+      tester,
+    ) async {
+      await open(tester);
+      await tester.tap(find.byKey(const ValueKey('transactions-direction-2')));
+      await tester.pumpAndSettle();
+      expect(
+        find.textContaining(RegExp(r'^Nothing received, but \d+ paid$')),
+        findsOneWidget,
+      );
+      expect(find.text('Almost matched'), findsOneWidget);
+      await tester.tap(find.text('Show those'));
+      await tester.pumpAndSettle();
+      expect(find.text('Almost matched'), findsNothing);
+      expect(find.text('Spent in December'), findsOneWidget);
+    });
+
+    shellTest('the sheet counts what its choices leave', (tester) async {
+      await open(tester);
+      await tester.tap(find.byKey(const ValueKey('transactions-filter')));
+      await tester.pumpAndSettle();
+      expect(
+        find.textContaining(RegExp(r'^Show [1-9]\d* payments?$')),
+        findsOneWidget,
+      );
+      await tester.tap(find.byKey(const ValueKey('filter-direction-2')));
+      await tester.pumpAndSettle();
+      expect(find.text('Show 0 payments'), findsOneWidget);
+    });
+
+    shellTest('the calendar button opens the range picker', (tester) async {
+      await open(tester);
+      await tester.tap(find.byKey(const ValueKey('transactions-dates')));
+      await tester.pumpAndSettle();
+      expect(find.byType(FincyDatePicker), findsOneWidget);
+    });
+
+    test('picked dates replace the date preset and keep the rest', () {
+      final picked = const TransactionFilter(
+        date: DatePreset.week,
+        category: 'food',
+      ).withDates(DateTime(2026, 12, 1), DateTime(2026, 12, 3));
+      expect(picked.date, DatePreset.any);
+      expect(picked.category, 'food');
+      expect(picked.from, DateTime.utc(2026, 12, 1));
+      expect(picked.to, DateTime.utc(2026, 12, 3));
+      expect(picked.hasLinkedPart, isTrue);
     });
   });
 
@@ -978,16 +1049,12 @@ void main() {
       expect(card, findsOneWidget);
     });
 
-    shellTest('the search is a lit box and the header scrolls away', (
+    shellTest('the search is one rule and the header scrolls away', (
       tester,
     ) async {
       await open(tester);
-      expect(
-        find.ancestor(of: _search, matching: find.byType(FincyCard)),
-        findsOneWidget,
-      );
       final field = tester.widget<TextField>(_search);
-      expect(field.decoration!.enabledBorder, isA<OutlineInputBorder>());
+      expect(field.decoration!.enabledBorder, isA<UnderlineInputBorder>());
       expect(
         find.ancestor(
           of: find.byType(BackButton),
@@ -1029,47 +1096,41 @@ void main() {
 
     shellTest('category chips', (tester) async {
       await open(tester);
-      await tester.tap(find.byKey(const ValueKey('category-food')));
-      await tester.pumpAndSettle();
+      await _filter(tester, find.byKey(const ValueKey('category-food')));
       expect(find.text('Food'), findsOneWidget);
       expect(_row(3), findsOneWidget);
       expect(_row(1), findsNothing);
 
-      await tester.tap(find.text('All categories'));
-      await tester.pumpAndSettle();
+      // A second tap on the chosen chip takes it back.
+      await _filter(tester, find.byKey(const ValueKey('category-food')));
       expect(_row(1), findsOneWidget);
     });
 
     shellTest('date chips', (tester) async {
       await open(tester);
-      await tester.ensureVisible(find.text('Last month'));
-      await tester.tap(find.text('Last month'));
+      await _filter(tester, find.text('Last month'));
       await tester.pumpAndSettle();
       expect(_row(4), findsOneWidget);
       expect(_row(1), findsNothing);
 
-      await tester.ensureVisible(find.text('This month'));
-      await tester.tap(find.text('This month'));
+      await _filter(tester, find.text('This month'));
       await tester.pumpAndSettle();
       expect(_row(1), findsOneWidget);
       expect(_row(4), findsNothing);
 
-      await tester.ensureVisible(find.text('Last 7 days'));
-      await tester.tap(find.text('Last 7 days'));
+      await _filter(tester, find.text('Last 7 days'));
       await tester.pumpAndSettle();
       expect(_row(1), findsOneWidget);
       expect(_row(2), findsNothing);
 
-      await tester.ensureVisible(find.text('Any date'));
-      await tester.tap(find.text('Any date'));
+      await _filter(tester, find.text('Any date'));
       await tester.pumpAndSettle();
       expect(_row(2), findsOneWidget);
     });
 
     shellTest('filters combine', (tester) async {
       await open(tester);
-      await tester.ensureVisible(find.text('This month'));
-      await tester.tap(find.text('This month'));
+      await _filter(tester, find.text('This month'));
       await tester.tap(find.text('Spent'));
       await tester.enterText(_search, 'zo');
       await tester.pumpAndSettle();
@@ -1117,7 +1178,9 @@ void main() {
         overrides: [ledgerOf(_entries), _premium],
         size: _tall,
       );
-      await tester.tap(find.text('See all'));
+      await tester.ensureVisible(find.byKey(const ValueKey('home-see-all')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('home-see-all')));
       await tester.pumpAndSettle();
       expect(find.text('All transactions'), findsOneWidget);
       expect(tester.widget<TextField>(_search).autofocus, isFalse);
@@ -1152,8 +1215,7 @@ void main() {
       expect(_row(2), findsNothing);
       expect(_row(3), findsNothing);
       Future<void> toggle() async {
-        await tester.ensureVisible(find.text('Unsure'));
-        await tester.tap(find.text('Unsure'));
+        await _filter(tester, find.byKey(const ValueKey('filter-unsure')));
         await tester.pumpAndSettle();
       }
 
@@ -1273,13 +1335,15 @@ void main() {
       );
       await tester.tap(find.byType(BackButton));
       await tester.pumpAndSettle();
-      expect(find.text('Recent'), findsOneWidget);
+      expect(find.byType(HomePage), findsOneWidget);
 
-      await tester.tap(find.text('See all'));
+      await tester.ensureVisible(find.byKey(const ValueKey('home-see-all')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('home-see-all')));
       await tester.pumpAndSettle();
       await tester.tap(find.byType(BackButton));
       await tester.pumpAndSettle();
-      expect(find.text('Recent'), findsOneWidget);
+      expect(find.byType(HomePage), findsOneWidget);
     });
 
     for (final dark in [true, false]) {
@@ -1367,11 +1431,11 @@ void main() {
       expect(_row(2), findsOneWidget);
       expect(_row(3), findsNothing);
       expect(_row(4), findsNothing);
-      expect(find.text('Spent this month'), findsNothing);
+      expect(find.text('Spent in December'), findsNothing);
       expect(find.text('Spent 1–7 Dec'), findsOneWidget);
-      expect(find.text('−₹350'), findsOneWidget);
+      expect(find.text('₹350'), findsOneWidget);
       expect(find.textContaining(RegExp(r' in\b')), findsNothing);
-      expect(find.text('2 payments'), findsOneWidget);
+      expect(_count(2), findsOneWidget);
     });
 
     shellTest('the Received pill totals what came in over the range', (
@@ -1389,7 +1453,9 @@ void main() {
       await tester.tap(find.text('Received'));
       await tester.pumpAndSettle();
       expect(find.text('Received 1–7 Dec'), findsOneWidget);
-      expect(find.text('+₹50,000'), findsNWidgets(2));
+      // The card's figure and the day's total, and the row with its sign.
+      expect(find.text('₹50,000'), findsNWidgets(2));
+      expect(find.text('+₹50,000'), findsOneWidget);
       await tester.tap(find.text('All'));
       await tester.pumpAndSettle();
       expect(find.text('Spent 1–7 Dec'), findsOneWidget);
@@ -1427,7 +1493,7 @@ void main() {
       );
       await tester.tap(find.byKey(const ValueKey('transactions-linked-chip')));
       await tester.pumpAndSettle();
-      expect(find.text('Spent this month'), findsOneWidget);
+      expect(find.text('Spent in December'), findsOneWidget);
     });
 
     shellTest('fits 320 dp at 200% text', (tester) async {
@@ -1492,20 +1558,17 @@ void main() {
     ) async {
       final seen = await open(tester);
       expect(line, findsNothing);
-      await tester.ensureVisible(find.text('Last month'));
-      await tester.tap(find.text('Last month'));
+      await _filter(tester, find.text('Last month'));
       await tester.pumpAndSettle();
       expect(line, findsOneWidget);
       expect(seen.last, (
         fromUtc: istDayStartUtc(2026, 11, 1),
         toUtc: istDayStartUtc(2026, 12, 1),
       ));
-      await tester.ensureVisible(find.text('This month'));
-      await tester.tap(find.text('This month'));
+      await _filter(tester, find.text('This month'));
       await tester.pumpAndSettle();
       expect(line, findsNothing);
-      await tester.ensureVisible(find.text('Last 7 days'));
-      await tester.tap(find.text('Last 7 days'));
+      await _filter(tester, find.text('Last 7 days'));
       await tester.pumpAndSettle();
       expect(line, findsNothing);
     });

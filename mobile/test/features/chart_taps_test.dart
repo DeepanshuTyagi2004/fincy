@@ -1,15 +1,18 @@
 import 'package:fincy/app/auth/entitlement.dart';
 import 'package:fincy/app/providers.dart';
 import 'package:fincy/app/routes.dart';
+import 'package:fincy/features/transaction/payment_detail_parts.dart';
 import 'package:fincy/features/budgets/budget_providers.dart';
 import 'package:fincy/features/insights/insights_providers.dart';
 import 'package:fincy/features/premium/trends_data.dart';
 import 'package:fincy/features/sorting/sorting_providers.dart';
 import 'package:fincy/features/transactions/transaction_filter.dart';
 import 'package:fincy/widgets/chart_tap.dart';
-import 'package:fincy/widgets/dot_matrix.dart';
+import 'package:fincy/widgets/drag_line_chart.dart';
 import 'package:fincy_engine/fincy_engine.dart';
+import 'package:fincy/features/insights/compare_periods.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/semantics.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart' show AsyncData;
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
@@ -103,43 +106,39 @@ void main() {
   });
 
   group('tap opens', () {
-    shellTest('the habits heatmap opens payments of that weekday and band', (
+    shellTest('a habits grid cell opens that weekday and part of the day', (
       tester,
     ) async {
       await _open(tester, Routes.insightsHabits, overrides: _habitsOverrides());
-      // Wednesday (row 2), band 3, in the dot columns right of the labels.
-      final r = tester.getRect(find.byType(ChartTap));
-      await tester.tapAt(
-        Offset(
-          r.left + 30 + (r.width - 30) * 3.5 / 12,
-          r.top + r.height * 2.5 / 7,
-        ),
-      );
+      // Wednesday, noon.
+      await tester.tap(find.byKey(const ValueKey('heat-3-1')));
       await tester.pumpAndSettle();
       expect(
         _where(tester),
-        Routes.transactionsFiltered(
-          from: DateTime.utc(2026, 10),
-          to: DateTime.utc(2026, 12, 9),
+        periodListRoute(
+          heatmapRange(DateTime.utc(2026, 12, 9, 6)),
           weekday: 3,
-          band: 3,
-          spentOnly: true,
+          insight: const InsightFilters(dayPart: DayPart.afternoon),
         ),
       );
     });
 
-    shellTest('the heatmap gives a screen reader the peak cell', (
+    shellTest('a habits grid cell is a button for a screen reader', (
       tester,
     ) async {
       final semantics = tester.ensureSemantics();
       await _open(tester, Routes.insightsHabits, overrides: _habitsOverrides());
-      tester.semantics.tap(find.semantics.byHint('Opens these payments'));
+      tester.semantics.tap(
+        find.semantics.byPredicate(
+          (n) => n.label.startsWith('Friday, Evening'),
+        ),
+      );
       await tester.pumpAndSettle();
-      expect(_where(tester), contains('weekday=5&band=7'));
+      expect(_where(tester), contains('weekday=5'));
       semantics.dispose();
     });
 
-    shellTest('the trends bars open the calendar of that month', (
+    shellTest('the trends line and its row open the calendar of that month', (
       tester,
     ) async {
       final rig = await PremiumRig.create();
@@ -162,7 +161,15 @@ void main() {
           ),
         ],
       );
-      await _tapChart(tester, .01, .5);
+      // A tap at the start of the line picks January; its row opens it.
+      final line = tester.getRect(find.byType(DragLineChart).first);
+      await tester.tapAt(line.centerLeft + const Offset(1, 0));
+      await tester.pumpAndSettle();
+      final open = find.byKey(const ValueKey('trends-open-month'));
+      await tester.ensureVisible(open);
+      await tester.pumpAndSettle();
+      await tester.tap(open);
+      await tester.pumpAndSettle();
       expect(_where(tester), Routes.calendarOf(2026, 1));
     });
 
@@ -190,7 +197,9 @@ void main() {
           ),
         ],
       );
-      tester.semantics.tap(find.semantics.byHint('Opens the calendar'));
+      tester.semantics.tap(
+        find.semantics.byPredicate((n) => n.label.startsWith('Open December')),
+      );
       await tester.pumpAndSettle();
       expect(_where(tester), Routes.calendarOf(2026, 12));
       semantics.dispose();
@@ -205,7 +214,15 @@ void main() {
           compareProvider.overrideWith((ref, query) async => _compare()),
         ],
       );
-      tester.semantics.tap(find.semantics.byLabel('2'));
+      // Stepping the chart picks a day; its row opens it.
+      tester.semantics.performAction(
+        find.semantics.byPredicate(
+          (n) => n.label.startsWith('Spending so far'),
+        ),
+        SemanticsAction.decrease,
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('compare-day')));
       await tester.pumpAndSettle();
       expect(_where(tester), Routes.calendarOf(2026, 12, day: 2));
       semantics.dispose();
@@ -228,7 +245,7 @@ void main() {
       semantics.dispose();
     });
 
-    shellTest('the compare ring opens the period spend list', (tester) async {
+    shellTest('the compare totals open the period spend list', (tester) async {
       await _open(
         tester,
         '/insights/compare',
@@ -272,7 +289,7 @@ void main() {
       );
     });
 
-    shellTest('a salary week column opens that week of the last cycle', (
+    shellTest('a salary week row opens that week of the last cycle', (
       tester,
     ) async {
       await _open(
@@ -293,8 +310,9 @@ void main() {
         ],
         size: _tall,
       );
-      final r = tester.getRect(find.byType(ChartTap).last);
-      await tester.tapAt(Offset(r.left + r.width * .4, r.center.dy));
+      final week = find.byKey(const ValueKey('salary-week-2'));
+      await tester.ensureVisible(week);
+      await tester.tap(week);
       await tester.pumpAndSettle();
       expect(
         _where(tester),
@@ -325,13 +343,15 @@ void main() {
         ],
         size: _tall,
       );
-      tester.semantics.tap(find.semantics.byHint('Opens these payments').last);
+      tester.semantics.tap(
+        find.semantics.byPredicate((n) => n.label.startsWith('Week 1 ')),
+      );
       await tester.pumpAndSettle();
       expect(_where(tester), contains('from=2026-12-01&to=2026-12-07'));
       semantics.dispose();
     });
 
-    shellTest('the save more gauge opens the payments behind the tips', (
+    shellTest('the save more total opens the payments behind the tips', (
       tester,
     ) async {
       SavingsTip tip(String subject, List<int> ids) => SavingsTip(
@@ -360,6 +380,8 @@ void main() {
         ],
         size: _tall,
       );
+      await tester.ensureVisible(find.byKey(const ValueKey('save-outcome')));
+      await tester.pumpAndSettle();
       await _tapChart(tester, .5, .5);
       expect(
         _where(tester),
@@ -367,7 +389,7 @@ void main() {
       );
     });
 
-    shellTest('the compare day card opens the calendar for that day', (
+    shellTest('the compare chart opens the calendar for that day', (
       tester,
     ) async {
       await _open(
@@ -377,9 +399,12 @@ void main() {
           compareProvider.overrideWith((ref, query) async => _compare()),
         ],
       );
-      final day = find.text('2');
-      await tester.ensureVisible(day);
-      await tester.tap(day);
+      final chart = tester.getRect(find.byType(DragLineChart));
+      await tester.tapAt(chart.center);
+      await tester.pumpAndSettle();
+      final row = find.byKey(const ValueKey('compare-day'));
+      await tester.ensureVisible(row);
+      await tester.tap(row);
       await tester.pumpAndSettle();
       expect(_where(tester), Routes.calendarOf(2026, 12, day: 2));
     });
@@ -435,7 +460,7 @@ void main() {
       tester,
     ) async {
       await _open(tester, Routes.insights);
-      await tester.tap(find.byType(DotMatrix).first);
+      await tester.tap(find.byKey(const ValueKey('insights-total')));
       await tester.pumpAndSettle();
       expect(_where(tester), Routes.calendarOf(2026, 12));
     });
@@ -453,8 +478,11 @@ void main() {
           ]),
         ],
       );
-      await _tapChart(tester, .001, .5);
-      expect(_where(tester), Routes.calendarOf(2026, 11, day: 1));
+      await tester.ensureVisible(find.byType(PayeeMonth));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byType(PayeeMonth));
+      await tester.pumpAndSettle();
+      expect(_where(tester), Routes.calendarOf(2026, 11, day: 10));
     });
   });
 

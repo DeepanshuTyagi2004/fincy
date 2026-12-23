@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:fincy/features/insights/insights_page.dart';
 import 'package:fincy/app/routes.dart';
 import 'package:fincy/features/home/home_page.dart';
 import 'package:fincy/features/linked/linked_group_widgets.dart';
@@ -101,9 +102,9 @@ LinkedSilverButton _clubButton(WidgetTester tester) => tester.widget(_club);
 
 void main() {
   group('Review button', () {
-    shellTest('shows on the Home row and opens the review', (tester) async {
-      await _open(tester, messages: _ravi(), location: Routes.home);
-      expect(find.byType(HomePage), findsOneWidget);
+    shellTest('shows on the Insights row and opens the review', (tester) async {
+      await _open(tester, messages: _ravi(), location: Routes.insights);
+      expect(find.byType(InsightsPage), findsOneWidget);
       expect(_review, findsOneWidget);
       expect(_text('Review'), findsOneWidget);
       expect(
@@ -117,7 +118,7 @@ void main() {
     });
 
     shellTest('is absent on Home when nothing waits', (tester) async {
-      await _open(tester, location: Routes.home);
+      await _open(tester, location: Routes.insights);
       expect(_review, findsNothing);
     });
 
@@ -144,7 +145,7 @@ void main() {
       expect(_text('1 of 2'), findsOneWidget);
       // Newest group first.
       expect(_text('ASHA NAIR'), findsOneWidget);
-      expect(_text('AN'), findsOneWidget);
+      expect(_text('A'), findsOneWidget);
       expect(find.byKey(const ValueKey('linked-hero-net')), findsOneWidget);
       expect(
         find.byKey(const ValueKey('linked-total-received')),
@@ -154,9 +155,9 @@ void main() {
       expect(_text('Payments in this group'), findsOneWidget);
       expect(_text('Received from ASHA NAIR'), findsOneWidget);
       expect(_text('Paid to ASHA NAIR'), findsOneWidget);
-      expect(_text('Club 2'), findsOneWidget);
+      expect(_text('Count 2 as one'), findsWidgets);
       expect(
-        find.descendant(of: _keep, matching: _text('Keep separate')),
+        find.descendant(of: _keep, matching: _text('Keep apart')),
         findsOneWidget,
       );
       expect(tester.getSize(_club).height, greaterThanOrEqualTo(48));
@@ -180,10 +181,10 @@ void main() {
 
     shellTest('the side previews say what each swipe does', (tester) async {
       await _open(tester, messages: [..._ravi(), ..._other('ASHA NAIR', '99')]);
-      expect(_text('Count on their own'), findsOneWidget);
-      expect(_text('2 payments'), findsOneWidget);
+      expect(_text('Keep apart'), findsWidgets);
+      expect(_text('Count 2 as one'), findsWidgets);
       await _tap(tester, find.byKey(const ValueKey('review-select-all')));
-      expect(_text('0 payments'), findsOneWidget);
+      expect(_text('Pick 2 or more'), findsOneWidget);
     });
 
     shellTest('club sends only the ticked payments and the counter moves', (
@@ -199,11 +200,11 @@ void main() {
       expect(_text('RAVI KUMAR'), findsOneWidget);
       final ravi = (await _groups(tester, engine)).single;
       expect(ravi.members, hasLength(3));
-      expect(_text('Club 3'), findsOneWidget);
+      expect(_text('Count 3 as one'), findsWidgets);
 
       final dropped = ravi.members.first.id;
       await _tap(tester, find.byKey(ValueKey('linked-check-$dropped')));
-      expect(_text('Club 2'), findsOneWidget);
+      expect(_text('Count 2 as one'), findsWidgets);
       await _tap(tester, _club);
 
       final detail = (await tester.runAsync(
@@ -227,7 +228,7 @@ void main() {
       final row = find.byKey(ValueKey('review-member-${s.id}-$id'));
       await _tap(tester, find.byKey(ValueKey('linked-check-$id')));
       expect(find.byType(LinkedReviewPage), findsOneWidget);
-      expect(_text('Club 2'), findsOneWidget);
+      expect(_text('Count 2 as one'), findsWidgets);
 
       await _tap(tester, row);
       expect(find.byType(LinkedReviewPage), findsNothing);
@@ -236,7 +237,7 @@ void main() {
       await tester.pageBack();
       await tester.pumpAndSettle();
       expect(find.byType(LinkedReviewPage), findsOneWidget);
-      expect(_text('Club 2'), findsOneWidget);
+      expect(_text('Count 2 as one'), findsWidgets);
       expect(_text('1 of 1'), findsOneWidget);
     });
 
@@ -269,12 +270,12 @@ void main() {
       expect(deck.canSwipe!(s, SwipeDirection.right), isFalse);
       expect(deck.canSwipe!(s, SwipeDirection.left), isTrue);
       expect(deck.blockedHint!(s, SwipeDirection.right), 'Pick 2 or more');
-      expect(deck.leftLabel, 'Keep separate');
-      expect(deck.rightLabel, 'Club');
+      expect(deck.leftLabel, 'Keep apart');
+      expect(deck.rightLabel, 'Count as one');
 
       await _tap(tester, toggle);
       expect(_clubButton(tester).onTap, isNotNull);
-      expect(_text('Club 2'), findsOneWidget);
+      expect(_text('Count 2 as one'), findsWidgets);
     });
 
     shellTest('a suggestion that arrives mid-review joins at the end', (
@@ -423,17 +424,17 @@ void main() {
         );
         expect(tester.takeException(), isNull);
         expect(_club, findsOneWidget);
-        expect(find.bySemanticsLabel('Keep separate'), findsOneWidget);
-        expect(find.bySemanticsLabel('Club 2'), findsOneWidget);
+        expect(find.bySemanticsLabel('Keep apart'), findsWidgets);
+        expect(find.bySemanticsLabel('Count 2 as one'), findsWidgets);
         expect(find.bySemanticsLabel(RegExp('1 of 2')), findsOneWidget);
       });
     }
 
-    shellTest('the Home row fits at 320 dp and 2.0 text', (tester) async {
+    shellTest('the Insights row fits at 320 dp and 2.0 text', (tester) async {
       await _open(
         tester,
         messages: _ravi(),
-        location: Routes.home,
+        location: Routes.insights,
         size: smallPhone,
         textScale: 2,
       );

@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:fincy_engine/fincy_engine.dart';
@@ -7,13 +8,17 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../app/categories.dart';
 import '../../app/providers.dart';
 import '../../app/theme/category_tokens.dart';
+import '../../app/theme/control_tokens.dart';
+import '../../app/theme/pigments.dart';
 import '../../app/theme/fincy_colors.dart';
 import '../../app/theme/tokens.dart';
+import '../../app/theme/txn_tokens.dart';
 import '../../l10n/gen/app_localizations.dart';
 import '../../widgets/fincy_bottom_sheet.dart';
+import '../../widgets/control_tap.dart';
 import '../../widgets/fincy_button.dart';
-import '../../widgets/fincy_card.dart';
 import '../../widgets/list_row.dart';
+import '../../widgets/silk.dart';
 
 /// Why a category or subcategory name was refused.
 String categoryProblemText(AppLocalizations l10n, CategoryProblem problem) =>
@@ -45,9 +50,9 @@ class CategoryNameField extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final text = Theme.of(context).textTheme;
     final l10n = AppLocalizations.of(context);
     final colors = context.fincyColors;
-    final text = Theme.of(context).textTheme;
     return TextField(
       key: fieldKey,
       controller: controller,
@@ -67,6 +72,8 @@ class CategoryNameField extends StatelessWidget {
           ),
       decoration: InputDecoration(
         labelText: l10n.categoryNameLabel,
+        floatingLabelBehavior: FloatingLabelBehavior.always,
+        hintText: l10n.categoryNameHint(maxCategoryNameLength),
         errorText: error,
       ),
     );
@@ -163,6 +170,7 @@ class _CategoryEditorState extends ConsumerState<_CategoryEditor> {
           _saving = false;
           _error = categoryProblemText(l10n, e.problem);
         });
+        _showError();
       }
     } on Object {
       if (mounted) {
@@ -170,9 +178,13 @@ class _CategoryEditorState extends ConsumerState<_CategoryEditor> {
           _saving = false;
           _error = l10n.profileActionFailed;
         });
+        _showError();
       }
     }
   }
+
+  /// The button is at the foot of a tall sheet; the refusal is at its top.
+  void _showError() => unawaited(Scrollable.ensureVisible(context));
 
   Future<CustomCategory> _rename(
     FincyEngine engine,
@@ -195,41 +207,23 @@ class _CategoryEditorState extends ConsumerState<_CategoryEditor> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final colors = context.fincyColors;
-    final text = Theme.of(context).textTheme;
     final brightness = Theme.of(context).brightness;
-    final tint = CategoryPalette.of(brightness, _colour);
+    final name = _name.text.trim();
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
+        _Preview(
+          name: name.isEmpty ? l10n.categoryEditorNewTitle : name,
+          icon: kCategoryIcons[_icon] ?? Icons.category_outlined,
+          colour: _colour,
+        ),
+        const SizedBox(height: Space.s16),
         CategoryNameField(
           fieldKey: const ValueKey('category-name'),
           controller: _name,
           error: _error,
           onChanged: () => setState(() => _error = null),
         ),
-        const SizedBox(height: Space.s8),
-        Text(l10n.categoryIconTitle, style: text.titleSmall),
-        const SizedBox(height: Space.s8),
-        _ChoiceGrid(
-          children: [
-            for (final key in kCategoryIcons.keys)
-              _Choice(
-                key: ValueKey('cat-icon-$key'),
-                label: l10n.categoryIconOption(
-                  kCategoryIcons.keys.toList().indexOf(key) + 1,
-                ),
-                selected: key == _icon,
-                onTap: () => setState(() => _icon = key),
-                child: Icon(
-                  kCategoryIcons[key],
-                  size: Sizes.tileIcon,
-                  color: key == _icon ? tint : colors.text2,
-                ),
-              ),
-          ],
-        ),
-        const SizedBox(height: Space.s16),
-        Text(l10n.categoryColourTitle, style: text.titleSmall),
         const SizedBox(height: Space.s8),
         _ChoiceGrid(
           children: [
@@ -239,23 +233,111 @@ class _CategoryEditorState extends ConsumerState<_CategoryEditor> {
                 label: l10n.categoryColourOption(i + 1),
                 selected: i == _colour,
                 onTap: () => setState(() => _colour = i),
-                child: Icon(
-                  i == _colour
-                      ? Icons.check_circle_rounded
-                      : Icons.circle_rounded,
-                  size: Sizes.tileIcon,
-                  color: CategoryPalette.of(brightness, i),
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    border: i == _colour
+                        ? Border.all(
+                            color: colors.text,
+                            width: ControlTokens.stroke,
+                          )
+                        : null,
+                  ),
+                  child: Padding(
+                    padding: const EdgeInsets.all(Space.s4),
+                    child: DecoratedBox(
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        color: CategoryPalette.of(brightness, i),
+                      ),
+                      child: const SizedBox.square(dimension: Sizes.tileIcon),
+                    ),
+                  ),
+                ),
+              ),
+          ],
+        ),
+        const SizedBox(height: Space.s16),
+        _ChoiceGrid(
+          children: [
+            for (final (i, key) in kCategoryIcons.keys.indexed)
+              _Choice(
+                key: ValueKey('cat-icon-$key'),
+                label: l10n.categoryIconOption(i + 1),
+                selected: key == _icon,
+                onTap: () => setState(() => _icon = key),
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    color: key == _icon ? colors.text : null,
+                    borderRadius: BorderRadius.circular(Radii.tile),
+                  ),
+                  child: Center(
+                    child: Icon(
+                      kCategoryIcons[key],
+                      size: Sizes.tileIcon,
+                      color: key == _icon ? colors.page : colors.text,
+                    ),
+                  ),
                 ),
               ),
           ],
         ),
         const SizedBox(height: Space.s24),
         FincyButton(
-          label: l10n.categorySave,
+          label: l10n.categorySaveAction,
           busy: _saving,
           onPressed: _saving ? null : _save,
         ),
       ],
+    );
+  }
+}
+
+/// The category as it will look: its silk, icon and name.
+class _Preview extends StatelessWidget {
+  const _Preview({
+    required this.name,
+    required this.icon,
+    required this.colour,
+  });
+
+  final String name;
+  final IconData icon;
+  final int colour;
+
+  @override
+  Widget build(BuildContext context) {
+    final brightness = Theme.of(context).brightness;
+    final pigment = Pigments.custom[colour % Pigments.custom.length];
+    final ink = brightness == Brightness.light
+        ? Pigments.onDeep
+        : Pigments.onBright;
+    return ExcludeSemantics(
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(Radii.card),
+        child: Silk(
+          pigment: pigment,
+          cover: true,
+          child: Padding(
+            padding: const EdgeInsets.all(Space.screen),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              spacing: Space.s32,
+              children: [
+                Icon(icon, color: ink),
+                Text(
+                  name,
+                  maxLines: TxnTokens.cardWordLines,
+                  overflow: TextOverflow.ellipsis,
+                  style: Theme.of(
+                    context,
+                  ).textTheme.headlineSmall!.copyWith(color: ink),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
     );
   }
 }
@@ -282,10 +364,9 @@ class _Choice extends StatelessWidget {
     excludeSemantics: true,
     label: label,
     onTap: onTap,
-    child: FincyCard(
-      radius: Radii.pill,
-      selected: selected,
+    child: ControlTap(
       onTap: onTap,
+      radius: Radii.tile,
       child: Center(child: child),
     ),
   );
@@ -333,9 +414,9 @@ class _DeleteChoiceState extends State<_DeleteChoice> {
 
   @override
   Widget build(BuildContext context) {
+    final text = Theme.of(context).textTheme;
     final l10n = AppLocalizations.of(context);
     final colors = context.fincyColors;
-    final text = Theme.of(context).textTheme;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [

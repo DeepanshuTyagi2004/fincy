@@ -76,6 +76,9 @@ void main() {
           expect(r.left, greaterThanOrEqualTo(0));
           expect(r.right, lessThanOrEqualTo(size.width));
         }
+        await tester.tap(find.byKey(const ValueKey('link-add')));
+        await tester.pumpAndSettle();
+        expect(tester.takeException(), isNull);
         final remove = tester.getSize(
           find.byKey(const ValueKey('link-remove-1')),
         );

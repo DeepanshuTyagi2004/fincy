@@ -12,6 +12,7 @@ import '../../app/theme/tokens.dart';
 import '../../l10n/gen/app_localizations.dart';
 import '../../widgets/amount_text.dart';
 import '../../widgets/fincy_bottom_sheet.dart';
+import '../../widgets/fincy_button.dart';
 import '../../widgets/fincy_scaffold.dart';
 import '../../widgets/screen_header.dart';
 import '../../widgets/states.dart';
@@ -268,7 +269,7 @@ class _SuggestedBodyState extends ConsumerState<_SuggestedBody>
                 child: Text(
                   all ? l10n.linkedDeselectAll : l10n.linkedSelectAll,
                   style: Theme.of(context).textTheme.labelLarge!.copyWith(
-                    color: colors.accent,
+                    color: colors.text,
                     fontWeight: FontWeight.w600,
                   ),
                 ),
@@ -302,7 +303,6 @@ class _SuggestedBodyState extends ConsumerState<_SuggestedBody>
           label: canClub
               ? l10n.linkedClubPayments(ticked.length)
               : l10n.linkedPickTwoMore,
-          icon: canClub ? Icons.link_rounded : null,
           onTap: canClub && !answering
               ? () => answer(
                   group.id,
@@ -371,29 +371,6 @@ class _ClubbedBodyState extends ConsumerState<_ClubbedBody>
               key: ValueKey('linked-member-${m.id}'),
               entry: m,
               title: linkedPaymentTitle(l10n, m, group.counterparty),
-              trailing: IconButton(
-                key: ValueKey('link-remove-${m.id}'),
-                tooltip: l10n.linkedRemovePayment,
-                padding: EdgeInsets.zero,
-                constraints: const BoxConstraints(
-                  minWidth: Space.minTarget,
-                  minHeight: Space.minTarget,
-                ),
-                icon: Icon(
-                  Icons.close,
-                  size: PatternTokens.memberCloseIconSize,
-                  color: context.fincyColors.text3,
-                ),
-                onPressed: answering
-                    ? null
-                    : () => answer(
-                        group.id,
-                        (e) => e.editGroup(
-                          group.id,
-                          memberTxnIds: _ids..remove(m.id),
-                        ),
-                      ),
-              ),
             ),
           ),
         _Note(l10n.linkedClubbedNote),
@@ -401,31 +378,90 @@ class _ClubbedBodyState extends ConsumerState<_ClubbedBody>
       bar: LinkedBottomBar(
         ghost: LinkedOutlineButton(
           key: const ValueKey('link-unclub'),
-          label: l10n.linkedUnclub,
+          label: l10n.linkedCountSeparately,
           onTap: answering
               ? null
               : () => answer(group.id, (e) => e.unclub(group.id)),
         ),
         primary: LinkedSilverButton(
           key: const ValueKey('link-add'),
-          label: l10n.linkedAddPayment,
-          icon: Icons.add,
-          onTap: answering ? null : _add,
+          label: l10n.linkedAddOrRemove,
+          onTap: answering ? null : _members,
         ),
       ),
     );
   }
 
-  Future<void> _add() async {
-    final picked = await showFincyBottomSheet<int>(
+  /// The sheet hands back one change: a payment to add, or one to remove.
+  Future<void> _members() async {
+    final change = await showFincyBottomSheet<({int id, bool add})>(
       context,
-      title: AppLocalizations.of(context).linkedAddTitle,
-      builder: (_) => _Candidates(groupId: group.id),
+      title: AppLocalizations.of(context).linkedPaymentsIn,
+      builder: (_) => _Members(group: group),
     );
-    if (picked == null || !mounted) return;
+    if (change == null || !mounted) return;
     await answer(
       group.id,
-      (e) => e.editGroup(group.id, memberTxnIds: {..._ids, picked}),
+      (e) => e.editGroup(
+        group.id,
+        memberTxnIds: change.add
+            ? {..._ids, change.id}
+            : (_ids..remove(change.id)),
+      ),
+    );
+  }
+}
+
+/// The group's payments, each with a way out, and the ones that can join.
+class _Members extends StatelessWidget {
+  const _Members({required this.group});
+
+  final LinkSuggestion group;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        for (final m in group.members)
+          Row(
+            children: [
+              Expanded(
+                child: LinkedPaymentRow(
+                  entry: m,
+                  title: linkedPaymentTitle(l10n, m, group.counterparty),
+                ),
+              ),
+              const SizedBox(width: Space.s8),
+              Semantics(
+                container: true,
+                button: true,
+                label: l10n.linkedRemovePayment,
+                excludeSemantics: true,
+                onTap: () => Navigator.pop(context, (id: m.id, add: false)),
+                child: FincyButton(
+                  key: ValueKey('link-remove-${m.id}'),
+                  label: l10n.linkedRemove,
+                  kind: FincyButtonKind.secondary,
+                  expand: false,
+                  onPressed: () =>
+                      Navigator.pop(context, (id: m.id, add: false)),
+                ),
+              ),
+            ],
+          ),
+        const SizedBox(height: Space.s24),
+        Semantics(
+          header: true,
+          child: Text(
+            l10n.linkedAddTitle,
+            style: Theme.of(context).textTheme.headlineSmall,
+          ),
+        ),
+        const SizedBox(height: Space.s8),
+        _Candidates(groupId: group.id),
+      ],
     );
   }
 }
@@ -500,8 +536,9 @@ class _Candidates extends ConsumerWidget {
                   minWidth: Space.minTarget,
                   minHeight: Space.minTarget,
                 ),
-                icon: Icon(Icons.add_circle_outline, color: colors.accent),
-                onPressed: () => Navigator.of(context).pop(c.id),
+                icon: Icon(Icons.add_circle_outline, color: colors.text),
+                onPressed: () =>
+                    Navigator.of(context).pop((id: c.id, add: true)),
               ),
             ],
           ),

@@ -23,7 +23,7 @@ Future<void> _save(WidgetTester tester, String name) async {
   await tester.pump();
   final save = find.descendant(
     of: find.byType(BottomSheet),
-    matching: find.text('Save'),
+    matching: find.text('Save category'),
   );
   await tester.ensureVisible(save);
   await tester.pump();
@@ -40,7 +40,7 @@ void main() {
   ) async {
     final engine = await openEngine(tester, messages: sampleMessages);
     await pumpApp(tester, engine, initialLocation: '/txn/3');
-    await tester.tap(find.text('Change category'));
+    await tester.tap(find.byKey(const ValueKey('txn-category')));
     await tester.pumpAndSettle();
     await _tap(tester, find.byKey(const ValueKey('cat-new')));
     await _save(tester, 'Hobby');
@@ -62,7 +62,7 @@ void main() {
     ))!;
     await pumpApp(tester, engine, initialLocation: '/txn/3');
     await settleReal(tester);
-    await tester.tap(find.text('Change category'));
+    await tester.tap(find.byKey(const ValueKey('txn-category')));
     await tester.pumpAndSettle();
     // The user's own categories are a pill row under the search, not rows.
     expect(find.byKey(ValueKey('cat-${made.id}')), findsNothing);
@@ -102,7 +102,7 @@ void main() {
           .first,
     );
     expect(find.byKey(ValueKey('add-cat-${made.id}')), findsOneWidget);
-    await tester.tap(find.byKey(const ValueKey('key-5')));
+    await tester.tap(find.byKey(const ValueKey('amount-key-5')));
     await tester.pump();
     await tester.tap(find.byKey(const ValueKey('add-save')));
     await tester.runAsync(
@@ -204,6 +204,8 @@ void main() {
       size: const Size(390, 1600),
     );
     await settleReal(tester);
+    await tester.tap(find.byKey(const ValueKey('transactions-filter')));
+    await tester.pumpAndSettle();
     final pill = find.byKey(ValueKey('category-${made.id}'));
     await tester.ensureVisible(pill);
     await tester.tap(pill);

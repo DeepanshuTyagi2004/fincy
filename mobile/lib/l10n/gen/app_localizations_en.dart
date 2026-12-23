@@ -97,28 +97,28 @@ class AppLocalizationsEn extends AppLocalizations {
   String get homeErrorRetry => 'Try again';
 
   @override
-  String get homeEmptyTitle => 'No transactions yet';
+  String get homeEmptyTitle => 'Nothing spent yet';
 
   @override
   String get homeEmptyMessage =>
-      'New bank messages show up here once Fincy has read them.';
+      'Your next payment shows up here by itself. You can also add one.';
 
   @override
-  String get homeEmptyAdd => 'Add a transaction';
+  String get homeEmptyAdd => 'Add a payment';
 
   @override
   String get homeEmptyIos =>
       'Add a payment by hand, link Gmail or import a bank statement to start.';
 
   @override
-  String get homePermissionTitle => 'Allow SMS access';
+  String get homePermissionTitle => 'Let Fincy read bank messages';
 
   @override
   String get homePermissionMessage =>
-      'Fincy reads your bank messages on this phone to find your transactions.';
+      'They stay on this phone. Without them you add payments by hand.';
 
   @override
-  String get homePermissionAction => 'Allow SMS access';
+  String get homePermissionAction => 'Turn on';
 
   @override
   String get homeImportFailedTitle => 'Couldn\'t check new messages';
@@ -2377,7 +2377,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get splitsNoExpenses => 'No expenses in this group yet.';
 
   @override
-  String get splitsGroupSplit => 'Split a bill';
+  String get splitsGroupSplit => 'Add a split';
 
   @override
   String get splitsNotFoundTitle => 'Not found';
@@ -4751,9 +4751,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get linkedChip => 'Linked?';
 
   @override
-  String get linkedClub => 'Club';
-
-  @override
   String get linkedKeepSeparate => 'Keep separate';
 
   @override
@@ -6454,10 +6451,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get statementImportTitle => 'Import statement';
 
   @override
-  String get statementImportIntro =>
-      'Pick a bank statement PDF. Fincy reads it on this phone and adds the payments it is missing. The file and its text are not kept or sent anywhere.';
-
-  @override
   String get statementImportPick => 'Choose PDF';
 
   @override
@@ -6482,11 +6475,11 @@ class AppLocalizationsEn extends AppLocalizations {
   String get statementImportTryAgain => 'Choose another PDF';
 
   @override
-  String get statementPasswordTitle => 'Statement password';
+  String get statementPasswordTitle => 'This statement has a password';
 
   @override
   String get statementPasswordBody =>
-      'This PDF is locked. Fincy uses the password once to open it and does not keep it.';
+      'Banks often use your birth date or customer number. It is used once and not kept.';
 
   @override
   String get statementPasswordWrong => 'That password did not work. Try again.';
@@ -6495,7 +6488,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get statementPasswordHint => 'Password';
 
   @override
-  String get statementPasswordOpen => 'Unlock';
+  String get statementPasswordOpen => 'Open statement';
 
   @override
   String get statementBankChoose => 'Choose your bank';
@@ -6512,11 +6505,6 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String statementPeriod(String from, String to) {
     return '$from to $to';
-  }
-
-  @override
-  String statementCounts(int already, int added) {
-    return '$already already in Fincy · $added new';
   }
 
   @override
@@ -7689,4 +7677,533 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get addWhoFrom => 'Who from, or a note';
+
+  @override
+  String askTitle(String amount, String category) {
+    return '$amount for $category?';
+  }
+
+  @override
+  String askTitleNoGuess(String amount) {
+    return '$amount, what was it?';
+  }
+
+  @override
+  String askYesCategory(String category) {
+    return 'Yes, $category';
+  }
+
+  @override
+  String askPayments(int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$n payments',
+      one: '1 payment',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String askToAnswer(int n) {
+    return '$n to answer';
+  }
+
+  @override
+  String askLinkTitle(int n, String name) {
+    return '$n payments with $name';
+  }
+
+  @override
+  String askLinkBody(String net) {
+    return 'Count these as one? $net.';
+  }
+
+  @override
+  String get askCountAsOne => 'Count as one';
+
+  @override
+  String get askKeepApart => 'Keep apart';
+
+  @override
+  String get askSeeLinked => 'See them';
+
+  @override
+  String get askSeeAllLinked => 'All linked';
+
+  @override
+  String askGapReceived(String amount) {
+    return '$amount came in without a message';
+  }
+
+  @override
+  String askGapSpent(String amount) {
+    return '$amount went out without a message';
+  }
+
+  @override
+  String askGapAccount(String bank, String account) {
+    return '$bank ••$account';
+  }
+
+  @override
+  String homeWaveSpent(String month) {
+    return 'Spending by day in $month';
+  }
+
+  @override
+  String homeWaveReceived(String month) {
+    return 'Money received by day in $month';
+  }
+
+  @override
+  String homeDayValue(String date, String amount) {
+    return '$date, $amount';
+  }
+
+  @override
+  String homeDayPayments(int n, String date) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$n payments on $date',
+      one: '1 payment on $date',
+      zero: 'No payments on $date',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get homeWholeMonth => 'Whole month';
+
+  @override
+  String get homeAllPayments => 'All payments';
+
+  @override
+  String get homeOwedLabel => 'Owed to you';
+
+  @override
+  String get homeReadingTitle => 'Reading your messages';
+
+  @override
+  String homeReadingCount(int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$n messages read',
+      one: '1 message read',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get homeReadingWords => 'Totals appear when Fincy has read them all.';
+
+  @override
+  String get homeReadingFoot =>
+      'Messages are read on this phone. Their text never leaves it.';
+
+  @override
+  String get homeErrorBank => 'Bank messages';
+
+  @override
+  String get homeErrorUntouched => 'Untouched';
+
+  @override
+  String get homeErrorSaved => 'Saved payments';
+
+  @override
+  String get homeErrorNotLoading => 'Not loading';
+
+  @override
+  String homeErrorTotals(String month) {
+    return '$month totals';
+  }
+
+  @override
+  String get homeErrorHidden => 'Hidden for now';
+
+  @override
+  String get homeErrorHelp => 'Get help';
+
+  @override
+  String get homeImportStatement => 'Import a statement';
+
+  @override
+  String get chooserSheetTitle => 'Add or split';
+
+  @override
+  String get chooserSplitBill => 'Split a bill';
+
+  @override
+  String get chooserSplitBody => 'Share a payment with people.';
+
+  @override
+  String get chooserAddPayment => 'Add a payment';
+
+  @override
+  String get chooserAddReceived => 'Add money received';
+
+  @override
+  String get inboxEarlier => 'Earlier';
+
+  @override
+  String get inboxNew => 'New';
+
+  @override
+  String get inboxClearTitle => 'Clear the inbox?';
+
+  @override
+  String get inboxClearMessage => 'Your payments stay. Only these notices go.';
+
+  @override
+  String get inboxClearCancel => 'Keep them';
+
+  @override
+  String get inboxArrives => 'These show up here when they happen.';
+
+  @override
+  String get inboxArrivesPayments => 'Payments';
+
+  @override
+  String get inboxArrivesPaymentsWhen => 'As you pay';
+
+  @override
+  String get inboxArrivesPatterns => 'Patterns';
+
+  @override
+  String get inboxArrivesPatternsWhen => 'A new routine';
+
+  @override
+  String calendarCompare(String month) {
+    return 'Compare with $month';
+  }
+
+  @override
+  String get calendarDaySheet => 'One day';
+
+  @override
+  String get calendarDayBefore => 'Day before';
+
+  @override
+  String get calendarDayAfter => 'Day after';
+
+  @override
+  String justPaidOpenCount(int n) {
+    return '$n left';
+  }
+
+  @override
+  String get todayReview => 'Review';
+
+  @override
+  String todayLess(String amount) {
+    return '$amount less than a usual day';
+  }
+
+  @override
+  String todayMore(String amount) {
+    return '$amount more than a usual day';
+  }
+
+  @override
+  String get todaySameAsUsual => 'The same as a usual day';
+
+  @override
+  String get todayBar => 'Today';
+
+  @override
+  String get todayUsualBar => 'Usual';
+
+  @override
+  String todayConfirmed(int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$n payments confirmed.',
+      one: '1 payment confirmed.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String todayDealt(int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$n payments dealt with today.',
+      one: '1 payment dealt with today.',
+    );
+    return '$_temp0 New payments show up here.';
+  }
+
+  @override
+  String get todayTotal => 'Total';
+
+  @override
+  String get todayUsualDay => 'A usual day';
+
+  @override
+  String get balanceAskReceived => 'Did you receive this?';
+
+  @override
+  String get balanceAskSpent => 'Did you spend this?';
+
+  @override
+  String balanceAddAmount(String amount) {
+    return 'Add $amount';
+  }
+
+  @override
+  String get balanceEdit => 'Edit';
+
+  @override
+  String get balanceEditLabel => 'Edit the amount';
+
+  @override
+  String get linkedCountedAsOne => 'Counted as one';
+
+  @override
+  String get linkedKeptApart => 'Kept apart';
+
+  @override
+  String get statementYourStatement => 'Your statement';
+
+  @override
+  String get statementTapToChoose => 'Tap to choose a PDF';
+
+  @override
+  String get statementPrivacy =>
+      'Fincy reads it on this phone. The file and its text are not kept or sent anywhere.';
+
+  @override
+  String statementMissed(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Fincy missed $count payments',
+      one: 'Fincy missed 1 payment',
+      zero: 'Nothing to add',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String statementAlready(int count) {
+    return '$count already in Fincy';
+  }
+
+  @override
+  String get statementChange => 'Change';
+
+  @override
+  String statementUseBank(String bank) {
+    return 'Use $bank';
+  }
+
+  @override
+  String get statementSeePayments => 'See payments';
+
+  @override
+  String get askSeeInvites => 'See invites';
+
+  @override
+  String get homeTabSpent => 'Spent';
+
+  @override
+  String get homeTabReceived => 'Received';
+
+  @override
+  String get homeAddByHand => 'Add by hand';
+
+  @override
+  String get splitsOverallGet => 'Overall you get back';
+
+  @override
+  String get splitsOverallOwe => 'Overall you owe';
+
+  @override
+  String splitsComingGoing(String owed, String owe) {
+    return '$owed coming in, $owe going out';
+  }
+
+  @override
+  String get splitsToCollect => 'To collect';
+
+  @override
+  String get splitsToPay => 'To pay';
+
+  @override
+  String get splitsEveryoneElse => 'Everyone else';
+
+  @override
+  String splitsInvitesWaiting(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count invites are waiting',
+      one: '1 invite is waiting',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get invitesTitle => 'Invites';
+
+  @override
+  String get invitesEmptyTitle => 'No invites';
+
+  @override
+  String get invitesEmptyMessage => 'Invites from your friends show here.';
+
+  @override
+  String invitesJoin(String group) {
+    return 'Join $group';
+  }
+
+  @override
+  String get invitesSplitWithMe => 'Split with me';
+
+  @override
+  String invitesByline(String name, String date) {
+    return '$name · $date';
+  }
+
+  @override
+  String get splitsBalancesButton => 'Balances';
+
+  @override
+  String get splitsSearchHint => 'Title, person or amount';
+
+  @override
+  String get splitsWhoPaid => 'Who paid';
+
+  @override
+  String splitsWhoPaidNamed(String name) {
+    return '$name paid';
+  }
+
+  @override
+  String get splitsAnyone => 'Anyone';
+
+  @override
+  String get splitsDateChip => 'Date';
+
+  @override
+  String get splitsAnyDate => 'Any date';
+
+  @override
+  String get splitsDayToday => 'Today';
+
+  @override
+  String get splitsDayYesterday => 'Yesterday';
+
+  @override
+  String get splitsPickDates => 'Pick dates';
+
+  @override
+  String get splitsUnsettled => 'Unsettled';
+
+  @override
+  String get splitsClearFilters => 'Clear filters';
+
+  @override
+  String get splitsNoMatches => 'No matches';
+
+  @override
+  String get splitsNoMatchesBody => 'Try another search or clear the filters.';
+
+  @override
+  String get splitsNothingUnsettled => 'Nothing is unsettled in this group.';
+
+  @override
+  String get splitsSearchOlder => 'Search older splits';
+
+  @override
+  String get splitsEveryoneSettled => 'Everyone is settled up';
+
+  @override
+  String get splitsEmptyHeadline => 'No open splits';
+
+  @override
+  String get splitsEmptySplitSub => 'From a payment, or type an amount';
+
+  @override
+  String get splitsEmptyGroupSub => 'Trips, flats, anything you share';
+
+  @override
+  String get splitsEmptyInviteTitle => 'Invite friends';
+
+  @override
+  String get splitsEmptyInviteSub => 'You both get 30 days of Premium';
+
+  @override
+  String get splitsAnotherColour => 'Another colour';
+
+  @override
+  String get addPersonAdd => 'Add';
+
+  @override
+  String get inviteEmailSub => 'Choose an address';
+
+  @override
+  String get inviteMoreSub => 'Any app on this phone';
+
+  @override
+  String get balanceGapMessageWhy =>
+      'Your balance changed and no message said why.';
+
+  @override
+  String get linkedCountSeparately => 'Count separately';
+
+  @override
+  String get linkedAddOrRemove => 'Add or remove payments';
+
+  @override
+  String get linkedRemove => 'Remove';
+
+  @override
+  String get linkedKeepApart => 'Keep apart';
+
+  @override
+  String linkedCountAsOne(int count) {
+    return 'Count $count as one';
+  }
+
+  @override
+  String linkedSetsLeft(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count sets left',
+      one: '1 set left',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String linkedSetsLookOne(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count sets of payments look like one',
+      one: '1 set of payments looks like one',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get linkedTotalsWait => 'Your totals do not change until you say so.';
+
+  @override
+  String get linkedReviewThem => 'Review them';
+
+  @override
+  String get linkedAsksHere => 'Fincy asks here when payments look like one.';
+
+  @override
+  String get linkedSeeAllPayments => 'See all payments';
+
+  @override
+  String get linkedCountAsOneHint => 'Count as one';
 }

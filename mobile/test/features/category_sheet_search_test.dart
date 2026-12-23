@@ -2,7 +2,7 @@ import 'package:fincy/app/categories.dart';
 import 'package:fincy/app/subcategories.dart';
 import 'package:fincy/features/categories/category_search.dart';
 import 'package:fincy/features/transaction/category_sheet.dart';
-import 'package:fincy/features/transactions/filter_chip.dart';
+import 'package:fincy/widgets/fincy_chip.dart';
 import 'package:fincy/l10n/gen/app_localizations.dart';
 import 'package:fincy_engine/fincy_engine.dart';
 import 'package:flutter/material.dart';
@@ -145,16 +145,16 @@ void main() {
     ) async {
       await _open(tester, entry(), guess: 'groceries');
       expect(find.text("Fincy's guess"), findsOneWidget);
-      final row = find.byKey(const ValueKey('cat-groceries'));
       expect(
-        find.descendant(of: row, matching: find.text("Fincy's guess")),
+        find.descendant(
+          of: find.byKey(const ValueKey('cat-guess')),
+          matching: find.text('Groceries'),
+        ),
         findsOneWidget,
       );
       expect(
         tester
-            .widget<FilterPill>(
-              find.byKey(const ValueKey('sub-just-groceries')),
-            )
+            .widget<FincyChip>(find.byKey(const ValueKey('sub-just-groceries')))
             .selected,
         isTrue,
       );
@@ -170,7 +170,7 @@ void main() {
       );
       expect(
         tester
-            .widget<FilterPill>(find.byKey(const ValueKey('sub-just-food')))
+            .widget<FincyChip>(find.byKey(const ValueKey('sub-just-food')))
             .selected,
         isTrue,
       );
@@ -186,7 +186,7 @@ void main() {
         answers: answers,
       );
       expect(find.text('Just this payment'), findsNothing);
-      expect(find.byKey(const ValueKey('cat-scope-0')), findsNothing);
+      expect(find.byKey(const ValueKey('cat-scope')), findsNothing);
       expect(
         find.text('This payment has no payee, so only this payment changes.'),
         findsOneWidget,
@@ -271,7 +271,7 @@ void main() {
       );
       Finder mark(Finder of) => find.descendant(
         of: of,
-        matching: find.byIcon(Icons.radio_button_checked),
+        matching: find.byKey(const ValueKey('cat-selected')),
       );
       expect(mark(row), findsOneWidget);
       final other = find.byKey(const ValueKey('cat-shopping'));
@@ -298,7 +298,7 @@ void main() {
         final chip = find.byKey(const ValueKey('sub-transport-bike_taxi'));
         await tester.ensureVisible(chip);
         await tester.pumpAndSettle();
-        expect(tester.widget<FilterPill>(chip).selected, isTrue);
+        expect(tester.widget<FincyChip>(chip).selected, isTrue);
         expect(tester.takeException(), isNull);
       });
     }
@@ -324,7 +324,7 @@ void main() {
   ) async {
     final engine = await openEngine(tester, messages: sampleMessages);
     await pumpApp(tester, engine, initialLocation: '/txn/3');
-    await tester.tap(find.text('Change category'));
+    await tester.tap(find.byKey(const ValueKey('txn-category')));
     await tester.pumpAndSettle();
     await tester.enterText(find.byKey(const ValueKey('cat-search')), 'gym');
     await tester.pumpAndSettle();
@@ -341,7 +341,7 @@ void main() {
     expect(name.controller!.text, 'gym');
     final save = find.descendant(
       of: find.byType(BottomSheet),
-      matching: find.text('Save'),
+      matching: find.text('Save category'),
     );
     await tester.ensureVisible(save);
     await tester.pump();

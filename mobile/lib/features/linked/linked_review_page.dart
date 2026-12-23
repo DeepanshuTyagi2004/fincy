@@ -11,11 +11,13 @@ import '../../app/routes.dart';
 import '../../app/theme/fincy_colors.dart';
 import '../../app/theme/tokens.dart';
 import '../../l10n/gen/app_localizations.dart';
+import '../../widgets/asking_card.dart';
 import '../../widgets/fincy_scaffold.dart';
 import '../../widgets/screen_header.dart';
 import '../../widgets/states.dart';
+import '../../widgets/step_numeral.dart';
 import '../../widgets/swipe_deck.dart';
-import '../insights/pattern_rows.dart';
+import '../insights/pattern_rows.dart' show PatternTapTarget;
 import 'link_suggestion_card.dart';
 import 'linked_group_page.dart';
 import 'linked_group_widgets.dart';
@@ -37,7 +39,7 @@ class LinkedReviewPage extends ConsumerStatefulWidget {
 
 /// The least height the counter, the deck and the buttons get; under it the
 /// body scrolls.
-const _minBodyHeight = 480.0;
+const _minBodyHeight = 580.0;
 
 class _LinkedReviewPageState extends ConsumerState<LinkedReviewPage> {
   final _controller = SwipeDeckController();
@@ -193,13 +195,22 @@ class _LinkedReviewPageState extends ConsumerState<LinkedReviewPage> {
     return Column(
       children: [
         if (open.isNotEmpty)
-          Semantics(
-            liveRegion: true,
-            child: Text(
-              l10n.linkedReviewCounter(_answered.length + 1, _deck.length),
-              style: Theme.of(
-                context,
-              ).textTheme.bodySmall!.copyWith(color: colors.text2),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: Space.screen),
+            child: Semantics(
+              liveRegion: true,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  StepNumeral(step: _answered.length + 1, total: _deck.length),
+                  Text(
+                    l10n.linkedSetsLeft(_deck.length - _answered.length),
+                    style: Theme.of(
+                      context,
+                    ).textTheme.bodyMedium!.copyWith(color: colors.soft),
+                  ),
+                ],
+              ),
             ),
           ),
         // Keyed: the counter and the buttons come and go around it, and the
@@ -216,15 +227,13 @@ class _LinkedReviewPageState extends ConsumerState<LinkedReviewPage> {
             // Rebuilt on a tick so the Club preview counts the ticked payments.
             child: ValueListenableBuilder(
               valueListenable: _ticks,
-              builder: (context, _, _) => SwipeDeck<LinkSuggestion>(
+              builder: (context, _, _) => AskingStack<LinkSuggestion>(
+                height: null,
                 controller: _controller,
                 items: _deck,
                 itemKey: _keyOf,
-                leftLabel: l10n.linkedKeepSeparate,
-                rightLabel: l10n.linkedClub,
-                leftSubLabel: (_) => l10n.linkedKeepSeparateSub,
-                rightSubLabel: (s) =>
-                    l10n.linkedReviewPayments(_tickedOf(s).length),
+                laterLabel: l10n.linkedKeepApart,
+                yesLabel: l10n.linkedCountAsOneHint,
                 canSwipe: (s, dir) =>
                     dir == SwipeDirection.left ||
                     _tickedOf(s).length >= linkMinChosen,
@@ -235,7 +244,7 @@ class _LinkedReviewPageState extends ConsumerState<LinkedReviewPage> {
                 onShownChanged: () => setState(() {}),
                 // The leaving card and the one on show are built in full; the
                 // card behind them is an empty surface until it moves up.
-                cardBuilder: (context, s) =>
+                cardBuilder: (context, s, _) =>
                     s.id == open.first.id || s.id == shown?.id
                     ? _ReviewCard(
                         suggestion: s,
@@ -243,7 +252,7 @@ class _LinkedReviewPageState extends ConsumerState<LinkedReviewPage> {
                         onToggle: (id) => _toggle(s, id),
                         onSelectAll: (all) => _selectAll(s, all),
                       )
-                    : const PatternSurface(child: SizedBox.expand()),
+                    : const _Surface(child: SizedBox.expand()),
                 onEmpty: (context) => EmptyState(
                   icon: Icons.check_circle_outline,
                   title: l10n.linkedReviewDoneTitle,
@@ -262,35 +271,33 @@ class _LinkedReviewPageState extends ConsumerState<LinkedReviewPage> {
     );
   }
 
-  Widget _buttons(
-    AppLocalizations l10n,
-    LinkSuggestion top,
-  ) => ValueListenableBuilder(
-    valueListenable: _ticks,
-    builder: (context, _, _) {
-      final count = _tickedOf(top).length;
-      final canClub = count >= linkMinChosen;
-      return LinkedBottomBar(
-        stackOnLargeText: true,
-        ghost: LinkedOutlineButton(
-          key: const ValueKey('review-keep'),
-          label: l10n.linkedKeepSeparate,
-          icon: Icons.close,
-          glass: true,
-          onTap: _busy ? null : () => _controller.swipe(SwipeDirection.left),
-        ),
-        primary: LinkedSilverButton(
-          key: const ValueKey('review-club'),
-          label: canClub ? l10n.linkedClubCount(count) : l10n.linkedPickTwoMore,
-          icon: canClub ? Icons.link_rounded : null,
-          lit: true,
-          onTap: canClub && !_busy
-              ? () => _controller.swipe(SwipeDirection.right)
-              : null,
-        ),
+  Widget _buttons(AppLocalizations l10n, LinkSuggestion top) =>
+      ValueListenableBuilder(
+        valueListenable: _ticks,
+        builder: (context, _, _) {
+          final count = _tickedOf(top).length;
+          final canClub = count >= linkMinChosen;
+          return LinkedBottomBar(
+            stackOnLargeText: true,
+            ghost: LinkedOutlineButton(
+              key: const ValueKey('review-keep'),
+              label: l10n.linkedKeepApart,
+              onTap: _busy
+                  ? null
+                  : () => _controller.swipe(SwipeDirection.left),
+            ),
+            primary: LinkedSilverButton(
+              key: const ValueKey('review-club'),
+              label: canClub
+                  ? l10n.linkedCountAsOne(count)
+                  : l10n.linkedPickTwoMore,
+              onTap: canClub && !_busy
+                  ? () => _controller.swipe(SwipeDirection.right)
+                  : null,
+            ),
+          );
+        },
       );
-    },
-  );
 }
 
 /// One suggestion in full: the hero, totals, a Select all toggle and every
@@ -313,7 +320,7 @@ class _ReviewCard extends StatelessWidget {
     final l10n = AppLocalizations.of(context);
     final colors = context.fincyColors;
     final s = suggestion;
-    return PatternSurface(
+    return _Surface(
       child: SizedBox.expand(
         child: ValueListenableBuilder(
           valueListenable: ticks,
@@ -352,7 +359,7 @@ class _ReviewCard extends StatelessWidget {
                             toggle,
                             style: Theme.of(context).textTheme.labelLarge!
                                 .copyWith(
-                                  color: colors.accent,
+                                  color: colors.text,
                                   fontWeight: FontWeight.w600,
                                 ),
                           ),
@@ -378,6 +385,27 @@ class _ReviewCard extends StatelessWidget {
           },
         ),
       ),
+    );
+  }
+}
+
+/// The outlined card of the deck: opaque, so the one behind stays hidden.
+class _Surface extends StatelessWidget {
+  const _Surface({required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.fincyColors;
+    return Material(
+      color: colors.page,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(Radii.card),
+        side: BorderSide(color: colors.line),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: child,
     );
   }
 }
