@@ -64,7 +64,7 @@ SplitNewArgs splitArgsFor(BuildContext context, LedgerEntry entry) {
     txnId: entry.id,
     occurredOn: istDay(entry.occurredAt),
     payee: payee,
-    sourceLine: l10n.justPaidSubLine(entry.bank, entry.methodLabel(l10n), when),
+    sourceLine: paymentSubLine(l10n, entry, when),
   );
 }
 

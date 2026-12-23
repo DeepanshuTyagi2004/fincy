@@ -36,13 +36,17 @@ String balanceGapMessage(
       : l10n.balanceGapSpent(amount, gap.bank, gap.accountLast4);
 }
 
-/// "Between 12 Dec, 3:10 pm and 13 Dec, 9:02 am", in IST.
-String balanceGapWindow(BuildContext context, BalanceGap gap) {
+/// "Between 12 Dec, 3:10 pm and 13 Dec, 9:02 am", in IST. A date outside the
+/// IST year of [now] shows its year.
+String balanceGapWindow(BuildContext context, BalanceGap gap, DateTime now) {
   final locale = Localizations.localeOf(context).languageCode;
+  final year = istNow(now).year;
   String at(DateTime utc) {
     final ist = istNow(utc);
-    return '${ist.day} ${monthShort(ist.month, locale)}, '
-        '${formatIstTime(utc)}';
+    final day = ist.year == year
+        ? '${ist.day} ${monthShort(ist.month, locale)}'
+        : formatIstDate(utc);
+    return '$day, ${formatIstTime(utc)}';
   }
 
   return AppLocalizations.of(

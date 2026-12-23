@@ -135,7 +135,7 @@ void main() {
       expect(find.byType(PaymentPopup), findsNothing);
     });
 
-    shellTest('See Premium in the popup opens the paywall in the app', (
+    shellTest('Go unlimited in the popup opens the paywall in the app', (
       tester,
     ) async {
       host = FakeHostApi();
@@ -174,7 +174,7 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(save);
       await tester.pumpAndSettle();
-      await tester.tap(find.text('See Premium'));
+      await tester.tap(find.text('Go unlimited'));
       await tester.pumpAndSettle();
       expect(find.byType(PaymentPopup), findsNothing);
       expect(find.byType(PaywallPage), findsOneWidget);

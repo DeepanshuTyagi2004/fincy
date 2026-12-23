@@ -69,6 +69,9 @@ class _JustPaidPageState extends ConsumerState<JustPaidPage> {
   // Answers taken back with Undo, by key, with what each added to [_sorted]:
   // the card returns once the list has the question again.
   final _undone = <String, int>{};
+  // Keys answered for one payment only: no rule, so the done screen must not
+  // promise anything about new payments.
+  final _once = <String>{};
   // Keys whose answer is being written: the list may drop them meanwhile.
   final _answering = <String>{};
   List<_Slot> _deck = const [];
@@ -103,6 +106,7 @@ class _JustPaidPageState extends ConsumerState<JustPaidPage> {
       if (!keys.contains(key)) continue;
       _sorted -= _undone.remove(key)!;
       _answered.remove(key);
+      _once.remove(key);
       _deck = [
         for (final s in _deck)
           if (s.question.key == key) _Slot(live[key]!, s.round + 1) else s,
@@ -250,7 +254,8 @@ class _JustPaidPageState extends ConsumerState<JustPaidPage> {
       return;
     }
     _answering.add(q.key);
-    final sorts = choice.always && asked.rulePattern != null ? asked.count : 1;
+    final rule = choice.always && asked.rulePattern != null;
+    final sorts = rule ? asked.count : 1;
     bool applied;
     try {
       applied = await answerQuestion(
@@ -281,6 +286,7 @@ class _JustPaidPageState extends ConsumerState<JustPaidPage> {
       _chosen.remove(q.key);
       _answered.add(q.key);
       _sorted += sorts;
+      if (!rule) _once.add(q.key);
     });
   }
 
@@ -406,7 +412,9 @@ class _JustPaidPageState extends ConsumerState<JustPaidPage> {
                 onEmpty: (context) => EmptyState(
                   icon: Icons.check_circle_outline,
                   title: l10n.justPaidAllCaughtUp,
-                  message: l10n.justPaidAllCaughtUpBody(_sorted),
+                  message: _sorted > 0 && _once.isEmpty
+                      ? l10n.justPaidAllCaughtUpRules(_sorted)
+                      : l10n.justPaidAllCaughtUpBody(_sorted),
                   actionLabel: l10n.justPaidBackHome,
                   onAction: () => context.canPop()
                       ? context.pop()

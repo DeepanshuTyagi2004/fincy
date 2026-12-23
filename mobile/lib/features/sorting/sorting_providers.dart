@@ -84,12 +84,11 @@ final periodQuestionsProvider = StreamProvider.autoDispose
       );
     }, retry: (_, _) => null);
 
-/// How many cards (questions) [period]'s Full view shows, so the warning and
-/// the deck's "N left" always agree. It counts cards, not the payments behind
-/// them (one payee with 3 payments is 1 card).
+/// How many uncategorised payments [period]'s Full view asks about (#158). It
+/// counts payments, not cards (one payee with 3 payments is 1 card).
 final uncategorisedCountProvider = Provider.autoDispose
     .family<AsyncValue<int>, QuestionPeriod>(
       (ref, period) => ref
           .watch(periodQuestionsProvider(period))
-          .whenData((qs) => qs.length),
+          .whenData((qs) => qs.fold(0, (sum, q) => sum + q.count)),
     );

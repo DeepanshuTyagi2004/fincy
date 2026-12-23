@@ -158,6 +158,8 @@ class PurchaseController extends Notifier<PurchaseState> {
 
   Future<void> restore() async {
     if (state.busy) return;
+    // An earlier buy's result must not read as this restore's.
+    state = state.copyWith(progress: PurchaseProgress.idle);
     _restoring = true;
     try {
       await _store.restore();

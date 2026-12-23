@@ -99,10 +99,12 @@ String splitSummaryLine(
     for (final s in shares)
       if (s > 0) s,
   ];
-  return l10n.splitEachLine(
-    parts.length,
-    _rupees(parts.reduce((a, b) => a < b ? a : b)),
-  );
+  final least = parts.reduce((a, b) => a < b ? a : b);
+  // Some pay a paisa more when the total does not divide evenly.
+  final line = parts.every((p) => p == least)
+      ? l10n.splitEachLine
+      : l10n.splitEachAboutLine;
+  return line(parts.length, _rupees(least));
 }
 
 /// Who paid and how it is split: equally, by exact amounts, percentages,

@@ -139,7 +139,7 @@
   "@homeEmptyAdd": {
     "description": "Action in the Home empty section that opens the add-expense flow."
   },
-  "homeEmptyIos": "SMS tracking on iPhone comes later.",
+  "homeEmptyIos": "Add a payment by hand, link Gmail or import a bank statement to start.",
   "@homeEmptyIos": {
     "description": "Message of the Home empty state on iPhone."
   },
@@ -474,7 +474,7 @@
   "@smsNote": {
     "description": "Privacy note under the original message."
   },
-  "txnPayeeThisMonth": "{payee} this month",
+  "txnPayeeThisMonth": "To {payee} this month",
   "@txnPayeeThisMonth": {
     "description": "Title of the payee strip for the current month.",
     "placeholders": {
@@ -483,9 +483,30 @@
       }
     }
   },
-  "txnPayeeInMonth": "{payee} in {month}",
+  "txnPayerThisMonth": "From {payee} this month",
+  "@txnPayerThisMonth": {
+    "description": "Title of the card summing this month's payments received from one payer.",
+    "placeholders": {
+      "payee": {
+        "type": "String"
+      }
+    }
+  },
+  "txnPayeeInMonth": "To {payee} in {month}",
   "@txnPayeeInMonth": {
     "description": "Title of the payee strip for an earlier month.",
+    "placeholders": {
+      "payee": {
+        "type": "String"
+      },
+      "month": {
+        "type": "String"
+      }
+    }
+  },
+  "txnPayerInMonth": "From {payee} in {month}",
+  "@txnPayerInMonth": {
+    "description": "Same, for an earlier month; month may carry the year.",
     "placeholders": {
       "payee": {
         "type": "String"
@@ -539,13 +560,25 @@
   "@insightsOverviewTitle": {
     "description": "Insights section title on the Overview tab."
   },
+  "insightsMonthOverviewTitle": "Month overview",
+  "@insightsMonthOverviewTitle": {
+    "description": "Insights section title on the Overview tab, over spent and received."
+  },
+  "insightsReceivedTitle": "Money received",
+  "@insightsReceivedTitle": {
+    "description": "Insights section title on the Received tab."
+  },
   "insightsCategoriesTitle": "Nothing to show yet",
   "@insightsCategoriesTitle": {
     "description": "Title of the empty category chart card on Insights."
   },
-  "insightsCategoriesMessage": "Where your money went shows here once this month has transactions.",
+  "insightsCategoriesMessage": "Where your money went shows here once this month has spending.",
   "@insightsCategoriesMessage": {
     "description": "Message of the empty category chart card on Insights."
+  },
+  "insightsCategoriesReceivedMessage": "Where your money came from shows here once this month has money received.",
+  "@insightsCategoriesReceivedMessage": {
+    "description": "Empty Received chart on Insights."
   },
   "insightsLoading": "Adding up this month",
   "@insightsLoading": {
@@ -567,7 +600,7 @@
   "@budgetsEmptyMessage": {
     "description": "Message of the Budgets empty state."
   },
-  "splitsEmptyTitle": "No splits yet",
+  "splitsEmptyTitle": "No open splits",
   "@splitsEmptyTitle": {
     "description": "Title of the Splits empty state."
   },
@@ -900,6 +933,10 @@
   "@budgetNewTitle": {
     "description": "Title of the new-budget screen."
   },
+  "budgetEditTitle": "Edit budget",
+  "@budgetEditTitle": {
+    "description": "Title of the budget form when the chosen category already has a budget."
+  },
   "budgetNewAmountLabel": "Monthly limit in rupees",
   "@budgetNewAmountLabel": {
     "description": "Label of the budget amount field."
@@ -1153,7 +1190,15 @@
       }
     }
   },
-  "profileRulesRing": "rules",
+  "profileRulesRing": "{count, plural, =1{rule} other{rules}}",
+  "@profileRulesRing": {
+    "description": "Caption under the rule count on the rules page.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "banksEmptyTitle": "No accounts yet",
   "banksEmptyMessage": "Accounts show up here as Fincy reads your bank messages.",
   "upiEmptyTitle": "No UPI IDs yet",
@@ -1172,11 +1217,19 @@
   "helpNew3Title": "Trends",
   "helpNew3Body": "A year of spending, month by month.",
   "helpFaq1Q": "Why does Fincy need SMS access?",
-  "helpFaq1A": "Bank alerts are the only place your payments are written down. Fincy reads transaction messages on your phone and ignores everything else.",
+  "helpFaq1A": "Bank alerts are where most payments are written down. Fincy reads transaction messages on your phone and ignores everything else.",
+  "helpFaq1QIos": "How does Fincy see my payments?",
+  "@helpFaq1QIos": {
+    "description": "Help question 1 on iPhone."
+  },
+  "helpFaq1AIos": "From bank emails if you link Gmail, bank statements you import and payments you add by hand.",
+  "@helpFaq1AIos": {
+    "description": "Help answer 1 on iPhone: only the sources that work there today."
+  },
   "helpFaq2Q": "Is my data uploaded?",
   "helpFaq2A": "Your payments and categories stay on this phone. Splits with people on Fincy, with their notes and photos, are kept on our server so everyone in them can see them.",
   "helpFaq3Q": "How are splits counted?",
-  "helpFaq3A": "Each expense you split counts once, however many people share it. Free includes 3 a day; Premium has no limit.",
+  "helpFaq3A": "Each expense you split counts once, however many people share it. Free includes 3 a day, and 2 more after a short wait; Premium has no limit.",
   "helpFaq4Q": "How do I cancel Premium?",
   "helpFaq4A": "Open Settings, then Plan, and choose Manage. You keep Premium until the end of the period you paid for.",
   "rulesIntro": "What Fincy learned from your corrections. Remove a rule and Fincy asks about it again.",
@@ -1239,17 +1292,17 @@
   "aboutVersion": "Version",
   "aboutLicences": "Open-source licences",
   "aboutPrivacyPolicy": "Privacy policy",
-  "aboutTerms": "Terms of use",
+  "aboutTerms": "Terms",
   "aboutLinkFailed": "Could not open the link.",
   "planManage": "Manage subscription",
   "planManageFailed": "Could not open the store page.",
   "planRestore": "Restore purchases",
-  "planRestoring": "Restoring...",
+  "planRestoring": "Restoring…",
   "planRestoreSuccess": "Premium restored.",
   "planRestoreNone": "No purchases found for this store account.",
   "planRestoreError": "Could not restore. Try again.",
   "planRestoreOwned": "That purchase belongs to another Fincy account.",
-  "notifyIntro": "Choose which notices Fincy puts in your inbox. Alerts on your lock screen follow your phone settings.",
+  "notifyIntro": "Choose what Fincy puts in your inbox and whether it sends split updates. Alerts on your lock screen follow your phone settings.",
   "notifyPayments": "Payments",
   "notifyPaymentsSub": "Money in and out, as Fincy reads it",
   "importSectionIntro": "Fincy re-reads all your messages: SMS on this phone, your linked email and payment notifications. It adds the payments it finds.",
@@ -1261,13 +1314,13 @@
   "@refreshHardTooSoon": {
     "description": "Pill text when a full re-read was asked for again too soon, so only new messages were checked."
   },
-  "importSectionIos": "An iPhone has no SMS inbox to read. Add payments by hand or with Shortcuts.",
-  "importSectionIdle": "No import has run in this session.",
-  "importSectionRunning": "Importing...",
+  "importSectionIos": "An iPhone has no SMS inbox to read. Add payments by hand, link Gmail or import a bank statement.",
+  "importSectionIdle": "Tap Read again to check all your messages.",
+  "importSectionRunning": "Importing…",
   "importAgain": "Read again",
   "exportIntro": "Save your ledger as a CSV file for a spreadsheet. Amounts are in rupees and dates are in IST.",
   "exportAction": "Export as CSV",
-  "exportBusy": "Preparing...",
+  "exportBusy": "Preparing…",
   "exportFailed": "Could not export. Try again.",
   "exportCount": "{count, plural, =0{No transactions to export} =1{1 transaction} other{{count} transactions}}",
   "@exportCount": {
@@ -1417,6 +1470,10 @@
   },
   "deleteDataRemainsTitle": "Account deleted",
   "deleteDataRemainsMessage": "Your account is deleted. We couldn't clear this phone's data. Open Settings, then Apps, then Fincy, then Clear storage, or reinstall the app.",
+  "deleteDataRemainsMessageIos": "Your account is deleted. We couldn't clear this phone's data. Delete Fincy from your iPhone and install it again.",
+  "@deleteDataRemainsMessageIos": {
+    "description": "iPhone: the account was deleted but the local wipe failed."
+  },
   "deleteDataRemainsContinue": "Continue",
   "homeSeeAll": "See all",
   "@homeSeeAll": {
@@ -1571,11 +1628,15 @@
       }
     }
   },
-  "transactionsMonthTotal": "Month total",
-  "@transactionsMonthTotal": {
+  "transactionsMonthSpent": "Spent this month",
+  "@transactionsMonthSpent": {
     "description": "Label above the month's spent total on the All transactions summary card."
   },
-  "transactionsSummaryRange": "{from}-{to}",
+  "transactionsMonthReceived": "Received this month",
+  "@transactionsMonthReceived": {
+    "description": "Label above the month's received total on the same card."
+  },
+  "transactionsSummaryRange": "{from}–{to}",
   "@transactionsSummaryRange": {
     "description": "Days a filtered summary covers, e.g. 1-7 Dec or 28 Nov-4 Dec.",
     "placeholders": {
@@ -1595,7 +1656,7 @@
   "@transactionsSummaryUnsure": {
     "description": "Label of the summary card on the list opened from the Home unsure pill; the card counts the rows and shows no amount."
   },
-  "transactionsSummarySlice": "{kind, select, spent{Spent {range}} received{Received {range}} other{Matching {range}}}",
+  "transactionsSummarySlice": "{kind, select, received{Received {range}} other{Spent {range}}}",
   "@transactionsSummarySlice": {
     "description": "Label above the total on the All transactions summary while a filter narrows the list, e.g. Spent 1-7 Dec.",
     "placeholders": {
@@ -1606,6 +1667,26 @@
         "type": "String"
       }
     }
+  },
+  "transactionsPeriodThisMonth": "this month",
+  "@transactionsPeriodThisMonth": {
+    "description": "Period in a filtered summary label, after \"Spent\" or \"Received\"."
+  },
+  "transactionsPeriodLastMonth": "last month",
+  "@transactionsPeriodLastMonth": {
+    "description": "Same, for last month."
+  },
+  "transactionsPeriodWeek": "in the last 7 days",
+  "@transactionsPeriodWeek": {
+    "description": "Same, for the last 7 days."
+  },
+  "transactionsPeriodAll": "· all time",
+  "@transactionsPeriodAll": {
+    "description": "Same, when no date filter is on."
+  },
+  "transactionsPeriodFree": "· last 3 months",
+  "@transactionsPeriodFree": {
+    "description": "Same, on Free, which shows only the last 3 months."
   },
   "transactionsSummaryAt": "Spent at {name} {range}",
   "@transactionsSummaryAt": {
@@ -1664,7 +1745,7 @@
   "@inboxEmptyTitle": {
     "description": "Title when there are no notifications."
   },
-  "inboxEmptyMessage": "Payments, budget alerts, splits and security notices show up here.",
+  "inboxEmptyMessage": "Payments and new patterns show up here.",
   "@inboxEmptyMessage": {
     "description": "Message when there are no notifications."
   },
@@ -1695,6 +1776,59 @@
   "inboxPaymentReceived": "Received {amount} from {payee}",
   "@inboxPaymentReceived": {
     "description": "A payment notification for money coming in.",
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      },
+      "payee": {
+        "type": "String"
+      }
+    }
+  },
+  "inboxPaymentMoved": "Moved {amount} · {payee}",
+  "@inboxPaymentMoved": {
+    "description": "A payment notification for money moved between the user's own accounts.",
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      },
+      "payee": {
+        "type": "String"
+      }
+    }
+  },
+  "inboxPaymentCardBill": "Paid {amount} · {payee}",
+  "@inboxPaymentCardBill": {
+    "description": "A payment notification for a credit card bill; payee usually names the card bill.",
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      },
+      "payee": {
+        "type": "String"
+      }
+    }
+  },
+  "inboxPaymentLinked": "Linked · {amount} · {payee}",
+  "@inboxPaymentLinked": {
+    "description": "A payment notification for a payment that is now linked with others.",
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      },
+      "payee": {
+        "type": "String"
+      }
+    }
+  },
+  "inboxPaymentNot": "Not a payment: {amount} · {payee}",
+  "@inboxPaymentNot": {
+    "description": "Inbox row of a message the user marked as not a payment.",
+    "placeholders": {"amount": {"type": "String"}, "payee": {"type": "String"}}
+  },
+  "inboxPaymentCheck": "Check this: {amount} · {payee}",
+  "@inboxPaymentCheck": {
+    "description": "A payment notification for a payment Fincy could not place.",
     "placeholders": {
       "amount": {
         "type": "String"
@@ -1740,9 +1874,25 @@
   "@signInApple": {
     "description": "Apple sign-in button (iPhone only)."
   },
-  "signInTerms": "By continuing you agree to the Terms and Privacy Policy.",
+  "signInTerms": "By continuing you agree to the {terms} and {privacy}.",
   "@signInTerms": {
-    "description": "Legal line under the sign-in buttons."
+    "description": "Sign-in: the line under the buttons; {terms} and {privacy} are links.",
+    "placeholders": {
+      "terms": {
+        "type": "String"
+      },
+      "privacy": {
+        "type": "String"
+      }
+    }
+  },
+  "signInTermsLink": "Terms",
+  "@signInTermsLink": {
+    "description": "Sign-in: the Terms link inside signInTerms."
+  },
+  "signInPrivacyLink": "Privacy policy",
+  "@signInPrivacyLink": {
+    "description": "Sign-in: the Privacy Policy link inside signInTerms."
   },
   "signInBusy": "Signing in",
   "@signInBusy": {
@@ -1756,7 +1906,7 @@
   "@signInErrorNetwork": {
     "description": "Sign-in error: network."
   },
-  "signInErrorUnavailable": "This sign-in method is not available on this build.",
+  "signInErrorUnavailable": "This sign-in method is not available on this phone. Use another one.",
   "@signInErrorUnavailable": {
     "description": "Sign-in error: provider not configured."
   },
@@ -1858,6 +2008,10 @@
   "@swipesBody1": {
     "description": "Swipes page 1 body."
   },
+  "swipesBody1Ios": "Fincy reads your bank emails and statements and sorts every payment.",
+  "@swipesBody1Ios": {
+    "description": "First run, first slide, body on iPhone, which has no SMS access."
+  },
   "swipesTitle2": "Splits without typing",
   "@swipesTitle2": {
     "description": "Swipes page 2 title."
@@ -1873,6 +2027,10 @@
   "swipesBody3": "Your messages are read on your phone. Their text never leaves it.",
   "@swipesBody3": {
     "description": "Swipes page 3 body."
+  },
+  "swipesBody3Ios": "Your emails and statements are read on your phone. Their text never leaves it.",
+  "@swipesBody3Ios": {
+    "description": "First run, third slide, body on iPhone."
   },
   "swipesPage": "Page {n} of {total}",
   "@swipesPage": {
@@ -1934,21 +2092,21 @@
   "@notifBody": {
     "description": "Notifications step body."
   },
-  "notifSplit": "Split prompts",
+  "notifSplit": "Split updates",
   "@notifSplit": {
     "description": "Notifications point 1 title."
   },
-  "notifSplitBody": "When a payment looks like one you share.",
+  "notifPayments": "Payment alerts",
+  "@notifPayments": {
+    "description": "First run, notifications step: the payment alerts row and chip."
+  },
+  "notifPaymentsBody": "Hear about new payments, with Split and Change category.",
+  "@notifPaymentsBody": {
+    "description": "First run, notifications step: what payment alerts do."
+  },
+  "notifSplitBody": "Invites, new splits and settlements from your people.",
   "@notifSplitBody": {
     "description": "Notifications point 1 body."
-  },
-  "notifUnusual": "Unusual spending",
-  "@notifUnusual": {
-    "description": "Notifications point 2 title."
-  },
-  "notifUnusualBody": "A heads up before a bill surprises you.",
-  "@notifUnusualBody": {
-    "description": "Notifications point 2 body."
   },
   "notifAllow": "Allow notifications",
   "@notifAllow": {
@@ -1966,7 +2124,7 @@
   "@lockTitle": {
     "description": "Lock screen title."
   },
-  "lockBody": "Use your fingerprint, face or phone PIN to continue.",
+  "lockBody": "Use your phone's screen lock to continue.",
   "@lockBody": {
     "description": "Lock screen body."
   },
@@ -1974,17 +2132,13 @@
   "@lockWelcome": {
     "description": "Lock screen line under the title."
   },
-  "lockCardTitle": "Touch to unlock",
+  "lockCardTitle": "Locked",
   "@lockCardTitle": {
     "description": "Lock screen card title above the unlock instructions."
   },
   "lockButton": "Unlock",
   "@lockButton": {
     "description": "Lock screen unlock button."
-  },
-  "lockUsePin": "Use phone PIN instead",
-  "@lockUsePin": {
-    "description": "Lock screen alternative."
   },
   "lockFailed": "Could not unlock. Try again.",
   "@lockFailed": {
@@ -2100,7 +2254,7 @@
   "@termsBody": {
     "description": "Placeholder body of the terms page."
   },
-  "paywallFallbackNote": "The store did not give prices. Standard prices are shown.",
+  "paywallFallbackNote": "Standard prices. Your store shows the final price before you pay. Cancel anytime in your store account.",
   "@paywallFallbackNote": {
     "description": "Shown when the store is unavailable."
   },
@@ -2220,7 +2374,7 @@
   "@yearLockedTitle": {
     "description": "Locked card title on the Year view and Profile."
   },
-  "yearLockedBenefit": "See every day of the year under or over budget.",
+  "yearLockedBenefit": "See each day of the last 7 months, under or over budget.",
   "@yearLockedBenefit": {
     "description": "Locked card benefit on the Year view and Profile."
   },
@@ -2265,6 +2419,10 @@
   "@trendsLeftOver": {
     "description": "Cash flow row."
   },
+  "trendsOverspent": "Overspent",
+  "@trendsOverspent": {
+    "description": "Trends: label when more was spent than received this month."
+  },
   "trendsLoading": "Loading your trends",
   "@trendsLoading": {
     "description": "Loading message on Trends."
@@ -2301,7 +2459,7 @@
   "@recurringEveryMonth": {
     "description": "Caption above the monthly total on Recurring."
   },
-  "recurringFound": "{count, plural, =1{1 subscription found} other{{count} subscriptions found}}",
+  "recurringFound": "{count, plural, =1{1 recurring payment found} other{{count} recurring payments found}}",
   "@recurringFound": {
     "description": "Count under the monthly total.",
     "placeholders": {
@@ -2313,6 +2471,15 @@
   "recurringNext": "Next {date}",
   "@recurringNext": {
     "description": "Row subtitle: when the payment is expected.",
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "recurringExpected": "Expected {date}",
+  "@recurringExpected": {
+    "description": "Recurring row whose next date has passed.",
     "placeholders": {
       "date": {
         "type": "String"
@@ -2355,11 +2522,11 @@
   "@splitsLoading": {
     "description": "Splits: Loading your splits"
   },
-  "splitsDeviceOnlyNote": "These totals count only people not on Fincy yet.",
+  "splitsDeviceOnlyNote": "The list below has only people not on Fincy yet.",
   "@splitsDeviceOnlyNote": {
     "description": "Under the Splits totals when the server's balances could not be loaded."
   },
-  "splitsDeviceOnlyPeople": "You can split with people not on Fincy yet while this is down.",
+  "splitsDeviceOnlyPeople": "Splits can't be saved until Fincy's server answers.",
   "@splitsDeviceOnlyPeople": {
     "description": "On the new-split screen when the server's people could not be loaded."
   },
@@ -2487,6 +2654,14 @@
   "@splitsOwesYou": {
     "description": "Splits: Owes you"
   },
+  "splitsRowLent": "You lent",
+  "@splitsRowLent": {
+    "description": "History row: the user lent this"
+  },
+  "splitsRowBorrowed": "You borrowed",
+  "@splitsRowBorrowed": {
+    "description": "History row: the user borrowed this"
+  },
   "splitsYouOweThem": "You owe",
   "@splitsYouOweThem": {
     "description": "Splits: You owe"
@@ -2594,6 +2769,10 @@
   "@splitsHistory": {
     "description": "Splits: History"
   },
+  "splitsHistoryFailed": "Could not load the history.",
+  "@splitsHistoryFailed": {
+    "description": "Person page: the history read failed"
+  },
   "splitsPendingPhone": "Not on Fincy yet · {phone}",
   "@splitsPendingPhone": {
     "description": "Splits: Not on Fincy yet · {phone}",
@@ -2612,6 +2791,15 @@
       }
     }
   },
+  "splitsSettledInGroup": "You are settled up with {name} in this group.",
+  "@splitsSettledInGroup": {
+    "description": "Nothing owed with a person in this group",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "splitsCancelOut": "Balances with {name} cancel out.",
   "@splitsCancelOut": {
     "description": "Splits: debts with this person in different groups add up to zero but are still open.",
@@ -2620,6 +2808,10 @@
         "type": "String"
       }
     }
+  },
+  "splitsBalancesCancelOut": "Balances cancel out",
+  "@splitsBalancesCancelOut": {
+    "description": "Totals that are zero while someone still owes"
   },
   "splitsSettleTitle": "Settle up with {name}",
   "@splitsSettleTitle": {
@@ -2654,7 +2846,7 @@
   "@splitsMarkSettled": {
     "description": "Settle up: button closing balances that cancel out."
   },
-  "splitsRecordPaid": "Record a payment",
+  "splitsRecordPaid": "Record a payment I made",
   "@splitsRecordPaid": {
     "description": "Splits: I already paid"
   },
@@ -2705,6 +2897,10 @@
   "splitsPersonInvalid": "Enter a name and a phone number.",
   "@splitsPersonInvalid": {
     "description": "Splits: Enter a name and a phone number."
+  },
+  "addPersonBadNumber": "Enter a valid Indian mobile number.",
+  "@addPersonBadNumber": {
+    "description": "A number that is not an Indian mobile number"
   },
   "splitsPhoneLocal": "Their number stays on this phone.",
   "@splitsPhoneLocal": {
@@ -2759,6 +2955,10 @@
   "@splitsNeedPeople": {
     "description": "Splits: Pick at least one person to split with."
   },
+  "splitsNeedOtherShare": "Give someone else a share of this split.",
+  "@splitsNeedOtherShare": {
+    "description": "Split: others are picked but only the user has a share."
+  },
   "splitsNeedAmount": "Enter the bill amount first.",
   "@splitsNeedAmount": {
     "description": "Splits: Enter the bill amount first."
@@ -2780,9 +2980,14 @@
   "@splitsWaitBody": {
     "description": "Splits: Free plan: 3 splits a day without waiting"
   },
-  "splitsWaitSeconds": "seconds to go",
-  "@splitsWaitSeconds": {
-    "description": "Splits: seconds to go"
+  "splitsWaitSecondsToGo": "{seconds, plural, =1{second to go} other{seconds to go}}",
+  "@splitsWaitSecondsToGo": {
+    "description": "Under the countdown's big number",
+    "placeholders": {
+      "seconds": {
+        "type": "int"
+      }
+    }
   },
   "splitsWaitSemantics": "{seconds, plural, =1{1 second to go} other{{seconds} seconds to go}}",
   "@splitsWaitSemantics": {
@@ -2793,7 +2998,7 @@
       }
     }
   },
-  "splitsWaitLoading": "Getting your place in the queue",
+  "splitsWaitLoading": "Starting the countdown",
   "@splitsWaitLoading": {
     "description": "Splits: Getting your place in the queue"
   },
@@ -2820,10 +3025,6 @@
   "splitsLimitWait": "2 after a wait",
   "@splitsLimitWait": {
     "description": "Splits: 2 after a wait"
-  },
-  "splitsSeePremium": "See Premium",
-  "@splitsSeePremium": {
-    "description": "Splits: Button in the split popup when the free splits are used up; opens Premium in the app"
   },
   "splitsNotNow": "Not now",
   "@splitsNotNow": {
@@ -2861,6 +3062,10 @@
   "@splitsGroupFailed": {
     "description": "Splits: Could not create the group. Try again."
   },
+  "splitsGroupInviteFailed": "The group was created, but not everyone was added. Try again.",
+  "@splitsGroupInviteFailed": {
+    "description": "New group: the group exists but an invite failed"
+  },
   "splitsCategoryTitle": "Choose a category",
   "@splitsCategoryTitle": {
     "description": "Splits: Choose a category"
@@ -2873,7 +3078,7 @@
   "@reverifyBody": {
     "description": "Re-verify screen: asks for the phone number."
   },
-  "reverifyHint": "Your account number is {phone}.",
+  "reverifyHint": "The number on your account is {phone}.",
   "@reverifyHint": {
     "description": "Re-verify screen: the masked number on the account.",
     "placeholders": {
@@ -2922,11 +3127,11 @@
   "@deleteManageSubscription": {
     "description": "Delete account: opens the App Store subscriptions page."
   },
-  "splitsNotConnected": "You can add people you share a group with. Invite others with a code.",
+  "splitsNotConnected": "You can only split with people in a group with you or who accepted your request. Create a group to invite them.",
   "@splitsNotConnected": {
     "description": "Splits: the server refused because the person shares no group with the user."
   },
-  "splitsNotConnectedAction": "Invite with a code",
+  "splitsNotConnectedAction": "Create a group",
   "@splitsNotConnectedAction": {
     "description": "Splits: opens the invite-code flow after not_connected."
   },
@@ -2966,6 +3171,10 @@
   "@swipesSmsSource": {
     "description": "First swipe page: the sample bank SMS header."
   },
+  "swipesSmsSourceIos": "HDFC Bank · email",
+  "@swipesSmsSourceIos": {
+    "description": "First run, first slide: where the sample message came from on iPhone."
+  },
   "swipesSmsTime": "8:42 PM",
   "@swipesSmsTime": {
     "description": "First swipe page: the sample SMS time."
@@ -2990,7 +3199,7 @@
   "@swipesCatShopping": {
     "description": "First swipe page: sample category chip."
   },
-  "swipesCatBills": "Bills",
+  "swipesCatBills": "Utilities",
   "@swipesCatBills": {
     "description": "First swipe page: sample category chip."
   },
@@ -3014,7 +3223,7 @@
   "@swipesSampleBescom": {
     "description": "First swipe page: sample merchant."
   },
-  "swipesSampleBescomMeta": "Bills",
+  "swipesSampleBescomMeta": "Utilities",
   "@swipesSampleBescomMeta": {
     "description": "First swipe page: sample category."
   },
@@ -3058,17 +3267,15 @@
   "@shortcutsChipSms": {
     "description": "Shortcuts screen: ring chip."
   },
-  "notifChipSplit": "Split prompts",
-  "@notifChipSplit": {
-    "description": "Notifications screen: ring chip."
-  },
-  "importMessagesRead": "messages read",
+  "importMessagesRead": "{count, plural, =1{message read} other{messages read}}",
   "@importMessagesRead": {
-    "description": "Import screen: label under the count in the ring."
+    "description": "Import screen: label under the count in the ring.",
+    "placeholders": {"count": {"type": "int"}}
   },
-  "importPaymentsFound": "payments found",
+  "importPaymentsFound": "{count, plural, =1{payment found} other{payments found}}",
   "@importPaymentsFound": {
-    "description": "Import screen: label of the payments tile."
+    "description": "Import screen: label of the payments tile.",
+    "placeholders": {"count": {"type": "int"}}
   },
   "importAlreadySaved": "already saved",
   "@importAlreadySaved": {
@@ -3146,6 +3353,10 @@
       }
     }
   },
+  "profileMoodSpent": "You've used your whole budget this month.",
+  "@profileMoodSpent": {
+    "description": "Profile line when this month spend equals the budget."
+  },
   "profileMoodOver": "You're {amount} over budget this month.",
   "@profileMoodOver": {
     "placeholders": {
@@ -3154,7 +3365,7 @@
       }
     }
   },
-  "profileMoodStarting": "Add a few payments and Fincy will read your month.",
+  "profileMoodStarting": "Fincy reads your money mood after a full month with money in and at least 5 payments.",
   "profileMoodSaver": "You kept a good share of what came in last month.",
   "profileMoodBalanced": "Money in and money out were close last month.",
   "profileMoodTight": "Last month was tight: most of what came in went out.",
@@ -3259,6 +3470,15 @@
       }
     }
   },
+  "insightsPayerCount": "{count, plural, =1{1 payer} other{{count} payers}}",
+  "@insightsPayerCount": {
+    "description": "How many payers the Received pies hold.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "insightsSliceLabel": "{name}, {percent} percent, {amount}",
   "@insightsSliceLabel": {
     "description": "Spoken label of one Insights slice row.",
@@ -3345,7 +3565,7 @@
       }
     }
   },
-  "addSaveFailed": "Could not save this expense. Try again.",
+  "addSaveFailed": "Could not save this. Try again.",
   "@addSaveFailed": {
     "description": "Shown when writing the expense failed."
   },
@@ -3495,7 +3715,7 @@
       }
     }
   },
-  "insightsChangeNone": "Nothing in same days of {month}",
+  "insightsChangeNone": "Nothing in the same days of {month}",
   "@insightsChangeNone": {
     "description": "Insights detail row: the slice had nothing last month (short month name).",
     "placeholders": {
@@ -3578,7 +3798,7 @@
       }
     }
   },
-  "banksUnread": "We saw messages from {count} senders we can't read yet.",
+  "banksUnread": "{count, plural, =1{We saw messages from 1 sender we can't read yet.} other{We saw messages from {count} senders we can't read yet.}}",
   "@banksUnread": {
     "description": "Shown when the inbox has bank-like senders that no bank covers.",
     "placeholders": {
@@ -3660,6 +3880,10 @@
   "@txnNotTransfer": {
     "description": "More sheet: undo a self-transfer."
   },
+  "txnNotCardBill": "Not a card bill",
+  "@txnNotCardBill": {
+    "description": "Action on a card bill: it is an ordinary payment."
+  },
   "txnMarkTransfer": "Mark as self-transfer",
   "@txnMarkTransfer": {
     "description": "More sheet: mark a payment as a self-transfer."
@@ -3684,6 +3908,15 @@
       }
     }
   },
+  "txnHeldSpentNoPayee": "Fincy read this as money spent: {amount}.",
+  "@txnHeldSpentNoPayee": {
+    "description": "A held guess of money spent that names no payee.",
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
   "txnHeldReceived": "Fincy read this as money received: {amount} from {payee}.",
   "@txnHeldReceived": {
     "description": "Unsure card on a held guess that read as a credit.",
@@ -3692,6 +3925,15 @@
         "type": "String"
       },
       "payee": {
+        "type": "String"
+      }
+    }
+  },
+  "txnHeldReceivedNoPayee": "Fincy read this as money received: {amount}.",
+  "@txnHeldReceivedNoPayee": {
+    "description": "A held guess of money received that names no payer.",
+    "placeholders": {
+      "amount": {
         "type": "String"
       }
     }
@@ -3810,6 +4052,10 @@
   "@txnCategorySheetNoteNoPayee": {
     "description": "Category sheet note when the payment has neither a payee nor a UPI ID."
   },
+  "txnCategorySheetNoteManual": "You added this yourself, so only this entry changes.",
+  "@txnCategorySheetNoteManual": {
+    "description": "Note in the category sheet for a hand-added entry."
+  },
   "txnCategoryChangedOne": "Saved. This payment is now {category}.",
   "@txnCategoryChangedOne": {
     "description": "Confirmation after changing one payment category.",
@@ -3832,7 +4078,7 @@
       }
     }
   },
-  "transactionsPayersChip": "Payers",
+  "transactionsPayersChip": "Selected payers",
   "@transactionsPayersChip": {
     "description": "Chip on the transactions list when a Received slice link limits the list to some payers."
   },
@@ -3852,7 +4098,7 @@
   "@txnSaveFailed": {
     "description": "Shown when saving a transfer or looks-right decision failed."
   },
-  "patternTitleRides": "{days, select, weekday{Weekday} weekend{Weekend} daily{Daily} other{Regular}} {part, select, morning{morning} other{evening}} rides",
+  "patternTitleRides": "{days, select, weekday{Weekday} weekend{Weekend} daily{Daily} other{Regular}} {part, select, morning{morning} afternoon{afternoon} other{evening}} rides",
   "@patternTitleRides": {
     "description": "Pattern name: rides in a window of the day, e.g. Weekday morning rides.",
     "placeholders": {
@@ -4377,9 +4623,13 @@
   "@compareFilterBank": {
     "description": "Compare filter chip when no bank is chosen."
   },
-  "compareFilterMethod": "UPI and cards",
+  "compareFilterMethod": "Any method",
   "@compareFilterMethod": {
     "description": "Compare filter chip when the payment method is not narrowed."
+  },
+  "compareMethodOther": "Other methods",
+  "@compareMethodOther": {
+    "description": "Compare payment method that is neither UPI nor card."
   },
   "compareFilterDay": "Every day",
   "@compareFilterDay": {
@@ -4617,6 +4867,10 @@
   "@compareEmptyMessage": {
     "description": "Empty state of Compare: why."
   },
+  "compareEmptyUnfilteredMessage": "There is no spending in either period.",
+  "@compareEmptyUnfilteredMessage": {
+    "description": "Compare empty state with no filter on."
+  },
   "compareAverageShortMessage": "An average needs a full month of payments before this one.",
   "@compareAverageShortMessage": {
     "description": "Empty state of Compare: no past month is covered in full, so there is no average."
@@ -4624,6 +4878,10 @@
   "compareLoading": "Comparing your spending",
   "@compareLoading": {
     "description": "Loading message of Compare."
+  },
+  "compareErrorTitle": "Could not compare your spending",
+  "@compareErrorTitle": {
+    "description": "Compare failed to load."
   },
   "saveTitle": "Save more",
   "@saveTitle": {
@@ -4649,6 +4907,24 @@
   "saveGaugeNow": "from {percent}%",
   "@saveGaugeNow": {
     "description": "Save more gauge: the savings rate now, under the rate with the tips.",
+    "placeholders": {
+      "percent": {
+        "type": "int"
+      }
+    }
+  },
+  "saveGaugeOver": "{percent}% over",
+  "@saveGaugeOver": {
+    "description": "Savings gauge: still overspending after the changes.",
+    "placeholders": {
+      "percent": {
+        "type": "int"
+      }
+    }
+  },
+  "saveGaugeNowOver": "from {percent}% over",
+  "@saveGaugeNowOver": {
+    "description": "Savings gauge: overspend now, as a percent over income.",
     "placeholders": {
       "percent": {
         "type": "int"
@@ -4816,7 +5092,7 @@
   "@saveTipWeekendTitle": {
     "description": "Save more tip: weekend spend headline."
   },
-  "saveTipWeekendWhy": "{weekend} on weekends against {weekday} on weekdays in the last 4 weeks.",
+  "saveTipWeekendWhy": "About {weekend} a day on weekends against {weekday} a day on weekdays, over the last 4 weeks.",
   "@saveTipWeekendWhy": {
     "description": "Save more tip: weekend spend reason.",
     "placeholders": {
@@ -4996,6 +5272,10 @@
       }
     }
   },
+  "insightsTopSpendUnnamed": "Unnamed payments",
+  "@insightsTopSpendUnnamed": {
+    "description": "Top spends row for payments with no payee name."
+  },
   "insightsSaveEyebrow": "Save more",
   "@insightsSaveEyebrow": {
     "description": "Label of the Save more card on Insights."
@@ -5022,7 +5302,7 @@
   "@insightsSaveEmptyTitle": {
     "description": "Save more card title when no tip is open."
   },
-  "insightsSaveEmptyMessage": "Fincy needs about four weeks of payments to spot where you could save.",
+  "insightsSaveEmptyMessage": "No tips right now. Fincy looks at your last four weeks of payments.",
   "@insightsSaveEmptyMessage": {
     "description": "Save more card reason when no tip is open."
   },
@@ -5037,6 +5317,10 @@
         "type": "int"
       }
     }
+  },
+  "insightsSaveOver": "over",
+  "@insightsSaveOver": {
+    "description": "Under the percent in the savings ring when more was spent than received."
   },
   "insightsSaveRateOnly": "Keeping {rate}% of last month's income",
   "@insightsSaveRateOnly": {
@@ -5084,7 +5368,7 @@
   "@insightsCompareTile": {
     "description": "Title of the Compare tile on Insights."
   },
-  "insightsCompareChange": "{change} vs same days of {month}",
+  "insightsCompareChange": "Spending {change} vs same days of {month}",
   "@insightsCompareChange": {
     "description": "Compare tile: the change in spending against last month. {change} is such as −13%.",
     "placeholders": {
@@ -5216,7 +5500,7 @@
   "@habitsSalaryTitle": {
     "description": "Your habits: after-salary card heading."
   },
-  "habitsSalaryShare": "of the 4 weeks after your {date} salary went in the first week",
+  "habitsSalaryShare": "of what you spent in the 4 weeks after your {date} salary went in the first week",
   "@habitsSalaryShare": {
     "description": "Your habits: caption under the first-week percentage. It is the latest salary cycle; date is when that salary came in.",
     "placeholders": {
@@ -5520,6 +5804,10 @@
   "calendarNoSpending": "No spending",
   "@calendarNoSpending": {
     "description": "Shown under the calendar when the chosen day has no transactions."
+  },
+  "calendarDayFuture": "This day is still to come",
+  "@calendarDayFuture": {
+    "description": "Calendar day list for a day after today."
   },
   "calendarDayTitle": "{weekday}, {day} {month}",
   "@calendarDayTitle": {
@@ -5969,6 +6257,10 @@
   "@linkedClubbedNote": {
     "description": "Note on the group screen once the payments are clubbed."
   },
+  "linkedSeparateNote": "Kept separate. Each payment counts on its own.",
+  "@linkedSeparateNote": {
+    "description": "Note on a group the user kept separate or unclubbed."
+  },
   "linkedNoSuggestions": "Nothing to decide right now.",
   "@linkedNoSuggestions": {
     "description": "Message on the list of suggestions when every one has been answered."
@@ -6125,6 +6417,10 @@
         "type": "String"
       }
     }
+  },
+  "linkedCaptionNone": "No payments ticked",
+  "@linkedCaptionNone": {
+    "description": "Caption under a suggested group when no payment is ticked."
   },
   "linkedTotalReceived": "Received",
   "@linkedTotalReceived": {
@@ -6418,9 +6714,9 @@
   "@justPaidTitle": {
     "description": "Home section and Full view: title of the payments Fincy asks about."
   },
-  "justPaidLeft": "{n} left",
+  "justPaidLeft": "{n, plural, =1{1 card left} other{{n} cards left}}",
   "@justPaidLeft": {
-    "description": "Just paid: how many questions are left.",
+    "description": "Just paid: how many cards are left. One card can hold several payments of one payee, so it never says payments.",
     "placeholders": {
       "n": {
         "type": "int"
@@ -6581,9 +6877,18 @@
   "@justPaidAllCaughtUp": {
     "description": "Full view: title when every card is answered."
   },
-  "justPaidAllCaughtUpBody": "{n, plural, =1{1 payment sorted. Fincy will sort new payments to these payees the same way.} other{{n} payments sorted. Fincy will sort new payments to these payees the same way.}}",
+  "justPaidAllCaughtUpBody": "{n, plural, =0{Nothing left to sort.} =1{1 payment sorted.} other{{n} payments sorted.}}",
   "@justPaidAllCaughtUpBody": {
-    "description": "Full view: summary when every card is answered.",
+    "description": "Full view: summary when every card is answered and at least one answer was for one payment only.",
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "justPaidAllCaughtUpRules": "{n, plural, =1{1 payment sorted. Fincy will sort new payments to these payees the same way.} other{{n} payments sorted. Fincy will sort new payments to these payees the same way.}}",
+  "@justPaidAllCaughtUpRules": {
+    "description": "Full view: summary when every answer made a rule for its payee.",
     "placeholders": {
       "n": {
         "type": "int"
@@ -6635,6 +6940,18 @@
       "when": {"type": "String"}
     }
   },
+  "justPaidSubLineNoBank": "{method} · {when}",
+  "@justPaidSubLineNoBank": {
+    "description": "Like justPaidSubLine for a payment added by hand, which has no bank.",
+    "placeholders": {
+      "method": {
+        "type": "String"
+      },
+      "when": {
+        "type": "String"
+      }
+    }
+  },
   "justPaidSubLineMany": "{bank} · {method} · {when} · {count} payments",
   "@justPaidSubLineMany": {
     "description": "Just paid card, second line when the payee has several payments to sort.",
@@ -6643,6 +6960,21 @@
       "method": {"type": "String"},
       "when": {"type": "String"},
       "count": {"type": "int"}
+    }
+  },
+  "justPaidSubLineNoBankMany": "{method} · {when} · {count, plural, =1{1 payment} other{{count} payments}}",
+  "@justPaidSubLineNoBankMany": {
+    "description": "Like justPaidSubLineMany for payments added by hand, which have no bank.",
+    "placeholders": {
+      "method": {
+        "type": "String"
+      },
+      "when": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      }
     }
   },
   "justPaidYesterday": "Yesterday",
@@ -6741,9 +7073,9 @@
   "@todayTitle": {
     "description": "Home section and Full view: title of today's payments."
   },
-  "todayCount": "{n} · {amount}",
+  "todayCount": "{n} left · {amount}",
   "@todayCount": {
-    "description": "Today's transactions header: how many payments today and their total.",
+    "description": "Today's transactions header: how many of today's payments are still in the deck and their total.",
     "placeholders": {
       "n": {
         "type": "int"
@@ -6791,7 +7123,7 @@
   "@todayAllCaughtUp": {
     "description": "Today's Full view: title when no payment of today is left."
   },
-  "todayAllCaughtUpBody": "{n, plural, =0{Nothing left from today. New payments show up here.} =1{1 payment dealt with today. New payments show up here.} other{{n} payments dealt with today. New payments show up here.}}",
+  "todayAllCaughtUpBody": "{n, plural, =0{Nothing left from today. New payments show up here.} =1{1 payment sorted here. New payments show up here.} other{{n} payments sorted here. New payments show up here.}}",
   "@todayAllCaughtUpBody": {
     "description": "Today's Full view: text under the all caught up title; n is how many payments were answered on this page.",
     "placeholders": {
@@ -6828,7 +7160,7 @@
   "@settingsPaymentAlertsContinue": {
     "description": "Button that continues to the system SMS permission prompt."
   },
-  "settingsPaymentAlertsNeedsSms": "Bank SMS need SMS permission",
+  "settingsPaymentAlertsNeedsSms": "Alerts for bank SMS need SMS permission",
   "@settingsPaymentAlertsNeedsSms": {
     "description": "Subtitle of the Payment alerts switch while alerts are on but the SMS receiver permission is missing, so bank SMS cannot raise an alert with the app closed."
   },
@@ -6911,9 +7243,9 @@
       "period": {"type": "String"}
     }
   },
-  "uncategorisedLineMessage": "{count} left to categorise in {period}",
+  "uncategorisedLineMessage": "{count, plural, =1{1 payment} other{{count} payments}} left to categorise in {period}",
   "@uncategorisedLineMessage": {
-    "description": "The slim warning line under a screen header: how many cards (payees still to categorise, as in the Full view top bar) are left in the period shown.",
+    "description": "The slim warning line under a screen header: how many payments are not categorised in the period shown.",
     "placeholders": {
       "count": {"type": "int"},
       "period": {"type": "String"}
@@ -7105,7 +7437,7 @@
   "@splitAddNote": {
     "description": "Split drawer: the note row when there is no note yet; tapping it opens a text field."
   },
-  "splitPayerNotOnFincy": "People not on Fincy can only be in splits you paid",
+  "splitPayerNotOnFincy": "People need to join Fincy before you can split with them.",
   "@splitPayerNotOnFincy": {
     "description": "Split step: shown when someone not on Fincy has a share but another person is the payer."
   },
@@ -7136,7 +7468,7 @@
   "@splitDeleteLocalMessage": {
     "description": "Confirmation text for deleting an amount kept on this phone for someone not on Fincy."
   },
-  "splitDeleteFailed": "Could not delete that split. It may already be gone.",
+  "splitDeleteFailed": "Could not delete that split. Try again.",
   "@splitDeleteFailed": {
     "description": "Shown when deleting a split from a list fails; the list is read again."
   },
@@ -7152,6 +7484,11 @@
   "splitEachLine": "{count, plural, =1{1 person} other{{count} people}} · {amount} each",
   "@splitEachLine": {
     "description": "Split popup, pinned line for an equal split: how many share it and what each pays.",
+    "placeholders": {"count": {"type": "int"}, "amount": {"type": "String"}}
+  },
+  "splitEachAboutLine": "{count, plural, =1{1 person} other{{count} people}} · about {amount} each",
+  "@splitEachAboutLine": {
+    "description": "Split popup, pinned line for an equal split that does not divide evenly.",
     "placeholders": {"count": {"type": "int"}, "amount": {"type": "String"}}
   },
   "splitGetBackLine": "You get back {amount}",
@@ -7272,6 +7609,10 @@
   "@splitsPendingInvites": {
     "description": "Splits: group settings, people invited but not joined"
   },
+  "splitsCancelInvite": "Cancel invite",
+  "@splitsCancelInvite": {
+    "description": "Group settings: withdraw a pending invite"
+  },
   "splitsLeaveGroup": "Leave group",
   "@splitsLeaveGroup": {
     "description": "Splits: group settings, leave the group"
@@ -7373,6 +7714,14 @@
     "description": "Splits: one person's share in a split shared as text",
     "placeholders": {"name": {"type": "String"}, "amount": {"type": "String"}}
   },
+  "splitsShareMe": "Me",
+  "@splitsShareMe": {
+    "description": "Splits shared as text: the sender's own share line when no name is saved."
+  },
+  "splitsShareMePayer": "me",
+  "@splitsShareMePayer": {
+    "description": "Splits shared as text: \"Paid by me\" when no name is saved."
+  },
   "splitsLeaveUnsettled": "You have an unsettled balance in this group. Settle up first.",
   "@splitsLeaveUnsettled": {
     "description": "Splits: the user cannot leave a group with a balance"
@@ -7408,6 +7757,10 @@
   "splitsPhotoPickFailed": "Could not open that photo.",
   "@splitsPhotoPickFailed": {
     "description": "Splits: the picker or camera failed"
+  },
+  "splitsPhotoUploadFailed": "Could not upload that photo. Try again.",
+  "@splitsPhotoUploadFailed": {
+    "description": "A picked photo that did not upload"
   },
   "splitsPhotoOpen": "Open photo",
   "@splitsPhotoOpen": {
@@ -7465,9 +7818,22 @@
   "@addPersonPickFailed": {
     "description": "Add person sheet: contact picker failed"
   },
+  "addPersonNoNumber": "That contact has no phone number. Type it instead.",
+  "@addPersonNoNumber": {
+    "description": "A picked contact without a number"
+  },
   "addPersonInvited": "Invite sent to {name}. They'll join once they accept.",
   "@addPersonInvited": {
     "description": "Add person: shown after an invite or request was sent",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "addPersonRequested": "Request sent to {name}. You can split once they accept.",
+  "@addPersonRequested": {
+    "description": "After a connection request (no group)",
     "placeholders": {
       "name": {
         "type": "String"
@@ -7478,7 +7844,7 @@
   "@addPersonInvitedWaiting": {
     "description": "Add person: row note for someone a request or invite was sent to and who has not answered yet"
   },
-  "addPersonDeclined": "{name} declined recently. Try again tomorrow.",
+  "addPersonDeclined": "You can invite {name} again 24 hours after the last invite was declined or cancelled.",
   "@addPersonDeclined": {
     "description": "Add person: the person declined a day ago or less",
     "placeholders": {
@@ -7544,7 +7910,7 @@
   "@inviteViaCopy": {
     "description": "Invite to Fincy: channel tile that copies the message"
   },
-  "inviteSendOn": "Send on {channel}",
+  "inviteSendOn": "{channel, select, sms{Send by SMS} whatsApp{Send on WhatsApp} other{Send by email}}",
   "@inviteSendOn": {
     "description": "Invite to Fincy: send button; channel is SMS, WhatsApp or Email",
     "placeholders": {"channel": {"type": "String"}}
@@ -7591,7 +7957,7 @@
   "@splitNeedsJoinAction": {
     "description": "Split form: opens the invite sheet"
   },
-  "invitesAddedYou": "{inviter} added you to {group}",
+  "invitesAddedYou": "{inviter} invited you to {group}",
   "@invitesAddedYou": {
     "description": "Invites card row",
     "placeholders": {
@@ -7619,6 +7985,10 @@
   "invitesReject": "Reject",
   "@invitesReject": {
     "description": "Invites card"
+  },
+  "invitesGroupFull": "This group is full. Ask someone in it to make room.",
+  "@invitesGroupFull": {
+    "description": "Invites card: accepting failed because the group has the most members it can hold."
   },
   "invitesFailed": "Could not answer the invite. Try again.",
   "@invitesFailed": {
@@ -7735,10 +8105,6 @@
   "@splitsOnFincy": {
     "description": "New group: tag under a person who is on Fincy"
   },
-  "splitsInviteTag": "Invite",
-  "@splitsInviteTag": {
-    "description": "New group: tag under a person not on Fincy yet, who gets an invite"
-  },
   "splitsContactsTile": "Contacts",
   "@splitsContactsTile": {
     "description": "New group: tile that adds a person from the contacts"
@@ -7756,8 +8122,8 @@
       }
     }
   },
-  "splitsGroupYourShare": "your share {amount}",
-  "@splitsGroupYourShare": {
+  "splitsGroupBorrowed": "you borrowed {amount}",
+  "@splitsGroupBorrowed": {
     "description": "Group page: what the user owes on an expense",
     "placeholders": {
       "amount": {
@@ -7765,9 +8131,9 @@
       }
     }
   },
-  "splitsGroupGetBack": "you get back {amount}",
-  "@splitsGroupGetBack": {
-    "description": "Group page: what the user gets back on an expense they paid",
+  "splitsGroupLent": "you lent {amount}",
+  "@splitsGroupLent": {
+    "description": "Group page: what the user is owed on an expense they paid",
     "placeholders": {
       "amount": {
         "type": "String"
@@ -7919,7 +8285,7 @@
   "@settleSearchPayments": {
     "description": "Settle page: search field label."
   },
-  "settleNoPayments": "No payments to pick. Type an amount below.",
+  "settleNoPayments": "No recent payments. Search, or type an amount below.",
   "@settleNoPayments": {
     "description": "Settle page: nothing to pick."
   },
@@ -8082,11 +8448,11 @@
   "@balanceChecksImport": {
     "description": "Button on the Balance checks page: opens the bank statement import."
   },
-  "balanceChecksEmptyTitle": "No gaps",
+  "balanceChecksEmptyTitle": "Nothing to check",
   "@balanceChecksEmptyTitle": {
     "description": "Balance checks page: title when no gap is open."
   },
-  "balanceChecksEmpty": "Your balances add up with what Fincy has seen.",
+  "balanceChecksEmpty": "Fincy has no new balance gaps to show.",
   "@balanceChecksEmpty": {
     "description": "Balance checks page: message when no gap is open."
   },
@@ -8106,7 +8472,7 @@
   "@statementImportPick": {
     "description": "Statement import: button that opens the file picker."
   },
-  "statementImportReading": "Reading your statement...",
+  "statementImportReading": "Reading your statement…",
   "@statementImportReading": {
     "description": "Statement import: shown while the PDF is read."
   },
@@ -8114,7 +8480,7 @@
   "@statementImportScanTitle": {
     "description": "Statement import: title when the PDF has no text."
   },
-  "statementImportScan": "This PDF is a scan. Fincy can read only statements downloaded from your bank.",
+  "statementImportScan": "Fincy can read only statements downloaded from your bank.",
   "@statementImportScan": {
     "description": "Statement import: message when the PDF has no text layer."
   },
@@ -8190,7 +8556,7 @@
       }
     }
   },
-  "statementUnreadableRows": "{count} couldn't be read",
+  "statementUnreadableRows": "{count, plural, =1{1 row couldn't be read} other{{count} rows couldn't be read}}",
   "@statementUnreadableRows": {
     "description": "Statement preview: rows that failed the balance check, appended to the counts line.",
     "placeholders": {
@@ -8221,7 +8587,7 @@
       }
     }
   },
-  "statementImporting": "Adding payments...",
+  "statementImporting": "Adding payments…",
   "@statementImporting": {
     "description": "Statement import: shown while rows are added."
   },

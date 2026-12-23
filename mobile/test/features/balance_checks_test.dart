@@ -203,7 +203,7 @@ void main() {
       await _open(tester, _credited, location: '/balance-checks');
       await tester.tap(_notNow);
       await settleReal(tester);
-      expect(find.text('No gaps'), findsOneWidget);
+      expect(find.text('Nothing to check'), findsOneWidget);
     });
 
     shellTest('Add it opens Add prefilled with a spend', (tester) async {
@@ -242,7 +242,38 @@ void main() {
       fail = false;
       await tester.tap(find.text('Try again'));
       await settleReal(tester);
-      expect(find.text('No gaps'), findsOneWidget);
+      expect(find.text('Nothing to check'), findsOneWidget);
+    });
+
+    shellTest('a gap from another year shows the year', (tester) async {
+      final engine = await openEngine(tester);
+      await pumpApp(
+        tester,
+        engine,
+        now: _now,
+        initialLocation: '/balance-checks',
+        overrides: [
+          balanceGapsProvider.overrideWith(
+            (ref) async => [
+              BalanceGap(
+                bank: 'Canara',
+                accountLast4: '1234',
+                amount: const Paise(48000),
+                direction: Direction.credit,
+                from: DateTime.utc(2025, 12, 5, 9, 40),
+                to: DateTime.utc(2025, 12, 6, 3, 32),
+                fromEventId: 1,
+                toEventId: 2,
+              ),
+            ],
+          ),
+        ],
+      );
+      await settleReal(tester);
+      expect(
+        find.text('Between 5 Dec 2025, 3:10 pm and 6 Dec 2025, 9:02 am'),
+        findsOneWidget,
+      );
     });
 
     shellTest('text scale 2.0 on a small phone', (tester) async {

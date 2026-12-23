@@ -115,7 +115,7 @@ class _RulesPageState extends ConsumerState<RulesPage> {
               total: ProfileTokens.ringDots,
               lit: rules.length.clamp(0, ProfileTokens.ringDots),
               value: '${rules.length}',
-              caption: l10n.profileRulesRing,
+              caption: l10n.profileRulesRing(rules.length),
             ),
             Semantics(
               header: true,
@@ -138,7 +138,10 @@ class _RulesPageState extends ConsumerState<RulesPage> {
               children: [
                 FincyPill(label: l10n.rulesCount(rules.length)),
                 FincyPill(label: l10n.rulesFromYou(fromYou)),
-                FincyPill(label: l10n.rulesSharedCount(rules.length - fromYou)),
+                if (rules.length > fromYou)
+                  FincyPill(
+                    label: l10n.rulesSharedCount(rules.length - fromYou),
+                  ),
               ],
             ),
             const SizedBox(height: Space.s16),
@@ -371,10 +374,13 @@ class YearPage extends ConsumerWidget {
                     Expanded(
                       child: _StatTile(
                         label: l10n.yearBestMonthLabel,
-                        value: l10n.yearBestMonthValue(
-                          _monthName(context, data.bestMonth),
-                          data.bestMonthUnder,
-                        ),
+                        // No day under budget yet: no month is the best.
+                        value: data.bestMonthUnder == 0
+                            ? '–'
+                            : l10n.yearBestMonthValue(
+                                _monthName(context, data.bestMonth),
+                                data.bestMonthUnder,
+                              ),
                       ),
                     ),
                     const SizedBox(width: Space.s12),

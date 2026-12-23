@@ -240,6 +240,7 @@ class SettingsPage extends ConsumerWidget {
               subtitle: switch (ref.watch(gmailStateProvider)) {
                 GmailLoading() => null,
                 NotLinked() => l10n.settingsEmailNotLinked,
+                NeedsReconnect() => l10n.emailReconnect,
                 _ => l10n.settingsEmailLinked,
               },
               route: Routes.settingsOf(SettingsSections.email),
@@ -620,6 +621,7 @@ class _PlanSectionState extends ConsumerState<_PlanSection> {
               true,
             ),
             PurchaseProgress.owned => (l10n.planRestoreOwned, true),
+            PurchaseProgress.offline => (l10n.paywallOffline, true),
             _ => (l10n.planRestoreNone, false),
           };
     return ProfileFrame(
@@ -919,7 +921,9 @@ class _DeleteSectionState extends ConsumerState<_DeleteSection> {
             Text(l10n.deleteDataRemainsTitle, style: text.headlineMedium),
             const SizedBox(height: Space.s8),
             Text(
-              l10n.deleteDataRemainsMessage,
+              ref.watch(platformProvider) == TargetPlatform.iOS
+                  ? l10n.deleteDataRemainsMessageIos
+                  : l10n.deleteDataRemainsMessage,
               style: text.bodyMedium!.copyWith(
                 color: context.fincyColors.text2,
               ),

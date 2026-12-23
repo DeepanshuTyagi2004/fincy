@@ -311,12 +311,10 @@ class _TrendsData extends StatelessWidget {
                   ),
                 ),
                 _LeftOverRow(
-                  label: l10n.trendsLeftOver,
+                  label: left < 0 ? l10n.trendsOverspent : l10n.trendsLeftOver,
                   amount: Paise(left.abs()),
-                  sign: _signOf(
-                    Paise(left),
-                    left > 0 ? AmountSign.income : AmountSign.spend,
-                  ),
+                  // "Overspent" already says which way it went.
+                  sign: left > 0 ? AmountSign.income : AmountSign.none,
                 ),
               ],
             ),

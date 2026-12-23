@@ -9,6 +9,9 @@ import '../../l10n/gen/app_localizations.dart';
 /// icon. Neutral wording; the rupee saving is shown beside the headline.
 typedef TipCopy = ({String title, String why, IconData icon});
 
+const _weekendDays = 8;
+const _weekdayDays = 20;
+
 /// The copy for [tip], from the figures the engine put in `tip.facts`.
 TipCopy tipCopy(AppLocalizations l10n, SavingsTip tip) {
   final f = tip.facts;
@@ -35,7 +38,12 @@ TipCopy tipCopy(AppLocalizations l10n, SavingsTip tip) {
     ),
     TipKind.weekendSpend => (
       title: l10n.saveTipWeekendTitle,
-      why: l10n.saveTipWeekendWhy(money('weekendPaise'), money('weekdayPaise')),
+      // The engine compares a day's cost over its four weeks (8 weekend
+      // days, 20 weekdays); the totals alone can read the other way round.
+      why: l10n.saveTipWeekendWhy(
+        formatRupees(Paise(f['weekendPaise']! ~/ _weekendDays)),
+        formatRupees(Paise(f['weekdayPaise']! ~/ _weekdayDays)),
+      ),
       icon: Icons.weekend_outlined,
     ),
     TipKind.categoryAboveAverage => (

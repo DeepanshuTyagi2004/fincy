@@ -502,7 +502,12 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byType(HomePage), findsOneWidget);
     expect(find.byType(SmsDisclosurePage), findsNothing);
-    expect(find.text('SMS tracking on iPhone comes later.'), findsOneWidget);
+    expect(
+      find.text(
+        'Add a payment by hand, link Gmail or import a bank statement to start.',
+      ),
+      findsOneWidget,
+    );
     expect(host.calls, isEmpty);
     expect(await readOnboarded(keys), isTrue);
   });

@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../app/format.dart';
+import '../../app/providers.dart';
 import '../../app/routes.dart';
 import '../../app/theme/fincy_colors.dart';
 import '../../app/theme/tokens.dart';
@@ -109,19 +110,23 @@ String linkedPaymentTitle(AppLocalizations l10n, LedgerEntry m, String name) =>
     : l10n.linkedPaidTo(name);
 
 /// The hero and the totals of [included], the payments that count.
-class LinkedSummary extends StatelessWidget {
+class LinkedSummary extends ConsumerWidget {
   const LinkedSummary({super.key, required this.group, required this.included});
 
   final LinkSuggestion group;
   final List<LedgerEntry> included;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
     final (net, direction) = linkNet(included);
     final (received, paid) = linkTotals(included);
     final count = included.length;
-    final range = linkedDateRange(group.members, l10n.localeName);
+    final range = linkedDateRange(
+      group.members,
+      l10n.localeName,
+      thisYear: istNow(ref.watch(nowProvider)).year,
+    );
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -129,11 +134,14 @@ class LinkedSummary extends StatelessWidget {
           counterparty: group.counterparty,
           net: net,
           direction: direction,
-          caption: switch (direction) {
-            Direction.credit => l10n.linkedCaptionReceived(count, range),
-            Direction.debit => l10n.linkedCaptionPaid(count, range),
-            Direction.unknown => l10n.linkedCaptionSettled(count, range),
-          },
+          showNet: count > 0,
+          caption: count == 0
+              ? l10n.linkedCaptionNone
+              : switch (direction) {
+                  Direction.credit => l10n.linkedCaptionReceived(count, range),
+                  Direction.debit => l10n.linkedCaptionPaid(count, range),
+                  Direction.unknown => l10n.linkedCaptionSettled(count, range),
+                },
         ),
         const SizedBox(height: Space.s16),
         LinkedTotals(received: received, paid: paid),
@@ -328,6 +336,7 @@ class _SeparateBody extends StatelessWidget {
               title: linkedPaymentTitle(l10n, m, group.counterparty),
             ),
           ),
+        _Note(l10n.linkedSeparateNote),
       ],
     );
   }
@@ -432,13 +441,16 @@ class _Candidates extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
     final colors = context.fincyColors;
-    final list = ref.watch(groupCandidatesProvider(groupId)).value;
-    if (list == null) return LoadingState(message: l10n.homeLoading);
-    if (list.isEmpty) {
+    final candidates = ref.watch(groupCandidatesProvider(groupId));
+    final list = candidates.value;
+    if (list == null && !candidates.hasError) {
+      return LoadingState(message: l10n.homeLoading);
+    }
+    if (list == null || list.isEmpty) {
       return Padding(
         padding: const EdgeInsets.all(Space.s16),
         child: Text(
-          l10n.linkedAddNone,
+          list == null ? l10n.homeErrorMessage : l10n.linkedAddNone,
           textAlign: TextAlign.center,
           style: Theme.of(
             context,

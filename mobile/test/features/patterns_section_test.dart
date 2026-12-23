@@ -225,6 +225,26 @@ void main() {
         ),
         'Weekend evening rides',
       );
+      for (final (hour, part) in [
+        (11, 'morning'),
+        (13, 'afternoon'),
+        (16, 'afternoon'),
+        (17, 'evening'),
+      ]) {
+        expect(
+          patternTitle(
+            l10n,
+            _candidate(
+              rule: _rule(
+                weekdays: {1, 2, 3, 4, 5},
+                startHour: hour,
+                endHour: hour + 2,
+              ),
+            ),
+          ),
+          'Weekday $part rides',
+        );
+      }
       expect(
         patternTitle(
           l10n,
@@ -490,7 +510,9 @@ void main() {
       expect(_turnOff, findsOneWidget);
       await tester.tap(_turnOff);
       await tester.pumpAndSettle();
-      expect(find.text('Turned off'), findsOneWidget);
+      // Only a switched-off row is left, so nothing is sorting by itself.
+      expect(find.text('Turned off'), findsNWidgets(2));
+      expect(find.text('Sorting automatically'), findsNothing);
       expect(_turnOff, findsNothing);
     });
 
@@ -658,7 +680,8 @@ void main() {
           _patterns(Stream.value([off])),
         ],
       );
-      expect(find.text('Turned off'), findsOneWidget);
+      // The group heading and the row's pill.
+      expect(find.text('Turned off'), findsNWidgets(2));
       expect(find.byIcon(Icons.chevron_right_rounded), findsNothing);
       // Its switch is dimmed and cannot turn it back on; the card itself
       // opens its payments (#130, covered in payments_behind_cards_test).
@@ -813,7 +836,7 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(_turnOff);
       await tester.pumpAndSettle();
-      expect(find.text('Turned off'), findsOneWidget);
+      expect(find.text('Turned off'), findsNWidgets(2));
       expect(tester.widget<Switch>(find.byType(Switch)).value, isFalse);
       expect(tester.widget<Switch>(find.byType(Switch)).onChanged, isNull);
     });

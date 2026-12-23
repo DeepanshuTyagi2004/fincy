@@ -238,6 +238,8 @@ class _ContentState extends ConsumerState<_Content> {
         l10n.splitsPersonYouOwe(person.name)
       else if (person.cancelsOut)
         l10n.splitsCancelOut(person.name)
+      else if (groupId != null && !person.pending)
+        l10n.splitsSettledInGroup(person.name)
       else
         l10n.splitsSettledWith(person.name),
     ];
@@ -264,6 +266,7 @@ class _ContentState extends ConsumerState<_Content> {
                   context,
                   name: person.name,
                   phone: person.phone!,
+                  id: person.id,
                 ),
               ),
             ],
@@ -323,24 +326,32 @@ class _ContentState extends ConsumerState<_Content> {
               FincyCard(
                 child: Column(
                   children: separated([
-                    for (final e in person.history)
+                    for (final (e, title) in [
+                      for (final e in person.history)
+                        (
+                          e,
+                          e.settlement
+                              ? l10n.settleDetailTitle
+                              : e.note ?? l10n.splitsExpenseFallback,
+                        ),
+                    ])
                       SplitRowActions(
                         key: ValueKey(
                           'local-entry-${e.at.microsecondsSinceEpoch}',
                         ),
                         local: true,
-                        title: e.note ?? l10n.splitsExpenseFallback,
+                        title: title,
                         paise: e.paise,
                         onDelete: () => deleteLocalEntry(ref, e),
                         builder: (actions) => OrbRow(
                           actions: actions,
                           leading: Icon(
-                            e.paise > 0
+                            e.paise > 0 && !e.settlement
                                 ? Icons.call_made_rounded
                                 : Icons.check_rounded,
                             color: colors.text2,
                           ),
-                          title: e.note ?? l10n.splitsExpenseFallback,
+                          title: title,
                           subtitle: formatIstDate(e.at),
                           trailing: BalanceAmount(e.paise),
                         ),
@@ -369,7 +380,24 @@ class _ContentState extends ConsumerState<_Content> {
       ])
         if (!x.deleted) x,
     ];
-    if (splits.isEmpty && settles.isEmpty && !_loading) return const [];
+    // A failed read is not an empty history.
+    final failed =
+        ref.watch(personSplitsProvider(_key)).hasError ||
+        ref.watch(personSettlementsProvider(_key)).hasError;
+    final retry = [
+      if (failed) ...[
+        const SizedBox(height: Space.s16),
+        Text(l10n.splitsHistoryFailed, textAlign: TextAlign.center),
+        TextButton(
+          key: const ValueKey('person-history-retry'),
+          onPressed: () => ref
+            ..invalidate(personSplitsProvider(_key))
+            ..invalidate(personSettlementsProvider(_key)),
+          child: Text(l10n.splitsErrorRetry),
+        ),
+      ],
+    ];
+    if (splits.isEmpty && settles.isEmpty && !_loading) return retry;
     final me = ref.watch(meIdProvider).value;
     // Only the other party is ever named: the user's own side reads "You".
     String settleName(String id) =>
@@ -449,6 +477,7 @@ class _ContentState extends ConsumerState<_Content> {
             child: Text(l10n.splitsErrorRetry),
           ),
         ),
+      ...retry,
     ];
   }
 
@@ -489,14 +518,14 @@ class _ContentState extends ConsumerState<_Content> {
           return tag.isEmpty ? date : l10n.splitsTagDate(tag, date);
         }(),
         trailing: switch (netOf(e)) {
-          null || 0 => AmountText(Paise(e.paise)),
+          null || 0 => AmountText(Paise(e.paise), paise: e.paise % 100 != 0),
           final n => Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.end,
             children: [
               BalanceAmount(n),
               Text(
-                balanceCaption(l10n, n),
+                n > 0 ? l10n.splitsRowLent : l10n.splitsRowBorrowed,
                 style: Theme.of(
                   context,
                 ).textTheme.labelSmall!.copyWith(color: colors.text2),

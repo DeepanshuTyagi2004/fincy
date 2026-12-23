@@ -507,6 +507,47 @@ void main() {
   });
 
   group('clubbed and separate groups', () {
+    testWidgets('nothing ticked states no net', (tester) async {
+      await _pump(tester, _group());
+      await tester.tap(find.byKey(const ValueKey('linked-select-all')));
+      await tester.pump();
+      expect(find.byKey(const ValueKey('linked-hero-net')), findsNothing);
+      expect(_text('No payments ticked'), findsOneWidget);
+    });
+
+    testWidgets('a kept-separate group says so', (tester) async {
+      await _pump(tester, _group(status: null));
+      expect(
+        _text('Kept separate. Each payment counts on its own.'),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('a failed candidate read says so', (tester) async {
+      await pumpFincy(
+        tester,
+        ProviderScope(
+          retry: (_, _) => null,
+          overrides: [
+            nowProvider.overrideWithValue(_now),
+            linkedGroupProvider(
+              7,
+            ).overrideWith((ref) async => _group(status: GroupStatus.clubbed)),
+            groupCandidatesProvider(
+              7,
+            ).overrideWith((ref) async => throw StateError('read')),
+          ],
+          child: const LinkedGroupPage(id: 7),
+        ),
+      );
+      await tester.tap(find.byKey(const ValueKey('link-add')));
+      await tester.pumpAndSettle();
+      expect(
+        _text('Something went wrong reading the data on this phone.'),
+        findsOneWidget,
+      );
+    });
+
     testWidgets('clubbed: no ticks; Unclub, Add and remove stay', (
       tester,
     ) async {
@@ -561,7 +602,7 @@ void main() {
     test('linkedDateRange', () {
       LedgerEntry at(DateTime d) => _m(1, Direction.debit, 100, d);
       String range(DateTime a, DateTime b) =>
-          linkedDateRange([at(a), at(b)], 'en');
+          linkedDateRange([at(a), at(b)], 'en', thisYear: 2026);
       expect(
         range(DateTime.utc(2026, 12, 5), DateTime.utc(2026, 12, 5, 3)),
         '5 Dec',
@@ -573,6 +614,18 @@ void main() {
       expect(
         range(DateTime.utc(2026, 11, 28), DateTime.utc(2026, 12, 2)),
         '28 Nov – 2 Dec',
+      );
+      expect(
+        range(DateTime.utc(2025, 12, 3), DateTime.utc(2025, 12, 7)),
+        '3–7 Dec 2025',
+      );
+      expect(
+        range(DateTime.utc(2025, 11, 28), DateTime.utc(2025, 12, 2)),
+        '28 Nov – 2 Dec 2025',
+      );
+      expect(
+        range(DateTime.utc(2025, 12, 28), DateTime.utc(2026, 1, 2)),
+        '28 Dec 2025 – 2 Jan 2026',
       );
     });
   });

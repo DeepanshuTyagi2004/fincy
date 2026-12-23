@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../app/format.dart';
+import '../../app/providers.dart';
 import '../../app/mask_amounts.dart';
 import '../../app/routes.dart';
 import '../../app/theme/fincy_colors.dart';
@@ -15,6 +16,7 @@ import '../../widgets/amount_text.dart';
 import '../../widgets/fincy_button.dart';
 import '../../widgets/reveal.dart';
 import '../insights/pattern_rows.dart';
+import 'linked_group_widgets.dart';
 import 'linked_providers.dart';
 import 'open_payment_body.dart';
 
@@ -136,18 +138,6 @@ String linkNetReadout(AppLocalizations l10n, Paise net, Direction direction) {
     Direction.debit => l10n.linkedNetPaid(amount),
     Direction.unknown => l10n.linkedNetSettled(amount),
   };
-}
-
-/// The dates [members] span, in IST: `11 Nov`, `3–7 Dec` or `28 Nov – 2 Dec`.
-String linkDateRange(BuildContext context, List<LedgerEntry> members) {
-  final locale = Localizations.localeOf(context).languageCode;
-  final from = istNow(members.first.occurredAt);
-  final to = istNow(members.last.occurredAt);
-  String day(DateTime d) => '${d.day} ${monthShort(d.month, locale)}';
-  if (from.year == to.year && from.month == to.month) {
-    return from.day == to.day ? day(from) : '${from.day}–${day(to)}';
-  }
-  return '${day(from)} – ${day(to)}';
 }
 
 /// "Net ₹1,400 received", "Net ₹100 paid" or "Settled ₹0", in the linked
@@ -519,13 +509,18 @@ class LinkedNetAmount extends StatelessWidget {
 /// · dates", the person, the net with "net of N", one chip per payment and a
 /// chevron, with two thinner card edges peeking below. The whole card opens
 /// the group's page.
-class LinkDeckCard extends StatelessWidget {
+class LinkDeckCard extends ConsumerWidget {
   const LinkDeckCard({super.key, required this.suggestion});
 
   final LinkSuggestion suggestion;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final dates = linkedDateRange(
+      suggestion.members,
+      AppLocalizations.of(context).localeName,
+      thisYear: istNow(ref.watch(nowProvider)).year,
+    );
     final l10n = AppLocalizations.of(context);
     final colors = context.fincyColors;
     final text = Theme.of(context).textTheme;
@@ -555,11 +550,7 @@ class LinkDeckCard extends StatelessWidget {
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text(
-                              l10n
-                                  .linkedDeckEyebrow(
-                                    linkDateRange(context, s.members),
-                                  )
-                                  .toUpperCase(),
+                              l10n.linkedDeckEyebrow(dates).toUpperCase(),
                               maxLines: PatternTokens.deckEyebrowLines,
                               overflow: TextOverflow.ellipsis,
                               style: patternTagStyle(context),
@@ -859,13 +850,18 @@ class LinkedReviewButton extends StatelessWidget {
 }
 
 /// A small deck card of the Home row: dates and count, the person, the net.
-class _MiniDeckCard extends StatelessWidget {
+class _MiniDeckCard extends ConsumerWidget {
   const _MiniDeckCard({super.key, required this.s});
 
   final LinkSuggestion s;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final dates = linkedDateRange(
+      s.members,
+      AppLocalizations.of(context).localeName,
+      thisYear: istNow(ref.watch(nowProvider)).year,
+    );
     final l10n = AppLocalizations.of(context);
     final text = Theme.of(context).textTheme;
     return _LinkTap(
@@ -885,10 +881,7 @@ class _MiniDeckCard extends StatelessWidget {
                     children: [
                       Text(
                         l10n
-                            .linkedMiniEyebrow(
-                              linkDateRange(context, s.members),
-                              s.members.length,
-                            )
+                            .linkedMiniEyebrow(dates, s.members.length)
                             .toUpperCase(),
                         maxLines: PatternTokens.deckEyebrowLines,
                         overflow: TextOverflow.ellipsis,

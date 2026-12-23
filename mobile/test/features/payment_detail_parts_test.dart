@@ -234,7 +234,7 @@ void main() {
       ],
     );
     await tester.pumpAndSettle();
-    expect(find.text('Swiggy this month'), findsOneWidget);
+    expect(find.text('To Swiggy this month'), findsOneWidget);
     expect(find.textContaining('2 payments'), findsOneWidget);
   });
 

@@ -58,6 +58,8 @@ class CompareBody extends StatelessWidget {
             title: l10n.compareEmptyTitle,
             message: noMonth
                 ? l10n.compareAverageShortMessage
+                : filters == null
+                ? l10n.compareEmptyUnfilteredMessage
                 : l10n.compareEmptyMessage,
           ),
         ),
@@ -71,7 +73,10 @@ class CompareBody extends StatelessWidget {
           then: c.b.spend,
           nowLabel: nowLabel,
           thenLabel: thenLabel,
-          range: result.a,
+          // Nothing spent now: the money on show is in the earlier period.
+          range: c.a.spend.value == 0 && result.b.length == 1
+              ? result.b.single
+              : result.a,
           filters: filters,
         ),
         const SizedBox(height: Space.s16),
@@ -372,7 +377,9 @@ class _DayCard extends StatelessWidget {
                             button: true,
                             excludeSemantics: true,
                             label: '${i + 1}',
-                            hint: l10n.chartOpensCalendar,
+                            hint: filters == null
+                                ? l10n.chartOpensCalendar
+                                : l10n.chartOpensPayments,
                             onTap: () => openDay(i),
                             child: GestureDetector(
                               behavior: HitTestBehavior.opaque,
