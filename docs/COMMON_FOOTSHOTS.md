@@ -586,3 +586,9 @@ The cash part of a split share (#96) is a transaction with no events, the same s
 - **Symptom:** Insights on Received showed "Spending overview" over the money received, "3 categories" over payers, and a tap opened a calendar that shows spending only. The same bug was on many screens.
 - **Cause:** the number follows the tab, but the words and the tap around it were fixed; one test even pinned the fixed title.
 - **Fix:** choose the words and the route in the same `switch` as the number (`UI_RULES.md`, "Words that follow the data"). Test each side of a switch for its words, not only its number.
+
+## A derived provider resuming under a returning screen
+
+- **Symptom:** "setState() or markNeedsBuild() called during build" when a page closes and the screen under it comes back.
+- **Cause:** a covered screen pauses its Riverpod subscriptions. If the deck of dealt colours changed meanwhile, a provider derived from it (`dealtProvider`) rebuilds as the subscription resumes, in the middle of a build.
+- **Fix:** widgets read colours with `ref.dealt(key)` / `ref.groupDealt(key)` (`app/dealt.dart`), which watch `dealDeckProvider` itself. The same holds for any provider that only combines others: compute it in the widget. `test/app/dealt_resume_test.dart`.

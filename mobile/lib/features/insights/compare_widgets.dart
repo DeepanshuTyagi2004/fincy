@@ -24,7 +24,7 @@ import 'compare_periods.dart';
 import 'insights_providers.dart';
 
 String _exact(AppLocalizations l10n, Paise amount) =>
-    l10n.amountLabel(formatRupees(amount, paise: true).replaceFirst('₹', ''));
+    l10n.amountLabel(formatRupees(amount).replaceFirst('₹', ''));
 
 /// The settled comparison: the two totals, this period's running total over
 /// the earlier one's, and each category's two sides. [nowLabel] and

@@ -457,7 +457,11 @@ void main() {
     });
 
     shellTest('iPhone shows no access need', (tester) async {
-      await _open(tester, location: '/settings/alerts', platform: TargetPlatform.iOS);
+      await _open(
+        tester,
+        location: '/settings/alerts',
+        platform: TargetPlatform.iOS,
+      );
       await see(tester, find.widgetWithText(SwitchRow, 'Payment alerts'));
       expect(find.text(_needsAccess), findsNothing);
       expect(_openAccess, findsNothing);
@@ -503,7 +507,11 @@ void main() {
     shellTest('Allow on the second line opens the disclosure too', (
       tester,
     ) async {
-      final rig = await _open(tester, location: '/settings/alerts', receiveSms: false);
+      final rig = await _open(
+        tester,
+        location: '/settings/alerts',
+        receiveSms: false,
+      );
       await see(tester, _extraAction);
       await tester.tap(_extraAction);
       await settleReal(tester);
@@ -557,7 +565,11 @@ void main() {
     shellTest('the row button, access on: opens the system screen at once', (
       tester,
     ) async {
-      final rig = await _open(tester, location: '/settings/alerts', access: true);
+      final rig = await _open(
+        tester,
+        location: '/settings/alerts',
+        access: true,
+      );
       await see(tester, _openAccess);
       expect(
         find.descendant(

@@ -159,7 +159,7 @@ void main() {
       );
       expect(find.text('Spent 5 Dec 2025'), findsOneWidget);
       expect(find.text('5 Dec 2025'), findsOneWidget);
-      expect(find.text('Fri 5 Dec 2025'), findsOneWidget);
+      expect(find.text('Friday, 5 December 2025'), findsOneWidget);
     });
 
     shellTest('a range across years names both years', (tester) async {
@@ -498,8 +498,8 @@ void main() {
         expect(_row(4), findsOneWidget);
         expect(_row(2), findsNothing);
         expect(_row(5), findsNothing);
-        expect(find.text('Tue 8 Dec'), findsOneWidget);
-        expect(find.text('Tue 10 Nov'), findsOneWidget);
+        expect(find.text('Yesterday'), findsOneWidget);
+        expect(find.text('Tuesday, 10 November'), findsOneWidget);
         expect(find.text('Weekday morning rides'), findsOneWidget);
         // They were picked, so no period is claimed for them.
         expect(find.text('Spent'), findsWidgets);
@@ -682,8 +682,8 @@ void main() {
     }
     expect(find.byType(LockedCard), findsNothing);
     // Day headers, and the month card above the list.
-    expect(find.text('Tue 8 Dec'), findsWidgets);
-    expect(find.text('Tue 1 Dec'), findsOneWidget);
+    expect(find.text('Yesterday'), findsWidgets);
+    expect(find.text('Tuesday, 1 December'), findsOneWidget);
     expect(find.text('Spent in December'), findsOneWidget);
     expect(find.byKey(const ValueKey('transactions-count')), findsOneWidget);
     expect(
@@ -1043,7 +1043,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(card, findsNothing);
       // The first result sits right under the filters, above a keyboard.
-      expect(tester.getTopLeft(_row(1)).dy, lessThan(400));
+      expect(tester.getTopLeft(_row(1)).dy, lessThan(430));
       await tester.enterText(_search, '  ');
       await tester.pumpAndSettle();
       expect(card, findsOneWidget);

@@ -8,6 +8,7 @@ import 'package:go_router/go_router.dart';
 import '../../app/async_keep.dart';
 import '../../app/categories.dart';
 import '../../app/format.dart';
+import '../../app/mask_amounts.dart';
 import '../../app/providers.dart';
 import '../../app/routes.dart';
 import '../../app/theme/fincy_colors.dart';
@@ -15,13 +16,13 @@ import '../../app/theme/fincy_type.dart';
 import '../../app/theme/pigments.dart';
 import '../../app/theme/tokens.dart';
 import '../../l10n/gen/app_localizations.dart';
-import '../../widgets/control_tap.dart';
 import '../../widgets/fincy_button.dart';
 import '../../widgets/fincy_scaffold.dart';
 import '../../widgets/screen_header.dart';
 import '../../widgets/section_header.dart';
 import '../../widgets/silk.dart';
 import '../../widgets/states.dart';
+import '../../widgets/silk_panel.dart';
 import '../calendar/calendar_providers.dart';
 import '../linked/linked_providers.dart';
 import '../shell/fincy_snack.dart';
@@ -116,20 +117,25 @@ class _TodayPageState extends ConsumerState<TodayPage> {
     final loading = LoadingState(message: l10n.homeLoading);
     // The first read's empty list must not read as "all caught up".
     if (ref.watch(firstReadProvider)) return frame(loading);
-    return frame(
-      ref
-          .watch(todayPaymentsProvider)
-          .whenKept(
-            loading: () => loading,
-            error: (_, _) => ErrorState(
-              title: l10n.homeErrorTitle,
-              message: l10n.homeErrorMessage,
-              actionLabel: l10n.homeErrorRetry,
-              onAction: () => ref.invalidate(todayPaymentsProvider),
-              pinAction: true,
-            ),
-            data: (open) => _body(context, open),
-          ),
+    // "Hide amounts on Home" covers Today too: it was a section of Home.
+    return AmountMaskScope(
+      child: Builder(
+        builder: (context) => frame(
+          ref
+              .watch(todayPaymentsProvider)
+              .whenKept(
+                loading: () => loading,
+                error: (_, _) => ErrorState(
+                  title: l10n.homeErrorTitle,
+                  message: l10n.homeErrorMessage,
+                  actionLabel: l10n.homeErrorRetry,
+                  onAction: () => ref.invalidate(todayPaymentsProvider),
+                  pinAction: true,
+                ),
+                data: (open) => _body(context, open),
+              ),
+        ),
+      ),
     );
   }
 
@@ -175,29 +181,83 @@ class _TodayPageState extends ConsumerState<TodayPage> {
         if (p.sorted) p,
     ];
     final linked = linkedCounts(ledger);
+    // What Fincy sorted itself is shown above, apart.
+    final sortedIds = {for (final p in sorted) p.entry.id};
+    final rest = [
+      for (final e in today)
+        if (!sortedIds.contains(e.id)) e,
+    ];
     return ListView(
       padding: padding,
       children: [
-        _DayCard(now: now, total: total, usual: usual),
+        PeekMask(
+          child: _DayCard(now: now, total: total, usual: usual),
+        ),
         for (final p in unsorted) _row(context, p, now),
-        const SizedBox(height: Space.s24),
-        SectionHeader(title: l10n.askPayments(today.length)),
-        for (final e in today)
-          TransactionRow(
-            key: ValueKey('today-${e.id}'),
-            entry: e,
-            now: now,
-            linkedCount: linked[e.groupId],
-          ),
         if (sorted.isNotEmpty) ...[
-          const SizedBox(height: Space.s24),
+          for (final p in sorted) _sortedRow(context, p, now),
+          const SizedBox(height: Space.s16),
           FincyButton(
             key: const ValueKey('today-looks-right'),
             label: l10n.todayLooksRight,
             onPressed: () => unawaited(_looksRight(sorted)),
           ),
         ],
+        if (rest.isNotEmpty) ...[
+          const SizedBox(height: Space.s24),
+          SectionHeader(title: l10n.askPayments(rest.length)),
+          for (final e in rest)
+            TransactionRow(
+              key: ValueKey('today-${e.id}'),
+              entry: e,
+              now: now,
+              linkedCount: linked[e.groupId],
+            ),
+        ],
       ],
+    );
+  }
+
+  /// A payment already sorted: who sorted it, and a way to change it.
+  Widget _sortedRow(BuildContext context, TodayPayment p, DateTime now) {
+    final l10n = AppLocalizations.of(context);
+    final id = p.entry.id;
+    final category = categoryLabel(l10n, p.entry.pick);
+    return AskRow(
+      key: ValueKey('today-sorted-$id'),
+      leading: TxnTile(entry: p.entry),
+      who: p.entry.payeeLabelText(l10n),
+      when: questionWhen(l10n, p.entry.occurredAt, now),
+      amount: askMoney(context, p.entry.amount),
+      question: sortedByUser(p)
+          ? l10n.todaySortedByYou(category)
+          : l10n.todaySortedByFincy(category),
+      why: '',
+      onOpen: () => context.push(Routes.txn(id)),
+      actions: [
+        (
+          key: ValueKey('change-$id'),
+          label: l10n.justPaidChange,
+          onPressed: () => unawaited(_changeSorted(p)),
+        ),
+        (
+          key: ValueKey('split-$id'),
+          label: l10n.justPaidSplit,
+          onPressed: () => splitFromQuestion(context, p.question),
+        ),
+      ],
+    );
+  }
+
+  Future<void> _changeSorted(TodayPayment p) async {
+    final choice = await pickCategory(context, p.question);
+    if (choice == null || !mounted) return;
+    await applyToday(
+      ref,
+      Overlay.of(context, rootOverlay: true),
+      p,
+      choice.category,
+      choice.always,
     );
   }
 
@@ -300,29 +360,57 @@ class _TodayPageState extends ConsumerState<TodayPage> {
             : l10n.todayDealt(today.length),
         style: FincyType.body.copyWith(color: colors.soft),
       ),
-      if (today.isNotEmpty) ...[
-        const SizedBox(height: Space.s24),
-        // A receipt's torn edge.
-        Text(
-          '- ' * 80,
-          maxLines: 1,
-          overflow: TextOverflow.clip,
-          softWrap: false,
-          semanticsLabel: '',
-          style: FincyType.s.copyWith(color: colors.faint),
-        ),
-        for (final e in today)
-          line(
-            e.payeeLabelText(l10n),
-            // Money in is marked: it is not part of the total.
-            e.direction == Direction.credit
-                ? '+${formatRupees(e.amount)}'
-                : formatRupees(e.amount),
+      if (today.isNotEmpty)
+        PeekMask(
+          child: Builder(
+            builder: (context) {
+              // The lines above the total are exactly what it adds up.
+              bool counts(LedgerEntry e) =>
+                  e.ledgerClass == LedgerClass.spend && !e.excluded;
+              final apart = [
+                for (final e in today)
+                  if (!counts(e)) e,
+              ];
+              String amount(LedgerEntry e) => askMoney(context, e.amount);
+              return Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  const SizedBox(height: Space.s24),
+                  // A receipt's torn edge.
+                  Text(
+                    '- ' * 80,
+                    maxLines: 1,
+                    overflow: TextOverflow.clip,
+                    softWrap: false,
+                    semanticsLabel: '',
+                    style: FincyType.s.copyWith(color: colors.faint),
+                  ),
+                  for (final e in today)
+                    if (counts(e)) line(e.payeeLabelText(l10n), amount(e)),
+                  Divider(color: colors.line),
+                  line(l10n.todayTotal, askMoney(context, total), strong: true),
+                  if (usual != null)
+                    line(l10n.todayUsualDay, askMoney(context, usual)),
+                  if (apart.isNotEmpty) ...[
+                    const SizedBox(height: Space.s16),
+                    Text(
+                      l10n.todayNotCounted,
+                      style: FincyType.s.copyWith(color: colors.soft),
+                    ),
+                    for (final e in apart)
+                      line(e.payeeLabelText(l10n), switch (e.txnKind) {
+                        TxnKind.selfTransfer ||
+                        TxnKind.cardBill => '$transferArrow${amount(e)}',
+                        _ when e.direction == Direction.credit =>
+                          '+${amount(e)}',
+                        _ => amount(e),
+                      }),
+                  ],
+                ],
+              );
+            },
           ),
-        Divider(color: colors.line),
-        line(l10n.todayTotal, formatRupees(total), strong: true),
-        if (usual != null) line(l10n.todayUsualDay, formatRupees(usual)),
-      ],
+        ),
       const SizedBox(height: Space.s32),
       FincyButton(
         label: l10n.justPaidBackHome,
@@ -359,98 +447,81 @@ class _DayCard extends StatelessWidget {
       '${ist.day}',
       monthName(ist.month, locale),
     );
-    return ClipRRect(
-      borderRadius: BorderRadius.circular(Radii.card),
-      child: ColoredBox(
-        color: context.fincyColors.ask,
-        child: Silk(
-          pigment: Pigments.of('shopping'),
-          flow: SilkFlow.ribbon,
-          child: Padding(
-            padding: const EdgeInsets.all(Space.screen),
-            child: OnAskCard(
-              child: Builder(
-                builder: (context) {
-                  final colors = context.fincyColors;
-                  final soft = FincyType.s.copyWith(color: colors.soft);
-                  final most = usual != null && usual.value > total.value
-                      ? usual.value
-                      : total.value;
-                  Widget bar(String name, int paise) => Padding(
-                    padding: const EdgeInsets.only(top: Space.s8),
-                    child: Row(
-                      children: [
-                        SizedBox(
-                          width: MediaQuery.textScalerOf(
-                            context,
-                          ).scale(Space.s48),
-                          child: Text(name, style: soft),
-                        ),
-                        const SizedBox(width: Space.s8),
-                        Expanded(
-                          child: FractionallySizedBox(
-                            alignment: AlignmentDirectional.centerStart,
-                            widthFactor: most == 0 ? 0 : paise / most,
-                            child: DecoratedBox(
-                              decoration: BoxDecoration(
-                                color: colors.text,
-                                borderRadius: BorderRadius.circular(Radii.pill),
-                              ),
-                              child: const SizedBox(height: Space.s8),
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                  );
-                  return Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      Text(date, style: soft),
-                      const SizedBox(height: Space.s8),
-                      FittedBox(
-                        fit: BoxFit.scaleDown,
-                        alignment: AlignmentDirectional.centerStart,
-                        child: Text(
-                          formatRupees(total),
-                          key: const ValueKey('today-total'),
-                          style: FincyType.n74.copyWith(color: colors.text),
-                        ),
+    return SilkPanel(
+      pigment: Pigments.of('shopping'),
+      flow: SilkFlow.ribbon,
+      child: Builder(
+        builder: (context) {
+          final colors = context.fincyColors;
+          final soft = FincyType.s.copyWith(color: colors.soft);
+          final most = usual != null && usual.value > total.value
+              ? usual.value
+              : total.value;
+          Widget bar(String name, int paise) => Padding(
+            padding: const EdgeInsets.only(top: Space.s8),
+            child: Row(
+              children: [
+                SizedBox(
+                  width: MediaQuery.textScalerOf(context).scale(Space.s48),
+                  child: Text(name, style: soft),
+                ),
+                const SizedBox(width: Space.s8),
+                Expanded(
+                  child: FractionallySizedBox(
+                    alignment: AlignmentDirectional.centerStart,
+                    widthFactor: most == 0 ? 0 : paise / most,
+                    child: DecoratedBox(
+                      decoration: BoxDecoration(
+                        color: colors.text,
+                        borderRadius: BorderRadius.circular(Radii.pill),
                       ),
-                      if (usual != null) ...[
-                        Text(
-                          total.value < usual.value
-                              ? l10n.todayLess(
-                                  formatRupees(
-                                    Paise(usual.value - total.value),
-                                  ),
-                                )
-                              : total.value > usual.value
-                              ? l10n.todayMore(
-                                  formatRupees(
-                                    Paise(total.value - usual.value),
-                                  ),
-                                )
-                              : l10n.todaySameAsUsual,
-                          style: soft,
-                        ),
-                        const SizedBox(height: Space.s8),
-                        ExcludeSemantics(
-                          child: Column(
-                            children: [
-                              bar(l10n.todayBar, total.value),
-                              bar(l10n.todayUsualBar, usual.value),
-                            ],
-                          ),
-                        ),
-                      ],
-                    ],
-                  );
-                },
-              ),
+                      child: const SizedBox(height: Space.s8),
+                    ),
+                  ),
+                ),
+              ],
             ),
-          ),
-        ),
+          );
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text(date, style: soft),
+              const SizedBox(height: Space.s8),
+              FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: AlignmentDirectional.centerStart,
+                child: Text(
+                  formatRupees(total),
+                  key: const ValueKey('today-total'),
+                  style: FincyType.n74.copyWith(color: colors.text),
+                ),
+              ),
+              if (usual != null) ...[
+                Text(
+                  total.value < usual.value
+                      ? l10n.todayLess(
+                          askMoney(context, Paise(usual.value - total.value)),
+                        )
+                      : total.value > usual.value
+                      ? l10n.todayMore(
+                          askMoney(context, Paise(total.value - usual.value)),
+                        )
+                      : l10n.todaySameAsUsual,
+                  style: soft,
+                ),
+                const SizedBox(height: Space.s8),
+                ExcludeSemantics(
+                  child: Column(
+                    children: [
+                      bar(l10n.todayBar, total.value),
+                      bar(l10n.todayUsualBar, usual.value),
+                    ],
+                  ),
+                ),
+              ],
+            ],
+          );
+        },
       ),
     );
   }

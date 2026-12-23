@@ -354,10 +354,18 @@ class _HomePageState extends ConsumerState<HomePage> {
             entries: withoutClubbedMembers(entries).toList(),
             now: now,
             linked: linkedCounts(entries),
+            // Early in a month the list reaches into earlier ones.
             daySpend: {
-              for (final MapEntry(key: day, value: paise)
-                  in daily?.entries ?? const <MapEntry<int, Paise>>[])
-                DateTime.utc(month.year, month.month, day): paise,
+              for (final m in {
+                for (final day in RecentList.days(
+                  withoutClubbedMembers(entries).toList(),
+                ).keys)
+                  (year: day.year, month: day.month),
+              })
+                for (final MapEntry(key: day, value: paise)
+                    in ref.watch(monthSpendProvider(m)).value?.entries ??
+                        const <MapEntry<int, Paise>>[])
+                  DateTime.utc(m.year, m.month, day): paise,
             },
             onReview:
                 (ref.watch(todayPaymentsProvider).value ?? const []).isEmpty
@@ -485,6 +493,7 @@ class _HomePageState extends ConsumerState<HomePage> {
                           month: month,
                           day: day,
                           today: today,
+                          received: _received,
                         ),
                       ),
                     ),
@@ -682,7 +691,7 @@ class _Words extends StatelessWidget {
   }
 }
 
-/// "Owed to you" between two hairlines; opens Splits.
+/// "Owed to you" between two hairlines; opens the splits overview.
 class _OwedRow extends StatelessWidget {
   const _OwedRow({required this.amount});
 
@@ -697,11 +706,11 @@ class _OwedRow extends StatelessWidget {
       button: true,
       label: l10n.homeOwedToYou(amount),
       excludeSemantics: true,
-      onTap: () => context.go(Routes.splits),
+      onTap: () => context.push(Routes.splitsOverview),
       child: ControlTap(
         key: const ValueKey('owed-chip'),
         radius: Radii.small,
-        onTap: () => context.go(Routes.splits),
+        onTap: () => context.push(Routes.splitsOverview),
         child: DecoratedBox(
           decoration: BoxDecoration(
             border: Border(top: rule, bottom: rule),

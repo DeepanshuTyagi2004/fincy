@@ -51,9 +51,10 @@ class TxnTile extends StatelessWidget {
     Widget icon(IconData data) => FincyAppTile.icon(data, size: size);
     return switch (entry.txnKind) {
       TxnKind.spend => _spend(context, colors, name),
-      TxnKind.received => initialsOf(name) == null
-          ? icon(entry.icon)
-          : FincyAppTile.initial(name!, size: size),
+      TxnKind.received =>
+        initialsOf(name) == null
+            ? icon(entry.icon)
+            : FincyAppTile.initial(name!, size: size),
       TxnKind.selfTransfer => icon(Icons.swap_horiz_rounded),
       TxnKind.cardBill => icon(Icons.credit_card_outlined),
       TxnKind.linked => icon(Icons.link_rounded),

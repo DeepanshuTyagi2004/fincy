@@ -77,7 +77,7 @@ void main() {
       await pumpApp(tester, engine, initialLocation: '/txn/3');
       expect(find.text('Payment'), findsOneWidget);
       expect(find.text('AMAZON PAY'), findsOneWidget);
-      expect(_rich('−₹1,499.00'), findsOneWidget);
+      expect(_rich('−₹1,499'), findsOneWidget);
       expect(find.byKey(const ValueKey('txn-category')), findsOneWidget);
       expect(find.text('Paid from'), findsOneWidget);
       expect(find.text('ICICI ••9012'), findsOneWidget);
@@ -93,7 +93,7 @@ void main() {
       final engine = await openEngine(tester, messages: sampleMessages);
       await pumpApp(tester, engine, initialLocation: '/txn/4');
       expect(find.text('rahul.k@okicici'), findsOneWidget);
-      expect(_rich('+₹1,00,000.00'), findsOneWidget);
+      expect(_rich('+₹1,00,000'), findsOneWidget);
       expect(find.text('Money received'), findsOneWidget);
       expect(find.text('Received in'), findsOneWidget);
     });
@@ -445,7 +445,7 @@ void main() {
       final handle = tester.ensureSemantics();
       final engine = await openEngine(tester, messages: sampleMessages);
       await pumpApp(tester, engine, initialLocation: '/txn/3');
-      expect(find.bySemanticsLabel('minus 1,499.00 rupees'), findsOneWidget);
+      expect(find.bySemanticsLabel('minus 1,499 rupees'), findsOneWidget);
       expect(find.bySemanticsLabel(RegExp('Paid from')), findsOneWidget);
       handle.dispose();
     });
@@ -650,7 +650,7 @@ void main() {
           ),
         ]);
         expect(
-          find.text('Fincy read this as money $words: ₹486.00.'),
+          find.text('Fincy read this as money $words: ₹486.'),
           findsOneWidget,
         );
       });
@@ -743,7 +743,7 @@ void main() {
         expect(find.byIcon(Icons.swap_horiz_rounded), findsWidgets);
         expect(find.text('Needs review'), findsNothing);
         expect(find.text('Other'), findsNothing);
-        expect(_rich('₹486.00'), findsOneWidget);
+        expect(_rich('₹486'), findsOneWidget);
         // Unsure shows for spend and income only.
         expect(find.text("Fincy isn't sure it read this right"), findsNothing);
       });
@@ -835,7 +835,7 @@ void main() {
           entry(ledgerClass: LedgerClass.needsReview, unsure: true),
         ]);
         expect(
-          find.text('Fincy read this as money spent: ₹486.00 to Swiggy.'),
+          find.text('Fincy read this as money spent: ₹486 to Swiggy.'),
           findsOneWidget,
         );
         expect(find.text('Yes, I spent this'), findsOneWidget);
@@ -857,9 +857,7 @@ void main() {
           ),
         ]);
         expect(
-          find.text(
-            'Fincy read this as money received: ₹486.00 from Asha Rao.',
-          ),
+          find.text('Fincy read this as money received: ₹486 from Asha Rao.'),
           findsOneWidget,
         );
         expect(find.text('Yes, I received this'), findsOneWidget);

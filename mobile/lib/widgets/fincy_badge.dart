@@ -36,8 +36,10 @@ class FincyBadge extends StatelessWidget {
                 count > ControlTokens.badgeMax
                     ? '${ControlTokens.badgeMax}+'
                     : '$count',
-                style: FincyType.sized(FincyType.s, ControlTokens.badgeText)
-                    .copyWith(color: colors.page, fontWeight: FontWeight.w600),
+                style: FincyType.sized(
+                  FincyType.s,
+                  ControlTokens.badgeText,
+                ).copyWith(color: colors.page, fontWeight: FontWeight.w600),
               ),
             ),
           ),

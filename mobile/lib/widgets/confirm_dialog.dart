@@ -99,8 +99,8 @@ class SilkDialog extends StatelessWidget {
                   builder: (context) {
                     final theme = Theme.of(context);
                     final turned = context.fincyColors.copyWith(
-                      error: (dark ? FincyColors.light : FincyColors.dark)
-                          .error,
+                      error:
+                          (dark ? FincyColors.light : FincyColors.dark).error,
                     );
                     return Theme(
                       data: theme.copyWith(extensions: [turned]),
@@ -119,9 +119,7 @@ class SilkDialog extends StatelessWidget {
   Widget _content(FincyColors turned) {
     final confirm = FincyButton(
       label: confirmLabel,
-      kind: destructive
-          ? FincyButtonKind.destructive
-          : FincyButtonKind.primary,
+      kind: destructive ? FincyButtonKind.destructive : FincyButtonKind.primary,
       onPressed: onConfirm,
     );
     final second = secondaryLabel;

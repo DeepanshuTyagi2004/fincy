@@ -30,6 +30,7 @@ import '../../widgets/month_wave.dart';
 import '../../widgets/screen_header.dart';
 import '../../widgets/section_header.dart';
 import '../../widgets/states.dart';
+import '../../widgets/silk_panel.dart';
 import '../linked/link_suggestion_card.dart';
 import '../transaction/entry_display.dart';
 import 'breakdown.dart';
@@ -37,7 +38,6 @@ import 'category_rows.dart';
 import 'compare_periods.dart';
 import 'entry_tiles.dart';
 import 'insights_providers.dart';
-import 'silk_panel.dart';
 import 'top_spends.dart';
 
 enum _InsightTab { spent, received }
@@ -392,7 +392,6 @@ class _Spent extends ConsumerWidget {
             onTap: () => context.push(Routes.calendarOf(ist.year, ist.month)),
             child: AmountText(
               total,
-              paise: true,
               size: AmountSize.hero,
               alignment: AlignmentDirectional.centerStart,
             ),
@@ -418,7 +417,7 @@ class _StillWithYou extends StatelessWidget {
     final left = income - summary.spend.value;
     // A shortfall is spending over income, never a minus "kept".
     final over = left < 0;
-    return InsightsSilkPanel(
+    return SilkPanel(
       pigment: Pigments.of('subscriptions'),
       child: Builder(
         builder: (context) {

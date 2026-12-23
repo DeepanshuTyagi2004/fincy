@@ -1,5 +1,6 @@
 import 'package:fincy/app/format.dart';
 import 'package:fincy/app/mask_amounts.dart';
+import 'package:fincy/app/theme/tokens.dart';
 import 'package:fincy/features/add/add_expense_page.dart';
 import 'package:fincy/features/balance/balance_gaps.dart';
 import 'package:fincy/features/home/hero_card.dart';
@@ -87,11 +88,20 @@ Future<void> _open(
 }
 
 void main() {
-  shellTest('one stack asks payments, then linked, then gaps, in that order', (tester) async {
+  shellTest('one stack asks payments, then linked, then gaps, in that order', (
+    tester,
+  ) async {
     await _open(tester);
     expect(_onTop('3 to answer'), findsOneWidget);
     expect(_onTop('Yes, food'), findsOneWidget);
+  });
 
+  shellTest('the payee name on a card is a full target', (tester) async {
+    await _open(tester);
+    expect(
+      tester.getSize(find.byKey(const ValueKey('ask-open')).first).height,
+      greaterThanOrEqualTo(Space.minTarget),
+    );
   });
 
   shellTest('linked card: Later goes to the balance card', (tester) async {
@@ -207,9 +217,9 @@ void main() {
     await _settle(tester);
     final context = tester.element(find.byType(HeroCard));
     expect(AmountMask.of(context), isFalse);
-    ProviderScope.containerOf(context)
-        .read(maskAmountsProvider.notifier)
-        .set(true);
+    ProviderScope.containerOf(
+      context,
+    ).read(maskAmountsProvider.notifier).set(true);
     await _settle(tester);
     expect(_onTop('$maskedAmount for food?'), findsOneWidget);
     expect(

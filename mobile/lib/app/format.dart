@@ -24,18 +24,20 @@ const List<String> _months = [
   'Dec',
 ];
 
-/// `₹1,00,000` (or `₹1,00,000.50` with [paise]) from integer paise.
-/// Without [paise] the amount rounds half up to whole rupees, so ₹42,380.49
-/// shows ₹42,380 and ₹42,380.50 shows ₹42,381.
+/// `₹1,00,000`, or `₹1,00,000.50` when there are paise, from integer paise:
+/// the one way money reads as text, so a total is the same on every screen and
+/// is never rounded. [paise] true prints `.00` too (typed amounts and search);
+/// false rounds half up to whole rupees.
 /// [AmountSign.spend] prefixes U+2212, [AmountSign.income] a plus, whatever
 /// the sign of [amount] (only its magnitude is shown); with
 /// [AmountSign.none] a negative amount gets U+2212.
 String formatRupees(
   Paise amount, {
-  bool paise = false,
+  bool? paise,
   AmountSign sign = AmountSign.none,
 }) {
   final magnitude = amount.value.abs();
+  paise ??= magnitude % 100 != 0;
   final rupees = paise ? magnitude ~/ 100 : (magnitude + 50) ~/ 100;
   final whole = _indianGrouping('$rupees');
   final fraction = paise

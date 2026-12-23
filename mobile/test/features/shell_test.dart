@@ -188,22 +188,13 @@ void main() {
       final handle = tester.ensureSemantics();
       final engine = await openEngine(tester, messages: sampleMessages);
       await pumpApp(tester, engine);
-      expect(
-        find.semantics.byLabel('Spent in December'),
-        findsOneWidget,
-      );
+      expect(find.semantics.byLabel('Spent in December'), findsOneWidget);
       await tester.tap(_plus);
       await tester.pumpAndSettle();
-      expect(
-        find.semantics.byLabel('Spent in December'),
-        findsNothing,
-      );
+      expect(find.semantics.byLabel('Spent in December'), findsNothing);
       await tester.tap(_plus);
       await tester.pumpAndSettle();
-      expect(
-        find.semantics.byLabel('Spent in December'),
-        findsOneWidget,
-      );
+      expect(find.semantics.byLabel('Spent in December'), findsOneWidget);
       handle.dispose();
     });
 

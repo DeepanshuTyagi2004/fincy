@@ -1,5 +1,9 @@
 /// Sizes of the Premium screens (paywall, Trends, Recurring).
 abstract final class PremiumTokens {
+  /// The plan table: the line's name against each plan's value.
+  static const int tableWhat = 5;
+  static const int tableValue = 2;
+
   static const double paywallRings = 168;
   static const double paywallOrb = 64;
 

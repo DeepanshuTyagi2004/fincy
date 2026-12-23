@@ -132,7 +132,7 @@ class PacePill extends StatelessWidget {
         if (forecast != null)
           Text(
             key: const ValueKey('pace-forecast'),
-            l10n.insightsPaceForecast(formatRupees(forecast)),
+            l10n.insightsPaceForecast(formatRupees(forecast, paise: false)),
             style: FincyType.s.copyWith(color: colors.soft),
           ),
       ],

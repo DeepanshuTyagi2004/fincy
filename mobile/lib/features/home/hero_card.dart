@@ -46,14 +46,13 @@ class HeroCard extends StatelessWidget {
         ? unavailableDash
         : masked
         ? maskedAmount
-        : formatRupees(shown, paise: true);
-    final paise = shown == null || masked
-        ? ''
-        : text.substring(text.lastIndexOf('.'));
+        : formatRupees(shown);
+    final dot = shown == null || masked ? -1 : text.lastIndexOf('.');
+    final paise = dot < 0 ? '' : text.substring(dot);
     final whole = text.substring(0, text.length - paise.length);
     final spoken = shown == null || masked
         ? ''
-        : formatRupees(shown, paise: true).replaceFirst('₹', '');
+        : formatRupees(shown).replaceFirst('₹', '');
     return Semantics(
       container: true,
       // Keeps Retry a control of its own.

@@ -163,6 +163,22 @@ final dealDeckProvider = FutureProvider<DealDeck>(
   (ref) => DealDeck.load(ref.watch(keyStoreProvider)),
 );
 
+/// The dealt silk, read by a widget straight from the deck. Use these, not
+/// [dealtProvider] / [groupDealtProvider]: a screen covered by a page pauses
+/// its subscriptions, and when the deck changed meanwhile a provider derived
+/// from it rebuilds during a build on resume ("setState() or markNeedsBuild()
+/// called during build"). Watching [dealDeckProvider] itself has no provider
+/// in between.
+extension DealtRef on WidgetRef {
+  /// [dealtProvider] for [key].
+  Dealt dealt(String key) =>
+      watch(dealDeckProvider).value?.of(key) ?? Dealt.derived(key);
+
+  /// [groupDealtProvider] for [key].
+  Dealt groupDealt(String key) =>
+      watch(dealDeckProvider).value?.peek(key) ?? Dealt.derived(key);
+}
+
 /// The silk of the asking card for [key] (`payment:12`): dealt on first sight
 /// and kept. Until the deck is read it is derived from the key.
 final dealtProvider = Provider.family<Dealt, String>(

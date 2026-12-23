@@ -151,8 +151,8 @@ void main() {
       expect(_text('Payments in this group'), findsOneWidget);
       expect(_text('Received from Aditya Sharma'), findsNWidgets(3));
       expect(_text('Paid to Aditya Sharma'), findsOneWidget);
-      expect(_text('Thu 3 Dec · 3:00 pm'), findsOneWidget);
-      expect(_text('Mon 7 Dec · 10:00 am'), findsOneWidget);
+      expect(_text('Thursday, 3 December · 3:00 pm'), findsOneWidget);
+      expect(_text('Monday, 7 December · 10:00 am'), findsOneWidget);
       for (final tag in ['UPI', 'Manual', 'Email', 'Notification']) {
         expect(_text(tag), findsOneWidget);
       }
@@ -335,6 +335,11 @@ void main() {
       // One left out: still "Select all".
       await _tapKeys(tester, [1, 2, 3]);
       expect(_text('Select all'), findsOneWidget);
+      // Ticking the rows scrolled the button away.
+      await tester.ensureVisible(
+        find.byKey(const ValueKey('linked-select-all')),
+      );
+      await tester.pumpAndSettle();
       await tester.tap(find.byKey(const ValueKey('linked-select-all')));
       await tester.pump();
       expect(_text('Deselect all'), findsOneWidget);

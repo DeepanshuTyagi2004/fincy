@@ -103,7 +103,9 @@ class ListRow extends StatelessWidget {
                           Text(
                             title,
                             maxLines: titleMaxLines,
-                            overflow: titleMaxLines == null ? null : TextOverflow.ellipsis,
+                            overflow: titleMaxLines == null
+                                ? null
+                                : TextOverflow.ellipsis,
                             style: text.titleMedium,
                           ),
                           if (subtitle != null)

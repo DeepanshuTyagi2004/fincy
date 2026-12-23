@@ -12,6 +12,9 @@ abstract final class InsightsTokens {
 
   static const int percentMax = 100;
 
+  /// Years the Compare screen's custom range picker reaches back.
+  static const int comparePickerYears = 5;
+
   /// The Look closer cards: their picture's height, the size of their number,
   /// and the text scale past which the two columns stack.
   static const double glimpseChart = 84;

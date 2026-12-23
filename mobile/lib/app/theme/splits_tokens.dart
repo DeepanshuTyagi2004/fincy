@@ -1,3 +1,5 @@
+import 'package:flutter/painting.dart';
+
 /// Sizes of the Splits screens, each defined once.
 abstract final class SplitsTokens {
   /// Orb sizes: a row avatar, the overlapped stack on a group row, a member
@@ -92,6 +94,24 @@ abstract final class SplitsTokens {
 
   /// A group to pick on the Who step.
   static const double groupCardWidth = 120;
+
+  /// The shade under a group cover's words.
+  static const Color coverShade = Color(0xB3000000);
+
+  /// Cover opacities: the shade's top, a button's fill and a face's edge.
+  static const double coverShadeTop = .1;
+  static const double coverButtonFill = .55;
+  static const double coverFaceEdge = .2;
+
+  /// Lines a group's name takes before it is cut.
+  static const int nameLines = 2;
+
+  /// The diamond beside a person's history row.
+  static const double historyMarkRadius = 3;
+  static const double historyMarkStroke = 1.5;
+
+  /// How far back "This week" goes on a group's filter.
+  static const Duration filterWeek = Duration(days: 7);
 
   /// Invite message field: longest height in lines.
   static const int inviteMessageMaxLines = 6;

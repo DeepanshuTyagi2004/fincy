@@ -355,10 +355,7 @@ class _StateLayout extends StatelessWidget {
               const FincyWave(),
               const SizedBox(height: Space.s16),
             ],
-            Text(
-              message,
-              style: FincyType.body.copyWith(color: colors.text),
-            ),
+            Text(message, style: FincyType.body.copyWith(color: colors.text)),
             if (actionLabel != null) ...[
               SizedBox(height: tight ? Space.s12 : Space.s24),
               SizedBox(
@@ -410,9 +407,9 @@ class _StateLayout extends StatelessWidget {
     );
   }
 
-  static final _posterStyle = FincyType.sized(FincyType.say48, _posterSize)
-      .copyWith(
-        letterSpacing: FrameTokens.posterTracking * _posterSize,
-      );
+  static final _posterStyle = FincyType.sized(
+    FincyType.say48,
+    _posterSize,
+  ).copyWith(letterSpacing: FrameTokens.posterTracking * _posterSize);
   static const _posterSize = FrameTokens.posterSize;
 }

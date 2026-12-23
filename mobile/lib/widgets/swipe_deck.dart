@@ -669,19 +669,20 @@ class _SwipeDeckState<T> extends State<SwipeDeck<T>>
               fit: StackFit.expand,
               children: [
                 if (widget.rightTone != SwipeTone.plain) ...[
-                _edge(
-                  key: 'swipeDeckGlowLeft',
-                  alignment: Alignment.centerLeft,
-                  strength:
-                      right * (blockedRight ? SwipeTokens.blockedGlow : 1),
-                  strip: rightStrip,
-                ),
-                _edge(
-                  key: 'swipeDeckGlowRight',
-                  alignment: Alignment.centerRight,
-                  strength: left * (blockedLeft ? SwipeTokens.blockedGlow : 1),
-                  strip: leftStrip,
-                ),
+                  _edge(
+                    key: 'swipeDeckGlowLeft',
+                    alignment: Alignment.centerLeft,
+                    strength:
+                        right * (blockedRight ? SwipeTokens.blockedGlow : 1),
+                    strip: rightStrip,
+                  ),
+                  _edge(
+                    key: 'swipeDeckGlowRight',
+                    alignment: Alignment.centerRight,
+                    strength:
+                        left * (blockedLeft ? SwipeTokens.blockedGlow : 1),
+                    strip: leftStrip,
+                  ),
                 ],
               ],
             );

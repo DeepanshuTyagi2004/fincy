@@ -428,7 +428,7 @@ void main() {
       );
     }
     expect(
-      find.bySemanticsLabel(RegExp('Fuel, New, 1,000.00 rupees now')),
+      find.bySemanticsLabel(RegExp('Fuel, New, 1,000 rupees now')),
       findsOneWidget,
     );
     semantics.dispose();

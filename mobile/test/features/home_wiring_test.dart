@@ -116,35 +116,34 @@ void main() {
   });
 
   group('header layout', () {
-    shellTest(
-      'the face on the left, then the name, search and bell right',
-      (tester) async {
-        final engine = await openEngine(tester);
-        await pumpApp(
-          tester,
-          engine,
-          reducedMotion: true,
-          overrides: [
-            userNameProvider.overrideWithValue('Aarav'),
-            ledgerOf([_e(id: 1)]),
-          ],
-        );
-        double left(Finder f) => tester.getTopLeft(f).dx;
-        final avatar = left(find.byKey(const ValueKey('home-avatar')));
-        expect(avatar, lessThan(left(find.text('Aarav'))));
-        expect(
-          left(find.text('Aarav')),
-          lessThan(left(find.byKey(const ValueKey('home-search')))),
-        );
-        expect(
-          left(find.byKey(const ValueKey('home-search'))),
-          lessThan(left(find.byKey(const ValueKey('home-bell')))),
-        );
-        // The face is the name's initial.
-        expect(find.text('A'), findsOneWidget);
-        expect(find.text('Fincy'), findsNothing);
-      },
-    );
+    shellTest('the face on the left, then the name, search and bell right', (
+      tester,
+    ) async {
+      final engine = await openEngine(tester);
+      await pumpApp(
+        tester,
+        engine,
+        reducedMotion: true,
+        overrides: [
+          userNameProvider.overrideWithValue('Aarav'),
+          ledgerOf([_e(id: 1)]),
+        ],
+      );
+      double left(Finder f) => tester.getTopLeft(f).dx;
+      final avatar = left(find.byKey(const ValueKey('home-avatar')));
+      expect(avatar, lessThan(left(find.text('Aarav'))));
+      expect(
+        left(find.text('Aarav')),
+        lessThan(left(find.byKey(const ValueKey('home-search')))),
+      );
+      expect(
+        left(find.byKey(const ValueKey('home-search'))),
+        lessThan(left(find.byKey(const ValueKey('home-bell')))),
+      );
+      // The face is the name's initial.
+      expect(find.text('A'), findsOneWidget);
+      expect(find.text('Fincy'), findsNothing);
+    });
 
     shellTest('no name known: no name line, never the app name', (
       tester,
@@ -185,9 +184,7 @@ void main() {
       await tester.pump(const Duration(seconds: 1));
     }
 
-    shellTest('the new row is tinted 240 ms after the payment', (
-      tester,
-    ) async {
+    shellTest('the new row is tinted 240 ms after the payment', (tester) async {
       await open(tester);
       expect(_tint(tester, 1), 0);
 

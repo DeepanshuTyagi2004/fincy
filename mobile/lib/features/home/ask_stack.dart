@@ -286,11 +286,7 @@ class _HomeAskStackState extends ConsumerState<HomeAskStack> {
     };
     return AskingCard(
       key: ValueKey('ask-card-${ask.key}'),
-      // What [dealtProvider] gives, without the provider between: it rebuilds
-      // during a build when Home comes back from under a page.
-      dealt:
-          ref.watch(dealDeckProvider).value?.of(ask.dealKey) ??
-          Dealt.derived(ask.dealKey),
+      dealt: ref.dealt(ask.dealKey),
       header: _CardHeader(who: who, left: left, onOpen: open),
       title: title,
       body: body,
@@ -326,13 +322,20 @@ class _CardHeader extends StatelessWidget {
               key: const ValueKey('ask-open'),
               behavior: HitTestBehavior.opaque,
               onTap: onOpen,
-              child: Text(
-                who,
-                maxLines: Sizes.payeeMaxLines,
-                overflow: TextOverflow.ellipsis,
-                style: FincyType.body.copyWith(
-                  color: colors.askInk,
-                  fontWeight: FontWeight.w500,
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(minHeight: Space.minTarget),
+                child: Align(
+                  alignment: AlignmentDirectional.centerStart,
+                  heightFactor: 1,
+                  child: Text(
+                    who,
+                    maxLines: Sizes.payeeMaxLines,
+                    overflow: TextOverflow.ellipsis,
+                    style: FincyType.body.copyWith(
+                      color: colors.askInk,
+                      fontWeight: FontWeight.w500,
+                    ),
+                  ),
                 ),
               ),
             ),
@@ -341,24 +344,41 @@ class _CardHeader extends StatelessWidget {
         const SizedBox(width: Space.s12),
         // Large text: the count wraps before it pushes past the card.
         Flexible(
-          child: Semantics(
-            button: true,
-            label: count,
-            excludeSemantics: true,
-            onTap: () => context.push(Routes.justPaid),
-            child: ControlTap(
-              key: const ValueKey('ask-count'),
-              radius: Radii.pill,
+          child: Align(
+            alignment: AlignmentDirectional.centerEnd,
+            heightFactor: 1,
+            child: Semantics(
+              button: true,
+              label: count,
+              excludeSemantics: true,
               onTap: () => context.push(Routes.justPaid),
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(minHeight: Space.minTarget),
-                child: Center(
-                  widthFactor: 1,
-                  heightFactor: 1,
-                  child: Text(
-                    count,
-                    textAlign: TextAlign.end,
-                    style: FincyType.s.copyWith(color: colors.askInk),
+              child: ControlTap(
+                key: const ValueKey('ask-count'),
+                radius: Radii.pill,
+                onTap: () => context.push(Routes.justPaid),
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(minHeight: Space.minTarget),
+                  child: Center(
+                    widthFactor: 1,
+                    heightFactor: 1,
+                    child: DecoratedBox(
+                      decoration: ShapeDecoration(
+                        shape: StadiumBorder(
+                          side: BorderSide(color: colors.askLine),
+                        ),
+                      ),
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: Space.s12,
+                          vertical: Space.s4,
+                        ),
+                        child: Text(
+                          count,
+                          textAlign: TextAlign.end,
+                          style: FincyType.s.copyWith(color: colors.askInk),
+                        ),
+                      ),
+                    ),
                   ),
                 ),
               ),

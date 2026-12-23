@@ -36,8 +36,9 @@ import '../../widgets/locked_card.dart';
 import '../../widgets/screen_header.dart';
 import '../../widgets/search_field.dart';
 import '../../widgets/section_header.dart';
-import '../../widgets/silk.dart';
 import '../../widgets/states.dart';
+import '../../widgets/silk_panel.dart';
+import '../../widgets/day_heading.dart';
 import '../linked/linked_providers.dart';
 import '../transaction/transaction_row.dart';
 import '../sorting/sorting_providers.dart' show QuestionPeriod;
@@ -219,29 +220,18 @@ class _TransactionsPageState extends ConsumerState<TransactionsPage> {
   }
 
   /// The entries split by IST day, newest day first, each with its label.
-  List<(String, List<LedgerEntry>)> _days(
+  List<(DateTime, List<LedgerEntry>)> _days(
     List<LedgerEntry> entries,
     DateTime now,
   ) {
-    final l10n = AppLocalizations.of(context);
-    final locale = Localizations.localeOf(context).toString();
-    final today = istNow(now);
-    final out = <(String, List<LedgerEntry>)>[];
+    final out = <(DateTime, List<LedgerEntry>)>[];
     DateTime? day;
     for (final e in entries) {
       final ist = istNow(e.occurredAt);
       final d = DateTime.utc(ist.year, ist.month, ist.day);
       if (d != day) {
         day = d;
-        out.add((
-          d == DateTime.utc(today.year, today.month, today.day)
-              ? l10n.transactionsToday
-              : DateFormat(
-                  d.year == today.year ? 'EEE d MMM' : 'EEE d MMM y',
-                  locale,
-                ).format(d),
-          [],
-        ));
+        out.add((d, []));
       }
       out.last.$2.add(e);
     }
@@ -421,12 +411,15 @@ class _TransactionsPageState extends ConsumerState<TransactionsPage> {
         ? _filtered(entries, _filter.copyWith(direction: () => null)).visible
         : const <LedgerEntry>[];
 
-    TransactionRow rowOf(LedgerEntry e) => TransactionRow(
-      key: ValueKey('txn-row-${e.id}'),
-      entry: e,
-      now: now,
-      linkedCount: linked[e.groupId],
-    );
+    // Near misses sit under no day, so they keep their date.
+    TransactionRow rowOf(LedgerEntry e, {bool underDay = true}) =>
+        TransactionRow(
+          key: ValueKey('txn-row-${e.id}'),
+          entry: e,
+          now: now,
+          linkedCount: linked[e.groupId],
+          underDay: underDay,
+        );
 
     final Widget results;
     if (nearMiss.isNotEmpty) {
@@ -442,7 +435,7 @@ class _TransactionsPageState extends ConsumerState<TransactionsPage> {
             ),
             const SizedBox(height: Space.s32),
             SectionHeader(title: l10n.transactionsAlmost),
-            for (final e in nearMiss.take(_almost)) rowOf(e),
+            for (final e in nearMiss.take(_almost)) rowOf(e, underDay: false),
           ],
         ),
       );
@@ -474,11 +467,12 @@ class _TransactionsPageState extends ConsumerState<TransactionsPage> {
                 ),
               );
             }
-            final (label, rows) = days[i];
+            final (day, rows) = days[i];
             return Padding(
               padding: const EdgeInsets.only(top: Space.s12),
               child: _DayCard(
-                label: label,
+                day: day,
+                now: now,
                 total: _sum(rows, shown),
                 children: [for (final e in rows) rowOf(e)],
               ),
@@ -989,19 +983,19 @@ bool _otherYear(DateTime? from, DateTime? to, DateTime today) =>
 /// One day's payments on a card, under the day and what it adds up to.
 class _DayCard extends StatelessWidget {
   const _DayCard({
-    required this.label,
+    required this.day,
+    required this.now,
     required this.total,
     required this.children,
   });
 
-  final String label;
+  final DateTime day;
+  final DateTime now;
   final Paise total;
   final List<Widget> children;
 
   @override
   Widget build(BuildContext context) {
-    final colors = context.fincyColors;
-    final text = Theme.of(context).textTheme;
     return FincyCard(
       padding: const EdgeInsets.symmetric(
         horizontal: Space.s16,
@@ -1010,20 +1004,10 @@ class _DayCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Wrap(
-            alignment: WrapAlignment.spaceBetween,
-            spacing: Space.s12,
-            children: [
-              Semantics(
-                header: true,
-                child: Text(label, style: text.titleSmall),
-              ),
-              if (total.value > 0)
-                Text(
-                  formatRupees(total),
-                  style: text.bodySmall!.copyWith(color: colors.soft),
-                ),
-            ],
+          DayHeading(
+            day: day,
+            now: now,
+            total: total.value > 0 ? formatRupees(total) : null,
           ),
           ...children,
         ],
@@ -1134,40 +1118,33 @@ class _MonthCard extends StatelessWidget {
     final s = waiting ? null : summary;
     final received = direction == Direction.credit;
     final top = _top;
-    final brightness = Theme.of(context).brightness;
-    final ink = brightness == Brightness.light
-        ? Pigments.onDeep
-        : Pigments.onBright;
-    final text = Theme.of(context).textTheme;
-    final small = text.bodySmall!.copyWith(color: ink);
-
-    Widget fact(String name, String value, {Key? key}) => Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(name, style: small),
-        Text(
-          value,
-          key: key,
-          style: text.titleMedium!.copyWith(color: ink),
-        ),
-      ],
-    );
-
     return Padding(
       padding: const EdgeInsets.only(
         left: Space.screen,
         right: Space.screen,
         top: Space.s8,
       ),
-      child: ClipRRect(
+      child: SilkPanel(
         key: const ValueKey('transactions-month-card'),
-        borderRadius: BorderRadius.circular(Radii.card),
-        child: Silk(
-          pigment: top == null ? Pigments.plain : Pigments.of(top),
-          cover: true,
-          child: Padding(
-            padding: const EdgeInsets.all(Space.screen),
-            child: Column(
+        pigment: top == null ? Pigments.plain : Pigments.of(top),
+        // The colours inside come from the card, which is opposite the page.
+        child: Builder(
+          builder: (context) {
+            final ink = context.fincyColors.text;
+            final text = Theme.of(context).textTheme;
+            final small = text.bodySmall!.copyWith(color: ink);
+            Widget fact(String name, String value, {Key? key}) => Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(name, style: small),
+                Text(
+                  value,
+                  key: key,
+                  style: text.titleMedium!.copyWith(color: ink),
+                ),
+              ],
+            );
+            return Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 Text(label, style: small),
@@ -1214,8 +1191,8 @@ class _MonthCard extends StatelessWidget {
                   ],
                 ),
               ],
-            ),
-          ),
+            );
+          },
         ),
       ),
     );

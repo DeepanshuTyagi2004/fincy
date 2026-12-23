@@ -42,7 +42,7 @@ int linkSpanDays(List<LedgerEntry> members) {
   );
 }
 
-/// The B3 card of linked payments (#112): dark gradient, corner glow, a lit
+/// The B3 card of linked payments (#112): dark gradient, a lit
 /// link tile, a small capital [tag] over the [title], then [children].
 class LinkCardShell extends StatelessWidget {
   const LinkCardShell({
@@ -66,7 +66,6 @@ class LinkCardShell extends StatelessWidget {
       label: semantics,
       child: PatternSurface(
         radius: PatternTokens.radius,
-        glow: true,
         child: Padding(
           padding: const EdgeInsets.all(Space.s16),
           child: Column(

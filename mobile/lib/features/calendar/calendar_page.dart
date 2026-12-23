@@ -19,23 +19,22 @@ import '../../app/theme/pigments.dart';
 import '../../app/theme/tokens.dart';
 import '../../l10n/gen/app_localizations.dart';
 import '../../widgets/fincy_refresh.dart';
-import '../../widgets/control_tap.dart';
 import '../../widgets/fincy_button.dart';
 import '../../widgets/fincy_icon_button.dart';
 import '../../widgets/fincy_scaffold.dart';
 import '../../widgets/month_grid.dart';
 import '../../widgets/locked_card.dart';
 import '../../widgets/screen_header.dart';
-import '../../widgets/section_header.dart';
 import '../../widgets/silk.dart';
 import '../../widgets/states.dart';
-import '../linked/linked_providers.dart';
+import '../../widgets/silk_panel.dart';
 import '../sorting/sorting_providers.dart' show QuestionPeriod;
 import '../sorting/uncategorised_line.dart';
 import '../transaction/entry_display.dart';
-import '../transaction/transaction_row.dart';
 import '../transactions/transaction_filter.dart' show freeHistoryStartUtc;
+import '../../widgets/day_heading.dart';
 import 'calendar_providers.dart';
+import 'day_payments.dart';
 
 /// The full-screen month calendar (#106): the month's spend and busiest day on
 /// silk, then the month grid, each day with its amount and a bar in the colour
@@ -380,7 +379,6 @@ class _MonthSilk extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final colors = context.fincyColors;
     final locale = Localizations.localeOf(context).toString();
     final masked = AmountMask.of(context);
     final total = spend.values.fold(const Paise(0), (a, b) => a + b);
@@ -404,64 +402,43 @@ class _MonthSilk extends StatelessWidget {
             '$busiest',
             monthShort(month.month, locale),
           );
-    return ClipRRect(
-      borderRadius: BorderRadius.circular(Radii.card),
-      child: ColoredBox(
-        color: colors.ask,
-        child: Silk(
-          pigment: Pigments.of('food'),
-          flow: SilkFlow.ribbon,
-          child: Padding(
-            padding: const EdgeInsets.all(Space.screen),
-            child: OnAskCard(
-              child: Builder(
-                builder: (context) {
-                  final turned = context.fincyColors;
-                  return Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      _MonthBar(
-                        month: month,
-                        onPrevious: onPrevious,
-                        onNext: onNext,
-                      ),
-                      const SizedBox(height: Space.s16),
-                      FittedBox(
-                        fit: BoxFit.scaleDown,
-                        alignment: AlignmentDirectional.centerStart,
-                        child: Text(
-                          masked
-                              ? maskedAmount
-                              : formatRupees(total, paise: true),
-                          key: const ValueKey('calendar-total'),
-                          style: FincyType.n60.copyWith(color: turned.text),
-                        ),
-                      ),
-                      if (date != null)
-                        Text(
-                          masked
-                              ? l10n.calendarBusiestDayMasked(date)
-                              : l10n.calendarBusiestDay(
-                                  date,
-                                  formatRupees(peak),
-                                ),
-                          style: FincyType.s.copyWith(color: turned.soft),
-                        ),
-                    ],
-                  );
-                },
+    return SilkPanel(
+      pigment: Pigments.of('food'),
+      flow: SilkFlow.ribbon,
+      child: Builder(
+        builder: (context) {
+          final turned = context.fincyColors;
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              _MonthBar(month: month, onPrevious: onPrevious, onNext: onNext),
+              const SizedBox(height: Space.s16),
+              FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: AlignmentDirectional.centerStart,
+                child: Text(
+                  masked ? maskedAmount : formatRupees(total),
+                  key: const ValueKey('calendar-total'),
+                  style: FincyType.n60.copyWith(color: turned.text),
+                ),
               ),
-            ),
-          ),
-        ),
+              if (date != null)
+                Text(
+                  masked
+                      ? l10n.calendarBusiestDayMasked(date)
+                      : l10n.calendarBusiestDay(date, formatRupees(peak)),
+                  style: FincyType.s.copyWith(color: turned.soft),
+                ),
+            ],
+          );
+        },
       ),
     );
   }
 }
 
-/// The chosen day: its name and spend, then its transactions newest first, or
-/// "No spending".
-class _DayList extends ConsumerWidget {
+/// The chosen day: its name and spend, then its transactions.
+class _DayList extends StatelessWidget {
   const _DayList({
     required this.month,
     required this.day,
@@ -475,55 +452,20 @@ class _DayList extends ConsumerWidget {
   final DateTime now;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final l10n = AppLocalizations.of(context);
-    final colors = context.fincyColors;
-    final text = Theme.of(context).textTheme;
-    final locale = Localizations.localeOf(context).toString();
-    final from = istDayStartUtc(month.year, month.month, day);
-    final to = istDayStartUtc(month.year, month.month, day + 1);
-    final ledger = ref.watch(ledgerProvider).value ?? const <LedgerEntry>[];
-    final linked = linkedCounts(ledger);
-    final entries = [
-      for (final e in withoutClubbedMembers(ledger))
-        if (!e.occurredAt.isBefore(from) && e.occurredAt.isBefore(to)) e,
-    ];
-    final weekday = DateTime.utc(month.year, month.month, day).weekday;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        SectionHeader(
-          title: l10n.calendarDayTitle(
-            weekdayName(weekday, locale, full: true),
-            '$day',
-            monthName(month.month, locale),
-          ),
-          total: spent.value == 0
-              ? null
-              : AmountMask.of(context)
-              ? maskedAmount
-              : formatRupees(spent),
-        ),
-        const SizedBox(height: Space.s8),
-        if (entries.isEmpty)
-          Padding(
-            padding: const EdgeInsets.symmetric(vertical: Space.s16),
-            child: Text(
-              from.isAfter(now)
-                  ? l10n.calendarDayFuture
-                  : l10n.calendarNoSpending,
-              style: text.bodyMedium!.copyWith(color: colors.text2),
-            ),
-          )
-        else
-          for (final e in entries)
-            TransactionRow(
-              entry: e,
-              now: now,
-              linkedCount: linked[e.groupId],
-              swipeToSplit: false,
-            ),
-      ],
-    );
-  }
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      DayHeading(
+        day: DateTime.utc(month.year, month.month, day),
+        now: now,
+        total: spent.value == 0
+            ? null
+            : AmountMask.of(context)
+            ? maskedAmount
+            : formatRupees(spent),
+      ),
+      const SizedBox(height: Space.s8),
+      DayPayments(month: month, day: day),
+    ],
+  );
 }

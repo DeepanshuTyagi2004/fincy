@@ -207,8 +207,8 @@ class _FincyBottomSheetState extends State<FincyBottomSheet>
 
   void _close() =>
       (widget.onDismiss ??
-          FincySheetDismiss.maybeOf(context) ??
-          () => Navigator.maybePop(context))();
+      FincySheetDismiss.maybeOf(context) ??
+      () => Navigator.maybePop(context))();
 
   @override
   Widget build(BuildContext context) {

@@ -8712,6 +8712,126 @@ abstract class AppLocalizations {
   /// **'People need to join Fincy before you can split with them.'**
   String get splitPayerNotOnFincy;
 
+  /// No description provided for @splitShareCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 share} other{{count} shares}}'**
+  String splitShareCount(int count);
+
+  /// No description provided for @splitPadTyped.
+  ///
+  /// In en, this message translates to:
+  /// **'You typed this'**
+  String get splitPadTyped;
+
+  /// No description provided for @splitPadShares.
+  ///
+  /// In en, this message translates to:
+  /// **'Shares the rest'**
+  String get splitPadShares;
+
+  /// No description provided for @splitPadHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap an amount to work it out on the calculator.'**
+  String get splitPadHint;
+
+  /// No description provided for @splitPadClear.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear typed'**
+  String get splitPadClear;
+
+  /// No description provided for @splitPadRest.
+  ///
+  /// In en, this message translates to:
+  /// **'Share the rest'**
+  String get splitPadRest;
+
+  /// No description provided for @splitPadNext.
+  ///
+  /// In en, this message translates to:
+  /// **'Next person'**
+  String get splitPadNext;
+
+  /// No description provided for @splitPadMore.
+  ///
+  /// In en, this message translates to:
+  /// **'More than a share'**
+  String get splitPadMore;
+
+  /// No description provided for @splitPadLess.
+  ///
+  /// In en, this message translates to:
+  /// **'Less than a share'**
+  String get splitPadLess;
+
+  /// Split detail: heading over each share.
+  ///
+  /// In en, this message translates to:
+  /// **'Shares'**
+  String get splitsShares;
+
+  /// Split receipt: opens the saved split.
+  ///
+  /// In en, this message translates to:
+  /// **'View split'**
+  String get splitsViewSplit;
+
+  /// Split receipt: the heading after a save.
+  ///
+  /// In en, this message translates to:
+  /// **'Split saved'**
+  String get splitsSavedTitle;
+
+  /// Payment popup split: the question.
+  ///
+  /// In en, this message translates to:
+  /// **'Who is in?'**
+  String get splitWhoIsIn;
+
+  /// Payment popup split: changes the total.
+  ///
+  /// In en, this message translates to:
+  /// **'Change'**
+  String get splitChangeAmount;
+
+  /// Split who step: the tab of groups.
+  ///
+  /// In en, this message translates to:
+  /// **'Group'**
+  String get splitWhoGroup;
+
+  /// Split photo viewer: its title.
+  ///
+  /// In en, this message translates to:
+  /// **'Bill'**
+  String get splitsPhotoTitle;
+
+  /// Photo viewer: this is the first photo.
+  ///
+  /// In en, this message translates to:
+  /// **'First photo'**
+  String get splitsPhotoFirst;
+
+  /// Photo viewer: under First photo.
+  ///
+  /// In en, this message translates to:
+  /// **'Shown on the split'**
+  String get splitsPhotoShown;
+
+  /// Photo viewer: moves this photo to the front.
+  ///
+  /// In en, this message translates to:
+  /// **'Make first'**
+  String get splitsPhotoMakeFirst;
+
+  /// Settle up: leads into the payment picking steps.
+  ///
+  /// In en, this message translates to:
+  /// **'Paid with several payments or cash'**
+  String get settleSeveral;
+
   /// Split step: button that confirms the how-to-split choice.
   ///
   /// In en, this message translates to:
@@ -14452,6 +14572,264 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Twelve months: {total}'**
   String trendsYearTotal(String total);
+
+  /// No description provided for @planCompareLink.
+  ///
+  /// In en, this message translates to:
+  /// **'Compare'**
+  String get planCompareLink;
+
+  /// No description provided for @planCompareTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Free and Premium'**
+  String get planCompareTitle;
+
+  /// No description provided for @planComparePrices.
+  ///
+  /// In en, this message translates to:
+  /// **'{yearly} a year or {monthly} a month'**
+  String planComparePrices(String yearly, String monthly);
+
+  /// No description provided for @planFreeKeeps.
+  ///
+  /// In en, this message translates to:
+  /// **'Free keeps'**
+  String get planFreeKeeps;
+
+  /// No description provided for @planKeepHome.
+  ///
+  /// In en, this message translates to:
+  /// **'Home and this month\'s spending'**
+  String get planKeepHome;
+
+  /// No description provided for @planKeepPayments.
+  ///
+  /// In en, this message translates to:
+  /// **'Payments and search, last {months} months'**
+  String planKeepPayments(int months);
+
+  /// No description provided for @planKeepSorting.
+  ///
+  /// In en, this message translates to:
+  /// **'Automatic sorting'**
+  String get planKeepSorting;
+
+  /// No description provided for @planKeepInsights.
+  ///
+  /// In en, this message translates to:
+  /// **'Insights for this and last month'**
+  String get planKeepInsights;
+
+  /// No description provided for @planKeepBudget.
+  ///
+  /// In en, this message translates to:
+  /// **'One overall budget'**
+  String get planKeepBudget;
+
+  /// No description provided for @planKeepSplits.
+  ///
+  /// In en, this message translates to:
+  /// **'{free} splits a day, then {wait} more after a 10 second wait'**
+  String planKeepSplits(int free, int wait);
+
+  /// No description provided for @planUsageSplits.
+  ///
+  /// In en, this message translates to:
+  /// **'Splits today'**
+  String get planUsageSplits;
+
+  /// No description provided for @planUsageOf.
+  ///
+  /// In en, this message translates to:
+  /// **'{used} of {limit}'**
+  String planUsageOf(int used, int limit);
+
+  /// No description provided for @planUsageHistory.
+  ///
+  /// In en, this message translates to:
+  /// **'History'**
+  String get planUsageHistory;
+
+  /// No description provided for @planUsageLast.
+  ///
+  /// In en, this message translates to:
+  /// **'Last {months} months'**
+  String planUsageLast(int months);
+
+  /// No description provided for @planUsageBudgets.
+  ///
+  /// In en, this message translates to:
+  /// **'Budgets'**
+  String get planUsageBudgets;
+
+  /// No description provided for @planUsageOne.
+  ///
+  /// In en, this message translates to:
+  /// **'One overall'**
+  String get planUsageOne;
+
+  /// No description provided for @planTableWhat.
+  ///
+  /// In en, this message translates to:
+  /// **'What you get'**
+  String get planTableWhat;
+
+  /// No description provided for @planTableYours.
+  ///
+  /// In en, this message translates to:
+  /// **'Yours'**
+  String get planTableYours;
+
+  /// No description provided for @planTableHome.
+  ///
+  /// In en, this message translates to:
+  /// **'Home, payments and search'**
+  String get planTableHome;
+
+  /// No description provided for @planTableInsights.
+  ///
+  /// In en, this message translates to:
+  /// **'Insights, this and last month'**
+  String get planTableInsights;
+
+  /// No description provided for @planTableMonths.
+  ///
+  /// In en, this message translates to:
+  /// **'{months} mo'**
+  String planTableMonths(int months);
+
+  /// No description provided for @planTableAll.
+  ///
+  /// In en, this message translates to:
+  /// **'All'**
+  String get planTableAll;
+
+  /// No description provided for @planTableTrends.
+  ///
+  /// In en, this message translates to:
+  /// **'Trends and cash flow'**
+  String get planTableTrends;
+
+  /// No description provided for @planTableYear.
+  ///
+  /// In en, this message translates to:
+  /// **'Year view'**
+  String get planTableYear;
+
+  /// No description provided for @planTableCategory.
+  ///
+  /// In en, this message translates to:
+  /// **'Category budgets'**
+  String get planTableCategory;
+
+  /// No description provided for @planTableRecurring.
+  ///
+  /// In en, this message translates to:
+  /// **'Recurring detection'**
+  String get planTableRecurring;
+
+  /// No description provided for @planTableExport.
+  ///
+  /// In en, this message translates to:
+  /// **'CSV export'**
+  String get planTableExport;
+
+  /// No description provided for @planTableSplits.
+  ///
+  /// In en, this message translates to:
+  /// **'Splits a day'**
+  String get planTableSplits;
+
+  /// No description provided for @planTableSplitsFree.
+  ///
+  /// In en, this message translates to:
+  /// **'{free} + {wait}'**
+  String planTableSplitsFree(int free, int wait);
+
+  /// No description provided for @planTableNoLimit.
+  ///
+  /// In en, this message translates to:
+  /// **'No limit'**
+  String get planTableNoLimit;
+
+  /// No description provided for @planIncluded.
+  ///
+  /// In en, this message translates to:
+  /// **'Included'**
+  String get planIncluded;
+
+  /// No description provided for @planNotIncluded.
+  ///
+  /// In en, this message translates to:
+  /// **'Not included'**
+  String get planNotIncluded;
+
+  /// No description provided for @paywallYearlyName.
+  ///
+  /// In en, this message translates to:
+  /// **'Yearly'**
+  String get paywallYearlyName;
+
+  /// No description provided for @paywallMonthlyName.
+  ///
+  /// In en, this message translates to:
+  /// **'Monthly'**
+  String get paywallMonthlyName;
+
+  /// No description provided for @paywallYearlySave.
+  ///
+  /// In en, this message translates to:
+  /// **'Billed once a year · Save 33%'**
+  String get paywallYearlySave;
+
+  /// No description provided for @deleteOwed.
+  ///
+  /// In en, this message translates to:
+  /// **'{amount} is still owed to you.'**
+  String deleteOwed(String amount);
+
+  /// No description provided for @deleteOwe.
+  ///
+  /// In en, this message translates to:
+  /// **'You owe {amount}.'**
+  String deleteOwe(String amount);
+
+  /// No description provided for @deleteSettleFirst.
+  ///
+  /// In en, this message translates to:
+  /// **'Settle up first'**
+  String get deleteSettleFirst;
+
+  /// No description provided for @deleteOpenSplits.
+  ///
+  /// In en, this message translates to:
+  /// **'Open splits'**
+  String get deleteOpenSplits;
+
+  /// No description provided for @budgetsMonthLeft.
+  ///
+  /// In en, this message translates to:
+  /// **'Month: {amount} left'**
+  String budgetsMonthLeft(String amount);
+
+  /// No description provided for @categoryPayments.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 payment} other{{count} payments}} in {month}'**
+  String categoryPayments(int count, String month);
+
+  /// No description provided for @termsSummaryTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Summary'**
+  String get termsSummaryTitle;
+
+  /// No description provided for @termsSummary.
+  ///
+  /// In en, this message translates to:
+  /// **'Fincy keeps your payments and categories on this phone. Splits with people on Fincy are kept on our server.'**
+  String get termsSummary;
 }
 
 class _AppLocalizationsDelegate

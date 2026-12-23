@@ -12,6 +12,7 @@ import '../../widgets/amount_text.dart';
 import '../../widgets/app_tile.dart';
 import '../../widgets/fincy_button.dart';
 import '../../widgets/fincy_check.dart';
+import '../../widgets/day_heading.dart';
 import 'link_suggestion_card.dart';
 import 'open_payment_body.dart';
 
@@ -245,10 +246,8 @@ class LinkedPaymentRow extends ConsumerWidget {
     final on = ticked ?? true;
     final ist = istNow(entry.occurredAt);
     final locale = l10n.localeName;
-    final thisYear = istNow(ref.watch(nowProvider)).year;
     final when = l10n.linkedPaymentWhen(
-      '${weekdayName(ist.weekday, locale)} '
-      '${_linkedDay(ist, locale, thisYear)}',
+      dayLabel(l10n, locale, ist, now: ref.watch(nowProvider)),
       formatIstTime(entry.occurredAt),
     );
     final amount = AmountText(

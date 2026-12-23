@@ -8,7 +8,7 @@ import '../../app/theme/fincy_motion.dart';
 import '../../app/theme/ripple_tokens.dart';
 import '../../app/theme/tokens.dart';
 import '../../l10n/gen/app_localizations.dart';
-import '../../widgets/section_header.dart';
+import '../../widgets/day_heading.dart';
 import '../transaction/transaction_row.dart';
 import 'ripple_pulse.dart';
 
@@ -44,13 +44,8 @@ class RecentList extends StatelessWidget {
     return DateTime.utc(ist.year, ist.month, ist.day);
   }
 
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context);
-    final colors = context.fincyColors;
-    final locale = Localizations.localeOf(context).toString();
-    final today = istDay(now);
-    final masked = AmountMask.of(context);
+  /// Whole days, newest first, until at least [count] rows are held.
+  static Map<DateTime, List<LedgerEntry>> days(List<LedgerEntry> entries) {
     final days = <DateTime, List<LedgerEntry>>{};
     var held = 0;
     for (final e in entries) {
@@ -59,18 +54,25 @@ class RecentList extends StatelessWidget {
       (days[day] ??= []).add(e);
       held++;
     }
-    String title(DateTime day) => switch (today.difference(day).inDays) {
-      0 => l10n.transactionsToday,
-      1 => l10n.justPaidYesterday,
-      _ => '${day.day} ${monthShort(day.month, locale)}',
-    };
+    return days;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final colors = context.fincyColors;
+    final today = istDay(now);
+    final masked = AmountMask.of(context);
     return SliverList.list(
       children: [
-        for (final MapEntry(key: day, value: rows) in days.entries) ...[
+        for (final MapEntry(key: day, value: rows) in days(
+          entries,
+        ).entries) ...[
           Padding(
             padding: const EdgeInsets.only(top: Space.s24),
-            child: SectionHeader(
-              title: title(day),
+            child: DayHeading(
+              day: day,
+              now: now,
               total: switch (daySpend[day]) {
                 null => null,
                 _ when masked => maskedAmount,
@@ -99,6 +101,7 @@ class RecentList extends StatelessWidget {
                   entry: e,
                   now: now,
                   linkedCount: linked[e.groupId],
+                  underDay: true,
                 ),
               ),
             ),

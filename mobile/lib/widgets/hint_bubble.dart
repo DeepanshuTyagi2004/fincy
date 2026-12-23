@@ -58,11 +58,10 @@ class HintBubble extends StatelessWidget {
                   ),
                   child: Text(
                     text,
-                    style: FincyType.sized(FincyType.p, FrameTokens.hintText)
-                        .copyWith(
-                          fontWeight: FontWeight.w500,
-                          color: colors.page,
-                        ),
+                    style: FincyType.sized(
+                      FincyType.p,
+                      FrameTokens.hintText,
+                    ).copyWith(fontWeight: FontWeight.w500, color: colors.page),
                   ),
                 ),
               ),

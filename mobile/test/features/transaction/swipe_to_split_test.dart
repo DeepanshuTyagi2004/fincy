@@ -386,10 +386,7 @@ void main() {
       ),
     );
     expect(find.byKey(const ValueKey('txn-your-share')), findsOneWidget);
-    expect(
-      find.textContaining('Your share ₹1,200.00 of ₹5,000.00'),
-      findsOneWidget,
-    );
+    expect(find.textContaining('Your share ₹1,200 of ₹5,000'), findsOneWidget);
   });
 
   testWidgets('Your share line names the group of the split', (tester) async {
@@ -417,7 +414,7 @@ void main() {
       ),
     );
     expect(
-      find.textContaining('Your share ₹1,200.00 of ₹5,000.00 · Goa trip'),
+      find.textContaining('Your share ₹1,200 of ₹5,000 · Goa trip'),
       findsOneWidget,
     );
   });
@@ -445,7 +442,7 @@ void main() {
       ),
     );
     expect(
-      find.text('Counts as ₹3,500.00 of ₹5,000.00, your share ₹1,500.00'),
+      find.text('Counts as ₹3,500 of ₹5,000, your share ₹1,500'),
       findsOneWidget,
     );
   });

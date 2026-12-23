@@ -100,16 +100,13 @@ class PaymentHero extends ConsumerWidget {
           textAlign: align,
           maxLines: Sizes.payeeMaxLines,
           overflow: TextOverflow.ellipsis,
-          style: Theme.of(
-            context,
-          ).textTheme.titleLarge!.copyWith(color: color),
+          style: Theme.of(context).textTheme.titleLarge!.copyWith(color: color),
         ),
       );
 
   Widget _amount(AlignmentGeometry alignment) => AmountText(
     entry.amount,
     sign: entry.sign,
-    paise: true,
     size: AmountSize.hero,
     alignment: alignment,
   );
@@ -146,7 +143,9 @@ class PaymentHero extends ConsumerWidget {
     // Only a spend wears its category's colour.
     final spend = entry.ledgerClass == LedgerClass.spend;
     final shown = entry.shownCategory;
-    final tones = spend && shown != null ? colors.category(entry.category) : null;
+    final tones = spend && shown != null
+        ? colors.category(entry.category)
+        : null;
     final ink = tones?.onDye ?? colors.text;
     final why = _why(l10n, ref);
     final on = tones == null
@@ -487,9 +486,7 @@ class PaymentDetailRows extends StatelessWidget {
     ];
     final line = BorderSide(color: context.fincyColors.line);
     return DecoratedBox(
-      decoration: BoxDecoration(
-        border: ruled ? null : Border(top: line),
-      ),
+      decoration: BoxDecoration(border: ruled ? null : Border(top: line)),
       child: Column(
         children: [
           for (final (label, value) in rows)

@@ -462,14 +462,14 @@ class _YourShare extends ConsumerWidget {
               ?.where((g) => g.id == groupId)
               .firstOrNull
               ?.name;
-    final counted = formatRupees(entry.amount, paise: true);
-    final paid = formatRupees(entry.paidAmount, paise: true);
+    final counted = formatRupees(entry.amount);
+    final paid = formatRupees(entry.paidAmount);
     // A split of only part of the payment: what counts is the share plus the
     // part that was never split, so the share is named separately.
     final myShare = entry.myShare;
     final partShare = myShare == null || myShare == entry.amount
         ? null
-        : formatRupees(myShare, paise: true);
+        : formatRupees(myShare);
     final line = partShare == null
         ? l10n.txnYourShare(counted, paid)
         : l10n.txnPartShare(counted, paid, partShare);
@@ -514,7 +514,7 @@ class _SettleUp extends ConsumerWidget {
     icon: Icons.link_rounded,
     title: AppLocalizations.of(
       context,
-    ).txnSettleUp(formatRupees(entry.settledPaise!, paise: true)),
+    ).txnSettleUp(formatRupees(entry.settledPaise!)),
     titleMaxLines: null,
     chevron: true,
     onTap: () => unawaited(openLinkedSettlement(context, ref, entry)),
@@ -523,7 +523,7 @@ class _SettleUp extends ConsumerWidget {
 
 /// What a held guess was read as, in words.
 String _heldReading(AppLocalizations l10n, LedgerEntry entry) {
-  final amount = formatRupees(entry.amount, paise: true);
+  final amount = formatRupees(entry.amount);
   final credit = entry.direction == Direction.credit;
   if (entry.payee == null) {
     return credit
@@ -765,7 +765,9 @@ class _Detail extends ConsumerWidget {
                 ),
               ),
             ],
-            if (entry.isManual && entry.cashPartOf == null && entry.note == null)
+            if (entry.isManual &&
+                entry.cashPartOf == null &&
+                entry.note == null)
               ListRow(
                 key: const ValueKey('txn-add-note'),
                 icon: Icons.notes_rounded,
@@ -807,7 +809,7 @@ class _Ask extends ConsumerWidget {
     final colors = context.fincyColors;
     final last4 = entry.accountLast4;
     return AskingCard(
-      dealt: ref.watch(dealtProvider('payment:${entry.id}')),
+      dealt: ref.dealt('payment:${entry.id}'),
       header: Semantics(
         customSemanticsActions: customSemanticsActions,
         child: Text(
@@ -819,7 +821,7 @@ class _Ask extends ConsumerWidget {
           ).textTheme.titleLarge!.copyWith(color: colors.askInk),
         ),
       ),
-      title: l10n.txnUnsortedTitle(formatRupees(entry.amount, paise: true)),
+      title: l10n.txnUnsortedTitle(formatRupees(entry.amount)),
       body: l10n.txnUnsortedBody(
         l10n.txnWhenValue(
           formatIstDate(entry.occurredAt),
@@ -853,10 +855,10 @@ class _MonthReceived extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final month = istNow(entry.occurredAt);
+    final ledger = ref.watch(ledgerProvider).value ?? const <LedgerEntry>[];
+    final linked = linkedCounts(ledger);
     final all = [
-      for (final e in withoutClubbedMembers(
-        ref.watch(ledgerProvider).value ?? const <LedgerEntry>[],
-      ))
+      for (final e in withoutClubbedMembers(ledger))
         if (e.ledgerClass == LedgerClass.income &&
             istNow(e.occurredAt).year == month.year &&
             istNow(e.occurredAt).month == month.month)
@@ -882,7 +884,7 @@ class _MonthReceived extends ConsumerWidget {
             total: formatRupees(Paise(total)),
           ),
           for (final e in others.take(_rows))
-            TransactionRow(entry: e, now: now),
+            TransactionRow(entry: e, now: now, linkedCount: linked[e.groupId]),
         ],
       ),
     );

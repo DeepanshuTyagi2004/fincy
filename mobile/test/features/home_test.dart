@@ -152,9 +152,7 @@ void main() {
       expect(heroMoney(month.spend), findsOneWidget);
     });
 
-    shellTest('a pull slides the whole page; the scrim stays', (
-      tester,
-    ) async {
+    shellTest('a pull slides the whole page; the scrim stays', (tester) async {
       final engine = await openEngine(tester, messages: sampleMessages);
       await pumpApp(tester, engine, size: smallPhone);
       final scrim = find.byKey(const ValueKey('home-status-scrim'));
@@ -526,7 +524,7 @@ void main() {
       expect(find.text('December 2026'), findsOneWidget);
       expect(
         tester.widget<Text>(find.byKey(const ValueKey('calendar-total'))).data,
-        formatRupees(month.spend, paise: true),
+        formatRupees(month.spend),
       );
     });
   });
@@ -550,15 +548,9 @@ void main() {
       expect(ledger.map((e) => e.id), [4, 3, 2, 1, 5]);
       expect(find.text('+₹1,00,000', findRichText: true), findsOneWidget);
       expect(find.text('−₹1,499', findRichText: true), findsOneWidget);
-      // Today's row shows a time, the others a date.
-      expect(
-        find.textContaining('9 Dec 2026', findRichText: true),
-        findsNothing,
-      );
-      expect(
-        find.textContaining('8 Dec 2026', findRichText: true),
-        findsWidgets,
-      );
+      // Each row sits under its day's heading, so it shows a time, no date.
+      expect(find.textContaining('Dec 2026', findRichText: true), findsNothing);
+      expect(find.text('Yesterday'), findsOneWidget);
     });
 
     shellTest('a row from today shows its time', (tester) async {

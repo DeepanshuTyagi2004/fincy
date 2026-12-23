@@ -41,7 +41,7 @@ void main() {
       await pumpApp(tester, engine, initialLocation: '/insights');
 
       expect(find.text('Spent in December'), findsOneWidget);
-      expect(shows(total(), '₹3,869.00'), findsOneWidget);
+      expect(shows(total(), '₹3,869'), findsOneWidget);
 
       await tester.tap(_tab(1));
       await tester.pumpAndSettle();
@@ -270,7 +270,7 @@ void main() {
     ) async {
       final engine = await openEngine(tester);
       await pumpApp(tester, engine, initialLocation: '/insights');
-      expect(shows(total(), '₹0.00'), findsOneWidget);
+      expect(shows(total(), '₹0'), findsOneWidget);
     });
 
     shellTest('a picked day says its total and opens its payments', (
@@ -328,7 +328,7 @@ void main() {
       await tester.ensureVisible(find.text('Try again'));
       await tester.tap(find.text('Try again'));
       await tester.pumpAndSettle();
-      expect(shows(total(), '₹123.00'), findsOneWidget);
+      expect(shows(total(), '₹123'), findsOneWidget);
     });
 
     shellTest('loading shows a message', (tester) async {
@@ -364,7 +364,10 @@ void main() {
         expect(find.text(title), findsWidgets);
         expect(find.text(empty), findsOneWidget);
         // The plain start: its ways in, not the shared empty box.
-        expect(find.byKey(const ValueKey('splits-empty-split')), findsOneWidget);
+        expect(
+          find.byKey(const ValueKey('splits-empty-split')),
+          findsOneWidget,
+        );
         expect(find.byType(DotMatrix), findsNothing);
         if (path == '/budgets') {
           expect(find.textContaining('₹'), findsNothing);

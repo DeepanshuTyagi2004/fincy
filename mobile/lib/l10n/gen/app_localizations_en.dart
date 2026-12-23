@@ -5497,6 +5497,74 @@ class AppLocalizationsEn extends AppLocalizations {
       'People need to join Fincy before you can split with them.';
 
   @override
+  String splitShareCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count shares',
+      one: '1 share',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get splitPadTyped => 'You typed this';
+
+  @override
+  String get splitPadShares => 'Shares the rest';
+
+  @override
+  String get splitPadHint => 'Tap an amount to work it out on the calculator.';
+
+  @override
+  String get splitPadClear => 'Clear typed';
+
+  @override
+  String get splitPadRest => 'Share the rest';
+
+  @override
+  String get splitPadNext => 'Next person';
+
+  @override
+  String get splitPadMore => 'More than a share';
+
+  @override
+  String get splitPadLess => 'Less than a share';
+
+  @override
+  String get splitsShares => 'Shares';
+
+  @override
+  String get splitsViewSplit => 'View split';
+
+  @override
+  String get splitsSavedTitle => 'Split saved';
+
+  @override
+  String get splitWhoIsIn => 'Who is in?';
+
+  @override
+  String get splitChangeAmount => 'Change';
+
+  @override
+  String get splitWhoGroup => 'Group';
+
+  @override
+  String get splitsPhotoTitle => 'Bill';
+
+  @override
+  String get splitsPhotoFirst => 'First photo';
+
+  @override
+  String get splitsPhotoShown => 'Shown on the split';
+
+  @override
+  String get splitsPhotoMakeFirst => 'Make first';
+
+  @override
+  String get settleSeveral => 'Paid with several payments or cash';
+
+  @override
   String get splitDone => 'Done';
 
   @override
@@ -9146,4 +9214,162 @@ class AppLocalizationsEn extends AppLocalizations {
   String trendsYearTotal(String total) {
     return 'Twelve months: $total';
   }
+
+  @override
+  String get planCompareLink => 'Compare';
+
+  @override
+  String get planCompareTitle => 'Free and Premium';
+
+  @override
+  String planComparePrices(String yearly, String monthly) {
+    return '$yearly a year or $monthly a month';
+  }
+
+  @override
+  String get planFreeKeeps => 'Free keeps';
+
+  @override
+  String get planKeepHome => 'Home and this month\'s spending';
+
+  @override
+  String planKeepPayments(int months) {
+    return 'Payments and search, last $months months';
+  }
+
+  @override
+  String get planKeepSorting => 'Automatic sorting';
+
+  @override
+  String get planKeepInsights => 'Insights for this and last month';
+
+  @override
+  String get planKeepBudget => 'One overall budget';
+
+  @override
+  String planKeepSplits(int free, int wait) {
+    return '$free splits a day, then $wait more after a 10 second wait';
+  }
+
+  @override
+  String get planUsageSplits => 'Splits today';
+
+  @override
+  String planUsageOf(int used, int limit) {
+    return '$used of $limit';
+  }
+
+  @override
+  String get planUsageHistory => 'History';
+
+  @override
+  String planUsageLast(int months) {
+    return 'Last $months months';
+  }
+
+  @override
+  String get planUsageBudgets => 'Budgets';
+
+  @override
+  String get planUsageOne => 'One overall';
+
+  @override
+  String get planTableWhat => 'What you get';
+
+  @override
+  String get planTableYours => 'Yours';
+
+  @override
+  String get planTableHome => 'Home, payments and search';
+
+  @override
+  String get planTableInsights => 'Insights, this and last month';
+
+  @override
+  String planTableMonths(int months) {
+    return '$months mo';
+  }
+
+  @override
+  String get planTableAll => 'All';
+
+  @override
+  String get planTableTrends => 'Trends and cash flow';
+
+  @override
+  String get planTableYear => 'Year view';
+
+  @override
+  String get planTableCategory => 'Category budgets';
+
+  @override
+  String get planTableRecurring => 'Recurring detection';
+
+  @override
+  String get planTableExport => 'CSV export';
+
+  @override
+  String get planTableSplits => 'Splits a day';
+
+  @override
+  String planTableSplitsFree(int free, int wait) {
+    return '$free + $wait';
+  }
+
+  @override
+  String get planTableNoLimit => 'No limit';
+
+  @override
+  String get planIncluded => 'Included';
+
+  @override
+  String get planNotIncluded => 'Not included';
+
+  @override
+  String get paywallYearlyName => 'Yearly';
+
+  @override
+  String get paywallMonthlyName => 'Monthly';
+
+  @override
+  String get paywallYearlySave => 'Billed once a year · Save 33%';
+
+  @override
+  String deleteOwed(String amount) {
+    return '$amount is still owed to you.';
+  }
+
+  @override
+  String deleteOwe(String amount) {
+    return 'You owe $amount.';
+  }
+
+  @override
+  String get deleteSettleFirst => 'Settle up first';
+
+  @override
+  String get deleteOpenSplits => 'Open splits';
+
+  @override
+  String budgetsMonthLeft(String amount) {
+    return 'Month: $amount left';
+  }
+
+  @override
+  String categoryPayments(int count, String month) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count payments',
+      one: '1 payment',
+    );
+    return '$_temp0 in $month';
+  }
+
+  @override
+  String get termsSummaryTitle => 'Summary';
+
+  @override
+  String get termsSummary =>
+      'Fincy keeps your payments and categories on this phone. Splits with people on Fincy are kept on our server.';
 }

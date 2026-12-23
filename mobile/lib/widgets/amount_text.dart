@@ -20,7 +20,7 @@ class AmountText extends StatelessWidget {
     this.amount, {
     super.key,
     this.sign = AmountSign.none,
-    this.paise = false,
+    this.paise,
     this.size = AmountSize.medium,
     this.alignment = AlignmentDirectional.centerEnd,
     this.peekable = false,
@@ -31,8 +31,8 @@ class AmountText extends StatelessWidget {
   final Paise amount;
   final AmountSign sign;
 
-  /// Show the paise, dimmed, as the design does on the Home hero.
-  final bool paise;
+  /// Paise show dimmed. Null follows [formatRupees]: only when not zero.
+  final bool? paise;
   final AmountSize size;
 
   /// Where the text sits when it is scaled down to fit a narrow slot.
@@ -82,7 +82,7 @@ class AmountText extends StatelessWidget {
         ? l10n.amountReceivedLabel(spoken)
         : l10n.amountLabel(spoken);
 
-    final showPaise = paise && !masked;
+    final showPaise = !masked && text.contains('.');
     final fraction = showPaise ? text.substring(text.lastIndexOf('.')) : '';
     final whole = showPaise
         ? text.substring(0, text.length - fraction.length)

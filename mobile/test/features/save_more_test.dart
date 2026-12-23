@@ -14,6 +14,7 @@ import 'package:fincy_engine/fincy_engine.dart';
 import 'package:fincy_engine/src/store/database.dart'
     show TransactionsCompanion;
 import 'package:fincy/features/insights/save_tip_card.dart';
+import 'package:go_router/go_router.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart' show AsyncData;
 import 'package:flutter_riverpod/misc.dart' show Override;
@@ -119,6 +120,20 @@ Future<void> _open(
 
 void main() {
   final five = [_food, _small, _subscription, _weekend, _category];
+
+  shellTest('Set a budget on the biggest tip picks its category', (
+    tester,
+  ) async {
+    await _open(tester, premium: true, overrides: [_reportOf(_report(five))]);
+    await tester.tap(find.text('Set a budget'));
+    await tester.pumpAndSettle();
+    expect(
+      GoRouterState.of(
+        tester.element(find.byType(Scaffold).last),
+      ).uri.toString(),
+      Routes.budgetNewFor('food'),
+    );
+  });
 
   group('Free plan', () {
     shellTest('opens three tips and blurs the rest with count and total', (

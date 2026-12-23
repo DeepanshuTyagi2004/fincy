@@ -11,7 +11,6 @@ import '../../app/format.dart';
 import '../../app/providers.dart';
 import '../../app/routes.dart';
 import '../../app/theme/insights_tokens.dart';
-import '../../app/theme/rings_tokens.dart';
 import '../../app/theme/tokens.dart';
 import '../../l10n/gen/app_localizations.dart';
 import '../../widgets/fincy_bottom_sheet.dart';
@@ -106,7 +105,7 @@ class _ComparePageState extends ConsumerState<ComparePage> {
       initial: custom == null
           ? null
           : DateTimeRange(start: istDay(custom.fromUtc), end: end(custom)),
-      first: DateTime.utc(today.year - CompareTokens.pickerYears),
+      first: DateTime.utc(today.year - InsightsTokens.comparePickerYears),
       title: l10n.compareCustomHelp,
     );
     if (range == null || !mounted) return;

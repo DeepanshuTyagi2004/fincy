@@ -70,7 +70,7 @@ Future<void> _open(
   initialLocation: Routes.insightsPatterns,
   reducedMotion: true,
   now: now ?? DateTime.now().toUtc(),
-  size: const Size(390, 2400),
+  size: const Size(390, 3600),
   overrides: [_settled, ...overrides],
 );
 

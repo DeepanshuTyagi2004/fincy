@@ -10,8 +10,9 @@ import 'package:flutter_test/flutter_test.dart';
 /// The amount on Home's big number. Its digits roll one per `Text`, so it is
 /// matched by the whole string; the paise sit beside it.
 Finder heroMoney(Paise p) {
-  final text = formatRupees(p, paise: true);
-  final whole = text.substring(0, text.lastIndexOf('.'));
+  final text = formatRupees(p);
+  final dot = text.lastIndexOf('.');
+  final whole = dot < 0 ? text : text.substring(0, dot);
   return find.descendant(
     of: find.byType(HeroCard),
     matching: find.byWidgetPredicate(

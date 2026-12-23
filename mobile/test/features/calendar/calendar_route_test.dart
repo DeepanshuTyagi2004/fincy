@@ -57,7 +57,7 @@ void main() {
       final engine = await openEngine(tester, messages: sampleMessages);
       await pumpApp(tester, engine, initialLocation: bad);
       expect(find.text('December 2026'), findsOneWidget);
-      expect(find.text('Wednesday, 9 December'), findsOneWidget);
+      expect(find.text('Today'), findsOneWidget);
     });
   }
 

@@ -4,8 +4,9 @@ import 'package:flutter_test/flutter_test.dart';
 
 void main() {
   group('formatRupees', () {
-    test('whole rupees by default', () {
-      expect(formatRupees(const Paise(4238020)), '₹42,380');
+    test('paise show only when there are some', () {
+      expect(formatRupees(const Paise(4238000)), '₹42,380');
+      expect(formatRupees(const Paise(4238020)), '₹42,380.20');
     });
 
     test('paise when asked', () {
@@ -33,10 +34,10 @@ void main() {
     });
 
     test('whole rupees round half up', () {
-      expect(formatRupees(const Paise(4238099)), '₹42,381');
-      expect(formatRupees(const Paise(4238049)), '₹42,380');
-      expect(formatRupees(const Paise(4238050)), '₹42,381');
-      expect(formatRupees(const Paise(99)), '₹1');
+      expect(formatRupees(const Paise(4238099), paise: false), '₹42,381');
+      expect(formatRupees(const Paise(4238049), paise: false), '₹42,380');
+      expect(formatRupees(const Paise(4238050), paise: false), '₹42,381');
+      expect(formatRupees(const Paise(99), paise: false), '₹1');
     });
 
     test('an explicit sign wins over the sign of the amount', () {

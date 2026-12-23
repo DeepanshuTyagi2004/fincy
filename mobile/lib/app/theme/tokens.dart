@@ -173,13 +173,6 @@ abstract final class PatternTokens {
   static const double radius = 22;
   static const double autoRadius = 16;
 
-  /// The glow: a square pushed [glowOffset] out of the corner, clipped by the
-  /// card, fading from [glowAlpha] to nothing by [glowStop] of the way out.
-  static const double glowSize = 140;
-  static const double glowOffset = -40;
-  static const double glowAlpha = .16;
-  static const double glowStop = .7;
-
   /// The icon tile: size, corner and the accent fill and border strengths.
   static const double iconTile = 40;
   static const double iconSize = 20;

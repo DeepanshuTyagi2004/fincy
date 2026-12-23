@@ -34,7 +34,7 @@ TipCopy tipCopy(AppLocalizations l10n, SavingsTip tip) {
       why: l10n.saveTipFoodWhy(
         f['count']!,
         money('totalPaise'),
-        formatRupees(Paise(f['totalPaise']! ~/ f['count']!)),
+        formatRupees(Paise(f['totalPaise']! ~/ f['count']!), paise: false),
       ),
       icon: Icons.restaurant_outlined,
     ),
@@ -53,8 +53,8 @@ TipCopy tipCopy(AppLocalizations l10n, SavingsTip tip) {
       // The engine compares a day's cost over its four weeks (8 weekend
       // days, 20 weekdays); the totals alone can read the other way round.
       why: l10n.saveTipWeekendWhy(
-        formatRupees(Paise(f['weekendPaise']! ~/ _weekendDays)),
-        formatRupees(Paise(f['weekdayPaise']! ~/ _weekdayDays)),
+        formatRupees(Paise(f['weekendPaise']! ~/ _weekendDays), paise: false),
+        formatRupees(Paise(f['weekdayPaise']! ~/ _weekdayDays), paise: false),
       ),
       icon: Icons.weekend_outlined,
     ),

@@ -11,7 +11,7 @@ import '../../l10n/gen/app_localizations.dart';
 import '../../widgets/app_tile.dart';
 import '../../widgets/fincy_button.dart';
 import '../../widgets/list_row.dart';
-import 'silk_panel.dart';
+import '../../widgets/silk_panel.dart';
 import 'tip_copy.dart';
 
 /// A tip's buttons: side by side, or stacked at large text.
@@ -77,7 +77,7 @@ class BiggestTipCard extends StatelessWidget {
     final l10n = AppLocalizations.of(context);
     final copy = tipCopy(l10n, tip);
     final pick = tipPick(tip);
-    return InsightsSilkPanel(
+    return SilkPanel(
       pigment: pick == null ? Pigments.plain : Pigments.of(pick),
       // The colours inside come from the card, which is opposite the page.
       child: Builder(

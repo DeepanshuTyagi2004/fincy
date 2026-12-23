@@ -508,7 +508,10 @@ class _TrendsCard extends ConsumerWidget {
       title: l10n.trendsTitle,
       figure: past.isEmpty
           ? null
-          : formatRupees(Paise(past.fold(0, (a, b) => a + b) ~/ past.length)),
+          : formatRupees(
+              Paise(past.fold(0, (a, b) => a + b) ~/ past.length),
+              paise: false,
+            ),
       line: !premium
           ? l10n.insightsTrendsPremium
           : past.isEmpty

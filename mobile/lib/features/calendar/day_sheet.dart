@@ -11,22 +11,28 @@ import '../../app/theme/tokens.dart';
 import '../../l10n/gen/app_localizations.dart';
 import '../../widgets/fincy_bottom_sheet.dart';
 import '../../widgets/fincy_button.dart';
-import '../linked/linked_providers.dart';
-import '../transaction/transaction_row.dart';
+import '../../widgets/day_heading.dart';
 import 'calendar_providers.dart';
+import 'day_payments.dart';
 
-/// One day of [month]: its total and payments, with a step to the day before
-/// or after, up to [today].
+/// One day of [month] on one side, spent or [received]: its total and those
+/// payments, with a step to the day before or after, up to [today].
 Future<void> showDaySheet(
   BuildContext context, {
   required YearMonth month,
   required int day,
   required int today,
+  required bool received,
 }) => showFincyBottomSheet<void>(
   context,
   title: AppLocalizations.of(context).calendarDaySheet,
   builder: (_) => AmountMaskScope(
-    child: _DaySheet(month: month, first: day, today: today),
+    child: _DaySheet(
+      month: month,
+      first: day,
+      today: today,
+      received: received,
+    ),
   ),
 );
 
@@ -35,11 +41,13 @@ class _DaySheet extends ConsumerStatefulWidget {
     required this.month,
     required this.first,
     required this.today,
+    required this.received,
   });
 
   final YearMonth month;
   final int first;
   final int today;
+  final bool received;
 
   @override
   ConsumerState<_DaySheet> createState() => _DaySheetState();
@@ -54,49 +62,41 @@ class _DaySheetState extends ConsumerState<_DaySheet> {
     final colors = context.fincyColors;
     final locale = Localizations.localeOf(context).toString();
     final month = widget.month;
-    final from = istDayStartUtc(month.year, month.month, _day);
-    final to = istDayStartUtc(month.year, month.month, _day + 1);
+    final received = widget.received;
     final ledger = ref.watch(ledgerProvider).value ?? const <LedgerEntry>[];
-    final linked = linkedCounts(ledger);
-    final rows = [
-      for (final e in withoutClubbedMembers(ledger))
-        if (!e.occurredAt.isBefore(from) && e.occurredAt.isBefore(to)) e,
-    ];
-    final spent = ref.watch(monthSpendProvider(month)).value?[_day];
-    final weekday = DateTime.utc(month.year, month.month, _day).weekday;
-    final total = spent ?? const Paise(0);
+    // The day's spend as the calendar counts it; money in, as its rows add up.
+    final total = received
+        ? Paise(
+            dayEntries(
+              ledger,
+              month,
+              _day,
+              received: true,
+            ).fold(0, (sum, e) => sum + e.amount.value),
+          )
+        : ref.watch(monthSpendProvider(month)).value?[_day] ?? const Paise(0);
+    final date = dayLabel(
+      l10n,
+      locale,
+      DateTime.utc(month.year, month.month, _day),
+      now: ref.watch(nowProvider),
+    );
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text(
-          l10n.calendarDayTitle(
-            weekdayName(weekday, locale, full: true),
-            '$_day',
-            monthName(month.month, locale),
+        Semantics(
+          header: true,
+          child: Text(
+            '$date · ${received ? l10n.homeTabReceived : l10n.homeTabSpent}',
+            style: FincyType.p.copyWith(color: colors.soft),
           ),
-          style: FincyType.p.copyWith(color: colors.soft),
         ),
         Text(
           AmountMask.of(context) ? maskedAmount : formatRupees(total),
           style: FincyType.n60.copyWith(color: colors.text),
         ),
         const SizedBox(height: Space.s8),
-        if (rows.isEmpty)
-          Padding(
-            padding: const EdgeInsets.symmetric(vertical: Space.s16),
-            child: Text(
-              l10n.calendarNoSpending,
-              style: FincyType.p.copyWith(color: colors.soft),
-            ),
-          )
-        else
-          for (final e in rows)
-            TransactionRow(
-              entry: e,
-              now: ref.watch(nowProvider),
-              linkedCount: linked[e.groupId],
-              swipeToSplit: false,
-            ),
+        DayPayments(month: month, day: _day, received: received),
         const SizedBox(height: Space.s16),
         Row(
           children: [

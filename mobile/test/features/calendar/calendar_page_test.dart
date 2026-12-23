@@ -137,7 +137,7 @@ void main() {
     await _pump(tester);
     expect(find.text('Calendar'), findsOneWidget);
     expect(find.text('December 2026'), findsOneWidget);
-    expect(find.text('Wednesday, 9 December'), findsOneWidget);
+    expect(find.text('Today'), findsOneWidget);
     expect(find.byType(TransactionRow), findsOneWidget);
     expect(find.text('₹860', findRichText: true), findsWidgets);
   });
@@ -180,7 +180,7 @@ void main() {
     await tester.drag(find.byType(PageView), const Offset(-300, 0));
     await tester.pumpAndSettle();
     expect(find.text('December 2026'), findsOneWidget);
-    expect(find.text('Wednesday, 9 December'), findsOneWidget);
+    expect(find.text('Today'), findsOneWidget);
   });
 
   testWidgets('a leftward drag on a row pages the month, never splits', (
@@ -265,7 +265,7 @@ void main() {
       page: const CalendarPage(year: 2027, month: 2, day: 10),
     );
     expect(find.text('February 2027'), findsOneWidget);
-    expect(find.text('Wednesday, 10 February'), findsOneWidget);
+    expect(find.text('Wednesday, 10 February 2027'), findsOneWidget);
     expect(find.text('This day is still to come'), findsOneWidget);
     expect(find.text('No spending'), findsNothing);
     expect(_arrow(tester, 'next').onPressed, isNull);

@@ -84,7 +84,7 @@ class AskRow extends StatelessWidget {
               question,
               style: FincyType.heading.copyWith(color: colors.text),
             ),
-            Text(why, style: soft),
+            if (why.isNotEmpty) Text(why, style: soft),
             const SizedBox(height: Space.s12),
             Wrap(
               spacing: Space.s8,

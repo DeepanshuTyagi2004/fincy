@@ -198,7 +198,9 @@ class CategoryPage extends ConsumerWidget {
                   formatRupees(budget.limit),
                 ),
           chevron: true,
-          onTap: () => context.go(Routes.budgets),
+          onTap: () => context.push(
+            Routes.budgetDetail((category: slice.key, custom: null)),
+          ),
         ),
         ThreadMeter(
           value: budget.limit.value == 0
@@ -277,7 +279,7 @@ class _PlaceRow extends StatelessWidget {
       title: name,
       subtitle: l10n.categoryPagePlaceMeta(
         entries.length,
-        formatRupees(Paise(total ~/ entries.length)),
+        formatRupees(Paise(total ~/ entries.length), paise: false),
       ),
       trailing: AmountText(Paise(total)),
       onTap: onTap,

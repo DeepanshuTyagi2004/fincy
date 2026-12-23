@@ -135,10 +135,8 @@ class FincyAppTile extends StatelessWidget {
           ? null
           : ColorFilter.mode(tint!, BlendMode.srcIn);
       final fit = bleed ? BoxFit.cover : BoxFit.contain;
-      Widget broken(BuildContext _, Object _, StackTrace? _) => ColoredBox(
-        color: colors.press,
-        child: initial(colors.text),
-      );
+      Widget broken(BuildContext _, Object _, StackTrace? _) =>
+          ColoredBox(color: colors.press, child: initial(colors.text));
       final image = path.endsWith('.svg')
           ? SvgPicture.asset(
               path,

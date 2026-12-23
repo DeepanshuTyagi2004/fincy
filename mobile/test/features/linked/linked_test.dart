@@ -484,7 +484,7 @@ void main() {
       // A member opens its own payment.
       await _answer(tester, find.byType(LinkedPaymentRow).first);
       expect(find.byType(TransactionPage), findsOneWidget);
-      expect(_text('−₹600.00'), findsWidgets);
+      expect(_text('−₹600'), findsWidgets);
       await tester.pageBack();
       await tester.pumpAndSettle();
 

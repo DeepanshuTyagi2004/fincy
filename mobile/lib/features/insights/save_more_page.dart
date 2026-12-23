@@ -129,9 +129,10 @@ class SaveMorePage extends ConsumerWidget {
                 tip: biggest,
                 onSeePayments: () => see(biggest),
                 onDismiss: () => _dismiss(ref, biggest),
-                onSetBudget: tipPick(biggest) == null
-                    ? null
-                    : () => context.push(Routes.budgetNew),
+                onSetBudget: switch (tipPick(biggest)) {
+                  null => null,
+                  final pick => () => context.push(Routes.budgetNewFor(pick)),
+                },
               )
             else
               Text(

@@ -23,19 +23,16 @@ import '../transaction/pattern_label.dart';
 import 'habit_card.dart';
 
 /// The card behind every pattern (#109): the theme's lit card gradient, a
-/// hairline border and rounded corners, with an optional soft accent glow in
-/// the top-right corner. The glow is clipped by the card.
+/// hairline border and rounded corners.
 class PatternSurface extends StatelessWidget {
   const PatternSurface({
     super.key,
     required this.child,
     this.radius = Radii.card,
-    this.glow = false,
   });
 
   final Widget child;
   final double radius;
-  final bool glow;
 
   @override
   Widget build(BuildContext context) {
@@ -51,37 +48,7 @@ class PatternSurface extends StatelessWidget {
         ),
         border: Border.all(color: colors.line),
       ),
-      child: ClipRRect(
-        borderRadius: shape,
-        child: Stack(
-          fit: StackFit.passthrough,
-          children: [
-            if (glow)
-              Positioned(
-                top: PatternTokens.glowOffset,
-                right: PatternTokens.glowOffset,
-                width: PatternTokens.glowSize,
-                height: PatternTokens.glowSize,
-                child: IgnorePointer(
-                  child: DecoratedBox(
-                    decoration: BoxDecoration(
-                      gradient: RadialGradient(
-                        colors: [
-                          colors.accent.withValues(
-                            alpha: PatternTokens.glowAlpha,
-                          ),
-                          colors.accent.withValues(alpha: 0),
-                        ],
-                        stops: const [0, PatternTokens.glowStop],
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-            child,
-          ],
-        ),
-      ),
+      child: ClipRRect(borderRadius: shape, child: child),
     );
   }
 }

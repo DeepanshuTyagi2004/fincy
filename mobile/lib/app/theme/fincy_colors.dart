@@ -162,10 +162,12 @@ class FincyColors extends ThemeExtension<FincyColors> {
   final Color askInk;
   final Color askSoft;
   final Color askLine;
+
   /// Legacy name from the teal look: now the ink itself ([text]).
   final Color accent;
   final Color onAccent;
   final Color accentSoft;
+
   /// Legacy near-black for scrims and shadows in both themes. It is NOT the
   /// theme's ink: text and filled controls use [text].
   final Color ink;
@@ -202,8 +204,7 @@ class FincyColors extends ThemeExtension<FincyColors> {
   Color get press => surface2;
   Color get danger => error;
 
-  Brightness get brightness =>
-      ThemeData.estimateBrightnessForColor(bg);
+  Brightness get brightness => ThemeData.estimateBrightnessForColor(bg);
 
   /// The pigment of a category key or pick, ready to paint on this theme.
   CategoryTones category(String pick) =>

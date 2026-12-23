@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../app/format.dart';
+import '../../app/mask_amounts.dart';
 import '../../app/merchant_logo.dart' show FullLogo;
 import '../../app/routes.dart';
 import '../../app/theme/fincy_colors.dart';
@@ -34,6 +35,7 @@ class TransactionRow extends StatelessWidget {
     this.fullLogos,
     this.linkedCount,
     this.swipeToSplit = true,
+    this.underDay = false,
   });
 
   final LedgerEntry entry;
@@ -52,6 +54,9 @@ class TransactionRow extends StatelessWidget {
   /// pager (the Calendar months), where the swipe belongs to the pager.
   final bool swipeToSplit;
 
+  /// The row sits under a heading that names its day, so it shows the time.
+  final bool underDay;
+
   /// The spoken label. A received payment keeps its direction: its row word is
   /// an income category ("Salary" alone would not say it was money in). A
   /// split payment adds "of ₹Y", the whole payment its share is part of.
@@ -59,14 +64,15 @@ class TransactionRow extends StatelessWidget {
     AppLocalizations l10n,
     String payee,
     String type,
-    String when,
-  ) {
+    String when, {
+    required bool masked,
+  }) {
     final base = entry.txnKind == TxnKind.received
         ? l10n.txnRowSemanticsReceived(payee, type, when)
         : l10n.txnRowSemantics(payee, type, when);
     return entry.myShare == null && entry.settledPaise == null
         ? base
-        : '$base, ${l10n.txnRowOfPaid(formatRupees(entry.paidAmount))}';
+        : '$base, ${l10n.txnRowOfPaid(_money(entry.paidAmount, masked))}';
   }
 
   @override
@@ -74,7 +80,9 @@ class TransactionRow extends StatelessWidget {
     final l10n = AppLocalizations.of(context);
     final colors = context.fincyColors;
     final kind = entry.txnKind;
-    final today = formatIstDate(entry.occurredAt) == formatIstDate(now);
+    final masked = AmountMask.of(context);
+    final today =
+        underDay || formatIstDate(entry.occurredAt) == formatIstDate(now);
     final when = today
         ? formatIstTime(entry.occurredAt)
         : formatIstDate(entry.occurredAt);
@@ -99,7 +107,7 @@ class TransactionRow extends StatelessWidget {
     final subtitle = [
       '$type ${l10n.txnRowWhen(when)}',
       if (entry.settledPaise != null)
-        l10n.txnSettleUp(formatRupees(entry.settledPaise!)),
+        l10n.txnSettleUp(_money(entry.settledPaise!, masked)),
       // The same rows the Home "unsure" count opens (#121).
       if (entry.showsUnsure) l10n.txnRowUnsure,
     ].join(' · ');
@@ -122,6 +130,7 @@ class TransactionRow extends StatelessWidget {
           payee,
           entry.showsUnsure ? '$type, ${l10n.txnRowUnsure}' : type,
           when,
+          masked: masked,
         ),
         customSemanticsActions: swipeToSplit
             ? splitSemanticsActions(context, entry)
@@ -173,6 +182,9 @@ class TransactionRow extends StatelessWidget {
   }
 }
 
+String _money(Paise amount, bool masked) =>
+    masked ? maskedAmount : formatRupees(amount);
+
 /// "of ₹5,000" under the share on a split payment (the split glyph) or the
 /// kept part of a settled one (the link glyph).
 class _OfPaid extends StatelessWidget {
@@ -196,7 +208,9 @@ class _OfPaid extends StatelessWidget {
         const SizedBox(width: Space.s4),
         Flexible(
           child: Text(
-            AppLocalizations.of(context).txnRowOfPaid(formatRupees(paid)),
+            AppLocalizations.of(
+              context,
+            ).txnRowOfPaid(_money(paid, AmountMask.of(context))),
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             style: style,

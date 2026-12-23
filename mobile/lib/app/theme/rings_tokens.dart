@@ -84,7 +84,4 @@ abstract final class CompareTokens {
   static const int meterDots = 20;
   static const double meterRadius = 3;
   static const double meterHeight = 8;
-
-  /// Years the custom range picker reaches back.
-  static const int pickerYears = 5;
 }

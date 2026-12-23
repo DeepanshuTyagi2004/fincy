@@ -144,12 +144,7 @@ class _ReadWavePainter extends CustomPainter {
               ? FrameTokens.waveStill
               : WavePainter.share(i, sweep.value));
       canvas.drawRect(
-        Rect.fromLTWH(
-          x,
-          (size.height - h) / 2,
-          FrameTokens.waveBarWidth,
-          h,
-        ),
+        Rect.fromLTWH(x, (size.height - h) / 2, FrameTokens.waveBarWidth, h),
         x < done ? full : faint,
       );
     }
