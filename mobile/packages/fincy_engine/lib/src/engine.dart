@@ -1906,7 +1906,8 @@ final class FincyEngine {
       excluded: await _excludedIds(),
       recurring: await recurring(nowUtc: nowUtc),
       dismissed: {
-        for (final d in await _db.select(_db.tipDismissals).get()) d.id,
+        for (final d in await _db.select(_db.tipDismissals).get())
+          d.id: d.dismissedAt,
       },
       nowUtc: nowUtc,
       settled: await isSettled(),
@@ -1914,13 +1915,14 @@ final class FincyEngine {
     );
   }
 
-  /// "Not for me": [id] (`SavingsTip.id`) never comes back.
-  Future<void> dismissTip(String id) => _db
+  /// "Not for me": [id] (`SavingsTip.id`) never comes back. [nowUtc] (default
+  /// now) dates the dismissal, which counts for its IST month (#211).
+  Future<void> dismissTip(String id, {DateTime? nowUtc}) => _db
       .into(_db.tipDismissals)
       .insert(
         TipDismissalsCompanion.insert(
           id: id,
-          dismissedAt: DateTime.now().toUtc(),
+          dismissedAt: nowUtc ?? DateTime.now().toUtc(),
         ),
         mode: InsertMode.insertOrIgnore,
       );

@@ -4672,6 +4672,10 @@
   "@saveErrorMessage": {
     "description": "Save more: error message."
   },
+  "saveNoFreeTips": "No free tips are left this month. They open again next month.",
+  "@saveNoFreeTips": {
+    "description": "Save more, Free plan: shown when every open place was used with Not for me this month."
+  },
   "saveEmptyTitle": "Nothing to suggest yet",
   "@saveEmptyTitle": {
     "description": "Save more: shown when there are no tips."

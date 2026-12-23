@@ -1,3 +1,4 @@
+import 'dart:math' as math;
 import 'dart:ui';
 
 import 'package:fincy_engine/fincy_engine.dart';
@@ -96,9 +97,12 @@ class SaveMorePage extends ConsumerWidget {
       ];
     }
     final premium = ref.watch(entitlementProvider).premium;
-    final open = premium
-        ? report.tips
-        : report.tips.take(SaveMoreTokens.freeTips).toList();
+    // A tip dismissed this month keeps its free place (#211).
+    final places = math.max(
+      0,
+      SaveMoreTokens.freeTips - report.dismissedThisMonth,
+    );
+    final open = premium ? report.tips : report.tips.take(places).toList();
     final locked = report.tips.skip(open.length).toList();
     final total = report.totalMonthly.value;
     return [
@@ -123,6 +127,16 @@ class SaveMorePage extends ConsumerWidget {
                 onDismiss: () => _dismiss(ref, tip),
               ),
             ],
+            if (open.isEmpty) ...[
+              const SizedBox(height: Space.s16),
+              Text(
+                l10n.saveNoFreeTips,
+                textAlign: TextAlign.center,
+                style: Theme.of(context).textTheme.bodyMedium!.copyWith(
+                  color: context.fincyColors.text2,
+                ),
+              ),
+            ],
             if (locked.isNotEmpty) ...[
               const SizedBox(height: Space.s16),
               _LockedTips(tips: locked),
@@ -136,7 +150,9 @@ class SaveMorePage extends ConsumerWidget {
 
   /// "Not for me": gone now, and kept gone by the engine.
   Future<void> _dismiss(WidgetRef ref, SavingsTip tip) async {
-    await ref.read(engineProvider).dismissTip(tip.id);
+    await ref
+        .read(engineProvider)
+        .dismissTip(tip.id, nowUtc: ref.read(nowProvider));
     ref.invalidate(savingsReportProvider);
   }
 }
@@ -246,41 +262,47 @@ class _Gauge extends StatelessWidget {
     final l10n = AppLocalizations.of(context);
     final colors = context.fincyColors;
     final text = Theme.of(context).textTheme;
-    return Row(
+    final label = l10n.saveGaugeSemantics(now, reach);
+    final dial = Stack(
+      alignment: Alignment.center,
       children: [
-        ChartTap(
-          label: l10n.saveGaugeSemantics(now, reach),
-          hint: l10n.chartOpensPayments,
-          onTap: (_, _) =>
-              context.push(Routes.transactionsFiltered(ids: evidenceIds)),
-          child: Stack(
-            alignment: Alignment.center,
-            children: [
-              DotArc(
-                total: SaveMoreTokens.gaugeDots,
-                lit: _dots(reach),
-                teal: _dots(now),
-                radius: SaveMoreTokens.gaugeRadius,
-              ),
-              SizedBox.square(
-                dimension: SaveMoreTokens.gaugeInner,
-                child: FittedBox(
-                  fit: BoxFit.scaleDown,
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Text('$reach%', style: text.titleLarge),
-                      Text(
-                        l10n.saveGaugeNow(now),
-                        style: text.labelSmall!.copyWith(color: colors.text2),
-                      ),
-                    ],
-                  ),
+        DotArc(
+          total: SaveMoreTokens.gaugeDots,
+          lit: _dots(reach),
+          teal: _dots(now),
+          radius: SaveMoreTokens.gaugeRadius,
+        ),
+        SizedBox.square(
+          dimension: SaveMoreTokens.gaugeInner,
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text('$reach%', style: text.titleLarge),
+                Text(
+                  l10n.saveGaugeNow(now),
+                  style: text.labelSmall!.copyWith(color: colors.text2),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
+      ],
+    );
+    return Row(
+      children: [
+        // With no open tip there are no payments to show.
+        if (evidenceIds.isEmpty)
+          Semantics(label: label, excludeSemantics: true, child: dial)
+        else
+          ChartTap(
+            label: label,
+            hint: l10n.chartOpensPayments,
+            onTap: (_, _) =>
+                context.push(Routes.transactionsFiltered(ids: evidenceIds)),
+            child: dial,
+          ),
         const SizedBox(width: Space.s16),
         Expanded(
           child: Text(

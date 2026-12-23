@@ -3794,6 +3794,10 @@ class AppLocalizationsEn extends AppLocalizations {
       'Something went wrong reading the data on this phone.';
 
   @override
+  String get saveNoFreeTips =>
+      'No free tips are left this month. They open again next month.';
+
+  @override
   String get saveEmptyTitle => 'Nothing to suggest yet';
 
   @override

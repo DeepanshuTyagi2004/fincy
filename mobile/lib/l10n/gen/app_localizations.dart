@@ -6357,6 +6357,12 @@ abstract class AppLocalizations {
   /// **'Something went wrong reading the data on this phone.'**
   String get saveErrorMessage;
 
+  /// Save more, Free plan: shown when every open place was used with Not for me this month.
+  ///
+  /// In en, this message translates to:
+  /// **'No free tips are left this month. They open again next month.'**
+  String get saveNoFreeTips;
+
   /// Save more: shown when there are no tips.
   ///
   /// In en, this message translates to:
