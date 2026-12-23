@@ -40,9 +40,12 @@ data class QueuedNotification(
 class NotificationQueue(dir: File) {
     private val file = File(dir, FILE_NAME)
 
-    fun add(n: QueuedNotification) = synchronized(lock) {
-        val all = read() + n
-        write(all.takeLast(CAP))
+    /** False when this very item is already queued (see [QueuedNotification.id]). */
+    fun add(n: QueuedNotification): Boolean = synchronized(lock) {
+        val all = read()
+        if (all.any { it.id == n.id }) return false
+        write((all + n).takeLast(CAP))
+        true
     }
 
     /** Returns up to [limit] entries, oldest first, without removing them. */

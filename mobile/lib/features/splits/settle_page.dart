@@ -113,7 +113,8 @@ class _FormState extends ConsumerState<_Form> {
   String? _error;
   bool _notConnected = false;
 
-  /// Sent with every try of this form: a retry never records a second one.
+  /// Sent with every try of this form: a retry never records a second one. The
+  /// saver sends an earlier form's instead while that one has no answer.
   final _clientId = const Uuid().v4();
 
   /// The payment picked to settle with (#187); null for a typed amount.

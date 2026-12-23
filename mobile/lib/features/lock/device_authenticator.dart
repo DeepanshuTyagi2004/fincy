@@ -12,8 +12,14 @@ class DeviceAuthenticator implements Authenticator {
 
   final LocalAuthentication _auth;
 
+  /// The prompt that is up: a second ask joins it, it never stacks another.
+  Future<UnlockResult>? _asking;
+
   @override
-  Future<UnlockResult> authenticate(String reason) async {
+  Future<UnlockResult> authenticate(String reason) =>
+      _asking ??= _ask(reason).whenComplete(() => _asking = null);
+
+  Future<UnlockResult> _ask(String reason) async {
     try {
       if (!await _auth.isDeviceSupported()) return UnlockResult.unavailable;
       return await _auth.authenticate(localizedReason: reason)

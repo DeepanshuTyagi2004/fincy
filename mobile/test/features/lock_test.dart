@@ -122,6 +122,49 @@ void main() {
     }
   });
 
+  // #84: the app switcher keeps a picture of the screen, amounts included.
+  group('app switcher', () {
+    final cover = find.byKey(const Key('privacy-cover'));
+
+    Future<FlowApp> open(WidgetTester tester, {required bool lockOn}) async {
+      final keys = MemoryKeyStore();
+      if (lockOn) keys.values['app_lock'] = [1];
+      return pumpFlow(
+        tester,
+        initial: const Ready(),
+        keys: keys,
+        overrides: [initialAppLockProvider.overrideWithValue(lockOn)],
+      );
+    }
+
+    shellTest('lock on: covered while not in front, then back', (tester) async {
+      final f = await open(tester, lockOn: true);
+      expect(cover, findsNothing);
+      expect(f.host.hideInRecents, [true]);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+      await tester.pump();
+      expect(cover, findsOneWidget);
+      // The screen under it is kept, not rebuilt from scratch.
+      expect(find.byType(HomePage), findsOneWidget);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      await tester.pumpAndSettle();
+      expect(cover, findsNothing);
+    });
+
+    shellTest('lock off: never covered; turning it on tells the phone', (
+      tester,
+    ) async {
+      final f = await open(tester, lockOn: false);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+      await tester.pump();
+      expect(cover, findsNothing);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      await f.container.read(appLockProvider.notifier).set(true, reason: 'why');
+      await tester.pumpAndSettle();
+      expect(f.host.hideInRecents, [false, true]);
+    });
+  });
+
   group('app lock setting', () {
     test('off by default; the setting stores and reads back', () async {
       final keys = MemoryKeyStore();

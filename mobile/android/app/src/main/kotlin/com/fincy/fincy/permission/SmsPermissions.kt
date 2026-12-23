@@ -24,7 +24,7 @@ interface SmsPermissionPort {
 /**
  * [SmsPermissionPort] over an [Activity]. FlutterActivity is a plain
  * `android.app.Activity`, so the result arrives in `onRequestPermissionsResult`
- * (forward it to [onResult]). Only a boolean "asked before" is persisted.
+ * (forward it to [onResult]). Only how often it was asked is persisted.
  */
 class SmsPermissions(private val activity: Activity) : SmsPermissionPort {
     private var pending: ((PermissionState) -> Unit)? = null
@@ -32,11 +32,14 @@ class SmsPermissions(private val activity: Activity) : SmsPermissionPort {
 
     private val prefs get() = activity.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
 
-    override fun state(): PermissionState = SmsPermissionResolver.resolve(
-        granted = activity.checkSelfPermission(PERMISSION) == PackageManager.PERMISSION_GRANTED,
-        askedBefore = prefs.getBoolean(ASKED, false),
-        showRationale = activity.shouldShowRequestPermissionRationale(PERMISSION),
-    )
+    // ASKED is what older versions kept: asked at least once.
+    private val asks get() = prefs.getInt(ASKS, if (prefs.getBoolean(ASKED, false)) 1 else 0)
+
+    private fun granted() = activity.checkSelfPermission(PERMISSION) == PackageManager.PERMISSION_GRANTED
+
+    private fun showRationale() = activity.shouldShowRequestPermissionRationale(PERMISSION)
+
+    override fun state(): PermissionState = SmsPermissionResolver.resolve(granted(), asks, showRationale())
 
     override fun request(done: (PermissionState) -> Unit) {
         val current = state()
@@ -46,7 +49,6 @@ class SmsPermissions(private val activity: Activity) : SmsPermissionPort {
             return
         }
         pending = done
-        prefs.edit().putBoolean(ASKED, true).apply()
         // Both together: RECEIVE_SMS wakes the background read, READ_SMS reads the inbox.
         activity.requestPermissions(arrayOf(PERMISSION, Manifest.permission.RECEIVE_SMS), REQUEST_CODE)
     }
@@ -63,8 +65,8 @@ class SmsPermissions(private val activity: Activity) : SmsPermissionPort {
         activity.requestPermissions(arrayOf(Manifest.permission.RECEIVE_SMS), RECEIVE_REQUEST_CODE)
     }
 
-    /** Call from `Activity.onRequestPermissionsResult`. */
-    fun onResult(requestCode: Int) {
+    /** Call from `Activity.onRequestPermissionsResult`. [answered] is false when Android interrupted the ask. */
+    fun onResult(requestCode: Int, answered: Boolean) {
         if (requestCode == RECEIVE_REQUEST_CODE) {
             val done = pendingReceive ?: return
             pendingReceive = null
@@ -74,6 +76,9 @@ class SmsPermissions(private val activity: Activity) : SmsPermissionPort {
         if (requestCode != REQUEST_CODE) return
         val done = pending ?: return
         pending = null
+        if (answered) {
+            prefs.edit().putInt(ASKS, SmsPermissionResolver.asksAfter(asks, granted(), showRationale())).apply()
+        }
         done(state())
     }
 
@@ -88,6 +93,7 @@ class SmsPermissions(private val activity: Activity) : SmsPermissionPort {
         const val PERMISSION = Manifest.permission.READ_SMS
         const val PREFS = "fincy_permissions"
         const val ASKED = "sms_asked"
+        const val ASKS = "sms_asks"
         const val REQUEST_CODE = 4101
         const val RECEIVE_REQUEST_CODE = 4102
     }

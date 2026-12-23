@@ -43,6 +43,23 @@ function writeEvent(
   } as never);
 }
 
+/** When the store access ends, in ms; `now` when the row gives none. */
+const storeAccessEnd = (row: { state: EntitlementState; validUntil?: Date | null | undefined } | null, now: Date): number =>
+  row !== null && grantsAccess(row.state, row.validUntil, now) ? ms(row.validUntil) : now.getTime();
+
+/**
+ * A free referral month is not spent while a paid plan runs (DECISIONS #72): its unused time starts where the
+ * store access ends. When that end moves from `before` to `after` (a purchase, a renewal, a refund), the unused
+ * time moves with it. A month already over stays over.
+ */
+async function moveReferral(em: EntityManager, userId: string, before: number, after: number, now: Date): Promise<void> {
+  if (before === after) return;
+  const row = await em.findOne(EntitlementSchema, { user: userId, entitlement: PREMIUM, source: 'referral' }, { refresh: true });
+  if (row === null || !grantsAccess(row.state, row.validUntil, now)) return;
+  const unused = ms(row.validUntil) - before;
+  if (unused > 0) row.validUntil = new Date(after + unused);
+}
+
 /**
  * Rebuilds the user's `store` entitlement from their purchases: the purchase
  * that grants access for longest wins, else the one that ends last. Writes an
@@ -64,6 +81,8 @@ export async function recomputeStoreEntitlement(
 
   const row = await em.findOne(EntitlementSchema, { user: userId, entitlement: PREMIUM, source: 'store' });
   const from = row?.state ?? 'none';
+  const paidUntil = storeAccessEnd(row, now);
+  await moveReferral(em, userId, paidUntil, storeAccessEnd({ state, validUntil: best.expiresAt ?? null }, now), now);
   if (row === null) {
     em.create(EntitlementSchema, {
       user: userId,
@@ -110,12 +129,16 @@ export async function expireLapsed(em: EntityManager, now: Date, actor: EventAct
   return expired;
 }
 
-/** The user's current entitlement: the access row that lasts longest, else the latest row. */
+/**
+ * The user's current entitlement: the access row that lasts longest, else the latest row. A referral month
+ * waiting behind a paid plan is left out, so the plan is what shows.
+ */
 export async function entitlementsView(em: EntityManager, userId: string, now: Date): Promise<EntitlementsView> {
   const rows = await em.find(EntitlementSchema, { user: userId, entitlement: PREMIUM });
   if (rows.length === 0) return { premium: false, source: null, expiresAt: null, state: 'none' };
   const granting = rows.filter((r) => grantsAccess(r.state, r.validUntil, now));
-  const pool = granting.length > 0 ? granting : rows;
+  const paying = granting.some((r) => r.source === 'store');
+  const pool = paying ? granting.filter((r) => r.source !== 'referral') : granting.length > 0 ? granting : rows;
   const best = pool.reduce((a, b) => (ms(b.validUntil) > ms(a.validUntil) ? b : a));
   return {
     premium: granting.length > 0,
@@ -143,7 +166,9 @@ export function createBillingEntitlements(now: () => Date = () => new Date()): E
         const at = now();
         const row = await tem.findOne(EntitlementSchema, { user: userId, entitlement: PREMIUM, source: 'referral' });
         const running = row !== null && grantsAccess(row.state, row.validUntil, at);
-        const base = running ? (row.validUntil as Date).getTime() : at.getTime();
+        const store = await tem.findOne(EntitlementSchema, { user: userId, entitlement: PREMIUM, source: 'store' });
+        // After the month already earned, and after the paid plan.
+        const base = Math.max(storeAccessEnd(store, at), running ? (row.validUntil as Date).getTime() : 0);
         const validUntil = new Date(base + days * DAY_MS);
         const from = row?.state ?? 'none';
         if (row === null) {

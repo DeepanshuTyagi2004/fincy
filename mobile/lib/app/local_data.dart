@@ -5,11 +5,13 @@ import '../features/alerts/notification_nudge.dart';
 import '../features/alerts/receive_sms.dart';
 import '../features/inbox/inbox_store.dart';
 import '../features/splits/pending_people.dart';
+import '../features/splits/settle_tries.dart';
 import '../features/splits/split_snapshot.dart';
 import '../features/transaction/original_sms.dart';
 import 'gmail/gmail_link.dart';
 import 'import_controller.dart';
 import 'key_store.dart';
+import 'ledger_writes.dart';
 import 'onboarding_flag.dart';
 import 'premium/entitlement_controller.dart';
 import 'providers.dart';
@@ -27,16 +29,27 @@ class LocalWipeFailed implements Exception {
 /// and rules (the engine), pending split people, the entitlement cache, the
 /// first-run flag, the Gmail link, the notification queue and the payment
 /// alerts (switched off and cancelled, their flags cleared). A running
-/// import is stopped first, or it would insert again after the wipe; the
-/// ingest lease is held across the wipe when it can be had, so a background
-/// read does not write into the fresh database. Throws [LocalWipeFailed]
-/// when the engine fails.
+/// import is stopped first, or it would insert again after the wipe; reads in
+/// other engines are told to stop writing ([blockLedgerWrites]), and the
+/// ingest lease is held across the wipe when it can be had. Throws
+/// [LocalWipeFailed] when the engine fails.
 Future<void> wipeLocalData(Ref ref) async {
+  final keys = ref.read(keyStoreProvider);
+  // Before the lease wait: a read holding it stops at its next write.
+  await blockLedgerWrites(keys);
   await _stopAlerts(ref);
   await ref.read(importControllerProvider.notifier).stop();
   final leased = await _acquireLease(ref);
   try {
     await _wipe(ref);
+  } on LocalWipeFailed {
+    // Nothing was erased and the user stays signed in: keep reading.
+    try {
+      await allowLedgerWrites(keys);
+    } on Object {
+      // The next start or sign-in turns the reads back on.
+    }
+    rethrow;
   } finally {
     if (leased) await _releaseLease(ref);
   }
@@ -109,6 +122,8 @@ Future<void> _wipe(Ref ref) async {
   final keys = ref.read(keyStoreProvider);
   await wipePendingPeople(keys);
   await wipeSplitSnapshots(keys);
+  // The store cannot delete a key; empty is no unanswered try.
+  await keys.write(settleTriesKey, const []);
   await ref.read(entitlementControllerProvider.notifier).clear();
   await clearOnboarded(keys);
   // The next account to sign in on this phone starts with the nudge showing.

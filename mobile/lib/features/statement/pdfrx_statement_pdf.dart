@@ -30,7 +30,8 @@ final class PdfrxStatementPdf implements StatementPdf {
       await document?.dispose();
       // Never let the clean-up hide why the read failed.
       try {
-        discardPickedCopy(path, cacheDir: (await getTemporaryDirectory()).path);
+        final caches = (await getTemporaryDirectory()).path;
+        discardPickedCopy(path, cacheDirs: pickedCopyRoots(caches));
       } on Object {
         // The copy stays in the cache; the system clears it.
       }

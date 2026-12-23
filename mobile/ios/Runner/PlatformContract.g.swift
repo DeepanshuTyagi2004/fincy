@@ -1061,6 +1061,10 @@ protocol FincyHostApi {
   /// (the paywall, a payment page), and closes the popup. iOS: no-op (the
   /// popup there is inside the app).
   func openAppAt(route: String) throws
+  /// While [hide], the app switcher shows no picture of Fincy (the app lock is
+  /// on). Android 13 and newer; older Android and iOS: no-op, where only the
+  /// app's own cover over the screen applies.
+  func setHideInRecents(hide: Bool) throws
 }
 
 /// Generated setup class from Pigeon to handle messages through the `binaryMessenger`.
@@ -1662,6 +1666,24 @@ class FincyHostApiSetup {
       }
     } else {
       openAppAtChannel.setMessageHandler(nil)
+    }
+    /// While [hide], the app switcher shows no picture of Fincy (the app lock is
+    /// on). Android 13 and newer; older Android and iOS: no-op, where only the
+    /// app's own cover over the screen applies.
+    let setHideInRecentsChannel = FlutterBasicMessageChannel(name: "dev.flutter.pigeon.fincy.FincyHostApi.setHideInRecents\(channelSuffix)", binaryMessenger: binaryMessenger, codec: codec)
+    if let api = api {
+      setHideInRecentsChannel.setMessageHandler { message, reply in
+        let args = message as! [Any?]
+        let hideArg = args[0] as! Bool
+        do {
+          try api.setHideInRecents(hide: hideArg)
+          reply(wrapResult(nil))
+        } catch {
+          reply(wrapError(error))
+        }
+      }
+    } else {
+      setHideInRecentsChannel.setMessageHandler(nil)
     }
   }
 }

@@ -8,6 +8,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../platform/contract.g.dart';
 import 'auth/auth_state.dart';
 import 'import_controller.dart';
+import 'ledger_writes.dart';
 import 'providers.dart';
 
 /// How many queued notifications one native call hands over.
@@ -124,6 +125,7 @@ class NotificationAccess extends Notifier<bool?> {
     try {
       final host = ref.read(hostApiProvider);
       final engine = ref.read(engineProvider);
+      final mayWrite = await ledgerWriteGuard(ref.read(keyStoreProvider));
       // Pushed before the access check, so the listener has the patterns the
       // moment the user switches access on, even with the app closed.
       final wire = engine.gatePolicy.toWire();
@@ -144,7 +146,8 @@ class NotificationAccess extends Notifier<bool?> {
       final drain = ref.read(notificationDrainProvider.notifier);
       while (ref.mounted) {
         final batch = await host.peekNotifications(notificationBatch);
-        if (batch.isEmpty) break;
+        // A wipe elsewhere since the drain began: these are no longer ours.
+        if (batch.isEmpty || !await mayWrite()) break;
         drain.set(true);
         await engine.ingestNotifications([
           for (final m in batch)
