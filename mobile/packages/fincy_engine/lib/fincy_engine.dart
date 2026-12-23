@@ -7,6 +7,8 @@ export 'src/categories/custom_categories.dart'
         isCustomCategory,
         maxCategoryNameLength,
         registryCategory;
+export 'src/categories/subcategories.dart'
+    show CustomSubcategory, pickOf, splitPick, subcategoryKeys;
 export 'src/domain/accounts.dart' show sameAccount;
 export 'src/domain/money.dart' show Paise;
 export 'src/domain/transaction.dart' show Direction, LedgerClass, PaymentMethod;

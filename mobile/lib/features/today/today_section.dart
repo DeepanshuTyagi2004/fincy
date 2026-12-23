@@ -302,7 +302,7 @@ class _TodaySectionState extends ConsumerState<TodaySection> {
                     onTap: () => context.push(Routes.today, extra: p.entry.id),
                     child: QuestionCard(
                       question: p.question,
-                      sortedCategory: p.sorted ? p.category : null,
+                      sortedCategory: p.sorted ? p.entry.pick : null,
                       sortedByYou: sortedByUser(p),
                       flipped: _flipped[key] ?? false,
                       onFlip: (v) => setState(() => _flipped[key] = v),

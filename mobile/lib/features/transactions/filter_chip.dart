@@ -25,6 +25,7 @@ class FilterPill extends StatelessWidget {
       selected: selected,
       excludeSemantics: true,
       label: label,
+      onTap: onSelected,
       child: InkWell(
         onTap: onSelected,
         borderRadius: BorderRadius.circular(Radii.pill),

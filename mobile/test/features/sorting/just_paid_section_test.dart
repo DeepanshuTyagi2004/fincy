@@ -25,6 +25,7 @@ import 'package:go_router/go_router.dart';
 import '../../support/entries.dart';
 import '../../support/questions.dart';
 import '../../support/shell_harness.dart';
+import '../../support/pick_just.dart';
 
 Future<void> _settle(WidgetTester t) async {
   await t.runAsync(
@@ -306,7 +307,7 @@ void main() {
     await _settle(t);
     await t.tap(_inTop(find.byKey(const ValueKey('back-more'))));
     await _settle(t);
-    await t.tap(find.byKey(const ValueKey('cat-shopping')));
+    await pickJust(t, 'shopping');
     // The card waits for the sheet to finish closing, then flies.
     await t.pump();
     await t.pump(const Duration(milliseconds: 100));

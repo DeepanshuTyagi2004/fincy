@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import '../categories/subcategories.dart';
 import 'shop_words.dart';
 
 /// The category keys used across the ledger.
@@ -53,6 +54,7 @@ final class Merchant {
     required this.id,
     required this.name,
     required this.category,
+    this.subcategory,
     this.transfer,
     this.color,
     this.ambiguous = false,
@@ -63,6 +65,9 @@ final class Merchant {
   final String id;
   final String name;
   final String category;
+
+  /// The one thing of [category] the brand sells ([subcategoryKeys]), or null.
+  final String? subcategory;
 
   /// `cardBill` for a credit-card bill payment, else null.
   final String? transfer;
@@ -176,7 +181,8 @@ final class MerchantDirectory {
   }
 
   /// Throws [FormatException] on bad JSON, a missing or mistyped key, an
-  /// unknown category or an alias that two entries share.
+  /// unknown category, a subcategory of another category or an alias that two
+  /// entries share.
   factory MerchantDirectory.fromJson(String json) {
     final root = _expect<Map<String, Object?>>(jsonDecode(json), 'directory');
     final byAlias = <String, Merchant>{};
@@ -187,10 +193,16 @@ final class MerchantDirectory {
       if (!categoryKeys.contains(category)) {
         throw FormatException('unknown category $category');
       }
+      final subcategory = entry['subcategory'];
+      if (subcategory != null &&
+          !(subcategoryKeys[category]?.contains(subcategory) ?? false)) {
+        throw FormatException('$category: unknown subcategory $subcategory');
+      }
       final merchant = Merchant(
         id: _expect<String>(entry['id'], 'id'),
         name: _expect<String>(entry['name'], 'name'),
         category: category,
+        subcategory: subcategory as String?,
         transfer: entry['transfer'] as String?,
         color: _parseColor(entry['color']),
         ambiguous: entry['ambiguous'] == true,

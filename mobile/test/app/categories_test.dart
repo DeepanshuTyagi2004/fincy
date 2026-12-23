@@ -1,7 +1,9 @@
-import 'package:fincy_engine/fincy_engine.dart' show incomeCategoryKeys;
+import 'package:fincy_engine/fincy_engine.dart'
+    show CustomSubcategory, incomeCategoryKeys;
 import 'package:fincy_engine/src/classify/merchants.dart' show categoryKeys;
 import 'package:flutter/material.dart' show Icons;
 import 'package:fincy/app/categories.dart';
+import 'package:fincy/app/subcategories.dart';
 import 'package:fincy/l10n/gen/app_localizations_en.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -64,5 +66,36 @@ void main() {
     expect(incomeChoices('from_people').first, 'from_people');
     expect(incomeChoices('from_people'), hasLength(kIncomeCategories.length));
     expect(incomeChoices('salary'), kIncomeCategories);
+  });
+
+  test('a pick is labelled by category and subcategory; an unknown or deleted '
+      'one reads as the category', () {
+    expect(
+      categoryLabel(AppLocalizationsEn(), 'transport/auto'),
+      'Transport · Auto',
+    );
+    expect(
+      categoryLabel(AppLocalizationsEn(), 'transport/rocket'),
+      'Transport',
+    );
+    expect(categoryIcon('transport/auto'), categoryIcon('transport'));
+    const mine = CustomSubcategory(
+      id: 'custom:1',
+      category: 'gifts',
+      name: 'Birthday',
+    );
+    CustomSubcategories.put(mine);
+    CustomSubcategories.put(
+      const CustomSubcategory(id: 'custom:2', category: 'gifts', name: 'Eid'),
+    );
+    expect(subcategoriesOf('gifts'), ['custom:1', 'custom:2']);
+    expect(
+      categoryLabel(AppLocalizationsEn(), 'gifts/custom:1'),
+      'Gifts · Birthday',
+    );
+    CustomSubcategories.remove(mine.id);
+    expect(subcategoriesOf('gifts'), ['custom:2']);
+    expect(categoryLabel(AppLocalizationsEn(), 'gifts/custom:1'), 'Gifts');
+    CustomSubcategories.clear();
   });
 }

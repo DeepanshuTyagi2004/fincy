@@ -313,7 +313,8 @@ class _TodayPageState extends ConsumerState<TodayPage> {
                 final choice = _choiceOf(s.payment);
                 return choice == null
                     ? l10n.justPaidPick
-                    : s.payment.sorted && choice.category == s.payment.category
+                    : s.payment.sorted &&
+                          choice.category == s.payment.entry.pick
                     ? l10n.todayLooksRight
                     : categoryLabel(l10n, choice.category);
               },
@@ -378,7 +379,7 @@ class _TodayPageState extends ConsumerState<TodayPage> {
     return FullQuestionCard(
       key: ValueKey('card-$key'),
       question: p.question,
-      sortedCategory: p.sorted ? p.category : null,
+      sortedCategory: p.sorted ? p.entry.pick : null,
       sortedByYou: sortedByUser(p),
       flipped: _flipped.contains(key),
       onFlip: (flip) =>

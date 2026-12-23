@@ -1544,6 +1544,15 @@
   "@transactionsCategoryAll": {
     "description": "Filter chip: every category."
   },
+  "transactionsSubcategoryAll": "All {category}",
+  "@transactionsSubcategoryAll": {
+    "description": "Filter chip: every subcategory of the chosen category.",
+    "placeholders": {
+      "category": {
+        "type": "String"
+      }
+    }
+  },
   "transactionsEmptyTitle": "No transactions yet",
   "@transactionsEmptyTitle": {
     "description": "Title when the ledger is empty."
@@ -8738,5 +8747,432 @@
   "samePaymentBothTied": "Both have a split, settle-up or linked group. Remove one first.",
   "@samePaymentBothTied": {
     "description": "Snackbar when two payments cannot be linked."
+  },
+  "categoryWithSubcategory": "{category} · {subcategory}",
+  "@categoryWithSubcategory": {
+    "description": "A category and its subcategory, as shown on a payment.",
+    "placeholders": {
+      "category": {
+        "type": "String"
+      },
+      "subcategory": {
+        "type": "String"
+      }
+    }
+  },
+  "subcategoryNotSet": "Not set",
+  "@subcategoryNotSet": {
+    "description": "Transactions filter pill and spending breakdown row: the payments of a category that have no subcategory."
+  },
+  "subcategoryJust": "Just {category}",
+  "@subcategoryJust": {
+    "description": "Chip that picks the category with no subcategory.",
+    "placeholders": {
+      "category": {
+        "type": "String"
+      }
+    }
+  },
+  "subcategoryAdd": "+ Add",
+  "@subcategoryAdd": {
+    "description": "Chip that adds a subcategory."
+  },
+  "subcategoryAddAction": "Add subcategory",
+  "@subcategoryAddAction": {
+    "description": "Button that adds a subcategory in Settings."
+  },
+  "subcategoryNewTitle": "New subcategory",
+  "@subcategoryNewTitle": {
+    "description": "Title of the sheet that adds a subcategory."
+  },
+  "subcategoryEditTitle": "Rename subcategory",
+  "@subcategoryEditTitle": {
+    "description": "Title of the sheet that renames a subcategory."
+  },
+  "subcategoryListTooltip": "Subcategories of {name}",
+  "@subcategoryListTooltip": {
+    "description": "Tooltip of the button that opens a category's subcategories.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "subcategoryEmpty": "No subcategories yet.",
+  "@subcategoryEmpty": {
+    "description": "Shown for a category with no subcategories."
+  },
+  "subcategoryDeleteMessage": "Its payments and rules stay in {category}.",
+  "@subcategoryDeleteMessage": {
+    "description": "Warning before a subcategory is deleted.",
+    "placeholders": {
+      "category": {
+        "type": "String"
+      }
+    }
+  },
+  "subcategoryDeleteAction": "Delete",
+  "@subcategoryDeleteAction": {
+    "description": "Button that confirms deleting a subcategory."
+  },
+  "subFoodDelivery": "Delivery",
+  "@subFoodDelivery": {
+    "description": "Subcategory delivery of the food category."
+  },
+  "subFoodRestaurant": "Restaurant",
+  "@subFoodRestaurant": {
+    "description": "Subcategory restaurant of the food category."
+  },
+  "subFoodCafe": "Cafe",
+  "@subFoodCafe": {
+    "description": "Subcategory cafe of the food category."
+  },
+  "subFoodSnacks": "Snacks & sweets",
+  "@subFoodSnacks": {
+    "description": "Subcategory snacks of the food category."
+  },
+  "subGroceriesQuickDelivery": "Quick delivery",
+  "@subGroceriesQuickDelivery": {
+    "description": "Subcategory quick_delivery of the groceries category."
+  },
+  "subGroceriesFruitVeg": "Fruit & vegetables",
+  "@subGroceriesFruitVeg": {
+    "description": "Subcategory fruit_veg of the groceries category."
+  },
+  "subGroceriesDairy": "Milk & dairy",
+  "@subGroceriesDairy": {
+    "description": "Subcategory dairy of the groceries category."
+  },
+  "subGroceriesMeatFish": "Meat & fish",
+  "@subGroceriesMeatFish": {
+    "description": "Subcategory meat_fish of the groceries category."
+  },
+  "subTransportAuto": "Auto",
+  "@subTransportAuto": {
+    "description": "Subcategory auto of the transport category."
+  },
+  "subTransportCab": "Cab",
+  "@subTransportCab": {
+    "description": "Subcategory cab of the transport category."
+  },
+  "subTransportBikeTaxi": "Bike taxi",
+  "@subTransportBikeTaxi": {
+    "description": "Subcategory bike_taxi of the transport category."
+  },
+  "subTransportMetro": "Metro",
+  "@subTransportMetro": {
+    "description": "Subcategory metro of the transport category."
+  },
+  "subTransportBus": "Bus",
+  "@subTransportBus": {
+    "description": "Subcategory bus of the transport category."
+  },
+  "subTransportTrain": "Train",
+  "@subTransportTrain": {
+    "description": "Subcategory train of the transport category."
+  },
+  "subTransportParkingToll": "Parking & toll",
+  "@subTransportParkingToll": {
+    "description": "Subcategory parking_toll of the transport category."
+  },
+  "subTransportRental": "Rental",
+  "@subTransportRental": {
+    "description": "Subcategory rental of the transport category."
+  },
+  "subFuelPetrol": "Petrol",
+  "@subFuelPetrol": {
+    "description": "Subcategory petrol of the fuel category."
+  },
+  "subFuelDiesel": "Diesel",
+  "@subFuelDiesel": {
+    "description": "Subcategory diesel of the fuel category."
+  },
+  "subFuelCng": "CNG",
+  "@subFuelCng": {
+    "description": "Subcategory cng of the fuel category."
+  },
+  "subFuelEvCharging": "EV charging",
+  "@subFuelEvCharging": {
+    "description": "Subcategory ev_charging of the fuel category."
+  },
+  "subShoppingClothes": "Clothes & shoes",
+  "@subShoppingClothes": {
+    "description": "Subcategory clothes of the shopping category."
+  },
+  "subShoppingElectronics": "Electronics",
+  "@subShoppingElectronics": {
+    "description": "Subcategory electronics of the shopping category."
+  },
+  "subShoppingHome": "Home",
+  "@subShoppingHome": {
+    "description": "Subcategory home of the shopping category."
+  },
+  "subShoppingJewellery": "Jewellery",
+  "@subShoppingJewellery": {
+    "description": "Subcategory jewellery of the shopping category."
+  },
+  "subShoppingOnline": "Online",
+  "@subShoppingOnline": {
+    "description": "Subcategory online of the shopping category."
+  },
+  "subRentHouse": "House rent",
+  "@subRentHouse": {
+    "description": "Subcategory house of the rent category."
+  },
+  "subRentPgHostel": "PG & hostel",
+  "@subRentPgHostel": {
+    "description": "Subcategory pg_hostel of the rent category."
+  },
+  "subRentMaintenance": "Maintenance",
+  "@subRentMaintenance": {
+    "description": "Subcategory maintenance of the rent category."
+  },
+  "subRentDeposit": "Deposit",
+  "@subRentDeposit": {
+    "description": "Subcategory deposit of the rent category."
+  },
+  "subUtilitiesElectricity": "Electricity",
+  "@subUtilitiesElectricity": {
+    "description": "Subcategory electricity of the utilities category."
+  },
+  "subUtilitiesWater": "Water",
+  "@subUtilitiesWater": {
+    "description": "Subcategory water of the utilities category."
+  },
+  "subUtilitiesGas": "Gas",
+  "@subUtilitiesGas": {
+    "description": "Subcategory gas of the utilities category."
+  },
+  "subSubscriptionsVideo": "Video",
+  "@subSubscriptionsVideo": {
+    "description": "Subcategory video of the subscriptions category."
+  },
+  "subSubscriptionsMusic": "Music",
+  "@subSubscriptionsMusic": {
+    "description": "Subcategory music of the subscriptions category."
+  },
+  "subSubscriptionsApps": "Apps & software",
+  "@subSubscriptionsApps": {
+    "description": "Subcategory apps of the subscriptions category."
+  },
+  "subSubscriptionsNews": "News & reading",
+  "@subSubscriptionsNews": {
+    "description": "Subcategory news of the subscriptions category."
+  },
+  "subEntertainmentMovies": "Movies",
+  "@subEntertainmentMovies": {
+    "description": "Subcategory movies of the entertainment category."
+  },
+  "subEntertainmentGames": "Games",
+  "@subEntertainmentGames": {
+    "description": "Subcategory games of the entertainment category."
+  },
+  "subEntertainmentEvents": "Events",
+  "@subEntertainmentEvents": {
+    "description": "Subcategory events of the entertainment category."
+  },
+  "subEntertainmentOutings": "Outings",
+  "@subEntertainmentOutings": {
+    "description": "Subcategory outings of the entertainment category."
+  },
+  "subTravelFlights": "Flights",
+  "@subTravelFlights": {
+    "description": "Subcategory flights of the travel category."
+  },
+  "subTravelHotels": "Hotels",
+  "@subTravelHotels": {
+    "description": "Subcategory hotels of the travel category."
+  },
+  "subTravelTrain": "Train",
+  "@subTravelTrain": {
+    "description": "Subcategory train of the travel category."
+  },
+  "subTravelBus": "Bus",
+  "@subTravelBus": {
+    "description": "Subcategory bus of the travel category."
+  },
+  "subTravelTours": "Tours",
+  "@subTravelTours": {
+    "description": "Subcategory tours of the travel category."
+  },
+  "subHealthDoctor": "Doctor",
+  "@subHealthDoctor": {
+    "description": "Subcategory doctor of the health category."
+  },
+  "subHealthMedicine": "Medicine",
+  "@subHealthMedicine": {
+    "description": "Subcategory medicine of the health category."
+  },
+  "subHealthTests": "Tests",
+  "@subHealthTests": {
+    "description": "Subcategory tests of the health category."
+  },
+  "subHealthHospital": "Hospital",
+  "@subHealthHospital": {
+    "description": "Subcategory hospital of the health category."
+  },
+  "subInvestmentsMutualFunds": "Mutual funds",
+  "@subInvestmentsMutualFunds": {
+    "description": "Subcategory mutual_funds of the investments category."
+  },
+  "subInvestmentsStocks": "Stocks",
+  "@subInvestmentsStocks": {
+    "description": "Subcategory stocks of the investments category."
+  },
+  "subInvestmentsGold": "Gold",
+  "@subInvestmentsGold": {
+    "description": "Subcategory gold of the investments category."
+  },
+  "subInvestmentsDeposits": "Deposits",
+  "@subInvestmentsDeposits": {
+    "description": "Subcategory deposits of the investments category."
+  },
+  "subPhoneInternetMobile": "Mobile",
+  "@subPhoneInternetMobile": {
+    "description": "Subcategory mobile of the phone_internet category."
+  },
+  "subPhoneInternetBroadband": "Broadband",
+  "@subPhoneInternetBroadband": {
+    "description": "Subcategory broadband of the phone_internet category."
+  },
+  "subPhoneInternetTv": "TV & DTH",
+  "@subPhoneInternetTv": {
+    "description": "Subcategory tv of the phone_internet category."
+  },
+  "subEducationFees": "Fees",
+  "@subEducationFees": {
+    "description": "Subcategory fees of the education category."
+  },
+  "subEducationCourses": "Courses",
+  "@subEducationCourses": {
+    "description": "Subcategory courses of the education category."
+  },
+  "subEducationBooks": "Books",
+  "@subEducationBooks": {
+    "description": "Subcategory books of the education category."
+  },
+  "subPersonalCareSalon": "Salon",
+  "@subPersonalCareSalon": {
+    "description": "Subcategory salon of the personal_care category."
+  },
+  "subPersonalCareSpa": "Spa",
+  "@subPersonalCareSpa": {
+    "description": "Subcategory spa of the personal_care category."
+  },
+  "subPersonalCareCosmetics": "Cosmetics",
+  "@subPersonalCareCosmetics": {
+    "description": "Subcategory cosmetics of the personal_care category."
+  },
+  "subFitnessGym": "Gym",
+  "@subFitnessGym": {
+    "description": "Subcategory gym of the fitness category."
+  },
+  "subFitnessSports": "Sports",
+  "@subFitnessSports": {
+    "description": "Subcategory sports of the fitness category."
+  },
+  "subFitnessYoga": "Yoga",
+  "@subFitnessYoga": {
+    "description": "Subcategory yoga of the fitness category."
+  },
+  "subHomeCareRepairs": "Repairs",
+  "@subHomeCareRepairs": {
+    "description": "Subcategory repairs of the home_care category."
+  },
+  "subHomeCareFurniture": "Furniture",
+  "@subHomeCareFurniture": {
+    "description": "Subcategory furniture of the home_care category."
+  },
+  "subHomeCareAppliances": "Appliances",
+  "@subHomeCareAppliances": {
+    "description": "Subcategory appliances of the home_care category."
+  },
+  "subHouseholdHelpMaid": "Maid",
+  "@subHouseholdHelpMaid": {
+    "description": "Subcategory maid of the household_help category."
+  },
+  "subHouseholdHelpCook": "Cook",
+  "@subHouseholdHelpCook": {
+    "description": "Subcategory cook of the household_help category."
+  },
+  "subHouseholdHelpLaundry": "Laundry",
+  "@subHouseholdHelpLaundry": {
+    "description": "Subcategory laundry of the household_help category."
+  },
+  "subVehicleService": "Service",
+  "@subVehicleService": {
+    "description": "Subcategory service of the vehicle category."
+  },
+  "subVehicleWash": "Wash",
+  "@subVehicleWash": {
+    "description": "Subcategory wash of the vehicle category."
+  },
+  "subVehicleParts": "Parts",
+  "@subVehicleParts": {
+    "description": "Subcategory parts of the vehicle category."
+  },
+  "subKidsSchool": "School",
+  "@subKidsSchool": {
+    "description": "Subcategory school of the kids category."
+  },
+  "subKidsToys": "Toys",
+  "@subKidsToys": {
+    "description": "Subcategory toys of the kids category."
+  },
+  "subKidsChildcare": "Childcare",
+  "@subKidsChildcare": {
+    "description": "Subcategory childcare of the kids category."
+  },
+  "subPetsFood": "Food",
+  "@subPetsFood": {
+    "description": "Subcategory food of the pets category."
+  },
+  "subPetsVet": "Vet",
+  "@subPetsVet": {
+    "description": "Subcategory vet of the pets category."
+  },
+  "subPetsGrooming": "Grooming",
+  "@subPetsGrooming": {
+    "description": "Subcategory grooming of the pets category."
+  },
+  "subInsuranceHealth": "Health",
+  "@subInsuranceHealth": {
+    "description": "Subcategory health of the insurance category."
+  },
+  "subInsuranceLife": "Life",
+  "@subInsuranceLife": {
+    "description": "Subcategory life of the insurance category."
+  },
+  "subInsuranceVehicle": "Vehicle",
+  "@subInsuranceVehicle": {
+    "description": "Subcategory vehicle of the insurance category."
+  },
+  "subLoanEmiHome": "Home loan",
+  "@subLoanEmiHome": {
+    "description": "Subcategory home of the loan_emi category."
+  },
+  "subLoanEmiVehicle": "Vehicle loan",
+  "@subLoanEmiVehicle": {
+    "description": "Subcategory vehicle of the loan_emi category."
+  },
+  "subLoanEmiPersonal": "Personal loan",
+  "@subLoanEmiPersonal": {
+    "description": "Subcategory personal of the loan_emi category."
+  },
+  "subLoanEmiCard": "Card EMI",
+  "@subLoanEmiCard": {
+    "description": "Subcategory card of the loan_emi category."
+  },
+  "subTaxesFeesIncomeTax": "Income tax",
+  "@subTaxesFeesIncomeTax": {
+    "description": "Subcategory income_tax of the taxes_fees category."
+  },
+  "subTaxesFeesBankCharges": "Bank charges",
+  "@subTaxesFeesBankCharges": {
+    "description": "Subcategory bank_charges of the taxes_fees category."
+  },
+  "subTaxesFeesFines": "Fines",
+  "@subTaxesFeesFines": {
+    "description": "Subcategory fines of the taxes_fees category."
   }
 }

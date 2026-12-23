@@ -11,10 +11,12 @@ import '../../l10n/gen/app_localizations.dart';
 import '../../widgets/fincy_button.dart';
 import '../../widgets/list_row.dart';
 import '../categories/category_editor.dart';
+import '../categories/subcategory_editor.dart';
 import 'profile_frame.dart';
 
 /// Settings › Categories (#111): the categories the user made, with new,
 /// rename or restyle, and delete; the built-in ones; the link to the rules.
+/// Every category opens its subcategories.
 class CategoriesSection extends ConsumerWidget {
   const CategoriesSection({super.key});
 
@@ -58,27 +60,35 @@ class CategoriesSection extends ConsumerWidget {
                 ),
               ),
             for (final c in mine)
-              ListRow(
+              // Three buttons are more than a row's trailing share: they sit
+              // beside the row.
+              Row(
                 key: ValueKey('mine-${c.id}'),
-                icon: categoryIcon(c.id),
-                iconColor: categoryColor(context, c.id),
-                title: c.name,
-                onTap: () => showCategoryEditor(context, existing: c),
-                trailing: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    IconButton(
-                      tooltip: l10n.categoryEditTooltip(c.name),
-                      icon: const Icon(Icons.edit_outlined),
-                      onPressed: () => showCategoryEditor(context, existing: c),
+                children: [
+                  Expanded(
+                    child: ListRow(
+                      icon: categoryIcon(c.id),
+                      iconColor: categoryColor(context, c.id),
+                      title: c.name,
+                      onTap: () => showCategoryEditor(context, existing: c),
                     ),
-                    IconButton(
-                      tooltip: l10n.categoryDeleteTooltip(c.name),
-                      icon: const Icon(Icons.delete_outline_rounded),
-                      onPressed: () => _delete(context, ref, c),
-                    ),
-                  ],
-                ),
+                  ),
+                  IconButton(
+                    tooltip: l10n.subcategoryListTooltip(c.name),
+                    icon: const Icon(Icons.account_tree_outlined),
+                    onPressed: () => showSubcategories(context, c.id),
+                  ),
+                  IconButton(
+                    tooltip: l10n.categoryEditTooltip(c.name),
+                    icon: const Icon(Icons.edit_outlined),
+                    onPressed: () => showCategoryEditor(context, existing: c),
+                  ),
+                  IconButton(
+                    tooltip: l10n.categoryDeleteTooltip(c.name),
+                    icon: const Icon(Icons.delete_outline_rounded),
+                    onPressed: () => _delete(context, ref, c),
+                  ),
+                ],
               ),
           ],
         ),
@@ -94,7 +104,13 @@ class CategoriesSection extends ConsumerWidget {
           title: l10n.categoryBuiltInTitle,
           rows: [
             for (final key in kCategories)
-              ListRow(title: categoryLabel(l10n, key), icon: categoryIcon(key)),
+              ListRow(
+                key: ValueKey('builtin-$key'),
+                title: categoryLabel(l10n, key),
+                icon: categoryIcon(key),
+                trailing: Icon(Icons.chevron_right, color: colors.text3),
+                onTap: () => showSubcategories(context, key),
+              ),
           ],
         ),
         RowGroup(

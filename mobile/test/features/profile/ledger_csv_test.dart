@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:fincy/app/subcategories.dart';
 import 'package:fincy/features/profile/ledger_csv.dart';
 import 'package:fincy_engine/fincy_engine.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -35,15 +36,15 @@ void main() {
       ]).split('\r\n');
       expect(
         lines(csv, 1),
-        '2026-12-08,21:42,Spent,Debit,486.50,486.50,other,Swiggy,,HDFC,4521,upi,,',
+        '2026-12-08,21:42,Spent,Debit,486.50,486.50,other,,Swiggy,,HDFC,4521,upi,,',
       );
       expect(
         lines(csv, 2),
-        '2026-12-09,01:30,Received,Credit,0.05,0.05,,,a@upi,HDFC,,upi,,',
+        '2026-12-09,01:30,Received,Credit,0.05,0.05,,,,a@upi,HDFC,,upi,,',
       );
       expect(
         lines(csv, 3),
-        '2027-01-01,01:30,Needs review,Unknown,12345678.90,0.00,other,Swiggy,,HDFC,4521,card,,',
+        '2027-01-01,01:30,Needs review,Unknown,12345678.90,0.00,other,,Swiggy,,HDFC,4521,card,,',
       );
       expect(csv.last, '');
     });
@@ -70,10 +71,33 @@ void main() {
         ),
         entry(id: 4, category: 'food'),
       ]).split('\r\n');
-      expect(lines(csv, 1), contains(',Credit,486.00,486.00,salary,'));
-      expect(lines(csv, 2), contains(',Credit,486.00,486.00,,'));
-      expect(lines(csv, 3), contains(',Credit,486.00,486.00,other_income,'));
-      expect(lines(csv, 4), contains(',Debit,486.00,486.00,food,'));
+      expect(lines(csv, 1), contains(',Credit,486.00,486.00,salary,,'));
+      expect(lines(csv, 2), contains(',Credit,486.00,486.00,,,'));
+      expect(lines(csv, 3), contains(',Credit,486.00,486.00,other_income,,'));
+      expect(lines(csv, 4), contains(',Debit,486.00,486.00,food,,'));
+    });
+
+    test('the subcategory follows the category', () {
+      CustomSubcategories.put(
+        const CustomSubcategory(
+          id: 'custom:1',
+          category: 'transport',
+          name: 'Office cab',
+        ),
+      );
+      addTearDown(CustomSubcategories.clear);
+      expect(ledgerCsvHeader.indexOf('Subcategory'), 7);
+      expect(ledgerCsvHeader[6], 'Category');
+      final csv = ledgerCsv([
+        entry(category: 'transport', subcategory: 'auto'),
+        entry(id: 2, category: 'transport', subcategory: 'custom:1'),
+        entry(id: 3, category: 'transport', subcategory: 'custom:gone'),
+        entry(id: 4, category: 'transport'),
+      ]).split('\r\n');
+      expect(lines(csv, 1), contains(',transport,auto,Swiggy,'));
+      expect(lines(csv, 2), contains(',transport,Office cab,Swiggy,'));
+      expect(lines(csv, 3), contains(',transport,,Swiggy,'));
+      expect(lines(csv, 4), contains(',transport,,Swiggy,'));
     });
 
     test('a held credit guess exports no category', () {
@@ -84,7 +108,7 @@ void main() {
           category: 'other',
         ),
       ]).split('\r\n');
-      expect(lines(csv, 1), contains(',Needs review,Credit,486.00,0.00,,'));
+      expect(lines(csv, 1), contains(',Needs review,Credit,486.00,0.00,,,'));
     });
 
     test('a self-transfer credit keeps its transfer category', () {

@@ -2,6 +2,7 @@ import 'package:fincy_engine/fincy_engine.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../app/format.dart';
+import '../../app/subcategories.dart';
 import '../transaction/entry_display.dart';
 import 'share_csv.dart';
 
@@ -14,6 +15,7 @@ const ledgerCsvHeader = [
   'Bank amount (INR)',
   'Counted in spend or income (INR)',
   'Category',
+  'Subcategory',
   'Payee',
   'UPI ID',
   'Bank',
@@ -40,7 +42,7 @@ const ledgerCsvHeader = [
 /// an SMS cannot run as a spreadsheet formula.
 ///
 /// [categoryNames] names the user's own categories by id, so the file has
-/// their names; a built-in category keeps its key.
+/// their names; a built-in category or subcategory keeps its key.
 String ledgerCsv(
   List<LedgerEntry> entries, {
   Map<int, Direction> own = const {},
@@ -96,6 +98,11 @@ List<String> _row(
       // A held credit guess has no income category yet.
       LedgerClass.needsReview when direction == Direction.credit => '',
       _ => categoryNames[e.category] ?? e.category,
+    },
+    // Blank where the category is.
+    switch (e.shownSubcategory) {
+      null => '',
+      final sub => CustomSubcategories.of(sub)?.name ?? sub,
     },
     e.counterparty ?? '',
     e.upiId ?? '',

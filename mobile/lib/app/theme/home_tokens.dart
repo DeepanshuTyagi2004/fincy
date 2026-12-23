@@ -65,6 +65,10 @@ abstract final class InsightsTokens {
 abstract final class AddTokens {
   /// A keypad key's height and the category chip's height.
   static const double keyHeight = 64;
+
+  /// Keys while the subcategory chips are showing: the row they take must not
+  /// push the last keys under Save.
+  static const double compactKeyHeight = 56;
   static const double chipHeight = 40;
 
   /// The caret after the amount.

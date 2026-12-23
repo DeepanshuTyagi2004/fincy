@@ -80,9 +80,12 @@ void main() {
     await tester.scrollUntilVisible(
       find.byKey(const ValueKey('add-cat-new')),
       200,
-      scrollable: find.byWidgetPredicate(
-        (w) => w is Scrollable && w.axis == Axis.horizontal,
-      ),
+      // The category strip; the subcategory chips scroll sideways under it.
+      scrollable: find
+          .byWidgetPredicate(
+            (w) => w is Scrollable && w.axis == Axis.horizontal,
+          )
+          .first,
     );
     await _tap(tester, find.byKey(const ValueKey('add-cat-new')));
     await _save(tester, 'Gym');
@@ -91,9 +94,12 @@ void main() {
     await tester.scrollUntilVisible(
       find.byKey(ValueKey('add-cat-${made.id}')),
       -200,
-      scrollable: find.byWidgetPredicate(
-        (w) => w is Scrollable && w.axis == Axis.horizontal,
-      ),
+      // The category strip; the subcategory chips scroll sideways under it.
+      scrollable: find
+          .byWidgetPredicate(
+            (w) => w is Scrollable && w.axis == Axis.horizontal,
+          )
+          .first,
     );
     expect(find.byKey(ValueKey('add-cat-${made.id}')), findsOneWidget);
     await tester.tap(find.byKey(const ValueKey('key-5')));
@@ -147,7 +153,8 @@ void main() {
     await tester.enterText(find.byType(TextField), 'Vet');
     // The focused field scrolls itself into view first.
     await tester.pumpAndSettle();
-    await _tap(tester, find.byKey(const ValueKey('rule-new-category')));
+    await _tap(tester, find.byKey(const ValueKey('rule-category')));
+    await _tap(tester, find.byKey(const ValueKey('cat-new')));
     await _save(tester, 'Hobby');
     await tapText(tester, 'Save rule');
     final made = (await tester.runAsync(engine.customCategories))!.single;
@@ -161,7 +168,7 @@ void main() {
     await ProfileRig(FakeApi()).pump(tester, engine, location: '/rules');
     await tester.tap(find.byTooltip('Change category for vet'));
     await settleReal(tester);
-    await _tap(tester, find.byKey(const ValueKey('rule-edit-new-category')));
+    await _tap(tester, find.byKey(const ValueKey('cat-new')));
     await _save(tester, 'Hobby');
     final made = (await tester.runAsync(engine.customCategories))!.single;
     expect((await tester.runAsync(engine.rules))!.single.category, made.id);
@@ -173,16 +180,13 @@ void main() {
     await ProfileRig(FakeApi()).pump(tester, engine, location: '/rules');
     await tester.tap(find.byTooltip('Change category for vet'));
     await settleReal(tester);
-    expect(
-      find.byKey(const ValueKey('rule-edit-new-category')),
-      findsOneWidget,
-    );
+    expect(find.byKey(const ValueKey('cat-new')), findsOneWidget);
     await tester.drag(
       find.byKey(const ValueKey('sheet-grab')),
       const Offset(0, 600),
     );
     await settleReal(tester);
-    expect(find.byKey(const ValueKey('rule-edit-new-category')), findsNothing);
+    expect(find.byKey(const ValueKey('cat-new')), findsNothing);
     expect((await tester.runAsync(engine.rules))!.single.category, 'other');
   });
 

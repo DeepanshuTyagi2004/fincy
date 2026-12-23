@@ -1,21 +1,26 @@
 import 'package:drift/drift.dart';
 
+import '../categories/subcategories.dart';
 import '../store/database.dart';
 
 /// Category used when no rule matches.
 const defaultCategory = 'other';
 
-/// A user correction: a payee or UPI id always maps to [category].
+/// A user correction: a payee or UPI id always maps to [category] and, if
+/// set, its [subcategory].
 final class CategoryRule {
   const CategoryRule({
     required this.pattern,
     required this.category,
     required this.source,
+    this.subcategory,
   });
 
   /// Lower-cased UPI id or payee name.
   final String pattern;
   final String category;
+  final String? subcategory;
+  String get pick => pickOf(category, subcategory);
 
   /// `you` for rules the user made.
   final String source;
@@ -37,14 +42,18 @@ String normalizeRulePattern(String raw) {
 /// wins over a payee name match.
 final class RuleResolver {
   RuleResolver(Iterable<CategoryRule> rules)
-    : _byPattern = {for (final r in rules) r.pattern: r.category};
+    : _byPattern = {for (final r in rules) r.pattern: r};
 
-  final Map<String, String> _byPattern;
+  final Map<String, CategoryRule> _byPattern;
 
-  /// The rule's category, or null when no rule matches.
-  String? ruleCategoryOf({String? upiId, String? counterparty}) =>
+  /// The matching rule, or null when none matches.
+  CategoryRule? ruleOf({String? upiId, String? counterparty}) =>
       _byPattern[upiId == null ? null : _normalize(upiId)] ??
       _byPattern[counterparty == null ? null : _normalize(counterparty)];
+
+  /// The matching rule's category, or null when none matches.
+  String? ruleCategoryOf({String? upiId, String? counterparty}) =>
+      ruleOf(upiId: upiId, counterparty: counterparty)?.category;
 
   String categoryOf({String? upiId, String? counterparty}) =>
       ruleCategoryOf(upiId: upiId, counterparty: counterparty) ??
@@ -63,23 +72,24 @@ Future<List<CategoryRule>> listRules(FincyDatabase db) async {
   )..orderBy([(r) => OrderingTerm.asc(r.pattern)])).get();
   return [
     for (final r in rows)
-      CategoryRule(pattern: r.pattern, category: r.category, source: r.source),
+      CategoryRule(
+        pattern: r.pattern,
+        category: r.category,
+        subcategory: r.subcategory,
+        source: r.source,
+      ),
   ];
 }
 
-Future<void> upsertRule(
-  FincyDatabase db,
-  String pattern,
-  String category,
-) async {
-  final cat = category.trim().toLowerCase();
-  if (cat.isEmpty) throw ArgumentError.value(category, 'category', 'empty');
+Future<void> upsertRule(FincyDatabase db, String pattern, String pick) async {
+  final (:category, :subcategory) = readPick(pick);
   await db
       .into(db.categoryRules)
       .insert(
         CategoryRulesCompanion.insert(
           pattern: normalizeRulePattern(pattern),
-          category: cat,
+          category: category,
+          subcategory: Value(subcategory),
           source: 'you',
         ),
         mode: InsertMode.insertOrReplace,

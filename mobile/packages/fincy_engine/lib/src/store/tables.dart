@@ -109,6 +109,9 @@ class CategoryRules extends Table {
   /// `you` for a rule the user made.
   TextColumn get source => text()();
 
+  /// The subcategory of [category]; null: none.
+  TextColumn get subcategory => text().nullable()();
+
   @override
   Set<Column<Object>> get primaryKey => {pattern};
 }
@@ -141,6 +144,9 @@ class TxnClassification extends Table {
   /// `Direction.name` of the net; null: the row's own direction.
   TextColumn get effectiveDirection => text().nullable()();
 
+  /// The subcategory of [category]; null: none.
+  TextColumn get subcategory => text().nullable()();
+
   @override
   Set<Column<Object>> get primaryKey => {txnId};
 }
@@ -153,6 +159,9 @@ class UserDecisions extends Table {
   TextColumn get kind => text()();
   TextColumn get value => text()();
   DateTimeColumn get decidedAt => dateTime()();
+
+  /// On a `category` decision, the subcategory of [value]; null: none.
+  TextColumn get subcategory => text().nullable()();
 
   @override
   Set<Column<Object>> get primaryKey => {txnId, kind};
@@ -305,4 +314,17 @@ class SeenEmails extends Table {
 
   @override
   Set<Column<Object>> get primaryKey => {messageId};
+}
+
+/// A subcategory the user made under the spending category [category]. [id] is
+/// `custom:<uuid>`. It stays on the phone and is never shared.
+@DataClassName('CustomSubcategoryRow')
+class CustomSubcategories extends Table {
+  TextColumn get id => text()();
+  TextColumn get category => text()();
+  TextColumn get name => text()();
+  DateTimeColumn get createdAt => dateTime()();
+
+  @override
+  Set<Column<Object>> get primaryKey => {id};
 }

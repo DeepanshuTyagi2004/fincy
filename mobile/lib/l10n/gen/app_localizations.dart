@@ -2596,6 +2596,12 @@ abstract class AppLocalizations {
   /// **'All categories'**
   String get transactionsCategoryAll;
 
+  /// Filter chip: every subcategory of the chosen category.
+  ///
+  /// In en, this message translates to:
+  /// **'All {category}'**
+  String transactionsSubcategoryAll(String category);
+
   /// Title when the ledger is empty.
   ///
   /// In en, this message translates to:
@@ -10576,6 +10582,612 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Both have a split, settle-up or linked group. Remove one first.'**
   String get samePaymentBothTied;
+
+  /// A category and its subcategory, as shown on a payment.
+  ///
+  /// In en, this message translates to:
+  /// **'{category} · {subcategory}'**
+  String categoryWithSubcategory(String category, String subcategory);
+
+  /// Transactions filter pill and spending breakdown row: the payments of a category that have no subcategory.
+  ///
+  /// In en, this message translates to:
+  /// **'Not set'**
+  String get subcategoryNotSet;
+
+  /// Chip that picks the category with no subcategory.
+  ///
+  /// In en, this message translates to:
+  /// **'Just {category}'**
+  String subcategoryJust(String category);
+
+  /// Chip that adds a subcategory.
+  ///
+  /// In en, this message translates to:
+  /// **'+ Add'**
+  String get subcategoryAdd;
+
+  /// Button that adds a subcategory in Settings.
+  ///
+  /// In en, this message translates to:
+  /// **'Add subcategory'**
+  String get subcategoryAddAction;
+
+  /// Title of the sheet that adds a subcategory.
+  ///
+  /// In en, this message translates to:
+  /// **'New subcategory'**
+  String get subcategoryNewTitle;
+
+  /// Title of the sheet that renames a subcategory.
+  ///
+  /// In en, this message translates to:
+  /// **'Rename subcategory'**
+  String get subcategoryEditTitle;
+
+  /// Tooltip of the button that opens a category's subcategories.
+  ///
+  /// In en, this message translates to:
+  /// **'Subcategories of {name}'**
+  String subcategoryListTooltip(String name);
+
+  /// Shown for a category with no subcategories.
+  ///
+  /// In en, this message translates to:
+  /// **'No subcategories yet.'**
+  String get subcategoryEmpty;
+
+  /// Warning before a subcategory is deleted.
+  ///
+  /// In en, this message translates to:
+  /// **'Its payments and rules stay in {category}.'**
+  String subcategoryDeleteMessage(String category);
+
+  /// Button that confirms deleting a subcategory.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete'**
+  String get subcategoryDeleteAction;
+
+  /// Subcategory delivery of the food category.
+  ///
+  /// In en, this message translates to:
+  /// **'Delivery'**
+  String get subFoodDelivery;
+
+  /// Subcategory restaurant of the food category.
+  ///
+  /// In en, this message translates to:
+  /// **'Restaurant'**
+  String get subFoodRestaurant;
+
+  /// Subcategory cafe of the food category.
+  ///
+  /// In en, this message translates to:
+  /// **'Cafe'**
+  String get subFoodCafe;
+
+  /// Subcategory snacks of the food category.
+  ///
+  /// In en, this message translates to:
+  /// **'Snacks & sweets'**
+  String get subFoodSnacks;
+
+  /// Subcategory quick_delivery of the groceries category.
+  ///
+  /// In en, this message translates to:
+  /// **'Quick delivery'**
+  String get subGroceriesQuickDelivery;
+
+  /// Subcategory fruit_veg of the groceries category.
+  ///
+  /// In en, this message translates to:
+  /// **'Fruit & vegetables'**
+  String get subGroceriesFruitVeg;
+
+  /// Subcategory dairy of the groceries category.
+  ///
+  /// In en, this message translates to:
+  /// **'Milk & dairy'**
+  String get subGroceriesDairy;
+
+  /// Subcategory meat_fish of the groceries category.
+  ///
+  /// In en, this message translates to:
+  /// **'Meat & fish'**
+  String get subGroceriesMeatFish;
+
+  /// Subcategory auto of the transport category.
+  ///
+  /// In en, this message translates to:
+  /// **'Auto'**
+  String get subTransportAuto;
+
+  /// Subcategory cab of the transport category.
+  ///
+  /// In en, this message translates to:
+  /// **'Cab'**
+  String get subTransportCab;
+
+  /// Subcategory bike_taxi of the transport category.
+  ///
+  /// In en, this message translates to:
+  /// **'Bike taxi'**
+  String get subTransportBikeTaxi;
+
+  /// Subcategory metro of the transport category.
+  ///
+  /// In en, this message translates to:
+  /// **'Metro'**
+  String get subTransportMetro;
+
+  /// Subcategory bus of the transport category.
+  ///
+  /// In en, this message translates to:
+  /// **'Bus'**
+  String get subTransportBus;
+
+  /// Subcategory train of the transport category.
+  ///
+  /// In en, this message translates to:
+  /// **'Train'**
+  String get subTransportTrain;
+
+  /// Subcategory parking_toll of the transport category.
+  ///
+  /// In en, this message translates to:
+  /// **'Parking & toll'**
+  String get subTransportParkingToll;
+
+  /// Subcategory rental of the transport category.
+  ///
+  /// In en, this message translates to:
+  /// **'Rental'**
+  String get subTransportRental;
+
+  /// Subcategory petrol of the fuel category.
+  ///
+  /// In en, this message translates to:
+  /// **'Petrol'**
+  String get subFuelPetrol;
+
+  /// Subcategory diesel of the fuel category.
+  ///
+  /// In en, this message translates to:
+  /// **'Diesel'**
+  String get subFuelDiesel;
+
+  /// Subcategory cng of the fuel category.
+  ///
+  /// In en, this message translates to:
+  /// **'CNG'**
+  String get subFuelCng;
+
+  /// Subcategory ev_charging of the fuel category.
+  ///
+  /// In en, this message translates to:
+  /// **'EV charging'**
+  String get subFuelEvCharging;
+
+  /// Subcategory clothes of the shopping category.
+  ///
+  /// In en, this message translates to:
+  /// **'Clothes & shoes'**
+  String get subShoppingClothes;
+
+  /// Subcategory electronics of the shopping category.
+  ///
+  /// In en, this message translates to:
+  /// **'Electronics'**
+  String get subShoppingElectronics;
+
+  /// Subcategory home of the shopping category.
+  ///
+  /// In en, this message translates to:
+  /// **'Home'**
+  String get subShoppingHome;
+
+  /// Subcategory jewellery of the shopping category.
+  ///
+  /// In en, this message translates to:
+  /// **'Jewellery'**
+  String get subShoppingJewellery;
+
+  /// Subcategory online of the shopping category.
+  ///
+  /// In en, this message translates to:
+  /// **'Online'**
+  String get subShoppingOnline;
+
+  /// Subcategory house of the rent category.
+  ///
+  /// In en, this message translates to:
+  /// **'House rent'**
+  String get subRentHouse;
+
+  /// Subcategory pg_hostel of the rent category.
+  ///
+  /// In en, this message translates to:
+  /// **'PG & hostel'**
+  String get subRentPgHostel;
+
+  /// Subcategory maintenance of the rent category.
+  ///
+  /// In en, this message translates to:
+  /// **'Maintenance'**
+  String get subRentMaintenance;
+
+  /// Subcategory deposit of the rent category.
+  ///
+  /// In en, this message translates to:
+  /// **'Deposit'**
+  String get subRentDeposit;
+
+  /// Subcategory electricity of the utilities category.
+  ///
+  /// In en, this message translates to:
+  /// **'Electricity'**
+  String get subUtilitiesElectricity;
+
+  /// Subcategory water of the utilities category.
+  ///
+  /// In en, this message translates to:
+  /// **'Water'**
+  String get subUtilitiesWater;
+
+  /// Subcategory gas of the utilities category.
+  ///
+  /// In en, this message translates to:
+  /// **'Gas'**
+  String get subUtilitiesGas;
+
+  /// Subcategory video of the subscriptions category.
+  ///
+  /// In en, this message translates to:
+  /// **'Video'**
+  String get subSubscriptionsVideo;
+
+  /// Subcategory music of the subscriptions category.
+  ///
+  /// In en, this message translates to:
+  /// **'Music'**
+  String get subSubscriptionsMusic;
+
+  /// Subcategory apps of the subscriptions category.
+  ///
+  /// In en, this message translates to:
+  /// **'Apps & software'**
+  String get subSubscriptionsApps;
+
+  /// Subcategory news of the subscriptions category.
+  ///
+  /// In en, this message translates to:
+  /// **'News & reading'**
+  String get subSubscriptionsNews;
+
+  /// Subcategory movies of the entertainment category.
+  ///
+  /// In en, this message translates to:
+  /// **'Movies'**
+  String get subEntertainmentMovies;
+
+  /// Subcategory games of the entertainment category.
+  ///
+  /// In en, this message translates to:
+  /// **'Games'**
+  String get subEntertainmentGames;
+
+  /// Subcategory events of the entertainment category.
+  ///
+  /// In en, this message translates to:
+  /// **'Events'**
+  String get subEntertainmentEvents;
+
+  /// Subcategory outings of the entertainment category.
+  ///
+  /// In en, this message translates to:
+  /// **'Outings'**
+  String get subEntertainmentOutings;
+
+  /// Subcategory flights of the travel category.
+  ///
+  /// In en, this message translates to:
+  /// **'Flights'**
+  String get subTravelFlights;
+
+  /// Subcategory hotels of the travel category.
+  ///
+  /// In en, this message translates to:
+  /// **'Hotels'**
+  String get subTravelHotels;
+
+  /// Subcategory train of the travel category.
+  ///
+  /// In en, this message translates to:
+  /// **'Train'**
+  String get subTravelTrain;
+
+  /// Subcategory bus of the travel category.
+  ///
+  /// In en, this message translates to:
+  /// **'Bus'**
+  String get subTravelBus;
+
+  /// Subcategory tours of the travel category.
+  ///
+  /// In en, this message translates to:
+  /// **'Tours'**
+  String get subTravelTours;
+
+  /// Subcategory doctor of the health category.
+  ///
+  /// In en, this message translates to:
+  /// **'Doctor'**
+  String get subHealthDoctor;
+
+  /// Subcategory medicine of the health category.
+  ///
+  /// In en, this message translates to:
+  /// **'Medicine'**
+  String get subHealthMedicine;
+
+  /// Subcategory tests of the health category.
+  ///
+  /// In en, this message translates to:
+  /// **'Tests'**
+  String get subHealthTests;
+
+  /// Subcategory hospital of the health category.
+  ///
+  /// In en, this message translates to:
+  /// **'Hospital'**
+  String get subHealthHospital;
+
+  /// Subcategory mutual_funds of the investments category.
+  ///
+  /// In en, this message translates to:
+  /// **'Mutual funds'**
+  String get subInvestmentsMutualFunds;
+
+  /// Subcategory stocks of the investments category.
+  ///
+  /// In en, this message translates to:
+  /// **'Stocks'**
+  String get subInvestmentsStocks;
+
+  /// Subcategory gold of the investments category.
+  ///
+  /// In en, this message translates to:
+  /// **'Gold'**
+  String get subInvestmentsGold;
+
+  /// Subcategory deposits of the investments category.
+  ///
+  /// In en, this message translates to:
+  /// **'Deposits'**
+  String get subInvestmentsDeposits;
+
+  /// Subcategory mobile of the phone_internet category.
+  ///
+  /// In en, this message translates to:
+  /// **'Mobile'**
+  String get subPhoneInternetMobile;
+
+  /// Subcategory broadband of the phone_internet category.
+  ///
+  /// In en, this message translates to:
+  /// **'Broadband'**
+  String get subPhoneInternetBroadband;
+
+  /// Subcategory tv of the phone_internet category.
+  ///
+  /// In en, this message translates to:
+  /// **'TV & DTH'**
+  String get subPhoneInternetTv;
+
+  /// Subcategory fees of the education category.
+  ///
+  /// In en, this message translates to:
+  /// **'Fees'**
+  String get subEducationFees;
+
+  /// Subcategory courses of the education category.
+  ///
+  /// In en, this message translates to:
+  /// **'Courses'**
+  String get subEducationCourses;
+
+  /// Subcategory books of the education category.
+  ///
+  /// In en, this message translates to:
+  /// **'Books'**
+  String get subEducationBooks;
+
+  /// Subcategory salon of the personal_care category.
+  ///
+  /// In en, this message translates to:
+  /// **'Salon'**
+  String get subPersonalCareSalon;
+
+  /// Subcategory spa of the personal_care category.
+  ///
+  /// In en, this message translates to:
+  /// **'Spa'**
+  String get subPersonalCareSpa;
+
+  /// Subcategory cosmetics of the personal_care category.
+  ///
+  /// In en, this message translates to:
+  /// **'Cosmetics'**
+  String get subPersonalCareCosmetics;
+
+  /// Subcategory gym of the fitness category.
+  ///
+  /// In en, this message translates to:
+  /// **'Gym'**
+  String get subFitnessGym;
+
+  /// Subcategory sports of the fitness category.
+  ///
+  /// In en, this message translates to:
+  /// **'Sports'**
+  String get subFitnessSports;
+
+  /// Subcategory yoga of the fitness category.
+  ///
+  /// In en, this message translates to:
+  /// **'Yoga'**
+  String get subFitnessYoga;
+
+  /// Subcategory repairs of the home_care category.
+  ///
+  /// In en, this message translates to:
+  /// **'Repairs'**
+  String get subHomeCareRepairs;
+
+  /// Subcategory furniture of the home_care category.
+  ///
+  /// In en, this message translates to:
+  /// **'Furniture'**
+  String get subHomeCareFurniture;
+
+  /// Subcategory appliances of the home_care category.
+  ///
+  /// In en, this message translates to:
+  /// **'Appliances'**
+  String get subHomeCareAppliances;
+
+  /// Subcategory maid of the household_help category.
+  ///
+  /// In en, this message translates to:
+  /// **'Maid'**
+  String get subHouseholdHelpMaid;
+
+  /// Subcategory cook of the household_help category.
+  ///
+  /// In en, this message translates to:
+  /// **'Cook'**
+  String get subHouseholdHelpCook;
+
+  /// Subcategory laundry of the household_help category.
+  ///
+  /// In en, this message translates to:
+  /// **'Laundry'**
+  String get subHouseholdHelpLaundry;
+
+  /// Subcategory service of the vehicle category.
+  ///
+  /// In en, this message translates to:
+  /// **'Service'**
+  String get subVehicleService;
+
+  /// Subcategory wash of the vehicle category.
+  ///
+  /// In en, this message translates to:
+  /// **'Wash'**
+  String get subVehicleWash;
+
+  /// Subcategory parts of the vehicle category.
+  ///
+  /// In en, this message translates to:
+  /// **'Parts'**
+  String get subVehicleParts;
+
+  /// Subcategory school of the kids category.
+  ///
+  /// In en, this message translates to:
+  /// **'School'**
+  String get subKidsSchool;
+
+  /// Subcategory toys of the kids category.
+  ///
+  /// In en, this message translates to:
+  /// **'Toys'**
+  String get subKidsToys;
+
+  /// Subcategory childcare of the kids category.
+  ///
+  /// In en, this message translates to:
+  /// **'Childcare'**
+  String get subKidsChildcare;
+
+  /// Subcategory food of the pets category.
+  ///
+  /// In en, this message translates to:
+  /// **'Food'**
+  String get subPetsFood;
+
+  /// Subcategory vet of the pets category.
+  ///
+  /// In en, this message translates to:
+  /// **'Vet'**
+  String get subPetsVet;
+
+  /// Subcategory grooming of the pets category.
+  ///
+  /// In en, this message translates to:
+  /// **'Grooming'**
+  String get subPetsGrooming;
+
+  /// Subcategory health of the insurance category.
+  ///
+  /// In en, this message translates to:
+  /// **'Health'**
+  String get subInsuranceHealth;
+
+  /// Subcategory life of the insurance category.
+  ///
+  /// In en, this message translates to:
+  /// **'Life'**
+  String get subInsuranceLife;
+
+  /// Subcategory vehicle of the insurance category.
+  ///
+  /// In en, this message translates to:
+  /// **'Vehicle'**
+  String get subInsuranceVehicle;
+
+  /// Subcategory home of the loan_emi category.
+  ///
+  /// In en, this message translates to:
+  /// **'Home loan'**
+  String get subLoanEmiHome;
+
+  /// Subcategory vehicle of the loan_emi category.
+  ///
+  /// In en, this message translates to:
+  /// **'Vehicle loan'**
+  String get subLoanEmiVehicle;
+
+  /// Subcategory personal of the loan_emi category.
+  ///
+  /// In en, this message translates to:
+  /// **'Personal loan'**
+  String get subLoanEmiPersonal;
+
+  /// Subcategory card of the loan_emi category.
+  ///
+  /// In en, this message translates to:
+  /// **'Card EMI'**
+  String get subLoanEmiCard;
+
+  /// Subcategory income_tax of the taxes_fees category.
+  ///
+  /// In en, this message translates to:
+  /// **'Income tax'**
+  String get subTaxesFeesIncomeTax;
+
+  /// Subcategory bank_charges of the taxes_fees category.
+  ///
+  /// In en, this message translates to:
+  /// **'Bank charges'**
+  String get subTaxesFeesBankCharges;
+
+  /// Subcategory fines of the taxes_fees category.
+  ///
+  /// In en, this message translates to:
+  /// **'Fines'**
+  String get subTaxesFeesFines;
 }
 
 class _AppLocalizationsDelegate

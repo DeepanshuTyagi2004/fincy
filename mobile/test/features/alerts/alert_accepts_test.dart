@@ -46,11 +46,36 @@ void main() {
       final p = (await _today(rig)).single;
       expect(p.sorted, true);
       rig.host.accepts.add(
-        AlertAcceptMsg(txnId: p.entry.id, category: p.category),
+        AlertAcceptMsg(txnId: p.entry.id, category: p.entry.pick),
       );
       expect(await rig.container.read(_apply)(), true);
       expect(await _today(rig), isEmpty);
       expect(await rig.engine.rules(), isEmpty);
+    });
+
+    test('a Yes from before subcategories confirms and keeps the '
+        'subcategory', () async {
+      final rig = await openRig(todaySms([5, 6]));
+      final guessed = await _guessed(rig);
+      await rig.engine.upsertRule(
+        guessed.question.rulePattern!,
+        'transport/metro',
+      );
+      final p = (await _today(
+        rig,
+      )).firstWhere((t) => t.entry.id == guessed.entry.id);
+      expect((p.sorted, p.entry.pick), (true, 'transport/metro'));
+
+      rig.host.accepts.add(
+        AlertAcceptMsg(txnId: p.entry.id, category: 'transport'),
+      );
+      expect(await rig.container.read(_apply)(), true);
+      expect(
+        (await _today(rig)).map((t) => t.entry.id),
+        isNot(contains(p.entry.id)),
+      );
+      final rules = await rig.engine.rules();
+      expect(rules.map((r) => r.pick), ['transport/metro']);
     });
 
     test('a guess with a payee writes a rule and handles it', () async {

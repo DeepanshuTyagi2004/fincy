@@ -12,6 +12,7 @@ import 'package:flutter_test/flutter_test.dart';
 import '../../support/entries.dart';
 import '../../support/shell_harness.dart';
 import 'today_harness.dart';
+import '../../support/pick_just.dart';
 
 Finder get _card => find.byType(FullQuestionCard).last;
 
@@ -151,7 +152,7 @@ void main() {
     final engine = await _open(t, [noGuess()]);
     await t.tap(_inCard(find.byKey(const ValueKey('pill-change'))));
     await settleReal(t);
-    await t.tap(_inCard(find.text('Shopping')));
+    await pickJust(t, 'shopping');
     await settleReal(t);
     expect(await todayOf(t, engine), isEmpty);
     expect(find.text('All caught up for today'), findsOneWidget);
@@ -242,8 +243,7 @@ void main() {
     final change = _inCard(find.byKey(const ValueKey('pill-change')));
     await t.tap(change);
     await settleReal(t);
-    final shopping = _inCard(find.text('Shopping'));
-    await t.tap(shopping);
+    await pickJust(t, 'shopping');
     await settleReal(t);
     expect(
       find.text('2 payments sorted here. New payments show up here.'),
@@ -448,7 +448,7 @@ void main() {
       final (engine, ctrl) = await open(t, [payment(1), payment(2)]);
       await t.tap(_inCard(find.byKey(const ValueKey('pill-change'))));
       await settleReal(t);
-      await t.tap(_inCard(find.text('Shopping')));
+      await pickJust(t, 'shopping');
       ctrl.add([payment(2)]);
       await settleReal(t);
       expect((await t.runAsync(engine.rules))!, isEmpty);
@@ -461,7 +461,7 @@ void main() {
       await settleReal(t);
       await t.tap(_inCard(find.text('Just this payment')));
       await t.pumpAndSettle();
-      await t.tap(_inCard(find.text('Shopping')));
+      await pickJust(t, 'shopping');
       await settleReal(t);
       // Scope off: just this payment, so no rule.
       expect((await t.runAsync(engine.rules))!, isEmpty);

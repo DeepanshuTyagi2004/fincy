@@ -43,6 +43,10 @@ const pairNamesChecked = 'pairNamesChecked';
 /// Set once splits stored before cash entries existed have theirs (#203).
 const cashPartsAdded = 'cashPartsAdded';
 
+/// Set once payments classified before subcategories existed have been
+/// classified again, so a known merchant's earlier ones get theirs.
+const subcategoriesFilled = 'subcategoriesFilled';
+
 /// The `toEventId` of the newest balance gap the user has been told about;
 /// [balanceGapNotifiedAt] is its time. A gap is newer by (time, id), the order
 /// `reduce` uses, never by id alone.
@@ -103,13 +107,14 @@ typedef EventKinds = ({Set<Channel> channels, List<String?> templateIds});
     QuestionSnoozes,
     PaymentPrompts,
     BalanceGapDismissals,
+    CustomSubcategories,
   ],
 )
 class FincyDatabase extends _$FincyDatabase {
   FincyDatabase(super.e);
 
   @override
-  int get schemaVersion => 14;
+  int get schemaVersion => 15;
 
   static const _inTransaction = #fincyInTransaction;
 
@@ -147,11 +152,17 @@ class FincyDatabase extends _$FincyDatabase {
       if (from < 2) await m.createTable(cursors);
       if (from < 3) {
         await m.createTable(budgets);
-        await m.createTable(categoryRules);
+        // The v3 shape, for the same reason as the v4 one below: v15 adds
+        // `subcategory`.
+        await m.database.customStatement(
+          'CREATE TABLE "category_rules" ('
+          '"pattern" TEXT NOT NULL, "category" TEXT NOT NULL, '
+          '"source" TEXT NOT NULL, PRIMARY KEY ("pattern"))',
+        );
       }
       if (from < 4) {
-        // The v4 shape: the later columns are added by the v8 step below, and
-        // `createTable` would already include them.
+        // The v4 shape: the later columns are added by the v8 and v15 steps
+        // below, and `createTable` would already include them.
         await m.database.customStatement(
           'CREATE TABLE "txn_classification" ('
           '"txn_id" INTEGER NOT NULL, "ledger_class" TEXT NOT NULL, '
@@ -161,7 +172,12 @@ class FincyDatabase extends _$FincyDatabase {
           '"unsure" INTEGER NOT NULL CHECK ("unsure" IN (0, 1)), '
           'PRIMARY KEY ("txn_id"))',
         );
-        await m.createTable(userDecisions);
+        await m.database.customStatement(
+          'CREATE TABLE "user_decisions" ('
+          '"txn_id" INTEGER NOT NULL, "kind" TEXT NOT NULL, '
+          '"value" TEXT NOT NULL, "decided_at" INTEGER NOT NULL, '
+          'PRIMARY KEY ("txn_id", "kind"))',
+        );
         await m.createTable(patternCandidates);
       }
       if (from < 5) await m.createTable(scanIntents);
@@ -199,6 +215,12 @@ class FincyDatabase extends _$FincyDatabase {
       if (from < 14 && to >= 14) {
         await m.addColumn(sourceEvents, sourceEvents.balancePaise);
         await m.createTable(balanceGapDismissals);
+      }
+      if (from < 15 && to >= 15) {
+        await m.addColumn(txnClassification, txnClassification.subcategory);
+        await m.addColumn(categoryRules, categoryRules.subcategory);
+        await m.addColumn(userDecisions, userDecisions.subcategory);
+        await m.createTable(customSubcategories);
       }
       await customStatement('PRAGMA user_version = $to');
     }),

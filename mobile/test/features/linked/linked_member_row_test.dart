@@ -7,6 +7,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../../support/entries.dart';
 import '../../support/pump_fincy.dart';
 
 final _now = DateTime.utc(2026, 12, 9, 6);
@@ -37,6 +38,19 @@ final _group = LinkSuggestion(
 );
 
 void main() {
+  test('a payment of a group reads on its own with its subcategory', () {
+    final own = ownEntry(
+      entry(
+        category: 'transport',
+        subcategory: 'auto',
+        groupStatus: GroupStatus.clubbed,
+        groupRole: GroupRole.member,
+        groupId: 1,
+      ),
+    );
+    expect(own.pick, 'transport/auto');
+  });
+
   for (final size in [const Size(390, 844), smallPhone]) {
     for (final dark in [false, true]) {
       testWidgets('clubbed member rows fit at ${size.width} dp '

@@ -67,8 +67,8 @@ void main() {
       now: alertsNow,
     );
     final a = batch.alerts.single;
-    expect(a.body, 'Sorted as ${categoryLabel(l10n, p.category)}');
-    expect(a.subText, categoryLabel(l10n, p.category));
+    expect(a.body, 'Sorted as ${categoryLabel(l10n, p.entry.pick)}');
+    expect(a.subText, categoryLabel(l10n, p.entry.pick));
     expect(batch.summaryTitle, startsWith('1 payment today · ₹'));
   });
 
