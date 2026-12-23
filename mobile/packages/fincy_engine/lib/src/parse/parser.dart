@@ -820,6 +820,16 @@ final _notificationNotice = RegExp(
 
 final _noticeUnlessCompleted = RegExp(
   r'\bmandate\b'
+  // An AutoPay set up, changed or stopped: "UPI AutoPay successfully created
+  // towards X ... for Rs. 2,250", "AutoPay for X ... for Rs. 700 is paused".
+  r'|\bset ?up (?:an? |your )?(?:upi )?auto-?pay\b'
+  r'|\bauto-?pay\s+(?:mandate\s+|request\s+)?'
+  r'(?:(?:is|was|has been|successfully)\s+)*'
+  r'(?:created|registered|set ?up|activated|enabled|modified|updated|paused'
+  r'|resumed|revoked|cancelled|stopped|expired)\b'
+  r'|\bauto-?pay\b[^\n]{0,160}?\b(?:is|was|has been)\s+(?:successfully\s+)?'
+  r'(?:created|registered|set ?up|activated|enabled|modified|updated|paused'
+  r'|resumed|revoked|cancelled|stopped|expired)\b'
   r'|\bstatement (?:is )?(?:generated|due|for)\b'
   r'|(?<!\bif\b[^.\n]*)'
   r'\b(?:to|shall|would|will) be (?:processed|delivered|presented|executed'
