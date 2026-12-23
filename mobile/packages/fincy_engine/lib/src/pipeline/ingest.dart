@@ -705,11 +705,23 @@ Future<bool> _takesTypedEntry(
             const Duration(days: 1)) {
       continue;
     }
-    // A rescan reads the entries once: this one may be linked away since.
-    if (await (db.select(db.userDecisions)..where(
-              (d) => d.txnId.equals(t.id) & d.kind.equals(decisionSamePayment),
+    // A rescan reads the entries once: since, this one may be linked away as
+    // a copy, or hold the messages of one.
+    if (await (db.select(db.transactions)..where(
+              (x) =>
+                  x.id.equals(t.id) &
+                  notExistsQuery(
+                    db.select(db.txnEvents)..where((l) => l.txnId.equals(t.id)),
+                  ) &
+                  notExistsQuery(
+                    db.select(db.userDecisions)..where(
+                      (d) =>
+                          d.txnId.equals(t.id) &
+                          d.kind.equals(decisionSamePayment),
+                    ),
+                  ),
             ))
-            .getSingleOrNull() !=
+            .getSingleOrNull() ==
         null) {
       continue;
     }

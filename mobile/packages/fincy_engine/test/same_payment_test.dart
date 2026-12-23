@@ -656,6 +656,35 @@ void main() {
     },
   );
 
+  test(
+    'a rescan holds nothing for an entry kept over a message since',
+    () async {
+      final entry = await engine.addManualExpense(
+        amount: const Paise(45000),
+        occurredAt: at(8),
+        label: 'tea',
+      );
+      await engine.setSplitShare(entry, splitId: 's1', myShare: const Paise(1));
+      final other = await add(when: at(20));
+      final archive = FakeArchive([
+        (id: 1, sms: cardSms(10, 0)),
+        (id: 2, sms: smsOf('Rs 5 credited to a/c XX9999', at(9))),
+      ]);
+
+      var linked = false;
+      await for (final _ in engine.rescan(archive, pageLimit: 1)) {
+        if (linked) continue;
+        linked = true;
+        expect((await engine.linkSamePayment(entry, other))!.keptId, entry);
+      }
+
+      final made = (await ledger()).singleWhere(
+        (e) => e.amount == const Paise(45000) && e.id != entry,
+      );
+      expect(made.ledgerClass, LedgerClass.spend);
+    },
+  );
+
   group('a kept payment with no bank of its own takes the copy\'s', () {
     final started = DateTime.utc(2026, 12);
 
