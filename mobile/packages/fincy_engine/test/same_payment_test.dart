@@ -2572,6 +2572,152 @@ void main() {
       });
     });
 
+    test('is held beside a payment as without the link', () async {
+      final entry = await typed();
+      final app = await notify(gpay, 'You paid ₹45.00 to Sharma Tea');
+      await engine.linkSamePayment(entry, app);
+
+      await notify(
+        icici,
+        '₹45.00 debited from your account to Asha Rao',
+        seconds: 60,
+      );
+
+      expect(await spend(), const Paise(4000));
+      Future<Object?> reason() async => (await rowsOf(
+        'SELECT reason FROM source_events ORDER BY id',
+      )).last['reason'];
+      expect(await reason(), 'twin:$entry');
+      // No message tells of the entry then: it is held beside the alert.
+      await engine.unlinkSamePayment(app);
+      expect(await reason(), 'twin:$app');
+    });
+
+    test('is held beside the SMS that joined a linked payment', () async {
+      final entry = await typed();
+      final alert = await notify(
+        icici,
+        '₹45.00 debited from your account to Asha Rao',
+      );
+      await engine.linkSamePayment(entry, alert);
+      await sms(smsTo('Asha Rao'), seconds: 600);
+      expect((await ledger()).single.id, entry);
+
+      await notify(phonePe, 'Paid ₹45 to Asha Rao', seconds: 420);
+
+      expect(await spend(), const Paise(4000));
+    });
+
+    test('joins the linked payment, not an alert held beside it', () async {
+      final entry = await typed();
+      final app = await notify(gpay, 'You paid ₹45.00 to Asha Rao');
+      await engine.linkSamePayment(entry, app);
+      final held = await notify(phonePe, 'Paid ₹45', seconds: 180);
+      expect((await row(held)).ledgerClass, 'needsReview');
+
+      await sms(smsTo('Asha Rao'), seconds: 200);
+
+      expect((await row(held)).ledgerClass, 'needsReview');
+      expect(await spend(), const Paise(4000));
+    });
+
+    test('and says a hint gives it to the copy it goes back with', () async {
+      Future<int> credit(String package, int seconds) => notify(
+        package,
+        'You received ₹45.00 from Asha Rao',
+        seconds: seconds,
+      );
+      for (final swapped in [false, true]) {
+        final entry = await engine.addManualIncome(
+          amount: const Paise(4500),
+          occurredAt: start,
+          label: 'back',
+        );
+        await engine.setSettlementLink(
+          entry,
+          settlementId: 'x1',
+          settled: const Paise(100),
+        );
+        final before = await row(entry);
+        final apps = [await credit(gpay, 0), await credit(phonePe, 1200)];
+        for (final app in apps) {
+          expect((await engine.linkSamePayment(entry, app))!.keptId, entry);
+        }
+        await sms('Interest of Rs.45.00 credited to your HDFC Bank A/c XX1234');
+        expect((await row(entry)).creditHint, 'interest');
+
+        final [first, last] = swapped ? [...apps.reversed] : apps;
+        await engine.unlinkSamePayment(first);
+        expect((await row(entry)).creditHint, 'interest');
+        expect((await row(first)).creditHint, isNull);
+        await engine.unlinkSamePayment(last);
+
+        expect(await row(entry), before);
+        expect((await row(last)).creditHint, 'interest');
+        await engine.close();
+        engine = await openTestEngine();
+      }
+    });
+
+    for (final (name, first, app, second) in [
+      ('SMS', gpay, null, null),
+      ('alerts', phonePe, icici, icici),
+    ]) {
+      test(
+        'leaves an alert that two $name were linked to and undone',
+        () async {
+          final alert = await notify(first, 'You paid ₹45.00 to Asha Rao');
+          final before = await row(alert);
+          final copies = [
+            for (final at in [1200, 2400])
+              app == null
+                  ? await added(() => sms(smsTo('Asha Rao'), seconds: at))
+                  : await notify(
+                      second!,
+                      '₹45.00 debited from your account to Asha Rao',
+                      seconds: at,
+                    ),
+          ];
+          for (final copy in copies) {
+            expect((await engine.linkSamePayment(alert, copy))!.keptId, alert);
+          }
+          for (final copy in copies) {
+            await engine.unlinkSamePayment(copy);
+          }
+
+          expect(await row(alert), before);
+          if (app == null) expect(await import('7777'), 0);
+        },
+      );
+    }
+
+    test('leaves a payment what no message of its own says', () async {
+      await sms('Rs 45.00 debited from a/c XX1234.', seconds: 0);
+      final kept = (await ledger()).single.id;
+      final before = await row(kept);
+      final entry = await engine.addManualExpense(
+        amount: const Paise(4500),
+        occurredAt: start,
+        label: 'tea',
+      );
+      final copies = [
+        for (final at in [1200, 2400])
+          await added(() => sms(smsTo('Asha Rao'), seconds: at)),
+      ];
+      // The typed entry is kept over the second, so its row never says "Asha".
+      await engine.setSplitShare(entry, splitId: 's1', myShare: const Paise(1));
+      await engine.linkSamePayment(entry, copies.last);
+      await engine.clearSplitShare(entry);
+      expect((await engine.linkSamePayment(kept, copies.first))!.keptId, kept);
+      expect((await engine.linkSamePayment(kept, entry))!.keptId, kept);
+      expect((await row(kept)).counterparty, 'Asha Rao');
+
+      await engine.unlinkSamePayment(copies.first);
+      await engine.unlinkSamePayment(entry);
+
+      expect(await row(kept), before);
+    });
+
     test('releases an alert held beside a payment linked since', () async {
       Future<void> play({required bool linked}) async {
         await notify(gpay, 'You paid ₹45.00 to Asha Rao');
@@ -2630,6 +2776,115 @@ void main() {
     });
   });
 
+  /// Empties the ledger. Opening one again takes longer than a seed's steps.
+  Future<void> empty() async {
+    final db = engine.database;
+    for (final table in [
+      for (final t in db.allTables) t.actualTableName,
+      'sqlite_sequence',
+    ]) {
+      await db.customStatement('DELETE FROM $table');
+    }
+  }
+
+  /// Plays a random alert and 1 to 3 later messages of its amount twice, alone
+  /// and linked under a typed entry, and checks that the link never makes more
+  /// payments count.
+  Future<void> compare(Random random, List<String> steps) async {
+    T pick<T>(List<T> from) => from[random.nextInt(from.length)];
+    final start = DateTime.utc(2026, 12, 23, 10);
+    final messages = <Future<void> Function()>[];
+    for (var i = 1 + 1 + random.nextInt(3); i > 0; i--) {
+      final n = messages.length;
+      final minute = n == 0 ? 0 : random.nextInt(24);
+      final when = start.add(Duration(minutes: minute, seconds: n));
+      final payee = pick(['Asha Rao', 'Sharma Tea', 'Ravi Kumar', '']);
+      final to = payee.isEmpty ? '' : ' to $payee';
+      final (bank, account, sender, from) = pick([
+        ('HDFC', '1234', 'AD-HDFCBK', 'alerts@hdfcbank.net'),
+        ('SBI', '9876', 'AD-SBIUPI', 'alerts@alerts.sbi.bank.in'),
+      ]);
+      final kind = pick(['gpay', 'phonepe', 'icici', 'hdfc', 'sms', 'email']);
+      steps.add('$kind$to at $minute min of $bank');
+      Future<void> notify(String package, String text) =>
+          engine.ingestNotifications([
+            notificationOf(key: 'c$n', package: package, text: text, at: when),
+          ]);
+      messages.add(
+        () => switch (kind) {
+          'gpay' => notify(
+            'com.google.android.apps.nbu.paisa.user',
+            'You paid ₹45.00$to',
+          ),
+          'phonepe' => notify('com.phonepe.app', 'Paid ₹45$to'),
+          'icici' => notify(
+            'com.csam.icici.bank.imobile',
+            '₹45.00 debited from your account$to',
+          ),
+          'hdfc' => notify(
+            'com.hdfcbank.android.now',
+            '₹45.00 debited from A/c XX1234$to via UPI',
+          ),
+          'sms' => engine.ingest([
+            smsOf(
+              'Rs 45.00 debited from a/c XX$account$to.',
+              when,
+              sender: sender,
+            ),
+          ]),
+          _ => engine.ingestEmails([
+            emailOf(
+              id: 'c$n',
+              from: from,
+              body:
+                  'Rs 45.00 debited from account XX$account$to on 23-12-2026.',
+              at: when,
+            ),
+          ]),
+        },
+      );
+    }
+
+    Future<({int count, bool firstIsTwin})?> run({required bool linked}) async {
+      await empty();
+      await messages.first();
+      final first = (await ledger()).single.id;
+      // One that waits for the user counts once linked, whatever comes later.
+      if ((await spend()).value == 0) return null;
+      if (linked) {
+        final entry = await engine.addManualExpense(
+          amount: const Paise(4500),
+          occurredAt: start,
+          label: 'tea',
+        );
+        await engine.setSplitShare(
+          entry,
+          splitId: 's1',
+          myShare: const Paise(4000),
+        );
+        expect((await engine.linkSamePayment(entry, first))!.keptId, entry);
+      }
+      for (final message in messages.skip(1)) {
+        await message();
+      }
+      final row = await engine.database.transactionById(first);
+      return (
+        // The split one counts for less.
+        count: ((await spend()).value / 4500).ceil(),
+        firstIsTwin: row.ledgerClass == LedgerClass.needsReview.name,
+      );
+    }
+
+    final alone = await run(linked: false);
+    if (alone == null) return;
+    // Linking confirms the first alert, so it is no possible twin any more.
+    final confirmed = alone.firstIsTwin ? 1 : 0;
+    expect(
+      (await run(linked: true))!.count,
+      lessThanOrEqualTo(alone.count + confirmed),
+    );
+  }
+
   final banks = banksOf(Parser(loadBundle()));
 
   /// Plays one random sequence on an empty ledger, writing to [steps] what it
@@ -2666,6 +2921,8 @@ void main() {
     final emails = <int>{};
     final joined = <int>{};
     final inbox = <({int id, IncomingSms? sms})>[];
+    // Each payment as it was added, and the message that made it.
+    final added = <int, (TxnRow, Set<int>)>{};
 
     for (var i = 2 + random.nextInt(4); i > 0; i--) {
       final kind = random.nextInt(5);
@@ -2723,6 +2980,10 @@ void main() {
       if (random.nextInt(8) == 0) {
         await engine.setExcluded(id, excluded: true);
       }
+      added[id] = (
+        await engine.database.transactionById(id),
+        {...(await holders()).keys.where((e) => made[e] == id)},
+      );
       // Not drawn from [random], so a seed still plays the same steps.
       if (id.isOdd) await engine.setCategory(id, 'transport/auto');
       final what = ['split', 'typed', 'sms', 'email', 'notification'][kind];
@@ -2946,29 +3207,36 @@ void main() {
     }
     linked.clear();
     await check();
+    final held = await holders();
+    for (final id in await rowIds()) {
+      final (row, events) = added[id]!;
+      final holds = {...held.keys.where((e) => held[e] == id)};
+      // A message that joined since may have told it more.
+      if (!holds.every(events.contains)) continue;
+      expect(
+        await engine.database.transactionById(id),
+        row,
+        reason: '$id is as it was added',
+      );
+    }
   }
 
   // A failure prints its seed and steps. To run more seeds:
   // `SEED=1000 SEEDS=5000 dart test test/same_payment_test.dart -n 'any order'`.
-  test(
-    'payments, links and messages in any order lose nothing',
-    () async {
+  for (final (name, run) in [
+    ('payments, links and messages in any order lose nothing', play),
+    ('a link never makes more payments count', compare),
+  ]) {
+    test(name, () async {
       int setting(String name, int normal) =>
           int.parse(Platform.environment[name] ?? '$normal');
       final first = setting('SEED', 1);
       final seeds = setting('SEEDS', 200);
       for (var seed = first; seed < first + seeds; seed++) {
         final steps = <String>[];
-        // Emptied, not opened again: that takes longer than the steps.
-        final db = engine.database;
-        for (final table in [
-          for (final t in db.allTables) t.actualTableName,
-          'sqlite_sequence',
-        ]) {
-          await db.customStatement('DELETE FROM $table');
-        }
+        await empty();
         try {
-          await play(Random(seed), steps);
+          await run(Random(seed), steps);
         } on Object catch (e, stack) {
           Error.throwWithStackTrace(
             'seed $seed: ${steps.join(', ')}\n$e',
@@ -2976,9 +3244,8 @@ void main() {
           );
         }
       }
-    },
-    timeout: Timeout.none,
-  );
+    }, timeout: Timeout.none);
+  }
 
   test('each invalid call throws', () async {
     final a = await add();

@@ -588,10 +588,14 @@ Future<void> _refreshGuess(
   final kinds = await db.eventKindsOf({
     for (final t in [...near, ...onDay]) t.id,
   });
-  final readings = await _readingsOf(db, parser, await sameCopies(db), [
-    ...near,
-    ...onDay,
-  ], kinds: kinds);
+  final readings = await _readingsOf(
+    db,
+    parser,
+    await sameCopies(db),
+    [...near, ...onDay],
+    at: facts.occurredAt,
+    kinds: kinds,
+  );
   List<_Shown> shown(List<TxnRow> rows) => [
     for (final t in rows)
       ...readings[t.id] ?? [(row: t, kinds: _kindsOf(kinds, t), sms: const [])],
@@ -1348,7 +1352,7 @@ Future<CrossDecision> _crossChannelMatch(
             ),
         ],
       );
-  CrossDecision decide([Map<int, _Shown> shown = const {}]) {
+  CrossDecision decide(Map<int, _Shown> shown) {
     if (sure.isEmpty) return among(fitting, shown);
     final decision = among(sure, shown);
     // None of the sure rows fits: a held one may still be the payment.
@@ -1357,21 +1361,39 @@ Future<CrossDecision> _crossChannelMatch(
         : decision;
   }
 
-  final decision = decide();
-  if (decision is MergeInto) return decision;
-  // A linked payment is one by any of its readings, not only the kept row's.
+  // A linked payment is one by any of its readings, never by the label the user
+  // typed. What one reading says to hold beside it is held, unless another
+  // joins it.
+  final readings = await _readingsOf(
+    db,
+    parser,
+    copies,
+    fitting,
+    at: facts.occurredAt,
+    kinds: kinds,
+  );
+  final shown = {
+    for (final MapEntry(key: id, value: options) in readings.entries)
+      id: options.first,
+  };
+  final decision = decide(shown);
   final joinable = <int, _Shown>{};
-  final readings = await _readingsOf(db, parser, copies, fitting, kinds: kinds);
+  CrossDecision? hold;
   for (final MapEntry(key: id, value: options) in readings.entries) {
     for (final option in options) {
-      final joined = decide({id: option});
+      final joined = decide({...shown, id: option});
       if (joined is MergeInto && joined.txnId == id) {
         joinable[id] = option;
         break;
       }
+      // A twin says beside which payment.
+      if (joined is TwinOf || joined is Ambiguous && hold == null) {
+        hold = joined;
+      }
     }
   }
-  return joinable.isEmpty ? decision : decide(joinable);
+  if (joinable.isNotEmpty) return decide({...shown, ...joinable});
+  return decision is NoMatch ? hold ?? decision : decision;
 }
 
 /// A payment with copies as one of its readings shows it, and the templates of
@@ -1381,12 +1403,13 @@ typedef _Shown = ({TxnRow row, EventKinds kinds, List<String?> sms});
 /// Each payment of [rows] that has copies, as each of its readings shows it:
 /// under each account they name and each payee a message names. What a reading
 /// does not say it leaves to the others, so it is never why another payment
-/// fits; a label the user typed is no payee.
+/// fits; a label the user typed is no payee. Each has the time nearest [at].
 Future<Map<int, List<_Shown>>> _readingsOf(
   FincyDatabase db,
   Parser parser,
   Map<int, int> copies,
   List<TxnRow> rows, {
+  required DateTime at,
   Map<int, EventKinds>? kinds,
 }) async {
   final kept = [
@@ -1409,11 +1432,19 @@ Future<Map<int, List<_Shown>>> _readingsOf(
       for (final r in readings)
         if (!r.typed && (r.row.counterparty ?? r.row.upiId) != null) r.row,
     ];
+    // A row the user typed keeps its time when an SMS joins it; another row
+    // takes the time of the SMS.
+    final when = [
+      row.occurredAt,
+      for (final m in messages[row.id]?.values ?? const <SourceEvent>[])
+        if (m.channel == Channel.sms.name) ?m.occurredAt,
+    ].reduce((a, b) => b.difference(at).abs() < a.difference(at).abs() ? b : a);
     shown[row.id] = [
       for (final account in accountsOf(readings, banksOf(parser)))
         for (final payee in told.isEmpty ? [null] : told)
           (
             row: row.copyWith(
+              occurredAt: when,
               bank: account.row.bank,
               accountLast4: Value(account.row.accountLast4),
               counterparty: Value(payee?.counterparty),
@@ -1555,7 +1586,13 @@ Future<TxnRow?> _mergePartner(
   int gap(TxnRow r) =>
       r.occurredAt.difference(facts.occurredAt).inSeconds.abs();
   near.sort((a, b) => gap(a).compareTo(gap(b)));
-  final readings = await _readingsOf(db, parser, copies, near);
+  final readings = await _readingsOf(
+    db,
+    parser,
+    copies,
+    near,
+    at: facts.occurredAt,
+  );
   bool onAccount(TxnRow row) =>
       row.bank == facts.bank &&
       sameAccount(row.accountLast4, facts.accountLast4);
@@ -1631,7 +1668,13 @@ Future<({TxnRow? twin, List<TxnRow> rivals})> _genericTwin(
   final twins = <TxnRow>[];
   final rivals = <TxnRow>[];
   final incoming = (name: facts.counterparty?.value, upi: facts.upiId?.value);
-  final readings = await _readingsOf(db, parser, copies, near);
+  final readings = await _readingsOf(
+    db,
+    parser,
+    copies,
+    near,
+    at: facts.occurredAt,
+  );
   bool couldBe(TxnRow row) {
     // Two different references are two payments.
     final (ref, heldRef) = (facts.reference, row.reference);

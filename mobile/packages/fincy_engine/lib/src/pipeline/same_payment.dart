@@ -295,9 +295,28 @@ final class _Links {
   /// and for a copy that brought none, it stays.
   Future<Set<int>> joined(int copy) async {
     final kept = keptOf(copy);
-    final carriers = copiesOf(kept).where((c) => brought(c).isNotEmpty);
-    if (!isTyped(kept) || carriers.singleOrNull != copy) return const {};
+    if (!isLastCarrier(copy)) return const {};
     return {...await own(kept), if (isCopy(kept)) ...await joined(kept)};
+  }
+
+  /// The copies of [id] that brought messages.
+  Iterable<int> carriers(int id) =>
+      copiesOf(id).where((c) => brought(c).isNotEmpty);
+
+  /// Whether what came to a payment the user typed in goes with [copy].
+  bool isLastCarrier(int copy) =>
+      isTyped(keptOf(copy)) && carriers(keptOf(copy)).singleOrNull == copy;
+
+  /// The credit hint that a message which joined [id], a payment the user typed
+  /// in, said first. Messages store none, so the link of a carrier keeps it.
+  String? saidHint(int id) => copiesOf(
+    id,
+  ).map((c) => _values[c]!['hint'] as String?).nonNulls.firstOrNull;
+
+  Future<void> keepHint(int id, String? hint) async {
+    final carrier = carriers(id).firstOrNull;
+    if (hint == null || carrier == null || saidHint(id) != null) return;
+    await change(carrier, {'hint': hint});
   }
 
   Future<void> change(int copy, Map<String, Object?> values) {
@@ -308,7 +327,8 @@ final class _Links {
 
   /// Takes [copy] out, and [events] out of every other record.
   Future<void> remove(int copy, Set<int> events) async {
-    _values.remove(copy);
+    final gone = _values.remove(copy)!;
+    await keepHint(gone['kept']! as int, gone['hint'] as String?);
     for (final other in copies.keys) {
       final rest = recorded(other).difference(events);
       if (rest.length < recorded(other).length) {
@@ -535,6 +555,7 @@ Future<void> unlinkCopy(FincyDatabase db, int copyId, {required Banks banks}) =>
       final kept = links.keptOf(copyId);
       final filled = links.filled(copyId);
       final joined = await links.joined(copyId);
+      final last = links.isLastCarrier(copyId);
       await (db.update(db.txnEvents)..where(
             // The kept payment may have become a copy since: they moved on.
             (e) =>
@@ -547,6 +568,17 @@ Future<void> unlinkCopy(FincyDatabase db, int copyId, {required Banks banks}) =>
       // Those that say both first, so the pair comes from one of them.
       final told = (await _toldBy(db, joined, banks.isBank))
         ..sort((a, b) => _saysPair(b) - _saysPair(a));
+      if (last) {
+        final hint = undo['hint'] as String?;
+        told.add({'creditHint': hint});
+        if (links.isTyped(copyId)) await links.keepHint(copyId, hint);
+        // An alert held beside the typed payment is held beside this one now.
+        await (db.update(
+          db.sourceEvents,
+        )..where((e) => e.reason.equals('$twinReasonPrefix$kept'))).write(
+          SourceEventsCompanion(reason: Value('$twinReasonPrefix$copyId')),
+        );
+      }
       for (final said in told) {
         await _fill(db, links, copyId, said, banks, sure: _saysPair(said) == 1);
       }
@@ -597,17 +629,21 @@ Future<void> _refill(
 ) async {
   final isBank = banks.isBank;
   final row = _knownOf(await db.transactionById(id), isBank);
-  final messages = {...links.brought(id), ...await links.own(id)};
-  final told = await _toldBy(db, messages, isBank);
   final copies = {
     for (final copy in links.copiesOf(id))
       copy: _knownOf(await db.transactionById(copy), isBank),
   };
   final records = {for (final copy in copies.keys) copy: links.filled(copy)};
   // What joined a typed payment goes with the last copy that has messages.
-  final carrier = links.isTyped(id)
-      ? copies.keys.where((c) => links.brought(c).isNotEmpty).firstOrNull
-      : null;
+  final carrier = links.isTyped(id) ? links.carriers(id).firstOrNull : null;
+  // What the messages say, each with the copy it goes with on undo.
+  final told = [
+    for (final t in await _toldBy(db, await links.own(id), isBank))
+      (carrier, t),
+    (carrier, {'creditHint': links.saidHint(id)}),
+    for (final copy in copies.keys)
+      for (final t in await _toldBy(db, links.brought(copy), isBank)) (copy, t),
+  ];
   final restored = <String, String?>{};
   final fills = [
     (null, gone),
@@ -635,7 +671,7 @@ Future<void> _refill(
       final known =
           [
             for (final copy in [?from, ...copies.keys]) (copy, copies[copy]!),
-            for (final t in told) (carrier, t),
+            ...told,
           ].where(
             (k) =>
                 k.$2[key] != null &&
@@ -648,7 +684,8 @@ Future<void> _refill(
       final same = [
         for (final keeps in const [true, false])
           for (final k in known)
-            if (k.$2[key] == written && (k.$1 == from) == keeps) k,
+            if (k.$2[key] == written && (from != null && k.$1 == from) == keeps)
+              k,
       ];
       // A bank that goes with the account the row has, before another.
       final backing =
@@ -796,7 +833,7 @@ Future<void> _fill(
   if (!links.isTyped(id)) return;
   final copies = links.copiesOf(id);
   for (final MapEntry(:key, :value) in takes.entries) {
-    var copy = copies.firstWhere((c) => links.brought(c).isNotEmpty);
+    var copy = links.carriers(id).first;
     var before = key == 'bank' ? row.bank : null;
     // The bank of an alert came by a link, whose record then goes on.
     for (final c in copies) {
@@ -838,10 +875,10 @@ Future<bool> _hasOpenBank(
 /// A message that says [hint] joined payment [txnId]: undo of a link that
 /// filled a hint there leaves the message's, since messages keep none to tell
 /// of it later. The first one said stays, as at ingest. What joins a typed
-/// payment is its copies', not its own.
+/// payment is its copies', not its own, and so is the hint.
 Future<void> keepSaidHint(FincyDatabase db, int txnId, String hint) async {
   final links = await _Links.read(db);
-  if (links.isTyped(txnId)) return;
+  if (links.isTyped(txnId)) return links.keepHint(txnId, hint);
   for (final copy in links.copiesOf(txnId)) {
     final filled = links.filled(copy);
     final wrote = filled['creditHint'];
