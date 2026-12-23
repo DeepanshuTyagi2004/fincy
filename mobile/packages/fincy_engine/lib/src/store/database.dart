@@ -357,24 +357,26 @@ class FincyDatabase extends _$FincyDatabase {
       ..where(userDecisions.kind.equals(decisionSamePayment)),
   );
 
-  /// [hits] with every copy replaced by the payment it counts as, at the
-  /// copy's time: a later message near the copy then joins that payment. A
-  /// payment already among [hits] stays as it is.
-  Future<List<TxnRow>> _asKept(List<TxnRow> hits) async {
+  /// [hits] with every copy replaced by the payment it counts as, once each.
+  /// The payment carries whichever time is nearest [at], its own (when it is
+  /// a hit) or a copy's, so a later message near either one joins it.
+  Future<List<TxnRow>> _asKept(List<TxnRow> hits, DateTime at) async {
     if (hits.isEmpty) return hits;
     final copies = await sameCopies(this);
-    final found = {
-      for (final r in hits)
-        if (!copies.containsKey(r.id)) r.id: r,
-    };
+    Duration off(DateTime time) => time.difference(at).abs();
+    final times = <int, DateTime>{};
     for (final r in hits) {
-      if (!copies.containsKey(r.id)) continue;
       final root = rootOf(copies, r.id);
-      found[root] ??= (await transactionById(
-        root,
-      )).copyWith(occurredAt: r.occurredAt);
+      final held = times[root];
+      if (held == null || off(r.occurredAt) < off(held)) {
+        times[root] = r.occurredAt;
+      }
     }
-    return found.values.toList();
+    final own = {for (final r in hits) r.id: r};
+    return [
+      for (final MapEntry(key: id, value: time) in times.entries)
+        (own[id] ?? await transactionById(id)).copyWith(occurredAt: time),
+    ];
   }
 
   /// Transactions of [bank] with the same amount and direction within
@@ -394,6 +396,7 @@ class FincyDatabase extends _$FincyDatabase {
               t.occurredAt.isBetweenValues(at.subtract(window), at.add(window)),
         ))
         .get(),
+    at,
   );
 
   /// The event of [channel] stored under [externalId], or null.
@@ -421,6 +424,7 @@ class FincyDatabase extends _$FincyDatabase {
               t.occurredAt.isBetweenValues(at.subtract(window), at.add(window)),
         ))
         .get(),
+    at,
   );
 
   /// Transactions with a statement event, the same amount and direction

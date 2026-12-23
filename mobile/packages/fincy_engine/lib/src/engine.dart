@@ -755,6 +755,7 @@ final class FincyEngine {
   /// and asks for the email-only rows to go.
   Future<int> deleteEmailOnlyTransactions() async {
     final removed = await _db.transaction(() async {
+      await _unlinkUnderEmailOnly();
       final ids = await _db.emailOnlyTransactionIds();
       await _db.deleteTransactions(ids);
       await _db.deleteUnusedEmailEvents();
@@ -762,6 +763,22 @@ final class FincyEngine {
     });
     await reclassify();
     return removed;
+  }
+
+  /// Undoes every link under an email-only payment, the direct ones first, so
+  /// that deleting it takes no typed entry or SMS payment with it, and none
+  /// is judged by messages it only holds for a copy.
+  Future<void> _unlinkUnderEmailOnly() async {
+    final emailOnly = (await _db.emailOnlyTransactionIds()).toSet();
+    final copies = await sameCopies(_db);
+    int depth(int id) => copies[id] == null ? 0 : 1 + depth(copies[id]!);
+    final under = [
+      for (final copy in copies.keys)
+        if (emailOnly.contains(rootOf(copies, copy))) copy,
+    ]..sort((a, b) => depth(a).compareTo(depth(b)));
+    for (final copy in under) {
+      await unlinkCopy(_db, copy);
+    }
   }
 
   /// Deletes every email event no transaction uses (mail that was read but
@@ -1808,6 +1825,7 @@ final class FincyEngine {
   /// unknown id, or a group whose payments are all copies now.
   Future<List<LedgerEntry>> groupCandidates(int id) async {
     final memberIds = await _memberIds(id);
+    if (memberIds.isEmpty) return const [];
     final all = await _db.classifiedTransactions();
     final members = [
       for (final r in all)

@@ -235,6 +235,38 @@ void main() {
     expect((await entry(copy)).category, 'food');
   });
 
+  test('undo keeps the same answer the user gave again', () async {
+    final kept = await add();
+    final copy = await add();
+    await engine.setCategory(copy, 'food');
+    await engine.linkSamePayment(kept, copy);
+    await engine.setCategory(kept, 'food');
+    await engine.confirmLooksRight(kept);
+
+    await engine.unlinkSamePayment(copy);
+
+    expect(await decision(kept, 'category'), 'food');
+    expect(await decision(kept, 'looksRight'), 'true');
+  });
+
+  test('undo takes back a copied category that was renamed since', () async {
+    final custom = await engine.createCategory(
+      name: 'Pets',
+      icon: 'pets',
+      colorIndex: 0,
+    );
+    final kept = await add();
+    final copy = await add();
+    await engine.setCategory(copy, custom.id);
+    await engine.linkSamePayment(kept, copy);
+    await engine.deleteCategory(custom.id, moveTo: 'bills');
+
+    await engine.unlinkSamePayment(copy);
+
+    expect(await decision(kept, 'category'), isNull);
+    expect(await decision(copy, 'category'), 'bills');
+  });
+
   test('a review-held row linked to a counted one counts', () async {
     final held = await add(ledgerClass: 'needsReview');
     final counted = await add();
@@ -342,8 +374,8 @@ void main() {
         keptId: paid,
         copyId: other,
       ));
-      expect(
-        () => engine.editGroup(group, memberTxnIds: {paid, back, other}),
+      await expectLater(
+        engine.editGroup(group, memberTxnIds: {paid, back, other}),
         throwsArgumentError,
       );
     });
@@ -563,6 +595,26 @@ void main() {
     );
   });
 
+  test(
+    'a later message near the copy joins when the kept row is near',
+    () async {
+      // 10:00 and 10:40: the notification is within 15 minutes of the copy only.
+      await engine.ingest([cardSms(10, 0)]);
+      final a = (await ledger()).single.id;
+      await engine.ingest([cardSms(10, 40)]);
+      final b = (await ledger()).singleWhere((e) => e.id != a).id;
+      await engine.linkSamePayment(a, b);
+
+      await engine.ingestNotifications([
+        notificationOf(text: 'You paid ₹450.00 to SWIGGY', at: at(8, 10, 42)),
+      ]);
+
+      final only = (await ledger()).single;
+      expect(only.id, a);
+      expect(only.channels, {Channel.sms, Channel.notification});
+    },
+  );
+
   test('a second real payment keeps its own row', () async {
     final (a, b) = await twice();
     await engine.linkSamePayment(a, b);
@@ -689,8 +741,70 @@ void main() {
     expect((await engine.samePaymentCandidates(other)).map((e) => e.id), [
       split,
     ]);
-    expect(() => engine.linkSamePayment(other, cash), throwsArgumentError);
-    expect(() => engine.linkSamePayment(cash, other), throwsArgumentError);
+    await expectLater(engine.linkSamePayment(other, cash), throwsArgumentError);
+    await expectLater(engine.linkSamePayment(cash, other), throwsArgumentError);
+  });
+
+  group('deleting email-only payments', () {
+    Future<int> typed() => engine.addManualExpense(
+      amount: const Paise(45000),
+      occurredAt: at(5),
+      label: 'tea',
+    );
+
+    Future<List<Object?>> ids() async => [
+      for (final r in await rowsOf('SELECT id FROM transactions')) r['id'],
+    ];
+
+    test('keeps a typed entry that is a copy of an email', () async {
+      final entry = await typed();
+      final mail = await add(channel: Channel.email);
+      // Marked "not a payment", the typed entry is the copy.
+      await engine.setExcluded(entry, excluded: true);
+      expect(await engine.linkSamePayment(entry, mail), (
+        keptId: mail,
+        copyId: entry,
+      ));
+
+      expect(await engine.deleteEmailOnlyTransactions(), 1);
+
+      expect(await ids(), [entry]);
+    });
+
+    test(
+      'keeps a typed entry that took the messages of email copies',
+      () async {
+        final entry = await typed();
+        await engine.setSplitShare(
+          entry,
+          splitId: 's1',
+          myShare: const Paise(1),
+        );
+        final mail = await add(channel: Channel.email);
+        final again = await add(channel: Channel.email);
+        // A chain: `again` is a copy of `mail`, which is a copy of the entry.
+        await engine.linkSamePayment(mail, again);
+        expect(await engine.linkSamePayment(mail, entry), (
+          keptId: entry,
+          copyId: mail,
+        ));
+
+        expect(await engine.deleteEmailOnlyTransactions(), 2);
+
+        expect(await ids(), [entry]);
+        expect(await rowsOf('SELECT 1 FROM txn_events'), isEmpty);
+      },
+    );
+
+    test('leaves a link with an SMS behind the kept payment', () async {
+      final sms = await add();
+      final mail = await add(channel: Channel.email);
+      await engine.linkSamePayment(sms, mail);
+
+      expect(await engine.deleteEmailOnlyTransactions(), 0);
+
+      expect((await ledger()).single.copyIds, [mail]);
+    });
   });
 
   test('each invalid call throws', () async {

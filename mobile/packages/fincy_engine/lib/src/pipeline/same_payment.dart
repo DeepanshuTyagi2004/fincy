@@ -115,7 +115,9 @@ Future<({int keptId, int copyId})?> linkCopy(
   // The copy has no verdict. The kept row's goes too, so a link the app did
   // not live to classify is classified at the next open.
   await (db.delete(db.txnClassification)..where((c) => c.txnId.isIn(ids))).go();
-  final now = DateTime.now().toUtc();
+  // Marks what linking writes, for [unlinkCopy]. Times are kept in seconds: a
+  // second back, so an answer the user gives right after is never taken for it.
+  final stamp = DateTime.now().toUtc().subtract(const Duration(seconds: 1));
   await db.batch(
     (batch) => batch.insertAll(db.userDecisions, [
       for (final MapEntry(key: kind, :value) in copied.entries)
@@ -123,7 +125,7 @@ Future<({int keptId, int copyId})?> linkCopy(
           txnId: kept,
           kind: kind,
           value: value,
-          decidedAt: now,
+          decidedAt: stamp,
         ),
       UserDecisionsCompanion.insert(
         txnId: copy,
@@ -135,7 +137,7 @@ Future<({int keptId, int copyId})?> linkCopy(
           'decisions': copied,
           'lifted': ?lifted,
         }),
-        decidedAt: now,
+        decidedAt: stamp,
       ),
     ]),
   );
@@ -166,16 +168,16 @@ Future<void> unlinkCopy(FincyDatabase db, int copyId) =>
                 e.eventId.isIn((undo['events']! as List).cast<int>()),
           ))
           .write(TxnEventsCompanion(txnId: Value(copyId)));
+      // An answer linking copied carries the link's time; one the user has
+      // given since has its own, also when it says the same.
       final copied = (undo['decisions']! as Map).cast<String, String>();
-      for (final MapEntry(key: kind, :value) in copied.entries) {
-        await (db.delete(db.userDecisions)..where(
-              (d) =>
-                  d.txnId.equals(kept) &
-                  d.kind.equals(kind) &
-                  d.value.equals(value),
-            ))
-            .go();
-      }
+      await (db.delete(db.userDecisions)..where(
+            (d) =>
+                d.txnId.equals(kept) &
+                d.kind.isIn(copied.keys) &
+                d.decidedAt.equals(link.decidedAt),
+          ))
+          .go();
       final lifted = undo['lifted'] as String?;
       if (lifted != null) {
         // Ignored when the user has marked it again since.
