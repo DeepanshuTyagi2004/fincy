@@ -333,7 +333,7 @@ class _AddExpensePageState extends ConsumerState<AddExpensePage> {
           ),
           Expanded(
             child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: Space.screen),
+              padding: const EdgeInsets.symmetric(horizontal: Space.s12),
               child: LayoutBuilder(
                 builder: (context, box) {
                   // With room, the pad stays put and the rest fills what is
@@ -341,19 +341,24 @@ class _AddExpensePageState extends ConsumerState<AddExpensePage> {
                   final pin =
                       smallText &&
                       box.maxHeight >= KeypadTokens.height + _minAbovePad;
+                  // The card sits 12 from the edge; the rest, 20.
+                  Widget inset(Widget child) => Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: Space.s8),
+                    child: child,
+                  );
                   final above = <Widget>[
                     if (!inHeader) ...[
-                      Wrap(spacing: Space.s8, children: direction),
+                      inset(Wrap(spacing: Space.s8, children: direction)),
                       const SizedBox(height: Space.s8),
                     ],
                     if (pin) Expanded(child: card) else card,
-                    ...choices,
+                    for (final choice in choices) inset(choice),
                   ];
                   if (!pin) {
                     return SingleChildScrollView(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [...above, pad],
+                        children: [...above, inset(pad)],
                       ),
                     );
                   }
@@ -377,7 +382,7 @@ class _AddExpensePageState extends ConsumerState<AddExpensePage> {
                           ),
                         ),
                       ),
-                      pad,
+                      inset(pad),
                     ],
                   );
                 },
@@ -457,87 +462,87 @@ class _AmountCard extends StatelessWidget {
         Space.s4,
       ),
       child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Text(
-                categoryLabel(l10n, category),
-                style: text.bodyMedium!.copyWith(color: ink),
-              ),
-              Semantics(
-                container: true,
-                explicitChildNodes: true,
-                label: l10n.addAmountLabel,
-                value: l10n.addAmountValue(calc.totalText.substring(1)),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    if (calc.hasSum)
-                      // Scrolls from the end, so the newest key is in view.
-                      SingleChildScrollView(
-                        scrollDirection: Axis.horizontal,
-                        reverse: true,
-                        child: Text(
-                          calc.sumText,
-                          key: const ValueKey('amount-sum'),
-                          style: FincyType.p.copyWith(color: ink),
-                        ),
-                      ),
-                    ExcludeSemantics(
-                      excluding: !calc.hasSum,
-                      child: FittedBox(
-                        fit: BoxFit.scaleDown,
-                        alignment: AlignmentDirectional.centerStart,
-                        child: Text(
-                          calc.totalText,
-                          key: const ValueKey('amount-total'),
-                          maxLines: 1,
-                          style: FincyType.n44.copyWith(color: ink),
-                        ),
-                      ),
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: [
+          Text(
+            categoryLabel(l10n, category),
+            style: text.bodyMedium!.copyWith(color: ink),
+          ),
+          Semantics(
+            container: true,
+            explicitChildNodes: true,
+            label: l10n.addAmountLabel,
+            value: l10n.addAmountValue(calc.totalText.substring(1)),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                if (calc.hasSum)
+                  // Scrolls from the end, so the newest key is in view.
+                  SingleChildScrollView(
+                    scrollDirection: Axis.horizontal,
+                    reverse: true,
+                    child: Text(
+                      calc.sumText,
+                      key: const ValueKey('amount-sum'),
+                      style: FincyType.p.copyWith(color: ink),
                     ),
-                    if (error != null)
-                      Semantics(
-                        liveRegion: true,
-                        child: Text(
-                          error,
-                          style: text.bodySmall!.copyWith(color: ink),
-                        ),
-                      ),
-                  ],
-                ),
-              ),
-              Semantics(
-                container: true,
-                button: true,
-                label: words,
-                excludeSemantics: true,
-                onTap: onDetails,
-                child: ControlTap(
-                  key: const ValueKey('add-details'),
-                  onTap: onDetails,
-                  child: DecoratedBox(
-                    decoration: BoxDecoration(
-                      border: Border(
-                        bottom: BorderSide(
-                          color: ink.withValues(alpha: TxnTokens.onSilkLine),
-                        ),
-                      ),
-                    ),
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(vertical: Space.s12),
-                      child: Text(
-                        words,
-                        maxLines: TxnTokens.cardWordLines,
-                        overflow: TextOverflow.ellipsis,
-                        style: text.bodyLarge!.copyWith(color: ink),
-                      ),
+                  ),
+                ExcludeSemantics(
+                  excluding: !calc.hasSum,
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: AlignmentDirectional.centerStart,
+                    child: Text(
+                      calc.totalText,
+                      key: const ValueKey('amount-total'),
+                      maxLines: 1,
+                      style: FincyType.n44.copyWith(color: ink),
                     ),
                   ),
                 ),
-              ),
-            ],
+                if (error != null)
+                  Semantics(
+                    liveRegion: true,
+                    child: Text(
+                      error,
+                      style: text.bodySmall!.copyWith(color: ink),
+                    ),
+                  ),
+              ],
+            ),
           ),
+          Semantics(
+            container: true,
+            button: true,
+            label: words,
+            excludeSemantics: true,
+            onTap: onDetails,
+            child: ControlTap(
+              key: const ValueKey('add-details'),
+              onTap: onDetails,
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  border: Border(
+                    bottom: BorderSide(
+                      color: ink.withValues(alpha: TxnTokens.onSilkLine),
+                    ),
+                  ),
+                ),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(vertical: Space.s12),
+                  child: Text(
+                    words,
+                    maxLines: TxnTokens.cardWordLines,
+                    overflow: TextOverflow.ellipsis,
+                    style: text.bodyLarge!.copyWith(color: ink),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
     );
   }
 }

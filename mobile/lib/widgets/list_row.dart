@@ -16,6 +16,7 @@ class ListRow extends StatelessWidget {
     this.subtitle,
     this.icon,
     this.iconColor,
+    this.titleColor,
     this.leading,
     this.trailing,
     this.onTap,
@@ -35,6 +36,9 @@ class ListRow extends StatelessWidget {
 
   /// The icon's colour; the text colour when null.
   final Color? iconColor;
+
+  /// The title's colour, such as for a destructive action.
+  final Color? titleColor;
 
   /// A widget in place of the icon tile, such as a [FincyAppTile].
   final Widget? leading;
@@ -106,7 +110,9 @@ class ListRow extends StatelessWidget {
                             overflow: titleMaxLines == null
                                 ? null
                                 : TextOverflow.ellipsis,
-                            style: text.titleMedium,
+                            style: text.titleMedium!.copyWith(
+                              color: titleColor,
+                            ),
                           ),
                           if (subtitle != null)
                             Text(

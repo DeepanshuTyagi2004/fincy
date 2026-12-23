@@ -25,7 +25,6 @@ class FincyColors extends ThemeExtension<FincyColors> {
     required this.accentSoft,
     required this.ink,
     required this.glassLine,
-    required this.dmOn,
     required this.dmOff,
     required this.rgLine,
     required this.error,
@@ -59,7 +58,6 @@ class FincyColors extends ThemeExtension<FincyColors> {
     accentSoft: Color(0xFF1C1C1C),
     ink: Color(0xFF121214),
     glassLine: Color(0xFF262626),
-    dmOn: Color(0xFFA8A8A8),
     dmOff: Color(0xFF262626),
     rgLine: Color(0xFF262626),
     error: Color(0xFFFF6A5C),
@@ -102,7 +100,6 @@ class FincyColors extends ThemeExtension<FincyColors> {
     accentSoft: Color(0xFFE6DFD1),
     ink: Color(0xFF121214),
     glassLine: Color(0xFFD7D0C2),
-    dmOn: Color(0xFF5E5850),
     dmOff: Color(0xFFD7D0C2),
     rgLine: Color(0xFFD7D0C2),
     error: Color(0xFFB3261E),
@@ -153,7 +150,6 @@ class FincyColors extends ThemeExtension<FincyColors> {
   /// theme's ink: text and filled controls use [text].
   final Color ink;
   final Color glassLine;
-  final Color dmOn;
   final Color dmOff;
 
   /// Legacy.
@@ -206,7 +202,6 @@ class FincyColors extends ThemeExtension<FincyColors> {
     Color? accentSoft,
     Color? ink,
     Color? glassLine,
-    Color? dmOn,
     Color? dmOff,
     Color? rgLine,
     Color? error,
@@ -236,7 +231,6 @@ class FincyColors extends ThemeExtension<FincyColors> {
     accentSoft: accentSoft ?? this.accentSoft,
     ink: ink ?? this.ink,
     glassLine: glassLine ?? this.glassLine,
-    dmOn: dmOn ?? this.dmOn,
     dmOff: dmOff ?? this.dmOff,
     rgLine: rgLine ?? this.rgLine,
     error: error ?? this.error,
@@ -272,7 +266,6 @@ class FincyColors extends ThemeExtension<FincyColors> {
       accentSoft: mix(accentSoft, other.accentSoft),
       ink: mix(ink, other.ink),
       glassLine: mix(glassLine, other.glassLine),
-      dmOn: mix(dmOn, other.dmOn),
       dmOff: mix(dmOff, other.dmOff),
       rgLine: mix(rgLine, other.rgLine),
       error: mix(error, other.error),

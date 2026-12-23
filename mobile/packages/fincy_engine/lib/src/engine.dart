@@ -55,7 +55,8 @@ import 'recurring/recurring.dart';
 import 'rules/rules.dart' as rules_;
 import 'scan/upi_qr.dart';
 import 'statement/statement_import.dart';
-import 'statement/statement_reader.dart' show StatementReading, readStatement;
+import 'statement/statement_reader.dart'
+    show StatementReading, StatementRow, readStatement;
 import 'store/database.dart';
 
 final _emailShape = RegExp(r'^[^\s@]+@[^\s@.]+(?:\.[^\s@.]+)+$');
@@ -1271,6 +1272,7 @@ final class FincyEngine {
     StatementReading reading, {
     required String bank,
     required String? accountLast4,
+    Set<StatementRow> leaveOut = const {},
   }) async {
     final added = await addStatementRows(
       _db,
@@ -1279,6 +1281,7 @@ final class FincyEngine {
       bank: bank,
       accountLast4: accountLast4,
       banks: _bankMatch,
+      leaveOut: leaveOut,
     );
     // A match may have made a held payment count, so this runs with none added.
     await reclassify();

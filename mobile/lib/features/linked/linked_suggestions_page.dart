@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:fincy_engine/fincy_engine.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -11,6 +13,7 @@ import '../../app/theme/fincy_type.dart';
 import '../../app/theme/frame_tokens.dart';
 import '../../app/theme/tokens.dart';
 import '../../l10n/gen/app_localizations.dart';
+import '../../widgets/poster_text.dart';
 import '../../widgets/fincy_scaffold.dart';
 import '../../widgets/fincy_button.dart';
 import '../../widgets/screen_header.dart';
@@ -70,10 +73,11 @@ class LinkedSuggestionsPage extends ConsumerWidget {
     final l10n = AppLocalizations.of(context);
     final links = linkedCounts(ref.watch(ledgerProvider).value ?? const []);
     return ListView(
+      // The silk card sits 12 from the edge; the rest, 20.
       padding: EdgeInsets.fromLTRB(
-        Space.screen,
+        Space.s12,
         Space.s8,
-        Space.screen,
+        Space.s12,
         FincyContentInset.of(context) + Space.s16,
       ),
       children: [
@@ -83,35 +87,45 @@ class LinkedSuggestionsPage extends ConsumerWidget {
           SingleChildScrollView(
             scrollDirection: Axis.horizontal,
             clipBehavior: Clip.none,
+            padding: const EdgeInsets.symmetric(horizontal: Space.s8),
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               spacing: Space.s12,
               children: [
                 for (final s in groups)
                   SizedBox(
-                    // The next card peeks in from the edge.
-                    width:
-                        MediaQuery.sizeOf(context).width -
-                        Space.screen * 2 -
-                        (groups.length > 1 ? Space.s48 : 0),
+                    // Grows with the text, and the next one peeks in.
+                    width: math.min(
+                      MediaQuery.textScalerOf(
+                        context,
+                      ).scale(LinkDeckCard.width),
+                      MediaQuery.sizeOf(context).width - Space.s48 * 2,
+                    ),
                     child: LinkDeckCard(key: ValueKey(s.id), suggestion: s),
                   ),
               ],
             ),
           ),
         ],
-        if (counted.isNotEmpty) ...[
-          const SizedBox(height: Space.s32),
-          SectionHeader(title: l10n.linkedCountedAsOne),
-          const SizedBox(height: Space.s8),
-          for (final e in counted)
-            TransactionRow(
-              entry: e,
-              now: ref.watch(nowProvider),
-              linkedCount: links[e.groupId],
-              swipeToSplit: false,
+        if (counted.isNotEmpty)
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: Space.s8),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                const SizedBox(height: Space.s32),
+                SectionHeader(title: l10n.linkedCountedAsOne),
+                const SizedBox(height: Space.s8),
+                for (final e in counted)
+                  TransactionRow(
+                    entry: e,
+                    now: ref.watch(nowProvider),
+                    linkedCount: links[e.groupId],
+                    swipeToSplit: false,
+                  ),
+              ],
             ),
-        ],
+          ),
       ],
     );
   }
@@ -147,7 +161,7 @@ class _Waiting extends StatelessWidget {
                     style: FincyType.n74.copyWith(color: ink),
                   ),
                 ),
-                Text(
+                PosterText(
                   l10n.linkedSetsWords(count),
                   style: text.headlineMedium!.copyWith(color: ink),
                 ),
@@ -204,7 +218,7 @@ class _Nothing extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 mainAxisAlignment: MainAxisAlignment.end,
                 children: [
-                  Text(
+                  PosterText(
                     l10n.linkedNoSuggestions,
                     style: text.headlineMedium!.copyWith(color: ink),
                   ),

@@ -21,6 +21,7 @@ import '../../app/theme/pigments.dart';
 import '../../app/theme/tokens.dart';
 import '../../app/theme/txn_tokens.dart';
 import '../../l10n/gen/app_localizations.dart';
+import '../../widgets/poster_text.dart';
 import '../../widgets/fincy_refresh.dart';
 import '../../widgets/amount_text.dart';
 import '../../widgets/fincy_scaffold.dart';
@@ -41,6 +42,7 @@ import '../../widgets/states.dart';
 import '../../widgets/silk_panel.dart';
 import '../../widgets/day_heading.dart';
 import '../linked/linked_providers.dart';
+import '../transaction/entry_display.dart';
 import '../transaction/transaction_row.dart';
 import '../sorting/sorting_providers.dart' show QuestionPeriod;
 import '../sorting/uncategorised_line.dart';
@@ -110,9 +112,62 @@ class _TransactionsPageState extends ConsumerState<TransactionsPage> {
               start: DateTime(from.year, from.month, from.day),
               end: DateTime(to.year, to.month, to.day),
             ),
+      summary: _rangeSummary,
     );
     if (picked == null || !mounted) return;
     setState(() => _filter = _filter.withDates(picked.start, picked.end));
+  }
+
+  /// What the list would hold over [range]: the total and count, on silk.
+  Widget _rangeSummary(
+    BuildContext context,
+    DateTimeRange range,
+    String words,
+  ) {
+    final l10n = AppLocalizations.of(context);
+    final text = Theme.of(context).textTheme;
+    final received = _filter.direction == Direction.credit;
+    final shown = received ? Direction.credit : Direction.debit;
+    final rows = [
+      for (final e in _filtered(
+        withoutClubbedMembers(ref.read(ledgerProvider).value ?? const []),
+        _filter.withDates(range.start, range.end),
+      ).visible)
+        if (matchesDirection(e, shown)) e,
+    ];
+    final top = _topCategory(rows);
+    const ink = Pigments.onBright;
+    return CoverCard(
+      key: const ValueKey('date-summary'),
+      padding: const EdgeInsets.symmetric(
+        horizontal: Space.screen,
+        vertical: Space.s12,
+      ),
+      pigment: top == null ? Pigments.plain : Pigments.of(top),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            words,
+            key: const ValueKey('date-says'),
+            style: text.bodyMedium!.copyWith(color: ink),
+          ),
+          const SizedBox(height: Space.s8),
+          AmountText(
+            _sum(rows, shown),
+            size: AmountSize.hero,
+            color: ink,
+            alignment: AlignmentDirectional.centerStart,
+          ),
+          Text(
+            received
+                ? l10n.transactionsRangeReceived(rows.length)
+                : l10n.transactionsRangeSpent(rows.length),
+            style: text.bodyMedium!.copyWith(color: ink),
+          ),
+        ],
+      ),
+    );
   }
 
   void _clear() {
@@ -368,6 +423,39 @@ class _TransactionsPageState extends ConsumerState<TransactionsPage> {
     ),
   );
 
+  /// What the near miss holds: who and how much, and over which days.
+  String? _nearWhy(
+    AppLocalizations l10n,
+    List<LedgerEntry> rows,
+    bool wrongSide,
+    DateTime now,
+    bool premium,
+  ) {
+    // The side the rows are on: the one not chosen, or the chosen one.
+    final received = wrongSide
+        ? _filter.direction != Direction.credit
+        : _filter.direction == Direction.credit;
+    final total = _sum(rows, received ? Direction.credit : Direction.debit);
+    if (total.value == 0) return null;
+    final names = {for (final e in rows) e.payeeLabelText(l10n)};
+    final who = names.length == 1 ? names.single : null;
+    final dated =
+        wrongSide &&
+        (_filter.date != DatePreset.any ||
+            _filter.from != null ||
+            _filter.to != null);
+    final amount = formatRupees(total);
+    final base = switch ((received, who)) {
+      (false, final String name) => l10n.transactionsNearTook(name, amount),
+      (true, final String name) => l10n.transactionsNearSent(name, amount),
+      (false, null) => l10n.transactionsNearPaidOut(amount),
+      (true, null) => l10n.transactionsNearGotIn(amount),
+    };
+    return l10n.transactionsNearSentence(
+      dated ? '$base ${_period(l10n, now, premium)}' : base,
+    );
+  }
+
   /// The slivers under the header.
   List<Widget> _content(List<LedgerEntry> ledger) {
     final l10n = AppLocalizations.of(context);
@@ -407,10 +495,28 @@ class _TransactionsPageState extends ConsumerState<TransactionsPage> {
         (_filter.needsReviewOnly || _filter.unsureOnly) && direction == null;
     final inset = FincyContentInset.of(context);
 
-    // Nothing under Spent or Received, but the other side has some.
-    final nearMiss = visible.isEmpty && !locked && _filter.direction != null
-        ? _filtered(entries, _filter.copyWith(direction: () => null)).visible
-        : const <LedgerEntry>[];
+    // Nothing under Spent or Received, but the other side has some; else
+    // nothing in the chosen dates, but something at another time.
+    var nearMiss = const <LedgerEntry>[];
+    var wrongSide = false;
+    if (visible.isEmpty && !locked) {
+      if (_filter.direction case final chosen?) {
+        final other = chosen == Direction.credit
+            ? Direction.debit
+            : Direction.credit;
+        nearMiss = _filtered(
+          entries,
+          _filter.copyWith(direction: () => other),
+        ).visible;
+        wrongSide = nearMiss.isNotEmpty;
+      }
+      if (nearMiss.isEmpty && _filter.date != DatePreset.any) {
+        nearMiss = _filtered(
+          entries,
+          _filter.copyWith(date: DatePreset.any),
+        ).visible;
+      }
+    }
 
     // Near misses sit under no day, so they keep their date.
     TransactionRow rowOf(LedgerEntry e, {bool underDay = true}) =>
@@ -425,18 +531,33 @@ class _TransactionsPageState extends ConsumerState<TransactionsPage> {
     final Widget results;
     if (nearMiss.isNotEmpty) {
       results = SliverPadding(
-        padding: const EdgeInsets.symmetric(horizontal: Space.screen),
+        padding: const EdgeInsets.symmetric(horizontal: Space.s12),
         sliver: SliverList.list(
           children: [
             _NearMiss(
-              received: _filter.direction == Direction.credit,
-              count: nearMiss.length,
-              onShow: () => _set(direction: () => null),
+              title: wrongSide
+                  ? (_filter.direction == Direction.credit
+                        ? l10n.transactionsNearReceived(nearMiss.length)
+                        : l10n.transactionsNearSpent(nearMiss.length))
+                  : l10n.transactionsNearDates(nearMiss.length),
+              why: _nearWhy(l10n, nearMiss, wrongSide, now, premium),
+              onShow: () => wrongSide
+                  ? _set(direction: () => null)
+                  : _set(date: DatePreset.any),
               onClear: _clear,
             ),
             const SizedBox(height: Space.s32),
-            SectionHeader(title: l10n.transactionsAlmost),
-            for (final e in nearMiss.take(_almost)) rowOf(e, underDay: false),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: Space.s8),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  SectionHeader(title: l10n.transactionsAlmost),
+                  for (final e in nearMiss.take(_almost))
+                    rowOf(e, underDay: false),
+                ],
+              ),
+            ),
           ],
         ),
       );
@@ -548,6 +669,20 @@ class _TransactionsPageState extends ConsumerState<TransactionsPage> {
       SliverToBoxAdapter(child: SizedBox(height: inset + Space.s16)),
     ];
   }
+}
+
+/// The category most of the spend in [rows] went to.
+String? _topCategory(List<LedgerEntry> rows) {
+  final byCategory = <String, int>{};
+  for (final e in rows) {
+    if (e.ledgerClass != LedgerClass.spend) continue;
+    byCategory[e.category] = (byCategory[e.category] ?? 0) + e.amount.value;
+  }
+  String? top;
+  for (final entry in byCategory.entries) {
+    if (top == null || entry.value > byCategory[top]!) top = entry.key;
+  }
+  return top;
 }
 
 /// Rows of the near miss list.
@@ -1017,48 +1152,59 @@ class _DayCard extends StatelessWidget {
   }
 }
 
-/// Nothing on the chosen side, but the other has payments: says how many and
-/// shows them.
+/// Nothing matched, but loosening one filter would: says what, and shows it.
 class _NearMiss extends StatelessWidget {
   const _NearMiss({
-    required this.received,
-    required this.count,
+    required this.title,
+    required this.why,
     required this.onShow,
     required this.onClear,
   });
 
-  /// The Received tab is on.
-  final bool received;
-  final int count;
+  final String title;
+  final String? why;
   final VoidCallback onShow;
   final VoidCallback onClear;
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final text = Theme.of(context).textTheme;
     return Padding(
       padding: const EdgeInsets.only(top: Space.s16),
-      child: FincyCard(
-        padding: FincyCard.inset,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Text(
-              received
-                  ? l10n.transactionsNearReceived(count)
-                  : l10n.transactionsNearSpent(count),
-              style: text.headlineSmall,
-            ),
-            const SizedBox(height: Space.s16),
-            FincyButton(label: l10n.transactionsShowThose, onPressed: onShow),
-            const SizedBox(height: Space.s8),
-            FincyButton(
-              label: l10n.transactionsClearFilters,
-              kind: FincyButtonKind.text,
-              onPressed: onClear,
-            ),
-          ],
+      child: SilkPanel(
+        pigment: Pigments.plain,
+        // The colours inside come from the card, which is opposite the page.
+        child: Builder(
+          builder: (context) {
+            final text = Theme.of(context).textTheme;
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                const SizedBox(height: Space.s48),
+                PosterText(title, style: text.headlineLarge!),
+                if (why != null) ...[
+                  const SizedBox(height: Space.s12),
+                  Text(
+                    why!,
+                    style: text.bodyMedium!.copyWith(
+                      color: context.fincyColors.text2,
+                    ),
+                  ),
+                ],
+                const SizedBox(height: Space.s24),
+                FincyButton(
+                  label: l10n.transactionsShowThose,
+                  onPressed: onShow,
+                ),
+                const SizedBox(height: Space.s8),
+                FincyButton(
+                  label: l10n.transactionsClearFilters,
+                  kind: FincyButtonKind.text,
+                  onPressed: onClear,
+                ),
+              ],
+            );
+          },
         ),
       ),
     );
@@ -1098,27 +1244,13 @@ class _MonthCard extends StatelessWidget {
   /// column.
   final Direction? direction;
 
-  /// The category most of the counted spend went to.
-  String? get _top {
-    final byCategory = <String, int>{};
-    for (final e in rows) {
-      if (e.ledgerClass != LedgerClass.spend) continue;
-      byCategory[e.category] = (byCategory[e.category] ?? 0) + e.amount.value;
-    }
-    String? top;
-    for (final entry in byCategory.entries) {
-      if (top == null || entry.value > byCategory[top]!) top = entry.key;
-    }
-    return top;
-  }
-
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final waiting = reading || summary?.settled == false;
     final s = waiting ? null : summary;
     final received = direction == Direction.credit;
-    final top = _top;
+    final top = _topCategory(rows);
     return Padding(
       padding: const EdgeInsets.only(
         left: Space.s12,

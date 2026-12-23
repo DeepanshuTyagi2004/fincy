@@ -84,9 +84,14 @@ class PaymentHero extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     if (!showPills) return _centred(context);
+    // Only the slip is a card; the open layouts keep the screen margin.
+    Widget open(Widget child) => Padding(
+      padding: const EdgeInsets.symmetric(horizontal: Space.s8),
+      child: child,
+    );
     return switch (entry.ledgerClass) {
-      LedgerClass.income => _received(context, ref),
-      LedgerClass.transfer => _moved(context),
+      LedgerClass.income => open(_received(context, ref)),
+      LedgerClass.transfer => open(_moved(context)),
       _ => _slip(context, ref),
     };
   }
@@ -152,54 +157,54 @@ class PaymentHero extends ConsumerWidget {
     // The builder's context sees the card's ink.
     final card = Builder(
       builder: (context) => Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
             children: [
-              Row(
-                children: [
-                  // The tile keeps the page's colours, not the slip's ink.
-                  Theme(
-                    data: page,
-                    child: ExcludeSemantics(child: TxnTile(entry: entry)),
-                  ),
-                  const SizedBox(width: Space.s12),
-                  Expanded(
-                    child: Align(
-                      alignment: AlignmentDirectional.centerEnd,
-                      child: tones != null
-                          ? _CategoryChip(
-                              category: entry.category,
-                              label: categoryLabel(l10n, shown!),
-                              fill: ink,
-                              ink: Pigments.of(entry.category).bright,
-                              onTap: onChangeCategory,
-                            )
-                          : Text(
-                              directionLabel,
-                              style: Theme.of(
-                                context,
-                              ).textTheme.labelLarge!.copyWith(color: ink),
-                            ),
-                    ),
-                  ),
-                ],
+              // The tile keeps the page's colours, not the slip's ink.
+              Theme(
+                data: page,
+                child: ExcludeSemantics(child: TxnTile(entry: entry)),
               ),
-              const SizedBox(height: Space.s24),
-              _payee(context, color: ink),
-              const SizedBox(height: Space.s8),
-              _amount(AlignmentDirectional.centerStart),
-              if (why != null) ...[
-                const SizedBox(height: Space.s8),
-                Text(
-                  why,
-                  style: Theme.of(
-                    context,
-                  ).textTheme.bodySmall!.copyWith(color: ink),
+              const SizedBox(width: Space.s12),
+              Expanded(
+                child: Align(
+                  alignment: AlignmentDirectional.centerEnd,
+                  child: tones != null
+                      ? _CategoryChip(
+                          category: entry.category,
+                          label: categoryLabel(l10n, shown!),
+                          fill: ink,
+                          ink: Pigments.of(entry.category).bright,
+                          onTap: onChangeCategory,
+                        )
+                      : Text(
+                          directionLabel,
+                          style: Theme.of(
+                            context,
+                          ).textTheme.labelLarge!.copyWith(color: ink),
+                        ),
                 ),
-              ],
-              const SizedBox(height: Space.s16),
-              PaymentDetailRows(entry: entry, ruled: false),
+              ),
             ],
           ),
+          const SizedBox(height: Space.s24),
+          _payee(context, color: ink),
+          const SizedBox(height: Space.s8),
+          _amount(AlignmentDirectional.centerStart),
+          if (why != null) ...[
+            const SizedBox(height: Space.s8),
+            Text(
+              why,
+              style: Theme.of(
+                context,
+              ).textTheme.bodySmall!.copyWith(color: ink),
+            ),
+          ],
+          const SizedBox(height: Space.s16),
+          PaymentDetailRows(entry: entry, ruled: false),
+        ],
+      ),
     );
     return tones == null
         ? ClipRRect(

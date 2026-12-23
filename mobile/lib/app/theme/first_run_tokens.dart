@@ -48,7 +48,10 @@ abstract final class FirstRunTokens {
   static const double envelopeLine = 32;
 
   /// The clock of the notification preview.
-  static const double clock = 60;
+  static const double clock = 72;
+
+  /// Share of the screen's height above the broken line of a failed read.
+  static const double brokenDrop = .2;
 
   /// The import's wave of bars, and the broken one of a stopped read.
   static const double readingWaveHeight = 96;

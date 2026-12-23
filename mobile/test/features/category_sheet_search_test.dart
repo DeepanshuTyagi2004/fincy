@@ -1,3 +1,4 @@
+import 'package:fincy/app/mask_amounts.dart';
 import 'package:fincy/app/categories.dart';
 import 'package:fincy/app/subcategories.dart';
 import 'package:fincy/features/categories/category_search.dart';
@@ -58,6 +59,29 @@ Future<void> _type(WidgetTester tester, String text) async {
 void main() {
   setUp(CustomCategories.clear);
   tearDown(CustomCategories.clear);
+
+  testWidgets('opened from a masked card, the amount stays hidden', (t) async {
+    final handle = t.ensureSemantics();
+    await pumpFincy(
+      t,
+      AmountMask(
+        masked: true,
+        child: Builder(
+          builder: (context) => TextButton(
+            onPressed: () => showCategorySheet(context, entry(paise: 87600)),
+            child: const Text('open'),
+          ),
+        ),
+      ),
+      rank: const [],
+    );
+    await t.tap(find.text('open'));
+    await t.pumpAndSettle();
+    expect(find.textContaining('₹ ••••'), findsOneWidget);
+    expect(find.textContaining('876'), findsNothing);
+    expect(find.bySemanticsLabel(RegExp('876')), findsNothing);
+    handle.dispose();
+  });
 
   group('category search', () {
     late AppLocalizations l10n;

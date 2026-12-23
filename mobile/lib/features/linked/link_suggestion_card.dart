@@ -12,6 +12,8 @@ import '../../app/routes.dart';
 import '../../app/theme/fincy_colors.dart';
 import '../../app/theme/tokens.dart';
 import '../../l10n/gen/app_localizations.dart';
+import '../transaction/entry_display.dart';
+import '../transaction/txn_tile.dart';
 import '../../widgets/amount_text.dart';
 import '../../widgets/fincy_button.dart';
 import '../../widgets/reveal.dart';
@@ -503,102 +505,60 @@ class LinkedNetAmount extends StatelessWidget {
   );
 }
 
-/// A suggestion as a collapsed stack of cards (#116): the link tile, "Linked?
-/// · dates", the person, the net with "net of N", one chip per payment and a
-/// chevron, with two thinner card edges peeking below. The whole card opens
+/// A suggestion as one outlined tile (#116): the merchant's or payee's mark,
+/// the person, how many payments and what they come to. The whole tile opens
 /// the group's page.
-class LinkDeckCard extends ConsumerWidget {
+class LinkDeckCard extends StatelessWidget {
   const LinkDeckCard({super.key, required this.suggestion});
 
   final LinkSuggestion suggestion;
 
+  /// The tile's width at normal text; it grows with the text.
+  static const width = 200.0;
+
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final dates = linkedDateRange(
-      suggestion.members,
-      AppLocalizations.of(context).localeName,
-      thisYear: istNow(ref.watch(nowProvider)).year,
-    );
+  Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final colors = context.fincyColors;
     final text = Theme.of(context).textTheme;
     final s = suggestion;
+    final net = AmountMask.of(context)
+        ? maskedAmount
+        : s.netDirection == Direction.unknown
+        ? '${l10n.linkedSettledPrefix}${formatRupees(s.net)}'
+        : formatRupees(s.net);
+    // A payment out carries the merchant's logo, where Fincy has one.
+    final face =
+        s.members.where((m) => m.txnKind == TxnKind.spend).firstOrNull ??
+        s.members.first;
     return _LinkTap(
       suggestion: s,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          PatternSurface(
-            radius: PatternTokens.radius,
-            child: Padding(
-              padding: const EdgeInsets.all(Space.s16),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Row(
-                    children: [
-                      PatternIconTile(
-                        icon: Icons.link_rounded,
-                        color: colors.txn.linked,
-                      ),
-                      const SizedBox(width: Space.s12),
-                      Expanded(
-                        flex: PatternTokens.deckNameFlex,
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              l10n.linkedDeckEyebrow(dates).toUpperCase(),
-                              maxLines: PatternTokens.deckEyebrowLines,
-                              overflow: TextOverflow.ellipsis,
-                              style: patternTagStyle(context),
-                            ),
-                            Text(
-                              s.counterparty,
-                              maxLines: Sizes.payeeMaxLines,
-                              overflow: TextOverflow.ellipsis,
-                              style: text.titleMedium!.copyWith(
-                                fontWeight: FontWeight.w600,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                      const SizedBox(width: Space.s8),
-                      Flexible(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.end,
-                          children: [
-                            LinkedNetAmount(
-                              net: s.net,
-                              direction: s.netDirection,
-                            ),
-                            Text(
-                              l10n.linkedDeckNetOf(s.members.length),
-                              style: text.labelSmall!.copyWith(
-                                color: colors.text3,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                      Icon(Icons.chevron_right_rounded, color: colors.text3),
-                    ],
-                  ),
-                  const SizedBox(height: Space.s12),
-                  Wrap(
-                    spacing: Space.s8,
-                    runSpacing: Space.s8,
-                    children: [
-                      for (final m in s.members) _PaymentChip(entry: m),
-                    ],
-                  ),
-                ],
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          border: Border.all(color: colors.line),
+          borderRadius: BorderRadius.circular(Radii.card),
+        ),
+        child: Padding(
+          padding: const EdgeInsets.all(Space.s16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              TxnTile(entry: face),
+              const SizedBox(height: Space.s48),
+              Text(
+                s.counterparty,
+                maxLines: Sizes.payeeMaxLines,
+                overflow: TextOverflow.ellipsis,
+                style: text.titleMedium,
               ),
-            ),
+              Text(
+                l10n.linkedDeckLine(s.members.length, net),
+                style: text.bodySmall!.copyWith(color: colors.soft),
+              ),
+            ],
           ),
-          const DeckEdges(),
-        ],
+        ),
       ),
     );
   }
@@ -632,42 +592,6 @@ class _LinkTap extends StatelessWidget {
         behavior: HitTestBehavior.opaque,
         onTap: open,
         child: child,
-      ),
-    );
-  }
-}
-
-/// One payment of a deck card: received with a plus, paid in plain
-/// text with a minus.
-class _PaymentChip extends StatelessWidget {
-  const _PaymentChip({required this.entry});
-
-  final LedgerEntry entry;
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = context.fincyColors;
-    final received = entry.direction == Direction.credit;
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        border: Border.all(color: colors.line),
-        borderRadius: BorderRadius.circular(Radii.pill),
-      ),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(
-          horizontal: Space.s8,
-          vertical: Space.s4,
-        ),
-        child: Text(
-          formatRupees(
-            entry.amount,
-            sign: received ? AmountSign.income : AmountSign.spend,
-          ),
-          style: Theme.of(context).textTheme.labelMedium!.copyWith(
-            color: received ? colors.txn.received : colors.text2,
-            fontFeatures: const [FontFeature.tabularFigures()],
-          ),
-        ),
       ),
     );
   }

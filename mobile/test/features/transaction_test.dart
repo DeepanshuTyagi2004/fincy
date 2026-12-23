@@ -1,5 +1,7 @@
 import 'dart:async';
 
+import 'package:fincy/widgets/amount_text.dart';
+import 'package:fincy/features/transaction/txn_tile.dart';
 import 'package:fincy/app/providers.dart';
 import 'package:fincy/app/theme/tokens.dart';
 import 'package:fincy/features/home/home_page.dart';
@@ -390,6 +392,16 @@ void main() {
       await tester.tap(find.byKey(const ValueKey('txn-more')));
       await tester.pumpAndSettle();
       expect(find.text('More'), findsOneWidget);
+      // The payment heads the sheet, over the main actions as tiles.
+      final sheet = find.byType(BottomSheet);
+      expect(
+        find.descendant(of: sheet, matching: find.byType(TxnTile)),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(of: sheet, matching: find.byType(AmountText)),
+        findsOneWidget,
+      );
       await tester.tap(find.text('Change category').last);
       await tester.pumpAndSettle();
       expect(find.text('Choose a category'), findsOneWidget);

@@ -12,13 +12,13 @@ import '../../app/theme/control_tokens.dart';
 import '../../app/theme/pigments.dart';
 import '../../app/theme/fincy_colors.dart';
 import '../../app/theme/tokens.dart';
-import '../../app/theme/txn_tokens.dart';
 import '../../l10n/gen/app_localizations.dart';
 import '../../widgets/fincy_bottom_sheet.dart';
 import '../../widgets/control_tap.dart';
 import '../../widgets/fincy_button.dart';
 import '../../widgets/list_row.dart';
 import '../../widgets/cover_card.dart';
+import '../../widgets/poster_text.dart';
 
 /// Why a category or subcategory name was refused.
 String categoryProblemText(AppLocalizations l10n, CategoryProblem problem) =>
@@ -317,10 +317,9 @@ class _Preview extends StatelessWidget {
           spacing: Space.s32,
           children: [
             Icon(icon, color: ink),
-            Text(
+            // At most 24 letters, and no word is split.
+            PosterText(
               name,
-              maxLines: TxnTokens.cardWordLines,
-              overflow: TextOverflow.ellipsis,
               style: Theme.of(
                 context,
               ).textTheme.headlineSmall!.copyWith(color: ink),

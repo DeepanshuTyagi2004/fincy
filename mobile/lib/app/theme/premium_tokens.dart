@@ -5,10 +5,6 @@ abstract final class PremiumTokens {
   static const int tableValue = 2;
   static const double spinnerStroke = 2.5;
 
-  /// Monthly dot chart on Trends.
-  static const int barRows = 6;
-  static const double barStep = 24;
-  static const double barRadius = 3.4;
   static const int months = 12;
 
   /// The small line of one category on Trends.

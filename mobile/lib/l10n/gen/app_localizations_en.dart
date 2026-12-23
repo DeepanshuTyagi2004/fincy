@@ -2065,7 +2065,15 @@ class AppLocalizationsEn extends AppLocalizations {
   String get trendsEachMonth => 'Spent each month';
 
   @override
-  String get trendsBarsLabel => 'Spent each month for the last 12 months';
+  String trendsBarsLabel(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Spent each month for the last $count months',
+      one: 'Spent this month',
+    );
+    return '$_temp0';
+  }
 
   @override
   String trendsCashFlow(String month) {
@@ -4563,16 +4571,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get linkedUnclub => 'Unclub';
-
-  @override
-  String linkedDeckEyebrow(String range) {
-    return 'Linked? · $range';
-  }
-
-  @override
-  String linkedDeckNetOf(int count) {
-    return 'net of $count';
-  }
 
   @override
   String linkedDeckSemantics(String payee, int count, String net) {
@@ -7830,7 +7828,13 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String yearSpentIn(int count) {
-    return 'Spent in the last $count months';
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Spent in the last $count months',
+      one: 'Spent this month',
+    );
+    return '$_temp0';
   }
 
   @override
@@ -8525,7 +8529,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String budgetsOverOf(String limit) {
-    return 'over of $limit';
+    return 'over the $limit limit';
   }
 
   @override
@@ -9251,8 +9255,14 @@ class AppLocalizationsEn extends AppLocalizations {
   String get todayNotCounted => 'Not in the total';
 
   @override
-  String trendsYearTotal(String total) {
-    return 'Twelve months: $total';
+  String trendsYearTotal(int count, String total) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count months: $total',
+      one: 'One month: $total',
+    );
+    return '$_temp0';
   }
 
   @override
@@ -9423,4 +9433,104 @@ class AppLocalizationsEn extends AppLocalizations {
     );
     return '$_temp0';
   }
+
+  @override
+  String linkedDeckLine(int count, String amount) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count payments',
+      one: '1 payment',
+    );
+    return '$_temp0 · $amount';
+  }
+
+  @override
+  String transactionsNearDates(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Nothing in these dates, but $count at other times',
+      one: 'Nothing in these dates, but 1 at another time',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String transactionsNearTook(String who, String amount) {
+    return '$who took $amount';
+  }
+
+  @override
+  String transactionsNearSent(String who, String amount) {
+    return '$who sent $amount';
+  }
+
+  @override
+  String transactionsNearPaidOut(String amount) {
+    return 'You paid $amount';
+  }
+
+  @override
+  String transactionsNearGotIn(String amount) {
+    return 'You received $amount';
+  }
+
+  @override
+  String transactionsNearSentence(String words) {
+    return '$words.';
+  }
+
+  @override
+  String get habitsAllRounded => 'All, rounded to whole rupees';
+
+  @override
+  String get balanceByAccount => 'By account';
+
+  @override
+  String dateShow(String range) {
+    return 'Show $range';
+  }
+
+  @override
+  String transactionsRangeSpent(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'spent · $count payments',
+      one: 'spent · 1 payment',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String transactionsRangeReceived(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'received · $count payments',
+      one: 'received · 1 payment',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get statementSpentMissing => 'spent and not counted yet';
+
+  @override
+  String get statementReceivedMissing => 'received and not counted yet';
+
+  @override
+  String statementAlsoReceived(String amount) {
+    return 'Also $amount received';
+  }
+
+  @override
+  String get statementUntickAll => 'Untick all';
+
+  @override
+  String get statementTickAll => 'Tick all';
+
+  @override
+  String get statementNoName => 'No name';
 }

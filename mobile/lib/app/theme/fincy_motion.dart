@@ -16,9 +16,6 @@ abstract final class FincyDurations {
   static const Duration sheetOpen = Duration(milliseconds: 560);
   static const Duration sheetClose = Duration(milliseconds: 300);
 
-  /// One dot-matrix dot popping in.
-  static const Duration dotPop = Duration(milliseconds: 260);
-
   /// The + chooser card entering and leaving.
   static const Duration chooserOpen = Duration(milliseconds: 560);
   static const Duration chooserClose = Duration(milliseconds: 200);
@@ -65,22 +62,12 @@ abstract final class FincyStagger {
 
   /// Wait before the first item of a screen enters.
   static const Duration entranceLead = Duration(milliseconds: 40);
-
-  /// Delay between lit dots in a dot-matrix chart.
-  static const Duration dot = Duration(milliseconds: 7);
-
-  /// Pop-order gap between neighbouring bars in a chart: a bar's dots pop
-  /// bottom to top, and the next bar starts this many dots later.
-  static const int barColumnStride = 3;
 }
 
 /// Scale, distance and turn values for motion.
 abstract final class FincyMotion {
   /// Press feedback scale.
   static const double pressScale = .96;
-
-  /// Dots pop from this scale to full size.
-  static const double dotStartScale = .2;
 
   /// Chooser card starts at this scale.
   static const double chooserStartScale = .92;

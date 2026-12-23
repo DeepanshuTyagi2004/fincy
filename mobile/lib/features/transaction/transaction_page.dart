@@ -173,6 +173,7 @@ extension on TransactionPage {
   ) async {
     final action = await showMoreSheet(
       context,
+      entry: found,
       transfer: found.isTransfer,
       cardBill: found.transfer == TransferKind.cardBill,
       splitLabel: _splitLabel(AppLocalizations.of(context), found),
@@ -697,10 +698,11 @@ class _Detail extends ConsumerWidget {
       enabled: canSplit,
       onSplit: () => startSplit(context, entry),
       child: SingleChildScrollView(
+        // The card sits 12 from the edge; everything under it, 20.
         padding: EdgeInsets.fromLTRB(
-          Space.screen,
+          Space.s12,
           Space.s8,
-          Space.screen,
+          Space.s12,
           Space.s16 + MediaQuery.paddingOf(context).bottom,
         ),
         child: Column(
@@ -722,154 +724,164 @@ class _Detail extends ConsumerWidget {
                       onChangeCategory: onChangeCategory,
                     ),
             ),
-            if (asks) ...[
-              const SizedBox(height: Space.s16),
-              PaymentDetailRows(entry: entry),
-            ],
-            if (split != null || sms != null) ...[
-              const SizedBox(height: Space.s16),
-              if (split != null && sms != null)
-                _ButtonPair(first: split, second: sms)
-              else
-                split ?? sms!,
-            ],
-            if (needsChange) ...[
-              const SizedBox(height: Space.s12),
-              FincyButton(
-                key: const ValueKey('txn-category'),
-                label: l10n.txnChangeCategory,
-                kind: FincyButtonKind.secondary,
-                onPressed: onChangeCategory,
-              ),
-            ],
-            if (entry.splitId != null) ...[
-              const SizedBox(height: Space.s8),
-              _YourShare(entry: entry),
-            ],
-            if (entry.cashPartOf != null) ...[
-              const SizedBox(height: Space.s8),
-              _CashPart(paymentId: entry.cashPartOf!),
-            ],
-            for (final MapEntry(:key, :value)
-                in entry.settlementLinks.entries) ...[
-              const SizedBox(height: Space.s8),
-              _SettleUp(entry: entry, settlementId: key, part: value),
-            ],
-            if (entry.showsUnsure) ...[
-              const SizedBox(height: Space.s16),
-              FincyCard(
-                padding: FincyCard.inset,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    Text(l10n.txnUnsure, style: text.titleSmall),
-                    if (entry.isHeldGuess) ...[
-                      const SizedBox(height: Space.s8),
-                      Text(
-                        _heldReading(l10n, entry),
-                        key: const ValueKey('txn-held-reading'),
-                        style: text.bodyMedium,
-                      ),
-                    ],
-                    const SizedBox(height: Space.s12),
-                    _ButtonPair(
-                      first: FincyButton(
-                        key: const ValueKey('txn-looks-right'),
-                        label: entry.isHeldGuess
-                            ? _heldConfirmLabel(l10n, entry)
-                            : l10n.txnLooksRight,
-                        onPressed: onLooksRight,
-                      ),
-                      second: FincyButton(
-                        key: const ValueKey('txn-fix'),
-                        label: l10n.txnFix,
-                        kind: FincyButtonKind.secondary,
-                        onPressed: onChangeCategory,
-                      ),
-                    ),
-                    const SizedBox(height: Space.s12),
-                    FincyButton(
-                      key: const ValueKey('txn-not-payment'),
-                      label: l10n.txnNotPayment,
-                      kind: FincyButtonKind.text,
-                      onPressed: () => onNotPayment(true),
-                    ),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: Space.s8),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  if (asks) ...[
+                    const SizedBox(height: Space.s16),
+                    PaymentDetailRows(entry: entry),
                   ],
-                ),
-              ),
-            ],
-            if (entry.excluded) ...[
-              const SizedBox(height: Space.s16),
-              FincyCard(
-                padding: FincyCard.inset,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    Text(l10n.txnNotPaymentNote, style: text.titleSmall),
+                  if (split != null || sms != null) ...[
+                    const SizedBox(height: Space.s16),
+                    if (split != null && sms != null)
+                      _ButtonPair(first: split, second: sms)
+                    else
+                      split ?? sms!,
+                  ],
+                  if (needsChange) ...[
                     const SizedBox(height: Space.s12),
                     FincyButton(
-                      key: const ValueKey('txn-not-payment-undo'),
-                      label: l10n.txnNotPaymentUndo,
+                      key: const ValueKey('txn-category'),
+                      label: l10n.txnChangeCategory,
                       kind: FincyButtonKind.secondary,
-                      onPressed: () => onNotPayment(false),
+                      onPressed: onChangeCategory,
                     ),
                   ],
-                ),
-              ),
-            ],
-            if (entry.transfer != null && entry.isTransfer) ...[
-              const SizedBox(height: Space.s16),
-              FincyButton(
-                key: const ValueKey('txn-count-spend'),
-                label: l10n.txnCountAsSpending,
-                kind: FincyButtonKind.secondary,
-                onPressed: () => _save(
-                  context,
-                  () => ref
-                      .read(engineProvider)
-                      .setTransfer(entry.id, isTransfer: false),
-                ),
-              ),
-            ],
-            if (canCount) ...[
-              const SizedBox(height: Space.s8),
-              ConstrainedBox(
-                constraints: const BoxConstraints(minHeight: Space.minTarget),
-                child: Row(
-                  children: [
-                    Expanded(
-                      child: ExcludeSemantics(
-                        child: Text(
-                          l10n.txnCountInTotals,
-                          style: text.titleMedium,
-                        ),
+                  if (entry.splitId != null) ...[
+                    const SizedBox(height: Space.s8),
+                    _YourShare(entry: entry),
+                  ],
+                  if (entry.cashPartOf != null) ...[
+                    const SizedBox(height: Space.s8),
+                    _CashPart(paymentId: entry.cashPartOf!),
+                  ],
+                  for (final MapEntry(:key, :value)
+                      in entry.settlementLinks.entries) ...[
+                    const SizedBox(height: Space.s8),
+                    _SettleUp(entry: entry, settlementId: key, part: value),
+                  ],
+                  if (entry.showsUnsure) ...[
+                    const SizedBox(height: Space.s16),
+                    FincyCard(
+                      padding: FincyCard.inset,
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          Text(l10n.txnUnsure, style: text.titleSmall),
+                          if (entry.isHeldGuess) ...[
+                            const SizedBox(height: Space.s8),
+                            Text(
+                              _heldReading(l10n, entry),
+                              key: const ValueKey('txn-held-reading'),
+                              style: text.bodyMedium,
+                            ),
+                          ],
+                          const SizedBox(height: Space.s12),
+                          _ButtonPair(
+                            first: FincyButton(
+                              key: const ValueKey('txn-looks-right'),
+                              label: entry.isHeldGuess
+                                  ? _heldConfirmLabel(l10n, entry)
+                                  : l10n.txnLooksRight,
+                              onPressed: onLooksRight,
+                            ),
+                            second: FincyButton(
+                              key: const ValueKey('txn-fix'),
+                              label: l10n.txnFix,
+                              kind: FincyButtonKind.secondary,
+                              onPressed: onChangeCategory,
+                            ),
+                          ),
+                          const SizedBox(height: Space.s12),
+                          FincyButton(
+                            key: const ValueKey('txn-not-payment'),
+                            label: l10n.txnNotPayment,
+                            kind: FincyButtonKind.text,
+                            onPressed: () => onNotPayment(true),
+                          ),
+                        ],
                       ),
                     ),
-                    FincyToggle(
-                      key: const ValueKey('txn-count'),
-                      value: !entry.excluded,
-                      label: l10n.txnCountInTotals,
-                      onChanged: (on) => onNotPayment(!on),
+                  ],
+                  if (entry.excluded) ...[
+                    const SizedBox(height: Space.s16),
+                    FincyCard(
+                      padding: FincyCard.inset,
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          Text(l10n.txnNotPaymentNote, style: text.titleSmall),
+                          const SizedBox(height: Space.s12),
+                          FincyButton(
+                            key: const ValueKey('txn-not-payment-undo'),
+                            label: l10n.txnNotPaymentUndo,
+                            kind: FincyButtonKind.secondary,
+                            onPressed: () => onNotPayment(false),
+                          ),
+                        ],
+                      ),
                     ),
                   ],
-                ),
+                  if (entry.transfer != null && entry.isTransfer) ...[
+                    const SizedBox(height: Space.s16),
+                    FincyButton(
+                      key: const ValueKey('txn-count-spend'),
+                      label: l10n.txnCountAsSpending,
+                      kind: FincyButtonKind.secondary,
+                      onPressed: () => _save(
+                        context,
+                        () => ref
+                            .read(engineProvider)
+                            .setTransfer(entry.id, isTransfer: false),
+                      ),
+                    ),
+                  ],
+                  if (canCount) ...[
+                    const SizedBox(height: Space.s8),
+                    ConstrainedBox(
+                      constraints: const BoxConstraints(
+                        minHeight: Space.minTarget,
+                      ),
+                      child: Row(
+                        children: [
+                          Expanded(
+                            child: ExcludeSemantics(
+                              child: Text(
+                                l10n.txnCountInTotals,
+                                style: text.titleMedium,
+                              ),
+                            ),
+                          ),
+                          FincyToggle(
+                            key: const ValueKey('txn-count'),
+                            value: !entry.excluded,
+                            label: l10n.txnCountInTotals,
+                            onChanged: (on) => onNotPayment(!on),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                  if (entry.isManual &&
+                      entry.cashPartOf == null &&
+                      entry.note == null)
+                    ListRow(
+                      key: const ValueKey('txn-add-note'),
+                      icon: Icons.notes_rounded,
+                      title: l10n.txnAddNote,
+                      onTap: onEditEntry,
+                    ),
+                  if (entry.payee != null && !clubbed && counted) ...[
+                    const SizedBox(height: Space.s8),
+                    Entrance(index: 2, child: PayeeMonth(entry: entry)),
+                  ],
+                  if (entry.ledgerClass == LedgerClass.income && !clubbed)
+                    _MonthReceived(entry: entry),
+                ],
               ),
-            ],
-            if (entry.isManual &&
-                entry.cashPartOf == null &&
-                entry.note == null)
-              ListRow(
-                key: const ValueKey('txn-add-note'),
-                icon: Icons.notes_rounded,
-                title: l10n.txnAddNote,
-                onTap: onEditEntry,
-              ),
-            if (entry.payee != null && !clubbed && counted) ...[
-              const SizedBox(height: Space.s8),
-              Entrance(index: 2, child: PayeeMonth(entry: entry)),
-            ],
-            if (entry.ledgerClass == LedgerClass.income && !clubbed)
-              _MonthReceived(entry: entry),
+            ),
           ],
         ),
       ),
@@ -981,8 +993,7 @@ class _MonthReceived extends ConsumerWidget {
   }
 }
 
-/// Two buttons side by side, the first (longer label) getting the wider half;
-/// stacked at large text sizes.
+/// Two buttons of equal width; stacked when large text needs the room.
 class _ButtonPair extends StatelessWidget {
   const _ButtonPair({required this.first, required this.second});
 
@@ -1001,9 +1012,9 @@ class _ButtonPair extends StatelessWidget {
         )
       : Row(
           children: [
-            Expanded(flex: 3, child: first),
+            Expanded(child: first),
             const SizedBox(width: Space.s12),
-            Expanded(flex: 2, child: second),
+            Expanded(child: second),
           ],
         );
 }

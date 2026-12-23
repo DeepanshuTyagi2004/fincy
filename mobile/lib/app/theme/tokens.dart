@@ -81,12 +81,6 @@ abstract final class Sizes {
 
   /// Large icon tile on the detail screen.
   static const double heroTile = 72;
-
-  /// Dot matrix: pitch and dot radius for digits (amount display) and charts.
-  static const double dotDigitStep = 8;
-  static const double dotChartStep = 10;
-  static const double dotRadius = 3;
-  static const int dotChartRows = 8;
 }
 
 /// Card values: the raised shadow and the inner padding.

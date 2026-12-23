@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:fincy/widgets/fincy_check.dart';
 import 'package:fincy/features/statement/statement_copy.dart';
 import 'package:fincy/features/statement/statement_pdf.dart';
 import 'package:fincy/features/transactions/transactions_page.dart';
@@ -85,12 +86,14 @@ Future<(FincyEngine, _FakePdf)> _open(
   String? picked = '/storage/statement.pdf',
   List<IncomingSms> messages = const [],
   TargetPlatform? platform,
+  Size size = const Size(390, 844),
 }) async {
   final engine = await openEngine(tester, messages: messages);
   await pumpApp(
     tester,
     engine,
     now: _now,
+    size: size,
     initialLocation: '/import-statement',
     platform: platform,
     reducedMotion: true,
@@ -152,6 +155,34 @@ void main() {
       await settleReal(tester);
       expect(await _ledger(tester, engine), hasLength(5));
       expect(find.text('Added 4 payments from your statement'), findsOneWidget);
+    });
+
+    shellTest('only the ticked rows are added; the rest are offered again', (
+      tester,
+    ) async {
+      final (engine, _) = await _open(
+        tester,
+        _FakePdf([_statement]),
+        messages: [_already],
+        size: const Size(390, 2000),
+      );
+      await _choose(tester);
+      expect(find.byType(FincyCheck), findsNWidgets(4));
+      expect(find.byKey(const ValueKey('statement-total')), findsOneWidget);
+
+      await tester.tap(find.byKey(const ValueKey('statement-tick-all')));
+      await tester.pumpAndSettle();
+      final none = find.widgetWithText(FincyButton, 'Add 0 payments');
+      expect(tester.widget<FincyButton>(none).onPressed, isNull);
+      await tester.tap(find.byKey(const ValueKey('statement-tick-all')));
+      await tester.pumpAndSettle();
+
+      await tester.ensureVisible(find.byType(FincyCheck).first);
+      await tester.tap(find.byType(FincyCheck).first);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Add 3 payments'));
+      await settleReal(tester);
+      expect(await _ledger(tester, engine), hasLength(4));
     });
 
     shellTest('locked PDF asks for the password and asks again when wrong', (

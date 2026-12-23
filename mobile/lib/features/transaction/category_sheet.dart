@@ -185,10 +185,7 @@ class _Guess extends StatelessWidget {
                       l10n.categoryFincysGuess,
                       style: text.bodySmall!.copyWith(color: ink),
                     ),
-                    Text(
-                      name,
-                      style: text.headlineSmall!.copyWith(color: ink),
-                    ),
+                    Text(name, style: text.headlineSmall!.copyWith(color: ink)),
                   ],
                 ),
               ),

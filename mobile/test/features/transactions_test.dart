@@ -873,6 +873,10 @@ void main() {
         findsOneWidget,
       );
       expect(find.text('Almost matched'), findsOneWidget);
+      expect(
+        find.textContaining(RegExp(r'(You paid|took) ₹[\d,]+')),
+        findsOneWidget,
+      );
       await tester.tap(find.text('Show those'));
       await tester.pumpAndSettle();
       expect(find.text('Almost matched'), findsNothing);
@@ -897,6 +901,26 @@ void main() {
       await tester.tap(find.byKey(const ValueKey('transactions-dates')));
       await tester.pumpAndSettle();
       expect(find.byType(FincyDatePicker), findsOneWidget);
+    });
+
+    shellTest('the range picker totals the range and names it', (tester) async {
+      await open(tester);
+      await tester.tap(find.byKey(const ValueKey('transactions-dates')));
+      await tester.pumpAndSettle();
+      final card = find.byKey(const ValueKey('date-summary'));
+      expect(card, findsOneWidget);
+      expect(
+        find.descendant(
+          of: card,
+          matching: find.textContaining(RegExp(r'^spent · \d+ payments?$')),
+        ),
+        findsOneWidget,
+      );
+      final button = find.descendant(
+        of: find.byKey(const ValueKey('date-done')),
+        matching: find.textContaining(RegExp('^Show ')),
+      );
+      expect(button, findsOneWidget);
     });
 
     test('picked dates replace the date preset and keep the rest', () {

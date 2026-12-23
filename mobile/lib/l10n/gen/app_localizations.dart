@@ -3532,11 +3532,11 @@ abstract class AppLocalizations {
   /// **'Spent each month'**
   String get trendsEachMonth;
 
-  /// Spoken label of the monthly dot chart.
+  /// Spoken label of the monthly line chart
   ///
   /// In en, this message translates to:
-  /// **'Spent each month for the last 12 months'**
-  String get trendsBarsLabel;
+  /// **'{count, plural, one{Spent this month} other{Spent each month for the last {count} months}}'**
+  String trendsBarsLabel(int count);
 
   /// Title of the cash flow card.
   ///
@@ -7356,18 +7356,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Unclub'**
   String get linkedUnclub;
-
-  /// Small line on a linked-payments deck card: the question and the dates the payments span, such as 3–7 Dec.
-  ///
-  /// In en, this message translates to:
-  /// **'Linked? · {range}'**
-  String linkedDeckEyebrow(String range);
-
-  /// Under the net amount on a deck card: how many payments make it.
-  ///
-  /// In en, this message translates to:
-  /// **'net of {count}'**
-  String linkedDeckNetOf(int count);
 
   /// Screen reader label of a deck card; net is spoken text such as 'Net ₹100 paid'.
   ///
@@ -12380,7 +12368,7 @@ abstract class AppLocalizations {
   /// Spent in the last {count} months
   ///
   /// In en, this message translates to:
-  /// **'Spent in the last {count} months'**
+  /// **'{count, plural, =1{Spent this month} other{Spent in the last {count} months}}'**
   String yearSpentIn(int count);
 
   /// Spending month by month
@@ -13412,7 +13400,7 @@ abstract class AppLocalizations {
   /// No description provided for @budgetsOverOf.
   ///
   /// In en, this message translates to:
-  /// **'over of {limit}'**
+  /// **'over the {limit} limit'**
   String budgetsOverOf(String limit);
 
   /// No description provided for @budgetsWeek.
@@ -14639,11 +14627,11 @@ abstract class AppLocalizations {
   /// **'Not in the total'**
   String get todayNotCounted;
 
-  /// Quiet line under the trend chart.
+  /// Trends: the spending of the months on show added up
   ///
   /// In en, this message translates to:
-  /// **'Twelve months: {total}'**
-  String trendsYearTotal(String total);
+  /// **'{count, plural, one{One month: {total}} other{{count} months: {total}}}'**
+  String trendsYearTotal(int count, String total);
 
   /// No description provided for @planCompareLink.
   ///
@@ -14908,6 +14896,114 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{count, plural, =1{set of payments looks like one} other{sets of payments look like one}}'**
   String linkedSetsWords(int count);
+
+  /// Under the name on a suggestion tile: how many payments and their net.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 payment} other{{count} payments}} · {amount}'**
+  String linkedDeckLine(int count, String amount);
+
+  /// Title when only the date filter hides matches.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Nothing in these dates, but 1 at another time} other{Nothing in these dates, but {count} at other times}}'**
+  String transactionsNearDates(int count);
+
+  /// Near miss: what one payee was paid. A sentence without its full stop.
+  ///
+  /// In en, this message translates to:
+  /// **'{who} took {amount}'**
+  String transactionsNearTook(String who, String amount);
+
+  /// Near miss: what one payer sent.
+  ///
+  /// In en, this message translates to:
+  /// **'{who} sent {amount}'**
+  String transactionsNearSent(String who, String amount);
+
+  /// Near miss: total paid.
+  ///
+  /// In en, this message translates to:
+  /// **'You paid {amount}'**
+  String transactionsNearPaidOut(String amount);
+
+  /// Near miss: total received.
+  ///
+  /// In en, this message translates to:
+  /// **'You received {amount}'**
+  String transactionsNearGotIn(String amount);
+
+  /// Closes a near miss sentence.
+  ///
+  /// In en, this message translates to:
+  /// **'{words}.'**
+  String transactionsNearSentence(String words);
+
+  /// Spoken heading of the habits table's totals column
+  ///
+  /// In en, this message translates to:
+  /// **'All, rounded to whole rupees'**
+  String get habitsAllRounded;
+
+  /// Balance checks: heading of the account list when there is no gap
+  ///
+  /// In en, this message translates to:
+  /// **'By account'**
+  String get balanceByAccount;
+
+  /// The range picker's button when it shows a summary.
+  ///
+  /// In en, this message translates to:
+  /// **'Show {range}'**
+  String dateShow(String range);
+
+  /// Under the range total.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{spent · 1 payment} other{spent · {count} payments}}'**
+  String transactionsRangeSpent(int count);
+
+  /// Under the range total when Received is on.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{received · 1 payment} other{received · {count} payments}}'**
+  String transactionsRangeReceived(int count);
+
+  /// Under the missing total.
+  ///
+  /// In en, this message translates to:
+  /// **'spent and not counted yet'**
+  String get statementSpentMissing;
+
+  /// Under the missing total when only money came in.
+  ///
+  /// In en, this message translates to:
+  /// **'received and not counted yet'**
+  String get statementReceivedMissing;
+
+  /// Under the spent total.
+  ///
+  /// In en, this message translates to:
+  /// **'Also {amount} received'**
+  String statementAlsoReceived(String amount);
+
+  /// Unticks every missing payment.
+  ///
+  /// In en, this message translates to:
+  /// **'Untick all'**
+  String get statementUntickAll;
+
+  /// Ticks every missing payment.
+  ///
+  /// In en, this message translates to:
+  /// **'Tick all'**
+  String get statementTickAll;
+
+  /// A statement line with no payee.
+  ///
+  /// In en, this message translates to:
+  /// **'No name'**
+  String get statementNoName;
 }
 
 class _AppLocalizationsDelegate

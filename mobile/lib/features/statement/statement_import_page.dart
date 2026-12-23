@@ -14,6 +14,7 @@ import '../../app/theme/pigments.dart';
 import '../../app/theme/tokens.dart';
 import '../../app/theme/txn_tokens.dart';
 import '../../l10n/gen/app_localizations.dart';
+import '../../widgets/poster_text.dart';
 import '../../widgets/fincy_bottom_sheet.dart';
 import '../../widgets/confirm_dialog.dart';
 import '../../widgets/control_tap.dart';
@@ -21,7 +22,10 @@ import '../../widgets/fincy_button.dart';
 import '../../widgets/fincy_scaffold.dart';
 import '../../widgets/reveal.dart';
 import '../../widgets/screen_header.dart';
-import '../../widgets/silk.dart';
+import '../../widgets/amount_text.dart';
+import '../../widgets/cover_card.dart';
+import '../../widgets/fincy_check.dart';
+import '../../widgets/list_row.dart';
 import '../../widgets/states.dart';
 import '../auth/auth_widgets.dart';
 import '../shell/fincy_snack.dart';
@@ -47,6 +51,9 @@ class _StatementImportPageState extends ConsumerState<StatementImportPage> {
   StatementReading? _reading;
   BankInfo? _bank;
   StatementPreview? _preview;
+
+  /// The missing rows the user unticked: they are not added.
+  final Set<StatementRow> _leftOut = {};
 
   /// The last preview could not be worked out.
   bool _previewFailed = false;
@@ -123,6 +130,7 @@ class _StatementImportPageState extends ConsumerState<StatementImportPage> {
     }
     if (!mounted || id != _asked) return;
     setState(() {
+      _leftOut.clear();
       _preview = preview;
       _previewFailed = preview == null;
     });
@@ -158,6 +166,7 @@ class _StatementImportPageState extends ConsumerState<StatementImportPage> {
         _reading!,
         bank: engine.bankRowName(_bank!),
         accountLast4: _accountOrNull,
+        leaveOut: {..._leftOut},
       );
     } on Object {
       showFincySnack(messenger, l10n.statementImportFailed);
@@ -208,30 +217,77 @@ class _StatementImportPageState extends ConsumerState<StatementImportPage> {
         );
       case _Phase.preview:
         final preview = _preview;
+        final missing = preview?.missing ?? const <StatementRow>[];
+        final ticked = missing.length - _leftOut.length;
         return _frame(
-          body: ListView(
-            padding: const EdgeInsets.symmetric(horizontal: Space.screen),
-            children: [
-              _previewCard(l10n, preview),
-              const SizedBox(height: Space.s16),
-              if (_previewFailed)
-                AuthError(l10n.statementPreviewFailed)
-              else
-                Reveal(child: preview == null ? null : _counts(l10n, preview)),
-            ],
+          // Built as it scrolls: a statement can miss hundreds of rows.
+          body: ListView.builder(
+            padding: const EdgeInsets.symmetric(horizontal: Space.s12),
+            itemCount: missing.length + 1,
+            itemBuilder: (context, i) => i == 0
+                ? _head(l10n, preview)
+                : Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: Space.s8),
+                    child: _missingRow(l10n, missing[i - 1]),
+                  ),
           ),
           button: preview == null
               ? null
               : FincyButton(
                   label: preview.toAdd == 0
                       ? l10n.statementSeePayments
-                      : l10n.statementAdd(preview.toAdd),
+                      : l10n.statementAdd(ticked),
                   onPressed: preview.toAdd == 0
                       ? () => context.pushReplacement(Routes.transactions)
+                      : ticked == 0
+                      ? null
                       : _import,
                 ),
         );
     }
+  }
+
+  /// The silk card, then what is already there and the tick-all action.
+  Widget _head(AppLocalizations l10n, StatementPreview? preview) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      _previewCard(l10n, preview),
+      const SizedBox(height: Space.s16),
+      Padding(
+        padding: const EdgeInsets.symmetric(horizontal: Space.s8),
+        child: _previewFailed
+            ? AuthError(l10n.statementPreviewFailed)
+            : Reveal(child: preview == null ? null : _counts(l10n, preview)),
+      ),
+    ],
+  );
+
+  Widget _missingRow(AppLocalizations l10n, StatementRow row) {
+    final ticked = !_leftOut.contains(row);
+    final received = row.direction == Direction.credit;
+    final sign = received ? AmountSign.income : AmountSign.spend;
+    final name = row.payee?.value ?? l10n.statementNoName;
+    final date = formatIstDate(row.day);
+    void toggle() =>
+        setState(() => ticked ? _leftOut.add(row) : _leftOut.remove(row));
+    return Semantics(
+      container: true,
+      checked: ticked,
+      label: '$name, $date, ${formatRupees(row.amount, sign: sign)}',
+      excludeSemantics: true,
+      onTap: toggle,
+      child: ListRow(
+        leading: FincyCheck(
+          value: ticked,
+          onChanged: (_) => toggle(),
+          label: name,
+        ),
+        title: name,
+        subtitle: date,
+        trailing: AmountText(row.amount, sign: sign),
+        onTap: toggle,
+      ),
+    );
   }
 
   /// The title, [body], and what is pinned at the foot.
@@ -280,76 +336,92 @@ class _StatementImportPageState extends ConsumerState<StatementImportPage> {
     final from = reading.from;
     final to = reading.to;
     final text = Theme.of(context).textTheme;
-    final ink = Theme.of(context).brightness == Brightness.light
-        ? Pigments.onDeep
-        : Pigments.onBright;
-    final line = ink.withValues(alpha: TxnTokens.onSilkLine);
-    return ClipRRect(
-      borderRadius: BorderRadius.circular(Radii.card),
-      child: Silk(
-        cover: true,
-        child: Padding(
-          padding: const EdgeInsets.all(Space.screen),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              if (preview != null) ...[
-                Semantics(
-                  liveRegion: true,
-                  child: Text(
-                    l10n.statementMissed(preview.toAdd),
-                    style: text.headlineSmall!.copyWith(color: ink),
-                  ),
-                ),
-                const SizedBox(height: Space.s16),
-                Divider(height: 1, color: line),
-                const SizedBox(height: Space.s12),
-              ],
-              Text(
-                _bank?.name ?? l10n.statementBankChoose,
-                style: text.bodyLarge!.copyWith(color: ink),
+    const ink = Pigments.onBright;
+    var spent = 0;
+    var received = 0;
+    for (final r in preview?.missing ?? const <StatementRow>[]) {
+      r.direction == Direction.credit
+          ? received += r.amount.value
+          : spent += r.amount.value;
+    }
+    return CoverCard(
+      pigment: Pigments.plain,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          if (preview != null) ...[
+            Semantics(
+              liveRegion: true,
+              child: Text(
+                l10n.statementMissed(preview.toAdd),
+                style: text.titleMedium!.copyWith(color: ink),
               ),
-              if (_accountOrNull != null)
+            ),
+            if (preview.toAdd > 0) ...[
+              const SizedBox(height: Space.s16),
+              AmountText(
+                Paise(spent > 0 ? spent : received),
+                key: const ValueKey('statement-total'),
+                size: AmountSize.hero,
+                color: ink,
+                alignment: AlignmentDirectional.centerStart,
+              ),
+              Text(
+                spent > 0
+                    ? l10n.statementSpentMissing
+                    : l10n.statementReceivedMissing,
+                style: text.bodyMedium!.copyWith(color: ink),
+              ),
+              if (spent > 0 && received > 0)
                 Text(
-                  '••$_account',
+                  l10n.statementAlsoReceived(formatRupees(Paise(received))),
                   style: text.bodyMedium!.copyWith(color: ink),
                 ),
-              if (from != null && to != null)
-                Text(
-                  l10n.statementPeriod(formatIstDate(from), formatIstDate(to)),
-                  style: text.bodyMedium!.copyWith(color: ink),
-                ),
-              Align(
-                alignment: AlignmentDirectional.centerEnd,
-                child: Semantics(
-                  container: true,
-                  button: true,
-                  label: l10n.statementChange,
-                  excludeSemantics: true,
-                  onTap: _pickBank,
-                  child: ControlTap(
-                    key: const ValueKey('statement-change'),
-                    onTap: _pickBank,
-                    child: ConstrainedBox(
-                      constraints: const BoxConstraints(
-                        minWidth: Space.minTarget,
-                        minHeight: Space.minTarget,
-                      ),
-                      child: Center(
-                        widthFactor: 1,
-                        heightFactor: 1,
-                        child: Text(
-                          l10n.statementChange,
-                          style: text.titleSmall!.copyWith(color: ink),
-                        ),
-                      ),
+            ],
+            const SizedBox(height: Space.s16),
+            Divider(
+              height: 1,
+              color: ink.withValues(alpha: TxnTokens.onSilkLine),
+            ),
+            const SizedBox(height: Space.s12),
+          ],
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      _bank?.name ?? l10n.statementBankChoose,
+                      style: text.bodyLarge!.copyWith(color: ink),
                     ),
-                  ),
+                    if (_accountOrNull != null)
+                      Text(
+                        '••$_account',
+                        style: text.bodyMedium!.copyWith(color: ink),
+                      ),
+                    if (from != null && to != null)
+                      Text(
+                        l10n.statementPeriod(
+                          formatIstDate(from),
+                          formatIstDate(to),
+                        ),
+                        style: text.bodyMedium!.copyWith(color: ink),
+                      ),
+                  ],
                 ),
+              ),
+              const SizedBox(width: Space.s12),
+              _TextAction(
+                key: const ValueKey('statement-change'),
+                label: l10n.statementChange,
+                color: ink,
+                onTap: _pickBank,
               ),
             ],
           ),
-        ),
+        ],
       ),
     );
   }
@@ -362,10 +434,29 @@ class _StatementImportPageState extends ConsumerState<StatementImportPage> {
       if (preview.unreadable > 0)
         l10n.statementUnreadableRows(preview.unreadable),
     ].join(' · ');
+    final none = _leftOut.isEmpty;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text(line, style: text.bodyMedium!.copyWith(color: soft)),
+        Row(
+          children: [
+            Expanded(
+              child: Text(line, style: text.bodyMedium!.copyWith(color: soft)),
+            ),
+            if (preview.toAdd > 0) ...[
+              const SizedBox(width: Space.s12),
+              _TextAction(
+                key: const ValueKey('statement-tick-all'),
+                label: none ? l10n.statementUntickAll : l10n.statementTickAll,
+                onTap: () => setState(
+                  () => none
+                      ? _leftOut.addAll(preview.missing)
+                      : _leftOut.clear(),
+                ),
+              ),
+            ],
+          ],
+        ),
         if (preview.toAdd == 0) ...[
           const SizedBox(height: Space.s8),
           Text(l10n.statementNothingNew, style: text.bodyMedium),
@@ -373,6 +464,48 @@ class _StatementImportPageState extends ConsumerState<StatementImportPage> {
       ],
     );
   }
+}
+
+/// A word that acts, with a 48 px target.
+class _TextAction extends StatelessWidget {
+  const _TextAction({
+    super.key,
+    required this.label,
+    required this.onTap,
+    this.color,
+  });
+
+  final String label;
+  final VoidCallback onTap;
+  final Color? color;
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+    container: true,
+    button: true,
+    label: label,
+    excludeSemantics: true,
+    onTap: onTap,
+    child: ControlTap(
+      onTap: onTap,
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(
+          minWidth: Space.minTarget,
+          minHeight: Space.minTarget,
+        ),
+        child: Center(
+          widthFactor: 1,
+          heightFactor: 1,
+          child: Text(
+            label,
+            style: Theme.of(
+              context,
+            ).textTheme.titleSmall!.copyWith(color: color),
+          ),
+        ),
+      ),
+    ),
+  );
 }
 
 /// The outline of a file in the middle of the screen: a tap chooses one.
@@ -412,10 +545,10 @@ class _FileTarget extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(height: Space.s24),
-                  Text(
+                  PosterText(
                     l10n.statementYourStatement,
                     textAlign: TextAlign.center,
-                    style: text.headlineMedium,
+                    style: text.headlineMedium!,
                   ),
                   const SizedBox(height: Space.s8),
                   Text(

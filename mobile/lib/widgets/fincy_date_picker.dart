@@ -40,6 +40,11 @@ Future<DateTime?> showFincyDatePicker(
   ),
 );
 
+/// What a range picker shows about the chosen days, [words] naming them. The
+/// picker's button then reads "Show" and the same words.
+typedef RangeSummary =
+    Widget Function(BuildContext context, DateTimeRange range, String words);
+
 /// The date picker for a range, both ends included (one day is a range too).
 ///
 /// `final range = await showFincyDateRangePicker(context, today: istDay(now));`
@@ -50,6 +55,7 @@ Future<DateTimeRange?> showFincyDateRangePicker(
   DateTime? first,
   bool allowFuture = false,
   String? title,
+  RangeSummary? summary,
 }) => showFincyBottomSheet<DateTimeRange>(
   context,
   builder: (sheet) => FincyDatePicker(
@@ -60,6 +66,7 @@ Future<DateTimeRange?> showFincyDateRangePicker(
     first: first,
     allowFuture: allowFuture,
     title: title,
+    summary: summary,
     onDone: (from, to) =>
         Navigator.of(sheet).pop(DateTimeRange(start: from, end: to)),
     onClose: () => Navigator.of(sheet).pop(),
@@ -82,6 +89,7 @@ class FincyDatePicker extends StatefulWidget {
     this.marked,
     this.markedLabel,
     this.title,
+    this.summary,
   });
 
   final DateTime today;
@@ -93,6 +101,9 @@ class FincyDatePicker extends StatefulWidget {
   final DateTime? marked;
   final String? markedLabel;
   final String? title;
+
+  /// In place of the chosen days set large, for a range.
+  final RangeSummary? summary;
 
   /// Both ends; the same day twice for a single date.
   final void Function(DateTime from, DateTime to) onDone;
@@ -239,6 +250,11 @@ class _FincyDatePickerState extends State<FincyDatePicker> {
     final colors = context.fincyColors;
     final locale = Localizations.localeOf(context).toString();
     final presets = _presets(l10n);
+    final summary = widget.summary;
+    // One day is a range too, named as a day.
+    final words = _to == null
+        ? _name(_from, l10n, locale)
+        : _says(l10n, locale);
     return Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -266,36 +282,48 @@ class _FincyDatePickerState extends State<FincyDatePicker> {
         const SizedBox(height: Space.s8),
         Semantics(
           liveRegion: true,
-          child: Text(
-            _says(l10n, locale),
-            key: const ValueKey('date-says'),
-            style: FincyType.say34.copyWith(color: colors.text),
-          ),
+          child: summary == null
+              ? Text(
+                  _says(l10n, locale),
+                  key: const ValueKey('date-says'),
+                  style: FincyType.say34.copyWith(color: colors.text),
+                )
+              : summary(
+                  context,
+                  DateTimeRange(
+                    start: _local(_from),
+                    end: _local(_to ?? _from),
+                  ),
+                  words,
+                ),
         ),
         const SizedBox(height: Space.s12),
         _bar(l10n, locale),
         if (_jump) _months(locale) else _days(l10n, locale),
         if (presets.isNotEmpty) ...[
           const SizedBox(height: Space.s8),
-          Wrap(
-            spacing: Space.s8,
-            runSpacing: Space.s8,
-            children: [
-              for (final (i, (label, from, to)) in presets.indexed)
-                ChoiceChip(
-                  key: ValueKey('date-preset-$i'),
-                  label: Text(label),
-                  showCheckmark: false,
-                  selected: _from == from && _to == to,
-                  onSelected: (_) => _preset(from, to),
-                ),
-            ],
+          // One line that scrolls, so the button stays in view.
+          SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            child: Row(
+              spacing: Space.s8,
+              children: [
+                for (final (i, (label, from, to)) in presets.indexed)
+                  ChoiceChip(
+                    key: ValueKey('date-preset-$i'),
+                    label: Text(label),
+                    showCheckmark: false,
+                    selected: _from == from && _to == to,
+                    onSelected: (_) => _preset(from, to),
+                  ),
+              ],
+            ),
           ),
         ],
         const SizedBox(height: Space.s16),
         FincyButton(
           key: const ValueKey('date-done'),
-          label: l10n.dateDone,
+          label: summary == null ? l10n.dateDone : l10n.dateShow(words),
           onPressed: () => widget.onDone(_local(_from), _local(_to ?? _from)),
         ),
       ],

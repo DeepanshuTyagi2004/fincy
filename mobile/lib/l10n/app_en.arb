@@ -2319,9 +2319,14 @@
   "@trendsEachMonth": {
     "description": "Title of the monthly bar card."
   },
-  "trendsBarsLabel": "Spent each month for the last 12 months",
+  "trendsBarsLabel": "{count, plural, one{Spent this month} other{Spent each month for the last {count} months}}",
   "@trendsBarsLabel": {
-    "description": "Spoken label of the monthly dot chart."
+    "description": "Spoken label of the monthly line chart",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
   },
   "trendsCashFlow": "Cash flow in {month}",
   "@trendsCashFlow": {
@@ -5840,24 +5845,6 @@
   "linkedUnclub": "Unclub",
   "@linkedUnclub": {
     "description": "Button that undoes a club so each payment counts on its own again."
-  },
-  "linkedDeckEyebrow": "Linked? · {range}",
-  "@linkedDeckEyebrow": {
-    "description": "Small line on a linked-payments deck card: the question and the dates the payments span, such as 3–7 Dec.",
-    "placeholders": {
-      "range": {
-        "type": "String"
-      }
-    }
-  },
-  "linkedDeckNetOf": "net of {count}",
-  "@linkedDeckNetOf": {
-    "description": "Under the net amount on a deck card: how many payments make it.",
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
   },
   "linkedDeckSemantics": "{payee}, {count} payments that look like one, net {net}. Opens the group.",
   "@linkedDeckSemantics": {
@@ -9547,7 +9534,7 @@
       }
     }
   },
-  "yearSpentIn": "Spent in the last {count} months",
+  "yearSpentIn": "{count, plural, =1{Spent this month} other{Spent in the last {count} months}}",
   "@yearSpentIn": {
     "description": "Spent in the last {count} months",
     "placeholders": {
@@ -10166,7 +10153,7 @@
   "budgetsOverBy": "You are over by",
   "budgetsCount": "{count, plural, =1{1 budget} other{{count} budgets}}",
   "@budgetsCount": {"placeholders": {"count": {"type": "int"}}},
-  "budgetsOverOf": "over of {limit}",
+  "budgetsOverOf": "over the {limit} limit",
   "@budgetsOverOf": {"placeholders": {"limit": {"type": "String"}}},
   "budgetsWeek": "This week",
   "budgetsFinished": "Finished",
@@ -10443,10 +10430,17 @@
   "@calendarNoReceived": {"description": "A day with no money in."},
   "todayNotCounted": "Not in the total",
   "@todayNotCounted": {"description": "Receipt section: payments that are not spending."},
-  "trendsYearTotal": "Twelve months: {total}",
+  "trendsYearTotal": "{count, plural, one{One month: {total}} other{{count} months: {total}}}",
   "@trendsYearTotal": {
-    "description": "Quiet line under the trend chart.",
-    "placeholders": {"total": {"type": "String"}}
+    "description": "Trends: the spending of the months on show added up",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "total": {
+        "type": "String"
+      }
+    }
   },
   "planCompareLink": "Compare",
   "planCompareTitle": "Free and Premium",
@@ -10506,5 +10500,48 @@
   "@linkedSetsWords": {
     "description": "Under the big count on the Linked payments card.",
     "placeholders": {"count": {"type": "int"}}
-  }
+  },
+  "linkedDeckLine": "{count, plural, =1{1 payment} other{{count} payments}} \u00b7 {amount}",
+  "@linkedDeckLine": {
+    "description": "Under the name on a suggestion tile: how many payments and their net.",
+    "placeholders": {"count": {"type": "int"}, "amount": {"type": "String"}}
+  },
+  "transactionsNearDates": "{count, plural, =1{Nothing in these dates, but 1 at another time} other{Nothing in these dates, but {count} at other times}}",
+  "@transactionsNearDates": {"description": "Title when only the date filter hides matches.", "placeholders": {"count": {"type": "int"}}},
+  "transactionsNearTook": "{who} took {amount}",
+  "@transactionsNearTook": {"description": "Near miss: what one payee was paid. A sentence without its full stop.", "placeholders": {"who": {"type": "String"}, "amount": {"type": "String"}}},
+  "transactionsNearSent": "{who} sent {amount}",
+  "@transactionsNearSent": {"description": "Near miss: what one payer sent.", "placeholders": {"who": {"type": "String"}, "amount": {"type": "String"}}},
+  "transactionsNearPaidOut": "You paid {amount}",
+  "@transactionsNearPaidOut": {"description": "Near miss: total paid.", "placeholders": {"amount": {"type": "String"}}},
+  "transactionsNearGotIn": "You received {amount}",
+  "@transactionsNearGotIn": {"description": "Near miss: total received.", "placeholders": {"amount": {"type": "String"}}},
+  "transactionsNearSentence": "{words}.",
+  "@transactionsNearSentence": {"description": "Closes a near miss sentence.", "placeholders": {"words": {"type": "String"}}},
+  "habitsAllRounded": "All, rounded to whole rupees",
+  "@habitsAllRounded": {
+    "description": "Spoken heading of the habits table's totals column"
+  },
+  "balanceByAccount": "By account",
+  "@balanceByAccount": {
+    "description": "Balance checks: heading of the account list when there is no gap"
+  },
+  "dateShow": "Show {range}",
+  "@dateShow": {"description": "The range picker's button when it shows a summary.", "placeholders": {"range": {"type": "String"}}},
+  "transactionsRangeSpent": "{count, plural, =1{spent · 1 payment} other{spent · {count} payments}}",
+  "@transactionsRangeSpent": {"description": "Under the range total.", "placeholders": {"count": {"type": "int"}}},
+  "transactionsRangeReceived": "{count, plural, =1{received · 1 payment} other{received · {count} payments}}",
+  "@transactionsRangeReceived": {"description": "Under the range total when Received is on.", "placeholders": {"count": {"type": "int"}}},
+  "statementSpentMissing": "spent and not counted yet",
+  "@statementSpentMissing": {"description": "Under the missing total."},
+  "statementReceivedMissing": "received and not counted yet",
+  "@statementReceivedMissing": {"description": "Under the missing total when only money came in."},
+  "statementAlsoReceived": "Also {amount} received",
+  "@statementAlsoReceived": {"description": "Under the spent total.", "placeholders": {"amount": {"type": "String"}}},
+  "statementUntickAll": "Untick all",
+  "@statementUntickAll": {"description": "Unticks every missing payment."},
+  "statementTickAll": "Tick all",
+  "@statementTickAll": {"description": "Ticks every missing payment."},
+  "statementNoName": "No name",
+  "@statementNoName": {"description": "A statement line with no payee."}
 }

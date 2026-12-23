@@ -21,15 +21,19 @@ import 'statement_reader.dart';
 final class StatementPreview {
   const StatementPreview({
     required this.alreadyInFincy,
-    required this.toAdd,
+    required this.missing,
     required this.unreadable,
   });
 
   /// Rows that match a payment Fincy already has.
   final int alreadyInFincy;
 
-  /// Rows Fincy would add.
-  final int toAdd;
+  /// The rows Fincy would add, in statement order: the reading's own objects,
+  /// so a caller can hand some back to leave out.
+  final List<StatementRow> missing;
+
+  /// How many Fincy would add.
+  int get toAdd => missing.length;
 
   /// Rows the reader could not check, never added.
   final int unreadable;
@@ -455,15 +459,20 @@ Future<StatementPreview> previewStatementRows(
     accountLast4: accountLast4,
     banks: banks,
   );
-  final present = planned.where((p) => p.present).length;
+  final missing = [
+    for (final p in planned)
+      if (!p.present) p.row,
+  ];
   return StatementPreview(
-    alreadyInFincy: present,
-    toAdd: planned.length - present,
+    alreadyInFincy: planned.length - missing.length,
+    missing: missing,
     unreadable: reading.unreadable,
   );
 }
 
-/// Adds the statement rows the ledger lacks and returns how many. The caller
+/// Adds the statement rows the ledger lacks and returns how many, except the
+/// ones in [leaveOut]: nothing is stored for those, so a later import of the
+/// same file offers them again. Matching still sees every row. The caller
 /// classifies afterwards. Rows go straight in: the import does its own
 /// matching against the ledger. A later message for the same payment finds
 /// the row through the cross channel match, which takes a statement row for a
@@ -475,6 +484,7 @@ Future<int> addStatementRows(
   required String bank,
   required String? accountLast4,
   required BankMatch banks,
+  Set<StatementRow> leaveOut = const {},
 }) => db.transaction(() async {
   final planned = await _plan(
     db,
@@ -490,7 +500,7 @@ Future<int> addStatementRows(
     // The alert of another bank's app that this line shows to be its payment.
     final alert = match != null && match.otherBank ? match.row : null;
     final at = p.addAt ?? alert?.occurredAt;
-    if (at == null) continue;
+    if (at == null || match == null && leaveOut.contains(p.row)) continue;
     final row = p.row;
     // The line is not added, so an unclear alert it matches must count.
     if (alert != null) await promoteConfirmed(db, alert.id, row.direction);

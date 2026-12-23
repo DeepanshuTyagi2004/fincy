@@ -151,4 +151,8 @@ abstract final class AskingTokens {
   /// The stack grows with large text up to this factor, then the card scrolls.
   static const double maxGrowth = 1.5;
   static const double buttonHeight = 48;
+  static const int buttonLines = 1;
+
+  /// Added to a label's length for its share of a one-row card.
+  static const int flexPad = 4;
 }
