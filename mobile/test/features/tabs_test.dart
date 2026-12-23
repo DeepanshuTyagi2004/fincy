@@ -462,7 +462,7 @@ void main() {
 
   group('budgets and splits', () {
     for (final (path, title, empty) in [
-      ('/splits', 'Splits', 'No splits yet'),
+      ('/splits', 'Splits', 'No open splits'),
     ]) {
       shellTest('$title shows its empty state and no numbers', (tester) async {
         final engine = await openEngine(tester, messages: sampleMessages);
