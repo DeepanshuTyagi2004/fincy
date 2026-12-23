@@ -162,6 +162,23 @@ void main() {
     expect(tester.getRect(find.byType(TxnTile)).width, Sizes.heroTile);
   });
 
+  for (final (method, icon) in [
+    (PaymentMethod.card, Icons.credit_card_outlined),
+    (PaymentMethod.other, Icons.receipt_long_outlined),
+  ]) {
+    testWidgets('hero with no initials to show says how it was paid: '
+        '${method.name}', (tester) async {
+      await _pump(
+        tester,
+        PaymentHero(
+          entry: entry(counterparty: '***', method: method),
+          showPills: false,
+        ),
+      );
+      expect(find.byIcon(icon), findsOneWidget);
+    });
+  }
+
   group('ViewOriginalSms', () {
     final button = find.byKey(const ValueKey('txn-view-sms'));
     List<Override> on(TargetPlatform p, {SourceSmsRef? source}) => [

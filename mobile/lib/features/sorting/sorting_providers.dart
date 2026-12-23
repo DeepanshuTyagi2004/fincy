@@ -7,7 +7,7 @@ import '../../app/clock.dart';
 import '../../app/format.dart';
 import '../../app/providers.dart';
 
-/// The payments Fincy asks about (this IST month and the 2 before it, #156),
+/// The payments Fincy asks about (this IST month and the one before it, #221),
 /// in the order to show them (engine order: recent first, snoozed last).
 /// Empty during the first read, and it never
 /// shows rows from a read that is still going (#115).
@@ -56,10 +56,10 @@ void _refreshAtIstMidnight(Ref ref, DateTime now) {
 /// as the insights `PeriodRange`).
 typedef QuestionPeriod = ({DateTime fromUtc, DateTime toUtc});
 
-/// The Just paid window: the start of the IST month 2 months back up to the
-/// start of the next IST month (this month and the 2 before it, #156).
+/// The Just paid window: the start of last IST month up to the start of the
+/// next IST month (this month and the one before it, #221).
 QuestionPeriod justPaidPeriod(DateTime nowUtc) => (
-  fromUtc: istMonthStartUtc(nowUtc, monthsBack: 2),
+  fromUtc: istMonthStartUtc(nowUtc, monthsBack: 1),
   toUtc: istMonthStartUtc(nowUtc, monthsBack: -1),
 );
 

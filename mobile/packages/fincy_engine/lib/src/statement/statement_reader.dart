@@ -3,6 +3,7 @@ import '../domain/money.dart';
 import '../domain/transaction.dart';
 import '../parse/bundle.dart';
 import '../parse/generic.dart';
+import '../reconcile/cross_channel.dart' show notCashNarration;
 
 /// One row read from a bank statement. Holds a payee read from statement
 /// text, so it is a plain class: no `toString` or `==` that could print it.
@@ -15,6 +16,7 @@ final class StatementRow {
     required this.payee,
     required this.reference,
     required this.positionInDay,
+    this.notCash = false,
   });
 
   /// The IST calendar day, as UTC midnight of that IST date.
@@ -28,6 +30,10 @@ final class StatementRow {
   /// 0-based order among the statement's rows of [day] (the anchor row and
   /// unreadable rows count, so the number does not move with a misread).
   final int positionInDay;
+
+  /// Its narration names a card purchase, mandate, cheque, loan instalment
+  /// or transfer: never cash from a machine.
+  final bool notCash;
 }
 
 /// What [readStatement] found in a statement's text.
@@ -312,6 +318,7 @@ StatementReading readStatement(List<String> pages, ParserBundle bundle) {
         payee: _upiPayee(text) ?? payeeIn(text),
         reference: referenceIn(text),
         positionInDay: position,
+        notCash: notCashNarration.hasMatch(text.trim()),
       ),
     );
   }
