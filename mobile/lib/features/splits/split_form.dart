@@ -594,11 +594,13 @@ class _SplitFormState extends ConsumerState<SplitForm> {
       setState(() {
         _busy = false;
         _notConnected = notConnected;
-        _error = sent
-            ? l10n.splitsAlreadySaved
-            : stale
-            ? l10n.splitPeopleChanged
-            : l10n.splitsSaveFailed;
+        _error =
+            outOfGroupMessage(l10n, e) ??
+            (sent
+                ? l10n.splitsAlreadySaved
+                : stale
+                ? l10n.splitPeopleChanged
+                : l10n.splitsSaveFailed);
       });
     }
   }

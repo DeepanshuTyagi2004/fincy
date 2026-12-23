@@ -125,9 +125,9 @@ describe('edit validation only on a real change', () => {
     const regroup = await send('patch', `/v1/splits/${made.body.id}`, a.id, {
       paise: 9000,
       shares: [
-        { userId: a.id, paise: 1000 },
+        { userId: a.id, paise: 4000 },
         { userId: b.id, paise: 4000 },
-        { userId: c.id, paise: 4000 },
+        { userId: c.id, paise: 1000 },
       ],
     });
     expect(regroup.status).toBe(200);

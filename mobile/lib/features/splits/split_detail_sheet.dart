@@ -22,6 +22,7 @@ import 'split_photos_row.dart';
 import 'split_receipt.dart';
 import 'splits_models.dart';
 import 'splits_repository.dart';
+import 'splits_widgets.dart';
 
 /// Opens one split as a bottom sheet: who paid, each share, who added and
 /// edited it, with Edit and Delete (none once it is deleted).
@@ -63,7 +64,9 @@ class SplitDetailSheet extends ConsumerStatefulWidget {
 
 class _SplitDetailSheetState extends ConsumerState<SplitDetailSheet> {
   bool _busy = false;
-  bool _failed = false;
+
+  /// Why the delete did not happen; null while there is nothing to say.
+  String? _error;
 
   Future<void> _edit(Expense e) async {
     final result = await showSplitDrawer(
@@ -99,7 +102,7 @@ class _SplitDetailSheetState extends ConsumerState<SplitDetailSheet> {
     if (!ok || !mounted) return;
     setState(() {
       _busy = true;
-      _failed = false;
+      _error = null;
     });
     try {
       await deleteSplitLinked(
@@ -107,11 +110,11 @@ class _SplitDetailSheetState extends ConsumerState<SplitDetailSheet> {
         ref.read(engineProvider),
         e.id,
       );
-    } on Object {
+    } on Object catch (e) {
       if (mounted) {
         setState(() {
           _busy = false;
-          _failed = true;
+          _error = outOfGroupMessage(l10n, e) ?? l10n.splitsErrorMessage;
         });
       }
       return;
@@ -156,7 +159,7 @@ class _SplitDetailSheetState extends ConsumerState<SplitDetailSheet> {
       expense: e,
       nameOf: nameOf,
       busy: _busy,
-      failed: _failed,
+      error: _error,
       onEdit: () => _edit(e),
       onShare: () => _share(e, nameOf),
       onDelete: () => _delete(e),
@@ -169,7 +172,7 @@ class _Detail extends StatelessWidget {
     required this.expense,
     required this.nameOf,
     required this.busy,
-    required this.failed,
+    required this.error,
     required this.onEdit,
     required this.onShare,
     required this.onDelete,
@@ -178,7 +181,7 @@ class _Detail extends StatelessWidget {
   final Expense expense;
   final String Function(String userId) nameOf;
   final bool busy;
-  final bool failed;
+  final String? error;
   final VoidCallback onEdit;
   final VoidCallback onShare;
   final VoidCallback onDelete;
@@ -223,12 +226,12 @@ class _Detail extends StatelessWidget {
             style: text.bodyMedium!.copyWith(color: colors.error),
           )
         else ...[
-          if (failed) ...[
+          if (error != null) ...[
             const SizedBox(height: Space.s12),
             Semantics(
               liveRegion: true,
               child: Text(
-                l10n.splitsErrorMessage,
+                error!,
                 style: text.bodyMedium!.copyWith(color: colors.error),
               ),
             ),

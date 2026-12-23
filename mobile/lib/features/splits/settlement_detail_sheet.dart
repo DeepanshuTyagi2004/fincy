@@ -172,7 +172,9 @@ class SettlementDetailSheet extends ConsumerStatefulWidget {
 
 class _SettlementDetailSheetState extends ConsumerState<SettlementDetailSheet> {
   bool _busy = false;
-  bool _failed = false;
+
+  /// Why the delete did not happen; null while there is nothing to say.
+  String? _error;
 
   Future<void> _delete() async {
     final l10n = AppLocalizations.of(context);
@@ -188,7 +190,7 @@ class _SettlementDetailSheetState extends ConsumerState<SettlementDetailSheet> {
     if (!ok || !mounted) return;
     setState(() {
       _busy = true;
-      _failed = false;
+      _error = null;
     });
     try {
       await deleteSettlementLinked(
@@ -196,11 +198,11 @@ class _SettlementDetailSheetState extends ConsumerState<SettlementDetailSheet> {
         ref.read(engineProvider),
         widget.settlement,
       );
-    } on Object {
+    } on Object catch (e) {
       if (mounted) {
         setState(() {
           _busy = false;
-          _failed = true;
+          _error = outOfGroupMessage(l10n, e) ?? l10n.settleDeleteFailed;
         });
       }
       return;
@@ -323,12 +325,12 @@ class _SettlementDetailSheetState extends ConsumerState<SettlementDetailSheet> {
             ),
           ),
         ],
-        if (_failed) ...[
+        if (_error != null) ...[
           const SizedBox(height: Space.s12),
           Semantics(
             liveRegion: true,
             child: Text(
-              l10n.settleDeleteFailed,
+              _error!,
               style: text.bodyMedium!.copyWith(color: colors.error),
             ),
           ),
