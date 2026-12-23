@@ -2,6 +2,8 @@ import 'package:fincy/features/insights/breakdown.dart';
 import 'package:fincy_engine/fincy_engine.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../support/entries.dart';
+
 LedgerEntry _spend(int id, int paise, String category, {DateTime? at}) =>
     LedgerEntry(
       id: id,
@@ -133,5 +135,33 @@ void main() {
       nowUtc: DateTime.utc(2026, 12, 15),
     );
     expect(slices.single.previous, const Paise(100));
+  });
+
+  test('a slice splits by subcategory, largest first and Not set last', () {
+    final slices = breakdown(
+      [
+        entry(id: 1, paise: 40000, category: 'transport', subcategory: 'auto'),
+        entry(id: 2, paise: 90000, category: 'transport', subcategory: 'cab'),
+        entry(id: 3, paise: 92000, category: 'transport'),
+        entry(
+          id: 4,
+          paise: 3,
+          category: 'transport',
+          subcategory: 'custom:gone',
+        ),
+        entry(id: 5, paise: 100, category: 'food'),
+      ],
+      year: 2026,
+      month: 12,
+      spent: true,
+      nowUtc: DateTime.utc(2026, 12, 15),
+    );
+    expect(slices.first.subcategories, [
+      (key: 'cab', amount: const Paise(90000)),
+      (key: 'auto', amount: const Paise(40000)),
+      (key: null, amount: const Paise(92003)),
+    ]);
+    // Nothing has a subcategory: no split.
+    expect(slices.last.subcategories, isEmpty);
   });
 }

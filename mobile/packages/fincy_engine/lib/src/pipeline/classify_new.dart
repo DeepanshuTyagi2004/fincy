@@ -63,6 +63,7 @@ Future<bool> classifyNew(
   final rowIds = byId.keys.toList();
 
   final decisions = await decisionsByTxn(db, rowIds);
+  final subcategories = await chosenSubcategories(db, rowIds);
   final templateIds = await templateIdsByTxn(db, rowIds);
   final appOnly = await notificationOnlyTxns(db, rowIds);
   final ambiguous = await ambiguousTxns(db, rowIds);
@@ -93,10 +94,8 @@ Future<bool> classifyNew(
         fromPaymentApp: appOnly.contains(r.id),
         mark: marks[r.id],
         merchant: merchantOf[r.id],
-        ruleCategory: resolver.ruleCategoryOf(
-          upiId: r.upiId,
-          counterparty: r.counterparty,
-        ),
+        userSubcategory: subcategories[r.id],
+        rule: resolver.ruleOf(upiId: r.upiId, counterparty: r.counterparty),
       ),
   ];
   final scanCategory = await _scanCategories(db, unscanned, fresh, nowUtc);

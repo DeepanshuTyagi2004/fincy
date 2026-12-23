@@ -458,6 +458,17 @@ void main() {
       );
     });
 
+    test('confirming with a pick keeps only the main category', () async {
+      final ids = await seedRides();
+      await engine.confirmPattern(
+        (await rides()).id,
+        category: 'transport/auto',
+      );
+      expect((await rides()).category, 'transport');
+      final entry = (await ledger()).firstWhere((e) => e.id == ids.first);
+      expect(entry.pick, 'transport');
+    });
+
     test('a confirmed pattern never overrides a per-payment fix', () async {
       final ids = await seedRides();
       await engine.confirmPattern((await rides()).id);

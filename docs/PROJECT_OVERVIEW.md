@@ -26,7 +26,7 @@ Shared spending is common (flatmates, trips, group dinners), but bill-splitting 
 
 ### Automatic categorisation
 
-- **Categorises spending.** Categories include food, groceries, transport, fuel, shopping, rent, utilities, subscriptions, personal transfers, investments and more. Users can add custom categories.
+- **Categorises spending.** Categories include food, groceries, transport, fuel, shopping, rent, utilities, subscriptions, personal transfers, investments and more. A category can have subcategories (Transport: auto, cab, metro). Users can add custom categories and subcategories.
 - **Learns the user's patterns and spending behaviour.** Fincy learns from each user's own corrections and history (who they pay, how much, when, how often) so that, over time, it categorises their spending without them stepping in. For a new kind of payment it asks first, then suggests, then categorises automatically once it is reliably accurate.
 - **Shared UPI ID category registry.** When enough users have categorised the same UPI ID the same way, other users get that category as a recommendation, or applied automatically once it is reliable. This mainly helps P2P and small-merchant payments that no merchant database covers. Once at least 5 distinct users have categorised a UPI ID, the user sees its top 5 categories with the percentage of users who chose each, and the top one is the recommendation. Only general spending categories (for example cab, groceries, food) are shared; sensitive categories (for example loan or medical) are never shared or shown. Contributing to and using the registry is opt-in. Only privacy-preserving identifiers and categories are shared, never amounts, times or who paid whom (see Guiding principles 5).
 

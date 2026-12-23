@@ -74,6 +74,7 @@ LedgerEntry ownEntry(LedgerEntry m) => LedgerEntry(
   counterparty: m.counterparty,
   upiId: m.upiId,
   category: m.category,
+  subcategory: m.subcategory,
   categorySource: m.categorySource,
   merchantName: m.merchantName,
   merchantId: m.merchantId,

@@ -9,6 +9,9 @@ import 'package:meta/meta.dart';
 import 'budgets/budgets.dart' as budgets_;
 import 'categories/custom_categories.dart' as custom_;
 import 'categories/custom_categories.dart' show CustomCategory;
+import 'categories/subcategories.dart' as subcategories_;
+import 'categories/subcategories.dart'
+    show CustomSubcategory, pickOf, subcategoryKeys;
 import 'classify/category_questions.dart';
 import 'classify/category_rank.dart';
 import 'classify/classifier.dart';
@@ -121,6 +124,7 @@ final class LedgerEntry {
     this.upiId,
     this.note,
     this.category = rules_.defaultCategory,
+    this.subcategory,
     this.categorySource = CategorySource.none,
     this.merchantName,
     this.merchantId,
@@ -165,6 +169,13 @@ final class LedgerEntry {
 
   /// The classifier's category; `other` when nothing matches.
   final String category;
+
+  /// The subcategory of [category], if any: a built-in key
+  /// ([subcategoryKeys]) or a `custom:` id.
+  final String? subcategory;
+
+  /// [category] and [subcategory] as one string (see [pickOf]).
+  String get pick => pickOf(category, subcategory);
 
   /// Who chose [category].
   final CategorySource categorySource;
@@ -455,7 +466,11 @@ final class FincyEngine {
     // Splits stored before cash entries existed (#203) get theirs once.
     final noCashYet = await _db.cursor(cashPartsAdded) == null;
     final oldPairs = await _db.cursor(pairNamesChecked) == null;
+    // Rows from before subcategories (v15) read plain until classified again.
+    // A ledger never classified has none.
+    final noSubsYet = await _db.cursor(subcategoriesFilled) == null;
     if (oldPatterns ||
+        noSubsYet && await _db.cursor(classifiedAt) != null ||
         oldPairs && await _db.hasTransferPairs() ||
         noCashYet && await _db.hasDecisionOfKind(decisionSplitShare) ||
         await _db.hasUnclassified() ||
@@ -466,6 +481,7 @@ final class FincyEngine {
     if (oldPatterns) await _db.markPatternsWithoutIds();
     if (noCashYet) await _db.setCursor(cashPartsAdded, 1);
     if (oldPairs) await _db.setCursor(pairNamesChecked, 1);
+    if (noSubsYet) await _db.setCursor(subcategoriesFilled, 1);
     await keepManualCategories();
     _classifiedChecked = true;
   }
@@ -479,7 +495,8 @@ final class FincyEngine {
     await _db.transaction(() async {
       final rows = await _db
           .customSelect(
-            'SELECT t.id AS id, c.category AS category FROM transactions t '
+            'SELECT t.id AS id, c.category AS category, '
+            'c.subcategory AS subcategory FROM transactions t '
             'JOIN txn_classification c ON c.txn_id = t.id '
             'WHERE t.direction = ?1 '
             'AND NOT EXISTS (SELECT 1 FROM txn_events e WHERE e.txn_id = t.id) '
@@ -496,6 +513,7 @@ final class FincyEngine {
           row.read<int>('id'),
           decisionCategory,
           row.read<String>('category'),
+          subcategory: row.readNullable<String>('subcategory'),
         );
       }
       await (_db.delete(
@@ -1985,8 +2003,8 @@ final class FincyEngine {
     reserved: reservedNames,
   );
 
-  /// Deletes a category; its payments, rules, pattern answers and budget move
-  /// to [moveTo] (default `other`).
+  /// Deletes a category and its subcategories; its payments, rules, pattern
+  /// answers and budget move to [moveTo] (default `other`).
   Future<void> deleteCategory(
     String id, {
     String moveTo = rules_.defaultCategory,
@@ -1995,13 +2013,54 @@ final class FincyEngine {
     await reclassify();
   }
 
+  /// The subcategories the user made, oldest first.
+  Future<List<CustomSubcategory>> customSubcategories() =>
+      subcategories_.listCustomSubcategories(_db);
+
+  /// [customSubcategories], again after every change.
+  Stream<List<CustomSubcategory>> watchCustomSubcategories() =>
+      subcategories_.watchCustomSubcategories(_db);
+
+  /// Makes a subcategory (`custom:<uuid>`) of the spending category
+  /// [category]. The name rules are those of [createCategory], unique within
+  /// the category; else a `CategoryException`.
+  Future<CustomSubcategory> createSubcategory({
+    required String category,
+    required String name,
+    Set<String> reservedNames = const {},
+  }) => subcategories_.createCustomSubcategory(
+    _db,
+    category: category,
+    name: name,
+    reserved: reservedNames,
+  );
+
+  /// Renames a subcategory; payments and rules keep it.
+  Future<void> renameSubcategory(
+    String id, {
+    required String name,
+    Set<String> reservedNames = const {},
+  }) => subcategories_.renameCustomSubcategory(
+    _db,
+    id,
+    name: name,
+    reserved: reservedNames,
+  );
+
+  /// Deletes a subcategory; its payments and rules stay in the category.
+  Future<void> deleteSubcategory(String id) async {
+    await subcategories_.deleteCustomSubcategory(_db, id);
+    await reclassify();
+  }
+
   Future<List<rules_.CategoryRule>> rules() => rules_.listRules(_db);
 
-  /// Always map [pattern] (payee name or UPI id) to [category]. With
-  /// [handledTxnId] (the today payment the user answered), that payment and
-  /// every other today payment of the same payee the rule now sorts are marked
-  /// handled in the same transaction, so none stays on the list or in the
-  /// alerts. [now] is for tests.
+  /// Always map [pattern] (payee name or UPI id) to [category], which may be
+  /// a pick with a subcategory (`transport/auto`). With [handledTxnId] (the
+  /// today payment the user answered), that payment and every other today
+  /// payment of the same payee the rule now sorts are marked handled in the
+  /// same transaction, so none stays on the list or in the alerts. [now] is
+  /// for tests.
   ///
   /// [correctedTxnId] (and [handledTxnId]) is the payment the user corrected:
   /// its own earlier choice, which outranks any rule, gives way to the rule.
@@ -2016,7 +2075,7 @@ final class FincyEngine {
     await _db.transaction(() async {
       await rules_.upsertRule(_db, pattern, category);
       for (final id in {?correctedTxnId, ?handledTxnId}) {
-        await _yieldToRule(id, pattern, category.trim().toLowerCase());
+        await _yieldToRule(id, pattern, category);
       }
       if (handledTxnId == null) return;
       final others = await _todayIdsOfPayee(pattern, (now ?? DateTime.now)());
@@ -2032,12 +2091,13 @@ final class FincyEngine {
 
   /// Drops the user's own category for [txnId] so the new rule applies to it.
   /// A rule matches the stored row, not a payee a scan supplied: where it
-  /// cannot match, the choice takes [category] instead.
-  Future<void> _yieldToRule(int txnId, String pattern, String category) async {
+  /// cannot match, the choice takes [pick] instead.
+  Future<void> _yieldToRule(int txnId, String pattern, String pick) async {
     if (!await _hasDecision(txnId, decisionCategory)) return;
     final row = await (_db.select(
       _db.transactions,
     )..where((t) => t.id.equals(txnId))).getSingle();
+    final (:category, :subcategory) = subcategories_.readPick(pick);
     final matches =
         rules_.RuleResolver([
           rules_.CategoryRule(
@@ -2047,7 +2107,14 @@ final class FincyEngine {
           ),
         ]).ruleCategoryOf(upiId: row.upiId, counterparty: row.counterparty) !=
         null;
-    if (!matches) return _storeDecision(txnId, decisionCategory, category);
+    if (!matches) {
+      return _storeDecision(
+        txnId,
+        decisionCategory,
+        category,
+        subcategory: subcategory,
+      );
+    }
     await _deleteCategoryDecision(txnId);
   }
 
@@ -2161,10 +2228,10 @@ final class FincyEngine {
   /// Records an expense the user typed in, and returns its ledger id.
   ///
   /// [label] is what the entry is called in the ledger (stored as its payee).
-  /// [category] is kept as the user's own decision on this entry: a rule on
-  /// the label would change every entry with that label. [bank] (default
-  /// [manualBank]) and [accountLast4] put it on a bank account. Throws
-  /// [ArgumentError] unless [amount] is positive.
+  /// [category] (or a pick with a subcategory) is kept as the user's own
+  /// decision on this entry: a rule on the label would change every entry with
+  /// that label. [bank] (default [manualBank]) and [accountLast4] put it on a
+  /// bank account. Throws [ArgumentError] unless [amount] is positive.
   Future<int> addManualExpense({
     required Paise amount,
     required DateTime occurredAt,
@@ -2175,6 +2242,7 @@ final class FincyEngine {
     String? note,
   }) async {
     _checkManualAmount(amount);
+    final pick = subcategories_.readPick(category);
     final id = await _db.transaction(() async {
       final id = await _addManualRow(
         Direction.debit,
@@ -2184,7 +2252,12 @@ final class FincyEngine {
         bank,
         accountLast4,
       );
-      await _storeDecision(id, decisionCategory, category.trim().toLowerCase());
+      await _storeDecision(
+        id,
+        decisionCategory,
+        pick.category,
+        subcategory: pick.subcategory,
+      );
       await _storeNote(id, note);
       return id;
     });
@@ -2543,15 +2616,16 @@ final class FincyEngine {
     await _decide(txnId, decisionTransfer, isTransfer.toString());
   }
 
-  /// The user's category for one payment; it beats every rule. A today
-  /// payment is also marked handled, in the same transaction. Throws
-  /// [ArgumentError] for an empty key, or a key of the wrong direction: a
-  /// credit takes only income categories, a debit only the others. A payee
-  /// rule ([upsertRule]) has no direction; the classifier ignores its key on a
+  /// The user's category for one payment, or a pick with a subcategory
+  /// (`transport/auto`); it beats every rule. A today payment is also marked
+  /// handled, in the same transaction. Throws [ArgumentError] for an empty
+  /// part, a subcategory of income, or a key of the wrong direction: a credit
+  /// takes only income categories, a debit only the others. A payee rule
+  /// ([upsertRule]) has no direction; the classifier ignores its key on a
   /// payment of the other direction.
   Future<void> setCategory(int txnId, String category) async {
-    final value = category.trim().toLowerCase();
-    if (value.isEmpty) throw ArgumentError.value(category, 'category', 'empty');
+    final pick = subcategories_.readPick(category);
+    final value = pick.category;
     // Sorting a cash entry sorts the split payment it belongs to.
     txnId = (await cashParts(_db))[txnId] ?? txnId;
     final row = await (_db.select(
@@ -2570,7 +2644,12 @@ final class FincyEngine {
       throw ArgumentError.value(category, 'category', 'wrong direction');
     }
     await _db.transaction(() async {
-      await _storeDecision(txnId, decisionCategory, value);
+      await _storeDecision(
+        txnId,
+        decisionCategory,
+        value,
+        subcategory: pick.subcategory,
+      );
       await markHandled(txnId, HandledHow.sorted);
     });
     await reclassify();
@@ -2758,13 +2837,19 @@ final class FincyEngine {
     await reclassify();
   }
 
-  Future<void> _storeDecision(int txnId, String kind, String value) => _db
+  Future<void> _storeDecision(
+    int txnId,
+    String kind,
+    String value, {
+    String? subcategory,
+  }) => _db
       .into(_db.userDecisions)
       .insert(
         UserDecisionsCompanion.insert(
           txnId: txnId,
           kind: kind,
           value: value,
+          subcategory: Value(subcategory),
           decidedAt: DateTime.now().toUtc(),
         ),
         mode: InsertMode.insertOrReplace,
@@ -2779,7 +2864,8 @@ final class FincyEngine {
           .map((rows) => [for (final p in rows) _candidateOf(p)]);
 
   /// Applies the pattern to every matching payment. [category] is required
-  /// when the candidate has none; it also overrides the suggested one.
+  /// when the candidate has none; it also overrides the suggested one. Of a
+  /// pick (`transport/auto`) only the main category is kept.
   Future<void> confirmPattern(String id, {String? category}) =>
       _answerPattern(id, PatternStatus.confirmed, category: category);
 
@@ -2800,7 +2886,10 @@ final class FincyEngine {
       _db,
       id,
       status,
-      category: category,
+      // Patterns have no subcategory, so a pick keeps its main category.
+      category: category == null
+          ? null
+          : subcategories_.readPick(category).category,
       nowUtc: DateTime.now().toUtc(),
     );
     await reclassify();
@@ -2985,7 +3074,7 @@ LedgerEntry _entryOf(
   int? cashPartOf,
   bool original = false,
 }) {
-  final ruleCategory = resolver.ruleCategoryOf(
+  final rule = resolver.ruleOf(
     upiId: row.upiId,
     counterparty: row.counterparty,
   );
@@ -3009,8 +3098,9 @@ LedgerEntry _entryOf(
     upiId: payee.upiId,
     method: PaymentMethod.values.byName(row.method),
     category: resolver.categoryOfRow(row, cls),
+    subcategory: cls == null ? rule?.subcategory : cls.subcategory,
     categorySource: cls == null
-        ? (ruleCategory == null ? CategorySource.none : CategorySource.userRule)
+        ? (rule == null ? CategorySource.none : CategorySource.userRule)
         : CategorySource.values.byName(cls.categorySource),
     merchantName: merchant?.name,
     merchantId: merchant?.id,

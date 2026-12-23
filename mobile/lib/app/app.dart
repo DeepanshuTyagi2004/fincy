@@ -325,8 +325,11 @@ class _FincyAppState extends ConsumerState<FincyApp>
 
   @override
   Widget build(BuildContext context) {
-    // Keeps `CustomCategories` current, and rebuilds the app on a rename.
-    ref.watch(customCategoriesProvider);
+    // Keeps `CustomCategories` and `CustomSubcategories` current, and rebuilds
+    // the app on a rename.
+    ref
+      ..watch(customCategoriesProvider)
+      ..watch(customSubcategoriesProvider);
     ref.listen(authStateProvider, (prev, next) {
       if (next is SignedOut) _held = null;
       if (next is Ready && prev is! Ready) {

@@ -180,6 +180,10 @@ void main() {
         engine.deleteCategory(c.id, moveTo: 'custom:nope'),
         CategoryProblem.unknown,
       );
+      await expectProblem(
+        engine.deleteCategory(c.id, moveTo: 'food/cafe'),
+        CategoryProblem.unknown,
+      );
       expect(await engine.customCategories(), hasLength(1));
     });
   });

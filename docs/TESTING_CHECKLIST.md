@@ -117,6 +117,12 @@ Scan to pay is switched off (#92, #94). Run these only if you turn it on again. 
 - [ ] **Gallery:** the Android photo picker flag is set, and the cached copy (and its folder when empty) is deleted after the read, on success and on failure.
 - [ ] **Permission states:** camera granted, denied, permanently denied and no camera hardware each show the right screen; the gallery route works without any permission.
 
+## Subcategories (unit and widget tests, #224)
+- [ ] **Store:** a pick sets category and subcategory; "Always" gives it to every payment of the payee, new ones included; a plain choice beats the merchant's; Undo restores; v1-v14 to v15 migration; deleting one leaves the plain category.
+- [ ] **Totals:** budgets, tips, Compare and month totals do not change with a subcategory.
+- [ ] **Pick:** chips open and close, "Just {category}", "+ Add", search, Yes keeps it (deck, notification, swipe).
+- [ ] **Show:** rows, payment page, filter with Not set, breakdown rows that sum to the slice and open their own payments, CSV column.
+
 ## Income categories (unit and widget tests)
 - [ ] **Direction:** a credit's category sheet lists only income categories (guess first, no scope switch, no New or Create row); a debit's sheet never lists them; `setCategory` rejects a wrong-direction key.
 - [ ] **Show:** a sorted credit shows the pill, why-line and row word; `other_income` or `other` with source none shows none and the row says Received; the CSV has the income category or a blank.

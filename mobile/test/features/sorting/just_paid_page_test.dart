@@ -25,6 +25,7 @@ import '../../support/profile_harness.dart';
 import '../../support/pump_fincy.dart';
 import '../../support/questions.dart';
 import '../../support/shell_harness.dart';
+import '../../support/pick_just.dart';
 
 Finder _labelled(String label) => find.byWidgetPredicate(
   (w) => w is Semantics && w.properties.label == label,
@@ -294,7 +295,7 @@ void main() {
       await _open(tester, _feed([_q(1), _q(2)]), reducedMotion: reduced);
       await tester.tap(find.byKey(const ValueKey('pill-change')));
       await tester.pumpAndSettle();
-      await tester.tap(find.byKey(const ValueKey('cat-groceries')));
+      await pickJust(tester, 'groceries');
       await check(tester);
       expect(find.byKey(const ValueKey('card-payee1')), findsNothing);
       expect(_text('1 card left'), findsOneWidget);
@@ -314,15 +315,15 @@ void main() {
       );
       await tester.tap(find.byKey(const ValueKey('pill-change')));
       await tester.pumpAndSettle();
-      await tester.tap(find.byKey(const ValueKey('cat-groceries')));
+      await pickJust(tester, 'groceries');
       await tester.pump(const Duration(milliseconds: 16));
       await tester.tap(
-        find.byKey(const ValueKey('cat-transport')).last,
+        find.byKey(const ValueKey('sub-groceries-dairy')).last,
         warnIfMissed: false,
       );
       await settleReal(tester);
       final rules = (await tester.runAsync(engine.rules))!;
-      expect(rules.map((r) => r.category), ['groceries']);
+      expect(rules.map((r) => r.pick), ['groceries']);
       expect(_text('1 card left'), findsOneWidget);
     });
 
@@ -376,10 +377,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('full-scope-1')));
     await tester.pumpAndSettle();
-    await _after(
-      tester,
-      () => tester.tap(find.byKey(const ValueKey('cat-groceries'))),
-    );
+    await _after(tester, () => pickJust(tester, 'groceries'));
     expect(_text('This Payee1 payment is Groceries.'), findsOneWidget);
     expect(find.byKey(const ValueKey('card-payee2')), findsOneWidget);
     expect(_text('1 card left'), findsOneWidget);
@@ -412,10 +410,7 @@ void main() {
     // Picking from the back answers it.
     await tester.tap(find.byKey(const ValueKey('pill-change')));
     await tester.pumpAndSettle();
-    final row = find.byKey(const ValueKey('cat-shopping'));
-    await tester.ensureVisible(row);
-    await tester.pumpAndSettle();
-    await _after(tester, () => tester.tap(row));
+    await _after(tester, () => pickJust(tester, 'shopping'));
     expect(
       _text('Payee1 is Shopping. Every Payee1 payment from now on.'),
       findsOneWidget,
@@ -728,10 +723,7 @@ void main() {
     await tester.runAsync(engine.close);
     await tester.tap(find.byKey(const ValueKey('pill-change')));
     await tester.pumpAndSettle();
-    final row = find.byKey(const ValueKey('cat-groceries'));
-    await tester.ensureVisible(row);
-    await tester.pumpAndSettle();
-    await _after(tester, () => tester.tap(row));
+    await _after(tester, () => pickJust(tester, 'groceries'));
     expect(tester.takeException(), isNotNull);
     final back = find.byKey(const ValueKey('full-back-button'));
     await tester.ensureVisible(back);

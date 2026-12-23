@@ -9,6 +9,7 @@ import 'categories.dart';
 import 'format.dart';
 import 'key_store.dart';
 import 'ledger_gate.dart';
+import 'subcategories.dart';
 
 /// Overridden at start with the opened engine.
 final engineProvider = Provider<FincyEngine>(
@@ -23,6 +24,16 @@ final nowProvider = Provider<DateTime>((ref) => DateTime.now().toUtc());
 final customCategoriesProvider = StreamProvider<List<CustomCategory>>(
   (ref) => ref.watch(engineProvider).watchCustomCategories().map((all) {
     CustomCategories.replace(all);
+    return all;
+  }),
+  retry: (_, _) => null,
+);
+
+/// The subcategories the user made, kept in [CustomSubcategories] as
+/// [customCategoriesProvider] keeps the categories.
+final customSubcategoriesProvider = StreamProvider<List<CustomSubcategory>>(
+  (ref) => ref.watch(engineProvider).watchCustomSubcategories().map((all) {
+    CustomSubcategories.replace(all);
     return all;
   }),
   retry: (_, _) => null,

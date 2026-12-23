@@ -72,11 +72,13 @@ final class ClassInput {
     this.counterparty,
     this.upiId,
     this.userCategory,
+    this.userSubcategory,
     this.userTransfer,
     this.excluded = false,
     this.mark,
     this.merchant,
     this.ruleCategory,
+    this.ruleSubcategory,
     this.scanCategory,
     this.group,
     this.creditHint,
@@ -96,6 +98,9 @@ final class ClassInput {
   /// The user's category for this one payment.
   final String? userCategory;
 
+  /// The subcategory the user gave with [userCategory].
+  final String? userSubcategory;
+
   /// The user's transfer decision: true marks it, false undoes a detection.
   final bool? userTransfer;
 
@@ -109,6 +114,9 @@ final class ClassInput {
 
   /// The category of the user's payee rule, if one matches.
   final String? ruleCategory;
+
+  /// The subcategory of that rule.
+  final String? ruleSubcategory;
 
   /// The category from the MCC of a scan that matched this payment.
   final String? scanCategory;
@@ -138,11 +146,13 @@ final class ClassInput {
     counterparty: counterparty,
     upiId: upiId,
     userCategory: userCategory,
+    userSubcategory: userSubcategory,
     userTransfer: userTransfer,
     excluded: excluded,
     mark: mark,
     merchant: merchant,
     ruleCategory: ruleCategory,
+    ruleSubcategory: ruleSubcategory,
     scanCategory: scanCategory ?? this.scanCategory,
     group: group ?? this.group,
     creditHint: creditHint,
@@ -156,6 +166,7 @@ final class ClassResult {
     required this.ledgerClass,
     required this.category,
     required this.source,
+    this.subcategory,
     this.merchantId,
     this.patternId,
     this.transferKind,
@@ -164,6 +175,9 @@ final class ClassResult {
 
   final LedgerClass ledgerClass;
   final String category;
+
+  /// From whoever chose [category]; null: none.
+  final String? subcategory;
   final CategorySource source;
   final String? merchantId;
   final String? patternId;
@@ -254,16 +268,21 @@ ClassResult classify(
   final mark = _effectiveMark(i);
   final ledgerClass = effectiveClass(i);
   final merchant = i.merchant;
-  ClassResult result(String category, CategorySource source, {String? id}) =>
-      ClassResult(
-        ledgerClass: ledgerClass,
-        category: category,
-        source: source,
-        merchantId: merchant?.id,
-        patternId: id,
-        transferKind: mark?.kind,
-        linkedTxnId: mark?.linkedId,
-      );
+  ClassResult result(
+    String category,
+    CategorySource source, {
+    String? id,
+    String? sub,
+  }) => ClassResult(
+    ledgerClass: ledgerClass,
+    category: category,
+    subcategory: sub,
+    source: source,
+    merchantId: merchant?.id,
+    patternId: id,
+    transferKind: mark?.kind,
+    linkedTxnId: mark?.linkedId,
+  );
 
   final isIncome = ledgerClass == LedgerClass.income;
   // A key's direction is the payment's own (a clubbed anchor's is its net's),
@@ -271,10 +290,12 @@ ClassResult classify(
   final isCredit = (i.group?.direction ?? i.direction) == Direction.credit;
   bool fits(String key) => incomeCategoryKeys.contains(key) == isCredit;
   final user = i.userCategory;
-  if (user != null && fits(user)) return result(user, CategorySource.userTxn);
+  if (user != null && fits(user)) {
+    return result(user, CategorySource.userTxn, sub: i.userSubcategory);
+  }
   final rule = i.ruleCategory;
   if (rule != null && fits(rule)) {
-    return result(rule, CategorySource.userRule);
+    return result(rule, CategorySource.userRule, sub: i.ruleSubcategory);
   }
   if (mark != null) return result(transferCategory, CategorySource.transfer);
   if (isIncome) {
@@ -304,7 +325,11 @@ ClassResult classify(
   final scan = i.scanCategory;
   if (scan != null) return result(scan, CategorySource.scan);
   if (merchant != null) {
-    return result(merchant.category, CategorySource.merchant);
+    return result(
+      merchant.category,
+      CategorySource.merchant,
+      sub: merchant.subcategory,
+    );
   }
   final txn = patternTxnOf(i)!;
   for (final p in patterns) {

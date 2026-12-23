@@ -5,6 +5,7 @@
    "id": "swiggy",
    "name": "Swiggy",
    "category": "food",
+   "subcategory": "delivery",
    "color": "#FC8019",
    "aliases": [
     "SWIGGY"
@@ -18,6 +19,7 @@
    "parent": "swiggy",
    "name": "Swiggy Instamart",
    "category": "groceries",
+   "subcategory": "quick_delivery",
    "color": "#FC8019",
    "aliases": [
     "SWIGGY INSTAMART",
@@ -32,6 +34,7 @@
    "id": "zomato",
    "name": "Zomato",
    "category": "food",
+   "subcategory": "delivery",
    "color": "#E23744",
    "aliases": [
     "ZOMATO"
@@ -55,6 +58,7 @@
    "id": "eatsure",
    "name": "EatSure",
    "category": "food",
+   "subcategory": "delivery",
    "color": "#6B2FA3",
    "aliases": [
     "EATSURE",
@@ -171,6 +175,7 @@
    "id": "starbucks",
    "name": "Starbucks",
    "category": "food",
+   "subcategory": "cafe",
    "color": "#00704A",
    "aliases": [
     "STARBUCKS",
@@ -184,6 +189,7 @@
    "id": "cafecoffeeday",
    "name": "Cafe Coffee Day",
    "category": "food",
+   "subcategory": "cafe",
    "color": "#8B1C2C",
    "aliases": [
     "CAFE COFFEE DAY",
@@ -197,6 +203,7 @@
    "id": "barista",
    "name": "Barista",
    "category": "food",
+   "subcategory": "cafe",
    "aliases": [
     "BARISTA"
    ],
@@ -208,6 +215,7 @@
    "id": "chaayos",
    "name": "Chaayos",
    "category": "food",
+   "subcategory": "cafe",
    "aliases": [
     "CHAAYOS"
    ],
@@ -219,6 +227,7 @@
    "id": "chaipoint",
    "name": "Chai Point",
    "category": "food",
+   "subcategory": "cafe",
    "aliases": [
     "CHAI POINT"
    ],
@@ -299,6 +308,7 @@
    "id": "faasos",
    "name": "Faasos",
    "category": "food",
+   "subcategory": "delivery",
    "aliases": [
     "FAASOS"
    ],
@@ -448,6 +458,7 @@
    "parent": "zomato",
    "name": "Blinkit",
    "category": "groceries",
+   "subcategory": "quick_delivery",
    "color": "#F8CB46",
    "aliases": [
     "BLINKIT",
@@ -463,6 +474,7 @@
    "id": "zepto",
    "name": "Zepto",
    "category": "groceries",
+   "subcategory": "quick_delivery",
    "color": "#5B2A86",
    "aliases": [
     "ZEPTO",
@@ -1057,6 +1069,7 @@
    "id": "caratlane",
    "name": "CaratLane",
    "category": "shopping",
+   "subcategory": "jewellery",
    "color": "#8B1F5C",
    "aliases": [
     "CARATLANE"
@@ -1258,6 +1271,7 @@
    "id": "meru",
    "name": "Meru Cabs",
    "category": "transport",
+   "subcategory": "cab",
    "color": "#FFD200",
    "aliases": [
     "MERU",
@@ -1310,6 +1324,7 @@
    "id": "dmrc",
    "name": "Delhi Metro",
    "category": "transport",
+   "subcategory": "metro",
    "color": "#D32027",
    "aliases": [
     "DELHI METRO",
@@ -1324,6 +1339,7 @@
    "id": "bmrcl",
    "name": "Namma Metro",
    "category": "transport",
+   "subcategory": "metro",
    "color": "#8B2C8F",
    "aliases": [
     "BMRCL",
@@ -1338,6 +1354,7 @@
    "id": "chennai_metro",
    "name": "Chennai Metro",
    "category": "transport",
+   "subcategory": "metro",
    "aliases": [
     "CHENNAI METRO",
     "CMRL"
@@ -1350,6 +1367,7 @@
    "id": "mumbai_metro",
    "name": "Mumbai Metro",
    "category": "transport",
+   "subcategory": "metro",
    "aliases": [
     "MUMBAI METRO",
     "MMRDA",
@@ -1363,6 +1381,7 @@
    "id": "hyd_metro",
    "name": "Hyderabad Metro",
    "category": "transport",
+   "subcategory": "metro",
    "aliases": [
     "HYDERABAD METRO",
     "L T METRO"
@@ -1375,6 +1394,7 @@
    "id": "kochi_metro",
    "name": "Kochi Metro",
    "category": "transport",
+   "subcategory": "metro",
    "aliases": [
     "KOCHI METRO",
     "KMRL"
@@ -1399,6 +1419,7 @@
    "id": "bmtc",
    "name": "BMTC",
    "category": "transport",
+   "subcategory": "bus",
    "color": "#D12A2A",
    "aliases": [
     "BMTC"
@@ -1411,6 +1432,7 @@
    "id": "ksrtc",
    "name": "KSRTC",
    "category": "transport",
+   "subcategory": "bus",
    "aliases": [
     "KSRTC"
    ],
@@ -1422,6 +1444,7 @@
    "id": "msrtc",
    "name": "MSRTC",
    "category": "transport",
+   "subcategory": "bus",
    "aliases": [
     "MSRTC"
    ],
@@ -1433,6 +1456,7 @@
    "id": "tsrtc",
    "name": "TSRTC",
    "category": "transport",
+   "subcategory": "bus",
    "aliases": [
     "TSRTC"
    ],
@@ -1444,6 +1468,7 @@
    "id": "upsrtc",
    "name": "UPSRTC",
    "category": "transport",
+   "subcategory": "bus",
    "aliases": [
     "UPSRTC"
    ],
@@ -1455,6 +1480,7 @@
    "id": "nhai_fastag",
    "name": "FASTag",
    "category": "transport",
+   "subcategory": "parking_toll",
    "aliases": [
     "FASTAG",
     "NHAI",
@@ -1482,6 +1508,7 @@
    "id": "onecard_transit",
    "name": "Chalo",
    "category": "transport",
+   "subcategory": "bus",
    "aliases": [
     "CHALO"
    ],
@@ -1841,6 +1868,7 @@
    "id": "bescom",
    "name": "BESCOM",
    "category": "utilities",
+   "subcategory": "electricity",
    "aliases": [
     "BESCOM"
    ],
@@ -1852,6 +1880,7 @@
    "id": "tneb",
    "name": "TNEB",
    "category": "utilities",
+   "subcategory": "electricity",
    "aliases": [
     "TNEB",
     "TANGEDCO",
@@ -1866,6 +1895,7 @@
    "id": "msedcl",
    "name": "MSEDCL",
    "category": "utilities",
+   "subcategory": "electricity",
    "aliases": [
     "MSEDCL",
     "MAHAVITARAN"
@@ -1878,6 +1908,7 @@
    "id": "adani_elec",
    "name": "Adani Electricity",
    "category": "utilities",
+   "subcategory": "electricity",
    "aliases": [
     "ADANI ELECTRICITY"
    ],
@@ -1889,6 +1920,7 @@
    "id": "bses",
    "name": "BSES",
    "category": "utilities",
+   "subcategory": "electricity",
    "aliases": [
     "BSES",
     "BSES RAJDHANI",
@@ -1902,6 +1934,7 @@
    "id": "tatapower",
    "name": "Tata Power",
    "category": "utilities",
+   "subcategory": "electricity",
    "aliases": [
     "TATA POWER",
     "TATA POWER DDL"
@@ -1914,6 +1947,7 @@
    "id": "torrent_power",
    "name": "Torrent Power",
    "category": "utilities",
+   "subcategory": "electricity",
    "aliases": [
     "TORRENT POWER"
    ],
@@ -1925,6 +1959,7 @@
    "id": "cesc",
    "name": "CESC",
    "category": "utilities",
+   "subcategory": "electricity",
    "aliases": [
     "CESC"
    ],
@@ -1936,6 +1971,7 @@
    "id": "uppcl",
    "name": "UPPCL",
    "category": "utilities",
+   "subcategory": "electricity",
    "aliases": [
     "UPPCL"
    ],
@@ -1947,6 +1983,7 @@
    "id": "kseb",
    "name": "KSEB",
    "category": "utilities",
+   "subcategory": "electricity",
    "aliases": [
     "KSEB"
    ],
@@ -1958,6 +1995,7 @@
    "id": "apspdcl",
    "name": "APSPDCL",
    "category": "utilities",
+   "subcategory": "electricity",
    "aliases": [
     "APSPDCL",
     "APEPDCL",
@@ -1972,6 +2010,7 @@
    "id": "igl",
    "name": "Indraprastha Gas",
    "category": "utilities",
+   "subcategory": "gas",
    "aliases": [
     "INDRAPRASTHA",
     "IGL"
@@ -1985,6 +2024,7 @@
    "id": "mgl",
    "name": "Mahanagar Gas",
    "category": "utilities",
+   "subcategory": "gas",
    "aliases": [
     "MAHANAGAR GAS",
     "MGL"
@@ -1997,6 +2037,7 @@
    "id": "gujarat_gas",
    "name": "Gujarat Gas",
    "category": "utilities",
+   "subcategory": "gas",
    "aliases": [
     "GUJARAT GAS"
    ],
@@ -2008,6 +2049,7 @@
    "id": "lpg",
    "name": "LPG gas cylinder",
    "category": "utilities",
+   "subcategory": "gas",
    "aliases": [
     "HP GAS",
     "BHARAT GAS",
@@ -2023,6 +2065,7 @@
    "id": "jal_board",
    "name": "Water bill",
    "category": "utilities",
+   "subcategory": "water",
    "aliases": [
     "DELHI JAL BOARD",
     "BWSSB",
@@ -2119,6 +2162,7 @@
    "id": "netflix",
    "name": "Netflix",
    "category": "subscriptions",
+   "subcategory": "video",
    "color": "#E50914",
    "aliases": [
     "NETFLIX"
@@ -2131,6 +2175,7 @@
    "id": "jiohotstar",
    "name": "JioHotstar",
    "category": "subscriptions",
+   "subcategory": "video",
    "color": "#0C2B6E",
    "aliases": [
     "JIOHOTSTAR",
@@ -2164,6 +2209,7 @@
    "id": "spotify",
    "name": "Spotify",
    "category": "subscriptions",
+   "subcategory": "music",
    "color": "#1DB954",
    "aliases": [
     "SPOTIFY"
@@ -2241,6 +2287,7 @@
    "id": "sonyliv",
    "name": "SonyLIV",
    "category": "subscriptions",
+   "subcategory": "video",
    "color": "#1A1A5E",
    "aliases": [
     "SONYLIV",
@@ -2254,6 +2301,7 @@
    "id": "zee5",
    "name": "ZEE5",
    "category": "subscriptions",
+   "subcategory": "video",
    "color": "#8230C6",
    "aliases": [
     "ZEE5",
@@ -2267,6 +2315,7 @@
    "id": "jiocinema",
    "name": "JioCinema",
    "category": "subscriptions",
+   "subcategory": "video",
    "color": "#C6007E",
    "aliases": [
     "JIOCINEMA",
@@ -2280,6 +2329,7 @@
    "id": "voot",
    "name": "Voot",
    "category": "subscriptions",
+   "subcategory": "video",
    "aliases": [
     "VOOT"
    ],
@@ -2291,6 +2341,7 @@
    "id": "mxplayer",
    "name": "MX Player",
    "category": "subscriptions",
+   "subcategory": "video",
    "aliases": [
     "MX PLAYER"
    ],
@@ -2302,6 +2353,7 @@
    "id": "altbalaji",
    "name": "ALTBalaji",
    "category": "subscriptions",
+   "subcategory": "video",
    "aliases": [
     "ALTBALAJI",
     "ALT BALAJI"
@@ -2314,6 +2366,7 @@
    "id": "sunnxt",
    "name": "Sun NXT",
    "category": "subscriptions",
+   "subcategory": "video",
    "aliases": [
     "SUN NXT",
     "SUNNXT"
@@ -2326,6 +2379,7 @@
    "id": "hoichoi",
    "name": "Hoichoi",
    "category": "subscriptions",
+   "subcategory": "video",
    "aliases": [
     "HOICHOI"
    ],
@@ -2337,6 +2391,7 @@
    "id": "aha",
    "name": "aha",
    "category": "subscriptions",
+   "subcategory": "video",
    "aliases": [
     "AHA VIDEO"
    ],
@@ -2348,6 +2403,7 @@
    "id": "gaana",
    "name": "Gaana",
    "category": "subscriptions",
+   "subcategory": "music",
    "color": "#E72C30",
    "aliases": [
     "GAANA"
@@ -2361,6 +2417,7 @@
    "id": "jiosaavn",
    "name": "JioSaavn",
    "category": "subscriptions",
+   "subcategory": "music",
    "color": "#2BC5B4",
    "aliases": [
     "JIOSAAVN",
@@ -2375,6 +2432,7 @@
    "id": "wynk",
    "name": "Wynk Music",
    "category": "subscriptions",
+   "subcategory": "music",
    "color": "#EE2B33",
    "aliases": [
     "WYNK"
@@ -2812,6 +2870,7 @@
    "id": "pvr",
    "name": "PVR INOX",
    "category": "entertainment",
+   "subcategory": "movies",
    "color": "#D6001C",
    "aliases": [
     "PVR",
@@ -2828,6 +2887,7 @@
    "id": "cinepolis",
    "name": "Cinepolis",
    "category": "entertainment",
+   "subcategory": "movies",
    "aliases": [
     "CINEPOLIS"
    ],
@@ -2839,6 +2899,7 @@
    "id": "miraj",
    "name": "Miraj Cinemas",
    "category": "entertainment",
+   "subcategory": "movies",
    "aliases": [
     "MIRAJ CINEMAS"
    ],
@@ -3150,6 +3211,7 @@
    "id": "zingbus",
    "name": "Zingbus",
    "category": "travel",
+   "subcategory": "bus",
    "aliases": [
     "ZINGBUS"
    ],
@@ -3161,6 +3223,7 @@
    "id": "intrcity",
    "name": "IntrCity SmartBus",
    "category": "travel",
+   "subcategory": "bus",
    "aliases": [
     "INTRCITY"
    ],
@@ -3172,6 +3235,7 @@
    "id": "flixbus",
    "name": "FlixBus",
    "category": "travel",
+   "subcategory": "bus",
    "aliases": [
     "FLIXBUS"
    ],
@@ -3183,6 +3247,7 @@
    "id": "indigo",
    "name": "IndiGo",
    "category": "travel",
+   "subcategory": "flights",
    "color": "#1B0088",
    "aliases": [
     "INDIGO",
@@ -3197,6 +3262,7 @@
    "id": "airindia",
    "name": "Air India",
    "category": "travel",
+   "subcategory": "flights",
    "color": "#D71920",
    "aliases": [
     "AIR INDIA",
@@ -3211,6 +3277,7 @@
    "id": "spicejet",
    "name": "SpiceJet",
    "category": "travel",
+   "subcategory": "flights",
    "color": "#D9202C",
    "aliases": [
     "SPICEJET",
@@ -3224,6 +3291,7 @@
    "id": "akasa",
    "name": "Akasa Air",
    "category": "travel",
+   "subcategory": "flights",
    "color": "#FF6200",
    "aliases": [
     "AKASA AIR",
@@ -3238,6 +3306,7 @@
    "id": "vistara",
    "name": "Vistara",
    "category": "travel",
+   "subcategory": "flights",
    "color": "#4B1D3F",
    "aliases": [
     "VISTARA"
@@ -3250,6 +3319,7 @@
    "id": "airasia",
    "name": "AirAsia",
    "category": "travel",
+   "subcategory": "flights",
    "color": "#FF0000",
    "aliases": [
     "AIRASIA",
@@ -3263,6 +3333,7 @@
    "id": "oyo",
    "name": "OYO",
    "category": "travel",
+   "subcategory": "hotels",
    "color": "#EE2E24",
    "aliases": [
     "OYO",
@@ -3313,6 +3384,7 @@
    "id": "tajhotels",
    "name": "Taj Hotels",
    "category": "travel",
+   "subcategory": "hotels",
    "color": "#B08D57",
    "aliases": [
     "TAJ HOTELS",
@@ -3326,6 +3398,7 @@
    "id": "treebo",
    "name": "Treebo",
    "category": "travel",
+   "subcategory": "hotels",
    "aliases": [
     "TREEBO"
    ],
@@ -3337,6 +3410,7 @@
    "id": "fabhotels",
    "name": "FabHotels",
    "category": "travel",
+   "subcategory": "hotels",
    "aliases": [
     "FABHOTELS",
     "FAB HOTELS"
@@ -3491,6 +3565,7 @@
    "id": "thyrocare",
    "name": "Thyrocare",
    "category": "health",
+   "subcategory": "tests",
    "aliases": [
     "THYROCARE"
    ],
@@ -3502,6 +3577,7 @@
    "id": "metropolis",
    "name": "Metropolis",
    "category": "health",
+   "subcategory": "tests",
    "aliases": [
     "METROPOLIS"
    ],
@@ -3526,6 +3602,7 @@
    "id": "healthians",
    "name": "Healthians",
    "category": "health",
+   "subcategory": "tests",
    "aliases": [
     "HEALTHIANS"
    ],
@@ -3537,6 +3614,7 @@
    "id": "orangehealth",
    "name": "Orange Health",
    "category": "health",
+   "subcategory": "tests",
    "aliases": [
     "ORANGE HEALTH"
    ],
@@ -3548,6 +3626,7 @@
    "id": "fortis",
    "name": "Fortis",
    "category": "health",
+   "subcategory": "hospital",
    "color": "#0072BC",
    "aliases": [
     "FORTIS",
@@ -3561,6 +3640,7 @@
    "id": "maxhealthcare",
    "name": "Max Healthcare",
    "category": "health",
+   "subcategory": "hospital",
    "aliases": [
     "MAX HEALTHCARE",
     "MAX HOSPITAL"
@@ -3585,6 +3665,7 @@
    "id": "narayana",
    "name": "Narayana Health",
    "category": "health",
+   "subcategory": "hospital",
    "aliases": [
     "NARAYANA HEALTH",
     "NARAYANA HRUDAYALAYA"
@@ -3598,6 +3679,7 @@
    "id": "aiims",
    "name": "AIIMS",
    "category": "health",
+   "subcategory": "hospital",
    "aliases": [
     "AIIMS"
    ],
@@ -3609,6 +3691,7 @@
    "id": "medanta",
    "name": "Medanta",
    "category": "health",
+   "subcategory": "hospital",
    "aliases": [
     "MEDANTA"
    ],
@@ -3620,6 +3703,7 @@
    "id": "cloudnine",
    "name": "Cloudnine",
    "category": "health",
+   "subcategory": "hospital",
    "aliases": [
     "CLOUDNINE"
    ],
@@ -3631,6 +3715,7 @@
    "id": "wellness_forever",
    "name": "Wellness Forever",
    "category": "health",
+   "subcategory": "medicine",
    "aliases": [
     "WELLNESS FOREVER"
    ],
@@ -3989,6 +4074,7 @@
    "id": "lic",
    "name": "LIC",
    "category": "insurance",
+   "subcategory": "life",
    "color": "#FFC20E",
    "aliases": [
     "LIC",
@@ -4005,6 +4091,7 @@
    "id": "hdfclife",
    "name": "HDFC Life",
    "category": "insurance",
+   "subcategory": "life",
    "color": "#004C8F",
    "aliases": [
     "HDFC LIFE"
@@ -4030,6 +4117,7 @@
    "id": "sbilife",
    "name": "SBI Life",
    "category": "insurance",
+   "subcategory": "life",
    "color": "#1C69B0",
    "aliases": [
     "SBI LIFE"
@@ -4042,6 +4130,7 @@
    "id": "maxlife",
    "name": "Max Life",
    "category": "insurance",
+   "subcategory": "life",
    "aliases": [
     "MAX LIFE",
     "AXIS MAX LIFE"
@@ -4054,6 +4143,7 @@
    "id": "tataaia",
    "name": "Tata AIA",
    "category": "insurance",
+   "subcategory": "life",
    "aliases": [
     "TATA AIA"
    ],
@@ -4076,6 +4166,7 @@
    "id": "starhealth",
    "name": "Star Health",
    "category": "insurance",
+   "subcategory": "health",
    "color": "#1B5E9B",
    "aliases": [
     "STAR HEALTH"
@@ -4088,6 +4179,7 @@
    "id": "carehealth",
    "name": "Care Health Insurance",
    "category": "insurance",
+   "subcategory": "health",
    "aliases": [
     "CARE HEALTH",
     "RELIGARE HEALTH"
@@ -4100,6 +4192,7 @@
    "id": "niva",
    "name": "Niva Bupa",
    "category": "insurance",
+   "subcategory": "health",
    "aliases": [
     "NIVA BUPA",
     "MAX BUPA"
@@ -4492,6 +4585,7 @@
    "id": "zoomcar",
    "name": "Zoomcar",
    "category": "transport",
+   "subcategory": "rental",
    "color": "#0EBB6F",
    "aliases": [
     "ZOOMCAR"
@@ -4570,6 +4664,7 @@
    "id": "tim_hortons",
    "name": "Tim Hortons",
    "category": "food",
+   "subcategory": "cafe",
    "aliases": [
     "TIM HORTONS"
    ],
@@ -4579,6 +4674,7 @@
    "id": "costa_coffee",
    "name": "Costa Coffee",
    "category": "food",
+   "subcategory": "cafe",
    "aliases": [
     "COSTA COFFEE"
    ],
@@ -4588,6 +4684,7 @@
    "id": "blue_tokai",
    "name": "Blue Tokai",
    "category": "food",
+   "subcategory": "cafe",
    "aliases": [
     "BLUE TOKAI"
    ],
@@ -4597,6 +4694,7 @@
    "id": "third_wave_coffee",
    "name": "Third Wave Coffee",
    "category": "food",
+   "subcategory": "cafe",
    "aliases": [
     "THIRD WAVE COFFEE"
    ],
@@ -4606,6 +4704,7 @@
    "id": "chai_sutta_bar",
    "name": "Chai Sutta Bar",
    "category": "food",
+   "subcategory": "cafe",
    "aliases": [
     "CHAI SUTTA BAR"
    ],
@@ -5346,6 +5445,7 @@
    "id": "dunzo_daily",
    "name": "Dunzo Daily",
    "category": "groceries",
+   "subcategory": "quick_delivery",
    "aliases": [
     "DUNZO DAILY"
    ],
@@ -5355,6 +5455,7 @@
    "id": "bb_now",
    "name": "Bb Now",
    "category": "groceries",
+   "subcategory": "quick_delivery",
    "aliases": [
     "BB NOW"
    ],
@@ -5365,6 +5466,7 @@
    "parent": "flipkart",
    "name": "Flipkart Minutes",
    "category": "groceries",
+   "subcategory": "quick_delivery",
    "aliases": [
     "FLIPKART MINUTES"
    ],
@@ -5385,6 +5487,7 @@
    "parent": "amazon",
    "name": "Amazon Now",
    "category": "groceries",
+   "subcategory": "quick_delivery",
    "aliases": [
     "AMAZON NOW"
    ],
@@ -5557,6 +5660,7 @@
    "id": "malabar_gold",
    "name": "Malabar Gold",
    "category": "shopping",
+   "subcategory": "jewellery",
    "aliases": [
     "MALABAR GOLD"
    ],
@@ -5566,6 +5670,7 @@
    "id": "kalyan_jewellers",
    "name": "Kalyan Jewellers",
    "category": "shopping",
+   "subcategory": "jewellery",
    "aliases": [
     "KALYAN JEWELLERS"
    ],
@@ -5575,6 +5680,7 @@
    "id": "joyalukkas",
    "name": "Joyalukkas",
    "category": "shopping",
+   "subcategory": "jewellery",
    "aliases": [
     "JOYALUKKAS"
    ],
@@ -5584,6 +5690,7 @@
    "id": "senco_gold",
    "name": "Senco Gold",
    "category": "shopping",
+   "subcategory": "jewellery",
    "aliases": [
     "SENCO GOLD"
    ],
@@ -5593,6 +5700,7 @@
    "id": "pc_jeweller",
    "name": "PC Jeweller",
    "category": "shopping",
+   "subcategory": "jewellery",
    "aliases": [
     "PC JEWELLER"
    ],
@@ -5602,6 +5710,7 @@
    "id": "pn_gadgil",
    "name": "PN Gadgil",
    "category": "shopping",
+   "subcategory": "jewellery",
    "aliases": [
     "PN GADGIL"
    ],
@@ -5611,6 +5720,7 @@
    "id": "bluestone",
    "name": "Bluestone",
    "category": "shopping",
+   "subcategory": "jewellery",
    "aliases": [
     "BLUESTONE"
    ],
@@ -5620,6 +5730,7 @@
    "id": "melorra",
    "name": "Melorra",
    "category": "shopping",
+   "subcategory": "jewellery",
    "aliases": [
     "MELORRA"
    ],
@@ -5629,6 +5740,7 @@
    "id": "candere",
    "name": "Candere",
    "category": "shopping",
+   "subcategory": "jewellery",
    "aliases": [
     "CANDERE"
    ],
@@ -5638,6 +5750,7 @@
    "id": "tribhovandas_bhimji",
    "name": "Tribhovandas Bhimji",
    "category": "shopping",
+   "subcategory": "jewellery",
    "aliases": [
     "TRIBHOVANDAS BHIMJI"
    ],
@@ -5647,6 +5760,7 @@
    "id": "reliance_jewels",
    "name": "Reliance Jewels",
    "category": "shopping",
+   "subcategory": "jewellery",
    "aliases": [
     "RELIANCE JEWELS"
    ],
@@ -5656,6 +5770,7 @@
    "id": "pandora",
    "name": "Pandora",
    "category": "shopping",
+   "subcategory": "jewellery",
    "aliases": [
     "PANDORA"
    ],
@@ -6480,6 +6595,7 @@
    "id": "zoomcar_self_drive",
    "name": "Zoomcar Self Drive",
    "category": "transport",
+   "subcategory": "rental",
    "aliases": [
     "ZOOMCAR SELF DRIVE"
    ],
@@ -6489,6 +6605,7 @@
    "id": "drivezy",
    "name": "Drivezy",
    "category": "transport",
+   "subcategory": "rental",
    "aliases": [
     "DRIVEZY"
    ],
@@ -6525,6 +6642,7 @@
    "id": "uber_auto",
    "name": "Uber Auto",
    "category": "transport",
+   "subcategory": "auto",
    "aliases": [
     "UBER AUTO"
    ],
@@ -6534,6 +6652,7 @@
    "id": "uber_moto",
    "name": "Uber Moto",
    "category": "transport",
+   "subcategory": "bike_taxi",
    "aliases": [
     "UBER MOTO"
    ],
@@ -6543,6 +6662,7 @@
    "id": "mega_cabs",
    "name": "Mega Cabs",
    "category": "transport",
+   "subcategory": "cab",
    "aliases": [
     "MEGA CABS"
    ],
@@ -6561,6 +6681,7 @@
    "id": "gozo_cabs",
    "name": "Gozo Cabs",
    "category": "transport",
+   "subcategory": "cab",
    "aliases": [
     "GOZO CABS"
    ],
@@ -6579,6 +6700,7 @@
    "id": "kolkata_metro",
    "name": "Kolkata Metro",
    "category": "transport",
+   "subcategory": "metro",
    "aliases": [
     "KOLKATA METRO"
    ],
@@ -6588,6 +6710,7 @@
    "id": "pune_metro",
    "name": "Pune Metro",
    "category": "transport",
+   "subcategory": "metro",
    "aliases": [
     "PUNE METRO"
    ],
@@ -6597,6 +6720,7 @@
    "id": "nagpur_metro",
    "name": "Nagpur Metro",
    "category": "transport",
+   "subcategory": "metro",
    "aliases": [
     "NAGPUR METRO"
    ],
@@ -6606,6 +6730,7 @@
    "id": "jaipur_metro",
    "name": "Jaipur Metro",
    "category": "transport",
+   "subcategory": "metro",
    "aliases": [
     "JAIPUR METRO"
    ],
@@ -6615,6 +6740,7 @@
    "id": "lucknow_metro",
    "name": "Lucknow Metro",
    "category": "transport",
+   "subcategory": "metro",
    "aliases": [
     "LUCKNOW METRO"
    ],
@@ -6624,6 +6750,7 @@
    "id": "bhopal_metro",
    "name": "Bhopal Metro",
    "category": "transport",
+   "subcategory": "metro",
    "aliases": [
     "BHOPAL METRO"
    ],
@@ -6633,6 +6760,7 @@
    "id": "ahmedabad_metro",
    "name": "Ahmedabad Metro",
    "category": "transport",
+   "subcategory": "metro",
    "aliases": [
     "AHMEDABAD METRO"
    ],
@@ -6642,6 +6770,7 @@
    "id": "delhi_airport_metro",
    "name": "Delhi Airport Metro",
    "category": "transport",
+   "subcategory": "metro",
    "aliases": [
     "DELHI AIRPORT METRO"
    ],
@@ -6651,6 +6780,7 @@
    "id": "mumbai_local",
    "name": "Mumbai Local",
    "category": "transport",
+   "subcategory": "train",
    "aliases": [
     "MUMBAI LOCAL"
    ],
@@ -6660,6 +6790,7 @@
    "id": "uts_ticket",
    "name": "UTS Ticket",
    "category": "transport",
+   "subcategory": "train",
    "aliases": [
     "UTS TICKET"
    ],
@@ -6678,6 +6809,7 @@
    "id": "tsrtc_bus",
    "name": "TSRTC Bus",
    "category": "transport",
+   "subcategory": "bus",
    "aliases": [
     "TSRTC BUS"
    ],
@@ -6805,6 +6937,7 @@
    "id": "tata_power_ez_charge",
    "name": "Tata Power EZ Charge",
    "category": "fuel",
+   "subcategory": "ev_charging",
    "aliases": [
     "TATA POWER EZ CHARGE"
    ],
@@ -6814,6 +6947,7 @@
    "id": "ather_grid",
    "name": "Ather Grid",
    "category": "fuel",
+   "subcategory": "ev_charging",
    "aliases": [
     "ATHER GRID"
    ],
@@ -6824,6 +6958,7 @@
    "parent": "jio_bp",
    "name": "Jio BP Pulse",
    "category": "fuel",
+   "subcategory": "ev_charging",
    "aliases": [
     "JIO BP PULSE"
    ],
@@ -6833,6 +6968,7 @@
    "id": "magenta_chargegrid",
    "name": "Magenta ChargeGrid",
    "category": "fuel",
+   "subcategory": "ev_charging",
    "aliases": [
     "MAGENTA CHARGEGRID"
    ],
@@ -6842,6 +6978,7 @@
    "id": "fortum_charge",
    "name": "Fortum Charge",
    "category": "fuel",
+   "subcategory": "ev_charging",
    "aliases": [
     "FORTUM CHARGE"
    ],
@@ -6860,6 +6997,7 @@
    "id": "ola_hypercharger",
    "name": "Ola Hypercharger",
    "category": "fuel",
+   "subcategory": "ev_charging",
    "aliases": [
     "OLA HYPERCHARGER"
    ],
@@ -6887,6 +7025,7 @@
    "id": "tata_power_delhi",
    "name": "Tata Power Delhi",
    "category": "utilities",
+   "subcategory": "electricity",
    "aliases": [
     "TATA POWER DELHI"
    ],
@@ -6896,6 +7035,7 @@
    "id": "adani_electricity_mumbai",
    "name": "Adani Electricity Mumbai",
    "category": "utilities",
+   "subcategory": "electricity",
    "aliases": [
     "ADANI ELECTRICITY MUMBAI"
    ],
@@ -6905,6 +7045,7 @@
    "id": "best_electricity",
    "name": "BEST Electricity",
    "category": "utilities",
+   "subcategory": "electricity",
    "aliases": [
     "BEST ELECTRICITY"
    ],
@@ -6914,6 +7055,7 @@
    "id": "msedcl_mahavitaran",
    "name": "MSEDCL Mahavitaran",
    "category": "utilities",
+   "subcategory": "electricity",
    "aliases": [
     "MSEDCL MAHAVITARAN"
    ],
@@ -6923,6 +7065,7 @@
    "id": "torrent_power_ahmedabad",
    "name": "Torrent Power Ahmedabad",
    "category": "utilities",
+   "subcategory": "electricity",
    "aliases": [
     "TORRENT POWER AHMEDABAD"
    ],
@@ -6932,6 +7075,7 @@
    "id": "ugvcl",
    "name": "UGVCL",
    "category": "utilities",
+   "subcategory": "electricity",
    "aliases": [
     "UGVCL"
    ],
@@ -6941,6 +7085,7 @@
    "id": "dgvcl",
    "name": "DGVCL",
    "category": "utilities",
+   "subcategory": "electricity",
    "aliases": [
     "DGVCL"
    ],
@@ -6950,6 +7095,7 @@
    "id": "mgvcl",
    "name": "MGVCL",
    "category": "utilities",
+   "subcategory": "electricity",
    "aliases": [
     "MGVCL"
    ],
@@ -6959,6 +7105,7 @@
    "id": "pgvcl",
    "name": "PGVCL",
    "category": "utilities",
+   "subcategory": "electricity",
    "aliases": [
     "PGVCL"
    ],
@@ -6968,6 +7115,7 @@
    "id": "jodhpur_vidyut",
    "name": "Jodhpur Vidyut",
    "category": "utilities",
+   "subcategory": "electricity",
    "aliases": [
     "JODHPUR VIDYUT"
    ],
@@ -6977,6 +7125,7 @@
    "id": "ajmer_vidyut",
    "name": "Ajmer Vidyut",
    "category": "utilities",
+   "subcategory": "electricity",
    "aliases": [
     "AJMER VIDYUT"
    ],
@@ -6986,6 +7135,7 @@
    "id": "rajasthan_discom",
    "name": "Rajasthan Discom",
    "category": "utilities",
+   "subcategory": "electricity",
    "aliases": [
     "RAJASTHAN DISCOM"
    ],
@@ -6995,6 +7145,7 @@
    "id": "uppcl_bijli",
    "name": "UPPCL Bijli",
    "category": "utilities",
+   "subcategory": "electricity",
    "aliases": [
     "UPPCL BIJLI"
    ],
@@ -7004,6 +7155,7 @@
    "id": "paschimanchal_vidyut",
    "name": "Paschimanchal Vidyut",
    "category": "utilities",
+   "subcategory": "electricity",
    "aliases": [
     "PASCHIMANCHAL VIDYUT"
    ],
@@ -7013,6 +7165,7 @@
    "id": "dakshinanchal_vidyut",
    "name": "Dakshinanchal Vidyut",
    "category": "utilities",
+   "subcategory": "electricity",
    "aliases": [
     "DAKSHINANCHAL VIDYUT"
    ],
@@ -7022,6 +7175,7 @@
    "id": "purvanchal_vidyut",
    "name": "Purvanchal Vidyut",
    "category": "utilities",
+   "subcategory": "electricity",
    "aliases": [
     "PURVANCHAL VIDYUT"
    ],
@@ -7031,6 +7185,7 @@
    "id": "madhyanchal_vidyut",
    "name": "Madhyanchal Vidyut",
    "category": "utilities",
+   "subcategory": "electricity",
    "aliases": [
     "MADHYANCHAL VIDYUT"
    ],
@@ -7040,6 +7195,7 @@
    "id": "kesco",
    "name": "KESCO",
    "category": "utilities",
+   "subcategory": "electricity",
    "aliases": [
     "KESCO"
    ],
@@ -7049,6 +7205,7 @@
    "id": "npcl",
    "name": "NPCL",
    "category": "utilities",
+   "subcategory": "electricity",
    "aliases": [
     "NPCL"
    ],
@@ -7058,6 +7215,7 @@
    "id": "dhbvn",
    "name": "DHBVN",
    "category": "utilities",
+   "subcategory": "electricity",
    "aliases": [
     "DHBVN"
    ],
@@ -7067,6 +7225,7 @@
    "id": "uhbvn",
    "name": "UHBVN",
    "category": "utilities",
+   "subcategory": "electricity",
    "aliases": [
     "UHBVN"
    ],
@@ -7076,6 +7235,7 @@
    "id": "hpsebl",
    "name": "HPSEBL",
    "category": "utilities",
+   "subcategory": "electricity",
    "aliases": [
     "HPSEBL"
    ],
@@ -7085,6 +7245,7 @@
    "id": "pspcl",
    "name": "PSPCL",
    "category": "utilities",
+   "subcategory": "electricity",
    "aliases": [
     "PSPCL"
    ],
@@ -7094,6 +7255,7 @@
    "id": "upcl",
    "name": "UPCL",
    "category": "utilities",
+   "subcategory": "electricity",
    "aliases": [
     "UPCL"
    ],
@@ -7103,6 +7265,7 @@
    "id": "brpl_electricity",
    "name": "BRPL Electricity",
    "category": "utilities",
+   "subcategory": "electricity",
    "aliases": [
     "BRPL ELECTRICITY"
    ],
@@ -7112,6 +7275,7 @@
    "id": "bsphcl",
    "name": "BSPHCL",
    "category": "utilities",
+   "subcategory": "electricity",
    "aliases": [
     "BSPHCL"
    ],
@@ -7121,6 +7285,7 @@
    "id": "jbvnl",
    "name": "JBVNL",
    "category": "utilities",
+   "subcategory": "electricity",
    "aliases": [
     "JBVNL"
    ],
@@ -7130,6 +7295,7 @@
    "id": "wbsedcl",
    "name": "WBSEDCL",
    "category": "utilities",
+   "subcategory": "electricity",
    "aliases": [
     "WBSEDCL"
    ],
@@ -7139,6 +7305,7 @@
    "id": "cesc_kolkata",
    "name": "CESC Kolkata",
    "category": "utilities",
+   "subcategory": "electricity",
    "aliases": [
     "CESC KOLKATA"
    ],
@@ -7148,6 +7315,7 @@
    "id": "optcl",
    "name": "OPTCL",
    "category": "utilities",
+   "subcategory": "electricity",
    "aliases": [
     "OPTCL"
    ],
@@ -7157,6 +7325,7 @@
    "id": "tpcodl",
    "name": "TPCODL",
    "category": "utilities",
+   "subcategory": "electricity",
    "aliases": [
     "TPCODL"
    ],
@@ -7166,6 +7335,7 @@
    "id": "tpnodl",
    "name": "TPNODL",
    "category": "utilities",
+   "subcategory": "electricity",
    "aliases": [
     "TPNODL"
    ],
@@ -7175,6 +7345,7 @@
    "id": "tpsodl",
    "name": "TPSODL",
    "category": "utilities",
+   "subcategory": "electricity",
    "aliases": [
     "TPSODL"
    ],
@@ -7184,6 +7355,7 @@
    "id": "tpwodl",
    "name": "TPWODL",
    "category": "utilities",
+   "subcategory": "electricity",
    "aliases": [
     "TPWODL"
    ],
@@ -7193,6 +7365,7 @@
    "id": "apcpdcl",
    "name": "APCPDCL",
    "category": "utilities",
+   "subcategory": "electricity",
    "aliases": [
     "APCPDCL"
    ],
@@ -7202,6 +7375,7 @@
    "id": "tsnpdcl",
    "name": "TSNPDCL",
    "category": "utilities",
+   "subcategory": "electricity",
    "aliases": [
     "TSNPDCL"
    ],
@@ -7211,6 +7385,7 @@
    "id": "bescom_bangalore",
    "name": "BESCOM Bangalore",
    "category": "utilities",
+   "subcategory": "electricity",
    "aliases": [
     "BESCOM BANGALORE"
    ],
@@ -7220,6 +7395,7 @@
    "id": "hescom",
    "name": "HESCOM",
    "category": "utilities",
+   "subcategory": "electricity",
    "aliases": [
     "HESCOM"
    ],
@@ -7229,6 +7405,7 @@
    "id": "gescom",
    "name": "GESCOM",
    "category": "utilities",
+   "subcategory": "electricity",
    "aliases": [
     "GESCOM"
    ],
@@ -7238,6 +7415,7 @@
    "id": "mescom",
    "name": "MESCOM",
    "category": "utilities",
+   "subcategory": "electricity",
    "aliases": [
     "MESCOM"
    ],
@@ -7247,6 +7425,7 @@
    "id": "chescom",
    "name": "CHESCOM",
    "category": "utilities",
+   "subcategory": "electricity",
    "aliases": [
     "CHESCOM"
    ],
@@ -7256,6 +7435,7 @@
    "id": "ksebl",
    "name": "KSEBL",
    "category": "utilities",
+   "subcategory": "electricity",
    "aliases": [
     "KSEBL"
    ],
@@ -7265,6 +7445,7 @@
    "id": "assam_power",
    "name": "Assam Power",
    "category": "utilities",
+   "subcategory": "electricity",
    "aliases": [
     "ASSAM POWER"
    ],
@@ -7274,6 +7455,7 @@
    "id": "meghalaya_power",
    "name": "Meghalaya Power",
    "category": "utilities",
+   "subcategory": "electricity",
    "aliases": [
     "MEGHALAYA POWER"
    ],
@@ -7283,6 +7465,7 @@
    "id": "goa_electricity",
    "name": "Goa Electricity",
    "category": "utilities",
+   "subcategory": "electricity",
    "aliases": [
     "GOA ELECTRICITY"
    ],
@@ -7292,6 +7475,7 @@
    "id": "mppkvvcl",
    "name": "MPPKVVCL",
    "category": "utilities",
+   "subcategory": "electricity",
    "aliases": [
     "MPPKVVCL"
    ],
@@ -7301,6 +7485,7 @@
    "id": "mp_poorv_kshetra",
    "name": "MP Poorv Kshetra",
    "category": "utilities",
+   "subcategory": "electricity",
    "aliases": [
     "MP POORV KSHETRA"
    ],
@@ -7310,6 +7495,7 @@
    "id": "mp_paschim_kshetra",
    "name": "MP Paschim Kshetra",
    "category": "utilities",
+   "subcategory": "electricity",
    "aliases": [
     "MP PASCHIM KSHETRA"
    ],
@@ -7319,6 +7505,7 @@
    "id": "mp_madhya_kshetra",
    "name": "MP Madhya Kshetra",
    "category": "utilities",
+   "subcategory": "electricity",
    "aliases": [
     "MP MADHYA KSHETRA"
    ],
@@ -7328,6 +7515,7 @@
    "id": "cspdcl",
    "name": "CSPDCL",
    "category": "utilities",
+   "subcategory": "electricity",
    "aliases": [
     "CSPDCL"
    ],
@@ -7337,6 +7525,7 @@
    "id": "jharkhand_bijli",
    "name": "Jharkhand Bijli",
    "category": "utilities",
+   "subcategory": "electricity",
    "aliases": [
     "JHARKHAND BIJLI"
    ],
@@ -7346,6 +7535,7 @@
    "id": "uttarakhand_power",
    "name": "Uttarakhand Power",
    "category": "utilities",
+   "subcategory": "electricity",
    "aliases": [
     "UTTARAKHAND POWER"
    ],
@@ -7355,6 +7545,7 @@
    "id": "tripura_power",
    "name": "Tripura Power",
    "category": "utilities",
+   "subcategory": "electricity",
    "aliases": [
     "TRIPURA POWER"
    ],
@@ -7364,6 +7555,7 @@
    "id": "chandigarh_electricity",
    "name": "Chandigarh Electricity",
    "category": "utilities",
+   "subcategory": "electricity",
    "aliases": [
     "CHANDIGARH ELECTRICITY"
    ],
@@ -7373,6 +7565,7 @@
    "id": "jk_power",
    "name": "JK Power",
    "category": "utilities",
+   "subcategory": "electricity",
    "aliases": [
     "JK POWER"
    ],
@@ -7382,6 +7575,7 @@
    "id": "puducherry_electricity",
    "name": "Puducherry Electricity",
    "category": "utilities",
+   "subcategory": "electricity",
    "aliases": [
     "PUDUCHERRY ELECTRICITY"
    ],
@@ -7391,6 +7585,7 @@
    "id": "tata_power_mumbai",
    "name": "Tata Power Mumbai",
    "category": "utilities",
+   "subcategory": "electricity",
    "aliases": [
     "TATA POWER MUMBAI"
    ],
@@ -7400,6 +7595,7 @@
    "id": "torrent_power_surat",
    "name": "Torrent Power Surat",
    "category": "utilities",
+   "subcategory": "electricity",
    "aliases": [
     "TORRENT POWER SURAT"
    ],
@@ -7419,6 +7615,7 @@
    "parent": "jal_board",
    "name": "Delhi Jal Board Bill",
    "category": "utilities",
+   "subcategory": "water",
    "aliases": [
     "DELHI JAL BOARD BILL"
    ],
@@ -7428,6 +7625,7 @@
    "id": "mumbai_bmc_water",
    "name": "Mumbai BMC Water",
    "category": "utilities",
+   "subcategory": "water",
    "aliases": [
     "MUMBAI BMC WATER"
    ],
@@ -7437,6 +7635,7 @@
    "id": "bwssb_water",
    "name": "BWSSB Water",
    "category": "utilities",
+   "subcategory": "water",
    "aliases": [
     "BWSSB WATER"
    ],
@@ -7446,6 +7645,7 @@
    "id": "hyderabad_water_board",
    "name": "Hyderabad Water Board",
    "category": "utilities",
+   "subcategory": "water",
    "aliases": [
     "HYDERABAD WATER BOARD"
    ],
@@ -7455,6 +7655,7 @@
    "id": "chennai_metrowater",
    "name": "Chennai Metrowater",
    "category": "utilities",
+   "subcategory": "water",
    "aliases": [
     "CHENNAI METROWATER"
    ],
@@ -7464,6 +7665,7 @@
    "id": "pune_municipal_water",
    "name": "Pune Municipal Water",
    "category": "utilities",
+   "subcategory": "water",
    "aliases": [
     "PUNE MUNICIPAL WATER"
    ],
@@ -7518,6 +7720,7 @@
    "id": "disney_plus_hotstar",
    "name": "Disney Plus Hotstar",
    "category": "subscriptions",
+   "subcategory": "video",
    "aliases": [
     "DISNEY PLUS HOTSTAR"
    ],
@@ -7527,6 +7730,7 @@
    "id": "lionsgate_play",
    "name": "Lionsgate Play",
    "category": "subscriptions",
+   "subcategory": "video",
    "aliases": [
     "LIONSGATE PLAY"
    ],
@@ -7536,6 +7740,7 @@
    "id": "eros_now",
    "name": "Eros Now",
    "category": "subscriptions",
+   "subcategory": "video",
    "aliases": [
     "EROS NOW"
    ],
@@ -7545,6 +7750,7 @@
    "id": "shemaroome",
    "name": "ShemarooMe",
    "category": "subscriptions",
+   "subcategory": "video",
    "aliases": [
     "SHEMAROOME"
    ],
@@ -7554,6 +7760,7 @@
    "id": "curiosity_stream",
    "name": "Curiosity Stream",
    "category": "subscriptions",
+   "subcategory": "video",
    "aliases": [
     "CURIOSITY STREAM"
    ],
@@ -7563,6 +7770,7 @@
    "id": "zee5_premium",
    "name": "ZEE5 Premium",
    "category": "subscriptions",
+   "subcategory": "video",
    "aliases": [
     "ZEE5 PREMIUM"
    ],
@@ -7572,6 +7780,7 @@
    "id": "sony_liv_premium",
    "name": "Sony LIV Premium",
    "category": "subscriptions",
+   "subcategory": "video",
    "aliases": [
     "SONY LIV PREMIUM"
    ],
@@ -7600,6 +7809,7 @@
    "parent": "googleplay",
    "name": "Youtube Music",
    "category": "subscriptions",
+   "subcategory": "music",
    "aliases": [
     "YOUTUBE MUSIC"
    ],
@@ -7620,6 +7830,7 @@
    "parent": "netflix",
    "name": "Netflix India",
    "category": "subscriptions",
+   "subcategory": "video",
    "aliases": [
     "NETFLIX INDIA"
    ],
@@ -7629,6 +7840,7 @@
    "id": "hbo_max",
    "name": "Hbo Max",
    "category": "subscriptions",
+   "subcategory": "video",
    "aliases": [
     "HBO MAX"
    ],
@@ -7638,6 +7850,7 @@
    "id": "paramount_plus",
    "name": "Paramount Plus",
    "category": "subscriptions",
+   "subcategory": "video",
    "aliases": [
     "PARAMOUNT PLUS"
    ],
@@ -7647,6 +7860,7 @@
    "id": "resso",
    "name": "Resso",
    "category": "subscriptions",
+   "subcategory": "music",
    "aliases": [
     "RESSO"
    ],
@@ -7656,6 +7870,7 @@
    "id": "saavn_pro",
    "name": "Saavn Pro",
    "category": "subscriptions",
+   "subcategory": "music",
    "aliases": [
     "SAAVN PRO"
    ],
@@ -7665,6 +7880,7 @@
    "id": "spotify_india",
    "name": "Spotify India",
    "category": "subscriptions",
+   "subcategory": "music",
    "aliases": [
     "SPOTIFY INDIA"
    ],
@@ -7926,6 +8142,7 @@
    "id": "cinepolis_india",
    "name": "Cinepolis India",
    "category": "entertainment",
+   "subcategory": "movies",
    "aliases": [
     "CINEPOLIS INDIA"
    ],
@@ -7935,6 +8152,7 @@
    "id": "movietime",
    "name": "Movietime",
    "category": "entertainment",
+   "subcategory": "movies",
    "aliases": [
     "MOVIETIME"
    ],
@@ -7944,6 +8162,7 @@
    "id": "wave_cinemas",
    "name": "Wave Cinemas",
    "category": "entertainment",
+   "subcategory": "movies",
    "aliases": [
     "WAVE CINEMAS"
    ],
@@ -7953,6 +8172,7 @@
    "id": "fun_cinemas",
    "name": "Fun Cinemas",
    "category": "entertainment",
+   "subcategory": "movies",
    "aliases": [
     "FUN CINEMAS"
    ],
@@ -7962,6 +8182,7 @@
    "id": "mukta_a2_cinemas",
    "name": "Mukta A2 Cinemas",
    "category": "entertainment",
+   "subcategory": "movies",
    "aliases": [
     "MUKTA A2 CINEMAS"
    ],
@@ -7971,6 +8192,7 @@
    "id": "asian_cinemas",
    "name": "Asian Cinemas",
    "category": "entertainment",
+   "subcategory": "movies",
    "aliases": [
     "ASIAN CINEMAS"
    ],
@@ -7980,6 +8202,7 @@
    "id": "spi_cinemas",
    "name": "SPI Cinemas",
    "category": "entertainment",
+   "subcategory": "movies",
    "aliases": [
     "SPI CINEMAS"
    ],
@@ -8241,6 +8464,7 @@
    "id": "spicejet_airlines",
    "name": "SpiceJet Airlines",
    "category": "travel",
+   "subcategory": "flights",
    "aliases": [
     "SPICEJET AIRLINES"
    ],
@@ -8250,6 +8474,7 @@
    "id": "indigo_airlines",
    "name": "IndiGo Airlines",
    "category": "travel",
+   "subcategory": "flights",
    "aliases": [
     "INDIGO AIRLINES"
    ],
@@ -8259,6 +8484,7 @@
    "id": "air_asia_india",
    "name": "Air Asia India",
    "category": "travel",
+   "subcategory": "flights",
    "aliases": [
     "AIR ASIA INDIA"
    ],
@@ -8268,6 +8494,7 @@
    "id": "qatar_airways",
    "name": "Qatar Airways",
    "category": "travel",
+   "subcategory": "flights",
    "aliases": [
     "QATAR AIRWAYS"
    ],
@@ -8277,6 +8504,7 @@
    "id": "singapore_airlines",
    "name": "Singapore Airlines",
    "category": "travel",
+   "subcategory": "flights",
    "aliases": [
     "SINGAPORE AIRLINES"
    ],
@@ -8286,6 +8514,7 @@
    "id": "british_airways",
    "name": "British Airways",
    "category": "travel",
+   "subcategory": "flights",
    "aliases": [
     "BRITISH AIRWAYS"
    ],
@@ -8295,6 +8524,7 @@
    "id": "lufthansa",
    "name": "Lufthansa",
    "category": "travel",
+   "subcategory": "flights",
    "aliases": [
     "LUFTHANSA"
    ],
@@ -8304,6 +8534,7 @@
    "id": "air_france",
    "name": "Air France",
    "category": "travel",
+   "subcategory": "flights",
    "aliases": [
     "AIR FRANCE"
    ],
@@ -8322,6 +8553,7 @@
    "id": "turkish_airlines",
    "name": "Turkish Airlines",
    "category": "travel",
+   "subcategory": "flights",
    "aliases": [
     "TURKISH AIRLINES"
    ],
@@ -8331,6 +8563,7 @@
    "id": "thai_airways",
    "name": "Thai Airways",
    "category": "travel",
+   "subcategory": "flights",
    "aliases": [
     "THAI AIRWAYS"
    ],
@@ -8340,6 +8573,7 @@
    "id": "cathay_pacific",
    "name": "Cathay Pacific",
    "category": "travel",
+   "subcategory": "flights",
    "aliases": [
     "CATHAY PACIFIC"
    ],
@@ -8349,6 +8583,7 @@
    "id": "malaysia_airlines",
    "name": "Malaysia Airlines",
    "category": "travel",
+   "subcategory": "flights",
    "aliases": [
     "MALAYSIA AIRLINES"
    ],
@@ -8358,6 +8593,7 @@
    "id": "virgin_atlantic",
    "name": "Virgin Atlantic",
    "category": "travel",
+   "subcategory": "flights",
    "aliases": [
     "VIRGIN ATLANTIC"
    ],
@@ -8367,6 +8603,7 @@
    "id": "oman_air",
    "name": "Oman Air",
    "category": "travel",
+   "subcategory": "flights",
    "aliases": [
     "OMAN AIR"
    ],
@@ -8376,6 +8613,7 @@
    "id": "gulf_air",
    "name": "Gulf Air",
    "category": "travel",
+   "subcategory": "flights",
    "aliases": [
     "GULF AIR"
    ],
@@ -8385,6 +8623,7 @@
    "id": "kuwait_airways",
    "name": "Kuwait Airways",
    "category": "travel",
+   "subcategory": "flights",
    "aliases": [
     "KUWAIT AIRWAYS"
    ],
@@ -8394,6 +8633,7 @@
    "id": "american_airlines",
    "name": "American Airlines",
    "category": "travel",
+   "subcategory": "flights",
    "aliases": [
     "AMERICAN AIRLINES"
    ],
@@ -8403,6 +8643,7 @@
    "id": "united_airlines",
    "name": "United Airlines",
    "category": "travel",
+   "subcategory": "flights",
    "aliases": [
     "UNITED AIRLINES"
    ],
@@ -8412,6 +8653,7 @@
    "id": "air_canada",
    "name": "Air Canada",
    "category": "travel",
+   "subcategory": "flights",
    "aliases": [
     "AIR CANADA"
    ],
@@ -8421,6 +8663,7 @@
    "id": "ryanair",
    "name": "Ryanair",
    "category": "travel",
+   "subcategory": "flights",
    "aliases": [
     "RYANAIR"
    ],
@@ -8430,6 +8673,7 @@
    "id": "easyjet",
    "name": "Easyjet",
    "category": "travel",
+   "subcategory": "flights",
    "aliases": [
     "EASYJET"
    ],
@@ -8439,6 +8683,7 @@
    "id": "fly_dubai",
    "name": "Fly Dubai",
    "category": "travel",
+   "subcategory": "flights",
    "aliases": [
     "FLY DUBAI"
    ],
@@ -8448,6 +8693,7 @@
    "id": "air_arabia",
    "name": "Air Arabia",
    "category": "travel",
+   "subcategory": "flights",
    "aliases": [
     "AIR ARABIA"
    ],
@@ -8457,6 +8703,7 @@
    "id": "wizz_air",
    "name": "Wizz Air",
    "category": "travel",
+   "subcategory": "flights",
    "aliases": [
     "WIZZ AIR"
    ],
@@ -8466,6 +8713,7 @@
    "id": "easemytrip_flights",
    "name": "Easemytrip Flights",
    "category": "travel",
+   "subcategory": "flights",
    "aliases": [
     "EASEMYTRIP FLIGHTS"
    ],
@@ -8484,6 +8732,7 @@
    "id": "ixigo_trains",
    "name": "Ixigo Trains",
    "category": "travel",
+   "subcategory": "train",
    "aliases": [
     "IXIGO TRAINS"
    ],
@@ -8502,6 +8751,7 @@
    "id": "trainman",
    "name": "Trainman",
    "category": "travel",
+   "subcategory": "train",
    "aliases": [
     "TRAINMAN"
    ],
@@ -8538,6 +8788,7 @@
    "id": "irctc_train_ticket",
    "name": "IRCTC Train Ticket",
    "category": "travel",
+   "subcategory": "train",
    "aliases": [
     "IRCTC TRAIN TICKET"
    ],
@@ -8565,6 +8816,7 @@
    "id": "paytm_bus",
    "name": "Paytm Bus",
    "category": "travel",
+   "subcategory": "bus",
    "aliases": [
     "PAYTM BUS"
    ],
@@ -8574,6 +8826,7 @@
    "id": "vrl_travels",
    "name": "VRL Travels",
    "category": "travel",
+   "subcategory": "bus",
    "aliases": [
     "VRL TRAVELS"
    ],
@@ -8583,6 +8836,7 @@
    "id": "srs_travels",
    "name": "SRS Travels",
    "category": "travel",
+   "subcategory": "bus",
    "aliases": [
     "SRS TRAVELS"
    ],
@@ -8592,6 +8846,7 @@
    "id": "orange_travels",
    "name": "Orange Travels",
    "category": "travel",
+   "subcategory": "bus",
    "aliases": [
     "ORANGE TRAVELS"
    ],
@@ -8601,6 +8856,7 @@
    "id": "parveen_travels",
    "name": "Parveen Travels",
    "category": "travel",
+   "subcategory": "bus",
    "aliases": [
     "PARVEEN TRAVELS"
    ],
@@ -8610,6 +8866,7 @@
    "id": "jabbar_travels",
    "name": "Jabbar Travels",
    "category": "travel",
+   "subcategory": "bus",
    "aliases": [
     "JABBAR TRAVELS"
    ],
@@ -8637,6 +8894,7 @@
    "id": "neeta_travels",
    "name": "Neeta Travels",
    "category": "travel",
+   "subcategory": "bus",
    "aliases": [
     "NEETA TRAVELS"
    ],
@@ -8646,6 +8904,7 @@
    "id": "kpn_travels",
    "name": "Kpn Travels",
    "category": "travel",
+   "subcategory": "bus",
    "aliases": [
     "KPN TRAVELS"
    ],
@@ -8664,6 +8923,7 @@
    "id": "vijayanand_travels",
    "name": "Vijayanand Travels",
    "category": "travel",
+   "subcategory": "bus",
    "aliases": [
     "VIJAYANAND TRAVELS"
    ],
@@ -8673,6 +8933,7 @@
    "id": "intrcity_smartbus",
    "name": "IntrCity Smartbus",
    "category": "travel",
+   "subcategory": "bus",
    "aliases": [
     "INTRCITY SMARTBUS"
    ],
@@ -8682,6 +8943,7 @@
    "id": "flixbus_india",
    "name": "Flixbus India",
    "category": "travel",
+   "subcategory": "bus",
    "aliases": [
     "FLIXBUS INDIA"
    ],
@@ -8691,6 +8953,7 @@
    "id": "oyo_hotels",
    "name": "Oyo Hotels",
    "category": "travel",
+   "subcategory": "hotels",
    "aliases": [
     "OYO HOTELS"
    ],
@@ -8700,6 +8963,7 @@
    "id": "goibibo_hotels",
    "name": "Goibibo Hotels",
    "category": "travel",
+   "subcategory": "hotels",
    "aliases": [
     "GOIBIBO HOTELS"
    ],
@@ -8709,6 +8973,7 @@
    "id": "makemytrip_hotels",
    "name": "Makemytrip Hotels",
    "category": "travel",
+   "subcategory": "hotels",
    "aliases": [
     "MAKEMYTRIP HOTELS"
    ],
@@ -8718,6 +8983,7 @@
    "id": "zo_rooms",
    "name": "Zo Rooms",
    "category": "travel",
+   "subcategory": "hotels",
    "aliases": [
     "ZO ROOMS"
    ],
@@ -8754,6 +9020,7 @@
    "id": "lemon_tree_hotels",
    "name": "Lemon Tree Hotels",
    "category": "travel",
+   "subcategory": "hotels",
    "aliases": [
     "LEMON TREE HOTELS"
    ],
@@ -8763,6 +9030,7 @@
    "id": "red_fox_hotels",
    "name": "Red Fox Hotels",
    "category": "travel",
+   "subcategory": "hotels",
    "aliases": [
     "RED FOX HOTELS"
    ],
@@ -8772,6 +9040,7 @@
    "id": "ginger_hotels",
    "name": "Ginger Hotels",
    "category": "travel",
+   "subcategory": "hotels",
    "aliases": [
     "GINGER HOTELS"
    ],
@@ -8781,6 +9050,7 @@
    "id": "taj_mahal_hotel",
    "name": "Taj Mahal Hotel",
    "category": "travel",
+   "subcategory": "hotels",
    "aliases": [
     "TAJ MAHAL HOTEL"
    ],
@@ -8791,6 +9061,7 @@
    "id": "itc_hotels",
    "name": "ITC Hotels",
    "category": "travel",
+   "subcategory": "hotels",
    "aliases": [
     "ITC HOTELS"
    ],
@@ -8800,6 +9071,7 @@
    "id": "leela_palace",
    "name": "Leela Palace",
    "category": "travel",
+   "subcategory": "hotels",
    "aliases": [
     "LEELA PALACE"
    ],
@@ -8809,6 +9081,7 @@
    "id": "holiday_inn",
    "name": "Holiday Inn",
    "category": "travel",
+   "subcategory": "hotels",
    "aliases": [
     "HOLIDAY INN"
    ],
@@ -8818,6 +9091,7 @@
    "id": "crowne_plaza",
    "name": "Crowne Plaza",
    "category": "travel",
+   "subcategory": "hotels",
    "aliases": [
     "CROWNE PLAZA"
    ],
@@ -8836,6 +9110,7 @@
    "id": "fortis_escorts",
    "name": "Fortis Escorts",
    "category": "health",
+   "subcategory": "hospital",
    "aliases": [
     "FORTIS ESCORTS"
    ],
@@ -8845,6 +9120,7 @@
    "id": "max_super_speciality",
    "name": "Max Super Speciality",
    "category": "health",
+   "subcategory": "hospital",
    "aliases": [
     "MAX SUPER SPECIALITY"
    ],
@@ -8854,6 +9130,7 @@
    "id": "medanta_the_medicity",
    "name": "Medanta The Medicity",
    "category": "health",
+   "subcategory": "hospital",
    "aliases": [
     "MEDANTA THE MEDICITY"
    ],
@@ -8863,6 +9140,7 @@
    "id": "artemis_hospital",
    "name": "Artemis Hospital",
    "category": "health",
+   "subcategory": "hospital",
    "aliases": [
     "ARTEMIS HOSPITAL"
    ],
@@ -8872,6 +9150,7 @@
    "id": "blk_hospital",
    "name": "BLK Hospital",
    "category": "health",
+   "subcategory": "hospital",
    "aliases": [
     "BLK HOSPITAL"
    ],
@@ -8881,6 +9160,7 @@
    "id": "sir_ganga_ram_hospital",
    "name": "Sir Ganga Ram Hospital",
    "category": "health",
+   "subcategory": "hospital",
    "aliases": [
     "SIR GANGA RAM HOSPITAL"
    ],
@@ -8890,6 +9170,7 @@
    "id": "indraprastha_apollo",
    "name": "Indraprastha Apollo",
    "category": "health",
+   "subcategory": "hospital",
    "aliases": [
     "INDRAPRASTHA APOLLO"
    ],
@@ -8899,6 +9180,7 @@
    "id": "safdarjung_hospital",
    "name": "Safdarjung Hospital",
    "category": "health",
+   "subcategory": "hospital",
    "aliases": [
     "SAFDARJUNG HOSPITAL"
    ],
@@ -8908,6 +9190,7 @@
    "id": "aiims_delhi",
    "name": "AIIMS Delhi",
    "category": "health",
+   "subcategory": "hospital",
    "aliases": [
     "AIIMS DELHI"
    ],
@@ -8917,6 +9200,7 @@
    "id": "pgimer",
    "name": "PGIMER",
    "category": "health",
+   "subcategory": "hospital",
    "aliases": [
     "PGIMER"
    ],
@@ -8926,6 +9210,7 @@
    "id": "tata_memorial",
    "name": "Tata Memorial",
    "category": "health",
+   "subcategory": "hospital",
    "aliases": [
     "TATA MEMORIAL"
    ],
@@ -8935,6 +9220,7 @@
    "id": "kokilaben_hospital",
    "name": "Kokilaben Hospital",
    "category": "health",
+   "subcategory": "hospital",
    "aliases": [
     "KOKILABEN HOSPITAL"
    ],
@@ -8944,6 +9230,7 @@
    "id": "lilavati_hospital",
    "name": "Lilavati Hospital",
    "category": "health",
+   "subcategory": "hospital",
    "aliases": [
     "LILAVATI HOSPITAL"
    ],
@@ -8953,6 +9240,7 @@
    "id": "hinduja_hospital",
    "name": "Hinduja Hospital",
    "category": "health",
+   "subcategory": "hospital",
    "aliases": [
     "HINDUJA HOSPITAL"
    ],
@@ -8962,6 +9250,7 @@
    "id": "jaslok_hospital",
    "name": "Jaslok Hospital",
    "category": "health",
+   "subcategory": "hospital",
    "aliases": [
     "JASLOK HOSPITAL"
    ],
@@ -8980,6 +9269,7 @@
    "id": "wockhardt_hospital",
    "name": "Wockhardt Hospital",
    "category": "health",
+   "subcategory": "hospital",
    "aliases": [
     "WOCKHARDT HOSPITAL"
    ],
@@ -8989,6 +9279,7 @@
    "id": "nanavati_hospital",
    "name": "Nanavati Hospital",
    "category": "health",
+   "subcategory": "hospital",
    "aliases": [
     "NANAVATI HOSPITAL"
    ],
@@ -8998,6 +9289,7 @@
    "id": "bombay_hospital",
    "name": "Bombay Hospital",
    "category": "health",
+   "subcategory": "hospital",
    "aliases": [
     "BOMBAY HOSPITAL"
    ],
@@ -9007,6 +9299,7 @@
    "id": "aster_hospital",
    "name": "Aster Hospital",
    "category": "health",
+   "subcategory": "hospital",
    "aliases": [
     "ASTER HOSPITAL"
    ],
@@ -9016,6 +9309,7 @@
    "id": "aster_medcity",
    "name": "Aster Medcity",
    "category": "health",
+   "subcategory": "hospital",
    "aliases": [
     "ASTER MEDCITY"
    ],
@@ -9025,6 +9319,7 @@
    "id": "manipal_hospitals",
    "name": "Manipal Hospitals",
    "category": "health",
+   "subcategory": "hospital",
    "aliases": [
     "MANIPAL HOSPITALS"
    ],
@@ -9034,6 +9329,7 @@
    "id": "sakra_world",
    "name": "Sakra World",
    "category": "health",
+   "subcategory": "hospital",
    "aliases": [
     "SAKRA WORLD"
    ],
@@ -9043,6 +9339,7 @@
    "id": "sparsh_hospital",
    "name": "Sparsh Hospital",
    "category": "health",
+   "subcategory": "hospital",
    "aliases": [
     "SPARSH HOSPITAL"
    ],
@@ -9052,6 +9349,7 @@
    "id": "cloudnine_hospital",
    "name": "Cloudnine Hospital",
    "category": "health",
+   "subcategory": "hospital",
    "aliases": [
     "CLOUDNINE HOSPITAL"
    ],
@@ -9061,6 +9359,7 @@
    "id": "motherhood_hospital",
    "name": "Motherhood Hospital",
    "category": "health",
+   "subcategory": "hospital",
    "aliases": [
     "MOTHERHOOD HOSPITAL"
    ],
@@ -9097,6 +9396,7 @@
    "id": "kims_hospitals",
    "name": "KIMS Hospitals",
    "category": "health",
+   "subcategory": "hospital",
    "aliases": [
     "KIMS HOSPITALS"
    ],
@@ -9106,6 +9406,7 @@
    "id": "yashoda_hospitals",
    "name": "Yashoda Hospitals",
    "category": "health",
+   "subcategory": "hospital",
    "aliases": [
     "YASHODA HOSPITALS"
    ],
@@ -9115,6 +9416,7 @@
    "id": "continental_hospitals",
    "name": "Continental Hospitals",
    "category": "health",
+   "subcategory": "hospital",
    "aliases": [
     "CONTINENTAL HOSPITALS"
    ],
@@ -9124,6 +9426,7 @@
    "id": "sunshine_hospitals",
    "name": "Sunshine Hospitals",
    "category": "health",
+   "subcategory": "hospital",
    "aliases": [
     "SUNSHINE HOSPITALS"
    ],
@@ -9133,6 +9436,7 @@
    "id": "mgm_healthcare",
    "name": "MGM Healthcare",
    "category": "health",
+   "subcategory": "hospital",
    "aliases": [
     "MGM HEALTHCARE"
    ],
@@ -9151,6 +9455,7 @@
    "id": "vijaya_hospital",
    "name": "Vijaya Hospital",
    "category": "health",
+   "subcategory": "hospital",
    "aliases": [
     "VIJAYA HOSPITAL"
    ],
@@ -9160,6 +9465,7 @@
    "id": "sims_hospital",
    "name": "SIMS Hospital",
    "category": "health",
+   "subcategory": "hospital",
    "aliases": [
     "SIMS HOSPITAL"
    ],
@@ -9169,6 +9475,7 @@
    "id": "dr_agarwals",
    "name": "Dr Agarwals",
    "category": "health",
+   "subcategory": "hospital",
    "aliases": [
     "DR AGARWALS"
    ],
@@ -9178,6 +9485,7 @@
    "id": "shroff_eye",
    "name": "Shroff Eye",
    "category": "health",
+   "subcategory": "hospital",
    "aliases": [
     "SHROFF EYE"
    ],
@@ -9196,6 +9504,7 @@
    "id": "sankara_nethralaya",
    "name": "Sankara Nethralaya",
    "category": "health",
+   "subcategory": "hospital",
    "aliases": [
     "SANKARA NETHRALAYA"
    ],
@@ -9205,6 +9514,7 @@
    "id": "vasan_eye_care",
    "name": "Vasan Eye Care",
    "category": "health",
+   "subcategory": "hospital",
    "aliases": [
     "VASAN EYE CARE"
    ],
@@ -9214,6 +9524,7 @@
    "id": "centre_for_sight",
    "name": "Centre For Sight",
    "category": "health",
+   "subcategory": "hospital",
    "aliases": [
     "CENTRE FOR SIGHT"
    ],
@@ -9223,6 +9534,7 @@
    "id": "maxivision",
    "name": "Maxivision",
    "category": "health",
+   "subcategory": "hospital",
    "aliases": [
     "MAXIVISION"
    ],
@@ -9241,6 +9553,7 @@
    "id": "dr_lal_pathlabs",
    "name": "Dr Lal Pathlabs",
    "category": "health",
+   "subcategory": "tests",
    "aliases": [
     "DR LAL PATHLABS"
    ],
@@ -9250,6 +9563,7 @@
    "id": "lal_path_labs",
    "name": "Lal Path Labs",
    "category": "health",
+   "subcategory": "tests",
    "aliases": [
     "LAL PATH LABS"
    ],
@@ -9259,6 +9573,7 @@
    "id": "thyrocare_technologies",
    "name": "Thyrocare Technologies",
    "category": "health",
+   "subcategory": "tests",
    "aliases": [
     "THYROCARE TECHNOLOGIES"
    ],
@@ -9268,6 +9583,7 @@
    "id": "metropolis_healthcare",
    "name": "Metropolis Healthcare",
    "category": "health",
+   "subcategory": "tests",
    "aliases": [
     "METROPOLIS HEALTHCARE"
    ],
@@ -9277,6 +9593,7 @@
    "id": "vijaya_diagnostic",
    "name": "Vijaya Diagnostic",
    "category": "health",
+   "subcategory": "tests",
    "aliases": [
     "VIJAYA DIAGNOSTIC"
    ],
@@ -9286,6 +9603,7 @@
    "id": "tata_1mg_labs",
    "name": "Tata 1mg Labs",
    "category": "health",
+   "subcategory": "tests",
    "aliases": [
     "TATA 1MG LABS"
    ],
@@ -9295,6 +9613,7 @@
    "id": "healthians_diagnostics",
    "name": "Healthians Diagnostics",
    "category": "health",
+   "subcategory": "tests",
    "aliases": [
     "HEALTHIANS DIAGNOSTICS"
    ],
@@ -9304,6 +9623,7 @@
    "id": "suburban_diagnostics",
    "name": "Suburban Diagnostics",
    "category": "health",
+   "subcategory": "tests",
    "aliases": [
     "SUBURBAN DIAGNOSTICS"
    ],
@@ -9313,6 +9633,7 @@
    "id": "generic_aushadhi",
    "name": "Generic Aushadhi",
    "category": "health",
+   "subcategory": "medicine",
    "aliases": [
     "GENERIC AUSHADHI"
    ],
@@ -9322,6 +9643,7 @@
    "id": "jan_aushadhi_kendra",
    "name": "Jan Aushadhi Kendra",
    "category": "health",
+   "subcategory": "medicine",
    "aliases": [
     "JAN AUSHADHI KENDRA"
    ],
@@ -9331,6 +9653,7 @@
    "id": "pradhan_mantri_jan_aushadhi",
    "name": "Pradhan Mantri Jan Aushadhi",
    "category": "health",
+   "subcategory": "medicine",
    "aliases": [
     "PRADHAN MANTRI JAN AUSHADHI"
    ],
@@ -9538,6 +9861,7 @@
    "id": "icici_prudential_mutual_fund",
    "name": "ICICI Prudential Mutual Fund",
    "category": "investments",
+   "subcategory": "mutual_funds",
    "aliases": [
     "ICICI PRUDENTIAL MUTUAL FUND"
    ],
@@ -9547,6 +9871,7 @@
    "id": "nippon_india_mutual_fund",
    "name": "Nippon India Mutual Fund",
    "category": "investments",
+   "subcategory": "mutual_funds",
    "aliases": [
     "NIPPON INDIA MUTUAL FUND"
    ],
@@ -9556,6 +9881,7 @@
    "id": "nippon_india",
    "name": "Nippon India",
    "category": "investments",
+   "subcategory": "mutual_funds",
    "aliases": [
     "NIPPON INDIA"
    ],
@@ -9565,6 +9891,7 @@
    "id": "aditya_birla_sun_life_amc",
    "name": "Aditya Birla Sun Life AMC",
    "category": "investments",
+   "subcategory": "mutual_funds",
    "aliases": [
     "ADITYA BIRLA SUN LIFE AMC"
    ],
@@ -9574,6 +9901,7 @@
    "id": "dsp_mutual_fund",
    "name": "DSP Mutual Fund",
    "category": "investments",
+   "subcategory": "mutual_funds",
    "aliases": [
     "DSP MUTUAL FUND"
    ],
@@ -9583,6 +9911,7 @@
    "id": "franklin_templeton",
    "name": "Franklin Templeton",
    "category": "investments",
+   "subcategory": "mutual_funds",
    "aliases": [
     "FRANKLIN TEMPLETON"
    ],
@@ -9592,6 +9921,7 @@
    "id": "tata_mutual_fund",
    "name": "Tata Mutual Fund",
    "category": "investments",
+   "subcategory": "mutual_funds",
    "aliases": [
     "TATA MUTUAL FUND"
    ],
@@ -9601,6 +9931,7 @@
    "id": "invesco_mutual_fund",
    "name": "Invesco Mutual Fund",
    "category": "investments",
+   "subcategory": "mutual_funds",
    "aliases": [
     "INVESCO MUTUAL FUND"
    ],
@@ -9610,6 +9941,7 @@
    "id": "sundaram_mutual_fund",
    "name": "Sundaram Mutual Fund",
    "category": "investments",
+   "subcategory": "mutual_funds",
    "aliases": [
     "SUNDARAM MUTUAL FUND"
    ],
@@ -9619,6 +9951,7 @@
    "id": "edelweiss_mutual_fund",
    "name": "Edelweiss Mutual Fund",
    "category": "investments",
+   "subcategory": "mutual_funds",
    "aliases": [
     "EDELWEISS MUTUAL FUND"
    ],
@@ -9628,6 +9961,7 @@
    "id": "bandhan_mutual_fund",
    "name": "Bandhan Mutual Fund",
    "category": "investments",
+   "subcategory": "mutual_funds",
    "aliases": [
     "BANDHAN MUTUAL FUND"
    ],
@@ -9637,6 +9971,7 @@
    "id": "quant_mutual_fund",
    "name": "Quant Mutual Fund",
    "category": "investments",
+   "subcategory": "mutual_funds",
    "aliases": [
     "QUANT MUTUAL FUND"
    ],
@@ -9646,6 +9981,7 @@
    "id": "motilal_oswal_amc",
    "name": "Motilal Oswal AMC",
    "category": "investments",
+   "subcategory": "mutual_funds",
    "aliases": [
     "MOTILAL OSWAL AMC"
    ],
@@ -9655,6 +9991,7 @@
    "id": "canara_robeco",
    "name": "Canara Robeco",
    "category": "investments",
+   "subcategory": "mutual_funds",
    "aliases": [
     "CANARA ROBECO"
    ],
@@ -9664,6 +10001,7 @@
    "id": "hsbc_mutual_fund",
    "name": "HSBC Mutual Fund",
    "category": "investments",
+   "subcategory": "mutual_funds",
    "aliases": [
     "HSBC MUTUAL FUND"
    ],
@@ -9673,6 +10011,7 @@
    "id": "baroda_bnp_paribas",
    "name": "Baroda BNP Paribas",
    "category": "investments",
+   "subcategory": "mutual_funds",
    "aliases": [
     "BARODA BNP PARIBAS"
    ],
@@ -9682,6 +10021,7 @@
    "id": "lic_mutual_fund",
    "name": "LIC Mutual Fund",
    "category": "investments",
+   "subcategory": "mutual_funds",
    "aliases": [
     "LIC MUTUAL FUND"
    ],
@@ -9691,6 +10031,7 @@
    "id": "navi_mutual_fund",
    "name": "Navi Mutual Fund",
    "category": "investments",
+   "subcategory": "mutual_funds",
    "aliases": [
     "NAVI MUTUAL FUND"
    ],
@@ -9890,6 +10231,7 @@
    "parent": "hdfclife",
    "name": "HDFC Life Insurance",
    "category": "insurance",
+   "subcategory": "life",
    "aliases": [
     "HDFC LIFE INSURANCE"
    ],
@@ -9900,6 +10242,7 @@
    "parent": "icicipru",
    "name": "ICICI Prudential Life",
    "category": "insurance",
+   "subcategory": "life",
    "aliases": [
     "ICICI PRUDENTIAL LIFE"
    ],
@@ -9910,6 +10253,7 @@
    "parent": "sbilife",
    "name": "SBI Life Insurance",
    "category": "insurance",
+   "subcategory": "life",
    "aliases": [
     "SBI LIFE INSURANCE"
    ],
@@ -9919,6 +10263,7 @@
    "id": "max_life_insurance",
    "name": "Max Life Insurance",
    "category": "insurance",
+   "subcategory": "life",
    "aliases": [
     "MAX LIFE INSURANCE"
    ],
@@ -9928,6 +10273,7 @@
    "id": "tata_aia_life",
    "name": "Tata AIA Life",
    "category": "insurance",
+   "subcategory": "life",
    "aliases": [
     "TATA AIA LIFE"
    ],
@@ -9937,6 +10283,7 @@
    "id": "bajaj_allianz_life",
    "name": "Bajaj Allianz Life",
    "category": "insurance",
+   "subcategory": "life",
    "aliases": [
     "BAJAJ ALLIANZ LIFE"
    ],
@@ -9946,6 +10293,7 @@
    "id": "aditya_birla_sun_life_insurance",
    "name": "Aditya Birla Sun Life Insurance",
    "category": "insurance",
+   "subcategory": "life",
    "aliases": [
     "ADITYA BIRLA SUN LIFE INSURANCE"
    ],
@@ -9955,6 +10303,7 @@
    "id": "kotak_life_insurance",
    "name": "Kotak Life Insurance",
    "category": "insurance",
+   "subcategory": "life",
    "aliases": [
     "KOTAK LIFE INSURANCE"
    ],
@@ -9964,6 +10313,7 @@
    "id": "pnb_metlife",
    "name": "PNB MetLife",
    "category": "insurance",
+   "subcategory": "life",
    "aliases": [
     "PNB METLIFE"
    ],
@@ -9973,6 +10323,7 @@
    "id": "canara_hsbc_life",
    "name": "Canara HSBC Life",
    "category": "insurance",
+   "subcategory": "life",
    "aliases": [
     "CANARA HSBC LIFE"
    ],
@@ -9982,6 +10333,7 @@
    "id": "aviva_life",
    "name": "Aviva Life",
    "category": "insurance",
+   "subcategory": "life",
    "aliases": [
     "AVIVA LIFE"
    ],
@@ -9991,6 +10343,7 @@
    "id": "reliance_nippon_life",
    "name": "Reliance Nippon Life",
    "category": "insurance",
+   "subcategory": "life",
    "aliases": [
     "RELIANCE NIPPON LIFE"
    ],
@@ -10000,6 +10353,7 @@
    "id": "exide_life",
    "name": "Exide Life",
    "category": "insurance",
+   "subcategory": "life",
    "aliases": [
     "EXIDE LIFE"
    ],
@@ -10009,6 +10363,7 @@
    "id": "indiafirst_life",
    "name": "IndiaFirst Life",
    "category": "insurance",
+   "subcategory": "life",
    "aliases": [
     "INDIAFIRST LIFE"
    ],
@@ -10018,6 +10373,7 @@
    "id": "edelweiss_tokio_life",
    "name": "Edelweiss Tokio Life",
    "category": "insurance",
+   "subcategory": "life",
    "aliases": [
     "EDELWEISS TOKIO LIFE"
    ],
@@ -10027,6 +10383,7 @@
    "id": "pramerica_life",
    "name": "Pramerica Life",
    "category": "insurance",
+   "subcategory": "life",
    "aliases": [
     "PRAMERICA LIFE"
    ],
@@ -10036,6 +10393,7 @@
    "id": "bharti_axa_life",
    "name": "Bharti AXA Life",
    "category": "insurance",
+   "subcategory": "life",
    "aliases": [
     "BHARTI AXA LIFE"
    ],
@@ -10045,6 +10403,7 @@
    "id": "star_union_dai_ichi",
    "name": "Star Union Dai-ichi",
    "category": "insurance",
+   "subcategory": "life",
    "aliases": [
     "STAR UNION DAI ICHI"
    ],
@@ -10054,6 +10413,7 @@
    "id": "shriram_life",
    "name": "Shriram Life",
    "category": "insurance",
+   "subcategory": "life",
    "aliases": [
     "SHRIRAM LIFE"
    ],
@@ -10072,6 +10432,7 @@
    "id": "sahara_life",
    "name": "Sahara Life",
    "category": "insurance",
+   "subcategory": "life",
    "aliases": [
     "SAHARA LIFE"
    ],
@@ -10090,6 +10451,7 @@
    "id": "care_health_insurance",
    "name": "Care Health Insurance",
    "category": "insurance",
+   "subcategory": "health",
    "aliases": [
     "CARE HEALTH INSURANCE"
    ],
@@ -10099,6 +10461,7 @@
    "id": "star_health_insurance",
    "name": "Star Health Insurance",
    "category": "insurance",
+   "subcategory": "health",
    "aliases": [
     "STAR HEALTH INSURANCE"
    ],
@@ -10108,6 +10471,7 @@
    "id": "manipal_cigna",
    "name": "Manipal Cigna",
    "category": "insurance",
+   "subcategory": "health",
    "aliases": [
     "MANIPAL CIGNA"
    ],
@@ -10117,6 +10481,7 @@
    "id": "aditya_birla_health_insurance",
    "name": "Aditya Birla Health Insurance",
    "category": "insurance",
+   "subcategory": "health",
    "aliases": [
     "ADITYA BIRLA HEALTH INSURANCE"
    ],
@@ -10126,6 +10491,7 @@
    "id": "manipalcigna_health",
    "name": "ManipalCigna Health",
    "category": "insurance",
+   "subcategory": "health",
    "aliases": [
     "MANIPALCIGNA HEALTH"
    ],
@@ -10135,6 +10501,7 @@
    "id": "religare_health_insurance",
    "name": "Religare Health Insurance",
    "category": "insurance",
+   "subcategory": "health",
    "aliases": [
     "RELIGARE HEALTH INSURANCE"
    ],

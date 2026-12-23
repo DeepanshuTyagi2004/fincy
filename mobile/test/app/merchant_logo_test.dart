@@ -3,9 +3,27 @@ import 'dart:io';
 
 import 'package:fincy/app/merchant_logo.dart';
 import 'package:fincy/app/merchant_logos.g.dart';
+import 'package:fincy_engine/src/classify/merchants.dart'
+    show MerchantDirectory;
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
+  test('a loose merchant name fills no subcategory', () {
+    final directory = MerchantDirectory.fromJson(
+      File('assets/parser/merchants.json').readAsStringSync(),
+    );
+    String? sub(String payee) =>
+        directory.match(counterparty: payee)?.subcategory;
+    for (final payee in [
+      'DR LAL CHAND',
+      'MIRAE ASSET CAPITAL MARKETS',
+      'ICICI PRUDENTIAL AMC',
+    ]) {
+      expect(sub(payee), isNull, reason: payee);
+    }
+    expect(sub('DMRC'), 'metro');
+  });
+
   test('logo asset path for a bundled id', () {
     expect(
       merchantLogoAsset('swiggy', bundled: const {'swiggy'}),
