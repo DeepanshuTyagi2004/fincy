@@ -130,12 +130,12 @@ void main() {
         _lib(names: ['ram']),
         _lib(
           strong: {
-            'pets': ['DOG'],
+            'unknown': ['DOG'],
           },
         ),
         _lib(
           weak: {
-            'pets': ['DOG'],
+            'unknown': ['DOG'],
           },
         ),
         _lib(strong: {'food': 'KULFI'}),
@@ -339,7 +339,11 @@ void main() {
     const weak = {
       'groceries': ['STORE', 'GENERAL', 'PROVISION'],
       'shopping': ['TRADERS', 'ENTERPRISES', 'FASHION', 'MOBILE'],
-      'other': ['PARLOUR', 'SALON', 'BARBER', 'LAUNDRY'],
+      'other': ['CONSULTANCY', 'ADVOCATE'],
+      'personal_care': ['PARLOUR', 'SALON', 'BARBER'],
+      'household_help': ['LAUNDRY', 'MAID'],
+      'donations': ['TEMPLE'],
+      'home_care': ['ELECTRICIAN'],
       'transport': ['AUTO', 'CAB', 'TRAVELS'],
     };
     weak.forEach((category, list) {

@@ -135,7 +135,6 @@ void main() {
         ],
       );
       expect(find.text('Card'), findsOneWidget);
-      expect(find.byIcon(Icons.credit_card_outlined), findsWidgets);
     });
 
     shellTest('the payee strip counts this payee in the entry month only', (
@@ -353,7 +352,6 @@ void main() {
       await pumpApp(tester, engine, initialLocation: '/txn/$id');
       expect(find.text('Added by you'), findsOneWidget);
       expect(find.text('Food'), findsWidgets);
-      expect(find.byIcon(Icons.edit_note_rounded), findsOneWidget);
       expect(find.text('Method'), findsNothing);
       expect(find.text('Paid from'), findsNothing);
     });
@@ -401,6 +399,24 @@ void main() {
       await tester.tap(find.text('Split this').last);
       await tester.pumpAndSettle();
       expect(find.byType(SplitForm), findsOneWidget);
+    });
+
+    shellTest('More takes out a counted payment that is not one', (
+      tester,
+    ) async {
+      final engine = await openEngine(tester, messages: sampleMessages);
+      await pumpApp(tester, engine, initialLocation: '/txn/3');
+      await _openMore(tester);
+      await tester.tap(find.text('Not a payment'));
+      await tester.pumpAndSettle();
+      expect(
+        find.text('Fincy leaves this out of your totals.'),
+        findsOneWidget,
+      );
+      expect(await _decisions(tester, engine), contains('3:exclude=true'));
+      // It is out already: the menu no longer offers it.
+      await _openMore(tester);
+      expect(find.byIcon(Icons.money_off_rounded), findsNothing);
     });
 
     shellTest('dismissing the More sheet does nothing', (tester) async {

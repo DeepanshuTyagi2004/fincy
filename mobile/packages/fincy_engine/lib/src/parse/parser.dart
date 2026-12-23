@@ -385,6 +385,7 @@ final class Parser {
     final ledgerVerb = _bundle.completedWords.hasMatch(text);
     if (!ledgerVerb &&
         (_noticeUnlessCompleted.hasMatch(text) ||
+            _autoPayNotice.hasMatch(text) ||
             channel == Channel.notification &&
                 _notificationNotice.hasMatch(text))) {
       return true;
@@ -864,6 +865,19 @@ final _spent = RegExp(r'\bspent\b', caseSensitive: false);
 /// been initiated"), so SMS and email do not use it.
 final _notificationNotice = RegExp(
   r'\binitiated\b|\b(?:is|being) process(?:ed|ing)\b',
+  caseSensitive: false,
+);
+
+/// An AutoPay set up, changed or stopped: "UPI AutoPay successfully created
+/// towards X ... for Rs. 2,250", "AutoPay for X ... for Rs. 700 is paused".
+/// The gap stops at the next "autopay", so a long text is scanned once.
+final _autoPayNotice = RegExp(
+  r'\bset ?up (?:an? |your )?(?:upi )?auto-?pay\b'
+  r'|\bauto-?pay\b(?:(?!\bauto-?pay\b)[^\n]){0,160}?'
+  r'(?:\b(?:is|was|has been)\s+(?:successfully\s+)?'
+  r'|(?<=\bauto-?pay\s+(?:(?:mandate|request)\s+)?(?:successfully\s+)?))'
+  r'(?:created|registered|set ?up|activated|enabled|modified|updated|paused'
+  r'|resumed|revoked|cancelled|stopped|expired)\b',
   caseSensitive: false,
 );
 

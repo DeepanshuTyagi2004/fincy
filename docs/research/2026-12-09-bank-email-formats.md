@@ -124,7 +124,7 @@ Safety check change: "sent you ₹N" and "sent ₹N to you" now count as credit 
 
 Gaps: no notification text found for slice, SBI YONO, ICICI iMobile, Axis Mobile or Kotak; they fall to the generic reader (unsure rows). PhonePe titles vary (amount, generic, initials) and the name is sometimes missing, so counterparty may be empty. Paytm for Business has a different package, not listed. Confirm every format on a real device, then mark `verified: true`.
 
-## Update 2026-12-23: senders for the remaining banks (#221, #222)
+## Update 2026-12-23: senders for the remaining banks (#223, #224)
 
 News reports say banks may stop SMS for electronic payments of ₹500 or less from 2027-01-01 (HDFC 1 January, ICICI 7 January, Axis 15 January; Canara keeps SMS for debits above ₹200 and credits above ₹500), while email alerts stay required for a customer with a registered address. The RBI text itself was not read. Sources: https://www.business-standard.com/finance/news/banks-stop-sms-alerts-transactions-500-or-less-january-2027-rbi-notice-126120900222_1.html, https://www.outlookmoney.com/banking/bank-sms-alerts-to-change-from-january-2027-what-customers-need-to-know
 
@@ -145,4 +145,4 @@ Every other bank has only domains: seen on the bank's own pages, or with live ma
 
 Paytm Payments Bank and MobiKwik have no senders. They are payment companies, and their mail reports payments made from other banks, so reading it could count one payment twice.
 
-The senders added on 2026-12-23 are `strict` (#222): an email no template reads counts by itself only when it names the account and a reference or the transaction date.
+The senders added on 2026-12-23 are `strict` (#224): an email no template reads counts by itself only when it names the account and a reference or the transaction date.
