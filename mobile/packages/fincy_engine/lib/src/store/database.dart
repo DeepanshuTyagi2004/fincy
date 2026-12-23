@@ -73,6 +73,9 @@ LedgerClass effectiveClassOf(TxnRow row, ClassRow? cls) =>
 int effectiveAmountOf(TxnRow row, ClassRow? cls) =>
     cls?.effectiveAmountPaise ?? row.amountPaise;
 
+/// The channels and templates of one transaction's events.
+typedef EventKinds = ({Set<Channel> channels, List<String?> templateIds});
+
 @DriftDatabase(
   tables: [
     SourceEvents,
@@ -429,6 +432,35 @@ class FincyDatabase extends _$FincyDatabase {
       for (final row in await query.get())
         Channel.values.byName(row.read(sourceEvents.channel)!),
     };
+  }
+
+  /// The channels and templates of the events of each of [txnIds] that has
+  /// any, in one query: a look-up for every row of a busy day is slow.
+  Future<Map<int, EventKinds>> eventKindsOf(Iterable<int> txnIds) async {
+    if (txnIds.isEmpty) return const {};
+    final query =
+        selectOnly(txnEvents).join([
+            innerJoin(
+              sourceEvents,
+              sourceEvents.id.equalsExp(txnEvents.eventId),
+            ),
+          ])
+          ..addColumns([
+            txnEvents.txnId,
+            sourceEvents.channel,
+            sourceEvents.templateId,
+          ])
+          ..where(txnEvents.txnId.isIn(txnIds));
+    final byTxn = <int, EventKinds>{};
+    for (final row in await query.get()) {
+      byTxn.putIfAbsent(
+          row.read(txnEvents.txnId)!,
+          () => (channels: {}, templateIds: []),
+        )
+        ..channels.add(Channel.values.byName(row.read(sourceEvents.channel)!))
+        ..templateIds.add(row.read(sourceEvents.templateId));
+    }
+    return byTxn;
   }
 
   /// The channels of the events of every transaction that has any, of [only]

@@ -545,3 +545,9 @@ The cash part of a split share (#96) is a transaction with no events, the same s
 - **Names:** read the whole phrase before the account, never one word: "MOHAN S a/c", "ANAND MAHINDRA a/c". Only the sending bank's own words (`BankInfo.words`) are not a person, and "gold" or "royal" is an account type only after "your" or a bank word. "Your Airtel account" is not the user's bank account.
 - **Direction first, then the account:** in a credit the "to" account is the user's, in a debit the "from" account.
 - **Cash:** a withdrawal under a card's ending may be one payment only with something that could be cash (`cardAndAccount`, `narrationCouldBeCash`): never with a UPI id, a 12-digit reference, a shop or a credit card.
+
+## One query per candidate row
+
+- **Symptom:** importing 10,000 messages took nearly twice as long, and the engine check on GitHub passed its two minute limit.
+- **Cause:** matching a message looked up the events of every payment of its amount near it, one query for each: about 145 queries a message on a busy day.
+- **Fix:** `eventKindsOf` (`store/database.dart`) reads the events of all candidates in one query. `test/ingest_query_count_test.dart` fails when a message's queries grow with the ledger. Compute per message, never per row.

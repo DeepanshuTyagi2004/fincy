@@ -519,21 +519,18 @@ Future<void> _refreshGuess(
   // Another row of this amount may be the same payment (an email or a
   // statement beside an SMS from a bank then unknown): counting this one too
   // would double it. Two references that differ are two payments.
-  final twins = [
-    ...await db.transactionsNearAnyBank(
-      amountPaise: facts.amount.value,
-      direction: facts.direction.name,
-      at: facts.occurredAt,
-      window: widestWindow,
-    ),
-    for (final t in await db.statementTransactionsNear(
-      amountPaise: facts.amount.value,
-      direction: facts.direction.name,
-      at: facts.occurredAt,
-      window: statementWindow,
-    ))
-      if (isStatementOnly(await db.channelsOf(t.id))) t,
-  ];
+  final near = await db.transactionsNearAnyBank(
+    amountPaise: facts.amount.value,
+    direction: facts.direction.name,
+    at: facts.occurredAt,
+    window: widestWindow,
+  );
+  final onDay = await db.statementTransactionsNear(
+    amountPaise: facts.amount.value,
+    direction: facts.direction.name,
+    at: facts.occurredAt,
+    window: statementWindow,
+  );
   final reference = facts.reference;
   final own = CrossCandidate.ofMessage(
     facts,
@@ -541,24 +538,24 @@ Future<void> _refreshGuess(
     debitCard: debitCardTemplateIds.contains(stamp.templateId),
     cash: isCashTemplateId(stamp.templateId),
   );
-  var rival = false;
-  for (final t in twins) {
-    if (t.id == row.id ||
-        t.reference != null && reference != null && t.reference != reference) {
-      continue;
-    }
-    // Only a row that could be this payment, as ingest would judge it.
-    if (t.bank != facts.bank &&
-        !parser.isUnknownBank(t.bank) &&
-        !parser.isUnknownBank(facts.bank) &&
-        !parser.sameBank(t.bank, facts.bank)) {
-      continue;
-    }
-    if (mayBeOnePayment(own, await _candidateOf(db, t, const {}))) {
-      rival = true;
-      break;
-    }
-  }
+  // Only a row that could be this payment, as ingest would judge it.
+  bool fits(TxnRow t) =>
+      t.id != row.id &&
+      (t.reference == null || reference == null || t.reference == reference) &&
+      (t.bank == facts.bank ||
+          parser.isUnknownBank(t.bank) ||
+          parser.isUnknownBank(facts.bank) ||
+          parser.sameBank(t.bank, facts.bank));
+  final timed = near.where(fits).toList();
+  final dated = onDay.where(fits).toList();
+  final kinds = await db.eventKindsOf({
+    for (final t in [...timed, ...dated]) t.id,
+  });
+  final rival = [
+    ...timed,
+    for (final t in dated)
+      if (isStatementOnly(_kindsOf(kinds, t).channels)) t,
+  ].any((t) => mayBeOnePayment(own, _candidateOf(t, _kindsOf(kinds, t))));
   final held =
       rival ||
       _isUnsure(
@@ -870,7 +867,7 @@ Future<CrossDecision> _crossChannelMatch(
   required bool debitCard,
   required bool cash,
 }) async {
-  var near = await db.transactionsNearAnyBank(
+  final near = await db.transactionsNearAnyBank(
     amountPaise: facts.amount.value,
     direction: facts.direction.name,
     at: facts.occurredAt,
@@ -879,27 +876,24 @@ Future<CrossDecision> _crossChannelMatch(
   // A payment only a statement has seen has a day, not a time: those are
   // looked for two days around.
   final seen = {for (final r in near) r.id};
-  final channelsOfRow = <int, Set<Channel>>{};
-  for (final row in await db.statementTransactionsNear(
+  final onDay = await db.statementTransactionsNear(
     amountPaise: facts.amount.value,
     direction: facts.direction.name,
     at: facts.occurredAt,
     window: statementWindow,
-  )) {
-    if (seen.contains(row.id)) continue;
-    final channels = await db.channelsOf(row.id);
-    if (isStatementOnly(channels)) {
-      near = [...near, row];
-      channelsOfRow[row.id] = channels;
-    }
-  }
-  final held = {
-    for (final row in near)
-      if (await _isHeldGuess(db, row)) row.id,
-  };
-  final rows = held.length < near.length
-      ? near.where((r) => !held.contains(r.id))
-      : near;
+  );
+  final kinds = await db.eventKindsOf({...seen, for (final r in onDay) r.id});
+  final fitting = [
+    ...near,
+    for (final r in onDay)
+      if (!seen.contains(r.id) && isStatementOnly(_kindsOf(kinds, r).channels))
+        r,
+  ];
+  final sure = [
+    for (final r in fitting)
+      if (!_isHeldGuess(r, _kindsOf(kinds, r))) r,
+  ];
+  final rows = sure.isEmpty ? fitting : sure;
   return matchAcrossChannels(
     facts: facts,
     channel: channel,
@@ -909,46 +903,39 @@ Future<CrossDecision> _crossChannelMatch(
     debitCard: debitCard,
     cash: cash,
     candidates: [
-      for (final row in rows)
-        await _candidateOf(
-          db,
-          row,
-          channelsOfRow[row.id] ?? await db.channelsOf(row.id),
-        ),
+      for (final row in rows) _candidateOf(row, _kindsOf(kinds, row)),
     ],
   );
 }
 
-Future<CrossCandidate> _candidateOf(
-  FincyDatabase db,
-  TxnRow row,
-  Set<Channel> channels,
-) async {
-  final stamps = await db.templateIdsOf(row.id);
-  final debitCard = stamps.any(debitCardTemplateIds.contains);
+/// What [kinds] holds of [row]: nothing for a typed-in entry.
+EventKinds _kindsOf(Map<int, EventKinds> kinds, TxnRow row) =>
+    kinds[row.id] ?? (channels: const {}, templateIds: const []);
+
+CrossCandidate _candidateOf(TxnRow row, EventKinds kinds) {
+  final debitCard = kinds.templateIds.any(debitCardTemplateIds.contains);
   return CrossCandidate(
     id: row.id,
     bank: row.bank,
     accountLast4: row.accountLast4,
     // Drift reads DateTime columns back in local time.
     occurredAt: row.occurredAt.toUtc(),
-    channels: channels,
+    channels: kinds.channels,
     counterparty: row.counterparty,
     upiId: row.upiId,
     reference: row.reference,
     debitCard: debitCard,
-    cash: stamps.any(isCashTemplateId),
+    cash: kinds.templateIds.any(isCashTemplateId),
     creditCard: !debitCard && row.method == PaymentMethod.card.name,
   );
 }
 
 /// Whether [row] is a generic guess held in review: only generic readings
 /// made it and it does not count.
-Future<bool> _isHeldGuess(FincyDatabase db, TxnRow row) async {
-  if (row.ledgerClass != LedgerClass.needsReview.name) return false;
-  final ids = await db.templateIdsOf(row.id);
-  return ids.isNotEmpty && ids.every(isGenericTemplateId);
-}
+bool _isHeldGuess(TxnRow row, EventKinds kinds) =>
+    row.ledgerClass == LedgerClass.needsReview.name &&
+    kinds.templateIds.isNotEmpty &&
+    kinds.templateIds.every(isGenericTemplateId);
 
 /// A bank's own message for a payment an unlisted sender's message created
 /// first: the payment now counts, as the bank's direction says.
