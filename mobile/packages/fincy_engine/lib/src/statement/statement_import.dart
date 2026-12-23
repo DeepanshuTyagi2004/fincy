@@ -9,6 +9,7 @@ import '../domain/transaction.dart';
 import '../ingest/channel.dart';
 import '../parse/generic.dart';
 import '../pipeline/cash_parts.dart';
+import '../pipeline/same_payment.dart';
 import '../reconcile/cross_channel.dart' show narrationCouldBeCash;
 import '../store/database.dart';
 import 'statement_reader.dart';
@@ -143,9 +144,11 @@ Future<List<_Planned>> _plan(
   // card payment of the same bank counts too, whatever ending it names. A card
   // payment that names none may be a credit card's: it never counts.
   final cash = await cashParts(db);
+  final copies = await sameCopies(db);
   _Ledger? candidate(TxnRow t) {
-    // Cash of a split share: no bank ever lists it.
-    if (cash.containsKey(t.id)) return null;
+    // Cash of a split share: no bank ever lists it. A copy is the payment it
+    // is linked to, listed once.
+    if (cash.containsKey(t.id) || copies.containsKey(t.id)) return null;
     final events = stamps[t.id];
     final typedIn = events == null;
     final debitCard = events?.any(debitCardTemplateIds.contains) ?? false;

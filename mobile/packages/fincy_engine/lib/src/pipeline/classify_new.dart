@@ -13,6 +13,7 @@ import '../scan/scan_match.dart';
 import '../store/database.dart';
 import 'cash_parts.dart';
 import 'classify_all.dart';
+import 'same_payment.dart';
 
 /// The fast tier gives up, and the full classify runs instead, when the new
 /// rows and the rows they may pair with are more than this many.
@@ -43,17 +44,22 @@ Future<bool> classifyNew(
   String? userName,
   required DateTime nowUtc,
 }) => db.transaction(() async {
+  // Cash entries and copies are never classified.
+  final skipped = {
+    ...(await cashParts(db)).keys,
+    ...(await sameCopies(db)).keys,
+  };
+  // An id ingest wrote may have been linked as a copy since.
   final fresh = await (db.select(
     db.transactions,
-  )..where((t) => t.id.isIn(ids))).get();
+  )..where((t) => t.id.isIn(ids) & db.notACopy)).get();
   final byId = {for (final r in fresh) r.id: r};
   var frontier = fresh;
-  final cash = await cashParts(db);
   while (frontier.isNotEmpty) {
     if (byId.length > fastTierMaxRows) return false;
     frontier = [
       for (final r in await _couldPairWith(db, frontier))
-        if (!byId.containsKey(r.id) && !cash.containsKey(r.id)) r,
+        if (!byId.containsKey(r.id) && !skipped.contains(r.id)) r,
     ];
     for (final r in frontier) {
       byId[r.id] = r;

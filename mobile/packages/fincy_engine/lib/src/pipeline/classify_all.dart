@@ -20,6 +20,7 @@ import '../scan/mcc.dart';
 import '../scan/scan_match.dart';
 import '../store/database.dart';
 import 'cash_parts.dart';
+import 'same_payment.dart';
 
 /// A dismissed pattern may come back after this long.
 const dismissalPeriod = Duration(days: 60);
@@ -106,10 +107,12 @@ Future<void> classifyAll(
 }) => db.transaction(() async {
   await syncCashParts(db);
   final cash = await cashParts(db);
-  // A cash entry is not classified: it takes its payment's verdict below.
+  final copies = await sameCopies(db);
+  // A cash entry is not classified: it takes its payment's verdict below. A
+  // copy is no payment of its own.
   final rows = [
     for (final r in await db.select(db.transactions).get())
-      if (!cash.containsKey(r.id)) r,
+      if (!cash.containsKey(r.id) && !copies.containsKey(r.id)) r,
   ];
   final decisions = await decisionsByTxn(db);
   final templateIds = await templateIdsByTxn(db);
@@ -514,6 +517,8 @@ const groupSeparate = 'separate';
 Future<Set<int>> linkedPaymentIds(FincyDatabase db) async => {
   // A cash entry is part of a split payment, so it is never linked either.
   ...(await cashParts(db)).keys,
+  // Nor is a copy: it is no payment of its own.
+  ...(await sameCopies(db)).keys,
   ...await (db.select(db.userDecisions)..where(
         (d) => d.kind.isIn(const [decisionSplitShare, decisionSettlementLink]),
       ))
@@ -538,12 +543,12 @@ Future<List<int>> clubbedLinkedIds(FincyDatabase db) async {
 /// members, or still `suggested`, is deleted (the classify run suggests it
 /// again). A `clubbed` or `separate` group keeps its status and gets its
 /// member key (the sorted ids) updated, after any other group already
-/// holding that key is removed: `member_key` is unique. With [clubbedOnly]
-/// the other groups are left as they are.
+/// holding that key is removed: `member_key` is unique. With [onlyStatus]
+/// the groups of any other status are left as they are.
 Future<void> leaveGroups(
   FincyDatabase db,
   int txnId, {
-  bool clubbedOnly = false,
+  String? onlyStatus,
 }) async {
   final groupIds = await (db.select(
     db.txnGroupMembers,
@@ -552,7 +557,7 @@ Future<void> leaveGroups(
     final group = await (db.select(
       db.txnGroups,
     )..where((g) => g.id.equals(groupId))).getSingle();
-    if (clubbedOnly && group.status != groupClubbed) continue;
+    if (onlyStatus != null && group.status != onlyStatus) continue;
     await (db.delete(
       db.txnGroupMembers,
     )..where((m) => m.groupId.equals(groupId) & m.txnId.equals(txnId))).go();
@@ -592,7 +597,7 @@ Future<List<ClassInput>> _withGroups(
   DateTime nowUtc,
 ) async {
   for (final txnId in await clubbedLinkedIds(db)) {
-    await leaveGroups(db, txnId, clubbedOnly: true);
+    await leaveGroups(db, txnId, onlyStatus: groupClubbed);
   }
   final linked = await linkedPaymentIds(db);
   final links = <LinkTxn>[];

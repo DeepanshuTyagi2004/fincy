@@ -1,0 +1,693 @@
+import 'package:drift/drift.dart' show BooleanExpressionOperators, Value;
+import 'package:fincy_engine/fincy_engine.dart';
+import 'package:fincy_engine/src/domain/counterparty.dart';
+import 'package:fincy_engine/src/parse/generic.dart' show isGenericTemplateId;
+import 'package:fincy_engine/src/store/database.dart';
+import 'package:test/test.dart';
+
+import 'history_archive.dart';
+import 'support.dart';
+
+/// One real payment read twice: the user links the two rows so it counts once,
+/// and can undo it.
+void main() {
+  late FincyEngine engine;
+  var fingerprints = 0;
+
+  setUp(() async => engine = await openTestEngine());
+  tearDown(() => engine.close());
+
+  DateTime at(int day, [int hour = 10, int minute = 0]) =>
+      DateTime.utc(2026, 12, day, hour, minute);
+
+  /// A ledger row. With [channel] a message stands behind it; with null the
+  /// user typed it in.
+  Future<int> add({
+    int rupees = 450,
+    String direction = 'debit',
+    DateTime? when,
+    Channel? channel = Channel.sms,
+    String ledgerClass = 'spend',
+    String? counterparty,
+    String? upiId,
+    String? reference,
+    String? accountLast4,
+    String? creditHint,
+  }) async {
+    final db = engine.database;
+    final id = await db
+        .into(db.transactions)
+        .insert(
+          TransactionsCompanion.insert(
+            amountPaise: rupees * 100,
+            direction: direction,
+            ledgerClass: ledgerClass,
+            occurredAt: when ?? at(5),
+            bank: 'HDFC',
+            method: 'upi',
+            counterparty: Value(counterparty),
+            upiId: Value(upiId),
+            reference: Value(reference),
+            accountLast4: Value(accountLast4),
+            creditHint: Value(creditHint),
+          ),
+        );
+    if (channel != null) {
+      final event = await db
+          .into(db.sourceEvents)
+          .insert(
+            SourceEventsCompanion.insert(
+              sender: 'VM-TEST',
+              fingerprint: 'fp${++fingerprints}',
+              receivedAt: when ?? at(5),
+              outcome: 'parsed',
+              channel: Value(channel.name),
+            ),
+          );
+      await db
+          .into(db.txnEvents)
+          .insert(TxnEventsCompanion.insert(txnId: id, eventId: event));
+    }
+    await engine.reclassify();
+    return id;
+  }
+
+  Future<List<LedgerEntry>> ledger() => engine.watchLedger().first;
+
+  Future<LedgerEntry> entry(int id) async =>
+      (await ledger()).singleWhere((e) => e.id == id);
+
+  Future<Paise> spend() async => (await engine.monthSummary(2026, 12)).spend;
+
+  Future<List<Map<String, Object?>>> rowsOf(String sql) async => [
+    for (final r in await engine.database.customSelect(sql).get()) r.data,
+  ];
+
+  /// What a link writes to, as stored.
+  Future<List<List<Map<String, Object?>>>> snapshot() async => [
+    await rowsOf('SELECT * FROM transactions ORDER BY id'),
+    await rowsOf('SELECT * FROM txn_events ORDER BY event_id'),
+    await rowsOf(
+      'SELECT txn_id, kind, value FROM user_decisions ORDER BY txn_id, kind',
+    ),
+  ];
+
+  Future<String?> decision(int txnId, String kind) async {
+    final db = engine.database;
+    final row =
+        await (db.select(db.userDecisions)
+              ..where((d) => d.txnId.equals(txnId) & d.kind.equals(kind)))
+            .getSingleOrNull();
+    return row?.value;
+  }
+
+  // HDFC card SMS. The IST date in the body is `h:m` + 5:30.
+  IncomingSms cardSms(int h, int m) => smsOf(
+    'Rs.450 spent on HDFC Bank Card x1234 at SWIGGY on '
+    '2026-12-08:${(h + 5 + (m + 30) ~/ 60).toString().padLeft(2, '0')}:'
+    '${((m + 30) % 60).toString().padLeft(2, '0')}:00.',
+    at(8, h, m),
+  );
+
+  // Read as 15:30 IST, 10:00 UTC.
+  IncomingEmail cardEmail() => emailOf(
+    body:
+        'Rs.450.00 is debited from your HDFC Bank Credit Card ending 1234 '
+        'towards SWIGGY on 08 Dec, 2026 at 15:30:00.',
+    at: at(8, 10, 20),
+  );
+
+  /// Two rows of one card payment, the first at [first] o'clock.
+  Future<(int, int)> twice({int first = 10, int firstMinute = 0}) async {
+    await engine.ingest([cardSms(first, firstMinute)]);
+    final a = (await ledger()).single.id;
+    await engine.ingest([cardSms(10, 5)]);
+    final b = (await ledger()).singleWhere((e) => e.id != a).id;
+    return (a, b);
+  }
+
+  test('linked copies count once', () async {
+    final (a, b) = await twice();
+    expect(await spend(), const Paise(90000));
+
+    expect(await engine.linkSamePayment(a, b), (keptId: a, copyId: b));
+
+    expect(await spend(), const Paise(45000));
+    final only = (await ledger()).single;
+    expect(
+      [only.id, only.copyIds, only.directCopyIds],
+      [
+        a,
+        [b],
+        [b],
+      ],
+    );
+    expect(await engine.isSettled(), isTrue);
+    expect(await rowsOf('SELECT txn_id FROM txn_classification'), hasLength(1));
+  });
+
+  test(
+    'the kept payment fills its blanks from the copy and keeps its own values',
+    () async {
+      final kept = await add(counterparty: 'ASHA', accountLast4: '1234');
+      final copy = await add(
+        channel: Channel.email,
+        counterparty: 'ASHA K',
+        upiId: 'asha@okaxis',
+        reference: '634500000001',
+        accountLast4: '9999',
+        creditHint: 'refund',
+      );
+      await engine.setCategory(copy, 'food');
+      await engine.setTransfer(copy, isTransfer: false);
+      await engine.database
+          .into(engine.database.userDecisions)
+          .insert(
+            UserDecisionsCompanion.insert(
+              txnId: copy,
+              kind: 'note',
+              value: 'dinner',
+              decidedAt: at(5),
+            ),
+          );
+
+      await engine.linkSamePayment(kept, copy);
+
+      final e = await entry(kept);
+      expect(e.counterparty, 'ASHA');
+      expect(e.accountLast4, '1234');
+      expect(e.upiId, 'asha@okaxis');
+      expect(e.category, 'food');
+      expect(e.note, 'dinner');
+      expect(e.looksRightConfirmed, isTrue);
+      expect(e.channels, {Channel.sms, Channel.email});
+      expect(await decision(kept, 'transfer'), 'false');
+      final row = await engine.database.transactionById(kept);
+      expect(row.reference, '634500000001');
+      expect(row.creditHint, 'refund');
+      // The copy keeps its own answers.
+      expect(await decision(copy, 'category'), 'food');
+    },
+  );
+
+  test('the kept payment keeps its own category', () async {
+    final kept = await add();
+    final copy = await add();
+    await engine.setCategory(kept, 'bills');
+    await engine.setCategory(copy, 'food');
+    await engine.linkSamePayment(kept, copy);
+    expect((await entry(kept)).category, 'bills');
+  });
+
+  test('undo restores both exactly', () async {
+    final kept = await add();
+    final copy = await add(
+      channel: Channel.email,
+      counterparty: 'ASHA',
+      upiId: 'asha@okaxis',
+      reference: '634500000001',
+      accountLast4: '1234',
+      creditHint: 'refund',
+    );
+    await engine.setCategory(copy, 'food');
+    final before = await snapshot();
+
+    await engine.linkSamePayment(kept, copy);
+    await engine.unlinkSamePayment(copy);
+
+    expect(await snapshot(), before);
+    expect(await spend(), const Paise(90000));
+    expect((await entry(kept)).copyIds, isEmpty);
+    expect(await engine.isSettled(), isTrue);
+  });
+
+  test('undo keeps what the user changed after linking', () async {
+    final kept = await add();
+    final copy = await add(counterparty: 'ASHA');
+    await engine.setCategory(copy, 'food');
+    await engine.linkSamePayment(kept, copy);
+    await engine.setCategory(kept, 'bills');
+
+    await engine.unlinkSamePayment(copy);
+
+    expect((await entry(kept)).category, 'bills');
+    expect((await entry(kept)).counterparty, isNull);
+    expect((await entry(copy)).category, 'food');
+  });
+
+  test('a review-held row linked to a counted one counts', () async {
+    final held = await add(ledgerClass: 'needsReview');
+    final counted = await add();
+    expect(await spend(), const Paise(45000));
+    await engine.linkSamePayment(held, counted);
+    expect((await ledger()).single.id, held);
+    expect(await spend(), const Paise(45000));
+    expect((await engine.monthSummary(2026, 12)).needsReview, 0);
+  });
+
+  test('both not a payment stays out of the totals', () async {
+    final a = await add(ledgerClass: 'needsReview');
+    final b = await add();
+    await engine.setExcluded(a, excluded: true);
+    await engine.setExcluded(b, excluded: true);
+    await engine.linkSamePayment(a, b);
+    expect(await spend(), const Paise(0));
+    expect(await decision(a, 'looksRight'), isNull);
+  });
+
+  group('the kept payment', () {
+    test('is the split one', () async {
+      final a = await add();
+      final b = await add();
+      await engine.setSplitShare(b, splitId: 's1', myShare: const Paise(100));
+      expect(await engine.linkSamePayment(a, b), (keptId: b, copyId: a));
+    });
+
+    test('is the settled one', () async {
+      final a = await add();
+      final b = await add();
+      await engine.setSettlementLink(
+        b,
+        settlementId: 'x1',
+        settled: const Paise(100),
+      );
+      expect(await engine.linkSamePayment(a, b), (keptId: b, copyId: a));
+    });
+
+    /// A debit and a credit with one person, which Fincy offers to club.
+    Future<(int, int)> pair() async {
+      final paid = await add(counterparty: 'ASHA');
+      final back = await add(
+        rupees: 200,
+        direction: 'credit',
+        ledgerClass: 'income',
+        counterparty: 'ASHA',
+        when: at(6),
+      );
+      return (paid, back);
+    }
+
+    Future<int> groupId() async =>
+        (await engine.watchLinkSuggestions().first).single.id;
+
+    test('is the clubbed one, which also refuses the copy', () async {
+      final (paid, back) = await pair();
+      final group = await groupId();
+      await engine.clubGroup(group);
+      final other = await add();
+
+      expect(await engine.linkSamePayment(other, paid), (
+        keptId: paid,
+        copyId: other,
+      ));
+      expect(
+        () => engine.editGroup(group, memberTxnIds: {paid, back, other}),
+        throwsArgumentError,
+      );
+    });
+
+    test('a copy leaves a suggested group', () async {
+      final (paid, _) = await pair();
+      final other = await add();
+      expect(await engine.linkSamePayment(other, paid), (
+        keptId: other,
+        copyId: paid,
+      ));
+      // The kept row took the payee, so it is offered with the credit now.
+      final offered = await engine.watchLinkSuggestions().first;
+      expect(offered.single.members.map((m) => m.id), isNot(contains(paid)));
+    });
+
+    test('a copy stays in a group the user keeps separate', () async {
+      final (paid, back) = await pair();
+      final group = await groupId();
+      await engine.keepSeparate(group);
+      final other = await add();
+      await engine.linkSamePayment(other, paid);
+      expect((await engine.groupDetail(group))!.members.map((m) => m.id), [
+        back,
+      ]);
+      await engine.unlinkSamePayment(paid);
+      expect((await engine.groupDetail(group))!.members.map((m) => m.id), [
+        paid,
+        back,
+      ]);
+    });
+
+    test('is not the excluded one', () async {
+      final a = await add();
+      final b = await add();
+      await engine.setExcluded(a, excluded: true);
+      expect(await engine.linkSamePayment(a, b), (keptId: b, copyId: a));
+    });
+
+    test('is not the hand-added one', () async {
+      final a = await add(channel: null);
+      final b = await add();
+      expect(await engine.linkSamePayment(a, b), (keptId: b, copyId: a));
+    });
+
+    test('nothing is written when both are tied', () async {
+      final a = await add();
+      final b = await add();
+      await engine.setSplitShare(a, splitId: 's1', myShare: const Paise(100));
+      await engine.setSettlementLink(
+        b,
+        settlementId: 'x1',
+        settled: const Paise(100),
+      );
+      final before = await snapshot();
+      expect(await engine.linkSamePayment(a, b), isNull);
+      expect(await snapshot(), before);
+    });
+  });
+
+  test('three copies, and undo of a chain', () async {
+    final a = await add(counterparty: 'ASHA');
+    final b = await add(upiId: 'asha@okaxis');
+    final c = await add();
+    final d = await add();
+    final before = await snapshot();
+
+    await engine.linkSamePayment(a, b);
+    await engine.linkSamePayment(a, c);
+    // `a`, with its copies, becomes a copy itself.
+    await engine.linkSamePayment(d, a);
+
+    var e = (await ledger()).single;
+    expect(
+      [e.id, e.copyIds, e.directCopyIds],
+      [
+        d,
+        [a, b, c],
+        [a],
+      ],
+    );
+    expect(await spend(), const Paise(45000));
+
+    await engine.unlinkSamePayment(a);
+    e = await entry(a);
+    expect(
+      [e.copyIds, e.directCopyIds],
+      [
+        [b, c],
+        [b, c],
+      ],
+    );
+    await engine.unlinkSamePayment(b);
+    await engine.unlinkSamePayment(c);
+    expect(await snapshot(), before);
+  });
+
+  test(
+    'undo of a copy of a copy takes its message back from the root',
+    () async {
+      final a = await add();
+      final b = await add();
+      final c = await add();
+      await engine.linkSamePayment(a, b);
+      await engine.linkSamePayment(c, a);
+
+      await engine.unlinkSamePayment(b);
+
+      expect((await entry(b)).channels, {Channel.sms});
+      expect((await entry(c)).copyIds, [a]);
+    },
+  );
+
+  group('a rescan', () {
+    test('keeps the link', () async {
+      final (a, b) = await twice();
+      await engine.linkSamePayment(a, b);
+      await engine
+          .rescan(
+            FakeArchive([
+              (id: 1, sms: cardSms(10, 0)),
+              (id: 2, sms: cardSms(10, 5)),
+            ]),
+          )
+          .drain<void>();
+      expect((await ledger()).single.copyIds, [b]);
+      expect(await spend(), const Paise(45000));
+    });
+
+    test('does not retract a generic reading that has a copy', () async {
+      final sms = smsOf(
+        'Rs 450.00 paid to SAMPLE STORE from A/c XX1234 on 05-12-26',
+        at(5),
+      );
+      await engine.ingest([sms]);
+      final kept = (await ledger()).single.id;
+      expect((await storedTemplateIds(engine)).map(isGenericTemplateId), [
+        true,
+      ]);
+      final copy = await engine.addManualExpense(
+        amount: const Paise(45000),
+        occurredAt: at(5),
+        label: 'store',
+      );
+      // Both "not a payment", then taken back: nothing is decided on the kept
+      // row, and one message stands behind it.
+      await engine.setExcluded(kept, excluded: true);
+      await engine.setExcluded(copy, excluded: true);
+      await engine.linkSamePayment(kept, copy);
+      await engine.clearCategory(kept);
+      await engine.setExcluded(kept, excluded: false);
+      // An older bundle read another amount from the message.
+      await engine.database.customStatement(
+        'UPDATE source_events SET amount_paise = 99900',
+      );
+
+      await engine.rescan(FakeArchive([(id: 1, sms: sms)])).drain<void>();
+
+      final only = (await ledger()).single;
+      expect(
+        [only.id, only.copyIds],
+        [
+          kept,
+          [copy],
+        ],
+      );
+    });
+  });
+
+  test('a later email near the copy joins the kept payment', () async {
+    // Ten hours apart: the email fits only the copy's time.
+    final (a, b) = await twice(first: 0);
+    await engine.linkSamePayment(a, b);
+    await engine.ingestEmails([cardEmail()]);
+    final only = (await ledger()).single;
+    expect(
+      [only.id, only.channels],
+      [
+        a,
+        {Channel.sms, Channel.email},
+      ],
+    );
+    expect(await spend(), const Paise(45000));
+  });
+
+  test('a later email near both fits one payment, not two', () async {
+    final (a, b) = await twice();
+    await engine.linkSamePayment(a, b);
+    await engine.ingestEmails([cardEmail()]);
+    final only = (await ledger()).single;
+    expect(
+      [only.id, only.channels],
+      [
+        a,
+        {Channel.sms, Channel.email},
+      ],
+    );
+  });
+
+  test('a second real payment keeps its own row', () async {
+    final (a, b) = await twice();
+    await engine.linkSamePayment(a, b);
+    await engine.ingest([cardSms(10, 30)]);
+    expect(await ledger(), hasLength(2));
+    expect(await spend(), const Paise(90000));
+  });
+
+  test('the fast classify leaves a copy out', () async {
+    await engine.close();
+    engine = await openTestEngine(fullClassifyDelay: const Duration(hours: 1));
+    final (a, b) = await twice();
+    await engine.linkSamePayment(a, b);
+    await engine.ingest([cardSms(10, 30)]);
+    expect(
+      await rowsOf('SELECT 1 FROM txn_classification WHERE txn_id = $b'),
+      isEmpty,
+    );
+  });
+
+  test('statement import adds nothing for the pair, and adds a second real '
+      'payment', () async {
+    final a = await add();
+    final b = await add();
+    await engine.linkSamePayment(a, b);
+    StatementReading reading(int lines) => StatementReading(
+      bankId: 'hdfc',
+      accountLast4: null,
+      from: DateTime.utc(2026, 12, 5),
+      to: DateTime.utc(2026, 12, 5),
+      rows: [
+        for (var i = 0; i < lines; i++)
+          StatementRow(
+            day: DateTime.utc(2026, 12, 5),
+            amount: const Paise(45000),
+            direction: Direction.debit,
+            balance: Paise(100000 - i * 45000),
+            payee: CounterpartyName.tryFrom('ASHA'),
+            reference: null,
+            positionInDay: i,
+          ),
+      ],
+      unreadable: 0,
+    );
+    Future<StatementPreview> preview(int lines) => engine.previewStatement(
+      reading(lines),
+      bank: 'HDFC',
+      accountLast4: null,
+    );
+    expect((await preview(1)).toAdd, 0);
+    expect((await preview(2)).toAdd, 1);
+  });
+
+  test('balance checks count the pair once', () async {
+    final started = DateTime.utc(2026, 12);
+    await engine.balanceGaps(now: started);
+    IncomingSms canara(String kind, int rupees, int balance, DateTime when) =>
+        smsOf(
+          'An amount of INR $rupees.00 has been $kind to your account XXX111 '
+          'on ${when.day.toString().padLeft(2, '0')}/12/2026. Total Avail.bal '
+          'INR $balance.00.- Canara Bank',
+          when,
+          sender: 'VM-CANBNK',
+        );
+    await engine.ingest([
+      canara('CREDITED', 10000, 10000, at(5)),
+      canara('DEBITED', 500, 9500, at(6)),
+      canara('DEBITED', 500, 9500, at(6, 10, 5)),
+    ]);
+    expect(await engine.balanceGaps(now: at(13)), isNotEmpty);
+    final debits = [
+      for (final e in await ledger())
+        if (e.direction == Direction.debit) e.id,
+    ];
+    await engine.linkSamePayment(debits.first, debits.last);
+    expect(await engine.balanceGaps(now: at(13)), isEmpty);
+  });
+
+  test('a copy is not the first payment a budget is suggested from', () async {
+    final kept = await add(when: DateTime.utc(2026, 11, 28));
+    final copy = await add(when: DateTime.utc(2026, 11, 1, 10));
+    final now = DateTime.utc(2026, 12, 10);
+    expect(await engine.suggestedBudget(now: now), isNotNull);
+    await engine.linkSamePayment(kept, copy);
+    expect(await engine.suggestedBudget(now: now), isNull);
+  });
+
+  test(
+    'candidates are the same amount and direction within 7 days, nearest first',
+    () async {
+      final self = await add(when: at(10));
+      final before = await add(when: at(7));
+      final after = await add(when: at(11));
+      final edge = await add(when: at(17));
+      await add(when: at(17, 11));
+      await add(rupees: 451, when: at(10));
+      await add(direction: 'credit', ledgerClass: 'income', when: at(10));
+      final copy = await add(when: at(10));
+      await engine.linkSamePayment(before, copy);
+      final split = await add(rupees: 100, when: at(10));
+      await engine.setSplitShare(
+        split,
+        splitId: 's1',
+        myShare: const Paise(55000),
+        splitAmount: const Paise(60000),
+      );
+
+      final found = await engine.samePaymentCandidates(self);
+      expect(found.map((e) => e.id), [after, before, edge]);
+      expect(found[1].copyIds, [copy]);
+    },
+  );
+
+  test('a cash part is no candidate and cannot be linked', () async {
+    final split = await add();
+    await engine.setSplitShare(
+      split,
+      splitId: 's1',
+      myShare: const Paise(90000),
+      splitAmount: const Paise(90000),
+    );
+    final cash = (await ledger()).singleWhere((e) => e.cashPartOf == split).id;
+    final other = await add();
+    expect((await engine.samePaymentCandidates(other)).map((e) => e.id), [
+      split,
+    ]);
+    expect(() => engine.linkSamePayment(other, cash), throwsArgumentError);
+    expect(() => engine.linkSamePayment(cash, other), throwsArgumentError);
+  });
+
+  test('each invalid call throws', () async {
+    final a = await add();
+    final b = await add();
+    final c = await add();
+    final more = await add(rupees: 451);
+    final credit = await add(direction: 'credit', ledgerClass: 'income');
+    for (final (x, y) in [(a, a), (a, 999), (999, a), (a, more), (a, credit)]) {
+      await expectLater(engine.linkSamePayment(x, y), throwsArgumentError);
+    }
+    await expectLater(engine.unlinkSamePayment(a), throwsArgumentError);
+    await engine.linkSamePayment(a, b);
+    await expectLater(engine.linkSamePayment(b, c), throwsArgumentError);
+    await expectLater(engine.linkSamePayment(c, b), throwsArgumentError);
+    // A copy is hidden: nothing is written to it.
+    await expectLater(
+      engine.setExcluded(b, excluded: true),
+      throwsArgumentError,
+    );
+    await expectLater(
+      engine.setSplitShare(b, splitId: 's', myShare: const Paise(1)),
+      throwsArgumentError,
+    );
+    await expectLater(
+      engine.editManualEntry(b, label: 'x'),
+      throwsArgumentError,
+    );
+    expect(await engine.deleteManualEntry(b), DeleteEntryResult.notManual);
+    expect((await entry(a)).copyIds, [b]);
+  });
+
+  test("a copy's id acts on the kept payment", () async {
+    final a = await add();
+    final b = await add();
+    await engine.linkSamePayment(a, b);
+
+    await engine.setCategory(b, 'food');
+    expect((await entry(a)).category, 'food');
+    expect((await engine.paymentById(b))!.entry.id, a);
+    await engine.clearCategory(b);
+    expect((await entry(a)).category, isNot('food'));
+  });
+
+  test('deleting a kept hand-added entry deletes its copy', () async {
+    Future<int> manual() => engine.addManualExpense(
+      amount: const Paise(45000),
+      occurredAt: at(5),
+      label: 'tea',
+    );
+    final a = await manual();
+    final b = await manual();
+    final c = await manual();
+    await engine.linkSamePayment(b, c);
+    await engine.linkSamePayment(a, b);
+
+    expect(await engine.deleteManualEntry(a), DeleteEntryResult.deleted);
+
+    expect(await rowsOf('SELECT id FROM transactions'), isEmpty);
+    expect(await rowsOf('SELECT 1 FROM user_decisions'), isEmpty);
+  });
+}
