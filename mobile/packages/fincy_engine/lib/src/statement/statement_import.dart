@@ -66,6 +66,7 @@ final class _Ledger {
     required this.days,
     required this.typedIn,
     this.byCard = false,
+    this.card,
     this.cash = false,
   });
 
@@ -83,6 +84,9 @@ final class _Ledger {
 
   /// A debit card payment of the statement's bank under the card's ending.
   final bool byCard;
+
+  /// The card's ending, when [byCard].
+  final String? card;
 
   /// Cash from a machine.
   final bool cash;
@@ -134,18 +138,19 @@ Future<List<_Planned>> _plan(
   final from = rows.map((r) => r.day).reduce((a, b) => a.isBefore(b) ? a : b);
   final to = rows.map((r) => r.day).reduce((a, b) => a.isAfter(b) ? a : b);
   const margin = Duration(days: _dayTolerance + 1);
-  final copies = await sameCopies(db);
-  final copyDays = <int, List<DateTime>>{};
+  final links = await sameReadings(db);
+  final copies = links.copies;
+  final copyRows = <int, List<TxnRow>>{};
   for (final c in await (db.select(
     db.transactions,
   )..where((t) => t.id.isIn(copies.keys))).get()) {
-    (copyDays[rootOf(copies, c.id)] ??= []).add(_istDay(c.occurredAt));
+    (copyRows[rootOf(copies, c.id)] ??= []).add(c);
   }
   final inRange =
       await (db.select(db.transactions)..where(
             (t) =>
                 // A kept row may be out of range while a copy of it is not.
-                t.id.isIn(copyDays.keys) |
+                t.id.isIn(copyRows.keys) |
                 t.occurredAt.isBiggerOrEqualValue(
                       from.subtract(margin + _istOffset),
                     ) &
@@ -155,37 +160,62 @@ Future<List<_Planned>> _plan(
           ))
           .get();
   final stamps = await _stampsOf(db, [for (final t in inRange) t.id]);
-  // A row counts when it is on the statement's account: the same bank (by
-  // bank, not spelling), a payment-app or unknown-bank row, or a row the user
-  // typed in, and an account that is the same ending or not named. A debit
-  // card payment of the same bank counts too, whatever ending it names. A card
-  // payment that names none may be a credit card's: it never counts.
+  // A reading is on the statement's account by the same bank (by bank, not
+  // spelling), a payment-app or unknown bank, or being typed in by the user,
+  // and an account that is the same ending or not named. A debit card payment
+  // of the same bank counts too, whatever ending it names. A card payment that
+  // names none may be a credit card's: it never counts.
   final cash = await cashParts(db);
   _Ledger? candidate(TxnRow t) {
     // Cash of a split share: no bank ever lists it. A copy is the payment it
     // is linked to, listed once.
     if (cash.containsKey(t.id) || copies.containsKey(t.id)) return null;
-    final events = stamps[t.id];
-    final typedIn = events == null;
-    final debitCard = events?.any(debitCardTemplateIds.contains) ?? false;
-    final sameBank = banks.sameBank(t.bank, bank);
-    final onAccount =
-        (sameBank || banks.isUnknownBank(t.bank) || typedIn) &&
-        (accountLast4 == null ||
-            (t.accountLast4 == null
-                ? typedIn || debitCard || t.method != PaymentMethod.card.name
-                : sameAccount(t.accountLast4, accountLast4)));
-    final days = [_istDay(t.occurredAt), ...?copyDays[t.id]];
-    if (onAccount) return _Ledger(t, days: days, typedIn: typedIn);
-    return debitCard && sameBank
-        ? _Ledger(
-            t,
-            days: days,
-            typedIn: false,
-            byCard: true,
-            cash: events!.any(isCashTemplateId),
-          )
-        : null;
+    final events = stamps[t.id] ?? const <int, String?>{};
+    final under = copyRows[t.id] ?? const <TxnRow>[];
+    final days = [
+      _istDay(t.occurredAt),
+      for (final c in under) _istDay(c.occurredAt),
+    ];
+    // The messages of every copy are on the kept row: each reading is judged
+    // by its own, and one is enough, since the user said they are one payment.
+    final brought = {for (final c in under) ...links.events[c.id]!};
+    final readings = [
+      (
+        t,
+        [
+          for (final MapEntry(:key, :value) in events.entries)
+            if (!brought.contains(key)) value,
+        ],
+      ),
+      for (final c in under)
+        (c, [for (final e in links.events[c.id]!) events[e]]),
+    ];
+    _Ledger? byCard;
+    for (final (row, templates) in readings) {
+      final typed = templates.isEmpty || links.typed.contains(row.id);
+      final debitCard = templates.any(debitCardTemplateIds.contains);
+      final sameBank = banks.sameBank(row.bank, bank);
+      final onAccount =
+          (sameBank || banks.isUnknownBank(row.bank) || typed) &&
+          (accountLast4 == null ||
+              (row.accountLast4 == null
+                  ? typed || debitCard || row.method != PaymentMethod.card.name
+                  : sameAccount(row.accountLast4, accountLast4)));
+      if (onAccount) {
+        return _Ledger(t, days: days, typedIn: events.isEmpty);
+      }
+      if (debitCard && sameBank) {
+        byCard ??= _Ledger(
+          t,
+          days: days,
+          typedIn: false,
+          card: row.accountLast4,
+          byCard: true,
+          cash: templates.any(isCashTemplateId),
+        );
+      }
+    }
+    return byCard;
   }
 
   final ledger = [for (final t in inRange) ?candidate(t)]
@@ -223,7 +253,7 @@ Future<List<_Planned>> _plan(
       if (options.isEmpty) continue;
       // Two cards, one account: which of them is its card is unknown.
       if (options.every((l) => l.byCard) &&
-          {for (final l in options) l.row.accountLast4}.length > 1) {
+          {for (final l in options) l.card}.length > 1) {
         continue;
       }
       options.sort((a, b) {
@@ -290,8 +320,8 @@ Future<List<_Planned>> _plan(
   return planned;
 }
 
-/// The template ids of the source events of each of [txnIds] that has any.
-Future<Map<int, List<String?>>> _stampsOf(
+/// The template id of each source event of each of [txnIds] that has any.
+Future<Map<int, Map<int, String?>>> _stampsOf(
   FincyDatabase db,
   List<int> txnIds,
 ) async {
@@ -301,10 +331,11 @@ Future<Map<int, List<String?>>> _stampsOf(
       db.sourceEvents.id.equalsExp(db.txnEvents.eventId),
     ),
   ])..where(db.txnEvents.txnId.isIn(txnIds));
-  final stamps = <int, List<String?>>{};
+  final stamps = <int, Map<int, String?>>{};
   for (final r in await query.get()) {
-    (stamps[r.readTable(db.txnEvents).txnId] ??= []).add(
-      r.read(db.sourceEvents.templateId),
+    final link = r.readTable(db.txnEvents);
+    (stamps[link.txnId] ??= {})[link.eventId] = r.read(
+      db.sourceEvents.templateId,
     );
   }
   return stamps;

@@ -121,7 +121,8 @@ void main() {
     await rowsOf('SELECT * FROM transactions ORDER BY id'),
     await rowsOf('SELECT * FROM txn_events ORDER BY event_id'),
     await rowsOf(
-      'SELECT txn_id, kind, value FROM user_decisions ORDER BY txn_id, kind',
+      'SELECT txn_id, kind, value, subcategory FROM user_decisions '
+      'ORDER BY txn_id, kind',
     ),
   ];
 
@@ -937,6 +938,129 @@ void main() {
     });
   });
 
+  group('a statement matches a payment by any reading of it', () {
+    Future<int> typed({String? accountLast4}) async {
+      final id = await engine.addManualExpense(
+        amount: const Paise(45000),
+        occurredAt: at(5),
+        label: 'tea',
+        bank: accountLast4 == null ? null : 'Manual',
+        accountLast4: accountLast4,
+      );
+      await engine.setSplitShare(
+        id,
+        splitId: 's1',
+        myShare: const Paise(20000),
+      );
+      return id;
+    }
+
+    /// Imports a one-line statement of [bank] and returns how many it added.
+    Future<int> import(String account, {String bank = 'HDFC'}) =>
+        engine.importStatement(
+          StatementReading(
+            bankId: bank.toLowerCase(),
+            accountLast4: account,
+            from: DateTime.utc(2026, 12, 5),
+            to: DateTime.utc(2026, 12, 5),
+            rows: [
+              StatementRow(
+                day: DateTime.utc(2026, 12, 5),
+                amount: const Paise(45000),
+                direction: Direction.debit,
+                balance: const Paise(100000),
+                payee: null,
+                reference: null,
+                positionInDay: 0,
+              ),
+            ],
+            unreadable: 0,
+          ),
+          bank: bank,
+          accountLast4: account,
+        );
+
+    test('a typed entry linked to a notification of it', () async {
+      final entry = await typed();
+      final app = await add(channel: Channel.notification, bank: 'Google Pay');
+      expect((await engine.linkSamePayment(entry, app))!.keptId, entry);
+
+      expect(await import('111'), 0);
+      expect(await spend(), const Paise(20000));
+    });
+
+    test('a typed entry linked to an SMS of another account', () async {
+      final entry = await typed(accountLast4: '222');
+      final sms = await add(accountLast4: '111');
+      expect((await engine.linkSamePayment(entry, sms))!.keptId, entry);
+
+      expect(await import('222'), 0);
+      expect(await import('111'), 0);
+      expect(await spend(), const Paise(20000));
+    });
+
+    test('a payment and its copy of another bank, at any depth', () async {
+      final kept = await add(accountLast4: '111');
+      final copy = await add(bank: 'Canara', accountLast4: '333');
+      final under = await add(bank: 'ICICI', accountLast4: '444');
+      await engine.linkSamePayment(copy, under);
+      await engine.linkSamePayment(kept, copy);
+
+      expect(await import('111'), 0);
+      expect(await import('333', bank: 'Canara'), 0);
+      expect(await import('444', bank: 'ICICI'), 0);
+      expect(await spend(), const Paise(45000));
+      // No reading of it is on this account.
+      expect(await import('999', bank: 'Canara'), 1);
+    });
+  });
+
+  group('a copied category keeps its subcategory', () {
+    Future<String> pick(int id) async => (await entry(id)).pick;
+
+    test('which undo takes back', () async {
+      final kept = await add();
+      final copy = await add();
+      await engine.setCategory(copy, 'transport/auto');
+
+      await engine.linkSamePayment(kept, copy);
+      expect(await pick(kept), 'transport/auto');
+
+      await engine.unlinkSamePayment(copy);
+      expect(await decision(kept, 'category'), isNull);
+      expect(await pick(copy), 'transport/auto');
+    });
+
+    test('but not over the kept one\'s own', () async {
+      final kept = await add();
+      final copy = await add();
+      await engine.setCategory(kept, 'transport');
+      await engine.setCategory(copy, 'transport/auto');
+
+      await engine.linkSamePayment(kept, copy);
+      expect(await pick(kept), 'transport');
+
+      await engine.unlinkSamePayment(copy);
+      expect(await pick(kept), 'transport');
+      expect(await pick(copy), 'transport/auto');
+    });
+  });
+
+  test('undo takes a bank and account from one reading', () async {
+    final kept = await add(channel: Channel.notification, bank: 'Google Pay');
+    final a = await add(accountLast4: '111');
+    final b = await add(bank: 'Google Pay', accountLast4: '222');
+    final c = await add(bank: 'Canara', accountLast4: '333');
+    for (final copy in [a, b, c]) {
+      expect((await engine.linkSamePayment(kept, copy))!.keptId, kept);
+    }
+
+    await engine.unlinkSamePayment(a);
+
+    final row = await engine.database.transactionById(kept);
+    expect((row.bank, row.accountLast4), ('Canara', '333'));
+  });
+
   test('undo of one of two links made in a second leaves the other\'s '
       'answer', () async {
     final kept = await add();
@@ -1041,6 +1165,22 @@ void main() {
       await engine.unlinkSamePayment(copy);
 
       expect(await hint(kept), 'interest');
+    });
+
+    test('becomes what a message on the kept row says', () async {
+      final (kept, copy) = await linked();
+      await engine.ingest([
+        smsOf(
+          'Cashback of Rs.450.00 credited to your HDFC Bank A/c XX1234 on '
+          '05-12-26. UPI Ref No 634500000001.',
+          at(5),
+        ),
+      ]);
+      expect((await ledger()).single.id, kept);
+
+      await engine.unlinkSamePayment(copy);
+
+      expect(await hint(kept), 'cashback');
     });
   });
 
@@ -2000,6 +2140,8 @@ void main() {
       if (random.nextInt(8) == 0) {
         await engine.setExcluded(id, excluded: true);
       }
+      // Not drawn from [random], so a seed still plays the same steps.
+      if (id.isOdd) await engine.setCategory(id, 'transport/auto');
       final what = ['split', 'typed', 'sms', 'email', 'notification'][kind];
       steps.add('$id is $what');
     }
