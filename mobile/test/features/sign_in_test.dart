@@ -30,7 +30,7 @@ import '../support/shell_harness.dart';
 
 final _phone = find.byType(TextField);
 
-/// A sign-in button by its label, shown or (icon-only Google) spoken.
+/// A sign-in button by its label.
 Finder _button(String label) =>
     find.byWidgetPredicate((w) => w is FincyButton && w.label == label);
 
@@ -267,20 +267,15 @@ void main() {
       expect(find.text('9876543210'), findsOneWidget);
     });
 
-    shellTest('one-tap and Google share a row, named in full to readers', (
+    shellTest('every way to sign in shows its full name, one under the other', (
       tester,
     ) async {
       final fake = FakeSignIn()..truecallerOk = true;
       await pumpFlow(tester, signIn: fake);
-      final google = tester.widget<FincyButton>(
-        _button('Continue with Google'),
-      );
-      expect(google.shown, 'Google');
-      expect(find.text('Continue with Google'), findsNothing);
-      expect(find.bySemanticsLabel('Continue with Google'), findsOneWidget);
+      expect(find.text('Continue with Google'), findsOneWidget);
       expect(
         tester.getCenter(_button('Continue with Google')).dy,
-        tester.getCenter(_button('One-tap login')).dy,
+        greaterThan(tester.getCenter(_button('One-tap login')).dy),
       );
     });
 

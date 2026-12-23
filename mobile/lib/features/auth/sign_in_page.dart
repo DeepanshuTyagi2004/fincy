@@ -115,7 +115,6 @@ class _SignInPageState extends ConsumerState<SignInPage> {
         (
           method: _Method.truecaller,
           full: l10n.signInTruecaller,
-          short: l10n.signInTruecallerShort,
           icon: Icons.smartphone_outlined,
           mark: null,
           run: controller.truecaller,
@@ -123,7 +122,6 @@ class _SignInPageState extends ConsumerState<SignInPage> {
       (
         method: _Method.google,
         full: l10n.signInGoogle,
-        short: l10n.signInGoogleShort,
         icon: null,
         mark: const GoogleMark(),
         run: controller.google,
@@ -132,14 +130,12 @@ class _SignInPageState extends ConsumerState<SignInPage> {
         (
           method: _Method.apple,
           full: l10n.signInApple,
-          short: l10n.signInAppleShort,
           icon: Icons.apple,
           mark: null,
           run: controller.apple,
         ),
     ];
-    // Side by side only when there is more than one and the words fit.
-    final row = ways.length > 1 && !stackButtons(context);
+    // One under the other: Google and Apple ask for their full wording.
 
     VoidCallback? press(_Method method, VoidCallback action) => enabled
         ? () {
@@ -154,7 +150,6 @@ class _SignInPageState extends ConsumerState<SignInPage> {
       _Method method,
       String label,
       VoidCallback action, {
-      String? shown,
       IconData? icon,
       Widget? leading,
       FincyButtonKind kind = FincyButtonKind.secondary,
@@ -165,7 +160,6 @@ class _SignInPageState extends ConsumerState<SignInPage> {
         label: busy ? l10n.signInBusy : null,
         child: FincyButton(
           label: label,
-          shown: shown,
           icon: icon,
           leading: leading,
           kind: kind,
@@ -187,8 +181,11 @@ class _SignInPageState extends ConsumerState<SignInPage> {
     const cut = '\u0000';
     final terms = l10n.signInTerms(cut, cut).split(cut);
 
-    // Large text needs the room the silk would take.
-    final drop = stackButtons(context) ? 0.0 : FirstRunTokens.headlineDrop;
+    // Large text needs the room the silk would take, and so does each button
+    // past the first.
+    final drop = stackButtons(context)
+        ? 0.0
+        : FirstRunTokens.headlineDrop - Space.s48 * (ways.length - 1);
 
     return FirstRunScaffold(
       backdrop: const _Backdrop(),
@@ -219,29 +216,10 @@ class _SignInPageState extends ConsumerState<SignInPage> {
           kind: FincyButtonKind.primary,
         ),
         const SizedBox(height: Space.s12),
-        if (row)
-          Row(
-            children: [
-              for (final (i, w) in ways.indexed) ...[
-                if (i > 0) const SizedBox(width: Space.s8),
-                Expanded(
-                  child: button(
-                    w.method,
-                    w.full,
-                    w.run,
-                    shown: w.short,
-                    icon: w.icon,
-                    leading: w.mark,
-                  ),
-                ),
-              ],
-            ],
-          )
-        else
-          for (final (i, w) in ways.indexed) ...[
-            if (i > 0) const SizedBox(height: Space.s8),
-            button(w.method, w.full, w.run, icon: w.icon, leading: w.mark),
-          ],
+        for (final (i, w) in ways.indexed) ...[
+          if (i > 0) const SizedBox(height: Space.s8),
+          button(w.method, w.full, w.run, icon: w.icon, leading: w.mark),
+        ],
         const SizedBox(height: Space.s8),
         if (_referralShown)
           AuthField(
@@ -288,7 +266,6 @@ class _SignInPageState extends ConsumerState<SignInPage> {
 typedef _Way = ({
   _Method method,
   String full,
-  String short,
   IconData? icon,
   Widget? mark,
   VoidCallback run,
