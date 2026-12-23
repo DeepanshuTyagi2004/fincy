@@ -1221,7 +1221,7 @@
       "PENSION",
       "ANNUITY"
     ],
-    "other": [
+    "personal_care": [
       "PARLOUR",
       "PARLOR",
       "PARLOURS",
@@ -1229,29 +1229,6 @@
       "NAIL",
       "NAILS",
       "THREADING",
-      "CLEANERS",
-      "CLEANER",
-      "CLEANING",
-      "FACILITIES",
-      "MAID",
-      "MAIDS",
-      "COOK",
-      "COOKS",
-      "STAFFING",
-      "PLACEMENT",
-      "PLACEMENTS",
-      "RECRUITMENT",
-      "CONSULTANT",
-      "CONSULTANTS",
-      "CONSULTANCY",
-      "CONSULTING",
-      "ASTRO",
-      "TEMPLE",
-      "TEMPLES",
-      "MASJID",
-      "DARGAH",
-      "GURUDWARA",
-      "GURDWARA",
       "SALON",
       "SALONS",
       "HAIR STUDIO",
@@ -1309,7 +1286,16 @@
       "WAXING",
       "TATTOO",
       "TATTOOS",
-      "PIERCING",
+      "PIERCING"
+    ],
+    "household_help": [
+      "CLEANERS",
+      "CLEANER",
+      "CLEANING",
+      "MAID",
+      "MAIDS",
+      "COOK",
+      "COOKS",
       "LAUNDRY",
       "LAUNDRIES",
       "LAUNDERETTE",
@@ -1325,7 +1311,31 @@
       "IRONING",
       "PRESS WALA",
       "PRESSWALA",
-      "STEAM IRON",
+      "STEAM IRON"
+    ],
+    "donations": [
+      "TEMPLE",
+      "TEMPLES",
+      "MASJID",
+      "DARGAH",
+      "GURUDWARA",
+      "GURDWARA"
+    ],
+    "home_care": [
+      "ELECTRICIAN",
+      "ELECTRICIANS"
+    ],
+    "other": [
+      "FACILITIES",
+      "STAFFING",
+      "PLACEMENT",
+      "PLACEMENTS",
+      "RECRUITMENT",
+      "CONSULTANT",
+      "CONSULTANTS",
+      "CONSULTANCY",
+      "CONSULTING",
+      "ASTRO",
       "FACILITY MANAGEMENT",
       "SECURITY GUARDS",
       "SECURITY GUARD",
@@ -1336,9 +1346,7 @@
       "HR CONSULTANCY",
       "CONSULTANCIES",
       "CONSULTING GROUP",
-      "ADVOCATE",
-      "ELECTRICIAN",
-      "ELECTRICIANS"
+      "ADVOCATE"
     ]
   },
   "names": [
