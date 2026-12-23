@@ -4882,6 +4882,18 @@ abstract class AppLocalizations {
   /// **'Note'**
   String get txnNote;
 
+  /// A payment Fincy added for the part of the user's split share paid some other way than the bank payment: its card on the detail page, its source, and its name when the payment named no payee.
+  ///
+  /// In en, this message translates to:
+  /// **'Cash part of a split'**
+  String get txnCashPart;
+
+  /// Category sheet note on the cash part of a split: its category is the split payment's.
+  ///
+  /// In en, this message translates to:
+  /// **'This also changes the split payment it is part of.'**
+  String get txnCategorySheetNoteCashPart;
+
   /// Detail row value for a payment added from a bank statement.
   ///
   /// In en, this message translates to:

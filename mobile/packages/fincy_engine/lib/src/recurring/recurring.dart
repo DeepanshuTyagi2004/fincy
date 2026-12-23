@@ -4,6 +4,7 @@ import '../domain/time.dart';
 import '../domain/transaction.dart';
 import '../insights/period.dart' show payeeOf, spendGroupKey;
 import '../insights/tips.dart' show subscriptionActiveDays;
+import '../pipeline/cash_parts.dart';
 import '../store/database.dart';
 
 /// A payee that charges about the same amount every month.
@@ -76,7 +77,10 @@ Future<List<RecurringPayment>> detectRecurring(
   final groups = <String, List<_Counted>>{};
   final merchants = <String, String?>{};
   final names = <String, String>{};
+  final cash = await cashParts(db);
   for (final (txn, cls) in await db.classifiedTransactions()) {
+    // Part of the payment beside it, not another one.
+    if (cash.containsKey(txn.id)) continue;
     if (effectiveClassOf(txn, cls) != LedgerClass.spend) continue;
     final payee = payeeOf(txn, scans[txn.id]);
     final (:counterparty, :upiId) = payee;

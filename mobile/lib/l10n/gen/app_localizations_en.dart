@@ -2848,6 +2848,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get txnNote => 'Note';
 
   @override
+  String get txnCashPart => 'Cash part of a split';
+
+  @override
+  String get txnCategorySheetNoteCashPart =>
+      'This also changes the split payment it is part of.';
+
+  @override
   String get sourceStatement => 'Bank statement';
 
   @override

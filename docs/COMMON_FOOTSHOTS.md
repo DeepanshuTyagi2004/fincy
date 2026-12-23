@@ -483,3 +483,8 @@ A word learned from stored rows that include `learned` ones feeds itself: undoin
 ## Read after the row lock (2026-12-23)
 
 - **A row loaded before `select ... for update` stays stale.** MikroORM's identity map hands the transaction the entity read earlier, so a field set to the value it *used* to have is not written. Two edits of one split then saved shares that did not add up to its amount. Lock first, then read with `refresh: true`, then validate and write (`updateSplit`).
+
+## A row Fincy adds is a row to everything that reads rows (2026-12-23)
+
+The cash part of a split share (#96) is a transaction with no events, the same shape as a hand-added entry. Anything that treats "no events" as "the user typed it" would then act on it: statement import matched a bank row to it (and dropped the real payment), recurring counted it as a second charge, Today and category questions asked about it, and the fast classify tier could pair it as a transfer. Check `cashParts` wherever rows are matched or counted as separate payments. A new one-off backfill that forces `reclassify` also reruns scan matching and expiry, so only force it when there is something to backfill.
+

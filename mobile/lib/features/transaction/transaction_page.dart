@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../app/routes.dart';
 import '../../app/async_keep.dart';
 import '../../app/categories.dart';
 import '../../app/format.dart';
@@ -176,6 +177,7 @@ extension on TransactionPage {
           ? _heldConfirmLabel(AppLocalizations.of(context), found)
           : null,
       manual: found.isManual,
+      cashPart: found.cashPartOf != null,
     );
     if (!context.mounted || action == null) return;
     switch (action) {
@@ -448,6 +450,41 @@ class _YourShare extends ConsumerWidget {
   }
 }
 
+/// On the cash part of a split share (#203): says so, and opens the payment
+/// the split is on.
+class _CashPart extends StatelessWidget {
+  const _CashPart({required this.paymentId});
+
+  final int paymentId;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.fincyColors;
+    return FincyCard(
+      key: const ValueKey('txn-cash-part'),
+      padding: FincyCard.inset,
+      onTap: () => unawaited(context.push(Routes.txn(paymentId))),
+      child: Row(
+        children: [
+          ExcludeSemantics(
+            child: Icon(Icons.payments_outlined, color: colors.accent),
+          ),
+          const SizedBox(width: Space.s12),
+          Expanded(
+            child: Text(
+              AppLocalizations.of(context).txnCashPart,
+              style: Theme.of(context).textTheme.titleSmall,
+            ),
+          ),
+          ExcludeSemantics(
+            child: Icon(Icons.chevron_right_rounded, color: colors.text2),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 /// "Settle-up ₹820" on a payment linked to a settle-up (#187).
 class _SettleUp extends ConsumerWidget {
   const _SettleUp({required this.entry});
@@ -552,6 +589,10 @@ class _Detail extends StatelessWidget {
                     const SizedBox(height: Space.s16),
                     _YourShare(entry: entry),
                   ],
+                  if (entry.cashPartOf != null) ...[
+                    const SizedBox(height: Space.s16),
+                    _CashPart(paymentId: entry.cashPartOf!),
+                  ],
                   if (entry.settledPaise != null) ...[
                     const SizedBox(height: Space.s16),
                     _SettleUp(entry: entry),
@@ -644,18 +685,26 @@ class _Detail extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                _ButtonPair(
-                  first: FincyButton(
+                // A cash part is split with its payment, never by itself.
+                if (entry.cashPartOf != null)
+                  FincyButton(
                     label: l10n.txnChangeCategory,
                     kind: FincyButtonKind.secondary,
                     onPressed: onChangeCategory,
+                  )
+                else
+                  _ButtonPair(
+                    first: FincyButton(
+                      label: l10n.txnChangeCategory,
+                      kind: FincyButtonKind.secondary,
+                      onPressed: onChangeCategory,
+                    ),
+                    second: FincyButton(
+                      label: l10n.txnSplitThis,
+                      kind: FincyButtonKind.outline,
+                      onPressed: () => startSplit(context, entry),
+                    ),
                   ),
-                  second: FincyButton(
-                    label: l10n.txnSplitThis,
-                    kind: FincyButtonKind.outline,
-                    onPressed: () => startSplit(context, entry),
-                  ),
-                ),
               ],
             ),
           ),

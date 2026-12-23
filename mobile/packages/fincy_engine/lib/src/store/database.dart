@@ -34,6 +34,9 @@ const emailBundleScanned = 'emailBundleScanned';
 /// rules on their labels are the entries' own (see `keepManualCategories`).
 const manualCategoriesKept = 'manualCategoriesKept';
 
+/// Set once splits stored before cash entries existed have theirs (#203).
+const cashPartsAdded = 'cashPartsAdded';
+
 /// The `toEventId` of the newest balance gap the user has been told about;
 /// [balanceGapNotifiedAt] is its time. A gap is newer by (time, id), the order
 /// `reduce` uses, never by id alone.
@@ -456,6 +459,14 @@ class FincyDatabase extends _$FincyDatabase {
 
   /// Deletes [ids] with their events, classification, decisions and scan
   /// match. An event is only deleted with the transaction it belongs to.
+  /// Whether any payment has a user decision of [kind].
+  Future<bool> hasDecisionOfKind(String kind) async =>
+      await (select(userDecisions)
+            ..where((d) => d.kind.equals(kind))
+            ..limit(1))
+          .getSingleOrNull() !=
+      null;
+
   Future<void> deleteTransactions(List<int> ids) async {
     final eventIds = await (select(
       txnEvents,

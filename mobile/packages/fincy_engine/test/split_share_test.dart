@@ -112,7 +112,7 @@ void main() {
     expect((await engine.monthSummary(2026, 12)).spend.value, 100000);
   });
 
-  test('a share above the payment counts the payment', () async {
+  test('a share above the payment adds the rest as cash', () async {
     // Paid 5,000 here and more in cash, one split of 8,000, own share 6,000.
     final id = await addDebit();
     await engine.setSplitShare(id, splitId: 's1', myShare: Paise(100000));
@@ -123,7 +123,8 @@ void main() {
       splitAmount: Paise(800000),
     );
     await engine.reclassify();
-    expect((await engine.monthSummary(2026, 12)).spend.value, 500000);
+    // The payment counts in full, and the other 1,000 as its cash part.
+    expect((await engine.monthSummary(2026, 12)).spend.value, 600000);
     final e = await entry(id);
     expect(e.amount.value, 500000);
     expect(e.myShare?.value, 600000);

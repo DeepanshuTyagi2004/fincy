@@ -19,6 +19,7 @@ import '../rules/rules.dart';
 import '../scan/mcc.dart';
 import '../scan/scan_match.dart';
 import '../store/database.dart';
+import 'cash_parts.dart';
 
 /// A dismissed pattern may come back after this long.
 const dismissalPeriod = Duration(days: 60);
@@ -103,7 +104,13 @@ Future<void> classifyAll(
   String? userName,
   required DateTime nowUtc,
 }) => db.transaction(() async {
-  final rows = await db.select(db.transactions).get();
+  await syncCashParts(db);
+  final cash = await cashParts(db);
+  // A cash entry is not classified: it takes its payment's verdict below.
+  final rows = [
+    for (final r in await db.select(db.transactions).get())
+      if (!cash.containsKey(r.id)) r,
+  ];
   final decisions = await decisionsByTxn(db);
   final templateIds = await templateIdsByTxn(db);
   final appOnly = await notificationOnlyTxns(db);
@@ -181,6 +188,20 @@ Future<void> classifyAll(
           ambiguous: ambiguous,
         ),
   ];
+  final verdicts = {for (final c in computed) c.txnId: c};
+  for (final MapEntry(key: entry, value: paid) in cash.entries) {
+    final of = verdicts[paid]!;
+    computed.add(
+      ClassRow(
+        txnId: entry,
+        ledgerClass: of.ledgerClass,
+        category: of.category,
+        categorySource: of.categorySource,
+        merchantId: of.merchantId,
+        unsure: false,
+      ),
+    );
+  }
   // Write only what differs from the stored rows, so a run that changes
   // nothing writes nothing and no watcher fires.
   final stored = {
@@ -491,6 +512,8 @@ const groupSeparate = 'separate';
 /// The payments the user split or settled up. Each already counts less than
 /// its amount, so it is never in a linked group, which nets full amounts.
 Future<Set<int>> linkedPaymentIds(FincyDatabase db) async => {
+  // A cash entry is part of a split payment, so it is never linked either.
+  ...(await cashParts(db)).keys,
   ...await (db.select(db.userDecisions)..where(
         (d) => d.kind.isIn(const [decisionSplitShare, decisionSettlementLink]),
       ))

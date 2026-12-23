@@ -32,6 +32,7 @@ import 'parse/bundle.dart';
 import 'parse/gate_policy.dart';
 import 'parse/generic.dart';
 import 'parse/parser.dart';
+import 'pipeline/cash_parts.dart';
 import 'pipeline/classify_all.dart';
 import 'patterns/patterns.dart';
 import 'pipeline/history.dart';
@@ -137,6 +138,7 @@ final class LedgerEntry {
     this.splitId,
     this.settledPaise,
     this.settlementId,
+    this.cashPartOf,
     Paise? paidAmount,
   }) : _paidAmount = paidAmount;
 
@@ -199,6 +201,7 @@ final class LedgerEntry {
         last4: peer.last4,
       );
     }
+    if (cashPartOf != null) return const PayeeLabel(PayeeLabelKind.cashPart);
     if (transfer == TransferKind.cardBill) {
       return PayeeLabel(PayeeLabelKind.cardBill, name: bank);
     }
@@ -266,6 +269,9 @@ final class LedgerEntry {
   final Paise? settledPaise;
 
   /// The settle-up this payment is linked to; null when it is not linked.
+  /// On the cash part of a split share (#203): the payment it belongs to.
+  final int? cashPartOf;
+
   final String? settlementId;
 
   /// What the bank took: the payment's original amount, before any split.
@@ -441,13 +447,17 @@ final class FincyEngine {
   Future<void> _ensureClassified() async {
     if (_classifiedChecked) return;
     final oldPatterns = await _db.hasPatternsWithoutIds();
+    // Splits stored before cash entries existed (#203) get theirs once.
+    final noCashYet = await _db.cursor(cashPartsAdded) == null;
     if (oldPatterns ||
+        noCashYet && await _db.hasDecisionOfKind(decisionSplitShare) ||
         await _db.hasUnclassified() ||
         // A club stored with a split payment counts wrong until a run.
         (await clubbedLinkedIds(_db)).isNotEmpty) {
       await reclassify();
     }
     if (oldPatterns) await _db.markPatternsWithoutIds();
+    if (noCashYet) await _db.setCursor(cashPartsAdded, 1);
     await keepManualCategories();
     _classifiedChecked = true;
   }
@@ -1585,6 +1595,10 @@ final class FincyEngine {
       for (final d in decisions)
         if (d.kind == decisionNote) d.txnId: d.value,
     };
+    final cash = {
+      for (final d in decisions)
+        if (d.kind == decisionCashPart) d.txnId: int.parse(d.value),
+    };
     final scans = await _matchedScans();
     final channels = await _db.channelsByTxn();
     final byId = {for (final (txn, _) in rows) txn.id: txn};
@@ -1602,6 +1616,7 @@ final class FincyEngine {
           scan: scans[txn.id],
           channels: channels[txn.id],
           note: notes[txn.id],
+          cashPartOf: cash[txn.id],
           original: original,
           linked: cls?.transferKind == TransferKind.pair.name
               ? byId[cls!.linkedTxnId]
@@ -2207,12 +2222,33 @@ final class FincyEngine {
           await _hasDecision(txnId, decisionSettlementLink)) {
         return DeleteEntryResult.hasSplit;
       }
+      final paid = (await cashParts(_db))[txnId];
+      if (paid != null) await _dismissCashPart(paid);
       await leaveGroups(_db, txnId);
       await _db.deleteTransactions([txnId]);
       return DeleteEntryResult.deleted;
     });
     if (result == DeleteEntryResult.deleted) await reclassify();
     return result;
+  }
+
+  /// Remembers that the user deleted the cash entry of [txnId] at this share.
+  Future<void> _dismissCashPart(int txnId) async {
+    final share = (await decisionsByTxn(_db, [
+      txnId,
+    ]))[txnId]?[decisionSplitShare];
+    await _storeDecision(
+      txnId,
+      decisionCashDismissed,
+      '${parseSplitShare(share)?.share}',
+    );
+  }
+
+  /// A cash entry takes its category, and whether it counts, from its payment.
+  Future<void> _requireNotCashPart(int txnId) async {
+    if ((await cashParts(_db)).containsKey(txnId)) {
+      throw ArgumentError.value(txnId, 'txnId', 'cash part of a split');
+    }
   }
 
   void _checkManualAmount(Paise amount) {
@@ -2385,8 +2421,10 @@ final class FincyEngine {
 
   /// Marks a payment as a self-transfer, or undoes a detected one. The
   /// decision survives later imports and rescans.
-  Future<void> setTransfer(int txnId, {required bool isTransfer}) =>
-      _decide(txnId, decisionTransfer, isTransfer.toString());
+  Future<void> setTransfer(int txnId, {required bool isTransfer}) async {
+    await _requireNotCashPart(txnId);
+    await _decide(txnId, decisionTransfer, isTransfer.toString());
+  }
 
   /// The user's category for one payment; it beats every rule. A today
   /// payment is also marked handled, in the same transaction. Throws
@@ -2397,6 +2435,8 @@ final class FincyEngine {
   Future<void> setCategory(int txnId, String category) async {
     final value = category.trim().toLowerCase();
     if (value.isEmpty) throw ArgumentError.value(category, 'category', 'empty');
+    // Sorting a cash entry sorts the split payment it belongs to.
+    txnId = (await cashParts(_db))[txnId] ?? txnId;
     final row = await (_db.select(
       _db.transactions,
     )..where((t) => t.id.equals(txnId))).getSingleOrNull();
@@ -2423,6 +2463,7 @@ final class FincyEngine {
   /// decisions stay) and its handled mark, and reclassifies, so the payment is
   /// sorted by its source again or by none.
   Future<void> clearCategory(int txnId) async {
+    txnId = (await cashParts(_db))[txnId] ?? txnId;
     await _db.transaction(() async {
       await _deleteCategoryDecision(txnId);
       // Only a mark that sorting made: Undo must not bring back a payment the
@@ -2442,6 +2483,7 @@ final class FincyEngine {
   /// [excluded] false the decision is removed. It survives later imports and
   /// rescans.
   Future<void> setExcluded(int txnId, {required bool excluded}) async {
+    await _requireNotCashPart(txnId);
     if (excluded) return _decide(txnId, decisionExclude, 'true');
     await (_db.delete(
           _db.userDecisions,
@@ -2469,6 +2511,7 @@ final class FincyEngine {
       _db.transactions,
     )..where((t) => t.id.equals(txnId))).getSingleOrNull();
     if (row == null) throw ArgumentError.value(txnId, 'txnId', 'unknown');
+    await _requireNotCashPart(txnId);
     if (row.direction != Direction.debit.name) {
       throw ArgumentError.value(txnId, 'txnId', 'not a debit');
     }
@@ -2556,6 +2599,7 @@ final class FincyEngine {
       _db.transactions,
     )..where((t) => t.id.equals(txnId))).getSingleOrNull();
     if (row == null) throw ArgumentError.value(txnId, 'txnId', 'unknown');
+    await _requireNotCashPart(txnId);
     if (settled.value <= 0 || settled.value > row.amountPaise) {
       throw ArgumentError.value(settled.value, 'settled', 'out of range');
     }
@@ -2817,6 +2861,7 @@ LedgerEntry _entryOf(
   TxnRow? linked,
   Set<Channel>? channels,
   String? note,
+  int? cashPartOf,
   bool original = false,
 }) {
   final ruleCategory = resolver.ruleCategoryOf(
@@ -2873,6 +2918,7 @@ LedgerEntry _entryOf(
         ? null
         : Paise(min(settle.settled, row.amountPaise)),
     settlementId: settle?.settlementId,
+    cashPartOf: cashPartOf,
     paidAmount: Paise(row.amountPaise),
     channels: channels ?? const {},
     groupId: cls?.groupId,

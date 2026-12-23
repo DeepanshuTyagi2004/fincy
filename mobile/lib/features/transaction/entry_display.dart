@@ -24,6 +24,7 @@ String payeeLabelString(PayeeLabel label, AppLocalizations l10n) {
           : l10n.payeeToAccount(name, label.last4!),
     PayeeLabelKind.cardBill => l10n.payeeCardBill(name),
     PayeeLabelKind.manual => l10n.txnSourceManual,
+    PayeeLabelKind.cashPart => l10n.txnCashPart,
     PayeeLabelKind.method => switch (label.method) {
       PaymentMethod.upi => l10n.payeeMethodUpi(name),
       PaymentMethod.card => l10n.payeeMethodCard(name),
@@ -196,6 +197,7 @@ extension EntryDisplay on LedgerEntry {
 
   /// How it was paid; a manual entry says it was added by the user.
   String methodLabel(AppLocalizations l10n) => switch (method) {
+    _ when cashPartOf != null => l10n.txnCashPart,
     _ when isManual => l10n.txnSourceManual,
     PaymentMethod.upi => l10n.methodUpi,
     PaymentMethod.card => l10n.methodCard,
@@ -205,6 +207,7 @@ extension EntryDisplay on LedgerEntry {
   /// Where the data came from, by the channels that saw it (#128): sms, email,
   /// notification, in that order.
   String sourceLabel(AppLocalizations l10n) {
+    if (cashPartOf != null) return l10n.txnCashPart;
     if (isManual) return l10n.txnSourceManual;
     if (channels.length == 1 && channels.contains(Channel.statement)) {
       return l10n.sourceStatement;
