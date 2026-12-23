@@ -291,9 +291,13 @@ IncomingEmail? parseGmailMessage(Map<String, Object?> json) {
 
 final _angle = RegExp(r'<([^>]+)>');
 
+/// A quoted display name or a comment: whatever address it holds is not the
+/// sender's.
+final _aside = RegExp(r'"(?:\\.|[^"\\])*"|\([^()]*\)');
+
 /// The address in a `From` header: `Name <a@b.c>` or `a@b.c`, lower-case.
 String fromAddress(String header) {
-  final m = _angle.firstMatch(header);
+  final m = _angle.allMatches(header.replaceAll(_aside, ' ')).lastOrNull;
   return (m == null ? header : m.group(1)!).trim().toLowerCase();
 }
 

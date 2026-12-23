@@ -417,4 +417,17 @@ void main() {
       expect(calls, 1);
     });
   });
+  test('only the address of the sender is read, never a display name', () {
+    expect(
+      fromAddress('"<alerts@jkb.bank.in>" <evil@gmail.com>'),
+      'evil@gmail.com',
+    );
+    expect(
+      fromAddress('<evil@gmail.com> (<alerts@jkb.bank.in>)'),
+      'evil@gmail.com',
+    );
+    expect(fromAddress(r'"a\"<x@y.in>" <Evil@gmail.com>'), 'evil@gmail.com');
+    expect(fromAddress('Bank <Alerts@JKB.bank.in>'), 'alerts@jkb.bank.in');
+    expect(fromAddress(' a@b.co '), 'a@b.co');
+  });
 }
