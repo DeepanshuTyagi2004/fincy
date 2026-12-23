@@ -10,9 +10,11 @@ import '../../app/theme/tokens.dart';
 import '../../l10n/gen/app_localizations.dart';
 import '../../widgets/amount_text.dart';
 import '../../widgets/fincy_bottom_sheet.dart';
+import '../../widgets/fincy_icon_button.dart';
 import '../../widgets/states.dart';
 import '../linked/open_payment_body.dart';
 import 'entry_display.dart';
+import 'txn_tile.dart';
 
 /// The payments that can be the same payment as this one, nearest first. Read
 /// again whenever the ledger changes, and dropped with the sheet: nothing of
@@ -90,36 +92,40 @@ class _Candidate extends StatelessWidget {
             label: [payee, when, source, amount].join(', '),
             child: Padding(
               padding: const EdgeInsets.symmetric(vertical: Space.s8),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
+              child: Row(
+                spacing: Space.s12,
                 children: [
-                  Text(
-                    payee,
-                    maxLines: Sizes.payeeMaxLines,
-                    overflow: TextOverflow.ellipsis,
-                    style: text.titleSmall,
-                  ),
-                  Text(when, style: detail),
-                  Text(source, style: detail),
-                  AmountText(
-                    entry.amount,
-                    size: AmountSize.small,
-                    sign: entry.sign,
-                    alignment: AlignmentDirectional.centerStart,
+                  TxnTile(entry: entry),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        Text(
+                          payee,
+                          maxLines: Sizes.payeeMaxLines,
+                          overflow: TextOverflow.ellipsis,
+                          style: text.titleMedium,
+                        ),
+                        Text(when, style: detail),
+                        Text(source, style: detail),
+                        AmountText(
+                          entry.amount,
+                          size: AmountSize.small,
+                          sign: entry.sign,
+                          alignment: AlignmentDirectional.centerStart,
+                        ),
+                      ],
+                    ),
                   ),
                 ],
               ),
             ),
           ),
         ),
-        IconButton(
+        FincyIconButton(
           key: ValueKey('same-pick-${entry.id}'),
-          tooltip: l10n.samePaymentPick,
-          constraints: const BoxConstraints(
-            minWidth: Space.minTarget,
-            minHeight: Space.minTarget,
-          ),
-          icon: Icon(Icons.add_link_rounded, color: colors.accent),
+          icon: Icons.add_link_rounded,
+          label: l10n.samePaymentPick,
           onPressed: () => Navigator.of(context).pop(entry.id),
         ),
       ],
