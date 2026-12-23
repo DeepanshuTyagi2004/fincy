@@ -551,11 +551,28 @@ Future<void> _refreshGuess(
   final kinds = await db.eventKindsOf({
     for (final t in [...timed, ...dated]) t.id,
   });
-  final rival = [
-    ...timed,
-    for (final t in dated)
-      if (isStatementOnly(_kindsOf(kinds, t).channels)) t,
-  ].any((t) => mayBeOnePayment(own, _candidateOf(t, _kindsOf(kinds, t))));
+  final rival =
+      [
+        ...timed,
+        for (final t in dated)
+          if (isStatementOnly(_kindsOf(kinds, t).channels)) t,
+      ].any((t) {
+        final events = _kindsOf(kinds, t);
+        final other = _candidateOf(t, events);
+        if (!events.channels.contains(source.channel)) {
+          return mayBeOnePayment(own, other);
+        }
+        // As in a fresh import, a row its own channel told of is another payment,
+        // but for two kinds of SMS about one.
+        return source.channel == Channel.sms &&
+            mayBeOneSms(
+              own,
+              other,
+              sameKind: events.templateIds
+                  .map((id) => _smsKindOf(parser, id))
+                  .contains(_smsKindOf(parser, stamp.templateId)),
+            );
+      });
   final held =
       rival ||
       _isUnsure(
@@ -584,6 +601,16 @@ Future<void> _refreshGuess(
     ),
   );
 }
+
+enum _SmsKind { generic, companion, detailed }
+
+/// A payment has at most one SMS of each kind.
+_SmsKind _smsKindOf(Parser parser, String? templateId) =>
+    isGenericTemplateId(templateId)
+    ? _SmsKind.generic
+    : templateId != null && parser.isCompanionTemplate(templateId)
+    ? _SmsKind.companion
+    : _SmsKind.detailed;
 
 /// What of a stamp decides whether its row counts.
 (bool, bool, bool) _countingOf(String? templateId) => (

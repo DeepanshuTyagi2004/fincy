@@ -1126,6 +1126,72 @@ void main() {
       'VM-HDFCBK-S',
       'INR 410 debited by GOLD from HDFC Bank A/c XX3344 and credited to A/c XX1234 on 06-12-26 Ref 633812998127',
     ),
+    (
+      'debit',
+      '1234',
+      'VM-BOBSMS-S',
+      'Rs 900 sent to KIRAN a/c XX8890 from Bank of Baroda a/c XX1234 on 06-12-26 Ref 633812999301',
+    ),
+    (
+      'debit',
+      '1234',
+      'VM-BOIIND-S',
+      'Rs 900 sent to KIRAN a/c XX8890 from Bank of India a/c XX1234 on 06-12-26 Ref 633812999302',
+    ),
+    (
+      'debit',
+      '1234',
+      'VM-MAHABK-S',
+      'Rs 900 sent to KIRAN a/c XX8890 from Bank of Maharashtra a/c XX1234 on 06-12-26 Ref 633812999303',
+    ),
+    (
+      'debit',
+      '1234',
+      'VM-UNIONB-S',
+      'Rs 900 sent to KIRAN a/c XX8890 from Union Bank of India a/c XX1234 on 06-12-26 Ref 633812999304',
+    ),
+    (
+      'debit',
+      '1234',
+      'VM-SBIINB-S',
+      'Rs 900 sent to KIRAN a/c XX8890 from State Bank of India a/c XX1234 on 06-12-26 Ref 633812999305',
+    ),
+    (
+      'debit',
+      '1234',
+      'VM-CENTBK-S',
+      'Rs 900 sent to KIRAN a/c XX8890 from Central Bank of India a/c XX1234 on 06-12-26 Ref 633812999306',
+    ),
+    (
+      'credit',
+      '1234',
+      'VM-SBIINB-S',
+      'Rs 900 from Bank of India a/c XX8890 credited to State Bank of India a/c XX1234 on 06-12-26 Ref 633812999307',
+    ),
+    (
+      'debit',
+      '1234',
+      'VM-CANBNK-S',
+      'Rs 900 sent to Bank of India a/c XX8890 from A/c XX1234 on 06-12-26 Ref 633812999308',
+    ),
+    (
+      'notdebit',
+      null,
+      'VM-CANBNK-S',
+      'Rs 930 sent from your Ac 1234 to your A/c XX5678 Ref 633812999309',
+    ),
+    (
+      'notdebit',
+      null,
+      'VM-CANBNK-S',
+      'Rs 930 sent by JANA DEVI from a/c XX8890 and credited to a/c XX4411 Ref 633812999310',
+    ),
+    (
+      'notdebit',
+      null,
+      'VM-HDFCBK-S',
+      'Rs 5000 transferred to your loan a/c 401012345678 from A/c XX8890 of MOHAN. Ref 633812999311',
+    ),
   ]) {
     test(body, () async {
       final rows = await read(sender, body);

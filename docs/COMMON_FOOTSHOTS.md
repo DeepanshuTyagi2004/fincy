@@ -544,7 +544,7 @@ The cash part of a split share (#96) is a transaction with no events, the same s
 - **Fix:** `accountMentions` (`parse/account_mentions.dart`) finds every account once and records only what the text states: the side of the payment, "your", a person's name, a loan or bill. Add a new wording there, never a regex in one caller. Where the text does not say, it says nothing, and the callers keep the plain reading (the first masked account).
 - **Names:** read the whole phrase before the account, never one word: "MOHAN S a/c", "ANAND MAHINDRA a/c". Only the sending bank's own words (`BankInfo.words`) are not a person, and "gold" or "royal" is an account type only after "your" or a bank word. "Your Airtel account" is not the user's bank account.
 - **Direction first, then the account:** in a credit the "to" account is the user's, in a debit the "from" account.
-- **Cash:** a withdrawal under a card's ending may be one payment only with something that could be cash (`cardAndAccount`, `narrationCouldBeCash`): never with a UPI id, a 12-digit reference, a shop or a credit card.
+- **Cash:** a withdrawal under a card's ending may be one payment only with something that could be cash (`cardAndAccount`, `narrationCouldBeCash`): never with a UPI id, a 12-digit reference, a shop or a credit card. "ATM" or "WDL" in a statement row is cash whatever its reference. A rescan must judge rivals as ingest does: two SMS of one kind are two payments.
 
 ## One query per candidate row
 

@@ -110,15 +110,24 @@ final class CrossCandidate {
 
 /// Whether a payment with this [payee] and [reference] could be cash.
 bool narrationCouldBeCash(String? payee, String? reference) =>
+    payee != null && _machineNarration.hasMatch(payee) ||
     (payee == null || _cashNarration.hasMatch(payee)) &&
-    (reference == null || !_railReference.hasMatch(reference));
+        (reference == null || !_railReference.hasMatch(reference));
 
 final _railReference = RegExp(r'^\d{12}$');
 
 /// What a statement calls cash from a machine: "ATM CASH", "NFS", and HDFC's
 /// "ATW", "NWD" and "EAW".
+const _machineWords = 'atm|wdl|withdrawal|cwdr|nfs|atw|nwd|eaw';
 final _cashNarration = RegExp(
-  r'\b(?:atm|cash|wdl|withdrawal|cwdr|nfs|atw|nwd|eaw)\b',
+  '\\b(?:cash|$_machineWords)\\b',
+  caseSensitive: false,
+);
+
+/// Cash whatever the reference beside it: a machine gives its withdrawals 12
+/// digits too. "Cash" alone may be a shop's name, and "UPI-ATM" a payee's.
+final _machineNarration = RegExp(
+  '^(?!.*\\b(?:upi|imps|neft)\\b).*\\b(?:$_machineWords)\\b',
   caseSensitive: false,
 );
 
@@ -133,6 +142,19 @@ bool cardAndAccount(CrossCandidate a, CrossCandidate b) =>
 bool _cashAgainstUpi(CrossCandidate a, CrossCandidate b) =>
     a.cash && !b.cash && b.upiId != null ||
     b.cash && !a.cash && a.upiId != null;
+
+/// Whether an SMS of [own] and the SMS that made [other] may tell of one
+/// payment, as ingest joins them: minutes apart at one bank and account, and
+/// not of the [sameKind]: two of a kind are two payments.
+bool mayBeOneSms(
+  CrossCandidate own,
+  CrossCandidate other, {
+  required bool sameKind,
+}) =>
+    !sameKind &&
+    own.bank == other.bank &&
+    own.occurredAt.difference(other.occurredAt).abs() <= companionWindow &&
+    _accountFits(own.accountLast4, other.accountLast4);
 
 /// Whether [a] and [b], one amount at one bank, may be one payment.
 bool mayBeOnePayment(CrossCandidate a, CrossCandidate b) =>
