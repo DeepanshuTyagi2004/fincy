@@ -1,0 +1,52 @@
+{
+  "_": "Read by mask_sample_test.dart (engine) and bank-requests.test.ts (server): what the phone sends the server accepts.",
+  "masked": [
+    {
+      "text": "Sent to Will Bob on 05-12-26",
+      "masked": "Sent to Xxxx Xxxx on 00-00-00"
+    },
+    {
+      "text": "APRIL 05-12-26",
+      "masked": "Xxxx 00-00-00"
+    },
+    {
+      "text": "June Thomas",
+      "masked": "Xxxx Xxxx"
+    },
+    {
+      "text": "Paid to Uday Kotak, Bal Gangadhar Date and Do An Min",
+      "masked": "Paid to Xxxx Xxxx, Xxxx Xxxx Xxxx and Xxxx Xxxx Xxxx"
+    },
+    {
+      "text": "Sent to Bal 500, from Date: 2, by Au",
+      "masked": "Sent to Xxxx 000, from Xxxx: 0, by Xxxx"
+    },
+    {
+      "text": "Rs 5 debited on 05-Jun-26. Avl Bal Rs 90. Due date: Jun 05, 2026. Min Due Rs 1",
+      "masked": "Rs 0 debited on 00-Jun-00. Avl Bal Rs 00. Due date: Jun 00, 0000. Min Due Rs 0"
+    },
+    {
+      "text": "A/c Bal INR 10 on 5th June 2026. It will not be charged. Do not share it. Kotak Bank",
+      "masked": "A/c Bal INR 00 on 0th June 0000. It will not be charged. Do not share it. Kotak Bank"
+    },
+    {
+      "text": "Txn date 05/Jun at amzn.eu or rb.gy or fb.watch",
+      "masked": "Txn date 00/Jun at Xxxx. Xxxx or Xxxx. Xxxx or Xxxx. Xxxx"
+    },
+    {
+      "text": "see xxxx。com or ftp://abc or रवि://x",
+      "masked": "Xxxx xxxx Xxxx or <link> or Xxxx: //x"
+    }
+  ],
+  "refused": [
+    "see amzn.eu",
+    "rb.gy",
+    "watch fb.watch",
+    "xxxx。com",
+    "xxxx｡com",
+    "xxxx．com",
+    "ftp://abc",
+    "://",
+    "Avl.Bal Rs.000"
+  ]
+}

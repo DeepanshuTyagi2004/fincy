@@ -223,26 +223,35 @@ Future<List<CustomBudgetUsage>> customBudgetUsage(
       if (s.matchedTxnId != null) s.matchedTxnId!: s,
   };
   final today = _day(istWallClock(now));
-  final usage = <CustomBudgetUsage>[];
-  for (final b in budgets) {
-    final (:first, :last) = _rangeOf(b, today);
-    final perDay = List<int>.filled(last.difference(first).inDays + 1, 0);
-    final spends = await spendBetween(
+  final ranges = [for (final b in budgets) _rangeOf(b, today)];
+  // One read of the ledger over every range, then each budget is worked out
+  // in memory: a read per budget is too slow on a long ledger.
+  final earliest = ranges
+      .map((r) => r.first)
+      .reduce((a, b) => a.isBefore(b) ? a : b);
+  final latest = ranges
+      .map((r) => r.last)
+      .reduce((a, b) => a.isAfter(b) ? a : b);
+  final spends = [
+    for (final s in await spendBetween(
       db,
-      _istStartUtc(first),
-      _istStartUtc(last.add(const Duration(days: 1))),
-    );
+      _istStartUtc(earliest),
+      _istStartUtc(latest.add(const Duration(days: 1))),
+    ))
+      _spendOf(s, scans[s.txn.id]),
+  ];
+  final usage = <CustomBudgetUsage>[];
+  for (final (i, b) in budgets.indexed) {
+    final (:first, :last) = ranges[i];
+    final perDay = List<int>.filled(last.difference(first).inDays + 1, 0);
+    final categories = b.categories.toSet();
+    final payees = b.payees.toSet();
     for (final s in spends) {
-      // The payee the ledger shows: the matched scan names it when the message
-      // did not. Either its UPI id or its name may be the chosen key.
-      final payee = payeeOf(s.txn, scans[s.txn.id]);
-      final matches =
-          b.categories.contains(s.category) ||
-          b.payees.contains(payeeKeyOf(upiId: payee.upiId)) ||
-          b.payees.contains(payeeKeyOf(counterparty: payee.counterparty));
-      if (!matches) continue;
-      final day = _day(istWallClock(s.txn.occurredAt));
-      perDay[day.difference(first).inDays] += s.amount;
+      if (s.day.isBefore(first) || s.day.isAfter(last)) continue;
+      if (!categories.contains(s.category) && !s.payees.any(payees.contains)) {
+        continue;
+      }
+      perDay[s.day.difference(first).inDays] += s.amount;
     }
     final from = today.isAfter(first) ? today : first;
     usage.add(
@@ -257,4 +266,27 @@ Future<List<CustomBudgetUsage>> customBudgetUsage(
     );
   }
   return usage;
+}
+
+/// One counted payment, with what a budget matches it by.
+typedef _Spend = ({
+  DateTime day,
+  int amount,
+  String category,
+  List<String> payees,
+});
+
+_Spend _spendOf(({TxnRow txn, int amount, String category}) s, ScanRow? scan) {
+  // The payee the ledger shows: the matched scan names it when the message
+  // did not. Either its UPI id or its name may be the chosen key.
+  final payee = payeeOf(s.txn, scan);
+  return (
+    day: _day(istWallClock(s.txn.occurredAt)),
+    amount: s.amount,
+    category: s.category,
+    payees: [
+      ?payeeKeyOf(upiId: payee.upiId),
+      ?payeeKeyOf(counterparty: payee.counterparty),
+    ],
+  );
 }

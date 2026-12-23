@@ -3,7 +3,6 @@ import 'package:fincy_engine/fincy_engine.dart';
 import 'package:fincy_engine/src/pipeline/classify_all.dart'
     show decisionLooksRight;
 import 'package:fincy_engine/src/classify/category_questions.dart';
-import 'package:fincy_engine/src/classify/classifier.dart' show payeeKeyOf;
 import 'package:fincy_engine/src/classify/merchants.dart' show categoryKeys;
 import 'package:fincy_engine/src/store/database.dart';
 import 'package:test/test.dart';

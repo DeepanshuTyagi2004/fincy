@@ -15,7 +15,5 @@ export const BankRequestSchema = defineEntity({
     bankKey: p.string().length(80),
     /** One bank message, masked on the phone. Removed after 180 days (`purgeBankSamples`). Never logged. */
     sample: p.string().length(500).nullable(),
-    /** The sender code of that message. Removed with the sample. */
-    sender: p.string().length(12).nullable(),
   },
 });

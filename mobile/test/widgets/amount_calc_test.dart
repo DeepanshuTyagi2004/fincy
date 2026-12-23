@@ -76,4 +76,10 @@ void main() {
     expect(_type('+10', initial: 124050).paise, 125050);
     expect(_type('.5', initial: 124050).paise, 50);
   });
+
+  test('a term above the largest amount can still be divided back down', () {
+    final calc = _type('50000000×500000÷1000000');
+    expect(calc.paise, 2500000000);
+    expect(calc.error, isNull);
+  });
 }

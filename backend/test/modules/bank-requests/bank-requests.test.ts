@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import request from 'supertest';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { bankKey, purgeBankSamples } from '../../../src/modules/bank-requests/bank-requests.routes.js';
@@ -15,6 +16,11 @@ async function signedIn() {
   const user = await createUser(t.db.orm.em.fork());
   return { id: user.id, auth: await t.bearer(user.id) };
 }
+/** Also read by the engine's mask_sample_test.dart: what the phone sends, the server accepts. */
+const shared = JSON.parse(readFileSync(new URL('../../fixtures/bank_samples.json', import.meta.url), 'utf8')) as {
+  masked: { text: string; masked: string }[];
+  refused: string[];
+};
 const post = (auth: string, body: unknown) => request(t.app).post('/v1/bank-requests').set('Authorization', auth).send(body as object);
 const rows = (userId: string) =>
   t.db.orm.em.fork().getConnection().execute<{ bank_name: string; bank_key: string }[]>(
@@ -54,31 +60,42 @@ describe('POST /v1/bank-requests', () => {
     await post(other.auth, { bankName: 'Bank 6' }).expect(204);
   });
 
-  const samples = (userId: string) =>
-    t.db.orm.em.fork().getConnection().execute<{ sample: string | null; sender: string | null }[]>(
-      'select sample, sender from bank_requests where user_id = ? order by bank_name',
-      [userId],
-    );
-  const SAMPLE = 'Rs.000.00 debited from A/c XX0000 on 00-00-00. Avl.Bal Rs.0,000. Info.UPI Ref.No 000000 Xxxx';
+  const samples = async (userId: string) =>
+    (
+      await t.db.orm.em.fork().getConnection().execute<{ sample: string | null }[]>(
+        'select sample from bank_requests where user_id = ? order by bank_name',
+        [userId],
+      )
+    ).map((r) => r.sample);
+  const SAMPLE = 'Rs.000.00 debited from A/c XX0000 on 00-00-00. Avl. Bal Rs.0,000. Info. UPI Ref. No 000000 Xxxx';
 
-  it('stores a masked sample and sender, and null without them', async () => {
+  it('stores a masked sample, and null without one', async () => {
     const u = await signedIn();
-    await post(u.auth, { bankName: 'A bank', sample: ` ${SAMPLE}\nXxxx <link> `, sender: 'VM-XXXXBK' }).expect(204);
+    await post(u.auth, { bankName: 'A bank', sample: ` ${SAMPLE}\nXxxx <link> ` }).expect(204);
     await post(u.auth, { bankName: 'B bank' }).expect(204);
-    expect(await samples(u.id)).toEqual([
-      { sample: `${SAMPLE}\nXxxx <link>`, sender: 'VM-XXXXBK' },
-      { sample: null, sender: null },
-    ]);
+    expect(await samples(u.id)).toEqual([`${SAMPLE}\nXxxx <link>`, null]);
   });
 
-  it('takes 500 and 12 characters and refuses one more', async () => {
+  it('takes 500 characters and refuses one more', async () => {
     const u = await signedIn();
-    await post(u.auth, { bankName: 'Fino', sample: 'x'.repeat(500), sender: 'x'.repeat(12) }).expect(204);
+    await post(u.auth, { bankName: 'Fino', sample: 'x'.repeat(500) }).expect(204);
     await post(u.auth, { bankName: 'Fino', sample: 'x'.repeat(501) }).expect(400);
-    await post(u.auth, { bankName: 'Fino', sender: 'x'.repeat(13) }).expect(400);
   });
 
-  it('refuses a sample or sender that is not masked, and stores nothing', async () => {
+  it('takes no sender', async () => {
+    const u = await signedIn();
+    await post(u.auth, { bankName: 'Fino', sender: 'XXXXBK' }).expect(400);
+  });
+
+  it('accepts what the phone sends', async () => {
+    for (const { masked } of shared.masked) {
+      const u = await signedIn();
+      await post(u.auth, { bankName: 'Fino', sample: masked }).expect(204);
+      expect(await samples(u.id)).toEqual([masked]);
+    }
+  });
+
+  it('refuses a sample that is not masked, and stores nothing', async () => {
     const bad = [
       'Rs.100 debited',
       'balance ५००',
@@ -95,30 +112,26 @@ describe('POST /v1/bank-requests', () => {
       'visit xxxx.co\u200bm',
       'xxxx\u0000xxxx',
       '',
+      ...shared.refused,
     ];
     for (const value of bad) {
-      for (const field of ['sample', 'sender']) {
-        const u = await signedIn();
-        const res = await post(u.auth, { bankName: 'Fino', [field]: value }).expect(400);
-        expect(res.body.error).toBe('invalid_request');
-        expect(await samples(u.id)).toEqual([]);
-      }
+      const u = await signedIn();
+      const res = await post(u.auth, { bankName: 'Fino', sample: value });
+      expect([value, res.status, res.body.error]).toEqual([value, 400, 'invalid_request']);
+      expect(await samples(u.id)).toEqual([]);
     }
   });
 
-  it('removes samples and senders after 180 days and keeps the request', async () => {
+  it('removes samples after 180 days and keeps the request', async () => {
     const u = await signedIn();
-    await post(u.auth, { bankName: 'A bank', sample: SAMPLE, sender: 'XXXXBK' }).expect(204);
-    await post(u.auth, { bankName: 'B bank', sender: 'XXXXBK' }).expect(204);
+    await post(u.auth, { bankName: 'A bank', sample: SAMPLE }).expect(204);
+    await post(u.auth, { bankName: 'B bank' }).expect(204);
     const em = () => t.db.orm.em.fork();
     const day = 24 * 60 * 60 * 1000;
     await purgeBankSamples(em(), new Date(Date.now() + 179 * day));
-    expect((await samples(u.id))[0]).toEqual({ sample: SAMPLE, sender: 'XXXXBK' });
-    expect(await purgeBankSamples(em(), new Date(Date.now() + 181 * day))).toBeGreaterThanOrEqual(2);
-    expect(await samples(u.id)).toEqual([
-      { sample: null, sender: null },
-      { sample: null, sender: null },
-    ]);
+    expect(await samples(u.id)).toEqual([SAMPLE, null]);
+    expect(await purgeBankSamples(em(), new Date(Date.now() + 181 * day))).toBeGreaterThanOrEqual(1);
+    expect(await samples(u.id)).toEqual([null, null]);
     expect(await rows(u.id)).toHaveLength(2);
     expect(await purgeBankSamples(em(), new Date(Date.now() + 181 * day))).toBe(0);
   });
@@ -126,7 +139,7 @@ describe('POST /v1/bank-requests', () => {
   it('account deletion removes the requests', async () => {
     const u = await signedIn();
     const keep = await signedIn();
-    await post(u.auth, { bankName: 'Fino Payments', sample: SAMPLE, sender: 'XXXXBK' }).expect(204);
+    await post(u.auth, { bankName: 'Fino Payments', sample: SAMPLE }).expect(204);
     await post(keep.auth, { bankName: 'Fino Payments' }).expect(204);
     await t.db.orm.em.fork().transactional((tx) => cleanupDeletedAccount(tx, u.id));
     expect(await rows(u.id)).toEqual([]);

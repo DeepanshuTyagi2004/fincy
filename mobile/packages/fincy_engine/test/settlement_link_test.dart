@@ -161,6 +161,32 @@ void main() {
     expect(e.settledPaise?.value, 300000);
   });
 
+  test('parts above a corrected amount are capped in stored order', () async {
+    final id = await add('credit');
+    await engine.setSettlementLinks('x', {id: Paise(30000)});
+    await engine.setSettlementLinks('y', {id: Paise(20000)});
+    await engine.setSettlementLinks('z', {id: Paise(50000)});
+    await (engine.database.update(engine.database.transactions)
+          ..where((t) => t.id.equals(id)))
+        .write(const TransactionsCompanion(amountPaise: Value(40000)));
+    await engine.reclassify();
+    final e = await entry(id);
+    expect(e.settledPaise?.value, 40000);
+    expect(e.settlementLinks, {
+      'x': const Paise(30000),
+      'y': const Paise(10000),
+      'z': const Paise(0),
+    });
+    for (final MapEntry(key: settlement, value: part) in {
+      'x': 30000,
+      'y': 10000,
+      'z': 0,
+    }.entries) {
+      final payments = await engine.paymentsForSettlement(settlement);
+      expect(payments.single.part.value, part, reason: settlement);
+    }
+  });
+
   test('parseSettlementLinks reads old values and lists', () {
     for (final bad in [null, 'nocolon', ':x', 'abc:x', '0:x']) {
       expect(parseSettlementLinks(bad), isEmpty, reason: '$bad');
@@ -277,5 +303,56 @@ void main() {
       engine.setSettlementLinks('x1', {linked.copyId: Paise(1000)}),
       throwsArgumentError,
     );
+  });
+
+  group('copies of a payment in several settle-ups', () {
+    Future<void> expectParts(int id) async {
+      expect((await entry(id)).settlementLinks, {
+        'x': const Paise(100000),
+        'y': const Paise(150000),
+      });
+      for (final (settlement, part) in [('x', 100000), ('y', 150000)]) {
+        final payments = await engine.paymentsForSettlement(settlement);
+        expect(
+          [for (final p in payments) (p.payment.id, p.part.value)],
+          [(id, part)],
+        );
+      }
+      expect((await engine.monthSummary(2026, 12)).spend.value, 500000);
+    }
+
+    for (final opened in ['the linked one', 'the other one']) {
+      test('link and unlink, opened from $opened', () async {
+        final tied = await add('debit');
+        final other = await add('debit');
+        await engine.setSettlementLinks('x', {tied: Paise(100000)});
+        await engine.setSettlementLinks('y', {tied: Paise(150000)});
+        final linked = opened == 'the linked one'
+            ? (await engine.linkSamePayment(tied, other))!
+            : (await engine.linkSamePayment(other, tied))!;
+        expect(linked, (keptId: tied, copyId: other));
+        await expectParts(tied);
+        expect(await engine.settlementLeft(other), const Paise(0));
+
+        await engine.unlinkSamePayment(other);
+        expect((await entry(other)).settlementLinks, isEmpty);
+        expect((await engine.settlementLeft(other)).value, 500000);
+        expect((await entry(tied)).settledPaise?.value, 250000);
+        expect((await engine.settlementLeft(tied)).value, 250000);
+        expect((await engine.monthSummary(2026, 12)).spend.value, 1000000);
+        await engine.clearSettlementLinks('x');
+        expect((await entry(tied)).settlementLinks, {'y': const Paise(150000)});
+      });
+    }
+
+    test('two readings that both settle up are left apart', () async {
+      final a = await add('debit');
+      final b = await add('debit');
+      await engine.setSettlementLinks('x', {a: Paise(100)});
+      await engine.setSettlementLinks('y', {b: Paise(100)});
+      expect(await engine.linkSamePayment(a, b), isNull);
+      expect((await engine.paymentsForSettlement('x')).single.payment.id, a);
+      expect((await engine.paymentsForSettlement('y')).single.payment.id, b);
+    });
   });
 }

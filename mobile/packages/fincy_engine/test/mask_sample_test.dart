@@ -1,3 +1,5 @@
+import 'dart:convert';
+import 'dart:io';
 import 'dart:math';
 
 import 'package:fincy_engine/fincy_engine.dart';
@@ -8,19 +10,16 @@ import 'support.dart';
 
 /// The server's own check (`bank-requests.routes.ts`). NFKC and format
 /// characters need no copy here: the sample is plain ASCII and the rupee sign.
+/// Both sides also read `backend/test/fixtures/bank_samples.json`.
 bool serverAccepts(String text, int max) {
-  bool has(String pattern, {bool anyCase = true}) =>
-      RegExp(pattern, unicode: true, caseSensitive: !anyCase).hasMatch(text);
+  bool has(String pattern) =>
+      RegExp(pattern, unicode: true, caseSensitive: false).hasMatch(text);
   return text.trim().isNotEmpty &&
       text.length <= max &&
       RegExp(r'^[\x20-\x7E\t\n\r₹]*$').hasMatch(text) &&
-      !has(r'[^\P{N}0]') &&
-      !has(r'@|http|www') &&
-      !has(
-        r'[\p{L}0-]+\.(?:com|in|net|org|co|io|ly|me|gl|to|cc|gd|ai|info|biz|'
-        r'app|link|xyz|site|online|top|page|bank|sbi)(?![\p{L}0])',
-      ) &&
-      !has(r'\.\p{L}{2,}\/');
+      !RegExp(r'[^\P{N}0]', unicode: true).hasMatch(text) &&
+      !has(r'@|http|www|://') &&
+      !has(r'[\p{L}\p{M}0-]\.\p{L}');
 }
 
 void main() {
@@ -82,19 +81,32 @@ void main() {
     mask('Rs 20 debited from a/c XX1234. Never share your OTP or PIN.');
   });
 
-  test('sender', () {
-    for (final (sender, masked) in [
-      ('AD-HDFCBK-S', 'AD-HDFCBK-S'),
-      ('HDFCB2', 'HDFCB0'),
-      ('+91 98123 45678', '+00 00000 00'),
-      ('ravi@okaxis', maskedWord),
-      ('Ravi Kumar', maskedWord),
-      ('AD-WWWBNK', maskedWord),
-      ('', maskedWord),
-    ]) {
-      expect(maskSender(sender), masked);
-      expect(serverAccepts(masked, maxSenderLength), isTrue, reason: masked);
+  test('the examples the server is tested with', () {
+    final shared =
+        jsonDecode(
+              File(
+                '../../../backend/test/fixtures/bank_samples.json',
+              ).readAsStringSync(),
+            )
+            as Map<String, Object?>;
+    for (final e in (shared['masked']! as List).cast<Map<String, Object?>>()) {
+      expect(mask(e['text']! as String), e['masked'], reason: '$e');
     }
+  });
+
+  test('a warning followed by digits never hides a code', () {
+    for (final text in [
+      'Rs 5000 will be debited. Do not share OTP 482913 with anyone.',
+      'Rs 5000 debited. Do not share OTP 482913 with anyone.',
+      'Rs 5000 debited. Do not share OTP: 482913',
+      'Rs 5000 debited. Never share OTP. 482913',
+      'Rs 5000 will be debited. Never share your OTP or PIN.',
+      'Rs 5000 to be debited. Never share your OTP or PIN.',
+      'Rs 5000 will be auto-debited. Never share your OTP or PIN.',
+    ]) {
+      expect(engine.maskSample(text), isNull, reason: text);
+    }
+    mask('Rs 20 debited. Never share your OTP with anyone. Call 18001234567');
   });
 
   test('nothing outside the allow list survives random input', () {

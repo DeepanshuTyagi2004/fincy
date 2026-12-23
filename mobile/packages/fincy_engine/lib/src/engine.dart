@@ -3445,10 +3445,7 @@ LedgerEntry _entryOf(
         ? null
         : Paise(min(settledTotal(settles), row.amountPaise)),
     settlementId: settles.firstOrNull?.settlementId,
-    settlementLinks: {
-      for (final l in settles)
-        l.settlementId: Paise(min(l.settled, row.amountPaise)),
-    },
+    settlementLinks: _cappedParts(settles, row.amountPaise),
     cashPartOf: cashPartOf,
     copyIds: copyIds,
     directCopyIds: directCopyIds,
@@ -3464,6 +3461,24 @@ LedgerEntry _entryOf(
         ? null
         : GroupRole.values.byName(cls!.groupRole!),
   );
+}
+
+/// The part of a payment of [amount] paise in each settle-up. A corrected
+/// amount can be below what was linked: the parts are filled in the order they
+/// were stored, so together they never pass the payment.
+Map<String, Paise> _cappedParts(
+  List<({int settled, String settlementId})> settles,
+  int amount,
+) {
+  var left = amount;
+  return {
+    for (final l in settles)
+      l.settlementId: () {
+        final part = min(l.settled, left);
+        left -= part;
+        return Paise(part);
+      }(),
+  };
 }
 
 PatternCandidate _candidateOf(PatternRow row) {

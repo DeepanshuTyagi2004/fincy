@@ -46,8 +46,8 @@ Already in the app: one photo per group and up to four per split. Only the scree
 ## F. Bank request with a masked sample
 
 - Off by default behind a build flag (`FINCY_BANK_SAMPLE`), until the privacy policy and the Data safety form say so. With the flag off nothing changes in what is sent.
-- The user picks one unread bank message on the phone, sees exactly what will be sent, and must tick to include it. Masking happens on the phone: every digit becomes `0`, links, emails and UPI IDs become placeholders, and words that are not on an allow list of banking words become `Xxxx`. Nothing is stored on the phone.
-- Backend: optional `sample` (at most 500 characters) and `sender` (at most 12). The server refuses a sample with any digit other than 0, an `@` or a link. Deleted with the account, and after 180 days.
+- The user pastes (or types) one bank message into a field, sees exactly what will be sent, and must tick to include it. The app does not pick or read a message for them. Masking happens on the phone: every digit becomes `0`, links, emails and UPI IDs become placeholders, and words that are not on an allow list of banking words become `Xxxx`. A listed word that is also a name or surname (`will`, `bal`, `date`, `kotak`, ...) survives only in its banking sense and never right after to, from, by or dear; a month name survives only inside a date. A code or login message is refused, including one whose "do not share" warning is followed by digits. Nothing is stored on the phone.
+- Backend: optional `sample` (at most 500 characters). No sender code is sent. The server refuses a sample with any digit other than 0, an `@` or a link (`http`, `www`, `://`, or a dot, also `。`, with no space before the next letter). Deleted with the account, and after 180 days.
 
 ## G. The Mono look
 

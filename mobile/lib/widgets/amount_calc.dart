@@ -133,7 +133,6 @@ class AmountCalc {
           adding = _signs[i] == CalcKeys.add;
           term = value;
       }
-      if (term > _limit) term = _limit;
     }
     total += adding ? term : -term;
     if (total > _limit) total = _limit;
