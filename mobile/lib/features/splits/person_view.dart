@@ -14,6 +14,7 @@ class PersonView {
     required this.net,
     this.phone,
     this.history = const [],
+    this.cancelsOut = false,
   });
 
   final String id;
@@ -29,6 +30,10 @@ class PersonView {
 
   bool get pending => phone != null;
 
+  /// Debts in different groups that add up to nothing: there is no money to
+  /// move, but settling still closes them.
+  final bool cancelsOut;
+
   /// A deleted account has no name: [fallback] stands in.
   PersonView named(String fallback) => name.isNotEmpty
       ? this
@@ -39,6 +44,7 @@ class PersonView {
           net: net,
           phone: phone,
           history: history,
+          cancelsOut: cancelsOut,
         );
 }
 
@@ -76,6 +82,20 @@ final personViewProvider = FutureProvider.family<PersonView?, PersonKey>((
   for (final b in balances) {
     if (b.userId == id) {
       return PersonView(id: id, name: b.name, hue: b.orbHue, net: b.netPaise);
+    }
+  }
+  // `/balances` leaves out a total of zero; its open parts are still here.
+  if (groupId == null) {
+    for (final b in await ref.watch(balanceBreakdownProvider.future)) {
+      if (b.userId == id && b.netPaise == 0) {
+        return PersonView(
+          id: id,
+          name: b.name,
+          hue: b.orbHue,
+          net: 0,
+          cancelsOut: true,
+        );
+      }
     }
   }
   // Nothing owed: the page still opens for someone the user shares a group,

@@ -193,6 +193,19 @@ void main() {
     });
   });
 
+  test('milestones count payments as Payments tracked does', () {
+    final list = [
+      entry(id: 1),
+      entry(id: 2, ledgerClass: LedgerClass.transfer),
+      entry(id: 3, direction: Direction.credit),
+    ];
+    final m = milestones(entries: list, ruleCount: 0, joined: null, now: now);
+    expect(
+      m.firstWhere((s) => s.milestone == Milestone.payments100).value,
+      trackedStats(list).payments,
+    );
+  });
+
   test('milestones from ledger, rules and referral', () {
     final list = [
       for (var i = 0; i < 100; i++) entry(id: i, at: DateTime.utc(2026, 10, 1)),

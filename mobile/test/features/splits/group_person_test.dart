@@ -5,6 +5,7 @@ import 'package:fincy/features/splits/group_page.dart';
 import 'package:fincy/features/splits/split_snapshot.dart';
 import 'package:fincy/features/splits/splits_models.dart';
 import 'package:fincy/features/splits/split_form.dart';
+import 'package:fincy/features/splits/splits_repository.dart';
 import 'package:fincy/features/splits/pending_people.dart';
 import 'package:fincy/features/splits/person_page.dart';
 import 'package:fincy/features/splits/settle_page.dart';
@@ -13,6 +14,7 @@ import 'package:fincy/widgets/orb.dart';
 import 'package:fincy/widgets/rings.dart';
 import 'package:fincy/widgets/states.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart' show ProviderScope;
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../support/fake_api.dart';
@@ -47,6 +49,62 @@ void main() {
         ),
         findsOneWidget,
       );
+    });
+
+    shellTest('history names a member who left, and Someone for a deleted '
+        'account; balances keep their paise (#87)', (tester) async {
+      const goneId = '00000000-0000-4000-8000-0000000000b7';
+      const deletedId = '00000000-0000-4000-8000-0000000000b8';
+      final detail = groupDetail(
+        expenses: [
+          expense(id: 'e1', note: 'Gas', payer: goneId),
+          expense(id: 'e2', note: 'Water', payer: deletedId),
+          {
+            ...expense(id: 'e3', note: 'Milk', paise: 6667),
+            'shares': [
+              {'userId': meId, 'paise': 3334},
+              {'userId': rohanId, 'paise': 3333},
+            ],
+          },
+        ],
+      );
+      detail['formerMembers'] = [
+        {'userId': goneId, 'name': 'Neha Iyer', 'orbHue': 'rose'},
+      ];
+      detail['balances'] = [
+        balance(rohanId, 'Rohan Mehta', 124033),
+        balance(priyaId, 'Priya Nair', 38000),
+      ];
+      await openSplits(
+        tester,
+        splitsApi(detail: detail)..on(
+          'GET',
+          '/v1/splits/e1',
+          (_) => FakeReply(200, {
+            ...expense(id: 'e1', note: 'Gas', payer: goneId),
+            'occurredOn': '2026-12-05',
+          }),
+        ),
+        location: '/group/$flatId',
+      );
+      expect(find.text('+₹1,620.33', findRichText: true), findsOneWidget);
+      expect(find.text('+₹1,240.33', findRichText: true), findsOneWidget);
+      expect(find.text('you get back ₹33.33'), findsOneWidget);
+      await tester.scrollUntilVisible(
+        find.text('Water'),
+        200,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Neha Iyer paid · 5 Dec 2026'), findsOneWidget);
+      expect(find.text('Someone paid · 5 Dec 2026'), findsOneWidget);
+      // The split and its edit form name them too.
+      await tester.tap(find.text('Gas'));
+      await tester.pumpAndSettle();
+      expect(find.text('Paid by Neha Iyer'), findsOneWidget);
+      await tester.tap(find.text('Edit'));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('Neha Iyer'), findsWidgets);
     });
 
     // A deleted account keeps its balance but has no name and no member tile.
@@ -277,6 +335,53 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Try again'), findsNothing);
       expect(find.text('Second page'), findsOneWidget);
+    });
+
+    shellTest('an expense row shows the day spent, not the day added', (
+      tester,
+    ) async {
+      final detail = groupDetail(
+        expenses: [expense()..['occurredOn'] = '2026-11-30'],
+      );
+      await openSplits(
+        tester,
+        splitsApi(detail: detail),
+        location: '/group/$flatId',
+      );
+      expect(find.text('You paid · 30 Nov 2026'), findsOneWidget);
+    });
+
+    shellTest('a group read again while paging on does not spin for ever', (
+      tester,
+    ) async {
+      final first = [
+        for (var i = 0; i < 10; i++) expense(id: 'a$i', note: 'First $i'),
+      ];
+      final api =
+          splitsApi(
+            detail: groupDetail(expenses: first)..['nextBefore'] = 'cursor-1',
+          )..reply('GET', '/v1/splits', [
+            FakeReply(200, {
+              'items': [expense(id: 'b1', note: 'Second page')],
+              'nextBefore': null,
+            }),
+          ]);
+      await openSplits(tester, api, location: '/group/$flatId');
+      final gate = Completer<void>();
+      api.gate = gate.future;
+      await tester.drag(find.byType(Scrollable).first, const Offset(0, -3000));
+      await tester.pump();
+      expect(find.byType(CircularProgressIndicator), findsOneWidget);
+      api.gate = null;
+      ProviderScope.containerOf(
+        tester.element(find.byType(GroupPage)),
+      ).invalidate(groupDetailProvider(flatId));
+      for (var i = 0; i < 5; i++) {
+        await tester.pump(const Duration(milliseconds: 100));
+      }
+      gate.complete();
+      await tester.pumpAndSettle();
+      expect(find.byType(CircularProgressIndicator), findsNothing);
     });
 
     shellTest('shows owing and an empty expense list', (tester) async {

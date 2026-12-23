@@ -48,14 +48,17 @@ class CompareBody extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final c = result.comparison;
-    if (c.a.spend.value == 0 && c.b.spend.value == 0) {
+    final noMonth = result.b.isEmpty;
+    if (noMonth || (c.a.spend.value == 0 && c.b.spend.value == 0)) {
       return FincyCard(
         child: SizedBox(
           height: Sizes.emptyCardHeight,
           child: EmptyState(
             icon: Icons.compare_arrows_rounded,
             title: l10n.compareEmptyTitle,
-            message: l10n.compareEmptyMessage,
+            message: noMonth
+                ? l10n.compareAverageShortMessage
+                : l10n.compareEmptyMessage,
           ),
         ),
       );
@@ -76,6 +79,7 @@ class CompareBody extends StatelessWidget {
           now: c.a.byDay,
           then: c.b.byDay,
           start: result.a.fromUtc,
+          thenStart: result.b.first.fromUtc,
           filters: filters,
         ),
         const SizedBox(height: Space.s24),
@@ -277,6 +281,7 @@ class _DayCard extends StatelessWidget {
     required this.now,
     required this.then,
     required this.start,
+    required this.thenStart,
     required this.filters,
   });
 
@@ -285,6 +290,10 @@ class _DayCard extends StatelessWidget {
 
   /// The first instant of the first day of [now]; day `i` opens the calendar.
   final DateTime start;
+
+  /// The same of [then], for the days it has past the end of [now] (the whole
+  /// of last month against this month so far).
+  final DateTime thenStart;
 
   /// With a filter on, a day opens that day's filtered payments, not the
   /// unfiltered calendar.
@@ -298,14 +307,15 @@ class _DayCard extends StatelessWidget {
     const rows = CompareTokens.dayRows;
     Paise at(List<Paise> days, int i) =>
         i < days.length ? days[i] : const Paise(0);
+    final columns = math.max(now.length, then.length);
     var most = 0;
-    for (var i = 0; i < now.length; i++) {
+    for (var i = 0; i < columns; i++) {
       most = math.max(most, math.max(at(now, i).value, at(then, i).value));
     }
     final unit = dayDotPaise(most, rows);
     // Day [i] of the period, as a day of the calendar (#106).
     void openDay(int i) {
-      final first = istNow(start);
+      final first = istNow(i < now.length ? start : thenStart);
       final day = DateTime.utc(first.year, first.month, first.day + i);
       final f = filters;
       context.push(
@@ -348,14 +358,14 @@ class _DayCard extends StatelessWidget {
               builder: (context, box) {
                 final width = math.max(
                   CompareTokens.dayColumnMin,
-                  box.maxWidth / now.length,
+                  box.maxWidth / columns,
                 );
                 return SingleChildScrollView(
                   scrollDirection: Axis.horizontal,
                   child: Row(
                     crossAxisAlignment: CrossAxisAlignment.end,
                     children: [
-                      for (var i = 0; i < now.length; i++)
+                      for (var i = 0; i < columns; i++)
                         SizedBox(
                           width: width,
                           child: Semantics(

@@ -19,6 +19,7 @@ import 'package:fincy/features/scan/scan_page.dart';
 import 'package:fincy/platform/contract.g.dart';
 import 'package:fincy/features/scan/scan_frame.dart';
 import 'package:fincy/widgets/list_row.dart';
+import 'package:fincy_engine/fincy_engine.dart' show FincyEngine;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -95,6 +96,18 @@ Future<void> _workThrough(WidgetTester tester) async {
     );
     await tester.pump();
   }
+}
+
+/// Classifies, pumping meanwhile: the scan already started a classify on the
+/// test's fake clock, and waiting for it inside `runAsync` never ends.
+Future<void> _reclassify(WidgetTester tester, FincyEngine engine) async {
+  var done = false;
+  final classify = engine.reclassify().whenComplete(() => done = true);
+  for (var i = 0; i < 20 && !done; i++) {
+    await _workThrough(tester);
+  }
+  expect(done, isTrue);
+  await classify;
 }
 
 /// Plays [raw] on the camera and lets the real database work finish.
@@ -193,7 +206,7 @@ void main() {
       expect(host.upiUris, [_upi]);
       // The scan is remembered: the next classify gives the payment its
       // category.
-      await tester.runAsync(engine.reclassify);
+      await _reclassify(tester, engine);
       await _workThrough(tester);
       final entry = (await tester.runAsync(
         () => engine.watchLedger().first,
@@ -239,7 +252,7 @@ void main() {
       // Once the store is free the scan lands and a classify matches it.
       release.complete();
       await _workThrough(tester);
-      await tester.runAsync(engine.reclassify);
+      await _reclassify(tester, engine);
       await _workThrough(tester);
       final rows = (await tester.runAsync(
         () => engine.database

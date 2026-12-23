@@ -193,13 +193,32 @@ Set<int>? _idsFromQuery(String? raw) {
 /// The amount as typed into a search box: no rupee sign, commas or spaces.
 String _plainAmount(String text) => text.replaceAll(RegExp(r'[₹,\s]'), '');
 
-bool _matchesQuery(LedgerEntry e, String query) {
+/// The category a row counts under, as search names it: the income category of
+/// a received payment, the category of a spend (held or not). A transfer or a
+/// card bill has none.
+String? _searchCategory(LedgerEntry e) => switch (e.ledgerClass) {
+  LedgerClass.income => e.incomeCategory ?? 'other_income',
+  LedgerClass.spend => e.category,
+  LedgerClass.needsReview when e.direction == Direction.debit => e.category,
+  _ => null,
+};
+
+bool _matchesQuery(
+  LedgerEntry e,
+  String query,
+  String Function(String category)? categoryName,
+) {
   final q = query.trim().toLowerCase();
   if (q.isEmpty) return true;
   if ((e.counterparty ?? '').toLowerCase().contains(q)) return true;
   if ((e.upiId ?? '').toLowerCase().contains(q)) return true;
   // The name the row and Top spends show for a known merchant (#121).
   if ((e.merchantName ?? '').toLowerCase().contains(q)) return true;
+  if (categoryName != null) {
+    if (_searchCategory(e) case final category?) {
+      if (categoryName(category).toLowerCase().contains(q)) return true;
+    }
+  }
   final amount = _plainAmount(q);
   return amount.isNotEmpty &&
       _plainAmount(formatRupees(e.amount, paise: true)).contains(amount);
@@ -278,12 +297,14 @@ bool matchesCategory(LedgerEntry e, String? category) => switch (category) {
 };
 
 /// The entries that pass [filter], in their order. [nowUtc] anchors the date
-/// presets.
+/// presets and [categoryName] is what a category is called, so a search finds
+/// it.
 List<LedgerEntry> filterEntries(
   List<LedgerEntry> entries,
   TransactionFilter filter,
-  DateTime nowUtc,
-) => [
+  DateTime nowUtc, {
+  String Function(String category)? categoryName,
+}) => [
   for (final e in entries)
     if (matchesCategory(e, filter.category) &&
         matchesDirection(e, filter.direction) &&
@@ -291,7 +312,7 @@ List<LedgerEntry> filterEntries(
         (!filter.needsReviewOnly || e.showsNeedsReview) &&
         _inDate(e, filter.date, nowUtc) &&
         _inLinked(e, filter) &&
-        _matchesQuery(e, filter.query))
+        _matchesQuery(e, filter.query, categoryName))
       e,
 ];
 

@@ -24,12 +24,17 @@ final class SavingsTip {
     required this.monthlySaving,
     required this.evidenceTxnIds,
     required this.facts,
+    this.savingByTxn = const {},
+    this.label,
   });
 
   final TipKind kind;
 
   /// The payee, category or rule key the tip is about.
   final String subject;
+
+  /// The payee as the ledger names it, where [subject] is a lower-cased key.
+  final String? label;
 
   /// What the user could keep each month.
   final Paise monthlySaving;
@@ -38,8 +43,27 @@ final class SavingsTip {
   /// The figures the tip's text quotes; money in paise, the rest counts.
   final Map<String, int> facts;
 
+  /// [monthlySaving] spread over the evidence by each payment's amount, so
+  /// [combinedSaving] can count a payment behind two tips once. A tip with
+  /// none overlaps no other.
+  final Map<int, int> savingByTxn;
+
   /// Stable across runs, so a dismissal sticks: `kind:subject`.
   String get id => '${kind.name}:$subject';
+}
+
+/// What following all of [tips] would keep a month. A payment behind several
+/// of them counts once, at the largest saving any of them puts on it.
+Paise combinedSaving(Iterable<SavingsTip> tips) {
+  final byTxn = <int, int>{};
+  var apart = 0;
+  for (final tip in tips) {
+    if (tip.savingByTxn.isEmpty) apart += tip.monthlySaving.value;
+    for (final MapEntry(:key, :value) in tip.savingByTxn.entries) {
+      if (value > (byTxn[key] ?? 0)) byTxn[key] = value;
+    }
+  }
+  return Paise(byTxn.values.fold(apart, (sum, v) => sum + v));
 }
 
 final class SavingsReport {
@@ -54,7 +78,8 @@ final class SavingsReport {
   /// Open tips, biggest monthly saving first.
   final List<SavingsTip> tips;
 
-  /// Sum of every open tip, Premium ones included (#99).
+  /// [combinedSaving] of every open tip, Premium ones included (#99), so it
+  /// can be less than the tips' own amounts added up.
   final Paise totalMonthly;
 
   /// Whole percent of last month's income kept; null when income is 0 or the
@@ -200,8 +225,8 @@ const _cabSwapPercent = 25;
 const _istShift = Duration(hours: 5, minutes: 30);
 
 /// Ranks the tips the last four weeks of the ledger support. Delivery, cab,
-/// metro and subscription payments are left out of the general rules, so
-/// [SavingsReport.totalMonthly] does not count one payment twice.
+/// metro and subscription payments are left out of the general rules. The
+/// general rules still share payments; [combinedSaving] counts those once.
 SavingsReport buildSavingsReport({
   required List<(TxnRow, ClassRow?)> rows,
   required Set<int> excluded,
@@ -245,7 +270,7 @@ SavingsReport buildSavingsReport({
     for (final t in tips)
       if (!dismissed.contains(t.id)) t,
   ]..sort((a, b) => b.monthlySaving.value.compareTo(a.monthlySaving.value));
-  final total = Paise(open.fold(0, (sum, t) => sum + t.monthlySaving.value));
+  final total = combinedSaving(open);
   final (rate, reach) = _rates(spend, rows, excluded, total, nowUtc);
   return SavingsReport(
     tips: open,
@@ -291,12 +316,23 @@ SavingsTip? _tip(
   String subject,
   int monthlySavingPaise,
   Iterable<SpendRow> evidence,
-  Map<String, int> facts,
-) {
+  Map<String, int> facts, {
+  String? label,
+}) {
   if (monthlySavingPaise < _minTipSaving) return null;
+  final whole = _sum(evidence);
+  var seen = 0;
+  final byTxn = <int, int>{};
+  for (final r in evidence) {
+    final before = monthlySavingPaise * seen ~/ whole;
+    seen += r.paise;
+    byTxn[r.id] = monthlySavingPaise * seen ~/ whole - before;
+  }
   return SavingsTip(
+    savingByTxn: byTxn,
     kind: kind,
     subject: subject,
+    label: label,
     monthlySaving: Paise(monthlySavingPaise),
     evidenceTxnIds: [for (final r in evidence) r.id],
     facts: facts,
@@ -344,6 +380,7 @@ Iterable<SavingsTip> _subscriptionTips(
         r.amount.value,
         _counted(r, byId)..sort((a, b) => b.at.compareTo(a.at)),
         {'amountPaise': r.amount.value, 'months': r.months},
+        label: r.merchantName ?? r.name,
       ),
   ];
 }

@@ -143,35 +143,42 @@ Future<void> classifyAll(
 
   final patternTxns = [for (final i in inputs) ?patternTxnOf(i)];
   final detected = detectPatterns(patternTxns, nowUtc: nowUtc);
-  final payeeCounts = <String, int>{};
-  for (final t in patternTxns) {
-    if (t.payeeKey != null) {
-      payeeCounts.update(t.payeeKey!, (n) => n + 1, ifAbsent: () => 1);
-    }
-  }
   await _savePatterns(db, detected, nowUtc);
   final confirmed = await confirmedPatterns(db);
   final learned = learnBySide(learnSamplesOf(inputs), words);
   final customNames = await customNamesOf(db, words);
 
+  // Oldest first, so each payment is classified knowing how often its payee
+  // had been paid by then.
+  final oldestFirst = [...inputs]
+    ..sort((a, b) {
+      final byTime = a.occurredAt.compareTo(b.occurredAt);
+      return byTime != 0 ? byTime : a.id.compareTo(b.id);
+    });
+  final payeeCounts = <String, int>{};
+  void count(String? key) {
+    if (key != null) payeeCounts[key] = (payeeCounts[key] ?? 0) + 1;
+  }
+
   final computed = [
-    for (final i in inputs)
-      classRowOf(
-        i,
-        classify(
+    for (final i in oldestFirst)
+      if (count(patternTxnOf(i)?.payeeKey) case _)
+        classRowOf(
           i,
-          patterns: confirmed,
-          payeeCounts: payeeCounts,
-          words: words,
-          learned: learned.spend,
-          learnedIncome: learned.income,
-          learnedPayers: learned.payers,
-          customNames: customNames,
+          classify(
+            i,
+            patterns: confirmed,
+            payeeCounts: payeeCounts,
+            words: words,
+            learned: learned.spend,
+            learnedIncome: learned.income,
+            learnedPayers: learned.payers,
+            customNames: customNames,
+          ),
+          decisions: decisions,
+          templateIds: templateIds,
+          ambiguous: ambiguous,
         ),
-        decisions: decisions,
-        templateIds: templateIds,
-        ambiguous: ambiguous,
-      ),
   ];
   // Write only what differs from the stored rows, so a run that changes
   // nothing writes nothing and no watcher fires.
@@ -768,7 +775,11 @@ LedgerClass _ingestClassOf(
 
 bool _isCardPayment(List<String?>? ids, Map<String, BankTemplate> templates) =>
     ids != null &&
-    ids.any((id) => templates[id]?.kind == TemplateKind.cardPayment);
+    ids.any(
+      (id) =>
+          id == genericCardPaymentTemplateId ||
+          templates[id]?.kind == TemplateKind.cardPayment,
+    );
 
 /// The user's decisions per transaction, of [only] when given.
 Future<Map<int, Map<String, String>>> decisionsByTxn(

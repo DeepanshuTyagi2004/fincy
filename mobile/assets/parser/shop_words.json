@@ -559,7 +559,6 @@
       "POWER LIMITED",
       "POWER TRANSMISSION",
       "POWER GRID",
-      "POWERHOUSE",
       "POWER BOARD",
       "ENERGY BILL",
       "ENERGY LIMITED",
@@ -620,8 +619,6 @@
       "DOMAIN REGISTRATION",
       "VPN",
       "ANTIVIRUS",
-      "SOFTWARE",
-      "SOFTWARES",
       "LICENSE KEY",
       "PLAYSTORE",
       "APPSTORE",
@@ -813,7 +810,6 @@
       "HEALTH CARE",
       "HEALTHCENTRE",
       "HEALTHY LIFE",
-      "HOSPITALITY CARE",
       "ARAGYA",
       "AROGYA",
       "AAROGYA",
@@ -1060,6 +1056,7 @@
       "HOUSING"
     ],
     "utilities": [
+      "POWERHOUSE",
       "ELECTRIC",
       "UPS",
       "ISP",
@@ -1091,6 +1088,8 @@
       "WIRE"
     ],
     "subscriptions": [
+      "SOFTWARE",
+      "SOFTWARES",
       "CLOUD",
       "DOMAIN",
       "DOMAINS"

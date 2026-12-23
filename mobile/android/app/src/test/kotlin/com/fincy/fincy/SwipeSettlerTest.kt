@@ -38,6 +38,39 @@ class SwipeSettlerTest {
     }
 
     @Test
+    fun `a group swipe on a cold start confirms nothing`() {
+        // The first receiver is slow (the process is starting), so the next broadcast of the
+        // group is only delivered, and stamped, after it ends.
+        var now = t
+        swipes.record(Swipe(1, "food", now), schedule = { now += 900 }, clock = { now })
+        now += 5
+        swipes.record(Swipe(2, "food", now), schedule = { now += 20 }, clock = { now })
+        assertFalse(run(now + H + 200))
+        assertTrue(queue.peek().isEmpty())
+    }
+
+    @Test
+    fun `a deliberate swipe after a slow one is still two single swipes`() {
+        var now = t
+        swipes.record(Swipe(1, "food", now), schedule = { now += 900 }, clock = { now })
+        assertTrue(run(now + H - 1)) // not judged until the hold after the receiver ended
+        run(now + H)
+        now += 2 * H
+        swipes.record(Swipe(2, "food", now), schedule = {}, clock = { now })
+        run(now + H)
+        assertEquals(listOf(1L to "food", 2L to "food"), queue.peek())
+    }
+
+    @Test
+    fun `a failed schedule still stamps the end of the swipe`() {
+        var now = t
+        runCatching { swipes.record(Swipe(1, "food", now), schedule = { now += 900; error("x") }, clock = { now }) }
+        swipes.add(Swipe(2, "food", now + 5))
+        run(now + 5 + H)
+        assertTrue(queue.peek().isEmpty())
+    }
+
+    @Test
     fun `a single swipe is accepted, cancelled and read`() {
         swipes.add(Swipe(7, "food", t))
         assertFalse(run(t + H + 200))

@@ -54,6 +54,7 @@ class PersonPage extends ConsumerWidget {
         onRetry: () {
           ref
             ..invalidate(balancesProvider)
+            ..invalidate(balanceBreakdownProvider)
             ..invalidate(pendingPeopleProvider)
             ..invalidate(groupDetailProvider)
             ..invalidate(peopleProvider)
@@ -235,6 +236,8 @@ class _ContentState extends ConsumerState<_Content> {
         l10n.splitsPersonOwesYou(person.name)
       else if (net < 0)
         l10n.splitsPersonYouOwe(person.name)
+      else if (person.cancelsOut)
+        l10n.splitsCancelOut(person.name)
       else
         l10n.splitsSettledWith(person.name),
     ];
@@ -264,8 +267,8 @@ class _ContentState extends ConsumerState<_Content> {
                 ),
               ),
             ],
-            // Nothing to settle when nothing is owed.
-            if (net != 0) ...[
+            // Nothing to settle when nothing is owed in any group.
+            if (net != 0 || person.cancelsOut) ...[
               if (person.pending) const SizedBox(height: Space.s12),
               FincyButton(
                 kind: FincyButtonKind.outline,

@@ -4,6 +4,8 @@ import type { Config } from './config.js';
 import { migrate } from './db/migrate.js';
 import { createOrm, type Orm } from './db/orm.js';
 import { startJobs } from './jobs/boss.js';
+import { registerDeletionJobs } from './modules/auth/deletion-jobs.js';
+import { createFirebaseVerifier } from './modules/auth/firebase.js';
 import { createStoreVerifiers } from './modules/billing/adapters/index.js';
 import { registerBillingJobs } from './modules/billing/jobs.js';
 import { createBlobStore } from './modules/files/blob-factory.js';
@@ -28,12 +30,14 @@ export async function startServer(config: Config): Promise<RunningServer> {
     await migrate(orm);
     const boss = await startJobs(config);
     undo.push(() => boss.stop());
-    const billing = createBillingService({ config, verifiers: createStoreVerifiers(config) });
+    const verifiers = createStoreVerifiers(config);
+    const billing = createBillingService({ config, verifiers });
     await registerBillingJobs(boss, orm, billing.reconcile);
     const blobs = createBlobStore(config);
     await registerFileJobs(boss, orm, blobs);
     const pushQueue = await registerPushJobs(boss, orm, createFirebasePush(config));
-    const app = createApp({ orm, config, deps: { files: { blobs }, pushQueue } });
+    const deletionQueue = await registerDeletionJobs(boss, orm, { play: verifiers.play, firebase: createFirebaseVerifier(config) });
+    const app = createApp({ orm, config, deps: { files: { blobs }, pushQueue, deletionQueue } });
     undo.push(() => app.locals.close());
     const server = app.listen(config.PORT);
     // Longer than an AWS ALB's 60 s idle timeout (Node's 5 s default causes intermittent 502s); headers above that.

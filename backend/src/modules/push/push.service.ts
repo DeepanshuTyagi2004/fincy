@@ -1,4 +1,5 @@
 import type { EntityManager } from '@mikro-orm/postgresql';
+import { HttpError } from '../../http/errors.js';
 import type { InviteEvents } from '../splits/member-invites.service.js';
 
 /**
@@ -78,7 +79,11 @@ export async function runPushJob(em: EntityManager, port: PushPort, job: PushJob
   if (invalidTokens.length > 0) await rows(em, `delete from push_tokens where token in (${marks(invalidTokens.length)})`, invalidTokens);
 }
 
-/** Stores the token for this device (one row per user and device). A token seen on another account moves here. */
+/**
+ * Stores the token for this device (one row per user and device). A token seen on another account moves here.
+ * Only a signed-in device may register (403 `device_signed_out`): an access token outlives "sign out
+ * everywhere" by up to 15 minutes. The share lock on the device row orders this with that sign-out.
+ */
 async function storePushToken(
   em: EntityManager,
   userId: string,
@@ -87,6 +92,8 @@ async function storePushToken(
   platform: 'android' | 'ios',
 ): Promise<void> {
   await em.transactional(async (tx) => {
+    const live = await rows(tx, 'select 1 from devices where user_id = ? and device_id = ? and revoked_at is null for share', [userId, deviceId]);
+    if (live.length === 0) throw new HttpError(403, 'device_signed_out');
     await tx.execute('delete from push_tokens where token = ? and not (user_id = ? and device_id = ?)', [token, userId, deviceId] as never[]);
     await tx.execute(
       `insert into push_tokens (id, created_at, updated_at, user_id, device_id, token, platform)
@@ -180,7 +187,9 @@ export function createSplitEvents(enqueue: PushEnqueue): SplitEvents {
       }),
     settlement: (em, actorId, withUserId, paise, groupId) =>
       safely(async () => {
-        const body = `${await nameOf(em, actorId)} recorded a ${formatRupees(paise)} settle-up with you`;
+        // No money moved: debts in different groups cancelled each other out.
+        const what = paise === 0 ? 'settled up your balances with you' : `recorded a ${formatRupees(paise)} settle-up with you`;
+        const body = `${await nameOf(em, actorId)} ${what}`;
         const data: Record<string, string> = { kind: 'settlement' };
         if (groupId !== undefined) data.groupId = groupId;
         await notifyUsers(em, enqueue, [withUserId], { title: 'Fincy', body, data }, actorId);

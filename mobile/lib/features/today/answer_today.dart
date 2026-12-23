@@ -28,6 +28,7 @@ Future<bool> answerToday(
   // Only picks the category (the payment's own); [writeTodayAnswer] decides
   // between confirming and setting it.
   bool yes = false,
+  VoidCallback? onUndo,
 }) async {
   final id = p.entry.id;
   final live = ref
@@ -42,14 +43,25 @@ Future<bool> answerToday(
   final l10n = AppLocalizations.of(messenger.context);
   final payee = p.entry.payeeLabelText(l10n);
   final name = categoryLabel(l10n, chosen);
+  // Read before the write, so Undo puts back exactly what was there.
+  final before = await engine.captureAnswer(
+    id,
+    pattern: _writeOf(p, chosen, always) == TodayWrite.rule
+        ? p.question.rulePattern
+        : null,
+  );
   final how = await writeTodayAnswer(engine, p, chosen, always: always);
-  final pattern = p.question.rulePattern;
+  Future<void> undo() async {
+    await engine.restoreAnswer(before);
+    onUndo?.call();
+  }
+
   if (how == TodayWrite.confirmed) {
     showFincySnack(
       messenger,
       l10n.todayAnsweredYes(payee, name),
       actionLabel: l10n.justPaidUndo,
-      onAction: () => engine.clearHandled(id),
+      onAction: undo,
     );
     return true;
   }
@@ -60,9 +72,7 @@ Future<bool> answerToday(
         ? l10n.justPaidAnsweredAlways(payee, name)
         : l10n.justPaidAnsweredOnce(payee, name),
     actionLabel: l10n.justPaidUndo,
-    onAction: () => everyPayment
-        ? engine.removeRule(pattern!, handledTxnId: id)
-        : engine.clearCategory(id),
+    onAction: undo,
   );
   return true;
 }
@@ -79,11 +89,18 @@ enum TodayWrite {
   once,
 }
 
-/// Writes the answer [category] for the today payment [p], the one write
-/// behind a deck swipe and a notification's Yes: confirming the category the
+/// How the answer [category] for [p] is written: confirming the category the
 /// payment is already sorted into only marks it handled; else, with [always]
-/// and a payee, a rule is written (and the payment marked handled); else just
-/// this payment gets the category.
+/// and a payee, it is a rule; else it is this payment's own category.
+TodayWrite _writeOf(TodayPayment p, String category, bool always) {
+  if (p.sorted && category == p.category) return TodayWrite.confirmed;
+  return always && p.question.rulePattern != null
+      ? TodayWrite.rule
+      : TodayWrite.once;
+}
+
+/// Writes the answer [category] for the today payment [p] as [_writeOf] says,
+/// the one write behind a deck swipe and a notification's Yes.
 Future<TodayWrite> writeTodayAnswer(
   FincyEngine engine,
   TodayPayment p,
@@ -91,17 +108,20 @@ Future<TodayWrite> writeTodayAnswer(
   required bool always,
 }) async {
   final id = p.entry.id;
-  if (p.sorted && category == p.category) {
-    await engine.markHandled(id, HandledHow.yes);
-    return TodayWrite.confirmed;
+  final how = _writeOf(p, category, always);
+  switch (how) {
+    case TodayWrite.confirmed:
+      await engine.markHandled(id, HandledHow.yes);
+    case TodayWrite.rule:
+      await engine.upsertRule(
+        p.question.rulePattern!,
+        category,
+        handledTxnId: id,
+      );
+    case TodayWrite.once:
+      await engine.setCategory(id, category);
   }
-  final pattern = p.question.rulePattern;
-  if (always && pattern != null) {
-    await engine.upsertRule(pattern, category, handledTxnId: id);
-    return TodayWrite.rule;
-  }
-  await engine.setCategory(id, category);
-  return TodayWrite.once;
+  return how;
 }
 
 /// What a right swipe or **Yes** says yes to: the category the payment is
@@ -116,14 +136,16 @@ Future<bool> applyToday(
   ScaffoldMessengerState messenger,
   TodayPayment p,
   String category,
-  bool always,
-) => answerToday(
+  bool always, {
+  VoidCallback? onUndo,
+}) => answerToday(
   ref,
   messenger,
   p,
   category: category,
   always: always,
   yes: p.sorted && category == p.category,
+  onUndo: onUndo,
 );
 
 /// Whether the payment shows as sorted by the user ([CategorySource.userTxn]

@@ -83,10 +83,21 @@ final _numericDate = RegExp(
 final _namedDate = RegExp(
   r'(?<![\d/-])(\d{1,2})[ -]([A-Za-z]{3})[ -](\d{4}|\d{2})(?!\d)',
 );
+// A sign, the figure, then a mark joined to it, bare or bracketed.
 final _amountToken = RegExp(
-  r'^(\d[\d,]*\.\d{2})(cr|dr)?$',
+  r'^([+-])?(\d[\d,]*\.\d{2})(?:\((cr|dr)\.?\)|(cr|dr))?$',
   caseSensitive: false,
 );
+final _markToken = RegExp(
+  r'^(?:\((cr|dr)\.?\)|(cr|dr))$',
+  caseSensitive: false,
+);
+
+/// What a statement prints in an empty debit or credit column.
+final _dashToken = RegExp(r'^(?:-+|–|—)$');
+
+/// A token that holds a figure, readable or not.
+final _figure = RegExp(r'\d\.\d{2}(?!\d)');
 final _footer = RegExp(
   r'^\W*(?:page\s+\d+(?:\s+of\s+\d+)?|.*end of statement.*)\W*$',
   caseSensitive: false,
@@ -99,14 +110,17 @@ final _fullAccount = RegExp(
 );
 
 final class _Amount {
-  const _Amount(this.value, this.mark);
+  const _Amount(this.value, this.mark, {this.minus = false});
   final Paise value;
   final String? mark;
 
-  /// The amount read as a balance: with [signed], Dr is money owed (an
-  /// overdraft).
+  /// Printed with a minus sign.
+  final bool minus;
+
+  /// The amount read as a balance: a minus sign, or with [signed] a Dr, is
+  /// money owed (an overdraft).
   Paise asBalance({required bool signed}) =>
-      signed && mark == 'dr' ? Paise(-value.value) : value;
+      minus || signed && mark == 'dr' ? Paise(-value.value) : value;
 }
 
 final class _RawRow {
@@ -147,20 +161,37 @@ DateTime? _toDay(RegExpMatch m, {required bool named}) {
   var end = tokens.length;
   while (end > 0) {
     final token = tokens[end - 1];
-    final lower = token.toLowerCase();
-    if (lower == 'cr' || lower == 'dr') {
-      pending = lower;
-    } else {
+    final mark = _markToken.firstMatch(token);
+    if (mark != null) {
+      pending = (mark[1] ?? mark[2])!.toLowerCase();
+    } else if (!_dashToken.hasMatch(token)) {
       final m = _amountToken.firstMatch(token);
-      final value = m == null ? null : Paise.tryParseRupees(m[1]!);
+      final value = m == null ? null : Paise.tryParseRupees(m[2]!);
       if (value == null) break;
-      amounts.add(_Amount(value, m![2]?.toLowerCase() ?? pending));
+      final sign = m![1];
+      final printed = (m[3] ?? m[4])?.toLowerCase() ?? pending;
+      amounts.add(
+        _Amount(
+          value,
+          printed ??
+              switch (sign) {
+                '-' => 'dr',
+                '+' => 'cr',
+                _ => null,
+              },
+          minus: sign == '-',
+        ),
+      );
       pending = null;
     }
     end--;
   }
   return (amounts: amounts.reversed.toList(), rest: tokens.take(end).join(' '));
 }
+
+/// How many words of [text] hold a figure.
+int _figures(String text) =>
+    text.split(_whitespace).where(_figure.hasMatch).length;
 
 String _withoutDates(String text) =>
     text.replaceAll(_numericDate, ' ').replaceAll(_namedDate, ' ');
@@ -179,13 +210,18 @@ StatementReading readStatement(List<String> pages, ParserBundle bundle) {
       if (text.isEmpty || _footer.hasMatch(text)) continue;
       final dated = _leadingDate(text);
       final split = _splitAmounts(dated?.rest ?? text);
-      if (raws.isEmpty &&
+      if (raws.every((r) => r.amounts.length < 2) &&
           opening == null &&
           _openingBalance.hasMatch(text) &&
           split.amounts.length == 1) {
         opening = split.amounts.single;
       } else if (dated != null && split.amounts.length >= 2) {
         current = _RawRow(dated.day, split.amounts, split.rest);
+        raws.add(current);
+      } else if (dated != null && _figures(dated.rest) >= 2) {
+        // A row with a figure that cannot be read: kept, so it is counted as
+        // unreadable and not lost.
+        current = _RawRow(dated.day, split.amounts, dated.rest);
         raws.add(current);
       } else if (current != null) {
         current.text
@@ -231,6 +267,14 @@ StatementReading readStatement(List<String> pages, ParserBundle bundle) {
   var previous = opening?.asBalance(signed: signed);
   for (final raw in raws) {
     final position = perDay.update(raw.day, (n) => n + 1, ifAbsent: () => 0);
+    if (raw.amounts.length < 2) {
+      unreadable++;
+      // Its closing balance, when that much was read, carries the chain on.
+      if (raw.amounts.isNotEmpty) {
+        previous = raw.amounts.single.asBalance(signed: signed);
+      }
+      continue;
+    }
     final balance = raw.amounts.last.asBalance(signed: signed);
     final others = raw.amounts.take(raw.amounts.length - 1);
     Paise? amount;

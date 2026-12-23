@@ -24,8 +24,8 @@ class LaunchRouteStore : LaunchRoutePort {
 
     /**
      * Latest launch wins; a non-scan intent leaves a pending route alone. [routeExtra] is a
-     * route an own notification or the payment popup asks for: only a payment detail path or the
-     * paywall is accepted, since an exported activity can receive any extra.
+     * route an own notification or the payment popup asks for: only a payment detail path, the
+     * paywall or Balance checks is accepted, since an exported activity can receive any extra.
      */
     fun capture(dataString: String?, extraFlag: Boolean, routeExtra: String? = null) {
         val fromExtra = routeExtra?.takeIf { accepts(it) }
@@ -37,9 +37,10 @@ class LaunchRouteStore : LaunchRoutePort {
     companion object {
         const val ROUTE_EXTRA = "com.fincy.fincy.LAUNCH_ROUTE"
         const val PAYWALL_ROUTE = "/paywall"
+        const val BALANCE_CHECKS_ROUTE = "/balance-checks"
         private val TXN_ROUTE = Regex("^/txn/\\d{1,18}$")
 
         /** The routes a notification or the popup may open the app at. */
-        fun accepts(route: String): Boolean = route == PAYWALL_ROUTE || TXN_ROUTE.matches(route)
+        fun accepts(route: String): Boolean = route == PAYWALL_ROUTE || route == BALANCE_CHECKS_ROUTE || TXN_ROUTE.matches(route)
     }
 }

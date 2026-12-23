@@ -342,4 +342,73 @@ void main() {
     ]);
     expect(r.rows.last.balance, const Paise(1030000));
   });
+
+  group('dashes, signs and bracketed marks (#71)', () {
+    List<(int, Direction, int)> shape(StatementReading r) => [
+      for (final e in r.rows) (e.amount.value, e.direction, e.balance.value),
+    ];
+    StatementReading after(String opening, List<String> lines) =>
+        _read(['Opening Balance $opening\n${lines.join('\n')}']);
+
+    test('a dash in an empty column is skipped', () {
+      final r = after('10,000.00', [
+        '01/12/2026 a - 500.00 10,500.00',
+        '02/12/2026 b 200.00 -- 10,300.00',
+        '03/12/2026 c 300.00 – 10,000.00',
+      ]);
+      expect(shape(r), [
+        (50000, Direction.credit, 1050000),
+        (20000, Direction.debit, 1030000),
+        (30000, Direction.debit, 1000000),
+      ]);
+      expect(r.unreadable, 0);
+    });
+
+    test('a signed amount gives its direction', () {
+      final r = _read([
+        '01/12/2026 a -500.00 9,500.00\n02/12/2026 b +200.00 9,700.00',
+      ]);
+      expect(shape(r), [
+        (50000, Direction.debit, 950000),
+        (20000, Direction.credit, 970000),
+      ]);
+    });
+
+    test('(Dr) and (Cr), joined or apart, are marks', () {
+      final r = after('1,000.00 (Cr)', [
+        '01/12/2026 a 1,500.00 (Dr) 500.00 (Dr)',
+        '02/12/2026 b 200.00(Cr.) 300.00(Dr.)',
+      ]);
+      expect(shape(r), [
+        (150000, Direction.debit, -50000),
+        (20000, Direction.credit, -30000),
+      ]);
+    });
+
+    test('a minus balance is money owed', () {
+      final r = after('-1,000.00', [
+        '01/12/2026 a 500.00 -1,500.00',
+        '02/12/2026 b 200.00 -1,300.00 Dr',
+      ]);
+      expect(shape(r), [
+        (50000, Direction.debit, -150000),
+        (20000, Direction.credit, -130000),
+      ]);
+    });
+
+    test('a row whose figures cannot be read is counted as unreadable', () {
+      final r = after('1,000.00', [
+        '01/12/2026 a 100.00 900.00',
+        '02/12/2026 b (500.00) 400.00',
+        '   continued narration',
+        '02/12/2026 c 100.00 300.00',
+        '03/12/2026 d 50.00 250.00',
+        '04/12/2026 e 250.00- 0.00*',
+      ]);
+      expect(r.rows.map((e) => e.amount.value), [10000, 10000, 5000]);
+      // (500.00), and the trailing minus of the last row.
+      expect(r.unreadable, 2);
+      expect(r.rows[1].positionInDay, 1);
+    });
+  });
 }

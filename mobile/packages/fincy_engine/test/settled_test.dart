@@ -173,6 +173,31 @@ void main() {
     expect(await unclassified(), 0);
   });
 
+  test('a failed read does not end the settled stream', () async {
+    await engine.database.customStatement(
+      'CREATE TRIGGER no_class BEFORE INSERT ON txn_classification '
+      "BEGIN SELECT RAISE(ABORT, 'classify broke'); END",
+    );
+    await expectLater(
+      engine.backfill(inbox(), pageLimit: 10).drain<void>(),
+      throwsA(anything),
+    );
+    final seen = <bool>[];
+    final errors = <Object>[];
+    // The first read repairs the unclassified rows, and fails.
+    final sub = engine.watchSettled().listen(seen.add, onError: errors.add);
+    await pumpEvents();
+    expect(errors, isNotEmpty);
+    expect(seen, isEmpty);
+
+    // The next change is still delivered.
+    await engine.database.customStatement('DROP TRIGGER no_class');
+    engine.notifyExternalWrite();
+    await pumpEvents();
+    await sub.cancel();
+    expect(seen, [true]);
+  });
+
   test('monthSummary.settled is false mid-run', () async {
     final summaries = <MonthSummary>[];
     await for (final _ in engine.backfill(inbox(), pageLimit: 2)) {

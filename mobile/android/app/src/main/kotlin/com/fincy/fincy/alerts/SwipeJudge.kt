@@ -1,7 +1,16 @@
 package com.fincy.fincy.alerts
 
-/** One swipe of a payment notification. [decided] swipes stay only as neighbours for later ones. */
-data class Swipe(val txnId: Long, val category: String, val atMillis: Long, val decided: Boolean = false)
+/**
+ * One swipe of a payment notification: its receiver ran from [atMillis] to [doneAtMillis].
+ * [decided] swipes stay only as neighbours for later ones.
+ */
+data class Swipe(
+    val txnId: Long,
+    val category: String,
+    val atMillis: Long,
+    val decided: Boolean = false,
+    val doneAtMillis: Long = atMillis,
+)
 
 /** [accept] are confirmed as Yes; [drop] are left unsorted in Today. */
 data class Verdict(val accept: List<Swipe>, val drop: List<Swipe>)
@@ -21,12 +30,13 @@ object SwipeJudge {
     /**
      * Judges the undecided swipes that have waited out the hold; younger ones are left for their
      * own receiver. Every swipe in [all], decided or not, counts as a neighbour: a swipe is dropped
-     * when another lies within the hold of it, on either side.
+     * when another lies within the hold of it, on either side. The gap runs from the end of the
+     * earlier receiver to the start of the later one, as the later broadcast could not arrive sooner.
      */
     fun decide(all: List<Swipe>, now: Long): Verdict {
-        val mature = all.filter { !it.decided && it.atMillis <= now - SWIPE_HOLD_MS }
+        val mature = all.filter { !it.decided && it.doneAtMillis <= now - SWIPE_HOLD_MS }
         val (drop, accept) = mature.partition { s ->
-            all.any { it !== s && kotlin.math.abs(it.atMillis - s.atMillis) < SWIPE_HOLD_MS }
+            all.any { it !== s && maxOf(it.atMillis, s.atMillis) - minOf(it.doneAtMillis, s.doneAtMillis) < SWIPE_HOLD_MS }
         }
         return Verdict(accept, drop)
     }

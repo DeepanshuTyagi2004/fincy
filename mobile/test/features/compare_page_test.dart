@@ -23,9 +23,13 @@ final _premium = entitlementProvider.overrideWithValue(
 
 /// December: Swiggy 250 (food), Chai Point 120 (food), Amazon 1,499
 /// (shopping). November: Swiggy 500 (food), BigBasket 2,000 (groceries).
-Future<FincyEngine> _engine(WidgetTester tester) => openEngine(
+Future<FincyEngine> _engine(
+  WidgetTester tester, {
+  List<IncomingSms> more = const [],
+}) => openEngine(
   tester,
   messages: [
+    ...more,
     fixtureSms('hdfc_upi_sent', receivedAt: DateTime.utc(2026, 12, 5, 13)),
     fixtureSms('sbi_upi_debit', receivedAt: DateTime.utc(2026, 12, 5, 9)),
     fixtureSms('icici_upi_debit', receivedAt: DateTime.utc(2026, 12, 4, 10)),
@@ -44,6 +48,13 @@ Future<FincyEngine> _engine(WidgetTester tester) => openEngine(
       rename: {'05-12-26': '05-11-26', '634577766655': '222222222222'},
     ),
   ],
+);
+
+/// Swiggy 250 (food) on 1 October.
+IncomingSms _october() => fixtureSms(
+  'hdfc_upi_sent',
+  receivedAt: DateTime.utc(2026, 10, 1, 13),
+  rename: {'05/12/26': '01/10/26', '634512345678': '333333333333'},
 );
 
 CompareResult _result(
@@ -151,6 +162,19 @@ void main() {
     expect(find.text('November'), findsOneWidget);
   });
 
+  shellTest('full month keeps last month\'s days after today', (tester) async {
+    final engine = await _engine(tester);
+    await _open(tester, engine);
+    await _tap(tester, find.byKey(const ValueKey('compare-tab-1')));
+    // Today is 9 December; November has 30 days, and day 30 opens its own.
+    final day = find.byWidgetPredicate(
+      (w) => w is Semantics && w.properties.label == '30',
+    );
+    await tester.ensureVisible(day);
+    await _tap(tester, day);
+    expect(find.text('November 2026'), findsOneWidget);
+  });
+
   shellTest('free: More is a locked card that opens the paywall', (
     tester,
   ) async {
@@ -167,17 +191,33 @@ void main() {
     expect(find.byType(PaywallPage), findsOneWidget);
   });
 
-  shellTest('premium: periods, filters and a custom range', (tester) async {
+  shellTest('an average has nothing to set against without a full month', (
+    tester,
+  ) async {
+    // The ledger starts on 5 Nov, so no month before this one is whole.
     final engine = await _engine(tester);
     await _open(tester, engine, overrides: [_premium]);
     await _tap(tester, find.byKey(const ValueKey('compare-tab-2')));
-    // 3-month average: one earlier month with data, so the average is a third.
-    expect(find.text('3-month average'), findsWidgets);
+    expect(find.text('Nothing to compare yet'), findsOneWidget);
+    expect(
+      find.text('An average needs a full month of payments before this one.'),
+      findsOneWidget,
+    );
+  });
+
+  shellTest('premium: periods, filters and a custom range', (tester) async {
+    // A payment on 1 Oct: October and November are whole months.
+    final engine = await _engine(tester, more: [_october()]);
+    await _open(tester, engine, overrides: [_premium]);
+    await _tap(tester, find.byKey(const ValueKey('compare-tab-2')));
+    // Only the two months the ledger covers are averaged: (2,500 + 250) / 2.
+    expect(find.text('2-month average'), findsWidgets);
+    expect(find.text('₹1,375'), findsOneWidget);
     expect(find.text('1–9 Dec'), findsOneWidget);
     await _tap(tester, find.byKey(const ValueKey('compare-period-average6')));
-    expect(find.text('6-month average'), findsWidgets);
+    expect(find.text('2-month average'), findsWidgets);
     await _tap(tester, find.byKey(const ValueKey('compare-period-average3')));
-    expect(find.text('3-month average'), findsWidgets);
+    expect(find.text('2-month average'), findsWidgets);
     await _tap(tester, find.byKey(const ValueKey('compare-period-average6')));
     await _tap(tester, find.byKey(const ValueKey('compare-period-lastYear')));
     expect(find.text('1–9 Dec 2025'), findsOneWidget);
@@ -389,7 +429,7 @@ void main() {
   });
 
   shellTest('light theme, 320 wide, text at 200%: no overflow', (tester) async {
-    final engine = await _engine(tester);
+    final engine = await _engine(tester, more: [_october()]);
     await _open(
       tester,
       engine,

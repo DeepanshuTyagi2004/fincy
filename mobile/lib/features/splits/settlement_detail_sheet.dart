@@ -37,6 +37,8 @@ String settlementWho(
   Settlement s,
   String Function(String userId) nameOf,
 ) => switch (s.paid) {
+  // Debts in different groups cancelled each other out.
+  _ when s.paise == 0 => l10n.settleCancelledOut,
   true => l10n.settleRowPaid(nameOf(s.toUserId)),
   false => l10n.settleRowReceived(nameOf(s.fromUserId)),
   null => l10n.settleRowFromTo(nameOf(s.fromUserId), nameOf(s.toUserId)),
@@ -60,7 +62,7 @@ class SettlementRow extends ConsumerWidget {
     final l10n = AppLocalizations.of(context);
     final colors = context.fincyColors;
     final s = settlement;
-    final linked = ref.watch(settlementPaymentsProvider).containsKey(s.id);
+    final linked = ref.watch(settlementPaymentsProvider).containsKey(s.linkId);
     return OrbRow(
       leading: Icon(
         Icons.check_circle_outline_rounded,
@@ -177,7 +179,9 @@ class _SettlementDetailSheetState extends ConsumerState<SettlementDetailSheet> {
     final ok = await confirmDestructive(
       context,
       title: l10n.settleDeleteTitle,
-      message: l10n.settleDeleteMessage,
+      message: widget.settlement.settleUpId == null
+          ? l10n.settleDeleteMessage
+          : l10n.settleDeleteAllMessage,
       confirmLabel: l10n.splitsDeleteConfirm,
       cancelLabel: l10n.cancel,
     );
@@ -190,7 +194,7 @@ class _SettlementDetailSheetState extends ConsumerState<SettlementDetailSheet> {
       await deleteSettlementLinked(
         ref.read(splitsRepositoryProvider),
         ref.read(engineProvider),
-        widget.settlement.id,
+        widget.settlement,
       );
     } on Object {
       if (mounted) {
@@ -218,7 +222,7 @@ class _SettlementDetailSheetState extends ConsumerState<SettlementDetailSheet> {
     final colors = context.fincyColors;
     final text = Theme.of(context).textTheme;
     final s = widget.settlement;
-    final payment = ref.watch(settlementPaymentsProvider)[s.id];
+    final payment = ref.watch(settlementPaymentsProvider)[s.linkId];
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [

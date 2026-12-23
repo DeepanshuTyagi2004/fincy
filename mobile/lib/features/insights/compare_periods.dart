@@ -137,6 +137,20 @@ CompareRanges compareRanges(
   }
 }
 
+/// The months of an average the ledger covers in full: its first payment,
+/// [firstPayment], is on the month's first IST day or before. A month before
+/// the ledger began is not a month of ₹0, and a partly covered one would pull
+/// the average down (the whole-window rule of the Save more tips).
+List<PeriodRange> coveredMonths(
+  List<PeriodRange> months,
+  DateTime? firstPayment,
+) => [
+  for (final r in months)
+    if (firstPayment != null &&
+        firstPayment.isBefore(r.fromUtc.add(const Duration(days: 1))))
+      r,
+];
+
 /// The past side of [ranges], the one the "not categorised" line covers. Side
 /// `a` is the current month unless a custom range was picked wholly in the
 /// past; then `a` is the past side. Several ranges (an average, last year)

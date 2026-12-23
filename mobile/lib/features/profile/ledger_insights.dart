@@ -288,7 +288,7 @@ List<MilestoneState> milestones({
     final d = now.difference(e.occurredAt).inDays;
     if (d > days) days = d;
   }
-  final n = entries.length;
+  final n = trackedStats(entries).payments;
   return [
     (milestone: Milestone.tracked30, value: days, target: 30),
     (milestone: Milestone.tracked90, value: days, target: 90),

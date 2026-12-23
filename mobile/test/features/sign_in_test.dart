@@ -60,6 +60,16 @@ class _OwnerUnreadable extends MemoryKeyStore {
       : super.read(name);
 }
 
+class _OwnerUnwritable extends MemoryKeyStore {
+  bool broken = false;
+
+  @override
+  Future<void> write(String name, List<int> value) =>
+      broken && name == 'data_owner'
+      ? throw StateError('keystore')
+      : super.write(name, value);
+}
+
 class _Shown extends DataClearedNotice {
   @override
   bool build() => true;
@@ -495,6 +505,29 @@ void main() {
           expect(await hasLedger(), kept);
         });
       }
+
+      shellTest('a new owner that cannot be stored keeps B out', (
+        tester,
+      ) async {
+        final keys = _OwnerUnwritable();
+        await keys.write('data_owner', 'uA'.codeUnits);
+        keys.broken = true;
+        final f = await pumpFlow(tester, keys: keys);
+        f.api.on(
+          'POST',
+          '/v1/auth/firebase',
+          (_) => FakeReply(200, reply('uB')),
+        );
+        await tester.tap(_button('Continue with Google'));
+        await tester.pumpAndSettle();
+        await settleReal(tester);
+        expect(f.auth, isA<SignedOut>());
+        expect(
+          find.text("Couldn't check this phone's data. Try again."),
+          findsOneWidget,
+        );
+        expect(keys.values['session'], isEmpty);
+      });
 
       shellTest('no owner yet: B is recorded and nothing is wiped', (
         tester,

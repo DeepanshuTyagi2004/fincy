@@ -193,4 +193,15 @@ class ScanLaunchTest {
         s.capture(null, false, "/txn/42/../x")
         assertNull(s.consume())
     }
+
+    @Test
+    fun `the balance-check notice opens its page, by that exact route only`() {
+        val s = LaunchRouteStore()
+        s.capture(null, false, "/balance-checks")
+        assertEquals("/balance-checks", s.consume())
+        for (bad in listOf("/balance-checks/x", "/balance-checks?a=1", "/balance-checks\n", "x/balance-checks")) {
+            s.capture(null, false, bad)
+            assertNull(bad, s.consume())
+        }
+    }
 }

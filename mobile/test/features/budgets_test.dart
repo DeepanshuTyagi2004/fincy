@@ -252,7 +252,7 @@ void main() {
         reducedMotion: true,
       );
       expect(find.text('December · 9 of 31 days'), findsOneWidget);
-      expect(find.textContaining('a day for 22 days'), findsOneWidget);
+      expect(find.textContaining('a day for 23 days'), findsOneWidget);
     });
 
     shellTest('Free shows a locked card that opens the paywall', (

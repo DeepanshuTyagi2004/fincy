@@ -18,6 +18,9 @@ import { Migration20261212000300_files } from './Migration20261212000300_files.j
 import { Migration20261212000400_member_invites } from './Migration20261212000400_member_invites.js';
 import { Migration20261212000500_push } from './Migration20261212000500_push.js';
 import { Migration20261212000600_settlement_payment } from './Migration20261212000600_settlement_payment.js';
+import { Migration20261223000100_client_id } from './Migration20261223000100_client_id.js';
+import { Migration20261223000200_registry_no_health } from './Migration20261223000200_registry_no_health.js';
+import { Migration20261223000300_settle_up } from './Migration20261223000300_settle_up.js';
 
 /**
  * Explicit list (no glob), so it works the same under tsx, vitest and the
@@ -44,4 +47,7 @@ export const migrationsList = [
   { name: 'Migration20261212000400_member_invites', class: Migration20261212000400_member_invites },
   { name: 'Migration20261212000500_push', class: Migration20261212000500_push },
   { name: 'Migration20261212000600_settlement_payment', class: Migration20261212000600_settlement_payment },
+  { name: 'Migration20261223000100_client_id', class: Migration20261223000100_client_id },
+  { name: 'Migration20261223000200_registry_no_health', class: Migration20261223000200_registry_no_health },
+  { name: 'Migration20261223000300_settle_up', class: Migration20261223000300_settle_up },
 ];
