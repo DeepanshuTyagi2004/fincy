@@ -1059,6 +1059,46 @@ void main() {
       expect(await import('222'), 1);
     });
 
+    test('also when a later message says it was a debit card', () async {
+      final entry = await typed();
+      final sms = await add(accountLast4: '1234');
+      await engine.database.customStatement(
+        "UPDATE transactions SET method = 'card' WHERE id = $sms",
+      );
+      expect((await engine.linkSamePayment(entry, sms))!.keptId, entry);
+      final email = await join(entry, Channel.email, accountLast4: '1234');
+      await engine.database.customStatement(
+        "UPDATE source_events SET template_id = 'generic.debit_card' "
+        'WHERE id = $email',
+      );
+
+      expect(await import('7777'), 0);
+      expect(await spend(), const Paise(20000));
+    });
+
+    test('but the bank of one and the account of another are one', () async {
+      final sms = await add();
+      final app = await add(
+        channel: Channel.notification,
+        bank: 'Google Pay',
+        accountLast4: '222',
+      );
+      expect((await engine.linkSamePayment(sms, app))!.keptId, sms);
+
+      expect(await import('222', bank: 'Canara'), 1);
+      expect(await import('999'), 1);
+      expect(await import('222'), 0);
+    });
+
+    test('but the longer of two endings of one account decides', () async {
+      final sms = await add(accountLast4: '773');
+      final email = await add(channel: Channel.email, accountLast4: '2773');
+      expect((await engine.linkSamePayment(sms, email))!.keptId, sms);
+
+      expect(await import('1773'), 1);
+      expect(await import('2773'), 0);
+    });
+
     test('but not by a typed bank with less than a message says', () async {
       final sms = await add(accountLast4: '111');
       final entry = await add(channel: null);

@@ -103,19 +103,46 @@ typedef BankMatch = ({
 /// to it, and whether the user typed it in.
 typedef _Reading = ({TxnRow row, List<String?> templates, bool typed});
 
-/// Whether [a] says all that [b] says of the bank and the account, and more; a
-/// message says more than a typed entry that names the same.
-bool _saysMore(_Reading a, _Reading b, BankMatch banks) {
-  bool names(_Reading r) =>
-      r.row.bank != manualBank && !banks.isUnknownBank(r.row.bank);
+/// The accounts that [readings] of one payment name between them. Readings
+/// that fit each other are joined: one with no bank or no account ending says
+/// nothing against one that has it, and alone would fit any statement. The one
+/// that says most speaks for the rest, a message before a typed entry, and has
+/// the templates of all.
+List<_Reading> _accountsOf(List<_Reading> readings, BankMatch banks) {
+  bool named(TxnRow r) => r.bank != manualBank && !banks.isUnknownBank(r.bank);
   int weight(_Reading r) =>
-      (names(r) ? 2 : 0) +
+      (named(r.row) ? 2 : 0) +
       (r.row.accountLast4 == null ? 0 : 2) +
       (r.typed ? 0 : 1);
-  return weight(a) > weight(b) &&
-      (!names(b) || names(a) && banks.sameBank(a.row.bank, b.row.bank)) &&
-      (b.row.accountLast4 == null ||
-          sameAccount(a.row.accountLast4, b.row.accountLast4));
+  bool fit(TxnRow a, TxnRow b) =>
+      (!named(a) || !named(b) || banks.sameBank(a.bank, b.bank)) &&
+      (a.accountLast4 == null ||
+          b.accountLast4 == null ||
+          sameAccount(a.accountLast4, b.accountLast4));
+  final accounts = <_Reading>[];
+  for (var w = 5; w >= 0; w--) {
+    for (final r in readings.where((r) => weight(r) == w)) {
+      final at = accounts.indexWhere((a) => fit(a.row, r.row));
+      if (at < 0) {
+        accounts.add(r);
+        continue;
+      }
+      final (:row, :templates, :typed) = accounts[at];
+      final (ending, other) = (row.accountLast4 ?? '', r.row.accountLast4);
+      accounts[at] = (
+        row: row.copyWith(
+          bank: named(row) || !named(r.row) ? row.bank : r.row.bank,
+          // An ending may be masked to fewer digits: the longer says more.
+          accountLast4: other != null && other.length > ending.length
+              ? Value(other)
+              : const Value.absent(),
+        ),
+        templates: [...templates, ...r.templates],
+        typed: typed,
+      );
+    }
+  }
+  return accounts;
 }
 
 DateTime _istDay(DateTime utc) {
@@ -198,15 +225,13 @@ Future<List<_Planned>> _plan(
     ];
     // The messages of every copy are on the kept row: each reading is judged
     // by its own, and one is enough, since the user said they are one payment.
-    // One that another says more than has no say: a typed entry with no bank
-    // fits every statement, but its bank's own message only one.
     final brought = {for (final c in under) ...links.events[c.id]!};
     _Reading reading(TxnRow row, List<String?> templates) => (
       row: links.unfilled(row),
       templates: templates,
       typed: templates.isEmpty || links.typed.contains(row.id),
     );
-    final all = [
+    final readings = [
       reading(t, [
         for (final MapEntry(:key, :value) in events.entries)
           if (!brought.contains(key)) value,
@@ -215,9 +240,7 @@ Future<List<_Planned>> _plan(
         reading(c, [for (final e in links.events[c.id]!) events[e]]),
     ];
     _Ledger? byCard;
-    for (final r in all) {
-      if (all.any((other) => _saysMore(other, r, banks))) continue;
-      final (:row, :templates, :typed) = r;
+    for (final (:row, :templates, :typed) in _accountsOf(readings, banks)) {
       final debitCard = templates.any(debitCardTemplateIds.contains);
       final sameBank = banks.sameBank(row.bank, bank);
       // A typed bank is open only while no other reading is there to doubt it.
