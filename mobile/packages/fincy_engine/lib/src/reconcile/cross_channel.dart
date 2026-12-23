@@ -110,9 +110,16 @@ final class CrossCandidate {
 
 /// Whether a payment with this [payee] and [reference] could be cash.
 bool narrationCouldBeCash(String? payee, String? reference) =>
-    payee != null && _machineNarration.hasMatch(payee) ||
-    (payee == null || _cashNarration.hasMatch(payee)) &&
-        (reference == null || !_railReference.hasMatch(reference));
+    !(payee != null && notCashNarration.hasMatch(payee)) &&
+    (payee != null && _machineNarration.hasMatch(payee) ||
+        (payee == null || _cashNarration.hasMatch(payee)) &&
+            (reference == null || !_railReference.hasMatch(reference)));
+
+/// A statement row starting with how it was paid is no cash, whatever follows.
+final notCashNarration = RegExp(
+  r'^(?:POS|ACH|CHQ|EMI|NEFT)\b',
+  caseSensitive: false,
+);
 
 final _railReference = RegExp(r'^\d{12}$');
 
@@ -125,9 +132,10 @@ final _cashNarration = RegExp(
 );
 
 /// Cash whatever the reference beside it: a machine gives its withdrawals 12
-/// digits too. "Cash" alone may be a shop's name, and "UPI-ATM" a payee's.
+/// digits too. Only where the row starts with it, after words such as "TO" or
+/// "CASH": inside a name it may be a shop's, and so may "cash" alone.
 final _machineNarration = RegExp(
-  '^(?!.*\\b(?:upi|imps|neft)\\b).*\\b(?:$_machineWords)\\b',
+  '^\\s*(?:(?:to|by|self|cash|withdrawal|transfer)\\s+)*(?:$_machineWords)\\b(?!.*\\b(?:upi|imps|neft)\\b)',
   caseSensitive: false,
 );
 

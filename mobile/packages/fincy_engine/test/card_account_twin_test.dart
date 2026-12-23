@@ -337,7 +337,7 @@ void main() {
         sms: sms(
           'VM-HDFCBK',
           'Sent Rs.3000.00\nFrom HDFC Bank A/C *7781\nTo SAMPLE STORE\n'
-              'On 03/12/26\nRef 700000000605\nNot You?\nCall 18002586161',
+              'On 03/12/26\nRef 700000000605',
         ),
       ),
       (
