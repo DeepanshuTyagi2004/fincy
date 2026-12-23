@@ -223,11 +223,13 @@ Future<List<_Planned>> _plan(
   }
 
   assign(sameUtr);
-  assign((_, l) => !l.byCard);
+  bool cashRuledOut(_Planned p, _Ledger l) => l.cash && p.row.notCash;
+  assign((p, l) => !l.byCard && !cashRuledOut(p, l));
   // Another card's or account's purchase is never this card's cash.
   assign(
     (p, l) =>
         l.byCard &&
+        !cashRuledOut(p, l) &&
         (!l.cash || narrationCouldBeCash(p.row.payee?.value, p.row.reference)),
   );
 
