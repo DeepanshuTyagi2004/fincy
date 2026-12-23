@@ -572,6 +572,37 @@ void main() {
       expect(_notThis, findsNothing);
     });
 
+    for (final (answer, status, category) in [
+      ('yes', PatternStatus.confirmed, 'transport'),
+      ('change', PatternStatus.confirmed, 'food'),
+      ('no', PatternStatus.dismissed, 'transport'),
+    ]) {
+      shellTest('the sheet\'s $answer answers the pattern', (tester) async {
+        final engine = await openEngine(tester);
+        await _seedRides(tester, engine);
+        await _pump(tester, engine);
+        await tester.tap(find.text('Weekday morning rides'));
+        await tester.pumpAndSettle();
+        final button = find.byKey(ValueKey('pattern-sheet-$answer'));
+        await tester.ensureVisible(button);
+        await tester.tap(button);
+        await tester.pumpAndSettle();
+        if (answer == 'change') {
+          await tester.tap(find.byKey(const ValueKey('cat-food')));
+          await tester.pumpAndSettle();
+        }
+        final c = (await tester.runAsync(
+          () => engine.watchPatterns().first,
+        ))!.where((c) => c.kind == PatternKind.rides).toList();
+        if (status == PatternStatus.dismissed) {
+          expect(c.where((c) => c.status == PatternStatus.suggested), isEmpty);
+          expect(find.text('Weekday morning rides'), findsNothing);
+        } else {
+          expect((c.single.status, c.single.category), (status, category));
+        }
+      });
+    }
+
     shellTest('a failed answer shows the snack and the buttons work again', (
       tester,
     ) async {

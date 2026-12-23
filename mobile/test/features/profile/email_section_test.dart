@@ -1,6 +1,7 @@
 import 'package:fincy/app/gmail/gmail_providers.dart';
 import 'package:fincy/app/gmail/gmail_state.dart';
 import 'package:fincy/widgets/fincy_button.dart';
+import 'package:fincy/widgets/fincy_check.dart';
 import 'package:fincy_engine/fincy_engine.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -265,6 +266,25 @@ void main() {
         isEmpty,
       );
       expect(_button('Link Gmail'), findsOneWidget);
+    });
+
+    shellTest('the box itself ticks the removal', (tester) async {
+      final rig = await _open(tester);
+      await tester.runAsync(
+        () => rig.engine.ingestEmails([emailOf('m1', debitBody)]),
+      );
+      await see(tester, _button('Unlink Gmail'));
+      await tester.tap(_button('Unlink Gmail'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byType(FincyCheck));
+      await tester.pumpAndSettle();
+      expect(tester.widget<FincyCheck>(find.byType(FincyCheck)).value, isTrue);
+      await tester.tap(_button('Unlink'));
+      await _real(tester);
+      expect(
+        await tester.runAsync(() => rig.engine.watchLedger().first),
+        isEmpty,
+      );
     });
 
     shellTest('keeps transactions by default', (tester) async {

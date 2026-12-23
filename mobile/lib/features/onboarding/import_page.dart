@@ -13,7 +13,6 @@ import '../../app/import_controller.dart';
 import '../../app/providers.dart';
 import '../../app/routes.dart';
 import '../../app/format.dart';
-import '../../app/mask_amounts.dart';
 import '../../app/theme/fincy_type.dart';
 import '../../app/theme/pigments.dart';
 import '../../app/theme/fincy_colors.dart';
@@ -449,18 +448,16 @@ class _MonthSoFarState extends ConsumerState<_MonthSoFar> {
                 ),
             ],
             semanticsLabel: l10n.homeWaveSpent(name),
-            dayLabel: (day) => AmountMask.of(context)
-                ? date(day)
-                : l10n.homeDayValue(
-                    date(day),
-                    formatRupees(
-                      Paise(
-                        spends
-                            .where((e) => istNow(e.occurredAt).day == day)
-                            .fold(0, (sum, e) => sum + e.amount.value),
-                      ),
-                    ),
-                  ),
+            dayLabel: (day) => l10n.homeDayValue(
+              date(day),
+              formatRupees(
+                Paise(
+                  spends
+                      .where((e) => istNow(e.occurredAt).day == day)
+                      .fold(0, (sum, e) => sum + e.amount.value),
+                ),
+              ),
+            ),
           ),
         ],
       ),

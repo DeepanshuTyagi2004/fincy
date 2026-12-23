@@ -59,6 +59,11 @@ Future<void> _confirmDelete(WidgetTester tester) async {
   await tester.pumpAndSettle();
 }
 
+class _NoLock extends FakeAppLock {
+  @override
+  bool get available => false;
+}
+
 const _failed = 'That did not work. Try again.';
 
 void main() {
@@ -113,6 +118,75 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text(_failed), findsOneWidget);
       expect(find.text('Turn lock on'), findsOneWidget);
+    });
+
+    for (final (key, on) in [
+      ('theme-auto', ThemeChoice.auto),
+      ('theme-system', ThemeChoice.system),
+    ]) {
+      shellTest('$key switched off keeps the look on screen', (tester) async {
+        final rig = ProfileRig(FakeApi());
+        final engine = await openEngine(tester);
+        await rig.pump(tester, engine, location: '/settings/appearance');
+        Future<ThemeChoice> tapRow() async {
+          await tester.tap(find.byKey(ValueKey(key)));
+          await settleReal(tester);
+          return containerOf(tester).read(themeChoiceProvider);
+        }
+
+        // One of the two papers, held by name.
+        final held = isIn([ThemeChoice.dark, ThemeChoice.light]);
+        // Matching the phone starts on; following the time starts off.
+        if (on == ThemeChoice.system) expect(await tapRow(), held);
+        expect(await tapRow(), on);
+        expect(await tapRow(), held);
+      });
+    }
+
+    for (final (choice, label) in [
+      (ThemeChoice.dark, 'Dark'),
+      (ThemeChoice.light, 'Light'),
+      (ThemeChoice.auto, 'Auto'),
+    ]) {
+      shellTest('Settings names the $label theme', (tester) async {
+        final rig = ProfileRig(FakeApi());
+        final engine = await openEngine(tester);
+        await rig.pump(tester, engine, location: '/settings');
+        await tester.runAsync(
+          () => containerOf(
+            tester,
+          ).read(themeChoiceProvider.notifier).set(choice),
+        );
+        await settleReal(tester);
+        await see(tester, find.text(label));
+        expect(find.text(label), findsOneWidget);
+      });
+    }
+
+    shellTest('a phone that cannot lock says so', (tester) async {
+      final rig = ProfileRig(FakeApi());
+      final engine = await openEngine(tester);
+      await rig.pump(
+        tester,
+        engine,
+        location: '/settings/security',
+        overrides: [appLockSettingsProvider.overrideWithValue(_NoLock())],
+      );
+      expect(find.text('This phone cannot lock Fincy'), findsOneWidget);
+    });
+
+    shellTest('plan: past the three free splits, the limit is five', (
+      tester,
+    ) async {
+      final rig = ProfileRig(FakeApi());
+      rig.api.on(
+        'GET',
+        '/v1/splits/allowance',
+        (_) => const FakeReply(200, {'step': 'wait', 'splitsToday': 4}),
+      );
+      final engine = await openEngine(tester);
+      await rig.pump(tester, engine, location: '/settings/plan');
+      expect(find.text('4 of 5'), findsOneWidget);
     });
 
     shellTest('theme save failure is shown', (tester) async {
@@ -440,6 +514,20 @@ void main() {
       await tapText(tester, 'Sign out');
       await everywhere(tester);
       expect(containerOf(tester).read(authStateProvider), isA<SignedOut>());
+    });
+
+    shellTest('backing out at the second question signs nothing out', (
+      tester,
+    ) async {
+      final rig = await open(tester);
+      await tester.ensureVisible(find.byKey(const ValueKey('sign-out-all')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('sign-out-all')));
+      await tester.pumpAndSettle();
+      await _tapDialog(tester, 'Stay signed in');
+      expect(find.byType(SilkDialog), findsNothing);
+      expect(rig.api.count('POST', '/v1/auth/logout-all'), 0);
+      expect(containerOf(tester).read(authStateProvider), isA<Ready>());
     });
 
     shellTest('staying signed in calls nothing', (tester) async {

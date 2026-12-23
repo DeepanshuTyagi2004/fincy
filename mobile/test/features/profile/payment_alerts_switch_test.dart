@@ -275,6 +275,20 @@ void main() {
     expect(find.text('Alerts for bank SMS need SMS permission'), findsNothing);
   });
 
+  shellTest('the button at the bottom turns alerts on', (tester) async {
+    final rig = await _open(
+      tester,
+      perm: _Perm(granted: true),
+      stored: 'off',
+      receiveSms: true,
+    );
+    await tester.tap(find.text('Turn on alerts'));
+    await settleReal(tester);
+    expect(utf8.decode((await rig.keys.read('payment_alerts'))!), 'on');
+    expect(rig.host.alertCalls, contains('enabled:true'));
+    expect(find.text('Turn on alerts'), findsNothing);
+  });
+
   shellTest('the switch shows off while the permission is revoked, on again '
       'once it is allowed', (tester) async {
     final perm = _Perm(granted: true);

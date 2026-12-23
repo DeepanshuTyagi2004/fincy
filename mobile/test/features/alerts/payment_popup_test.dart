@@ -23,6 +23,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import '../../support/fake_api.dart';
 import '../../support/fake_host_api.dart';
+import '../../support/profile_harness.dart' show settleReal;
 import '../../support/shell_harness.dart';
 import '../../support/splits_app.dart';
 import '../../support/splits_harness.dart';
@@ -383,6 +384,74 @@ void main() {
     });
   });
 
+  group('PaymentPopup categories beyond the four', () {
+    Future<void> tap(WidgetTester tester, Finder f) async {
+      await tester.ensureVisible(f);
+      await tester.pumpAndSettle();
+      await tester.tap(f);
+      await tester.pumpAndSettle();
+      await settleReal(tester);
+    }
+
+    Future<String?> pickOf(WidgetTester tester, _Rig rig) async =>
+        (await tester.runAsync(rig.engine.rules))!.single.pick;
+
+    shellTest('a searched category is offered and saved', (tester) async {
+      final rig = await _open(tester, PopupAction.change);
+      await tester.enterText(
+        find.byKey(const ValueKey('back-search')),
+        'Travel',
+      );
+      await tester.pumpAndSettle();
+      // Only matches show: the doors to a new or another one are put away.
+      expect(find.byKey(const ValueKey('back-more')), findsNothing);
+      await tap(tester, find.byKey(const ValueKey('back-chip-travel')));
+      expect(await pickOf(tester, rig), 'travel');
+      expect(rig.closed, [rig.id]);
+    });
+
+    for (final (name, start) in [
+      ('a name nothing matches', 'back-create'),
+      ('New category', 'back-new'),
+    ]) {
+      shellTest('$name makes a category and answers with it', (tester) async {
+        final rig = await _open(tester, PopupAction.change);
+        if (start == 'back-create') {
+          await tester.enterText(
+            find.byKey(const ValueKey('back-search')),
+            'Aquarium',
+          );
+          await tester.pumpAndSettle();
+        }
+        await tap(tester, find.byKey(ValueKey(start)));
+        if (start == 'back-new') {
+          await tester.enterText(
+            find.byKey(const ValueKey('category-name')),
+            'Aquarium',
+          );
+        }
+        await tap(tester, find.widgetWithText(FincyButton, 'Save category'));
+        final made = (await tester.runAsync(
+          rig.engine.customCategories,
+        ))!.single;
+        expect(made.name, 'Aquarium');
+        expect(await pickOf(tester, rig), made.id);
+        expect(rig.closed, [rig.id]);
+      });
+    }
+
+    shellTest('More opens every category and saves the one picked', (
+      tester,
+    ) async {
+      final rig = await _open(tester, PopupAction.change);
+      await tap(tester, find.byKey(const ValueKey('back-more')));
+      await tap(tester, find.byKey(const ValueKey('cat-travel')));
+      await tap(tester, find.byKey(const ValueKey('sub-just-travel')));
+      expect(await pickOf(tester, rig), 'travel');
+      expect(rig.closed, [rig.id]);
+    });
+  });
+
   group('PaymentPopup split', () {
     shellTest('saves through the form, then syncs and closes', (tester) async {
       final api = _api();
@@ -392,6 +461,16 @@ void main() {
       expect(await _today(tester, rig), isEmpty);
       expect(rig.log, ['sync']);
       expect(rig.host.alertCalls, contains('ledgerChanged'));
+      expect(rig.closed, [rig.id]);
+    });
+
+    shellTest('says it is done, naming no category, then closes', (
+      tester,
+    ) async {
+      final rig = await _open(tester, PopupAction.split, reduced: false);
+      await _saveWithRohan(tester);
+      expect(find.text('Done'), findsOneWidget);
+      await tester.pump(const Duration(seconds: 1));
       expect(rig.closed, [rig.id]);
     });
 

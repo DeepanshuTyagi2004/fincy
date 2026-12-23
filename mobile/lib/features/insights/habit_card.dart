@@ -15,7 +15,6 @@ final class HabitCard {
     required this.figure,
     required this.facts,
     required this.route,
-    this.name,
     this.isAmount = false,
   });
 
@@ -25,7 +24,6 @@ final class HabitCard {
     key: 'pattern-${c.id}',
     figure: patternFigure(c),
     facts: (l10n, _) => patternFacts(l10n, c),
-    name: (l10n, _) => patternTitle(l10n, c),
     route: (l10n) => Routes.transactionsFiltered(
       ids: c.txnIds,
       title: patternTitle(l10n, c),
@@ -40,9 +38,6 @@ final class HabitCard {
 
   /// The sentence under the figure, for this locale.
   final String Function(AppLocalizations l10n, String locale) facts;
-
-  /// What a screen reader calls the card; the [facts] sentence when null.
-  final String Function(AppLocalizations l10n, String locale)? name;
 
   /// The list of payments the card was worked out from (#130).
   final String Function(AppLocalizations l10n) route;

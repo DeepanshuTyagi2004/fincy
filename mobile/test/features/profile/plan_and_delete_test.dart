@@ -4,6 +4,7 @@ import 'package:fincy_engine/fincy_engine.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'package:fincy/features/splits/splits_overview.dart';
 import '../../support/fake_api.dart';
 import '../../support/profile_harness.dart';
 import '../../support/shell_harness.dart';
@@ -54,6 +55,21 @@ void main() {
     await see(tester, find.text('Settle up first'));
     expect(find.text('₹2,150 is still owed to you.'), findsOneWidget);
     expect(find.text('You owe ₹480.'), findsOneWidget);
+  });
+
+  shellTest('delete leads to the splits that are open', (tester) async {
+    final rig = ProfileRig(FakeApi());
+    rig.api
+      ..on('GET', '/v1/balances/summary', (_) => _summary(215000, 0))
+      ..on('GET', '/v1/groups', (_) => const FakeReply(200, []))
+      ..on('GET', '/v1/balances', (_) => const FakeReply(200, []));
+    final engine = await openEngine(tester);
+    await rig.pump(tester, engine, location: '/settings/delete');
+    final open = find.byKey(const ValueKey('delete-settle-first'));
+    await see(tester, open);
+    await tester.tap(open);
+    await settleReal(tester);
+    expect(find.byType(SplitsOverviewPage), findsOneWidget);
   });
 
   for (final (name, reply) in [

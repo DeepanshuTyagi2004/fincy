@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:fincy/widgets/month_wave.dart';
 import 'package:fincy/app/auth/auth_state.dart';
 import 'package:fincy/features/auth/otp_page.dart';
 import 'package:fincy/features/lock/app_lock.dart';
@@ -182,6 +183,34 @@ void main() {
       expect(find.text('Messages read'), findsOneWidget);
       expect(find.text('Payments found'), findsOneWidget);
       expect(find.text('Already saved'), findsOneWidget);
+    });
+
+    shellTest('a day picked on the result\'s wave says what was spent', (
+      tester,
+    ) async {
+      final semantics = tester.ensureSemantics();
+      final engine = await openEngine(tester);
+      await pumpApp(
+        tester,
+        engine,
+        host: FakeHostApi(inbox: sampleInbox()),
+        smsGranted: null,
+        importOnOpen: true,
+        initialLocation: '/onboarding/import',
+      );
+      final wave = find.byType(MonthWave);
+      await tester.ensureVisible(wave);
+      await tester.pumpAndSettle();
+      final box = tester.getRect(wave);
+      // The first day of the month, at the wave's left end.
+      await tester.tapAt(Offset(box.left + 2, box.center.dy));
+      await tester.pumpAndSettle();
+      expect(tester.widget<MonthWave>(wave).picked, 1);
+      expect(
+        tester.getSemantics(wave).value,
+        allOf(startsWith('1 Dec'), contains('₹0')),
+      );
+      semantics.dispose();
     });
 
     shellTest('permission off lists what still works', (tester) async {
