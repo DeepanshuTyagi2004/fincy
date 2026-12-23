@@ -338,24 +338,18 @@ void main() {
     test('a link keeps an empty `sub` apart from a missing one', () {
       TransactionFilter read(String route) =>
           TransactionFilter.fromQuery(Uri.parse(route).queryParameters);
-      final none = read(Routes.transactionsFiltered(sub: ''));
-      expect(none.subcategory, '');
-      expect(none.isActive, isTrue);
-      expect(none.narrowsMonth, isTrue);
-      expect(
-        read(Routes.transactionsFiltered(sub: 'auto')).subcategory,
-        'auto',
-      );
-      expect(read(Routes.transactionsFiltered()).subcategory, isNull);
-      // Without a category pill the chip is what shows and clears it.
-      expect(none.hasLinkedPart, isTrue);
-      expect(none.withoutLinkedPart().subcategory, isNull);
+      String link([String? sub]) =>
+          Routes.transactionsFiltered(category: 'transport', sub: sub);
+      expect(read(link('')).subcategory, '');
+      expect(read(link('auto')).subcategory, 'auto');
+      expect(read(link()).subcategory, isNull);
       // Beside a category pill it belongs to the pills.
-      final both = read(
-        Routes.transactionsFiltered(category: 'transport', sub: 'auto'),
-      );
-      expect(both.hasLinkedPart, isFalse);
-      expect(both.withoutLinkedPart().subcategory, 'auto');
+      expect(read(link('auto')).hasLinkedPart, isFalse);
+      expect(read(link('auto')).withoutLinkedPart().subcategory, 'auto');
+      // With no category to belong to, it is left out.
+      final alone = read(Routes.transactionsFiltered(sub: 'auto'));
+      expect(alone.subcategory, isNull);
+      expect(alone.isActive, isFalse);
     });
   });
 }

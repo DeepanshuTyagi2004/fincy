@@ -54,9 +54,11 @@ class TransactionFilter {
       return v != null && v >= min && v <= max ? v : null;
     }
 
+    final insight = insightFromQuery(q);
     return TransactionFilter(
       category: q['category'],
-      subcategory: q['sub'],
+      // A key means nothing without a category to belong to.
+      subcategory: q['category'] == null && insight == null ? null : q['sub'],
       direction: switch (q['dir']) {
         'spent' => Direction.debit,
         'received' => Direction.credit,
@@ -73,7 +75,7 @@ class TransactionFilter {
           : q['payee'] == null
           ? null
           : spendGroupKey(counterparty: q['payee']),
-      insight: insightFromQuery(q),
+      insight: insight,
       payers: payersFromQuery(q),
       ids: _idsFromQuery(q['ids']),
       title: (q['title'] ?? '').trim().isEmpty ? null : q['title'],
@@ -87,6 +89,15 @@ class TransactionFilter {
 
   /// Null for any subcategory, '' for the payments with none.
   final String? subcategory;
+
+  /// [subcategory], or null (any) when the chosen [category] no longer has
+  /// it: an own one that was deleted.
+  String? get activeSubcategory {
+    final sub = subcategory;
+    final of = category;
+    if (sub == null || sub.isEmpty || of == null) return sub;
+    return subcategoriesOf(of).contains(sub) ? sub : null;
+  }
 
   /// [Direction.debit] shows spend only and [Direction.credit] income only, by
   /// the entry's effective class, so transfers and card bills (and rows still
@@ -138,10 +149,7 @@ class TransactionFilter {
       spendKey != null ||
       insight != null ||
       payers != null ||
-      ids != null ||
-      // With no category pill (a breakdown row's link), only the chip can show
-      // and clear it.
-      (subcategory != null && category == null);
+      ids != null;
 
   /// A part that makes the list a slice of the month, so the summary totals
   /// the rows shown instead of the whole month.
@@ -328,8 +336,8 @@ List<LedgerEntry> filterEntries(
 }) => [
   for (final e in entries)
     if (matchesCategory(e, filter.category) &&
-        (filter.subcategory == null ||
-            filter.subcategory == (e.shownSubcategory ?? '')) &&
+        (filter.activeSubcategory == null ||
+            filter.activeSubcategory == (e.shownSubcategory ?? '')) &&
         matchesDirection(e, filter.direction) &&
         (!filter.unsureOnly || e.showsUnsure) &&
         (!filter.needsReviewOnly || e.showsNeedsReview) &&

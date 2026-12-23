@@ -95,6 +95,8 @@ class _TransactionsPageState extends ConsumerState<TransactionsPage> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final ledger = ref.watch(ledgerProvider);
+    // A deleted own subcategory leaves the filter at once.
+    ref.watch(customSubcategoriesProvider);
     Widget fill(Widget state) =>
         SliverFillRemaining(hasScrollBody: true, child: state);
     final period = _warningPeriod(
@@ -464,6 +466,7 @@ class _Filters extends StatelessWidget {
     final l10n = AppLocalizations.of(context);
     final colors = context.fincyColors;
     final category = filter.category;
+    final chosen = filter.activeSubcategory;
     final subcategories = category == null
         ? const <String>[]
         : subcategoriesOf(category);
@@ -582,21 +585,23 @@ class _Filters extends StatelessWidget {
           pills([
             FilterPill(
               key: const ValueKey('sub-filter-all'),
-              label: l10n.transactionsDirectionAll,
-              selected: filter.subcategory == null,
+              label: l10n.transactionsSubcategoryAll(
+                categoryLabel(l10n, category!),
+              ),
+              selected: chosen == null,
               onSelected: () => onSubcategory(null),
             ),
             for (final s in subcategories)
               FilterPill(
                 key: ValueKey('sub-filter-$s'),
-                label: subcategoryLabel(l10n, category!, s),
-                selected: filter.subcategory == s,
+                label: subcategoryLabel(l10n, category, s),
+                selected: chosen == s,
                 onSelected: () => onSubcategory(s),
               ),
             FilterPill(
               key: const ValueKey('sub-filter-none'),
               label: l10n.subcategoryNotSet,
-              selected: filter.subcategory == '',
+              selected: chosen == '',
               onSelected: () => onSubcategory(''),
             ),
           ]),
@@ -658,13 +663,6 @@ class _LinkedChip extends StatelessWidget {
       );
     }
     final insight = filter.insight;
-    final sub = filter.subcategory;
-    if (insight == null && filter.category == null && sub != null) {
-      // Without its category a key has no name of its own.
-      parts.add(
-        sub.isEmpty ? l10n.subcategoryNotSet : l10n.transactionsSelectedChip,
-      );
-    }
     if (insight != null) {
       final cats = insight.categories;
       parts.addAll([
@@ -702,9 +700,12 @@ class _LinkedChip extends StatelessWidget {
     return parts.where((p) => p.isNotEmpty).join(' · ');
   }
 
-  /// The slice's category, with the subcategory its link asked for.
+  /// The slice's category, with the subcategory its link asked for. A
+  /// category pill for another one brings its own subcategory: not this one's.
   String _categoryPart(AppLocalizations l10n, String category) =>
-      switch (filter.subcategory) {
+      switch (filter.category == null || filter.category == category
+      ? filter.activeSubcategory
+      : null) {
         null => categoryLabel(l10n, category),
         '' => l10n.categoryWithSubcategory(
           categoryLabel(l10n, category),

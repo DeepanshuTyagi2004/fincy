@@ -111,7 +111,7 @@ A user can make categories (`features/categories/category_editor.dart`): a name 
 
 ### Subcategories (#224)
 
-- **Picking:** in `CategoryRows` a category with subcategories opens `SubcategoryChips` in place, one category at a time: "Just {category}", each subcategory, "+ Add". One without is picked at once. The quick chips of a Home card and every "Yes" stay one tap.
+- **Picking:** in `CategoryRows` a category with subcategories opens `SubcategoryChips` in place, one category at a time: "Just {category}", each subcategory, "+ Add". One without is picked at once. The quick chips of a Home card and every "Yes" stay one tap; on a sorted payment the chip of its own category carries its subcategory, so a tap never wipes it.
 - **A choice is a pick** (`transport/auto`). `categoryLabel`, `categoryIcon` and `categoryColor` accept one, so pass `entry.pick`, not `entry.category`, wherever a payment is named or confirmed. Budgets, tips, patterns and comparisons are about the main category.
 - **A deleted subcategory** reads as the plain category and counts as "Not set" (`shownSubcategory`).
 - **Managing:** Settings > Categories, tap a category.

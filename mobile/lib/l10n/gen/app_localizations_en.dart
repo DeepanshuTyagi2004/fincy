@@ -1472,6 +1472,11 @@ class AppLocalizationsEn extends AppLocalizations {
   String get transactionsCategoryAll => 'All categories';
 
   @override
+  String transactionsSubcategoryAll(String category) {
+    return 'All $category';
+  }
+
+  @override
   String get transactionsEmptyTitle => 'No transactions yet';
 
   @override

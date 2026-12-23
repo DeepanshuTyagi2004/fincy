@@ -1,10 +1,14 @@
+import 'package:fincy/app/auth/auth_state.dart';
 import 'package:fincy/app/categories.dart';
 import 'package:fincy/app/routes.dart';
 import 'package:fincy/app/subcategories.dart';
 import 'package:fincy/features/alerts/alert_accepts.dart';
+import 'package:fincy/features/alerts/payment_popup.dart';
 import 'package:fincy/features/alerts/payment_alerts.dart';
 import 'package:fincy/features/sorting/full_question_card.dart';
 import 'package:fincy/features/today/today_page.dart';
+import 'package:fincy/features/today/today_section.dart';
+import 'package:fincy/features/transactions/insight_query.dart';
 import 'package:fincy/features/transaction/category_sheet.dart';
 import 'package:fincy/l10n/gen/app_localizations_en.dart';
 import 'package:fincy/platform/contract.g.dart';
@@ -403,6 +407,160 @@ void main() {
     });
   }
 
+  /// A Home card or the popup on a payment sorted by a rule as [sub] of
+  /// Transport, with the choices open.
+  Future<FincyEngine> openChoices(
+    WidgetTester tester, {
+    required bool popup,
+    String? own,
+  }) async {
+    final engine = await openEngine(tester, messages: [known()]);
+    final payment = (await todayOf(tester, engine)).single;
+    var sub = 'auto';
+    if (own != null) {
+      sub = (await tester.runAsync(
+        () => engine.createSubcategory(category: 'transport', name: own),
+      ))!.id;
+    }
+    await tester.runAsync(
+      () => engine.upsertRule(payment.question.rulePattern!, 'transport/$sub'),
+    );
+    await mountToday(
+      tester,
+      popup
+          ? PaymentPopup(
+              txnId: payment.entry.id,
+              action: PopupAction.change,
+              onClose: () {},
+              onOpenApp: (_) {},
+            )
+          : const TodaySection(),
+      engine: engine,
+      // No app above it, as in the popup's own window: the screen itself must
+      // load the user's own subcategories.
+      scroll: !popup,
+      overrides: [initialAuthStateProvider.overrideWithValue(const Ready())],
+    );
+    await settleReal(tester);
+    if (!popup) await _tap(tester, _key('pill-change').hitTestable().first);
+    return engine;
+  }
+
+  for (final popup in [false, true]) {
+    final where = popup ? 'the popup' : 'a Home card';
+    shellTest('$where: the chip of a sorted payment keeps Transport · Auto', (
+      tester,
+    ) async {
+      final handle = tester.ensureSemantics();
+      final engine = await openChoices(tester, popup: popup);
+      final chip = _key('back-chip-transport/auto').hitTestable().first;
+      expect(
+        tester.getSemantics(chip),
+        isSemantics(label: 'Transport · Auto', isSelected: true),
+      );
+      expect(_key('back-chip-transport'), findsNothing);
+      await _tap(tester, chip);
+      expect((await _rules(tester, engine)).single.pick, 'transport/auto');
+      handle.dispose();
+    });
+
+    shellTest("$where names the user's own subcategory", (tester) async {
+      await openChoices(tester, popup: popup, own: 'Office cab');
+      expect(find.text('Transport · Office cab'), findsWidgets);
+    });
+  }
+
+  shellTest('the why line of a merchant names its subcategory', (tester) async {
+    await _openRides(
+      tester,
+      at: '/txn/1',
+      entries: [
+        entry(
+          id: 1,
+          counterparty: 'DMRC',
+          merchantName: 'Delhi Metro',
+          category: 'transport',
+          subcategory: 'metro',
+          categorySource: CategorySource.merchant,
+        ),
+      ],
+    );
+    expect(find.text('Delhi Metro · Transport · Metro'), findsOneWidget);
+  });
+
+  shellTest('a selected own subcategory that is deleted means any', (
+    tester,
+  ) async {
+    final handle = tester.ensureSemantics();
+    final engine = await openEngine(tester);
+    final made = (await tester.runAsync(
+      () => engine.createSubcategory(category: 'transport', name: 'Ferry'),
+    ))!;
+    await pumpApp(
+      tester,
+      engine,
+      initialLocation: '/transactions',
+      reducedMotion: true,
+      size: const Size(390, 2000),
+      overrides: [
+        ledgerOf([
+          entry(id: 1, category: 'transport', subcategory: made.id),
+          entry(id: 2, category: 'transport'),
+        ]),
+      ],
+    );
+    await settleReal(tester);
+    await _tap(tester, _key('category-transport'));
+    await _tap(tester, _key('sub-filter-${made.id}'));
+    expect(_shownRows(), [1]);
+    // As the app does it: started outside runAsync, so the queries the app's
+    // streams make meanwhile can run.
+    final deleted = engine.deleteSubcategory(made.id);
+    await settleReal(tester);
+    await settleReal(tester);
+    await deleted;
+    expect(_shownRows(), [1, 2]);
+    expect(
+      tester.getSemantics(_key('sub-filter-all')),
+      isSemantics(isSelected: true),
+    );
+    handle.dispose();
+  });
+
+  shellTest("the third row's All says which category", (tester) async {
+    await _openRides(tester);
+    await _tap(tester, _key('category-transport'));
+    expect(
+      find.descendant(
+        of: _key('sub-filter-all'),
+        matching: find.text('All Transport'),
+      ),
+      findsOneWidget,
+    );
+  });
+
+  shellTest('the chip never joins the linked category to another one\'s '
+      'subcategory', (tester) async {
+    await _openRides(
+      tester,
+      at: Routes.transactionsFiltered(
+        filters: insightQuery(const InsightFilters(categories: {'transport'})),
+        sub: 'auto',
+      ),
+    );
+    Finder chip(String text) => find.descendant(
+      of: _key('transactions-linked-chip'),
+      matching: find.text(text),
+    );
+    expect(chip('Transport · Auto'), findsOneWidget);
+    await _tap(tester, _key('category-travel'));
+    await _tap(tester, _key('sub-filter-bus'));
+    expect(chip('Transport'), findsOneWidget);
+    await _tap(tester, _key('category-transport'));
+    await _tap(tester, _key('sub-filter-cab'));
+    expect(chip('Transport · Cab'), findsOneWidget);
+  });
+
   test('a notification offers the subcategory, and its Yes keeps it', () async {
     final rig = await openRig(todaySms([5]));
     final p = (await rig.engine.alertPlan(now: () => alertsNow)).show.single;
@@ -671,25 +829,6 @@ void main() {
     // The Food pie has no subcategories, so no rows.
     await _tap(tester, _key('pie-1'));
     expect(line('none'), findsNothing);
-  });
-
-  shellTest('the chip clears a linked subcategory', (tester) async {
-    await _openRides(tester, at: Routes.transactionsFiltered(sub: 'auto'));
-    expect(_shownRows(), [1]);
-    await _tap(tester, _key('transactions-linked-chip'));
-    expect(_shownRows(), [1, 2, 3, 4]);
-  });
-
-  shellTest('a link for the payments with none says Not set', (tester) async {
-    await _openRides(tester, at: Routes.transactionsFiltered(sub: ''));
-    expect(_shownRows(), [3, 4]);
-    expect(
-      find.descendant(
-        of: _key('transactions-linked-chip'),
-        matching: find.text('Not set'),
-      ),
-      findsOneWidget,
-    );
   });
 
   for (final at in ['/transactions', '/insights', '/txn/1']) {

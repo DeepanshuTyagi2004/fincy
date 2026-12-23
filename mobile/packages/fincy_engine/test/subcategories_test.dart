@@ -1,3 +1,6 @@
+import 'dart:io';
+
+import 'package:drift/native.dart';
 import 'package:fincy_engine/fincy_engine.dart';
 import 'package:fincy_engine/src/classify/merchants.dart' show categoryKeys;
 import 'package:test/test.dart';
@@ -352,5 +355,43 @@ void main() {
       for (final MapEntry(:key, :value) in table.entries) key: value.split(' '),
     });
     expect(categoryKeys, containsAll(subcategoryKeys.keys));
+  });
+
+  test("a ledger from before gets its merchants' subcategories on the first "
+      'read, once', () async {
+    final dir = Directory.systemTemp.createTempSync('fincy_subs');
+    addTearDown(() => dir.deleteSync(recursive: true));
+    Future<FincyEngine> open() => FincyEngine.open(
+      executor: NativeDatabase(File('${dir.path}/db')),
+      parserBundleJson: bundleJson(),
+      merchantsJson: merchantsJson(),
+      shopWordsJson: shopWordsJson(),
+      fingerprintKey: List<int>.generate(32, (i) => i),
+      fullClassifyDelay: Duration.zero,
+    );
+    var old = await open();
+    // An empty ledger has nothing to fill.
+    await old.monthSummary(2026, 12);
+    expect(old.classifyRuns, 0);
+    await old.ingest([paid(101, 'SWIGGY')]);
+    // As v14 left it.
+    await old.database.customStatement(
+      'UPDATE txn_classification SET subcategory = NULL',
+    );
+    await old.database.customStatement(
+      "DELETE FROM cursors WHERE name = 'subcategoriesFilled'",
+    );
+    await old.close();
+
+    old = await open();
+    await old.monthSummary(2026, 12);
+    expect((await old.watchLedger().first).single.pick, 'food/delivery');
+    expect(old.classifyRuns, 1);
+    await old.close();
+
+    old = await open();
+    await old.monthSummary(2026, 12);
+    expect(old.classifyRuns, 0);
+    await old.close();
   });
 }

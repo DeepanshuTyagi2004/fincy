@@ -42,6 +42,10 @@ const pairNamesChecked = 'pairNamesChecked';
 /// Set once splits stored before cash entries existed have theirs (#203).
 const cashPartsAdded = 'cashPartsAdded';
 
+/// Set once payments classified before subcategories existed have been
+/// classified again, so a known merchant's earlier ones get theirs.
+const subcategoriesFilled = 'subcategoriesFilled';
+
 /// The `toEventId` of the newest balance gap the user has been told about;
 /// [balanceGapNotifiedAt] is its time. A gap is newer by (time, id), the order
 /// `reduce` uses, never by id alone.

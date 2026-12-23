@@ -6,6 +6,8 @@ import '../../app/categories.dart';
 import '../../app/category_order.dart';
 import '../../app/format.dart';
 import '../../app/mask_amounts.dart';
+import '../../app/providers.dart';
+import '../../app/subcategories.dart';
 import '../../app/theme/fincy_colors.dart';
 import '../../app/theme/sorting_tokens.dart';
 import '../../app/theme/tokens.dart';
@@ -90,8 +92,16 @@ class _CompactCategoryBackState extends ConsumerState<CompactCategoryBack> {
     final q = widget.question;
     final payee = q.shown.payeeLabelText(l10n);
     final name = _query.trim();
+    // Loads the user's own subcategories and rebuilds with their names.
+    ref.watch(customSubcategoriesProvider);
+    // A sorted payment's own category is offered with its subcategory: the
+    // plain one would wipe it from the payee's rule.
+    final sorted = q.shown.shownSubcategory == null ? null : q.shown.pick;
     final shown = name.isEmpty
-        ? q.likely
+        ? [
+            for (final c in q.likely)
+              sorted != null && c == q.shown.category ? sorted : c,
+          ]
         : matchCategories(
             l10n,
             name,
@@ -107,7 +117,7 @@ class _CompactCategoryBackState extends ConsumerState<CompactCategoryBack> {
           key: ValueKey('back-chip-$c'),
           icon: categoryIcon(c),
           label: categoryLabel(l10n, c),
-          selected: c == q.guess,
+          selected: c == q.guess || c == sorted,
           wide: splitPick(c).subcategory != null,
           onTap: () => _answer(c),
         ),

@@ -235,6 +235,8 @@ Future<void> classifyAll(
       classifiedAt,
       nowUtc.millisecondsSinceEpoch ~/ Duration.millisecondsPerSecond,
     );
+    // These rows have their subcategories: nothing to fill on the first read.
+    await db.setCursor(subcategoriesFilled, 1);
   }
 });
 

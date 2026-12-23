@@ -102,8 +102,8 @@ extension EntryDisplay on LedgerEntry {
       ? creditGuess
       : null;
 
-  /// The category a payment shows: a spend's pick ("transport/auto"), or a received payment's income
-  /// category when it has one.
+  /// The category a payment shows: a spend's pick ("transport/auto"), or a
+  /// received payment's income category when it has one.
   String? get shownCategory => switch (ledgerClass) {
     LedgerClass.spend => pick,
     LedgerClass.income => incomeCategory,
@@ -175,7 +175,7 @@ extension EntryDisplay on LedgerEntry {
       CategorySource.scan => l10n.txnWhyScan(categoryLabel(l10n, category)),
       CategorySource.merchant when merchantName != null => l10n.txnWhyMerchant(
         merchantName!,
-        categoryLabel(l10n, category),
+        categoryLabel(l10n, pick),
       ),
       CategorySource.pattern when pattern != null => l10n.txnWhyPattern(
         _lowerFirst(patternTitle(l10n, pattern)),

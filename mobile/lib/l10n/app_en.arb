@@ -1487,6 +1487,15 @@
   "@transactionsCategoryAll": {
     "description": "Filter chip: every category."
   },
+  "transactionsSubcategoryAll": "All {category}",
+  "@transactionsSubcategoryAll": {
+    "description": "Filter chip: every subcategory of the chosen category.",
+    "placeholders": {
+      "category": {
+        "type": "String"
+      }
+    }
+  },
   "transactionsEmptyTitle": "No transactions yet",
   "@transactionsEmptyTitle": {
     "description": "Title when the ledger is empty."

@@ -2542,6 +2542,12 @@ abstract class AppLocalizations {
   /// **'All categories'**
   String get transactionsCategoryAll;
 
+  /// Filter chip: every subcategory of the chosen category.
+  ///
+  /// In en, this message translates to:
+  /// **'All {category}'**
+  String transactionsSubcategoryAll(String category);
+
   /// Title when the ledger is empty.
   ///
   /// In en, this message translates to:

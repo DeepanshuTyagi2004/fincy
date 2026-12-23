@@ -466,7 +466,11 @@ final class FincyEngine {
     // Splits stored before cash entries existed (#203) get theirs once.
     final noCashYet = await _db.cursor(cashPartsAdded) == null;
     final oldPairs = await _db.cursor(pairNamesChecked) == null;
+    // Rows from before subcategories (v15) read plain until classified again.
+    // A ledger never classified has none.
+    final noSubsYet = await _db.cursor(subcategoriesFilled) == null;
     if (oldPatterns ||
+        noSubsYet && await _db.cursor(classifiedAt) != null ||
         oldPairs && await _db.hasTransferPairs() ||
         noCashYet && await _db.hasDecisionOfKind(decisionSplitShare) ||
         await _db.hasUnclassified() ||
@@ -477,6 +481,7 @@ final class FincyEngine {
     if (oldPatterns) await _db.markPatternsWithoutIds();
     if (noCashYet) await _db.setCursor(cashPartsAdded, 1);
     if (oldPairs) await _db.setCursor(pairNamesChecked, 1);
+    if (noSubsYet) await _db.setCursor(subcategoriesFilled, 1);
     await keepManualCategories();
     _classifiedChecked = true;
   }
