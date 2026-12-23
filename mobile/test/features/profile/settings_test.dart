@@ -15,6 +15,7 @@ import 'package:fincy/features/splits/split_snapshot.dart';
 import 'package:fincy/features/premium/paywall_page.dart';
 import 'package:fincy/widgets/list_row.dart';
 import 'package:fincy/widgets/pill.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -110,7 +111,7 @@ void main() {
       final engine = await openEngine(tester);
       await rig.pump(tester, engine, location: '/settings');
       for (final (row, title) in [
-        ('Notifications', 'Choose which notices'),
+        ('Notifications', 'Choose what Fincy puts'),
         ('Data and privacy', 'stay on this phone'),
         ('Categories', 'Groceries'),
         ('Re-read messages', 'Fincy re-reads all your messages'),
@@ -552,6 +553,18 @@ void main() {
       await tester.tap(find.text('Continue'));
       await tester.pumpAndSettle();
       expect(containerOf(tester).read(authStateProvider), isA<SignedOut>());
+    });
+
+    shellTest('iPhone: a wipe failure names no Android screen', (tester) async {
+      debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
+      addTearDown(() => debugDefaultTargetPlatformOverride = null);
+      final (_, _, engine) = await open(tester);
+      await tester.runAsync(() => engine.close());
+      await tester.tap(find.text('Verify and delete'));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('from your iPhone'), findsOneWidget);
+      expect(find.textContaining('Clear storage'), findsNothing);
+      debugDefaultTargetPlatformOverride = null;
     });
   });
 }

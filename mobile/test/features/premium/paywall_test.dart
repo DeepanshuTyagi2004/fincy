@@ -194,7 +194,7 @@ void main() {
       expect(find.text('Yearly ₹799 · Save 33%'), findsOneWidget);
       expect(find.text('Monthly ₹99'), findsOneWidget);
       expect(
-        find.text('The store did not give prices. Standard prices are shown.'),
+        find.textContaining('Standard prices. Your store shows'),
         findsOneWidget,
       );
     });
@@ -357,6 +357,27 @@ void main() {
       await tester.tap(find.byKey(const ValueKey('paywall-restore')));
       await tester.pumpAndSettle();
       expect(rig.store.restores, 1);
+      expect(
+        find.text('No purchases found for this store account.'),
+        findsOneWidget,
+      );
+    });
+
+    shellTest('Restore drops an earlier buy\'s result', (tester) async {
+      final rig = await _open(tester);
+      rig.store.emit(
+        StorePurchase(
+          productId: 'premium_yearly',
+          status: StorePurchaseStatus.cancelled,
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('paywall-restore')));
+      await tester.pumpAndSettle();
+      expect(
+        find.text('No purchases found for this store account.'),
+        findsOneWidget,
+      );
     });
 
     shellTest('on Premium the button is Done and goes home', (tester) async {

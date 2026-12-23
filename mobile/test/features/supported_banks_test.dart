@@ -127,6 +127,15 @@ void main() {
     expect(_sheetField, findsOneWidget);
   });
 
+  shellTest('one unreadable sender is singular', (tester) async {
+    final engine = await openEngine(tester);
+    await _Rig().profile(tester, engine, unread: 1);
+    expect(
+      find.text("We saw messages from 1 sender we can't read yet."),
+      findsOneWidget,
+    );
+  });
+
   shellTest('request my bank sends the typed name and confirms', (
     tester,
   ) async {

@@ -1150,6 +1150,12 @@ abstract class AppLocalizations {
   /// **'New budget'**
   String get budgetNewTitle;
 
+  /// Title of the budget form when the chosen category already has a budget.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit budget'**
+  String get budgetEditTitle;
+
   /// Label of the budget amount field.
   ///
   /// In en, this message translates to:
@@ -1606,11 +1612,11 @@ abstract class AppLocalizations {
   /// **'of {total}'**
   String profileRingOf(int total);
 
-  /// No description provided for @profileRulesRing.
+  /// Caption under the rule count on the rules page.
   ///
   /// In en, this message translates to:
-  /// **'rules'**
-  String get profileRulesRing;
+  /// **'{count, plural, =1{rule} other{rules}}'**
+  String profileRulesRing(int count);
 
   /// No description provided for @banksEmptyTitle.
   ///
@@ -1723,8 +1729,20 @@ abstract class AppLocalizations {
   /// No description provided for @helpFaq1A.
   ///
   /// In en, this message translates to:
-  /// **'Bank alerts are the only place your payments are written down. Fincy reads transaction messages on your phone and ignores everything else.'**
+  /// **'Bank alerts are where most payments are written down. Fincy reads transaction messages on your phone and ignores everything else.'**
   String get helpFaq1A;
+
+  /// Help question 1 on iPhone.
+  ///
+  /// In en, this message translates to:
+  /// **'How does Fincy see my payments?'**
+  String get helpFaq1QIos;
+
+  /// Help answer 1 on iPhone: only the sources that work there today.
+  ///
+  /// In en, this message translates to:
+  /// **'From bank emails if you link Gmail, bank statements you import and payments you add by hand.'**
+  String get helpFaq1AIos;
 
   /// No description provided for @helpFaq2Q.
   ///
@@ -1747,7 +1765,7 @@ abstract class AppLocalizations {
   /// No description provided for @helpFaq3A.
   ///
   /// In en, this message translates to:
-  /// **'Each expense you split counts once, however many people share it. Free includes 3 a day; Premium has no limit.'**
+  /// **'Each expense you split counts once, however many people share it. Free includes 3 a day, and 2 more after a short wait; Premium has no limit.'**
   String get helpFaq3A;
 
   /// No description provided for @helpFaq4Q.
@@ -2077,7 +2095,7 @@ abstract class AppLocalizations {
   /// No description provided for @planRestoring.
   ///
   /// In en, this message translates to:
-  /// **'Restoring...'**
+  /// **'Restoring…'**
   String get planRestoring;
 
   /// No description provided for @planRestoreSuccess.
@@ -2107,7 +2125,7 @@ abstract class AppLocalizations {
   /// No description provided for @notifyIntro.
   ///
   /// In en, this message translates to:
-  /// **'Choose which notices Fincy puts in your inbox. Alerts on your lock screen follow your phone settings.'**
+  /// **'Choose what Fincy puts in your inbox and whether it sends split updates. Alerts on your lock screen follow your phone settings.'**
   String get notifyIntro;
 
   /// No description provided for @notifyPayments.
@@ -2143,19 +2161,19 @@ abstract class AppLocalizations {
   /// No description provided for @importSectionIos.
   ///
   /// In en, this message translates to:
-  /// **'An iPhone has no SMS inbox to read. Add payments by hand or with Shortcuts.'**
+  /// **'An iPhone has no SMS inbox to read. Add payments by hand, link Gmail or import a bank statement.'**
   String get importSectionIos;
 
   /// No description provided for @importSectionIdle.
   ///
   /// In en, this message translates to:
-  /// **'No import has run in this session.'**
+  /// **'Tap Read again to check all your messages.'**
   String get importSectionIdle;
 
   /// No description provided for @importSectionRunning.
   ///
   /// In en, this message translates to:
-  /// **'Importing...'**
+  /// **'Importing…'**
   String get importSectionRunning;
 
   /// No description provided for @importAgain.
@@ -2179,7 +2197,7 @@ abstract class AppLocalizations {
   /// No description provided for @exportBusy.
   ///
   /// In en, this message translates to:
-  /// **'Preparing...'**
+  /// **'Preparing…'**
   String get exportBusy;
 
   /// No description provided for @exportFailed.
@@ -2367,6 +2385,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Your account is deleted. We couldn\'t clear this phone\'s data. Open Settings, then Apps, then Fincy, then Clear storage, or reinstall the app.'**
   String get deleteDataRemainsMessage;
+
+  /// iPhone: the account was deleted but the local wipe failed.
+  ///
+  /// In en, this message translates to:
+  /// **'Your account is deleted. We couldn\'t clear this phone\'s data. Delete Fincy from your iPhone and install it again.'**
+  String get deleteDataRemainsMessageIos;
 
   /// No description provided for @deleteDataRemainsContinue.
   ///
@@ -3241,7 +3265,7 @@ abstract class AppLocalizations {
   /// Shown when the store is unavailable.
   ///
   /// In en, this message translates to:
-  /// **'The store did not give prices. Standard prices are shown.'**
+  /// **'Standard prices. Your store shows the final price before you pay. Cancel anytime in your store account.'**
   String get paywallFallbackNote;
 
   /// Status while a purchase is pending.
@@ -3421,7 +3445,7 @@ abstract class AppLocalizations {
   /// Locked card benefit on the Year view and Profile.
   ///
   /// In en, this message translates to:
-  /// **'See every day of the year under or over budget.'**
+  /// **'See each day of the last 7 months, under or over budget.'**
   String get yearLockedBenefit;
 
   /// Locked card title on Export data.
@@ -3477,6 +3501,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Left over'**
   String get trendsLeftOver;
+
+  /// Trends: label when more was spent than received this month.
+  ///
+  /// In en, this message translates to:
+  /// **'Overspent'**
+  String get trendsOverspent;
 
   /// Loading message on Trends.
   ///
@@ -3535,7 +3565,7 @@ abstract class AppLocalizations {
   /// Count under the monthly total.
   ///
   /// In en, this message translates to:
-  /// **'{count, plural, =1{1 subscription found} other{{count} subscriptions found}}'**
+  /// **'{count, plural, =1{1 recurring payment found} other{{count} recurring payments found}}'**
   String recurringFound(int count);
 
   /// Row subtitle: when the payment is expected.
@@ -3543,6 +3573,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Next {date}'**
   String recurringNext(String date);
+
+  /// Recurring row whose next date has passed.
+  ///
+  /// In en, this message translates to:
+  /// **'Expected {date}'**
+  String recurringExpected(String date);
 
   /// Empty state title on Recurring.
   ///
@@ -4624,6 +4660,12 @@ abstract class AppLocalizations {
   /// **'Calm month. You\'re {amount} under budget.'**
   String profileMoodUnder(String amount);
 
+  /// Profile line when this month spend equals the budget.
+  ///
+  /// In en, this message translates to:
+  /// **'You\'ve used your whole budget this month.'**
+  String get profileMoodSpent;
+
   /// No description provided for @profileMoodOver.
   ///
   /// In en, this message translates to:
@@ -4633,7 +4675,7 @@ abstract class AppLocalizations {
   /// No description provided for @profileMoodStarting.
   ///
   /// In en, this message translates to:
-  /// **'Add a few payments and Fincy will read your month.'**
+  /// **'Fincy reads your money mood after a full month with money in and at least 5 payments.'**
   String get profileMoodStarting;
 
   /// No description provided for @profileMoodSaver.
@@ -5149,7 +5191,7 @@ abstract class AppLocalizations {
   /// Shown when the inbox has bank-like senders that no bank covers.
   ///
   /// In en, this message translates to:
-  /// **'We saw messages from {count} senders we can\'t read yet.'**
+  /// **'{count, plural, =1{We saw messages from 1 sender we can\'t read yet.} other{We saw messages from {count} senders we can\'t read yet.}}'**
   String banksUnread(int count);
 
   /// Button on the unread-senders card; opens the request sheet.
@@ -8427,7 +8469,7 @@ abstract class AppLocalizations {
   /// Subtitle of the Payment alerts switch while alerts are on but the SMS receiver permission is missing, so bank SMS cannot raise an alert with the app closed.
   ///
   /// In en, this message translates to:
-  /// **'Bank SMS need SMS permission'**
+  /// **'Alerts for bank SMS need SMS permission'**
   String get settingsPaymentAlertsNeedsSms;
 
   /// Action under the Payment alerts subtitle that asks for the SMS receiver permission (a short disclosure first, then the system prompt).

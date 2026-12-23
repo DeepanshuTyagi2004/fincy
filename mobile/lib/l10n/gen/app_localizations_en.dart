@@ -668,6 +668,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get budgetNewTitle => 'New budget';
 
   @override
+  String get budgetEditTitle => 'Edit budget';
+
+  @override
   String get budgetNewAmountLabel => 'Monthly limit in rupees';
 
   @override
@@ -903,7 +906,15 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get profileRulesRing => 'rules';
+  String profileRulesRing(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'rules',
+      one: 'rule',
+    );
+    return '$_temp0';
+  }
 
   @override
   String get banksEmptyTitle => 'No accounts yet';
@@ -965,7 +976,14 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get helpFaq1A =>
-      'Bank alerts are the only place your payments are written down. Fincy reads transaction messages on your phone and ignores everything else.';
+      'Bank alerts are where most payments are written down. Fincy reads transaction messages on your phone and ignores everything else.';
+
+  @override
+  String get helpFaq1QIos => 'How does Fincy see my payments?';
+
+  @override
+  String get helpFaq1AIos =>
+      'From bank emails if you link Gmail, bank statements you import and payments you add by hand.';
 
   @override
   String get helpFaq2Q => 'Is my data uploaded?';
@@ -979,7 +997,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get helpFaq3A =>
-      'Each expense you split counts once, however many people share it. Free includes 3 a day; Premium has no limit.';
+      'Each expense you split counts once, however many people share it. Free includes 3 a day, and 2 more after a short wait; Premium has no limit.';
 
   @override
   String get helpFaq4Q => 'How do I cancel Premium?';
@@ -1151,7 +1169,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get planRestore => 'Restore purchases';
 
   @override
-  String get planRestoring => 'Restoring...';
+  String get planRestoring => 'Restoring…';
 
   @override
   String get planRestoreSuccess => 'Premium restored.';
@@ -1168,7 +1186,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get notifyIntro =>
-      'Choose which notices Fincy puts in your inbox. Alerts on your lock screen follow your phone settings.';
+      'Choose what Fincy puts in your inbox and whether it sends split updates. Alerts on your lock screen follow your phone settings.';
 
   @override
   String get notifyPayments => 'Payments';
@@ -1188,13 +1206,13 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get importSectionIos =>
-      'An iPhone has no SMS inbox to read. Add payments by hand or with Shortcuts.';
+      'An iPhone has no SMS inbox to read. Add payments by hand, link Gmail or import a bank statement.';
 
   @override
-  String get importSectionIdle => 'No import has run in this session.';
+  String get importSectionIdle => 'Tap Read again to check all your messages.';
 
   @override
-  String get importSectionRunning => 'Importing...';
+  String get importSectionRunning => 'Importing…';
 
   @override
   String get importAgain => 'Read again';
@@ -1207,7 +1225,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get exportAction => 'Export as CSV';
 
   @override
-  String get exportBusy => 'Preparing...';
+  String get exportBusy => 'Preparing…';
 
   @override
   String get exportFailed => 'Could not export. Try again.';
@@ -1382,6 +1400,10 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get deleteDataRemainsMessage =>
       'Your account is deleted. We couldn\'t clear this phone\'s data. Open Settings, then Apps, then Fincy, then Clear storage, or reinstall the app.';
+
+  @override
+  String get deleteDataRemainsMessageIos =>
+      'Your account is deleted. We couldn\'t clear this phone\'s data. Delete Fincy from your iPhone and install it again.';
 
   @override
   String get deleteDataRemainsContinue => 'Continue';
@@ -1898,7 +1920,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get paywallFallbackNote =>
-      'The store did not give prices. Standard prices are shown.';
+      'Standard prices. Your store shows the final price before you pay. Cancel anytime in your store account.';
 
   @override
   String get paywallPending => 'Waiting for the store.';
@@ -1995,7 +2017,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get yearLockedBenefit =>
-      'See every day of the year under or over budget.';
+      'See each day of the last 7 months, under or over budget.';
 
   @override
   String get exportLockedTitle => 'Export is on Premium';
@@ -2026,6 +2048,9 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get trendsLeftOver => 'Left over';
+
+  @override
+  String get trendsOverspent => 'Overspent';
 
   @override
   String get trendsLoading => 'Loading your trends';
@@ -2062,8 +2087,8 @@ class AppLocalizationsEn extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count subscriptions found',
-      one: '1 subscription found',
+      other: '$count recurring payments found',
+      one: '1 recurring payment found',
     );
     return '$_temp0';
   }
@@ -2071,6 +2096,11 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String recurringNext(String date) {
     return 'Next $date';
+  }
+
+  @override
+  String recurringExpected(String date) {
+    return 'Expected $date';
   }
 
   @override
@@ -2688,13 +2718,16 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get profileMoodSpent => 'You\'ve used your whole budget this month.';
+
+  @override
   String profileMoodOver(String amount) {
     return 'You\'re $amount over budget this month.';
   }
 
   @override
   String get profileMoodStarting =>
-      'Add a few payments and Fincy will read your month.';
+      'Fincy reads your money mood after a full month with money in and at least 5 payments.';
 
   @override
   String get profileMoodSaver =>
@@ -3022,7 +3055,13 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String banksUnread(int count) {
-    return 'We saw messages from $count senders we can\'t read yet.';
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'We saw messages from $count senders we can\'t read yet.',
+      one: 'We saw messages from 1 sender we can\'t read yet.',
+    );
+    return '$_temp0';
   }
 
   @override
@@ -5259,7 +5298,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get settingsPaymentAlertsContinue => 'Continue';
 
   @override
-  String get settingsPaymentAlertsNeedsSms => 'Bank SMS need SMS permission';
+  String get settingsPaymentAlertsNeedsSms =>
+      'Alerts for bank SMS need SMS permission';
 
   @override
   String get settingsPaymentAlertsAllow => 'Allow';

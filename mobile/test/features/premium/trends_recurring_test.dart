@@ -181,7 +181,9 @@ void main() {
         '/trends',
         months: _months(lastSpend: 900000, lastIncome: 400000),
       );
-      expect(find.text('−₹5,000'), findsOneWidget);
+      expect(find.text('Overspent'), findsOneWidget);
+      expect(find.text('Left over'), findsNothing);
+      expect(find.text('₹5,000'), findsOneWidget);
     });
 
     shellTest(
@@ -342,10 +344,27 @@ void main() {
       expect(find.byType(RecurringPage), findsOneWidget);
       expect(find.text('Every month'), findsOneWidget);
       expect(find.text('−₹1,699'), findsOneWidget);
-      expect(find.text('2 subscriptions found'), findsOneWidget);
+      expect(find.text('2 recurring payments found'), findsOneWidget);
       expect(find.text('Netflix'), findsWidgets);
       expect(find.text('Next 15 Dec 2026'), findsOneWidget);
       expect(find.text('−₹1,500'), findsOneWidget);
+    });
+
+    shellTest('a date already past reads Expected, not Next', (tester) async {
+      await _open(
+        tester,
+        '/recurring',
+        extra: [
+          recurringProvider.overrideWith(
+            (ref) async => [
+              _rec('Old', 99, DateTime.utc(2020, 1, 3, 6)),
+              _rec('New', 99, DateTime.utc(2099, 1, 3, 6)),
+            ],
+          ),
+        ],
+      );
+      expect(find.text('Expected 3 Jan 2020'), findsOneWidget);
+      expect(find.text('Next 3 Jan 2099'), findsOneWidget);
     });
 
     shellTest('a row shows the merchant name and logo tile', (tester) async {
@@ -409,7 +428,7 @@ void main() {
           recurringProvider.overrideWith((ref) async => [items.first]),
         ],
       );
-      expect(find.text('1 subscription found'), findsOneWidget);
+      expect(find.text('1 recurring payment found'), findsOneWidget);
     });
 
     shellTest('Premium: nothing found yet', (tester) async {
