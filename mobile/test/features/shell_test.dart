@@ -115,6 +115,25 @@ void main() {
       );
     });
 
+    shellTest('a recent chip opens the split drawer for that payment', (
+      tester,
+    ) async {
+      final engine = await openEngine(tester, messages: sampleMessages);
+      final ledger = await tester.runAsync(() => engine.watchLedger().first);
+      final newest = ledger!.firstWhere((e) => e.counterparty == 'AMAZON PAY');
+      await pumpApp(tester, engine);
+      await tester.tap(_plus);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('AMAZON PAY · ₹1,499'));
+      await tester.pumpAndSettle();
+      expect(find.byType(Chooser), findsNothing);
+      expect(find.byType(TransactionPage), findsNothing);
+      expect(
+        tester.widget<SplitForm>(find.byType(SplitForm)).args.txnId,
+        newest.id,
+      );
+    });
+
     shellTest('+ turns into a close button and back', (tester) async {
       final engine = await openEngine(tester);
       await pumpApp(tester, engine);
@@ -137,26 +156,6 @@ void main() {
       expect(turns(), 0);
       expect(find.byType(Chooser), findsNothing);
       expect(find.bySemanticsLabel('New'), findsOneWidget);
-    });
-
-    shellTest('a chip opens the transaction route', (tester) async {
-      final engine = await openEngine(tester, messages: sampleMessages);
-      final ledger = await tester.runAsync(() => engine.watchLedger().first);
-      final newest = ledger!.firstWhere((e) => e.counterparty == 'AMAZON PAY');
-      await pumpApp(tester, engine);
-      await tester.tap(_plus);
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('AMAZON PAY · ₹1,499'));
-      await tester.pumpAndSettle();
-      expect(find.byType(Chooser), findsNothing);
-      expect(
-        tester.widget<TransactionPage>(find.byType(TransactionPage)).id,
-        newest.id,
-      );
-      await tester.tap(find.byType(BackButton));
-      await tester.pumpAndSettle();
-      expect(find.byType(TransactionPage), findsNothing);
-      expect(find.byType(HomePage), findsOneWidget);
     });
 
     shellTest('a deep link to a transaction goes home on back', (tester) async {

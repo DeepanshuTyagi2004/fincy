@@ -107,7 +107,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get homeEmptyAdd => 'Add a transaction';
 
   @override
-  String get homeEmptyIos => 'SMS tracking on iPhone comes later.';
+  String get homeEmptyIos =>
+      'Add a payment by hand, link Gmail or import a bank statement to start.';
 
   @override
   String get homePermissionTitle => 'Allow SMS access';
@@ -1541,8 +1542,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get inboxEmptyTitle => 'All caught up';
 
   @override
-  String get inboxEmptyMessage =>
-      'Payments, budget alerts, splits and security notices show up here.';
+  String get inboxEmptyMessage => 'Payments and new patterns show up here.';
 
   @override
   String get inboxMarkAllRead => 'Mark all read';
@@ -1561,6 +1561,26 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String inboxPaymentReceived(String amount, String payee) {
     return 'Received $amount from $payee';
+  }
+
+  @override
+  String inboxPaymentMoved(String amount, String payee) {
+    return 'Moved $amount · $payee';
+  }
+
+  @override
+  String inboxPaymentCardBill(String amount, String payee) {
+    return 'Paid $amount · $payee';
+  }
+
+  @override
+  String inboxPaymentLinked(String amount, String payee) {
+    return 'Linked · $amount · $payee';
+  }
+
+  @override
+  String inboxPaymentCheck(String amount, String payee) {
+    return 'Check this: $amount · $payee';
   }
 
   @override
@@ -4968,6 +4988,18 @@ class AppLocalizationsEn extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       n,
       locale: localeName,
+      other: '$n payments sorted.',
+      one: '1 payment sorted.',
+      zero: 'Nothing left to sort.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String justPaidAllCaughtUpRules(int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
       other:
           '$n payments sorted. Fincy will sort new payments to these payees the same way.',
       one:
@@ -5005,6 +5037,11 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String justPaidSubLineNoBank(String method, String when) {
+    return '$method · $when';
+  }
+
+  @override
   String justPaidSubLineMany(
     String bank,
     String method,
@@ -5012,6 +5049,17 @@ class AppLocalizationsEn extends AppLocalizations {
     int count,
   ) {
     return '$bank · $method · $when · $count payments';
+  }
+
+  @override
+  String justPaidSubLineNoBankMany(String method, String when, int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count payments',
+      one: '1 payment',
+    );
+    return '$method · $when · $_temp0';
   }
 
   @override
@@ -5095,7 +5143,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String todayCount(int n, String amount) {
-    return '$n · $amount';
+    return '$n left · $amount';
   }
 
   @override
@@ -5124,8 +5172,8 @@ class AppLocalizationsEn extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       n,
       locale: localeName,
-      other: '$n payments dealt with today. New payments show up here.',
-      one: '1 payment dealt with today. New payments show up here.',
+      other: '$n payments sorted here. New payments show up here.',
+      one: '1 payment sorted here. New payments show up here.',
       zero: 'Nothing left from today. New payments show up here.',
     );
     return '$_temp0';
@@ -5217,7 +5265,13 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String uncategorisedLineMessage(int count, String period) {
-    return '$count left to categorise in $period';
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count payments',
+      one: '1 payment',
+    );
+    return '$_temp0 left to categorise in $period';
   }
 
   @override
@@ -6082,11 +6136,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get balanceChecksImport => 'Import statement';
 
   @override
-  String get balanceChecksEmptyTitle => 'No gaps';
+  String get balanceChecksEmptyTitle => 'Nothing to check';
 
   @override
-  String get balanceChecksEmpty =>
-      'Your balances add up with what Fincy has seen.';
+  String get balanceChecksEmpty => 'Fincy has no new balance gaps to show.';
 
   @override
   String get settingsStatement => 'Import statement';

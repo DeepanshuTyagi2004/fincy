@@ -271,7 +271,7 @@ abstract class AppLocalizations {
   /// Message of the Home empty state on iPhone.
   ///
   /// In en, this message translates to:
-  /// **'SMS tracking on iPhone comes later.'**
+  /// **'Add a payment by hand, link Gmail or import a bank statement to start.'**
   String get homeEmptyIos;
 
   /// Title of the Home state when SMS access is missing.
@@ -2611,7 +2611,7 @@ abstract class AppLocalizations {
   /// Message when there are no notifications.
   ///
   /// In en, this message translates to:
-  /// **'Payments, budget alerts, splits and security notices show up here.'**
+  /// **'Payments and new patterns show up here.'**
   String get inboxEmptyMessage;
 
   /// Action that marks every notification read.
@@ -2643,6 +2643,30 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Received {amount} from {payee}'**
   String inboxPaymentReceived(String amount, String payee);
+
+  /// A payment notification for money moved between the user's own accounts.
+  ///
+  /// In en, this message translates to:
+  /// **'Moved {amount} · {payee}'**
+  String inboxPaymentMoved(String amount, String payee);
+
+  /// A payment notification for a credit card bill; payee usually names the card bill.
+  ///
+  /// In en, this message translates to:
+  /// **'Paid {amount} · {payee}'**
+  String inboxPaymentCardBill(String amount, String payee);
+
+  /// A payment notification for a payment that is now linked with others.
+  ///
+  /// In en, this message translates to:
+  /// **'Linked · {amount} · {payee}'**
+  String inboxPaymentLinked(String amount, String payee);
+
+  /// A payment notification for a payment Fincy could not place.
+  ///
+  /// In en, this message translates to:
+  /// **'Check this: {amount} · {payee}'**
+  String inboxPaymentCheck(String amount, String payee);
 
   /// Sign-in tagline, first line.
   ///
@@ -8047,11 +8071,17 @@ abstract class AppLocalizations {
   /// **'All caught up'**
   String get justPaidAllCaughtUp;
 
-  /// Full view: summary when every card is answered.
+  /// Full view: summary when every card is answered and at least one answer was for one payment only.
+  ///
+  /// In en, this message translates to:
+  /// **'{n, plural, =0{Nothing left to sort.} =1{1 payment sorted.} other{{n} payments sorted.}}'**
+  String justPaidAllCaughtUpBody(int n);
+
+  /// Full view: summary when every answer made a rule for its payee.
   ///
   /// In en, this message translates to:
   /// **'{n, plural, =1{1 payment sorted. Fincy will sort new payments to these payees the same way.} other{{n} payments sorted. Fincy will sort new payments to these payees the same way.}}'**
-  String justPaidAllCaughtUpBody(int n);
+  String justPaidAllCaughtUpRules(int n);
 
   /// Full view: button that leaves the finished page.
   ///
@@ -8101,6 +8131,12 @@ abstract class AppLocalizations {
   /// **'{bank} · {method} · {when}'**
   String justPaidSubLine(String bank, String method, String when);
 
+  /// Like justPaidSubLine for a payment added by hand, which has no bank.
+  ///
+  /// In en, this message translates to:
+  /// **'{method} · {when}'**
+  String justPaidSubLineNoBank(String method, String when);
+
   /// Just paid card, second line when the payee has several payments to sort.
   ///
   /// In en, this message translates to:
@@ -8111,6 +8147,12 @@ abstract class AppLocalizations {
     String when,
     int count,
   );
+
+  /// Like justPaidSubLineMany for payments added by hand, which have no bank.
+  ///
+  /// In en, this message translates to:
+  /// **'{method} · {when} · {count, plural, =1{1 payment} other{{count} payments}}'**
+  String justPaidSubLineNoBankMany(String method, String when, int count);
 
   /// Just paid card: the day word for a payment made yesterday, before the time.
   ///
@@ -8226,10 +8268,10 @@ abstract class AppLocalizations {
   /// **'Today\'s transactions'**
   String get todayTitle;
 
-  /// Today's transactions header: how many payments today and their total.
+  /// Today's transactions header: how many of today's payments are still in the deck and their total.
   ///
   /// In en, this message translates to:
-  /// **'{n} · {amount}'**
+  /// **'{n} left · {amount}'**
   String todayCount(int n, String amount);
 
   /// Today's card: a payment Fincy already sorted.
@@ -8265,7 +8307,7 @@ abstract class AppLocalizations {
   /// Today's Full view: text under the all caught up title; n is how many payments were answered on this page.
   ///
   /// In en, this message translates to:
-  /// **'{n, plural, =0{Nothing left from today. New payments show up here.} =1{1 payment dealt with today. New payments show up here.} other{{n} payments dealt with today. New payments show up here.}}'**
+  /// **'{n, plural, =0{Nothing left from today. New payments show up here.} =1{1 payment sorted here. New payments show up here.} other{{n} payments sorted here. New payments show up here.}}'**
   String todayAllCaughtUpBody(int n);
 
   /// Today's Full view: screen-reader label of the close button.
@@ -8418,10 +8460,10 @@ abstract class AppLocalizations {
   /// **'Categorise {period}'**
   String justPaidPeriodTitle(String period);
 
-  /// The slim warning line under a screen header: how many cards (payees still to categorise, as in the Full view top bar) are left in the period shown.
+  /// The slim warning line under a screen header: how many payments are not categorised in the period shown.
   ///
   /// In en, this message translates to:
-  /// **'{count} left to categorise in {period}'**
+  /// **'{count, plural, =1{1 payment} other{{count} payments}} left to categorise in {period}'**
   String uncategorisedLineMessage(int count, String period);
 
   /// The uncategorised line: action that opens the Full view of the period's questions.
@@ -9776,13 +9818,13 @@ abstract class AppLocalizations {
   /// Balance checks page: title when no gap is open.
   ///
   /// In en, this message translates to:
-  /// **'No gaps'**
+  /// **'Nothing to check'**
   String get balanceChecksEmptyTitle;
 
   /// Balance checks page: message when no gap is open.
   ///
   /// In en, this message translates to:
-  /// **'Your balances add up with what Fincy has seen.'**
+  /// **'Fincy has no new balance gaps to show.'**
   String get balanceChecksEmpty;
 
   /// Settings row: opens the bank statement import.

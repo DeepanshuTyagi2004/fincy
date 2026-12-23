@@ -139,7 +139,7 @@
   "@homeEmptyAdd": {
     "description": "Action in the Home empty section that opens the add-expense flow."
   },
-  "homeEmptyIos": "SMS tracking on iPhone comes later.",
+  "homeEmptyIos": "Add a payment by hand, link Gmail or import a bank statement to start.",
   "@homeEmptyIos": {
     "description": "Message of the Home empty state on iPhone."
   },
@@ -1604,7 +1604,7 @@
   "@inboxEmptyTitle": {
     "description": "Title when there are no notifications."
   },
-  "inboxEmptyMessage": "Payments, budget alerts, splits and security notices show up here.",
+  "inboxEmptyMessage": "Payments and new patterns show up here.",
   "@inboxEmptyMessage": {
     "description": "Message when there are no notifications."
   },
@@ -1635,6 +1635,54 @@
   "inboxPaymentReceived": "Received {amount} from {payee}",
   "@inboxPaymentReceived": {
     "description": "A payment notification for money coming in.",
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      },
+      "payee": {
+        "type": "String"
+      }
+    }
+  },
+  "inboxPaymentMoved": "Moved {amount} · {payee}",
+  "@inboxPaymentMoved": {
+    "description": "A payment notification for money moved between the user's own accounts.",
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      },
+      "payee": {
+        "type": "String"
+      }
+    }
+  },
+  "inboxPaymentCardBill": "Paid {amount} · {payee}",
+  "@inboxPaymentCardBill": {
+    "description": "A payment notification for a credit card bill; payee usually names the card bill.",
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      },
+      "payee": {
+        "type": "String"
+      }
+    }
+  },
+  "inboxPaymentLinked": "Linked · {amount} · {payee}",
+  "@inboxPaymentLinked": {
+    "description": "A payment notification for a payment that is now linked with others.",
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      },
+      "payee": {
+        "type": "String"
+      }
+    }
+  },
+  "inboxPaymentCheck": "Check this: {amount} · {payee}",
+  "@inboxPaymentCheck": {
+    "description": "A payment notification for a payment Fincy could not place.",
     "placeholders": {
       "amount": {
         "type": "String"
@@ -6517,9 +6565,18 @@
   "@justPaidAllCaughtUp": {
     "description": "Full view: title when every card is answered."
   },
-  "justPaidAllCaughtUpBody": "{n, plural, =1{1 payment sorted. Fincy will sort new payments to these payees the same way.} other{{n} payments sorted. Fincy will sort new payments to these payees the same way.}}",
+  "justPaidAllCaughtUpBody": "{n, plural, =0{Nothing left to sort.} =1{1 payment sorted.} other{{n} payments sorted.}}",
   "@justPaidAllCaughtUpBody": {
-    "description": "Full view: summary when every card is answered.",
+    "description": "Full view: summary when every card is answered and at least one answer was for one payment only.",
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "justPaidAllCaughtUpRules": "{n, plural, =1{1 payment sorted. Fincy will sort new payments to these payees the same way.} other{{n} payments sorted. Fincy will sort new payments to these payees the same way.}}",
+  "@justPaidAllCaughtUpRules": {
+    "description": "Full view: summary when every answer made a rule for its payee.",
     "placeholders": {
       "n": {
         "type": "int"
@@ -6571,6 +6628,18 @@
       "when": {"type": "String"}
     }
   },
+  "justPaidSubLineNoBank": "{method} · {when}",
+  "@justPaidSubLineNoBank": {
+    "description": "Like justPaidSubLine for a payment added by hand, which has no bank.",
+    "placeholders": {
+      "method": {
+        "type": "String"
+      },
+      "when": {
+        "type": "String"
+      }
+    }
+  },
   "justPaidSubLineMany": "{bank} · {method} · {when} · {count} payments",
   "@justPaidSubLineMany": {
     "description": "Just paid card, second line when the payee has several payments to sort.",
@@ -6579,6 +6648,21 @@
       "method": {"type": "String"},
       "when": {"type": "String"},
       "count": {"type": "int"}
+    }
+  },
+  "justPaidSubLineNoBankMany": "{method} · {when} · {count, plural, =1{1 payment} other{{count} payments}}",
+  "@justPaidSubLineNoBankMany": {
+    "description": "Like justPaidSubLineMany for payments added by hand, which have no bank.",
+    "placeholders": {
+      "method": {
+        "type": "String"
+      },
+      "when": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      }
     }
   },
   "justPaidYesterday": "Yesterday",
@@ -6677,9 +6761,9 @@
   "@todayTitle": {
     "description": "Home section and Full view: title of today's payments."
   },
-  "todayCount": "{n} · {amount}",
+  "todayCount": "{n} left · {amount}",
   "@todayCount": {
-    "description": "Today's transactions header: how many payments today and their total.",
+    "description": "Today's transactions header: how many of today's payments are still in the deck and their total.",
     "placeholders": {
       "n": {
         "type": "int"
@@ -6727,7 +6811,7 @@
   "@todayAllCaughtUp": {
     "description": "Today's Full view: title when no payment of today is left."
   },
-  "todayAllCaughtUpBody": "{n, plural, =0{Nothing left from today. New payments show up here.} =1{1 payment dealt with today. New payments show up here.} other{{n} payments dealt with today. New payments show up here.}}",
+  "todayAllCaughtUpBody": "{n, plural, =0{Nothing left from today. New payments show up here.} =1{1 payment sorted here. New payments show up here.} other{{n} payments sorted here. New payments show up here.}}",
   "@todayAllCaughtUpBody": {
     "description": "Today's Full view: text under the all caught up title; n is how many payments were answered on this page.",
     "placeholders": {
@@ -6847,9 +6931,9 @@
       "period": {"type": "String"}
     }
   },
-  "uncategorisedLineMessage": "{count} left to categorise in {period}",
+  "uncategorisedLineMessage": "{count, plural, =1{1 payment} other{{count} payments}} left to categorise in {period}",
   "@uncategorisedLineMessage": {
-    "description": "The slim warning line under a screen header: how many cards (payees still to categorise, as in the Full view top bar) are left in the period shown.",
+    "description": "The slim warning line under a screen header: how many payments are not categorised in the period shown.",
     "placeholders": {
       "count": {"type": "int"},
       "period": {"type": "String"}
@@ -8018,11 +8102,11 @@
   "@balanceChecksImport": {
     "description": "Button on the Balance checks page: opens the bank statement import."
   },
-  "balanceChecksEmptyTitle": "No gaps",
+  "balanceChecksEmptyTitle": "Nothing to check",
   "@balanceChecksEmptyTitle": {
     "description": "Balance checks page: title when no gap is open."
   },
-  "balanceChecksEmpty": "Your balances add up with what Fincy has seen.",
+  "balanceChecksEmpty": "Fincy has no new balance gaps to show.",
   "@balanceChecksEmpty": {
     "description": "Balance checks page: message when no gap is open."
   },

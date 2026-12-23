@@ -239,7 +239,7 @@ class _PaymentPopupState extends ConsumerState<PaymentPopup> {
       txnId: e.id,
       occurredOn: istDay(e.occurredAt),
       payee: payee,
-      sourceLine: l10n.justPaidSubLine(e.bank, e.methodLabel(l10n), when),
+      sourceLine: paymentSubLine(l10n, e, when),
     );
   }
 

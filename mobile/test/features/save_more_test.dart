@@ -635,7 +635,7 @@ void main() {
         toUtc: istDayStartUtc(2026, 12, 1),
       ));
       expect(
-        find.textContaining('4 left to categorise in Nov 2026'),
+        find.textContaining('4 payments left to categorise in Nov 2026'),
         findsOneWidget,
       );
     });

@@ -383,6 +383,9 @@ void main() {
     expect(_text('This Payee1 payment is Groceries.'), findsOneWidget);
     expect(find.byKey(const ValueKey('card-payee2')), findsOneWidget);
     expect(_text('1 left'), findsOneWidget);
+    // One answer was for one payment only: no promise about new ones.
+    await _swipe(tester, 700);
+    expect(_text('2 payments sorted.'), findsOneWidget);
   });
 
   shellTest('the back button flips back; a flipped card does not swipe', (
@@ -758,9 +761,8 @@ void main() {
     // The first snack covers the pills: swipe the second card.
     await _swipe(tester, 700);
     expect(
-      _text(
-        '5 payments sorted. Fincy will sort new payments to these payees the same way.',
-      ),
+      // The payee-less answer wrote no rule, so nothing is promised.
+      _text('5 payments sorted.'),
       findsOneWidget,
     );
   });
@@ -1001,13 +1003,13 @@ void main() {
         location: Routes.justPaidIn(nov2026()),
       );
       expect(_text('Categorise Nov 2026'), findsOneWidget);
-      // 2 cards (3 + 2 payments): the same N the uncategorised line shows.
+      // 2 cards; the uncategorised line counts their 3 + 2 payments.
       expect(_text('2 left'), findsOneWidget);
       expect(
         ProviderScope.containerOf(
           tester.element(find.byType(Scaffold).first),
         ).read(uncategorisedCountProvider(nov2026())).value,
-        2,
+        5,
       );
       expect(find.byKey(const ValueKey('card-payee7')), findsOneWidget);
       expect(find.byKey(const ValueKey('card-payee1')), findsNothing);

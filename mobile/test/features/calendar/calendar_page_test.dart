@@ -315,7 +315,7 @@ void main() {
       await _pump(tester, overrides: counted(seen));
       expect(line, findsOneWidget);
       expect(
-        find.textContaining('3 left to categorise in Dec 2026'),
+        find.textContaining('3 payments left to categorise in Dec 2026'),
         findsOneWidget,
       );
       expect(seen.last, month(12));

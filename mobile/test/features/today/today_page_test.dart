@@ -90,7 +90,7 @@ void main() {
     expect(find.text('0 left'), findsOneWidget);
     // The done text counts what this page answered, like Just paid's page.
     expect(
-      find.text('1 payment dealt with today. New payments show up here.'),
+      find.text('1 payment sorted here. New payments show up here.'),
       findsOneWidget,
     );
     await t.tap(find.text('Back to Home'));
@@ -246,7 +246,7 @@ void main() {
     await t.tap(shopping);
     await settleReal(t);
     expect(
-      find.text('2 payments dealt with today. New payments show up here.'),
+      find.text('2 payments sorted here. New payments show up here.'),
       findsOneWidget,
     );
     expect(await todayOf(t, engine), isEmpty);

@@ -19,7 +19,7 @@
         android:allowBackup="false"
         android:fullBackupContent="false"
         android:dataExtractionRules="@xml/data_extraction_rules"
-        android:label="fincy"
+        android:label="Fincy"
         android:name=".FincyApplication"
         android:icon="@mipmap/ic_launcher">
         <!-- Split pushes name the channel themselves; this is the fallback. -->
